@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01N6GGWEkh3vABEvHJ8HZxqT",
+  "agent_id": "a0b3a612c5f959582",
+  "subagent_type": "general-purpose",
+  "task_description": "Maester 3.0 launch plan",
+  "token_usage": {
+    "input_tokens": 100,
+    "cache_creation_tokens": 210352,
+    "cache_read_tokens": 7365844,
+    "output_tokens": 50471,
+    "api_call_count": 50
+  },
+  "started_at": "2026-11-25T09:45:26.219298+11:00",
+  "completed_at": "2026-11-25T09:54:58.97242+11:00"
+}

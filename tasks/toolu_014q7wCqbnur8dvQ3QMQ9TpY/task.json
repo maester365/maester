@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_014q7wCqbnur8dvQ3QMQ9TpY",
+  "agent_id": "a7db3063ccc35a279",
+  "subagent_type": "general-purpose",
+  "task_description": "Packs interview series plan",
+  "token_usage": {
+    "input_tokens": 32,
+    "cache_creation_tokens": 133032,
+    "cache_read_tokens": 1696815,
+    "output_tokens": 15723,
+    "api_call_count": 16
+  },
+  "started_at": "2026-11-25T09:45:26.284984+11:00",
+  "completed_at": "2026-11-25T09:48:59.553479+11:00"
+}
