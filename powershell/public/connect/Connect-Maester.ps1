@@ -237,6 +237,16 @@
    function Add-ConnectionResult ([string] $Name, [string] $Status, [string] $Details) {
       $connectionSummary.Add([PSCustomObject]@{ Service = $Name; Status = $Status; Details = $Details })
    }
+   # A connector may have discovered config before the tenant was known. Load or refresh that config
+   # for this tenant so settings in maester-config.json apply at connect time, while preserving any
+   # config supplied by a test run (Invoke-Maester -Config, Invoke-MtTest).
+   function Update-ConnectionConfig {
+      if ($null -eq $__MtSession.MaesterConfig -or
+         [object]::ReferenceEquals($__MtSession.MaesterConfig, $__MtSession.ConnectionConfig)) {
+         $__MtSession.MaesterConfig = Resolve-MtRunConfig -Path (Get-Location).Path -TenantId $TenantId -WarningAction SilentlyContinue
+         $__MtSession.ConnectionConfig = $__MtSession.MaesterConfig
+      }
+   }
    function Get-ErrorSummary ($ErrorRecord) {
       $message = if ($ErrorRecord.Exception) { $ErrorRecord.Exception.Message } else { "$ErrorRecord" }
       ("$message" -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)
@@ -298,7 +308,9 @@
                } else {
                   $dataverseDiscoveryError = $null
                   try {
-                     # Step 1: Determine the Dataverse environment URL (explicit config or auto-discover)
+                     # Step 1: Determine the Dataverse environment URL (explicit config or auto-discover).
+                     # Load maester-config.json first: in a new session no config has been read yet.
+                     Update-ConnectionConfig
                      $dataverseUrl = Get-MtSetting -Name 'DataverseEnvironmentUrl'
                      if ([string]::IsNullOrEmpty($dataverseUrl)) {
                         Write-Verbose "No DataverseEnvironmentUrl configured. Auto-discovering via Global Discovery Service."
@@ -397,13 +409,15 @@
                   ConnectionUri    = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'
                   AuthZEndpointUri = 'https://login.microsoftonline.com/common'
                }
+               # Microsoft documents the organizations endpoint for the US Government clouds:
+               # https://learn.microsoft.com/powershell/exchange/connect-to-scc-powershell
                'O365USGovGCCHigh' = @{
                   ConnectionUri    = 'https://ps.compliance.protection.office365.us/powershell-liveid/'
-                  AuthZEndpointUri = 'https://login.microsoftonline.us/common'
+                  AuthZEndpointUri = 'https://login.microsoftonline.us/organizations'
                }
                'O365USGovDoD'     = @{
                   ConnectionUri    = 'https://l5.ps.compliance.protection.office365.us/powershell-liveid/'
-                  AuthZEndpointUri = 'https://login.microsoftonline.us/common'
+                  AuthZEndpointUri = 'https://login.microsoftonline.us/organizations'
                }
                Default            = @{
                   ConnectionUri    = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'
@@ -435,7 +449,13 @@
                Add-ConnectionResult -Name 'Security & Compliance' -Status 'Not installed' -Details 'Run: Install-Module ExchangeOnlineManagement -Scope CurrentUser'
             } else {
                try {
-                  Connect-IPPSSession -BypassMailboxAnchoring -ConnectionUri $Environments[$ExchangeEnvironmentName].ConnectionUri -AzureADAuthorizationEndpointUri $Environments[$ExchangeEnvironmentName].AuthZEndpointUri -ShowBanner:$false -ErrorAction Stop
+                  # Both attempts below use the endpoints of the chosen cloud, so a retry never falls back to Commercial.
+                  $securityComplianceEnvironment = if ($Environments.ContainsKey($ExchangeEnvironmentName)) { $Environments[$ExchangeEnvironmentName] } else { $Environments['Default'] }
+                  $securityComplianceEndpoint = @{
+                     ConnectionUri                   = $securityComplianceEnvironment.ConnectionUri
+                     AzureADAuthorizationEndpointUri = $securityComplianceEnvironment.AuthZEndpointUri
+                  }
+                  Connect-IPPSSession -BypassMailboxAnchoring @securityComplianceEndpoint -ShowBanner:$false -ErrorAction Stop
                   $securityComplianceConnected = $true
                   # The Exchange Online check above may have cached the session list before this connection existed.
                   $__MtSession.ExoCache.Remove('ConnectionInformation')
@@ -453,7 +473,7 @@
                   if ($ExoUPN) {
                      Write-Verbose "Attempting to connect to the Security & Compliance PowerShell using UPN '$ExoUPN' derived from the ExchangeOnline connection."
                      try {
-                        Connect-IPPSSession -BypassMailboxAnchoring -UserPrincipalName $ExoUPN -ShowBanner:$false -ErrorAction Stop
+                        Connect-IPPSSession -BypassMailboxAnchoring @securityComplianceEndpoint -UserPrincipalName $ExoUPN -ShowBanner:$false -ErrorAction Stop
                         $securityComplianceConnected = $true
                         $__MtSession.ExoCache.Remove('ConnectionInformation')
                         Add-ConnectionResult -Name 'Security & Compliance' -Status 'Connected' -Details "Using UPN $ExoUPN from Exchange Online"
@@ -672,14 +692,7 @@
          if ($adoAvailable -and -not $adoModule) {
             Import-Module -Name ADOPS -Global -ErrorAction Stop
          }
-         # A connector may have discovered config before the tenant was known. Refresh that
-         # config for this tenant, while preserving any config supplied by a test run.
-         if ($adoAvailable -and [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization) -and (
-               $null -eq $__MtSession.MaesterConfig -or
-               [object]::ReferenceEquals($__MtSession.MaesterConfig, $__MtSession.ConnectionConfig))) {
-            $__MtSession.MaesterConfig = Resolve-MtRunConfig -Path (Get-Location).Path -TenantId $TenantId -WarningAction SilentlyContinue
-            $__MtSession.ConnectionConfig = $__MtSession.MaesterConfig
-         }
+         if ($adoAvailable -and [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { Update-ConnectionConfig }
          $organization = if (-not [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { $AzureDevOpsOrganization.Trim() } else { Get-MtSetting -Name 'AzureDevOpsOrganization' }
          if (-not $adoAvailable) {
             $azureDevOpsProblem = @{
