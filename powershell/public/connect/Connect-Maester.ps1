@@ -240,7 +240,7 @@
    # A connector may have discovered config before the tenant was known. Load or refresh that config
    # for this tenant so settings in maester-config.json apply at connect time, while preserving any
    # config supplied by a test run (Invoke-Maester -Config, Invoke-MtTest).
-   function Update-ConnectionConfig {
+   function Read-ConnectionConfig {
       if ($null -eq $__MtSession.MaesterConfig -or
          [object]::ReferenceEquals($__MtSession.MaesterConfig, $__MtSession.ConnectionConfig)) {
          $__MtSession.MaesterConfig = Resolve-MtRunConfig -Path (Get-Location).Path -TenantId $TenantId -WarningAction SilentlyContinue
@@ -310,7 +310,7 @@
                   try {
                      # Step 1: Determine the Dataverse environment URL (explicit config or auto-discover).
                      # Load maester-config.json first: in a new session no config has been read yet.
-                     Update-ConnectionConfig
+                     Read-ConnectionConfig
                      $dataverseUrl = Get-MtSetting -Name 'DataverseEnvironmentUrl'
                      if ([string]::IsNullOrEmpty($dataverseUrl)) {
                         Write-Verbose "No DataverseEnvironmentUrl configured. Auto-discovering via Global Discovery Service."
@@ -692,7 +692,7 @@
          if ($adoAvailable -and -not $adoModule) {
             Import-Module -Name ADOPS -Global -ErrorAction Stop
          }
-         if ($adoAvailable -and [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { Update-ConnectionConfig }
+         if ($adoAvailable -and [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { Read-ConnectionConfig }
          $organization = if (-not [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { $AzureDevOpsOrganization.Trim() } else { Get-MtSetting -Name 'AzureDevOpsOrganization' }
          if (-not $adoAvailable) {
             $azureDevOpsProblem = @{
