@@ -94,13 +94,12 @@ const isList = /^docs\/tests(\/(maester|cis|cisa|asd|disa|eidsca|orca|ad|xspm|ta
 	isDoc && !isCommand && !test && !previewOnly && stableIsOlderMajor && (
 		<aside class="mt-stable-note">
 			You're on Maester {stableVersion}. These docs describe the {previewLabel} preview, and differ in places.{' '}
-			{hasArchiveForStable ? (
+			{hasArchiveForStable && (
 				<>
-					<a href="/docs/2.x/intro">Read the 2.x docs</a> or <a href="/docs/preview">try the preview</a>.
+					<a href="/docs/2.x/intro">Read the 2.x docs</a> or{' '}
 				</>
-			) : (
-				<a href="/docs/preview">Try the preview</a>.
 			)}
+			<a href="/docs/preview">{hasArchiveForStable ? 'try' : 'Try'} the preview</a>.
 		</aside>
 	)
 }
