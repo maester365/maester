@@ -80,9 +80,10 @@ JSON file) and a machine file (`%ProgramData%\Maester\pack-policy.json` or `/etc
 combined. Most settings use the strictest value.
 
 For `TrustedSources`, Maester combines entries from the environment policy and the machine policy.
-If either supplies entries, the combined list replaces the list in `maester-config.json`. Otherwise,
-Maester uses the project list. An entry from either external policy can satisfy the
-`TrustedSources` check.
+If either provides a nonempty list, the combined list replaces the project list in
+`maester-config.json`. Omitted, null, or empty lists leave the project list in use.
+Maester drops empty strings from the combined list. A list containing only an empty string
+still replaces the project list with an empty list.
 
 | Setting | Effect |
 | --- | --- |
