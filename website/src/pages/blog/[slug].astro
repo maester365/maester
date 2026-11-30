@@ -4,6 +4,7 @@
 import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import NewsletterSignup from '../../components/blog/NewsletterSignup.astro';
 import PostCard from '../../components/blog/PostCard.astro';
 import { authorsOf, formatDate, getPosts, label, readingTime, slugify, tagName, type Post } from '../../lib/blog';
 import '../../styles/blog-prose.css';
@@ -107,6 +108,8 @@ const url = `https://maester.dev/blog/${post.id}`;
 				<a href={`https://github.com/maester365/maester/tree/main/website/blog`}>Write for the blog</a>
 			</div>
 		</footer>
+
+		<NewsletterSignup />
 	</article>
 
 	{
@@ -141,6 +144,13 @@ const url = `https://maester.dev/blog/${post.id}`;
 <style>
 	.post {
 		padding: 1rem 0 0;
+	}
+	/* A post isn't on the wide layout, which has the page gutter: keep the text and cards off the screen edge on phones. */
+	@media (max-width: 48rem) {
+		.post,
+		.post__more {
+			padding-inline: 1rem;
+		}
 	}
 	.post__head {
 		max-width: 46rem;
