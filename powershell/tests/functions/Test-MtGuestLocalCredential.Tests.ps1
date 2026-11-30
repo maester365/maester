@@ -45,7 +45,7 @@
         $script:SkippedBecause = $null
 
         Mock -ModuleName Maester Add-MtTestResultDetail {
-            param($Result, $SkippedBecause, $SkippedCustomReason)
+            param($Result, $SkippedBecause)
 
             $script:TestResult = $Result
             $script:SkippedBecause = $SkippedBecause
