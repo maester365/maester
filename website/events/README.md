@@ -1,8 +1,9 @@
 # Maester world tour events
 
 Each file here is one talk, workshop, meetup, webinar or livestream about Maester. They are listed at
-[maester.dev/events](https://maester.dev/events), in the calendar feed `maester.dev/events.ics` and in the
-"Upcoming events" section of the maester.news newsletter (`maester.dev/events/newsletter.md`).
+[maester.dev/events](https://maester.dev/events) and in the calendar feed `maester.dev/events.ics`. Events that
+start in the next six weeks (and haven't ended) also appear in `maester.dev/events/newsletter.md`, an "Upcoming
+events" section for the maester.news newsletter to include.
 
 ## Adding an event
 

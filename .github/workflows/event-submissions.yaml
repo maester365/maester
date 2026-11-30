@@ -66,7 +66,8 @@ jobs:
 
   publish:
     name: Open a pull request for the event
-    if: github.event.action == 'labeled' && github.event.label.name == 'event: approved'
+    if: >-
+      github.event.action == 'labeled' && github.event.label.name == 'event: approved'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

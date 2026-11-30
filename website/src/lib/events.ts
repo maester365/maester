@@ -156,7 +156,9 @@ export function newsletterSection(events: TourEvent[], days = 42, now = new Date
 	if (!soon.length) return '';
 	const items = soon.map((e) => {
 		const when = [dateRange(e), e.data.time].filter(Boolean).join(', ');
-		return `- **[${e.data.title}](${e.data.url})** at ${e.data.event}\n  ${when} · ${placeOf(e)} · ${speakerNames(e)}`;
+		const text = e.data.title.replace(/([\\[\]])/g, '\\$1');
+		const url = e.data.url.replace(/[()\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+		return `- **[${text}](${url})** at ${e.data.event}\n  ${when} · ${placeOf(e)} · ${speakerNames(e)}`;
 	});
 	return [
 		'## Upcoming events',

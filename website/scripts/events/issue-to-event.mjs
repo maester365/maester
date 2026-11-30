@@ -77,7 +77,7 @@ export function toEvent(form, issue) {
 			return;
 		}
 		if (!isHttps(value)) errors.push(`**${label}** must be a single https:// link.`);
-		else event[key] = value;
+		else event[key] = new URL(value).href;
 	};
 
 	text('title', 'Session title', { required: true, min: 3, max: 160 });
@@ -167,7 +167,7 @@ export function toYaml(event) {
 /** The file of the issue's event: the one it already has (an update), or a new name. */
 export function fileFor(event, dir = eventsDir) {
 	if (event.issue && existsSync(dir)) {
-		const existing = readdirSync(dir).find((name) => /\.ya?ml$/.test(name) && new RegExp(`^issue: ${event.issue}$`, 'm').test(readFileSync(join(dir, name), 'utf8')));
+		const existing = readdirSync(dir).find((name) => /\.ya?ml$/.test(name) && readFileSync(join(dir, name), 'utf8').split('\n').includes(`issue: ${event.issue}`));
 		if (existing) return join(dir, existing);
 	}
 	let name = `${event.start}-${slug(`${event.event} ${event.title}`)}`;
