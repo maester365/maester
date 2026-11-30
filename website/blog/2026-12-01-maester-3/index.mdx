@@ -1,0 +1,215 @@
+---
+title: "Maester 3.0 is here"
+description: Maester 3.0 is now the stable release. 914 built-in tests, a brand new report that tells you what to fix first, and Maester Packs, with Microsoft's Zero Trust Assessment built in. Here's the story of how we got here, and where we're going next.
+slug: maester-3
+authors: [merill]
+image: ./img/card.png
+tags: [maester, release, packs, zero-trust]
+card_headline: "Maester *3.0* is here"
+card_label: Release
+date: 2026-12-01
+---
+
+Today we are super excited to share our biggest milestone yet.
+
+## Maester 3.0 is here! 🎉
+
+Maester 3.0 is now the stable release on the PowerShell Gallery. It is the biggest change to Maester since we first showed it on stage at the PowerShell + DevOps Global Summit in March 2024, and it's the foundation for everything we want to build next.
+
+{/* excerpt */}
+
+Maester started with a simple idea: bring a little DevOps to the people who look after Microsoft 365. Write down how your tenant should be configured, test it every day, and find out the moment something drifts. No expensive tooling, no consultants, just a free tool that anyone could run.
+
+What happened next still amazes me. A community grew around that idea, and test by test, fix by fix, it turned Maester into something far bigger than any of us could have built alone. Maester 3.0 is that community's work.
+
+```powershell
+Install-Module Maester -Scope CurrentUser
+Connect-Maester
+Invoke-Maester
+```
+
+## 🧪 914 tests, built in
+
+When we released [Maester v1](/blog/maester-v1) two years ago, we were proud to have almost doubled our test count to 194. Maester 3.0 ships with **914 built-in tests**, and every one of them runs straight from the module. Update Maester and your tests update with it.
+
+They cover Entra ID, Conditional Access, Intune, Exchange, Defender, Purview, SharePoint, Teams, Azure and on-premises Active Directory, across eight suites:
+
+- 🛡️ **Maester's own checks**, written by the community, including new ones for AI agent identities, Entra ID Protection and Exchange RBAC for Applications.
+- 📘 **CIS Microsoft 365 Foundations Benchmark v7**, with 149 tests carefully aligned to the benchmark's own audit steps.
+- 🇺🇸 **CISA SCuBA**, the US government's secure cloud baselines.
+- 🇦🇺 **ASD Essential Eight and ISM**, new in 3.0, for the Australian Signals Directorate's controls.
+- 🎖️ **DISA STIGs** for Entra ID and Intune, also new in 3.0.
+- 🔍 **EIDSCA** and **ORCA**, the Entra ID and Exchange Online configuration analyzers.
+- 🏢 **Active Directory**, with 270 tests for your on-premises directory.
+
+Every test now says what it's about, how serious a failure is, how much it disrupts users to fix, and which attacks it helps stop. That's what lets the new report tell you where to start. Browse them all in the [test catalog](/docs/tests).
+
+## 📊 A report that tells you what to do next
+
+The question everyone asks after their first run is the same: _I have 200 failures. Where do I even begin?_
+
+The Maester 3.0 report answers it. We rebuilt it from scratch to give you the answers a seasoned consultant would: what to fix first, what changed since last time, which users and policies keep showing up, and what an attacker could do with what's still open.
+
+![The Maester 3.0 report overview: Contoso passed 57% of the checks that ran, with failures by severity, quick wins, framework coverage and the pass rate over the last ten runs](/demo/views/overview-light.webp)
+
+The **action plan** ranks every failure by severity, user impact and effort on a simple three-by-three grid. Start in the green corner, where the fix is cheap and your users won't notice.
+
+![The action plan: 105 failures on a grid of effort and user impact, with 26 quick wins in the low-effort, low-impact corner](/demo/views/plan-light.webp)
+
+There's so much more: what changed since your last run, coverage of every framework requirement by requirement, the MITRE ATT&CK techniques your failures leave open, and the users, groups, apps and policies behind each finding. And it's still one HTML file that works offline, so you can email it, attach it to a ticket or publish it from your pipeline.
+
+The best way to see it is to click around. **[Open the demo report](/demo/report.html)** 👈
+
+## 📦 Maester Packs: tests from everyone, for everyone
+
+Until now, every test had to come through the Maester team. That made us the bottleneck, and it meant we had to turn away good ideas because they didn't quite fit. A directory hygiene check that makes sure every user has a manager and a department isn't a security test, but it might be exactly what your team needs.
+
+With **Maester Packs**, we've taken ourselves out of the way. Anyone can publish a pack of tests, and anyone can install it with one command. Packs bring tests to Maester from the people who know a product best: the vendor who builds it, the consultant who audits it every week, and the team that runs it every day. You can keep private packs too, so your company's own rules run in every pipeline.
+
+```powershell
+Install-MtPack maester365/maester-pack-demo
+Invoke-Maester -Pack DEMO
+```
+
+A pack runs code in your session, so we take its security seriously. Maester reads a pack before it runs any of it, waits 72 hours before it installs a new release, checks it against your policy and a signed blocklist, and shows you everything it will touch before you say yes.
+
+[packs.maester.cloud](https://packs.maester.cloud) is the home for packs. Find one, see what it checks and how risky it is, and copy its install command.
+
+![The Maester Packs site, with the Zero Trust Assessment pack featured and a searchable list of community packs](./img/packs-site-home.png)
+
+### Microsoft's Zero Trust Assessment, built in
+
+The first pack ships right inside Maester. It runs Microsoft's [Zero Trust Assessment](/docs/packs/zero-trust-assessment) and puts every one of its results in your Maester report, next to your CIS, CISA and Maester checks. You even get Microsoft's Zero Trust workshop as a board, with each task coloured by what your tenant actually has in place.
+
+```powershell
+Invoke-Maester -Pack ZTA
+```
+
+![The Zero Trust plan in the Maester report: the workshop's tasks laid out as a board, coloured by what the run found](/demo/views/zt-board-light.webp)
+
+This is the part of 3.0 I'm most excited about. Packs mean the next thousand tests won't come from us. They'll come from you. Want to build one? Start with [Writing a pack](/docs/packs/writing-a-pack).
+
+## 🚀 Maester by the numbers
+
+Twenty months after the first release, here's where we are:
+
+- 🏢 **70,000+** tenants run Maester
+- 📥 **625,000+** downloads from the PowerShell Gallery
+- 🌐 **7,000** visitors a day on maester.dev
+- ⭐ **1,200+** stars and **300+** forks on GitHub
+- 🤝 **130+** people who have contributed code
+- ✳️ **914** built-in tests
+
+And it's not just small shops. The Xbox team checks more than 70 Entra tenants with Maester every night. [Hear how they do it](https://entra.news/p/how-xbox-secures-70-entra-tenants).
+
+Maester is free and open source, and it will stay that way. You shouldn't have to pay big bucks to keep your tenant secure. 💪
+
+## 📬 Follow along: a newsletter and a YouTube channel
+
+So much of what's happening in Maester is community work, and I want to give the people building it a place to shine. With 3.0 we're opening two new ways to keep up:
+
+- 📰 **[maester.news](https://maester.news)**, the Maester newsletter. A short read every two weeks: the highlights from the blog, new tests, a community pack worth a look, a quick tip, and an email whenever a release ships.
+- 📺 **[Maester on YouTube](https://www.youtube.com/@maestercloud)**. Short how-tos, longer walkthroughs, and conversations with the people who build Maester Packs about why they built them.
+
+Subscribe to both and you won't miss a thing. 🙌
+
+### 🎙️ The two-hour deep dive
+
+If you'd like the whole story behind 3.0, I joined Vince and Cyrus on The Intune Podcast for a two-hour deep dive into everything: why Maester exists, why we gave it its own test engine, the new report, Maester Packs, the Zero Trust Assessment and the Test Builder. Grab a coffee (or two ☕☕).
+
+<div style={{position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', marginBottom: '1.5rem'}}>
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/CC7im2Rdp_4"
+    title="Maester 3.0 on The Intune Podcast"
+    style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0}}
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  />
+</div>
+
+## ✨ And so much more
+
+The headlines are only part of the story. A few more things we think you'll love:
+
+- ⚙️ **Maester's own test engine.** Pester got us started, but with close to a thousand tests it became the bottleneck. Maester 3.0 has an engine of its own, so a test is just its logic. The engine checks licences and connections, explains every skipped test, and keeps going when one fails. Your existing Pester tests still work.
+- 🖥️ **A live dashboard.** Run Maester in a terminal and watch your results fill in, with what to fix first and what changed since your last run.
+- 🎯 **Run exactly what you need.** Pick tests by product, feature, severity or benchmark: `Invoke-Maester -Product entra -Severity High`.
+- ✍️ **Write your own tests in minutes.** The [Test Builder](/test-builder) walks you through it, or let your favourite AI agent write one for you.
+- 🏢 **One setup for many tenants**, with per-tenant settings and test parameters in `maester-config.json`.
+
+Maester 3.0 needs **PowerShell 7.4 or later**. If you run Maester in a pipeline, read the [upgrade guide](/docs/upgrading-from-2x) before your next run. And if you want all the technical detail, the [Maester 3.0 deep dive](/blog/maester-3-0) has it.
+
+## 🙏 Thank you
+
+It's taken a whole village to bring you Maester 3.0, and I want to call out a few of the people who made it happen:
+
+- [**Jeremy Finney**](https://github.com/JeremyFinney-lgtm) went through the CIS checks one by one and aligned them with the benchmark's own audit steps, and [**Morten**](https://github.com/Mynster9361) moved us up to CIS v7.
+- [**Mike Soule**](https://github.com/soulemike) keeps making the Active Directory suite better and faster.
+- [**Darius Frank**](https://github.com/Dfrank77) and [**Julien Ly**](https://github.com/julien-ly) added new Entra checks, from Microsoft-managed Conditional Access policies to dynamic groups that quietly stopped working.
+- [**Agnivesh**](https://github.com/agnivesh) brought Active Directory to the dashboard and fixed countless rough edges.
+- [**Eduard Arbona**](https://github.com/earbona23) kept our builds green and our reports safe.
+- [**Thomas Naunheim**](https://github.com/Cloud-Architekt) gave us the idea for the affected objects view, and keeps EIDSCA up to date.
+- [**Sam Erde**](https://github.com/SamErde) hardened the security of Maester Packs, and [**Nathan McNulty**](https://github.com/nathanmcnulty) made our privileged access checks smarter.
+- [**Fabian Bader**](https://github.com/f-bader) and Thomas, my fellow maintainers, who have been there from day one.
+
+And a huge thank you to everyone who tried the 3.0 preview over the last two months. You ran it against real tenants and told us what broke, and 3.0 is so much better for it. ❤️
+
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
+    {[
+        { username: 'earbona23', name: 'Eduard Arbona' },
+        { username: 'JeremyFinney-lgtm', name: 'Jeremy Finney' },
+        { username: 'soulemike', name: 'Mike Soule' },
+        { username: 'agnivesh', name: 'Agnivesh' },
+        { username: 'SamErde', name: 'Sam Erde' },
+        { username: 'Dfrank77', name: 'Darius Frank' },
+        { username: 'julien-ly', name: 'Julien Ly' },
+        { username: 'nathanmcnulty', name: 'Nathan McNulty' },
+        { username: 'thetechgy', name: 'thetechgy' },
+        { username: 'massimomazzariol', name: 'Massimo Mazzariol' },
+        { username: 'BuckeyeGuyJFlo', name: 'BuckeyeGuyJFlo' },
+        { username: 'weyCC81', name: 'Stefan Wey' },
+        { username: 'jusso-dev', name: 'Justin Middler' },
+        { username: 'blindzero', name: 'Matthias' },
+        { username: 'FiraSenax', name: 'Sven Frank' },
+        { username: 'simon-vedder', name: 'Simon Vedder' },
+        { username: 'royklo', name: 'Roy Klooster' },
+        { username: 'rafalfitt', name: 'Rafał Fitt' },
+        { username: 'SebastianClaesson', name: 'Sebastian Claesson' },
+        { username: 'Mynster9361', name: 'Morten' },
+        { username: 'Cloud-Architekt', name: 'Thomas Naunheim' },
+        { username: 'f-bader', name: 'Fabian Bader' },
+        { username: 'thomas-s-schmidt', name: 'Thomas Schmidt' },
+        { username: 'nicolonsky', name: 'Nicola Suter' },
+        { username: 'michaelmsonne', name: 'Michael Morten Sonne' },
+        { username: 'brianveldman', name: 'Brian Veldman' },
+        { username: 'dustinscholl', name: 'Dustin Scholl' },
+        { username: 'Oppedijk', name: 'Erik Oppedijk' },
+        { username: 'DanielLystad', name: 'Daniel Lystad' },
+        { username: 'BakkerJan', name: 'Jan Bakker' },
+        { username: 'itpropro', name: 'itpropro' },
+        { username: 'keith-oak', name: 'keith-oak' },
+        { username: 'mangeshraut712', name: 'Mangesh Raut' },
+        { username: 'amlhive-tech', name: 'amlhive-tech' },
+        { username: 'Gbenrotto', name: 'Gbenrotto' },
+        { username: 'Doomguy-BFG9000', name: 'Doomguy-BFG9000' },
+        { username: 'kragent66-glitch', name: 'kragent66-glitch' },
+    ].map(contributor => (
+        <div key={contributor.username} style={{ margin: '10px', textAlign: 'center' }}>
+            <a href={`https://github.com/${contributor.username}`} target="_blank" rel="noopener noreferrer">
+                <img src={`https://github.com/${contributor.username}.png`} width="60px" style={{ borderRadius: '50%' }} alt={contributor.name} />
+                <br />
+                <sub>{contributor.name}</sub>
+            </a>
+        </div>
+    ))}
+</div>
+
+Meet everyone who has built Maester on the [contributors page](/contributors).
+
+## What's next?
+
+3.0 is a foundation, not a finish line. With packs open to everyone, I can't wait to see what you build: tests for the products we'd never have time to cover, for the rules only your company has, and for ideas none of us have thought of yet.
+
+Come and shape the future of Maester with us. Join us on [Discord](https://discord.maester.dev), build a pack, write a test, or [sponsor the people who build Maester](/sponsor). 🙌
+
+Happy testing! 🔥
