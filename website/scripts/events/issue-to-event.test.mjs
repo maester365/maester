@@ -72,3 +72,20 @@ test('updates the file an issue already made', () => {
 	assert.equal(fileFor({ issue: 7, start: '2027-03-16', event: 'E', title: 'T' }, dir), join(dir, '2027-01-01-old.yml'));
 	assert.equal(fileFor({ issue: 8, start: '2027-03-16', event: 'Nordic Summit', title: 'Maester' }, dir), join(dir, '2027-03-16-nordic-summit-maester.yml'));
 });
+
+test('requires the listing confirmation', () => {
+	assert.match(toEvent(readForm(body({ Listing: '- [ ] The speakers agree' }))).errors.join('\n'), /Listing/);
+	assert.match(toEvent(readForm(body({ Listing: '_No response_' }))).errors.join('\n'), /Listing/);
+});
+
+test('keeps headings typed inside an answer and rejects repeated fields', () => {
+	const { event, errors } = toEvent(readForm(body({ Summary: 'First part\n### Prerequisites\nSecond part' })));
+	assert.deepEqual(errors, []);
+	assert.equal(event.summary, 'First part ### Prerequisites Second part');
+	const repeated = `${body()}\n\n### City\n\nParis`;
+	assert.match(toEvent(readForm(repeated)).errors.join('\n'), /City\*\* appears more than once/);
+});
+
+test('rejects attendance values that are not dropdown choices', () => {
+	assert.match(toEvent(readForm(body({ 'Where can people join?': 'constructor' }))).errors.join('\n'), /Where can people join/);
+});

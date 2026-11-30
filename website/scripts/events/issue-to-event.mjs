@@ -30,19 +30,39 @@ const fields = {
 	Summary: 'summary',
 	'Recording link': 'recording',
 	'Slides link': 'slides',
+	Listing: 'listing',
 };
+const fieldOf = (label) => (Object.hasOwn(fields, label) ? fields[label] : undefined);
 
-/** The form's answers by field, without GitHub's "_No response_". */
+/**
+ * The form's answers by field, without GitHub's "_No response_". Only the form's own headings start an answer, so a
+ * "### heading" typed inside an answer stays part of it. A heading that appears twice is listed in `duplicates`.
+ */
 export function readForm(body) {
 	const values = {};
-	const sections = `\n${body.replace(/\r\n/g, '\n')}`.split(/\n### /).slice(1);
-	for (const section of sections) {
-		const [label, ...rest] = section.split('\n');
-		const key = fields[label.trim()];
-		if (!key) continue;
-		const value = rest.join('\n').trim();
-		if (value && value !== '_No response_') values[key] = value;
+	const duplicates = [];
+	const seen = new Set();
+	let key;
+	let lines = [];
+	const finish = () => {
+		const value = lines.join('\n').trim();
+		if (key && value && value !== '_No response_') values[key] = value;
+	};
+	for (const line of body.replace(/\r\n/g, '\n').split('\n')) {
+		const label = line.startsWith('### ') ? line.slice(4).trim() : '';
+		const next = label && fieldOf(label);
+		if (!next) {
+			lines.push(line);
+			continue;
+		}
+		finish();
+		if (seen.has(next)) duplicates.push(label);
+		seen.add(next);
+		key = next;
+		lines = [];
 	}
+	finish();
+	if (duplicates.length) values.duplicates = duplicates;
 	return values;
 }
 
@@ -61,6 +81,7 @@ const isHttps = (text) => {
 export function toEvent(form, issue) {
 	const errors = [];
 	const event = {};
+	for (const label of form.duplicates ?? []) errors.push(`**${label}** appears more than once; keep one answer under it.`);
 	const text = (key, label, { required = false, max = 120, min = 0 } = {}) => {
 		const value = form[key] ? oneLine(form[key]) : '';
 		if (!value) {
@@ -97,7 +118,11 @@ export function toEvent(form, issue) {
 	const format = form.format?.trim().toLowerCase();
 	if (!['talk', 'workshop', 'meetup', 'webinar', 'livestream', 'podcast'].includes(format)) errors.push('**Format** must be one of the listed options.');
 	else event.format = format;
-	const attendance = { 'in person': 'in-person', online: 'online', 'hybrid (in person and online)': 'hybrid' }[form.attendance?.trim().toLowerCase()];
+	const attendance = new Map([
+		['in person', 'in-person'],
+		['online', 'online'],
+		['hybrid (in person and online)', 'hybrid'],
+	]).get(form.attendance?.trim().toLowerCase());
 	if (!attendance) errors.push('**Where can people join?** must be one of the listed options.');
 	else event.attendance = attendance;
 
@@ -128,6 +153,7 @@ export function toEvent(form, issue) {
 	text('summary', 'Summary', { max: 400 });
 	link('recording', 'Recording link');
 	link('slides', 'Slides link');
+	if (!/^\s*-\s*\[x\]/im.test(form.listing ?? '')) errors.push('**Listing**: tick the box to confirm the speakers agree to the event being listed publicly.');
 	if (issue) event.issue = issue;
 	return { event, errors };
 }
