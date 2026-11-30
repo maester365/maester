@@ -6,8 +6,11 @@
  * with `light=1`, and the page can't follow our theme, so there is one frame per theme and CSS shows the one
  * that matches `data-theme` (dark is the site's default), so switching theme swaps the form at once.
  *
- * The frame is centred in the card. At 560px wide Substack's corner mark clears the terms line (at 480px they
- * overlap); on phones the embed wraps to about 600px tall, so the frame is taller there.
+ * Sizing, measured against the live embed: Substack centres its content vertically and pins its "substack" mark
+ * to the frame's bottom-right corner. Below about 400px tall the content is taller than the frame and the logo is
+ * clipped at the top, so the frame is 580px tall (620px on phones, where the text wraps more). The frame is 394px
+ * wide, the width of Substack's form column plus its 12px margins, so the whole frame is one centred column and the
+ * mark sits on its own line under the Subscribe button rather than beside the terms.
  */
 interface Props {
 	class?: string;
@@ -33,8 +36,8 @@ const embeds = [
 				class={`newsletter__frame newsletter__frame--${e.theme}`}
 				src={e.src}
 				title="Subscribe to maester.news"
-				width="560"
-				height="320"
+				width="394"
+				height="580"
 				loading="lazy"
 				scrolling="no"
 			/>
@@ -81,7 +84,7 @@ const embeds = [
 	.newsletter__frame {
 		justify-self: center;
 		width: 100%;
-		max-width: 560px;
+		max-width: 394px;
 		height: 620px;
 		border: 0;
 		background: transparent;
@@ -90,7 +93,7 @@ const embeds = [
 	}
 	@media (min-width: 40rem) {
 		.newsletter__frame {
-			height: 320px;
+			height: 580px;
 		}
 	}
 	/* One frame per theme: dark is the default, light when the site is switched to it. */
