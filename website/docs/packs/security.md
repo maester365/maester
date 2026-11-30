@@ -28,8 +28,9 @@ in the report.
 | Install | If Maester prompts for approval, review the declared access and scan findings. For a High risk pack or a release still in the cooldown, the prompt asks you to type the pack code. |
 | Load an installed pack | Before loading code, Maester checks that the pack and its pinned modules match the fingerprints in the lock file. It also checks your pack policy and the blocklist where applicable. |
 
-Every path that loads pack code goes through that last check: `Invoke-Maester`, `Invoke-MtTest`,
-`Connect-Maester`, `Disconnect-Maester`, `Test-MtConnection` and `Get-MtTenantContext`.
+These checks apply when Maester loads an installed pack, including when you run its tests or use its
+connector. To run a pack you are developing, `Invoke-MtTest -Path` uses the local source and skips
+the installed-pack checks.
 
 ## The lock file
 
@@ -57,16 +58,20 @@ pack to High risk, and needs approving again when it changes.
 
 ## Cooldown
 
-By default, Maester waits 72 hours before installing a new GitHub release. The cooldown gives people
-time to spot and report problems. Maester measures the release's age in one of two ways:
+Maester applies a 72-hour cooldown to GitHub pack content by default. This gives people time to spot
+and report problems. Maester measures the age in one of two ways:
 
 - an [immutable release](https://docs.github.com/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases)
   counts from when it was published, because its tag cannot be moved;
 - anything else counts from when this computer first saw that commit of that repository, so a tag moved to
   new code starts a new cooldown.
 
-`-IncludeRecent` lets you install a release during the cooldown. If Maester prompts for approval,
-type the pack code to confirm. `PackPolicy.CooldownHours` sets the cooldown length.
+When Maester picks a release for you, it prefers the newest one past the cooldown. If none qualify,
+it offers the newest release. Use `-IncludeRecent` to include recent releases in automatic selection.
+
+If Maester prompts you to approve recent content, type the pack code to confirm. For noninteractive
+approval of recent content, pass `-IncludeRecent` and the appropriate `-AcceptRisk` value.
+`PackPolicy.CooldownHours` can extend the default cooldown.
 
 ## Pack policy
 
@@ -78,9 +83,9 @@ combined, and the strictest value of each setting wins:
 | --- | --- |
 | `MaximumRisk` | `Low`, `Medium` or `High`: the highest risk a pack may have. |
 | `AllowedPublishers` | Only packs from these GitHub owners. An empty list denies all non-built-in packs; an omitted or `null` value adds no restriction. |
-| `TrustedSources` | Only packs from these sources (`owner/repo`). |
-| `AllowUnlisted` | `false`: only packs listed in the Maester Packs index. |
-| `RequireBadge` | Only packs with this index badge. |
+| `TrustedSources` | When `AllowUnlisted` is `false`, a pack must match a trusted repository (`owner/repo`) or digest. |
+| `AllowUnlisted` | `false` requires a match in `TrustedSources`. |
+| `RequireBadge` | Maester reads this setting but does not currently enforce it. |
 | `AllowExternalEnvironments` | `false`: a pack may use only modules that Maester saved. |
 | `AllowedRuntimes` | The pack runtimes allowed. |
 | `CooldownHours` | The cooldown, in hours. |
