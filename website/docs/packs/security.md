@@ -7,20 +7,23 @@ sidebar:
 
 # Pack security
 
-A pack runs PowerShell code in your Maester session, with every connection in it, your environment and your
-files. Maester is not a sandbox. What it does is make sure that the code that runs is the code you approved, that
-you saw what it reaches before approving it, and that your organisation can set limits. Read-only Graph scopes
-limit what a pack can change in your tenant; they do not stop it reading local files or sending data out.
+Review the publisher and the access a pack declares before you install it. A pack runs PowerShell in your
+Maester session and can use the connections, environment and files available to that session. Maester does
+not sandbox pack code. Read-only Microsoft Graph permissions limit changes through Graph. Pack code can
+still read local files or make network requests.
+
+Maester scans the code before installation, checks that the approved files still match before loading, and
+lets your organisation restrict which packs can run. Reports label each pack result with its pack.
 
 ## What is checked, and when
 
 | When | Check |
 | --- | --- |
 | Install | The pack is read without running any of it: manifest, every file, and an AST scan of every script. Errors stop the install. |
-| Install | The release is older than the cooldown, the pack policy allows it, and it is not on the blocklist. |
+| Install | Maester applies the cooldown, pack policy and applicable blocklist checks. |
 | Install | Its modules are saved at their exact versions into the pack store, and the digest of each module folder is recorded. |
 | Install | You approve the prompt. A High risk pack, or one newer than the cooldown, needs its code typed. |
-| Every load | The stored files match the digest in the lock file, the policy still allows the pack, it is not blocked, and every module still matches its digest. Only then is any file loaded. |
+| Every load | The stored files match the digest in the lock file, the policy still allows the pack, the pack passes any applicable blocklist check, and pinned modules still match their digests. Only then is any file loaded. |
 
 Every path that loads pack code goes through that last check: `Invoke-Maester`, `Invoke-MtTest`,
 `Connect-Maester`, `Disconnect-Maester`, `Test-MtConnection` and `Get-MtTenantContext`.
@@ -77,21 +80,24 @@ combined, and the strictest value of each setting wins:
 | `AllowExternalEnvironments` | `false`: a pack may use only modules that Maester saved. |
 | `AllowedRuntimes` | The pack runtimes allowed. |
 | `CooldownHours` | The cooldown, in hours. |
-| `RequireFreshBlocklist` | `true`: no pack runs when the blocklist cannot be fetched. |
+| `RequireFreshBlocklist` | `true`: an install or load that reaches the blocklist check stops if Maester cannot use a verified, fresh list. |
 
 Packs that ship with Maester are always allowed.
 
 ## Blocklist
 
-Maester fetches a list of blocked packs, signed with an ECDSA P-256 key that ships with the module, and caches it
-for an hour. Only a list with a valid signature, a serial at least as high as the last one seen, and an unexpired
-date is used. A blocked pack does not install and, when already installed, does not run (`PackBlocked`). When
-the list cannot be fetched, the cached list is used with a warning, unless `RequireFreshBlocklist` is set.
-Strict freshness also rejects missing trust keys and cached failures. A verified, unexpired list fetched
-within the cache interval can be reused, but reading it from disk or memory does not restart that interval.
-Both its original fetch time and signed expiry are checked on every call. After an hour, a refresh is attempted;
-if that fails, only permissive mode can use an unexpired cached list, with a warning. When several entries
-match a pack, any blocking entry takes precedence over a warning regardless of their order in the list.
+Maester 3.0.0 ships without a trusted blocklist signing key. The published feed is unsigned and empty.
+Default clients skip enforcement. If you enable `RequireFreshBlocklist`, an install or load that reaches
+this check stops when Maester cannot use a verified, fresh list.
+
+When a trusted key is configured, Maester accepts only a list with a valid ECDSA P-256 signature, a serial
+at least as high as the last one seen, and an expiry date that has not passed. Maester refreshes the list
+after an hour. If the refresh fails, default policy can reuse an unexpired verified list with a warning.
+Strict policy requires a fresh list. Reading the cache does not restart the hour.
+
+A blocking entry stops installation or loading (`PackBlocked`). A warning entry alone allows the pack to
+run and shows an advisory. If Maester accepts a newer signed list that no longer blocks an installed pack,
+the pack can pass this check without an update. All other checks still apply.
 
 ## Repairing stored packs
 
