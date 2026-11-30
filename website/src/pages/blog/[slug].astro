@@ -138,8 +138,10 @@ const url = `https://maester.dev/blog/${post.id}`;
 	const zoomImg = zoom?.querySelector('img');
 	const zoomCaption = zoom?.querySelector<HTMLElement>('.zoom__caption');
 	if (zoom && zoomImg && zoomCaption) {
-		const zoomable = [...document.querySelectorAll<HTMLImageElement>('.post-prose img')].filter(
-			(img) => !img.closest('a, .mt-yt') && (img.naturalWidth === 0 || img.naturalWidth >= 200) && img.width >= 200,
+		// Small pictures (avatars, set with a width under 200) never zoom. The others are checked once they have
+		// loaded, since an image further down the page has no size until then.
+		const candidates = [...document.querySelectorAll<HTMLImageElement>('.post-prose img')].filter(
+			(img) => !img.closest('a, .mt-yt') && !(parseInt(img.getAttribute('width') ?? '', 10) < 200),
 		);
 		const open = (img: HTMLImageElement) => {
 			zoomImg.src = img.currentSrc || img.src;
@@ -148,7 +150,8 @@ const url = `https://maester.dev/blog/${post.id}`;
 			zoomCaption.hidden = !img.alt;
 			zoom.showModal();
 		};
-		for (const img of zoomable) {
+		const enable = (img: HTMLImageElement) => {
+			if (img.naturalWidth < 200) return;
 			img.classList.add('zoomable');
 			img.tabIndex = 0;
 			img.setAttribute('role', 'button');
@@ -160,6 +163,10 @@ const url = `https://maester.dev/blog/${post.id}`;
 					open(img);
 				}
 			});
+		};
+		for (const img of candidates) {
+			if (img.complete && img.naturalWidth) enable(img);
+			else img.addEventListener('load', () => enable(img), { once: true });
 		}
 		zoom.addEventListener('click', () => zoom.close());
 	}
