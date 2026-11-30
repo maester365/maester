@@ -71,7 +71,7 @@ it offers the newest release. Use `-IncludeRecent` to include recent releases in
 
 If Maester prompts you to approve recent content, type the pack code to confirm. For noninteractive
 approval of recent content, pass `-IncludeRecent` and the appropriate `-AcceptRisk` value.
-`PackPolicy.CooldownHours` can extend the default cooldown.
+`PackPolicy.CooldownHours` can extend the cooldown. Values below 72 hours leave the default in place.
 
 ## Pack policy
 
@@ -102,6 +102,8 @@ Packs that ship with Maester skip the pack policy and blocklist checks when they
 ## Blocklist
 
 Maester 3.0.0 ships without a trusted blocklist signing key, so it skips the blocklist check by default.
+On that default installation, enabling `RequireFreshBlocklist` stops pack installs and loads that
+reach the check. Strict enforcement requires a trusted signing key and a fresh, verified list.
 
 When Maester has a trusted signing key, it verifies the signature and expiry and rejects a list
 with a serial number lower than the last one it accepted. It tries to refresh the list when the
