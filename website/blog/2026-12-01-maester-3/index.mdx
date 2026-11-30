@@ -71,7 +71,7 @@ Install-MtPack maester365/maester-pack-demo
 Invoke-Maester -Pack DEMO
 ```
 
-A pack runs code in your session, so we take its security seriously. Maester reads a pack before it runs any of it, waits 72 hours before it installs a new release, checks it against your policy and a signed blocklist, and shows you everything it will touch before you say yes.
+And because a pack runs code in your tenant, Maester checks every pack before it runs and shows you exactly what it will touch before you say yes.
 
 [packs.maester.cloud](https://packs.maester.cloud) is the home for packs. Find one, see what it checks and how risky it is, and copy its install command.
 
@@ -131,13 +131,13 @@ If you'd like the whole story behind 3.0, I joined Vince and Cyrus on The Intune
 
 The headlines are only part of the story. A few more things we think you'll love:
 
-- ⚙️ **Maester's own test engine.** Pester got us started, but with close to a thousand tests it became the bottleneck. Maester 3.0 has an engine of its own, so a test is just its logic. The engine checks licences and connections, explains every skipped test, and keeps going when one fails. Your existing Pester tests still work.
-- 🖥️ **A live dashboard.** Run Maester in a terminal and watch your results fill in, with what to fix first and what changed since your last run.
-- 🎯 **Run exactly what you need.** Pick tests by product, feature, severity or benchmark: `Invoke-Maester -Product entra -Severity High`.
-- ✍️ **Write your own tests in minutes.** The [Test Builder](/test-builder) walks you through it, or let your favourite AI agent write one for you.
-- 🏢 **One setup for many tenants**, with per-tenant settings and test parameters in `maester-config.json`.
+- ⚙️ **Maester's own test engine**, built for a thousand tests and more, that explains every test it skips.
+- 🖥️ **A live dashboard.** Run Maester in a terminal and watch your results fill in as they happen.
+- 🎯 **Run exactly what you need**, by product, severity or benchmark.
+- ✍️ **Write your own tests in minutes** with the [Test Builder](/test-builder), or let your favourite AI agent write one for you.
+- 🏢 **One setup for all your tenants.**
 
-Maester 3.0 needs **PowerShell 7.4 or later**. If you run Maester in a pipeline, read the [upgrade guide](/docs/upgrading-from-2x) before your next run. And if you want all the technical detail, the [Maester 3.0 deep dive](/blog/maester-3-0) has it.
+Upgrading from 2.x? The [upgrade guide](/docs/upgrading-from-2x) has the steps, and the [Maester 3.0 deep dive](/blog/maester-3-0) has all the technical detail.
 
 ## 🙏 Thank you
 
