@@ -127,6 +127,16 @@ const { videos } = Astro.props;
 		gap: 0.15rem;
 		padding: 0.75rem 0.9rem 0.85rem;
 	}
+	/* Win over the prose link styles of the blog and the docs, which underline and colour every link. */
+	.mt-yt a.mt-yt__card,
+	.mt-yt a.mt-yt__card:hover,
+	.mt-yt a.mt-yt__card * {
+		text-decoration: none;
+		color: inherit;
+	}
+	.mt-yt__badge {
+		color: #fff !important;
+	}
 	.mt-yt__title {
 		font-weight: 600;
 		line-height: 1.35;
