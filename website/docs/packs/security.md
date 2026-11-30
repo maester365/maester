@@ -77,7 +77,12 @@ approval of recent content, pass `-IncludeRecent` and the appropriate `-AcceptRi
 
 The `PackPolicy` section of `maester-config.json`, the `MAESTER_PACK_POLICY` environment variable (a path to a
 JSON file) and a machine file (`%ProgramData%\Maester\pack-policy.json` or `/etc/maester/pack-policy.json`) are
-combined, and the strictest value of each setting wins:
+combined. Most settings use the strictest value.
+
+For `TrustedSources`, Maester combines entries from the environment policy and the machine policy.
+If either supplies entries, the combined list replaces the list in `maester-config.json`. Otherwise,
+Maester uses the project list. An entry from either external policy can satisfy the
+`TrustedSources` check.
 
 | Setting | Effect |
 | --- | --- |
