@@ -10,6 +10,8 @@ card_label: Release
 date: 2026-12-01
 ---
 
+import YouTubeVideos from '@components/YouTubeVideos.astro';
+
 Today we are super excited to share our biggest milestone yet.
 
 ## Maester 3.0 is here! 🎉
@@ -117,15 +119,9 @@ Subscribe to both and you won't miss a thing. 🙌
 
 If you'd like the whole story behind 3.0, I joined Vince and Cyrus on The Intune Podcast for a two-hour deep dive into everything: why Maester exists, why we gave it its own test engine, the new report, Maester Packs, the Zero Trust Assessment and the Test Builder. Grab a coffee (or two ☕☕).
 
-<div style={{position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', marginBottom: '1.5rem'}}>
-  <iframe
-    src="https://www.youtube-nocookie.com/embed/Jm_tT3py4TQ"
-    title="Maester 3.0 on The Intune Podcast"
-    style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0}}
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-    allowFullScreen
-  />
-</div>
+<YouTubeVideos videos={[
+  { id: 'Jm_tT3py4TQ', title: 'Maester 3.0 deep dive', by: 'Merill Fernando with Vince and Cyrus' },
+]} />
 
 ## ✨ And so much more
 

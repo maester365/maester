@@ -1,0 +1,148 @@
+---
+// Video cards that open on YouTube: the video's thumbnail with a play button, its title and, optionally, who made it.
+// Nothing from YouTube runs on the page (no embedded player); only the thumbnail image loads, from i.ytimg.com.
+// One video fills the row; two or more sit side by side in a grid that wraps on small screens.
+//
+//   <YouTubeVideos videos={[{ id: 'xfs02tjSU24', title: 'Introducing Maester', by: 'Merill Fernando' }]} />
+
+interface Video {
+	/** The YouTube video ID, the `v=` part of a watch URL. */
+	id: string;
+	title: string;
+	/** Optional: the speaker or channel, shown under the title. */
+	by?: string;
+}
+interface Props {
+	videos: Video[];
+}
+const { videos } = Astro.props;
+---
+
+<div class:list={['mt-yt', 'not-content', { 'mt-yt--single': videos.length === 1 }]}>
+	{
+		videos.map((v) => (
+			<a class="mt-yt__card" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer">
+				<span class="mt-yt__thumb">
+					<img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360" />
+					<span class="mt-yt__play" aria-hidden="true">
+						<svg viewBox="0 0 68 48" width="68" height="48">
+							<path class="mt-yt__play-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3S12.8.3 7.5 1.7a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3Z" />
+							<path d="M45 24 27 14v20z" fill="#fff" />
+						</svg>
+					</span>
+					<span class="mt-yt__badge">Watch on YouTube ↗</span>
+				</span>
+				<span class="mt-yt__meta">
+					<span class="mt-yt__title">{v.title}</span>
+					{v.by && <span class="mt-yt__by">{v.by}</span>}
+				</span>
+			</a>
+		))
+	}
+</div>
+
+<style>
+	.mt-yt {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: 1rem;
+		margin: 1rem 0 1.75rem;
+	}
+	.mt-yt--single {
+		grid-template-columns: minmax(0, 42rem);
+	}
+	.mt-yt__card {
+		display: flex;
+		flex-direction: column;
+		border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+		border-radius: 0.75rem;
+		overflow: hidden;
+		color: inherit;
+		text-decoration: none;
+		background: color-mix(in srgb, currentColor 3%, transparent);
+		transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+	}
+	.mt-yt__card:hover,
+	.mt-yt__card:focus-visible {
+		border-color: color-mix(in srgb, #ff0033 55%, transparent);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+		transform: translateY(-2px);
+	}
+	.mt-yt__card:focus-visible {
+		outline: 2px solid #ff0033;
+		outline-offset: 2px;
+	}
+	.mt-yt__thumb {
+		position: relative;
+		display: block;
+		aspect-ratio: 16 / 9;
+		background: #111;
+		overflow: hidden;
+	}
+	.mt-yt__thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+		margin: 0;
+		transition: transform 0.3s, filter 0.3s;
+	}
+	.mt-yt__card:hover .mt-yt__thumb img {
+		transform: scale(1.03);
+		filter: brightness(0.85);
+	}
+	.mt-yt__play {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+	}
+	.mt-yt__play svg {
+		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.35));
+	}
+	.mt-yt__play-bg {
+		fill: #212121;
+		fill-opacity: 0.8;
+		transition: fill 0.15s, fill-opacity 0.15s;
+	}
+	.mt-yt__card:hover .mt-yt__play-bg,
+	.mt-yt__card:focus-visible .mt-yt__play-bg {
+		fill: #ff0033;
+		fill-opacity: 1;
+	}
+	.mt-yt__badge {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0.5rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 0.35rem;
+		background: rgb(0 0 0 / 0.75);
+		color: #fff;
+		font-size: 0.75rem;
+		line-height: 1.4;
+	}
+	.mt-yt__meta {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		padding: 0.75rem 0.9rem 0.85rem;
+	}
+	.mt-yt__title {
+		font-weight: 600;
+		line-height: 1.35;
+	}
+	.mt-yt__by {
+		font-size: 0.875rem;
+		opacity: 0.7;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.mt-yt__card,
+		.mt-yt__thumb img {
+			transition: none;
+		}
+		.mt-yt__card:hover,
+		.mt-yt__card:hover .mt-yt__thumb img {
+			transform: none;
+		}
+	}
+</style>
