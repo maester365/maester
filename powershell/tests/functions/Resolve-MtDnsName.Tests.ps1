@@ -151,17 +151,111 @@
     }
 }
 
-Describe 'ORCA DNS checks without Resolve-DnsName' -Tag 'Unit' {
-    It '<File> no longer requires Resolve-DnsName and resolves through Resolve-MtDnsName' -ForEach @(
-        @{ File = 'check-ORCA108.ps1' }
-        @{ File = 'check-ORCA108_1.ps1' }
-        @{ File = 'check-ORCA235.ps1' }
-    ) {
-        $path = Join-Path $PSScriptRoot "../../internal/generated/orca/$File"
-        $text = Get-Content -LiteralPath $path -Raw
+Describe 'ORCA DNS checks on macOS and Linux' -Tag 'Unit' -Skip:$IsWindows {
+    BeforeAll {
+        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 
-        $text | Should -Match ([regex]::Escape('!(Get-Command "Resolve-Dns" -ErrorAction:SilentlyContinue)'))
-        $text | Should -Not -Match 'Resolve-DnsName -'
-        $text | Should -Match 'Resolve-MtDnsName -'
+        # Issue 2861: Resolve-DnsName does not exist here. Stub DnsClient-PS's Resolve-Dns when it is not
+        # installed so Pester can mock the DNS answers offline.
+        $script:CreatedResolveDnsStub = & (Get-Module Maester) {
+            if (Get-Command 'Resolve-Dns' -ErrorAction SilentlyContinue) { return $false }
+            Set-Item -Path 'Function:script:Resolve-Dns' -Value {
+                [CmdletBinding()]
+                param($Query, $QueryType, $NameServer)
+                throw 'Resolve-Dns must be mocked in this test.'
+            }
+            $true
+        }
+
+        Mock -ModuleName Maester Resolve-Dns -ParameterFilter { $QueryType -eq 'MX' } {
+            [pscustomobject]@{
+                HasError = $false
+                Answers  = @([pscustomobject]@{ RecordType = 'MX'; DomainName = "$Query."; Exchange = 'contoso-example.mail.protection.outlook.com.'; Preference = 0; TimeToLive = 3600 })
+            }
+        }
+
+        function Invoke-OrcaCheck {
+            param([string] $Name, [hashtable] $Config)
+            $check = & (Get-Module Maester) { param($Name) New-Object -TypeName $Name } $Name
+            $check.Run($Config)
+            $check
+        }
+    }
+
+    AfterAll {
+        if ($script:CreatedResolveDnsStub) {
+            & (Get-Module Maester) { Remove-Item -Path 'Function:script:Resolve-Dns' -ErrorAction SilentlyContinue }
+        }
+    }
+
+    It 'ORCA108 runs and gives <Expected> for a mail domain whose DKIM signing enabled is <Enabled>' -ForEach @(
+        @{ Enabled = $true; Expected = 'Pass' }
+        @{ Enabled = $false; Expected = 'Fail' }
+    ) {
+        $check = Invoke-OrcaCheck -Name ORCA108 -Config @{
+            AcceptedDomains   = @([pscustomobject]@{ Name = 'contoso.example' })
+            DkimSigningConfig = @([pscustomobject]@{ Name = 'contoso.example'; Enabled = $Enabled })
+        }
+
+        $check.CheckFailed | Should -BeFalse
+        $check.Completed | Should -BeTrue
+        @($check.Config).Count | Should -Be 1
+        $check.Config[0].ConfigItem | Should -Be 'contoso.example'
+        "$($check.ResultStandard)" | Should -Be $Expected
+        Should -Invoke Resolve-Dns -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Query -eq 'contoso.example' -and $QueryType -eq 'MX' }
+    }
+
+    It 'ORCA108_1 runs and gives <Expected> when the selector2 CNAME points to <Selector2Target>' -ForEach @(
+        @{ Selector2Target = 'selector2-contoso-example._domainkey.contoso.onmicrosoft.com.'; Expected = 'Pass' }
+        @{ Selector2Target = 'selector2.elsewhere.example.'; Expected = 'Fail' }
+    ) {
+        Mock -ModuleName Maester Resolve-Dns -ParameterFilter { $QueryType -eq 'CNAME' } {
+            $target = if ($Query -like 'selector1.*') { 'selector1-contoso-example._domainkey.contoso.onmicrosoft.com.' } else { $Selector2Target }
+            [pscustomobject]@{
+                HasError = $false
+                Answers  = @([pscustomobject]@{ RecordType = 'CNAME'; DomainName = "$Query."; CanonicalName = $target; TimeToLive = 3600 })
+            }
+        }
+
+        $check = Invoke-OrcaCheck -Name ORCA108_1 -Config @{
+            AcceptedDomains   = @([pscustomobject]@{ Name = 'contoso.example' })
+            DkimSigningConfig = @([pscustomobject]@{
+                    Name           = 'contoso.example'
+                    Domain         = 'contoso.example'
+                    Enabled        = $true
+                    Selector1CNAME = 'selector1-contoso-example._domainkey.contoso.onmicrosoft.com'
+                    Selector2CNAME = 'selector2-contoso-example._domainkey.contoso.onmicrosoft.com'
+                })
+        }
+
+        $check.CheckFailed | Should -BeFalse
+        $check.Completed | Should -BeTrue
+        @($check.Config).Count | Should -Be 2
+        "$($check.Config[0].ResultStandard)" | Should -Be 'Pass'
+        "$($check.ResultStandard)" | Should -Be $Expected
+    }
+
+    It 'ORCA235 runs and gives <Expected> for the SPF record <Spf>' -ForEach @(
+        @{ Spf = 'v=spf1 include:spf.protection.outlook.com -all'; Expected = 'Pass'; HardFail = 'Yes' }
+        @{ Spf = 'v=spf1 include:spf.protection.outlook.com ~all'; Expected = 'Fail'; HardFail = 'No' }
+    ) {
+        Mock -ModuleName Maester Resolve-Dns -ParameterFilter { $QueryType -eq 'TXT' } {
+            [pscustomobject]@{
+                HasError = $false
+                Answers  = @(
+                    [pscustomobject]@{ RecordType = 'TXT'; DomainName = "$Query."; Text = @('MS=ms12345678'); TimeToLive = 3600 }
+                    [pscustomobject]@{ RecordType = 'TXT'; DomainName = "$Query."; Text = @($Spf); TimeToLive = 3600 }
+                )
+            }
+        }
+
+        $check = Invoke-OrcaCheck -Name ORCA235 -Config @{ AcceptedDomains = @([pscustomobject]@{ Name = 'contoso.example' }) }
+
+        $check.CheckFailed | Should -BeFalse
+        $check.Completed | Should -BeTrue
+        @($check.Config).Count | Should -Be 1
+        $check.Config[0].ConfigItem | Should -Be $Spf
+        $check.Config[0].ConfigData | Should -Be $HardFail
+        "$($check.ResultStandard)" | Should -Be $Expected
     }
 }
