@@ -392,6 +392,28 @@ Describe 'Connect-Maester connection summary' {
         }
     }
 
+    It 'Signs in to Teams in the <Teams> cloud when -ExchangeEnvironmentName is <Exchange>' -ForEach @(
+        @{ Exchange = 'O365USGovGCCHigh'; Teams = 'TeamsGCCH' }
+        @{ Exchange = 'O365USGovDoD'; Teams = 'TeamsDOD' }
+        @{ Exchange = 'O365China'; Teams = 'TeamsChina' }
+    ) {
+        Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.us' } } }
+
+        Connect-Maester -Service Teams -ExchangeEnvironmentName $Exchange 6>$null
+
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $TeamsEnvironmentName -eq $Teams }
+    }
+
+    It 'Lets -TeamsEnvironmentName override the cloud chosen from Exchange, and uses commercial Teams by default' {
+        Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.com' } } }
+
+        Connect-Maester -Service Teams -ExchangeEnvironmentName O365USGovGCCHigh -TeamsEnvironmentName TeamsDOD 6>$null
+        Connect-Maester -Service Teams 6>$null
+
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $TeamsEnvironmentName -eq 'TeamsDOD' }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $TeamsEnvironmentName }
+    }
+
     It 'Connects Security & Compliance when Exchange Online is already connected but not in -Service (#2467)' {
         # Two-step connect: an earlier call connected Exchange Online, so its session is live even though this
         # call asks only for Security & Compliance. The decision must follow the live session, not -Service.

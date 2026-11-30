@@ -151,7 +151,8 @@
       [ValidateSet('O365China', 'O365Default', 'O365GermanyCloud', 'O365USGovDoD', 'O365USGovGCCHigh')]
       [string]$ExchangeEnvironmentName = 'O365Default',
 
-      # The Teams environment to connect to. Default is O365Default.
+      # The Teams environment to connect to. When omitted, it follows -ExchangeEnvironmentName: O365USGovGCCHigh uses
+      # TeamsGCCH, O365USGovDoD uses TeamsDOD, O365China uses TeamsChina, and any other value uses the commercial cloud.
       [ValidateSet('TeamsChina', 'TeamsGCCH', 'TeamsDOD')]
       [string]$TeamsEnvironmentName = $null,
 
@@ -580,8 +581,13 @@
                if ($UseDeviceCode) {
                   $teamsParams['UseDeviceAuthentication'] = $true
                }
-               if ($TeamsEnvironmentName) {
-                  $teamsParams['TeamsEnvironmentName'] = $TeamsEnvironmentName
+               # Without -TeamsEnvironmentName, sign in to Teams in the same cloud as Exchange Online, so a GCC High
+               # or DoD tenant does not sign in to the commercial cloud.
+               $teamsEnvironment = if ($TeamsEnvironmentName) { $TeamsEnvironmentName } else {
+                  @{ O365USGovGCCHigh = 'TeamsGCCH'; O365USGovDoD = 'TeamsDOD'; O365China = 'TeamsChina' }[$ExchangeEnvironmentName]
+               }
+               if ($teamsEnvironment) {
+                  $teamsParams['TeamsEnvironmentName'] = $teamsEnvironment
                }
                $teamsConnection = Connect-MicrosoftTeams @teamsParams
                $teamsAccount = if ($teamsConnection.Account.Id) { $teamsConnection.Account.Id } elseif ($teamsConnection.Account) { "$($teamsConnection.Account)" }
