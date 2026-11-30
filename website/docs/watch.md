@@ -12,6 +12,12 @@ Here's the download link for the [Introduction to Maester presentation](https://
 
 <iframe width="686" height="386" src="https://www.youtube.com/embed/xfs02tjSU24" title="Introducing Maester: Your Microsoft 365 test automation framework by Merill Fernando" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
+## Maester 3.0 deep dive
+
+Merill joined Vince and Cyrus on The Intune Podcast for a two-hour walkthrough of [Maester 3.0](/blog/maester-3): why Maester exists, why it now has its own test engine, the new report, Maester Packs, the Zero Trust Assessment and the Test Builder.
+
+<iframe width="686" height="386" src="https://www.youtube.com/embed/Jm_tT3py4TQ" title="Maester 3.0 Is HUGE! 2,300+ Security Tests for Microsoft 365 &amp; Intune | Merill Fernando" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
 ## Introduction to Maester at PSconf.eu
 
 This video is from the [PowerShell Conference Europe](https://psconf.eu/) three month after we launched Maester in March 2024.
