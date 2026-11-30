@@ -145,6 +145,9 @@ export function calendar(events: TourEvent[], name = 'Maester world tour', now =
 
 // ---- Newsletter ----
 
+/** Text that Markdown shows as written: its link, emphasis, code and HTML characters escaped. */
+const md = (text: string) => text.replace(/([\\`*_[\]<>])/g, '\\$1');
+
 /**
  * The "Upcoming events" section of maester.news: events that start in the next `days` days (or are on now), as
  * Markdown that pastes into the newsletter. Empty when nothing is coming up, so the issue can leave the section out.
@@ -156,9 +159,9 @@ export function newsletterSection(events: TourEvent[], days = 42, now = new Date
 	if (!soon.length) return '';
 	const items = soon.map((e) => {
 		const when = [dateRange(e), e.data.time].filter(Boolean).join(', ');
-		const text = e.data.title.replace(/([\\[\]])/g, '\\$1');
+		const text = md(e.data.title);
 		const url = e.data.url.replace(/[()\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
-		return `- **[${text}](${url})** at ${e.data.event}\n  ${when} · ${placeOf(e)} · ${speakerNames(e)}`;
+		return `- **[${text}](${url})** at ${md(e.data.event)}\n  ${md(when)} · ${md(placeOf(e))} · ${md(speakerNames(e))}`;
 	});
 	return [
 		'## Upcoming events',

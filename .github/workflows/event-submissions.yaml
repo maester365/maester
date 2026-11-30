@@ -120,7 +120,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.issue.number }}
           PR: ${{ steps.pr.outputs.pull-request-number }}
-        run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Approved, thank you! #$PR adds your event to maester.dev/events. It goes live when it is merged."
+        run: 'gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Approved, thank you! #$PR adds your event to maester.dev/events. It goes live when it is merged."'
 
       - name: Report a problem
         if: failure() && steps.event.outcome == 'failure'

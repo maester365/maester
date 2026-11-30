@@ -41,6 +41,11 @@ test('reads a complete form', () => {
 	assert.equal(event.issue, 42);
 });
 
+test('stores links in their normal form', () => {
+	const { event } = toEvent(readForm(body({ 'Event or registration link': 'HTTPS://Example.com/Session' })));
+	assert.equal(event.url, 'https://example.com/Session');
+});
+
 test('rejects bad dates, links and missing places', () => {
 	const { errors } = toEvent(readForm(body({ Date: '16/03/2027', 'Event or registration link': 'javascript:alert(1)', City: '_No response_' })));
 	assert.equal(errors.length, 3);
@@ -62,6 +67,8 @@ test('writes values as JSON strings so YAML syntax in them stays text', () => {
 test('updates the file an issue already made', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'events-'));
 	writeFileSync(join(dir, '2027-01-01-old.yml'), 'title: "x"\nissue: 7\n');
+	writeFileSync(join(dir, '2027-02-01-commented.yml'), 'title: "y"\nissue: 9 # from the form\n');
+	assert.equal(fileFor({ issue: 9, start: '2027-03-16', event: 'E', title: 'T' }, dir), join(dir, '2027-02-01-commented.yml'));
 	assert.equal(fileFor({ issue: 7, start: '2027-03-16', event: 'E', title: 'T' }, dir), join(dir, '2027-01-01-old.yml'));
 	assert.equal(fileFor({ issue: 8, start: '2027-03-16', event: 'Nordic Summit', title: 'Maester' }, dir), join(dir, '2027-03-16-nordic-summit-maester.yml'));
 });

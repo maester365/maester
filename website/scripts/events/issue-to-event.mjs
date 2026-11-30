@@ -167,7 +167,10 @@ export function toYaml(event) {
 /** The file of the issue's event: the one it already has (an update), or a new name. */
 export function fileFor(event, dir = eventsDir) {
 	if (event.issue && existsSync(dir)) {
-		const existing = readdirSync(dir).find((name) => /\.ya?ml$/.test(name) && readFileSync(join(dir, name), 'utf8').split('\n').includes(`issue: ${event.issue}`));
+		const issueOf = (line) => Number(line.match(/^issue:\s*(\d+)\s*(?:#.*)?$/)?.[1]);
+		const existing = readdirSync(dir).find(
+			(name) => /\.ya?ml$/.test(name) && readFileSync(join(dir, name), 'utf8').split('\n').some((line) => issueOf(line) === event.issue),
+		);
 		if (existing) return join(dir, existing);
 	}
 	let name = `${event.start}-${slug(`${event.event} ${event.title}`)}`;
