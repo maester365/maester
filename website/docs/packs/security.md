@@ -89,7 +89,7 @@ still replaces the project list with an empty list.
 | --- | --- |
 | `MaximumRisk` | `Low`, `Medium` or `High`: the highest risk a pack may have. |
 | `AllowedPublishers` | Only packs from these GitHub owners. An empty list denies all non-built-in packs; an omitted or `null` value adds no restriction. |
-| `TrustedSources` | When `AllowUnlisted` is `false`, a pack must match a trusted repository (`owner/repo`) or digest. |
+| `TrustedSources` | When `AllowUnlisted` is `false`, a pack must match a trusted GitHub source (`github.com/owner/repo`) or digest. |
 | `AllowUnlisted` | `false` requires a match in `TrustedSources`. |
 | `RequireBadge` | Maester reads this setting but does not currently enforce it. |
 | `AllowExternalEnvironments` | `false`: a pack may use only modules that Maester saved. |
