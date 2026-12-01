@@ -1,0 +1,80 @@
+---
+title: Watch Maester videos
+---
+
+import YouTubeVideos from '@components/YouTubeVideos.astro';
+
+This page lists a collection of videos and tutorials on Maester. If you have a video or tutorial that you would like to share, please edit this page using the link below and submit a pull request.
+
+## Introduction to Maester
+
+This video is from the [PowerShell + DevOps Global Summit 2024](https://www.powershellsummit.org/) where we launched Maester in March 2024.
+
+Here's the download link for the [Introduction to Maester presentation](https://github.com/maester365/content-hub/raw/refs/heads/main/slides/introduction-to-maester.pptx).
+
+<YouTubeVideos videos={[
+  { id: 'xfs02tjSU24', title: 'Introducing Maester: your Microsoft 365 test automation framework', by: 'Merill Fernando · PowerShell + DevOps Global Summit 2024' },
+]} />
+
+## Maester 3.0 deep dive
+
+Merill joined Vince and Cyrus on The Intune Podcast for a two-hour walkthrough of [Maester 3.0](/blog/maester-3): why Maester exists, why it now has its own test engine, the new report, Maester Packs, the Zero Trust Assessment and the Test Builder.
+
+<YouTubeVideos videos={[
+  { id: 'Jm_tT3py4TQ', title: 'Maester 3.0 deep dive', by: 'Merill Fernando with Vince and Cyrus' },
+]} />
+
+## How Xbox secures 70+ Entra tenants with Maester
+
+Audrey Long from Xbox Security explains how her team checks a gaming-specific Entra baseline in every game studio's tenant, every night, from one GitHub Actions pipeline.
+
+<YouTubeVideos videos={[
+  { id: 'Je0nQ8j305w', title: 'How Xbox secures 70+ Entra tenants every night with Maester', by: 'Entra.Chat with Audrey Long' },
+]} />
+
+## Conference talks
+
+Fabian introduced Maester at the [PowerShell Conference Europe](https://psconf.eu/) three months after we launched it in March 2024, and two years later Constantin showed how to check your customers' Entra ID tenants with it.
+
+<YouTubeVideos videos={[
+  { id: 'SGXExUmwmBQ', title: 'Introducing Maester at PSConfEU', by: 'Fabian Bader · PSConfEU 2024' },
+  { id: 'QPkmeiU3dLo', title: "Check your customers' Entra ID tenants with Maester", by: 'Constantin Hager · PSConfEU 2026' },
+]} />
+
+## Getting started with Maester
+
+Walkthroughs from the community: what Maester checks, how to run it and how to read the report.
+
+<YouTubeVideos videos={[
+  { id: 'DBRgueRvX0I', title: 'Audit and secure Microsoft 365 fast with Maester', by: 'Jonathan Edwards' },
+  { id: 'sNGHYW8MP0M', title: "Don't ignore M365 security: use Maester", by: 'PDQ' },
+  { id: 'Pvl_TeUbOzg', title: 'Secure your Microsoft tenant with Maester', by: 'Brian Veldman' },
+  { id: 'jHGjv5_xIKg', title: 'Microsoft 365 configuration gaps? Maester finds them!', by: 'Peter Rising' },
+  { id: 'H3sdtxsrn5I', title: 'Quick demo of Maester', by: 'Via Monstra Online Academy' },
+]} />
+
+## What's new in Maester 2.x
+
+Merill's walkthroughs of what each 2.x release added.
+
+<YouTubeVideos videos={[
+  { id: 'neIIq24e95w', title: 'Maester 2.3 is out: update now', by: 'Merill Fernando' },
+  { id: '3Z9IxjL7B0Y', title: 'Secure Copilot agents, Azure DevOps and Defender with Maester 2.1', by: 'Merill Fernando' },
+]} />
+
+## Active Directory security testing
+
+A tour of the Active Directory tests that arrived in Maester 2.2. Read more in [Introducing Active Directory security testing](/blog/active-directory-security-testing).
+
+<YouTubeVideos videos={[
+  { id: 's5dZO6lXONo', title: 'Active Directory security testing in Maester', by: 'Merill Fernando' },
+]} />
+
+## Setting up automation in Azure DevOps and GitHub Actions
+
+[Jan Bakker](https://janbakker.tech/) has created two videos with a step-by-step guide showing how to set up Maester in Azure DevOps and GitHub Actions (using client secrets). Note that if you have access to an Azure subscription we recommend using the Workload Identity Federation guide since it is more secure and does not require secrets or certificates to be rotated.
+
+<YouTubeVideos videos={[
+  { id: 'SzIxCQg6CWA', title: 'Maester with GitHub Actions', by: 'Jan Bakker' },
+  { id: '42FADXWrDBo', title: 'Maester with Azure DevOps', by: 'Jan Bakker' },
+]} />
