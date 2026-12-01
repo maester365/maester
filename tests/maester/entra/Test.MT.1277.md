@@ -7,7 +7,8 @@ an abandoned or incomplete flow — unused attack surface that should be
 cleaned up or completed.
 
 This test lists every user flow that has no linked application so they can
-be reviewed and either linked to the correct application(s) or removed.
+be reviewed and either linked to the correct application(s) or removed. If no
+user flows exist, the test is skipped as not applicable.
 
 #### Remediation action
 

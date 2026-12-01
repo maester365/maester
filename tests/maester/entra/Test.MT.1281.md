@@ -11,7 +11,8 @@ days.
 Unlike `MT.1199` (which checks every app registration in the tenant), this
 test is scoped specifically to applications that are actually linked to an
 Entra External ID user flow, so a finding here means an active, user-facing
-sign-in surface is at risk.
+sign-in surface is at risk. If no applications are linked to user flows, the
+test is skipped as not applicable.
 
 #### Remediation action
 

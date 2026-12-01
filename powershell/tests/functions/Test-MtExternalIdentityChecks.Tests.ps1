@@ -18,10 +18,26 @@
     }
 
     Context 'MT.1277 user flow links' {
-        It 'passes with no user flows' {
+        It 'is not applicable with no user flows' {
             Mock -ModuleName Maester Invoke-MtGraphRequest { @{ value = @() } }
+            Test-MT1277 | Should -BeNullOrEmpty
+            $script:skip | Should -Be 'NotApplicable'
+            $script:result | Should -BeNullOrEmpty
+        }
+
+        It 'passes for a linked flow' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                @{ value = @(@{ id = 'flow-id'; conditions = @{ applications = @{ includeApplications = @('app-id') } } }) }
+            }
             Test-MT1277 | Should -BeTrue
-            $script:result | Should -Match 'All 0 user flow'
+            $script:skip | Should -BeNullOrEmpty
+        }
+
+        It 'surfaces an error when the user-flow lookup fails' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Graph is unavailable' }
+            { Test-MT1277 } | Should -Throw '*Graph is unavailable*'
+            $script:skip | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Exactly -Times 1 -ParameterFilter { $ErrorAction -eq 'Stop' }
         }
 
         It 'fails for an unlinked flow and escapes its name' {
@@ -62,10 +78,33 @@
     }
 
     Context 'MT.1279 identity provider links' {
-        It 'passes when no custom providers exist' {
-            Mock -ModuleName Maester Invoke-MtGraphRequest { @{ value = @() } }
+        It 'is not applicable when no custom providers exist' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { @{ value = @(@{ identityProviderType = 'Google' }) } }
+            Test-MT1279 | Should -BeNullOrEmpty
+            $script:skip | Should -Be 'NotApplicable'
+            $script:result | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Exactly -Times 1 -ParameterFilter { $RelativeUri -eq 'identity/identityProviders' }
+        }
+
+        It 'surfaces an error when the provider lookup fails' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Graph is unavailable' }
+            { Test-MT1279 } | Should -Throw '*Graph is unavailable*'
+            $script:skip | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Exactly -Times 1 -ParameterFilter { $ErrorAction -eq 'Stop' }
+        }
+
+        It 'passes for a linked custom provider' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -eq 'identity/identityProviders') {
+                    return @{ value = @(@{ id = 'provider-id'; identityProviderType = 'OpenIDConnect' }) }
+                }
+                if ($RelativeUri -eq 'identity/authenticationEventsFlows') {
+                    return @{ value = @(@{ onAuthenticationMethodLoadStart = @{ identityProviders = @(@{ id = 'provider-id' }) } }) }
+                }
+                throw "Unexpected Graph request: $RelativeUri"
+            }
             Test-MT1279 | Should -BeTrue
-            $script:result | Should -Match 'No custom OIDC'
+            $script:skip | Should -BeNullOrEmpty
         }
 
         It 'fails for an unlinked provider and escapes its name' {
@@ -116,10 +155,21 @@
             $script:skip | Should -BeNullOrEmpty
         }
 
-        It 'passes when there are no user flows' {
+        It 'is not applicable when there are no user flows' {
             Mock -ModuleName Maester Invoke-MtGraphRequest { @{ value = @() } } -ParameterFilter { $RelativeUri -eq 'identity/authenticationEventsFlows' }
-            Test-MT1280 | Should -BeTrue
-            $script:result | Should -Match 'All 0 linked application'
+            Test-MT1280 | Should -BeNullOrEmpty
+            $script:skip | Should -Be 'NotApplicable'
+            $script:result | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Exactly -Times 0 -ParameterFilter { $RelativeUri -like 'servicePrincipals*' }
+        }
+
+        It 'is not applicable when flows have no linked applications' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                @{ value = @(@{ conditions = @{ applications = @{ includeApplications = @() } } }) }
+            } -ParameterFilter { $RelativeUri -eq 'identity/authenticationEventsFlows' }
+            Test-MT1280 | Should -BeNullOrEmpty
+            $script:skip | Should -Be 'NotApplicable'
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Exactly -Times 0 -ParameterFilter { $RelativeUri -like 'servicePrincipals*' }
         }
 
         It 'fails when a successful grant lookup finds no grant' {
@@ -157,10 +207,40 @@
     }
 
     Context 'MT.1281 application credentials' {
-        It 'passes with no user flows' {
+        It 'is not applicable with no user flows' {
             Mock -ModuleName Maester Invoke-MtGraphRequest { @{ value = @() } }
+            Test-MT1281 | Should -BeNullOrEmpty
+            $script:skip | Should -Be 'NotApplicable'
+            $script:result | Should -BeNullOrEmpty
+        }
+
+        It 'is not applicable when flows have no linked applications' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                @{ value = @(@{ conditions = @{ applications = @{ includeApplications = @() } } }) }
+            }
+            Test-MT1281 | Should -BeNullOrEmpty
+            $script:skip | Should -Be 'NotApplicable'
+        }
+
+        It 'surfaces an error when the user-flow lookup fails' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Graph is unavailable' }
+            { Test-MT1281 } | Should -Throw '*Graph is unavailable*'
+            $script:skip | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Exactly -Times 1 -ParameterFilter { $ErrorAction -eq 'Stop' }
+        }
+
+        It 'passes for an application with a valid credential' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -eq 'identity/authenticationEventsFlows') {
+                    return @{ value = @(@{ conditions = @{ applications = @{ includeApplications = @('app-id') } } }) }
+                }
+                if ($RelativeUri -like 'applications[?]*') {
+                    return @{ value = @(@{ displayName = 'App'; keyCredentials = @(); passwordCredentials = @(@{ endDateTime = (Get-Date).AddDays(60) }) }) }
+                }
+                throw "Unexpected Graph request: $RelativeUri"
+            }
             Test-MT1281 | Should -BeTrue
-            $script:result | Should -Match 'All 0 linked application'
+            $script:skip | Should -BeNullOrEmpty
         }
 
         It 'fails for an expired credential and escapes the flow, application and credential names' {

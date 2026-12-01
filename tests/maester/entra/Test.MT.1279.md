@@ -16,7 +16,8 @@ by any user flow so it can be reviewed and either linked to the correct user
 flow(s) or removed. Built-in/social identity providers (e.g. Google, Email
 OTP, Email with password) are excluded since they are not custom. Custom
 SAML/WS-Fed identity providers are not exposed via this Graph API for Entra
-External ID (CIAM) tenants and are therefore not evaluated by this test.
+External ID (CIAM) tenants and are therefore not evaluated by this test. If
+no custom providers exist, the test is skipped as not applicable.
 
 #### Remediation action
 

@@ -12,6 +12,7 @@ consistent for every user.
 This test checks every (user flow, linked application) pair and lists all
 applications whose service principal does not have a Microsoft Graph
 `User.Read` delegated permission grant with `AllPrincipals` (admin) consent.
+If no applications are linked to user flows, the test is skipped as not applicable.
 
 #### Remediation action
 

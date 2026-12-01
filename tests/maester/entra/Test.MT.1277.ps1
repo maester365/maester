@@ -25,7 +25,11 @@
     [OutputType([bool])]
     param()
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable).value)
+    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
+    if ($userFlows.Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        return $null
+    }
 
     $unlinkedFlows = @($userFlows | Where-Object {
         -not $_.conditions.applications.includeApplications

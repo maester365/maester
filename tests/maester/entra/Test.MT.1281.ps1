@@ -30,15 +30,17 @@
         [int] $ExpiringWithinDays = 30
     )
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable).value)
+    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
 
     $now = Get-Date
     $warningCutoff = $now.AddDays($ExpiringWithinDays)
 
+    $hasLinkedApps = $false
     $linkedAppResults = @()
     foreach ($flow in $userFlows) {
         $linkedApps = @($flow.conditions.applications.includeApplications)
         foreach ($linkedApp in $linkedApps) {
+            if ($linkedApp) { $hasLinkedApps = $true }
             # includeApplications entries may be plain appId strings, or objects carrying the appId
             # under a property such as appId/id/applicationId depending on the Graph response shape.
             $appId = if ($linkedApp -is [string]) {
@@ -94,6 +96,11 @@
                 ExpiringSoon    = $expiringSoon
             }
         }
+    }
+
+    if (-not $hasLinkedApps) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        return $null
     }
 
     $failingResults = @($linkedAppResults | Where-Object { -not $_.AppFound -or $_.Expired.Count -gt 0 -or $_.ExpiringSoon.Count -gt 0 })

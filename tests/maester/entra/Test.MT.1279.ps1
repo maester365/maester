@@ -31,8 +31,12 @@
     # so only custom OpenID Connect providers are evaluated here.
     $builtInProviderTypes = @('Google', 'Facebook', 'Amazon', 'Microsoft', 'LinkedIn', 'EmailOTP', 'EmailPassword', 'Apple', 'GitHub', 'QQ', 'WeChat', 'Weibo')
 
-    $allProviders = @((Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'identity/identityProviders' -OutputType Hashtable).value)
+    $allProviders = @((Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'identity/identityProviders' -OutputType Hashtable -ErrorAction Stop).value)
     $customProviders = @($allProviders | Where-Object { $_.identityProviderType -notin $builtInProviderTypes })
+    if ($customProviders.Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        return $null
+    }
 
     $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable).value)
 
@@ -42,9 +46,7 @@
 
     $unlinkedProviders = @($customProviders | Where-Object { $_.id -notin $linkedProviderIds })
 
-    if ($customProviders.Count -eq 0) {
-        $testResultMarkdown = "No custom OIDC identity providers found in this tenant."
-    } elseif ($unlinkedProviders.Count -eq 0) {
+    if ($unlinkedProviders.Count -eq 0) {
         $testResultMarkdown = "All $($customProviders.Count) custom OIDC identity provider(s) are linked to at least one user flow."
     } else {
         $rows = $unlinkedProviders | ForEach-Object { "| $(Get-MtSafeMarkdown $_.displayName) | $(Get-MtSafeMarkdown $_.identityProviderType) | $(Get-MtSafeMarkdown $_.id) |" }

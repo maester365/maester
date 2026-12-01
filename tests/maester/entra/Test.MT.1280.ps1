@@ -26,15 +26,15 @@
     [OutputType([bool])]
     param()
 
-    # Microsoft Graph's own well-known appId; resolve its service principal once.
-    $graphSp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
-
     $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
 
+    $graphLookupDone = $false
+    $hasLinkedApps = $false
     $linkedAppResults = @()
     foreach ($flow in $userFlows) {
         $linkedApps = @($flow.conditions.applications.includeApplications)
         foreach ($linkedApp in $linkedApps) {
+            if ($linkedApp) { $hasLinkedApps = $true }
             # includeApplications entries may be plain appId strings, or objects carrying the appId
             # under a property such as appId/id/applicationId depending on the Graph response shape.
             $appId = if ($linkedApp -is [string]) {
@@ -46,6 +46,12 @@
             }
 
             if (-not $appId) { continue }
+
+            if (-not $graphLookupDone) {
+                # Microsoft Graph's own well-known appId; resolve its service principal once.
+                $graphSp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
+                $graphLookupDone = $true
+            }
 
             $sp = $null
             $app = $null
@@ -93,6 +99,11 @@
                 HasGrant        = [bool]$adminConsentedUserReadGrant
             }
         }
+    }
+
+    if (-not $hasLinkedApps) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        return $null
     }
 
     $failingResults = @($linkedAppResults | Where-Object { -not $_.SpFound -or -not $_.HasGrant })
