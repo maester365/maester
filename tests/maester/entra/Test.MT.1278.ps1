@@ -25,7 +25,16 @@
     [OutputType([bool])]
     param()
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable).value)
+    try {
+        $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
+    } catch {
+        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+            Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        } else {
+            Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_
+        }
+        return $null
+    }
 
     Add-MtTestResultDetail -Result "User flows configured: $($userFlows.Count)"
 

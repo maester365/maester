@@ -50,7 +50,7 @@
             $email = @($_.mail, $_.userPrincipalName) | Where-Object { $_ } | Select-Object -First 1
             $invitedOn = ([datetime]$_.createdDateTime).ToString('yyyy-MM-dd')
             $daysPending = [math]::Floor(((Get-Date) - [datetime]$_.createdDateTime).TotalDays)
-            "| $($_.displayName) | $email | $invitedOn | $daysPending |"
+            "| $(Get-MtSafeMarkdown $_.displayName) | $(Get-MtSafeMarkdown $email) | $invitedOn | $daysPending |"
         }
         $testResultMarkdown = "**Guest invitations pending acceptance for more than $MaximumPendingDays day(s) ($($stalePendingGuests.Count) of $($guests.Count)):**`n`n" +
             "| Display name | Email | Invited on | Days pending |`n| --- | --- | --- | --- |`n" + ($rows -join "`n")

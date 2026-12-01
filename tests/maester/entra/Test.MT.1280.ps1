@@ -16,7 +16,7 @@
         ImplementationCost = 'Low',
         Mitre              = 'None',
         Service            = 'Graph',
-        Permission         = ('Graph:Scope:EventListener.Read.All', 'Graph:Scope:Application.Read.All'),
+        Permission         = ('Graph:Scope:EventListener.Read.All', 'Graph:Scope:Application.Read.All', 'Graph:Scope:Directory.Read.All'),
         TenantType         = 'External',
         Lifecycle          = 'Preview',
         Author             = ('rbrayb'),
@@ -27,9 +27,9 @@
     param()
 
     # Microsoft Graph's own well-known appId; resolve its service principal once.
-    $graphSp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'" -OutputType Hashtable).value | Select-Object -First 1
+    $graphSp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable).value)
+    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
 
     $linkedAppResults = @()
     foreach ($flow in $userFlows) {
@@ -51,13 +51,21 @@
             $app = $null
             $grants = @()
             try {
-                $sp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '$appId'" -OutputType Hashtable).value | Select-Object -First 1
-                if ($sp -and $graphSp) {
-                    $grants = @((Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals/$($sp.id)/oauth2PermissionGrants" -OutputType Hashtable).value |
+                $sp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '$appId'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
+                if ($sp) {
+                    if (-not $graphSp -or -not $graphSp.id) {
+                        throw 'Cannot evaluate delegated grants because the Microsoft Graph service principal was not found.'
+                    }
+                    $grants = @((Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals/$($sp.id)/oauth2PermissionGrants" -OutputType Hashtable -ErrorAction Stop).value |
                         Where-Object { $_.resourceId -eq $graphSp.id })
                 }
             } catch {
-                Write-Verbose "Failed to resolve service principal/grants for appId '$appId' - $($_.Exception.Message)"
+                if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+                    Add-MtTestResultDetail -SkippedBecause NotAuthorized
+                } else {
+                    Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_
+                }
+                return $null
             }
 
             # Service principal display names are occasionally blank; fall back to the app registration object.
@@ -94,10 +102,10 @@
             if (-not $_.SpFound) {
                 $grantsSummary = '*(service principal not found)*'
             } else {
-                $scopesSummary = ($_.Grants | ForEach-Object { "$($_.scope) (consentType: $($_.consentType))" }) -join '; '
+                $scopesSummary = ($_.Grants | ForEach-Object { "$(Get-MtSafeMarkdown $_.scope) (consentType: $(Get-MtSafeMarkdown $_.consentType))" }) -join '; '
                 $grantsSummary = if ($scopesSummary) { $scopesSummary } else { '*(none)*' }
             }
-            "| $($_.FlowDisplayName) | $($_.AppName) | $($_.AppId) | $grantsSummary |"
+            "| $(Get-MtSafeMarkdown $_.FlowDisplayName) | $(Get-MtSafeMarkdown $_.AppName) | $(Get-MtSafeMarkdown $_.AppId) | $grantsSummary |"
         }
         $testResultMarkdown = "**Linked applications missing User.Read with admin consent ($($failingResults.Count) of $($linkedAppResults.Count)):**`n`n" +
             "| User flow | Application | Application (appId) | Delegated Graph grants |`n| --- | --- | --- | --- |`n" + ($rows -join "`n")

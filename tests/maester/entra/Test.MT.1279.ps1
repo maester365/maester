@@ -47,7 +47,7 @@
     } elseif ($unlinkedProviders.Count -eq 0) {
         $testResultMarkdown = "All $($customProviders.Count) custom OIDC identity provider(s) are linked to at least one user flow."
     } else {
-        $rows = $unlinkedProviders | ForEach-Object { "| $($_.displayName) | $($_.identityProviderType) | $($_.id) |" }
+        $rows = $unlinkedProviders | ForEach-Object { "| $(Get-MtSafeMarkdown $_.displayName) | $(Get-MtSafeMarkdown $_.identityProviderType) | $(Get-MtSafeMarkdown $_.id) |" }
         $testResultMarkdown = "**Unlinked custom OIDC identity providers ($($unlinkedProviders.Count) of $($customProviders.Count)):**`n`n" +
             "| Display name | Type | Id |`n| --- | --- | --- |`n" + ($rows -join "`n")
     }

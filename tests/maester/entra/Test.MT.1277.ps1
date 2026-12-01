@@ -32,7 +32,7 @@
     })
 
     if ($unlinkedFlows.Count -gt 0) {
-        $rows = $unlinkedFlows | ForEach-Object { "| $($_.displayName) | $($_.id) |" }
+        $rows = $unlinkedFlows | ForEach-Object { "| $(Get-MtSafeMarkdown $_.displayName) | $(Get-MtSafeMarkdown $_.id) |" }
         $testResultMarkdown = "**Unlinked user flows ($($unlinkedFlows.Count) of $($userFlows.Count)):**`n`n" +
             "| Display name | Id |`n| --- | --- |`n" + ($rows -join "`n")
     } else {

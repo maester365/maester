@@ -53,9 +53,14 @@
 
             $app = $null
             try {
-                $app = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "applications?`$filter=appId eq '$appId'" -OutputType Hashtable).value | Select-Object -First 1
+                $app = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "applications?`$filter=appId eq '$appId'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
             } catch {
-                Write-Verbose "Failed to resolve application registration for appId '$appId' - $($_.Exception.Message)"
+                if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+                    Add-MtTestResultDetail -SkippedBecause NotAuthorized
+                } else {
+                    Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_
+                }
+                return $null
             }
 
             $appName = if ($app -and $app.displayName) { $app.displayName } else { "$appId (name unavailable)" }
@@ -102,10 +107,10 @@
             } else {
                 $credentialsSummary = ($_.Credentials | Sort-Object EndDateTime | ForEach-Object {
                         $status = if ($_.EndDateTime -lt $now) { 'Expired' } elseif ($_.EndDateTime -le $warningCutoff) { 'Expiring soon' } else { 'OK' }
-                        "$($_.Type) '$($_.DisplayName)' expires $($_.EndDateTime.ToString('yyyy-MM-dd')) ($status)"
+                        "$($_.Type) '$(Get-MtSafeMarkdown $_.DisplayName)' expires $($_.EndDateTime.ToString('yyyy-MM-dd')) ($status)"
                     }) -join '; '
             }
-            "| $($_.FlowDisplayName) | $($_.AppName) | $($_.AppId) | $credentialsSummary |"
+            "| $(Get-MtSafeMarkdown $_.FlowDisplayName) | $(Get-MtSafeMarkdown $_.AppName) | $(Get-MtSafeMarkdown $_.AppId) | $credentialsSummary |"
         }
         $testResultMarkdown = "**Linked applications with expired/expiring credentials ($($failingResults.Count) of $($linkedAppResults.Count)):**`n`n" +
             "| User flow | Application | Application (appId) | Credentials |`n| --- | --- | --- | --- |`n" + ($rows -join "`n")

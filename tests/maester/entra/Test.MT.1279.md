@@ -8,6 +8,9 @@ identity provider that is not linked to any user flow cannot be used to sign
 in and typically indicates a leftover or abandoned configuration — unused
 attack surface that should be reviewed and removed if no longer needed.
 
+Note, however, that an application can use a custom OIDC provider for invitation
+redemption through "domain_hint" without adding that provider to a user flow. 
+
 This test lists every custom OIDC identity provider that is not referenced
 by any user flow so it can be reviewed and either linked to the correct user
 flow(s) or removed. Built-in/social identity providers (e.g. Google, Email

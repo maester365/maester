@@ -5,7 +5,7 @@ client secret or certificate (`passwordCredentials` / `keyCredentials` on the
 app registration). An expired credential causes sign-in failures for every
 user going through the user flow, and the failure is often invisible until
 users start reporting it. This test flags any linked application that has an
-expired credential, or one expiring within `ExpiryWarningDays` (default 30)
+expired credential, or one expiring within `ExpiringWithinDays` (default 30)
 days.
 
 Unlike `MT.1199` (which checks every app registration in the tenant), this

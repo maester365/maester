@@ -19,27 +19,34 @@
         Service            = 'Graph',
         Permission         = ('Graph:Scope:User.Read.All'),
         Lifecycle          = 'Preview',
-        Author             = ('rbrayb'),
-        Tag                = ('Users')
+        Author             = ('rbrayb')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    $users = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'users' `
-            -Select 'id,displayName,mail,otherMails,userPrincipalName,userType' `
-            -ConsistencyLevel eventual)
-
-    $unknownUsers = @($users | Where-Object { $_.displayName -eq 'Unknown' })
+    try {
+        $unknownUsers = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'users' `
+                -Filter "displayName eq 'Unknown'" `
+                -Select 'id,displayName,mail,otherMails,userPrincipalName,userType' `
+                -ConsistencyLevel eventual -ErrorAction Stop)
+    } catch {
+        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+            Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        } else {
+            Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_
+        }
+        return $null
+    }
 
     if ($unknownUsers.Count -eq 0) {
         $testResultMarkdown = "No users with an unknown display name were found."
     } else {
         $rows = $unknownUsers | ForEach-Object {
             $email = @($_.mail, ($_.otherMails | Select-Object -First 1), $_.userPrincipalName) | Where-Object { $_ } | Select-Object -First 1
-            "| $email | $($_.userType) | $($_.id) |"
+            "| $(Get-MtSafeMarkdown $email) | $(Get-MtSafeMarkdown $_.userType) | $(Get-MtSafeMarkdown $_.id) |"
         }
-        $testResultMarkdown = "**Users with an unknown display name ($($unknownUsers.Count) of $($users.Count)):**`n`n" +
+        $testResultMarkdown = "**Users with an unknown display name ($($unknownUsers.Count)):**`n`n" +
             "| Email address | User type | Id |`n| --- | --- | --- |`n" + ($rows -join "`n")
     }
 

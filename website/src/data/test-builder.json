@@ -18401,12 +18401,7 @@
     {
       "name": "ExpiringWithinDays",
       "type": "int",
-      "tests": 1
-    },
-    {
-      "name": "ExpiryWarningDays",
-      "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "MailboxServicePlanIds",
@@ -18484,6 +18479,11 @@
       "tests": 1
     },
     {
+      "name": "MaximumPendingDays",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumRecipientsPerDay",
       "type": "int",
       "tests": 1
@@ -18536,11 +18536,6 @@
     {
       "name": "ParkedDomains",
       "type": "string[]",
-      "tests": 1
-    },
-    {
-      "name": "PendingDays",
-      "type": "int",
       "tests": 1
     },
     {

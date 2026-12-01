@@ -8,7 +8,7 @@ usually with no real access yet - but adds clutter and can be used later if
 the invitation link is somehow compromised before expiring.
 
 This test lists every guest user (`userType eq 'Guest'`) whose invitation
-has been in `PendingAcceptance` state for longer than `PendingDays` (default
+has been in `PendingAcceptance` state for longer than `MaximumPendingDays` (default
 30 days).
 
 #### Remediation action
