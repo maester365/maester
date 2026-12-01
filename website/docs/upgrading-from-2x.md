@@ -336,9 +336,20 @@ the keys. These rows can come out differently from 2.x:
 ### GitHub Action
 
 Version 2 of the [Maester GitHub Action](https://github.com/maester365/maester-action) runs Maester 3 by default.
-Change `uses: maester365/maester-action@v1.2.0` (or `@main`) to `uses: maester365/maester-action@v2`, and remove
-`include_public_tests`: the built-in tests ship in the module. Set `include_private_tests: false` if the repository
-holds only the workflow file. To stay on Maester 2.x for now, keep the v1 pin or set `maester_major_version: "2"`.
-An exact 2.x `maester_version` such as `2.3.0` needs `maester_major_version: "2"` on v2 of the action. See the
-[action's upgrade notes](https://github.com/maester365/maester-action#upgrading-to-maester-30) for every input
-that changed.
+What happens to your workflow depends on the version in its `uses:` line:
+
+| Your workflow uses | What it runs now | What to do |
+| --- | --- | --- |
+| `maester365/maester-action@v2` | Maester 3, and the newest 2.x release of the action | Nothing. |
+| `maester365/maester-action@main` | Maester 3 since v2.0.0 of the action | Change to `@v2`, so a future major version of the action does not reach you unannounced. |
+| `maester365/maester-action@v1.2.0` (or older, or a commit SHA from before v2) | Maester 3 when `maester_version` is `latest`, through v1 code that predates Maester 3 | Change to `@v2`. |
+
+To upgrade, change the `uses:` line to `maester365/maester-action@v2` and remove `include_public_tests`: the
+built-in tests ship in the module. Set `include_private_tests: false` if the repository holds only the workflow file.
+If you use [Dependabot version updates](https://docs.github.com/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot)
+for GitHub Actions, it opens this change as a pull request for you; remove `include_public_tests` in the same pull request.
+
+To stay on Maester 2.x for now, use `@v2` with `maester_major_version: "2"`. Pinning the action to v1 does not keep
+you on Maester 2, because v1 installs the newest Maester release; on v1 only an exact `maester_version` such as
+`2.3.0` does. See the [action's upgrade notes](https://github.com/maester365/maester-action#upgrading-to-maester-30)
+for every input that changed.

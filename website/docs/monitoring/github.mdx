@@ -147,7 +147,7 @@ jobs:
 ```
 
 :::note
-Version 2 of the action (`maester365/maester-action@v2`) runs Maester 3, where the built-in tests run from the Maester module. Workflows pinned to `v1.2.0` or older keep running Maester 2.x. To stay on Maester 2.x with v2 of the action, set `maester_major_version: "2"`. If you are moving an existing workflow to 3.0, see [Upgrading from 2.x](../upgrading-from-2x.md#github-action).
+Version 2 of the action (`maester365/maester-action@v2`) runs Maester 3, where the built-in tests run from the Maester module. Version 1 of the action installs the newest Maester release for `maester_version: latest`, so a workflow pinned to `v1.2.0` already runs Maester 3 without the action's Maester 3 support: move it to `@v2`. To stay on Maester 2.x, use `@v2` with `maester_major_version: "2"`. If you are moving an existing workflow to 3.0, see [Upgrading from 2.x](../upgrading-from-2x.md#github-action).
 :::
 
   </TabItem>
