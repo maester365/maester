@@ -121,13 +121,11 @@ jobs:
     steps:
       - name: Run Maester 🔥
         id: maester
-        # Set the action version to a specific version, to keep using that exact version.
-        uses: maester365/maester-action@main
+        # v2 of the action runs Maester 3. Pin an exact release (v2.0.0) or a commit SHA to keep using that exact version.
+        uses: maester365/maester-action@v2
         with:
           tenant_id: ${{ secrets.AZURE_TENANT_ID }}
           client_id: ${{ secrets.AZURE_CLIENT_ID }}
-          # Use Maester 3.0. Without this the action keeps installing Maester 2.x.
-          maester_major_version: "3"
           # Check out this repository to use its maester-config.json and custom tests, if it has any
           include_private_tests: true
           include_exchange: false
@@ -149,7 +147,7 @@ jobs:
 ```
 
 :::note
-The `maester_major_version: "3"` input opts the action in to Maester 3.0, where the built-in tests run from the Maester module. Without it the action keeps installing Maester 2.x, so existing workflows are not changed. If you are moving an existing workflow to 3.0, see [Upgrading from 2.x](../upgrading-from-2x.md).
+Version 2 of the action (`maester365/maester-action@v2`) runs Maester 3, where the built-in tests run from the Maester module. Workflows pinned to `v1.2.0` or older keep running Maester 2.x. To stay on Maester 2.x with v2 of the action, set `maester_major_version: "2"`. If you are moving an existing workflow to 3.0, see [Upgrading from 2.x](../upgrading-from-2x.md#github-action).
 :::
 
   </TabItem>

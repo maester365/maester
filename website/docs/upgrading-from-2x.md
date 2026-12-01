@@ -332,3 +332,13 @@ the keys. These rows can come out differently from 2.x:
   the copies. Add `-SkipBuiltIn` only if you want your custom tests alone.
 - Use `-Config` or `MAESTER_CONFIG` to give a pipeline its own configuration without touching the repository's
   files.
+
+### GitHub Action
+
+Version 2 of the [Maester GitHub Action](https://github.com/maester365/maester-action) runs Maester 3 by default.
+Change `uses: maester365/maester-action@v1.2.0` (or `@main`) to `uses: maester365/maester-action@v2`, and remove
+`include_public_tests`: the built-in tests ship in the module. Set `include_private_tests: false` if the repository
+holds only the workflow file. To stay on Maester 2.x for now, keep the v1 pin or set `maester_major_version: "2"`.
+An exact 2.x `maester_version` such as `2.3.0` needs `maester_major_version: "2"` on v2 of the action. See the
+[action's upgrade notes](https://github.com/maester365/maester-action#upgrading-to-maester-30) for every input
+that changed.
