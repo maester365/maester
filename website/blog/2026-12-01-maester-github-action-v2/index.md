@@ -16,7 +16,7 @@ If you run Maester from GitHub Actions, take two minutes to check your workflow.
 
 ## What your workflow runs today
 
-Look at the `uses:` line in your workflow file. The table shows what each one runs with `maester_version: latest` (the default). An exact `maester_version` such as `2.3.0`, or `maester_major_version: "2"` on v2, selects Maester 2 instead.
+Look at the `uses:` line in your workflow file. The table shows what each one runs with `maester_version: latest` (the default). On v1, an exact `maester_version` such as `2.3.0` selects Maester 2 instead. On v2, Maester 2 needs `maester_major_version: "2"`, also when you pin an exact 2.x version; without it the action stops with an error.
 
 | Your workflow uses | What it runs by default | What to do |
 | --- | --- | --- |
@@ -45,11 +45,11 @@ The first row surprises people. Pinning the action to `v1.2.0` doesn't pin Maest
 
 `@v2` always points at the newest 2.x release of the action, so you get fixes without touching your workflow again. You only move to a new major version when you choose to.
 
-If you use [Dependabot for GitHub Actions](https://docs.github.com/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot), it will open the `@v2` pull request for you. Remove `include_public_tests` in that same pull request.
+If you use [Dependabot for GitHub Actions](https://docs.github.com/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot), it will open the `@v2` pull request for you. If you're moving to Maester 3, remove `include_public_tests` in that same pull request. If you're staying on Maester 2, keep it and add `maester_major_version: "2"` instead.
 
 ## Not ready for Maester 3?
 
-Use v2 of the action and set `maester_major_version: "2"`. You'll keep running the newest Maester 2.x release until you're ready to switch. Keep the Maester 2 inputs you already use, such as `include_public_tests`.
+Use v2 of the action and set `maester_major_version: "2"`. You'll keep running the newest Maester 2.x release until you're ready to switch. Keep the Maester 2 inputs you already use, such as `include_public_tests`. If your workflow pins an exact `maester_version` such as `2.3.0`, it keeps running that release; set it to `latest`, or remove it, to get the newest 2.x.
 
 ```yaml
         uses: maester365/maester-action@v2
