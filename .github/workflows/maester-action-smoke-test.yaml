@@ -306,7 +306,7 @@ jobs:
 
       - name: Create private report uploader token
         id: reports-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.MAESTER_REPORTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.MAESTER_REPORTS_APP_PRIVATE_KEY }}
@@ -316,11 +316,10 @@ jobs:
 
       - name: Run Maester against the demo tenant
         id: maester
-        uses: maester365/maester-action@910da5adbc61adcd6464ee69e3ab15805c1ad213 # v1.2.0
+        uses: maester365/maester-action@b68be00a309e4a83b8a618900212917992e24535 # v2.0.0
         with:
           tenant_id: ${{ secrets.MAESTER_SMOKE_TENANT_ID }}
           client_id: ${{ secrets.MAESTER_SMOKE_CLIENT_ID }}
-          include_public_tests: true
           include_private_tests: false
           include_exchange: false
           include_teams: false
@@ -415,7 +414,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Run Maester before checkout so include_private_tests: false sees a
-          # clean workspace containing only the installed public tests. Check
+          # clean workspace. Check
           # out trusted default-branch code afterward, in its own directory,
           # without deleting the generated test-results directory.
           ref: ${{ github.sha }}
