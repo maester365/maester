@@ -16,9 +16,9 @@ If you run Maester from GitHub Actions, take two minutes to check your workflow.
 
 ## What your workflow runs today
 
-Look at the `uses:` line in your workflow file.
+Look at the `uses:` line in your workflow file. The table shows what each one runs with `maester_version: latest` (the default). An exact `maester_version` such as `2.3.0`, or `maester_major_version: "2"` on v2, selects Maester 2 instead.
 
-| Your workflow uses | What it runs now | What to do |
+| Your workflow uses | What it runs by default | What to do |
 | --- | --- | --- |
 | `maester365/maester-action@v1.2.0` (or older) | Maester 3, through v1 of the action, which was written before Maester 3 | Move to `@v2` |
 | `maester365/maester-action@main` | Maester 3, through v2 of the action | Move to `@v2` |
@@ -29,7 +29,7 @@ The first row surprises people. Pinning the action to `v1.2.0` doesn't pin Maest
 ## Upgrade to v2
 
 1. Change the `uses:` line to `maester365/maester-action@v2`.
-2. Remove `include_public_tests`. Maester 3 runs the built-in tests from the module, so this input no longer does anything.
+2. Remove `include_public_tests` (Maester 3 only; keep it if you stay on Maester 2). Maester 3 runs the built-in tests from the module, so this input no longer does anything.
 3. Check `include_private_tests`. It decides whether the action checks out your repository. Keep it (it defaults to `true`) if your repository has a `maester-config.json` or custom tests. Set it to `false` if the repository only holds the workflow file.
 
 ```diff
@@ -49,7 +49,7 @@ If you use [Dependabot for GitHub Actions](https://docs.github.com/code-security
 
 ## Not ready for Maester 3?
 
-Use v2 of the action and set `maester_major_version: "2"`. You'll keep running the newest Maester 2.x release until you're ready to switch.
+Use v2 of the action and set `maester_major_version: "2"`. You'll keep running the newest Maester 2.x release until you're ready to switch. Keep the Maester 2 inputs you already use, such as `include_public_tests`.
 
 ```yaml
         uses: maester365/maester-action@v2
