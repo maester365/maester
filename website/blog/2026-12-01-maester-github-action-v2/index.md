@@ -65,4 +65,4 @@ v2 adds inputs that use Maester 3's features: `skip_builtin_tests`, `test_ids`, 
 
 Before you switch, read [Upgrading from Maester 2.x](/docs/upgrading-from-2x#github-action). Try the change on a branch with `workflow_dispatch` first.
 
-Questions? Ask us on [GitHub Discussions](https://github.com/maester365/maester/discussions) or [Discord](https://discord.maester.dev/).
+Questions? Ask us on [Discord](https://discord.maester.dev/).
