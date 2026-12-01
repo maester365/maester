@@ -5,11 +5,12 @@
 
     .DESCRIPTION
     Provisioning users to highly privileged roles SHALL NOT occur outside of a PAM system.
+    Users and groups listed in the EmergencyAccessAccounts setting are left out.
 
     .EXAMPLE
     Test-MtCisaUnmanagedRoleAssignment
 
-    Returns true if all role assignments have a start time
+    Returns true if all role assignments, apart from those of emergency access accounts, have a start time
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisaUnmanagedRoleAssignment
@@ -33,8 +34,13 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
+    $emergencyIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { $_.ObjectId })
     $roles = Get-MtRole -CisaHighlyPrivilegedRoles
     $roleAssignments = @()
 
@@ -56,7 +62,7 @@
                 $null -eq $_.createdUsing -or `
                 $null -eq $_.scheduleInfo.startDateTime }
 
-        $roleAssignment.principal = $assignments.principal
+        $roleAssignment.principal = $assignments.principal | Where-Object { $_.id -notin $emergencyIds }
 
         $roleAssignments += $roleAssignment
     }
