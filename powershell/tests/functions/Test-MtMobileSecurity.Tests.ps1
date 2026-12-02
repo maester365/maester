@@ -214,6 +214,14 @@
             Test-MtIosPasscodePolicy | Should -BeFalse
         }
 
+        It 'passes when the lock is set to Immediately (0 minutes)' {
+            # Graph returns 0 for "Immediately", the strictest value; only null means not configured.
+            Mock -ModuleName Maester Get-MtMobileCompliancePolicy { return @(Get-TestIosPolicy -PasscodeInactivityMinutes 0) }
+
+            Test-MtIosPasscodePolicy | Should -BeTrue
+            $script:TestResult | Should -Match 'Immediately'
+        }
+
         It 'fails when the inactivity lock is not configured' {
             # The trap this guards: $null -le 15 is true in PowerShell, so a missing value would
             # otherwise read as "under the limit" and report the weakest configuration as a pass.
