@@ -37,6 +37,7 @@
     param()
 
     $nonCompliantVaults = @()
+    $unreadableVaults = @()
     $resultsMarkdown = ""
 
     try {
@@ -76,7 +77,8 @@
             }
         }
         catch {
-            $resultsMarkdown += "- Failed to check vault $($vault.name) in subscription $($vault.subscriptionId): $($_.Exception.Message)`n"
+            # A vault that can't be read is not a compliant vault: keep it out of the compliant list.
+            $unreadableVaults += "- $($vault.name) (subscription: $($vault.subscriptionId)): $($_.Exception.Message)"
             continue
         }
     }
@@ -85,16 +87,29 @@
         $testResult = $true
         $testResultMarkdown = "No Recovery Services Vaults found"
     }
+    elseif ($unreadableVaults.Count -eq @($vaults).Count) {
+        Add-MtTestResultDetail -SkippedBecause "Custom" -SkippedCustomReason "Could not read the backup configuration of any Recovery Services Vault:`n`n$($unreadableVaults -join "`n")"
+        return $null
+    }
     else {
-        $testResult = $nonCompliantVaults.Count -eq 0
+        $testResult = $nonCompliantVaults.Count -eq 0 -and $unreadableVaults.Count -eq 0
 
         if ($testResult) {
             $testResultMarkdown = "All $($vaults.Count) Recovery Services Vaults have soft delete enabled.`n`n$resultsMarkdown"
         }
         else {
-            $testResultMarkdown = "Some vaults do not have soft delete enabled:`n`n"
-            $testResultMarkdown += ($nonCompliantVaults -join "`n")
-            $testResultMarkdown += "`n`n**Compliant vaults:**`n$resultsMarkdown"
+            $testResultMarkdown = ""
+            if ($nonCompliantVaults.Count -gt 0) {
+                $testResultMarkdown += "Some vaults do not have soft delete enabled:`n`n"
+                $testResultMarkdown += ($nonCompliantVaults -join "`n")
+                $testResultMarkdown += "`n`n"
+            }
+            if ($unreadableVaults.Count -gt 0) {
+                $testResultMarkdown += "**Could not check:** the soft delete setting of these vaults could not be read, so they are not counted as compliant.`n`n"
+                $testResultMarkdown += ($unreadableVaults -join "`n")
+                $testResultMarkdown += "`n`n"
+            }
+            $testResultMarkdown += "**Compliant vaults:**`n$resultsMarkdown"
         }
     }
 
