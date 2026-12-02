@@ -32,7 +32,7 @@
 
     $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
 
-    $now = Get-Date
+    $now = (Get-Date).ToUniversalTime()
     $warningCutoff = $now.AddDays($ExpiringWithinDays)
 
     $hasLinkedApps = $false
@@ -77,10 +77,10 @@
 
             $credentials = @()
             $credentials += @($app.passwordCredentials) | Where-Object { $_ -and $_.endDateTime } | ForEach-Object {
-                [pscustomobject]@{ Type = 'Secret'; DisplayName = $_.displayName; EndDateTime = [datetime]$_.endDateTime }
+                [pscustomobject]@{ Type = 'Secret'; DisplayName = $_.displayName; EndDateTime = ([datetime]$_.endDateTime).ToUniversalTime() }
             }
             $credentials += $certificates | ForEach-Object {
-                [pscustomobject]@{ Type = 'Certificate'; DisplayName = $_.displayName; EndDateTime = [datetime]$_.endDateTime }
+                [pscustomobject]@{ Type = 'Certificate'; DisplayName = $_.displayName; EndDateTime = ([datetime]$_.endDateTime).ToUniversalTime() }
             }
 
             $expired = @($credentials | Where-Object { $_.EndDateTime -lt $now })
