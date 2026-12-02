@@ -9,7 +9,7 @@
         Product            = 'entra',
         Feature            = 'external-identities',
         Area               = 'authentication',
-        ResourceType       = 'UserFlow',
+        ResourceType       = 'Tenant',
         Severity           = 'Low',
         UserImpact         = 'Low',
         ImplementationCost = 'Low',

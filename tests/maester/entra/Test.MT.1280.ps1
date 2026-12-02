@@ -10,7 +10,7 @@
         Product            = 'entra',
         Feature            = 'external-identities',
         Area               = 'applications',
-        ResourceType       = 'UserFlow',
+        ResourceType       = 'Application',
         Severity           = 'Low',
         UserImpact         = 'Low',
         ImplementationCost = 'Low',
