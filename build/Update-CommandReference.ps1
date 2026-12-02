@@ -43,11 +43,11 @@ function Install-PinnedModule {
 
 Install-PinnedModule -Name Alt3.Docusaurus.Powershell -Version $alt3DocusaurusVersion
 Install-PinnedModule -Name PlatyPS -Version $platyPSVersion
-Install-PinnedModule -Name Pester -Version '5.7.1'
+Install-PinnedModule -Name Pester -Version '6.2.0'
 
 Import-Module Alt3.Docusaurus.Powershell -RequiredVersion $alt3DocusaurusVersion
 Import-Module PlatyPS -RequiredVersion $platyPSVersion
-Import-Module Pester -RequiredVersion 5.7.1
+Import-Module Pester -RequiredVersion 6.2.0
 if ($IsWindows) { Import-Module DnsClient }
 
 # Generate the command reference markdown

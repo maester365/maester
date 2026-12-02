@@ -40,7 +40,7 @@ if (-not (Get-Module Maester)) {
     Import-Module "$PSScriptRoot/../../Maester.psd1"
 }
 Import-Module PSModuleDevelopment
-Import-Module Pester -RequiredVersion 5.7.1
+Import-Module Pester -RequiredVersion 6.2.0
 
 $__mtSummaries = foreach ($__mtFile in $__mtPath) {
     $__mtConfig = New-PesterConfiguration
