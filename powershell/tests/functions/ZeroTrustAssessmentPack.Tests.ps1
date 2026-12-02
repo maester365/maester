@@ -393,7 +393,12 @@
 # The dictionary the real module keeps its progress in, which PSFramework hands out by name.
 `$script:State = [pscustomobject]@{ Value = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new() }
 function Get-PSFDynamicContentObject { [CmdletBinding()] param([string] `$Name) if (`$Name -eq 'ZtAssessment.ProgressState') { `$script:State } }
-function Connect-ZtAssessment { param([string] `$TenantId, [string] `$ClientId, `$Certificate, [string[]] `$Service) `$script:Connect = `$PSBoundParameters }
+function Connect-ZtAssessment {
+    param([string] `$TenantId, [string] `$ClientId, `$Certificate, [string[]] `$Service, [string] `$Environment, [string] `$ExchangeEnvironmentName)
+    `$script:Connect = @{}
+    foreach (`$key in `$PSBoundParameters.Keys) { `$script:Connect[`$key] = `$PSBoundParameters[`$key] }
+    if (`$Certificate -is [System.Security.Cryptography.X509Certificates.X509Certificate2]) { `$script:Connect.Certificate = `$Certificate.Thumbprint }
+}
 function Invoke-ZtAssessment {
     param([string] `$Path, [string] `$Pillar, [switch] `$NoBrowser, [switch] `$DisableTelemetry, [switch] `$ShowLog, [int] `$Days, [string[]] `$Tests, [string] `$ConfigurationFile)
     Write-Host "Running test 21828"
@@ -422,10 +427,45 @@ function Invoke-ZtAssessment {
 "@
             $script:OriginalModulePath = $env:PSModulePath
             $env:PSModulePath = $script:FakeModules + [System.IO.Path]::PathSeparator + $env:PSModulePath
+            $rsa = $null
+            $created = $null
+            $script:CertificateStore = $null
+            try {
+                $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+                $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+                    'CN=Maester ZTA test',
+                    $rsa,
+                    [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+                    [System.Security.Cryptography.RSASignaturePadding]::Pkcs1
+                )
+                $created = $request.CreateSelfSigned((Get-Date).AddMinutes(-1), (Get-Date).AddDays(1))
+                $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::UserKeySet -bor
+                    [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::PersistKeySet
+                $script:StoreCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+                    $created.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx),
+                    [securestring]::new(),
+                    $flags
+                )
+                $script:CertificateStore = [System.Security.Cryptography.X509Certificates.X509Store]::new('My', 'CurrentUser')
+                $script:CertificateStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+                $script:CertificateStore.Add($script:StoreCertificate)
+            } catch {
+                if ($script:CertificateStore) { $script:CertificateStore.Close() }
+                if ($script:StoreCertificate) { $script:StoreCertificate.Dispose() }
+                $script:StoreCertificate = $null
+            } finally {
+                if ($created) { $created.Dispose() }
+                if ($rsa) { $rsa.Dispose() }
+            }
         }
 
         AfterAll {
             $env:PSModulePath = $script:OriginalModulePath
+            if ($script:StoreCertificate) {
+                $script:CertificateStore.Remove($script:StoreCertificate)
+                $script:CertificateStore.Close()
+                $script:StoreCertificate.Dispose()
+            }
         }
 
         It 'runs the assessment in a child process and reads its report' {
@@ -485,13 +525,52 @@ function Invoke-ZtAssessment {
 
         It 'signs the child in with the app and certificate Maester uses' {
             function global:Get-MgContext {
-                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; AuthType = 'AppOnly'; ClientId = 'app-id'; CertificateThumbprint = 'ABC123' }
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; Environment = 'USGov'; AuthType = 'AppOnly'; ClientId = 'app-id'; CertificateThumbprint = 'ABC123' }
             }
             $null = Invoke-ZtaPack -Setting @{ 'ZeroTrustAssessment.ReportPath' = '' }
             $call = Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json
             $call.Connect.TenantId | Should -Be '22222222-2222-2222-2222-222222222222'
+            $call.Connect.Environment | Should -Be 'USGov'
+            $call.Connect.ExchangeEnvironmentName | Should -Be 'O365USGovGCCHigh'
             $call.Connect.ClientId | Should -Be 'app-id'
             $call.Connect.Certificate | Should -Be 'ABC123'
+        }
+
+        It 'resolves a CurrentUser certificate before connecting the child' {
+            if (-not $script:StoreCertificate) { Set-ItResult -Skipped -Because 'the CurrentUser certificate store is unavailable'; return }
+            $env:MT_ZTA_TEST_CERTIFICATE = $script:StoreCertificate.Thumbprint
+            function global:Get-MgContext {
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; AuthType = 'AppOnly'; ClientId = 'app-id'; CertificateThumbprint = $env:MT_ZTA_TEST_CERTIFICATE }
+            }
+            try {
+                $null = Invoke-ZtaPack -Setting @{ 'ZeroTrustAssessment.ReportPath' = '' }
+                (Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json).Connect.Certificate | Should -Be $script:StoreCertificate.Thumbprint
+            } finally {
+                $env:MT_ZTA_TEST_CERTIFICATE = $null
+            }
+        }
+
+        It 'maps the DoD environment' {
+            function global:Get-MgContext {
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; Environment = 'USGovDoD' }
+            }
+            $null = Invoke-ZtaPack -Setting @{ 'ZeroTrustAssessment.ReportPath' = '' }
+            $connect = (Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json).Connect
+            $connect.Environment | Should -Be 'USGovDoD'
+            $connect.ExchangeEnvironmentName | Should -Be 'O365USGovDoD'
+        }
+
+        It 'lets an explicit connection setting override the inferred environment' {
+            function global:Get-MgContext {
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; Environment = 'USGov' }
+            }
+            $null = Invoke-ZtaPack -Setting @{
+                'ZeroTrustAssessment.ReportPath' = ''
+                'ZeroTrustAssessment.Connect'    = [pscustomobject]@{ Environment = 'China'; ExchangeEnvironmentName = 'O365China' }
+            }
+            $connect = (Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json).Connect
+            $connect.Environment | Should -Be 'China'
+            $connect.ExchangeEnvironmentName | Should -Be 'O365China'
         }
 
         It 'signs the child in with the thumbprint of a certificate object Maester was connected with' {

@@ -233,6 +233,18 @@ function Invoke-MtZtaCollection {
     $connectSetting = Get-MtSetting -Name 'ZeroTrustAssessment.Connect' -Default $null
     if ($context) {
         if ($context.TenantId) { $connect.TenantId = $context.TenantId }
+        $exchangeEnvironment = switch ([string]$context.Environment) {
+            'Global' { 'O365Default' }
+            'China' { 'O365China' }
+            'Germany' { 'O365GermanyCloud' }
+            'USGov' { 'O365USGovGCCHigh' }
+            'USGovDoD' { 'O365USGovDoD' }
+            default { $null }
+        }
+        if ($exchangeEnvironment) {
+            $connect.Environment = [string]$context.Environment
+            $connect.ExchangeEnvironmentName = $exchangeEnvironment
+        }
         if ([string]$context.AuthType -eq 'AppOnly') {
             # Connected with a certificate object, the context names it in Certificate rather than CertificateThumbprint.
             $thumbprint = [string]$context.CertificateThumbprint
@@ -516,6 +528,21 @@ $null = $reporter.AddScript({
 $reporting = $reporter.BeginInvoke()
 try {
     $connect = $request.Connect
+    if ($connect.Certificate -is [string] -and $connect.Certificate -match '^[0-9A-Fa-f]{40,128}$') {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('My', 'CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
+        try {
+            $certificate = @($store.Certificates.Find(
+                    [System.Security.Cryptography.X509Certificates.X509FindType]::FindByThumbprint,
+                    $connect.Certificate,
+                    $false
+                ) | Where-Object HasPrivateKey) | Select-Object -First 1
+            if ($certificate) { $connect.Certificate = $certificate }
+            elseif (-not $IsWindows) { throw "Certificate $($connect.Certificate) with a private key was not found in CurrentUser/My." }
+        } finally {
+            $store.Close()
+        }
+    }
     Connect-ZtAssessment @connect
     $assessment = $request.Assessment
     Invoke-ZtAssessment @assessment
