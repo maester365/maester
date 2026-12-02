@@ -30,6 +30,14 @@ Connect-Maester
 Invoke-Maester
 ```
 
+## 🖥️ A brand new console
+
+The first thing you'll notice is the console. Run `Invoke-Maester` in a terminal and a full-screen dashboard fills in as each test runs: progress by product, results so far, which connections are live, failures by severity, the slowest tests, and what's drifted since your last run.
+
+![The new Maester console: a full-screen dashboard showing tests running by product, results so far, failures by severity, MITRE ATT&CK tactics, NIST 800-53 families, quick wins to fix first and drift since the last run](./img/console.png)
+
+Once a run has enough results, it starts answering the bigger questions too: your weakest areas, the MITRE ATT&CK tactics your failures leave open, and the quick wins to fix first. In CI and pipelines, Maester writes plain logs instead, so your build output stays clean.
+
 ## 🧪 914 tests, built in
 
 When we released [Maester v1](/blog/maester-v1) two years ago, we were proud to have almost doubled our test count to 194. Maester 3.0 ships with **914 built-in tests**, and every one of them runs straight from the module. Update Maester and your tests update with it.
@@ -142,7 +150,6 @@ If you'd like the whole story behind 3.0, I joined Vince and Cyrus on The Intune
 The headlines are only part of the story. A few more things we think you'll love:
 
 - ⚙️ **Maester's own test engine**, built for a thousand tests and more, that explains every test it skips.
-- 🖥️ **A live dashboard.** Run Maester in a terminal and watch your results fill in as they happen.
 - 🎯 **Run exactly what you need**, by product, severity or benchmark.
 - ✍️ **Write your own tests in minutes** with the [Test Builder](/test-builder), or let your favourite AI agent write one for you.
 - 🏢 **One setup for all your tenants.**
