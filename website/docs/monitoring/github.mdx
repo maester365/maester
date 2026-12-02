@@ -123,7 +123,7 @@ jobs:
     steps:
       - name: Run Maester 🔥
         id: maester
-        # v2 of the action runs Maester 3. Pin an exact release (v2.0.0) or a commit SHA to keep using that exact version.
+        # v2 of the action runs Maester 3. To pin, use an exact release (v2.1.0 or later shows changes since the last run) or a commit SHA.
         uses: maester365/maester-action@v2
         with:
           tenant_id: ${{ secrets.AZURE_TENANT_ID }}
