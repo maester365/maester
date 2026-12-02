@@ -1,0 +1,53 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M8TCA6Q2ZB6N5EJ7D493C3ZA",
+  "session_id": "337bd75a-1f75-4fac-9e55-1871dde41898",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-02T03:21:05.174122Z",
+  "branch": "claude/project-thread-ps9j0r",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "powershell/internal/engine/Resolve-MtNativePlan.ps1",
+    "powershell/internal/engine/Resolve-MtRunConfig.ps1",
+    "powershell/internal/engine/Resolve-MtSelection.ps1",
+    "powershell/internal/engine/completion/Get-MtArgumentCompleterTable.ps1",
+    "powershell/internal/engine/completion/Get-MtCompletionCandidate.ps1",
+    "powershell/internal/engine/completion/Get-MtCompletionTestSet.ps1",
+    "powershell/public/run/Get-MtTest.ps1",
+    "powershell/public/run/Invoke-Maester.ps1",
+    "powershell/public/run/Invoke-MtTest.ps1",
+    "powershell/tests/functions/engine/ArgumentCompletion.Tests.ps1",
+    "powershell/tests/functions/engine/TestAttributes.Tests.ps1",
+    "website/docs/choosing-a-baseline.md",
+    "website/docs/configuration/applicability.mdx",
+    "website/docs/configuration/run-configuration.md"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "abf770744d9e",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 116,
+    "cache_creation_tokens": 182999,
+    "cache_read_tokens": 10085891,
+    "output_tokens": 34381,
+    "api_call_count": 54
+  },
+  "redaction": {
+    "replacements": 1156,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 1152,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 4
+  }
+}

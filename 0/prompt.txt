@@ -1,0 +1,55 @@
+<relay from="coordinator" session="REDACTED" current-time="2026-12-02T03:08:30Z" reason="spawn">
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      Goal: add native "run by framework" selection to Maester (this repo, maester365/maester), so a run can select every test that maps to a framework's requirements, e.g. CIS, not just the tests in the CIS suite folder. Maester Cloud will then pass this through from a per-tenant/default setting.
+      
+      Background: Maester 3.0 already has -Suite / Selection.Suite. Tests declare framework mappings in the `Control` field (schema in powershell/assets/MaesterTestSchema.psd1, pattern `&lt;framework-key&gt;:&lt;requirement-id&gt;`, e.g. cis:..., nist:...). There is no selector on Control today.
+      
+      Steps:
+      1. git fetch origin and create a new branch from the latest origin/main (do not touch the user's current branch or uncommitted work; use a git worktree if the tree is dirty). Confirm -Suite still exists on main.
+      2. Survey how Control values are written across tests/ (which framework keys exist, e.g. cis, nist; how CIS suite tests relate to cis: controls). Decide the cleanest selector, following how -Suite/-Product are implemented end to end: likely `-Framework` (framework keys, e.g. cis) and possibly `-Control` (requirement ids with * wildcards, e.g. 'cis:1.1.*'), plus matching `Selection.Framework` / `Selection.Control` run-config keys. Tests in a suite named after a framework should count as that framework (CIS suite tests select under -Framework cis) if that matches how the codebase models "beside the benchmark it is named after". Follow the selection rules in website/docs/configuration/run-configuration.md and applicability.mdx (NotSelected reason, ReasonDetail naming the selector, wildcard and case rules, combine with other selectors as AND).
+      3. Implement it, with Pester tests next to the existing selection tests, and update the docs (run-configuration.md Selection table + rules, applicability.mdx, Invoke-Maester comment-based help, and the config schema if there is one). Follow the repo's AGENTS.md/CLAUDE.md.
+      4. Run the relevant Pester tests and the repo's build/lint checks that cover this.
+      5. Commit on the branch. Do NOT push and do NOT open a pull request; report back the branch name, the design you chose (parameter names, matching rules), files changed, and test results, so the user can approve pushing.
+  </note>
+</relay>
+
+---
+
+<wake reason="mention" current-time="2026-12-02T03:08:29Z">
+  <project id="chan_01T6ATWKohoPX3qvzKvWmFcE" type="project">
+    <thread ts="REDACTED">
+      <message trigger="true" from="human" trust="principal" author-id="user_01JPZKVEUZ1PyqZN7d7yhwCJ" id="REDACTED" sent-at="2026-12-02T03:08:11Z" mention="true">why not implement that in the other Maester project and then we can marge it in and include it in Maester Cloud. That way everyone will benefit and less overhead in Maester Cloud</message>
+    </thread>
+  </project>
+</wake>
+
+---
+
+<wake reason="mention" current-time="2026-12-02T03:08:53Z">
+  <project id="chan_01T6ATWKohoPX3qvzKvWmFcE" type="project">
+    <thread ts="REDACTED">
+      <message trigger="true" from="human" trust="principal" author-id="user_01JPZKVEUZ1PyqZN7d7yhwCJ" id="REDACTED" sent-at="2026-12-02T03:08:53Z" mention="true">help me write a response that i can send and tell him that we will have these in this end of week release</message>
+    </thread>
+  </project>
+</wake>
+
+---
+
+<wake reason="mention" current-time="2026-12-02T03:19:00Z">
+  <project id="chan_01T6ATWKohoPX3qvzKvWmFcE" type="project">
+    <thread ts="REDACTED">
+      <message trigger="true" from="human" trust="principal" author-id="user_01JPZKVEUZ1PyqZN7d7yhwCJ" id="REDACTED" sent-at="2026-12-02T03:18:59Z" mention="true">yes</message>
+    </thread>
+  </project>
+</wake>
+
+---
+
+<task-notification>
+<task-id>btjf2nesz</task-id>
+<tool-use-id>toolu_01LRCSyZbpZsuGweBN5TFqKq</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-merill-github-maester/337bd75a-1f75-4fac-9e55-1871dde41898/tasks/btjf2nesz.output</output-file>
+<status>completed</status>
+<summary>Background command "cd /Users/merill/github/maester-framework-sel &amp;&amp; pwsh -NoProfile -File ./powershell/tests/pester.ps1 &gt; /private/tmp/claude-501/-Users-merill-github-maester/337bd75a-1f75-4fac-9e55-1871dde41898/scratchpad/pester.log 2&gt;&amp;1; tail -30 /private/tmp/claude-501/-Users-merill-github-maester/337bd75a-1f75-4fac-9e55-1871dde41898/scratchpad/pester.log" completed (exit code 0)</summary>
+</task-notification>
