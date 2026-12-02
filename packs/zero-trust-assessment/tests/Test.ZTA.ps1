@@ -233,6 +233,18 @@ function Invoke-MtZtaCollection {
     $connectSetting = Get-MtSetting -Name 'ZeroTrustAssessment.Connect' -Default $null
     if ($context) {
         if ($context.TenantId) { $connect.TenantId = $context.TenantId }
+        $exchangeEnvironment = switch ([string]$context.Environment) {
+            'Global' { 'O365Default' }
+            'China' { 'O365China' }
+            'Germany' { 'O365GermanyCloud' }
+            'USGov' { 'O365USGovGCCHigh' }
+            'USGovDoD' { 'O365USGovDoD' }
+            default { $null }
+        }
+        if ($exchangeEnvironment) {
+            $connect.Environment = [string]$context.Environment
+            $connect.ExchangeEnvironmentName = $exchangeEnvironment
+        }
         if ([string]$context.AuthType -eq 'AppOnly') {
             # Connected with a certificate object, the context names it in Certificate rather than CertificateThumbprint.
             $thumbprint = [string]$context.CertificateThumbprint

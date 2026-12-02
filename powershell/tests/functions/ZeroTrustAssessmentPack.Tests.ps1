@@ -393,7 +393,7 @@
 # The dictionary the real module keeps its progress in, which PSFramework hands out by name.
 `$script:State = [pscustomobject]@{ Value = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new() }
 function Get-PSFDynamicContentObject { [CmdletBinding()] param([string] `$Name) if (`$Name -eq 'ZtAssessment.ProgressState') { `$script:State } }
-function Connect-ZtAssessment { param([string] `$TenantId, [string] `$ClientId, `$Certificate, [string[]] `$Service) `$script:Connect = `$PSBoundParameters }
+function Connect-ZtAssessment { param([string] `$TenantId, [string] `$ClientId, `$Certificate, [string[]] `$Service, [string] `$Environment, [string] `$ExchangeEnvironmentName) `$script:Connect = `$PSBoundParameters }
 function Invoke-ZtAssessment {
     param([string] `$Path, [string] `$Pillar, [switch] `$NoBrowser, [switch] `$DisableTelemetry, [switch] `$ShowLog, [int] `$Days, [string[]] `$Tests, [string] `$ConfigurationFile)
     Write-Host "Running test 21828"
@@ -485,13 +485,38 @@ function Invoke-ZtAssessment {
 
         It 'signs the child in with the app and certificate Maester uses' {
             function global:Get-MgContext {
-                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; AuthType = 'AppOnly'; ClientId = 'app-id'; CertificateThumbprint = 'ABC123' }
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; Environment = 'USGov'; AuthType = 'AppOnly'; ClientId = 'app-id'; CertificateThumbprint = 'ABC123' }
             }
             $null = Invoke-ZtaPack -Setting @{ 'ZeroTrustAssessment.ReportPath' = '' }
             $call = Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json
             $call.Connect.TenantId | Should -Be '22222222-2222-2222-2222-222222222222'
+            $call.Connect.Environment | Should -Be 'USGov'
+            $call.Connect.ExchangeEnvironmentName | Should -Be 'O365USGovGCCHigh'
             $call.Connect.ClientId | Should -Be 'app-id'
             $call.Connect.Certificate | Should -Be 'ABC123'
+        }
+
+        It 'maps the DoD environment' {
+            function global:Get-MgContext {
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; Environment = 'USGovDoD' }
+            }
+            $null = Invoke-ZtaPack -Setting @{ 'ZeroTrustAssessment.ReportPath' = '' }
+            $connect = (Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json).Connect
+            $connect.Environment | Should -Be 'USGovDoD'
+            $connect.ExchangeEnvironmentName | Should -Be 'O365USGovDoD'
+        }
+
+        It 'lets an explicit connection setting override the inferred environment' {
+            function global:Get-MgContext {
+                [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222'; Environment = 'USGov' }
+            }
+            $null = Invoke-ZtaPack -Setting @{
+                'ZeroTrustAssessment.ReportPath' = ''
+                'ZeroTrustAssessment.Connect'    = [pscustomobject]@{ Environment = 'China'; ExchangeEnvironmentName = 'O365China' }
+            }
+            $connect = (Get-Content -LiteralPath $script:CallLog -Raw | ConvertFrom-Json).Connect
+            $connect.Environment | Should -Be 'China'
+            $connect.ExchangeEnvironmentName | Should -Be 'O365China'
         }
 
         It 'signs the child in with the thumbprint of a certificate object Maester was connected with' {
