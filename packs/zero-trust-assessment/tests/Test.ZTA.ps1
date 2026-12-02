@@ -528,6 +528,21 @@ $null = $reporter.AddScript({
 $reporting = $reporter.BeginInvoke()
 try {
     $connect = $request.Connect
+    if ($connect.Certificate -is [string] -and $connect.Certificate -match '^[0-9A-Fa-f]{40,128}$') {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('My', 'CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
+        try {
+            $certificate = @($store.Certificates.Find(
+                    [System.Security.Cryptography.X509Certificates.X509FindType]::FindByThumbprint,
+                    $connect.Certificate,
+                    $false
+                ) | Where-Object HasPrivateKey) | Select-Object -First 1
+            if ($certificate) { $connect.Certificate = $certificate }
+            elseif (-not $IsWindows) { throw "Certificate $($connect.Certificate) with a private key was not found in CurrentUser/My." }
+        } finally {
+            $store.Close()
+        }
+    }
     Connect-ZtAssessment @connect
     $assessment = $request.Assessment
     Invoke-ZtAssessment @assessment
