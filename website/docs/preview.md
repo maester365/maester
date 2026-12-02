@@ -40,11 +40,10 @@ Install-PSResource Maester -Prerelease -Reinstall
 **GitHub Actions.** Set `maester_version` to `preview` in the Maester action:
 
 ```yaml
-- uses: maester365/maester-action@main
+- uses: maester365/maester-action@v2
   with:
     tenant_id: ${{ secrets.AZURE_TENANT_ID }}
     client_id: ${{ secrets.AZURE_CLIENT_ID }}
-    maester_major_version: "3"
     maester_version: preview
 ```
 
