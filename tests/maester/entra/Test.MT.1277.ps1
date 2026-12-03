@@ -25,7 +25,7 @@
     [OutputType([bool])]
     param()
 
-    $userFlows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop)
+    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
     if ($userFlows.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
         return $null

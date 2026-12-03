@@ -19,26 +19,26 @@
 
     Context 'MT.1277 user flow links' {
         It 'is not applicable with no user flows' {
-            Mock -ModuleName Maester Invoke-MtGraphRequest { }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { @{ value = @() } }
             Test-MT1277 | Should -BeNullOrEmpty
             $script:skip | Should -Be 'NotApplicable'
             $script:result | Should -BeNullOrEmpty
         }
 
-        It 'passes for a linked flow emitted directly by the Graph helper' {
+        It 'passes for a linked flow in the Graph response wrapper' {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
-                @{ id = 'flow-id'; conditions = @{ applications = @{ includeApplications = @('app-id') } } }
+                @{ value = @(@{ id = 'flow-id'; conditions = @{ applications = @{ includeApplications = @('app-id') } } }) }
             }
             Test-MT1277 | Should -BeTrue
             $script:skip | Should -BeNullOrEmpty
         }
 
-        It 'evaluates multiple flow objects emitted directly by the Graph helper' {
+        It 'evaluates multiple flows in the Graph response wrapper' {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
-                @(
+                @{ value = @(
                     @{ id = 'linked-flow'; displayName = 'Linked flow'; conditions = @{ applications = @{ includeApplications = @('app-id') } } }
                     @{ id = 'unlinked-flow'; displayName = 'Unlinked flow'; conditions = @{ applications = @{ includeApplications = @() } } }
-                )
+                ) }
             }
             Test-MT1277 | Should -BeFalse
             $script:result | Should -Match 'Unlinked user flows \(1 of 2\)'
@@ -54,7 +54,7 @@
 
         It 'fails for an unlinked flow and escapes its name' {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
-                @{ id = 'flow-id'; displayName = 'Flow | [Sign in](https://phish.example)'; conditions = @{ applications = @{ includeApplications = @() } } }
+                @{ value = @(@{ id = 'flow-id'; displayName = 'Flow | [Sign in](https://phish.example)'; conditions = @{ applications = @{ includeApplications = @() } } }) }
             }
             Test-MT1277 | Should -BeFalse
             $script:result | Should -Match ([regex]::Escape('Flow \| \[Sign in\]\(https\://phish.example\)'))
