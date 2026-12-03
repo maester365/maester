@@ -1,0 +1,14 @@
+title: "Mastering Maester: Automating M365 Security & Beyond"
+event: "Workplace Ninjas US 2027"
+start: 2027-01-12
+time: "3:15–4:15 PM MST"
+format: "talk"
+attendance: "in-person"
+city: "Scottsdale"
+country: "United States"
+speakers:
+  - name: "Merill Fernando"
+    github: "merill"
+  - name: "Mike"
+url: "https://workplaceninjas.us"
+summary: "Move beyond basic security checklists. A deep dive into Maester: its architecture, tuning severity to your risk appetite, writing custom tests for your own compliance rules, and the upcoming database integration for analytics and historical reporting beyond what Microsoft Graph offers."
