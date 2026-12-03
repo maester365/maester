@@ -13,12 +13,14 @@
     * Specify consistency level as a parameter
 
     :::note
-    Note: Batch requests don't support caching.
+    Note: Batch requests only use the cache with -AsBatchMap.
     :::
 
     In a batch, a request that Graph throttles (429, 503 or 504) is sent again after the wait Graph asks for, up to
     three times. A request for an object that does not exist (404) returns nothing. Any other failed request in the
-    batch throws an error.
+    batch throws an error by default. With -AsBatchMap, the output is a hashtable keyed by
+    relative URI. A successful entry contains the results (including all pages), a failed
+    entry contains an ErrorRecord, and a 404 has no entry.
 
     .Example
     Invoke-MtGraph -RelativeUri "users" -Filter "displayName eq 'John Doe'" -Select "displayName"
@@ -29,6 +31,7 @@
     https://maester.dev/docs/commands/Invoke-MtGraphRequest
     #>
     [CmdletBinding()]
+    [OutputType([object], [hashtable])]
     param(
         # Graph endpoint such as "users".
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true)]
@@ -79,10 +82,17 @@
         # that other checks already cached as PSObject and makes its own call to Microsoft Graph.
         [Parameter(Mandatory = $false)]
         [ValidateSet('PSObject', 'PSCustomObject', 'Hashtable')]
-        [string] $OutputType = 'PSObject'
+        [string] $OutputType = 'PSObject',
+        # Keep each GET response associated with its input URI and reuse successful responses.
+        [Parameter(Mandatory = $false)]
+        [switch] $AsBatchMap
     )
 
     begin {
+        if ($AsBatchMap -and ($Method -ne 'GET' -or $UniqueId -or $DisableBatching)) {
+            throw '-AsBatchMap requires GET requests supplied as relative URIs with batching enabled.'
+        }
+
         # An explicit -GraphBaseUri is an intentional absolute endpoint override. Without one the
         # endpoint is read from the active Graph context on every invocation, so a context switch
         # inside a single session is picked up instead of reusing a stale session value.
@@ -162,6 +172,8 @@
         # Batch request id -> the cache key of the request that id stands for, so a paged response is
         # cached under its own key once the request loop has ended.
         $batchCacheKeys = @{}
+        $batchRelativeUris = @{}
+        $batchMap = @{}
 
         # Batched requests that Graph throttled are retried up to this many attempts in all, waiting for the
         # Retry-After header, capped so one request cannot hold up the run for long.
@@ -256,7 +268,15 @@
                 # environment from being served to another.
                 $requestCacheKey = $uriQueryEndpointFinal.Uri.AbsoluteUri + $cacheKeySuffix
 
-                if (!$DisableBatching -and ($RelativeUri.Count -gt 1 -or $UniqueId.Count -gt 1)) {
+                if ($AsBatchMap -and !$DisableCache -and $__MtSession.GraphCache.ContainsKey($requestCacheKey)) {
+                    $cachedResults = $__MtSession.GraphCache[$requestCacheKey]
+                    if ($cachedResults) {
+                        $batchMap[$uri] = @(Complete-Result -Results $cachedResults -DisablePaging $DisablePaging -CacheKey $requestCacheKey)
+                        continue
+                    }
+                }
+
+                if (!$DisableBatching -and ($AsBatchMap -or $RelativeUri.Count -gt 1 -or $UniqueId.Count -gt 1)) {
                     ## Create batch request entry
                     $request = New-Object PSObject -Property @{
                         id      = $listRequests.Count #(New-Guid).ToString()
@@ -267,6 +287,7 @@
                     $listRequests.Add($request)
                     # Kept beside the request rather than on it, so the key never reaches the batch body.
                     $batchCacheKeys[[string]$request.id] = $requestCacheKey
+                    if ($AsBatchMap) { $batchRelativeUris[[string]$request.id] = $uri }
                 } else {
                     $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri (Resolve-TransportUri $uriQueryEndpointFinal.Uri) -CacheKey $requestCacheKey -Headers @{ ConsistencyLevel = $ConsistencyLevel } -OutputType $OutputType -DisableCache:$DisableCache -Body $Body
                     Complete-Result -Results $results -DisablePaging $DisablePaging -CacheKey $requestCacheKey
@@ -316,7 +337,7 @@
 
                 foreach ($response in ($batchResponses | Sort-Object -Property { [int]$_.id })) {
                     $status = [int]$response.status
-                    $request = $listRequests | Where-Object { [string]$_.id -eq [string]$response.id } | Select-Object -First 1
+                    $request = $listRequests[[int]$response.id]
                     if ($status -eq 404) {
                         # An object that does not exist, such as a deleted user, returns nothing, as it would on its own.
                         Write-Verbose "Graph returned 404 Not Found for '$($request.url)' in a batch. Skipping it."
@@ -325,7 +346,7 @@
                     if ($status -ge 400) {
                         # Any other failure stops the caller, so a check cannot report on the objects it did read
                         # as if they were all of them.
-                        $graphError = Get-ObjectProperty $response.body 'error'
+                        $graphError = if ($response.body) { Get-ObjectProperty $response.body 'error' }
                         $message = "Graph batch request for '$($request.url)' failed with status $status"
                         if ($graphError) { $message += " ($($graphError.code)): $($graphError.message)" }
                         $category = switch ($status) {
@@ -334,11 +355,33 @@
                             429 { [System.Management.Automation.ErrorCategory]::LimitsExceeded }
                             default { [System.Management.Automation.ErrorCategory]::InvalidResult }
                         }
-                        throw [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestFailed', $category, $request.url)
+                        $batchError = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestFailed', $category, $request.url)
+                        if ($AsBatchMap) {
+                            $batchMap[$batchRelativeUris[[string]$response.id]] = $batchError
+                            continue
+                        }
+                        throw $batchError
                     }
-                    Complete-Result -Results $response.body -DisablePaging $DisablePaging -CacheKey $batchCacheKeys[[string]$response.id]
+
+                    $cacheKey = $batchCacheKeys[[string]$response.id]
+                    if ($AsBatchMap) {
+                        $relativeBatchUri = $batchRelativeUris[[string]$response.id]
+                        try {
+                            $batchMap[$relativeBatchUri] = @(Complete-Result -Results $response.body -DisablePaging $DisablePaging -CacheKey $cacheKey)
+                            # In raw mode a response may still have more pages. Do not cache it as complete.
+                            if (!$DisableCache -and $response.body -and !(Get-ObjectProperty $response.body '@odata.nextLink')) {
+                                $__MtSession.GraphCache[$cacheKey] = $response.body
+                            }
+                        } catch {
+                            $batchMap[$relativeBatchUri] = $_
+                        }
+                    } else {
+                        Complete-Result -Results $response.body -DisablePaging $DisablePaging -CacheKey $cacheKey
+                    }
                 }
             }
         }
+
+        if ($AsBatchMap) { return $batchMap }
     }
 }

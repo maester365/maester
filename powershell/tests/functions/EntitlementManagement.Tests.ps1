@@ -155,13 +155,14 @@ Describe 'Entitlement management check parity' {
         $script:Requests = [System.Collections.Generic.List[string]]::new()
         $script:Details = [System.Collections.Generic.List[string]]::new()
         $script:UnexpectedRequests = [System.Collections.Generic.List[string]]::new()
+        $script:FailedBatchUri = $null
 
         Mock -ModuleName Maester Add-MtTestResultDetail { $script:Details.Add($Result) }
         Mock -ModuleName Maester Get-MgContext { @{ Environment = 'Global'; TenantId = 'mock-tenant' } }
         Mock -ModuleName Maester Get-MgEnvironment { @{ GraphEndpoint = 'https://graph.microsoft.com/' } }
         # Pass through the real request and cache code so assertions count Graph HTTP exchanges.
         Mock -ModuleName Maester Invoke-MtGraphRequest {
-            & $script:GraphRequest -RelativeUri $RelativeUri -ApiVersion $ApiVersion -ErrorAction Stop
+            & $script:GraphRequest -RelativeUri $RelativeUri -ApiVersion $ApiVersion -AsBatchMap:$AsBatchMap -ErrorAction Stop
         }
         Mock -ModuleName Maester Invoke-MgGraphRequest {
             $Request = [uri]::UnescapeDataString(([string]$Uri -replace '^/?beta/', '')).Replace('+', ' ')
@@ -172,7 +173,11 @@ Describe 'Entitlement management check parity' {
                     if ($Batch.requests.Count -gt 20) { throw 'Batch exceeds the limit of 20 requests.' }
                     $Responses = foreach ($Item in $Batch.requests) {
                         $Url = [uri]::UnescapeDataString($Item.url.TrimStart('/')).Replace('+', ' ')
-                        $Response = Get-MtEntitlementFixtureResponse $Url
+                        $Response = if ($Url -eq $script:FailedBatchUri) {
+                            @{ status = 403 }
+                        } else {
+                            Get-MtEntitlementFixtureResponse $Url
+                        }
                         $Response.id = $Item.id
                         $Response
                     }
@@ -191,6 +196,7 @@ Describe 'Entitlement management check parity' {
     It 'matches 3.0.0 on the <Name> fixture' -ForEach @(
         @{
             Name = 'small'
+            BatchedCalls = @(7, 0, 0)
             Shape = @{
                 PackageCount = 3; CatalogCount = 2; GroupCount = 6
                 DeletedCount = 3; DeletedReferences = 8; InactiveCount = 2
@@ -198,6 +204,7 @@ Describe 'Entitlement management check parity' {
         }
         @{
             Name = 'large tenant'
+            BatchedCalls = @(49, 0, 0)
             Shape = @{
                 PackageCount = 60; CatalogCount = 9; GroupCount = 600
                 DeletedCount = 192; DeletedReferences = 441; InactiveCount = 6
@@ -230,7 +237,52 @@ Describe 'Entitlement management check parity' {
         for ($Index = 0; $Index -lt $Checks.Count; $Index++) {
             $Actual[$Index].result | Should -Be $Expected[$Index].result -Because $Checks[$Index]
             $Actual[$Index].markdown | Should -BeExactly $Expected[$Index].markdown -Because $Checks[$Index]
-            $Actual[$Index].calls | Should -Be $Expected[$Index].calls -Because $Checks[$Index]
+            $Actual[$Index].calls | Should -Be $BatchedCalls[$Index] -Because (
+                '{0} made {1} calls before batching' -f $Checks[$Index], $Expected[$Index].calls
+            )
         }
+    }
+
+    It 'preserves healthy results when there are no packages or catalogs' {
+        $script:Tenant = @{ Packages = @(); Catalogs = @() }
+
+        Test-MtEntitlementManagementDeletedGroups | Should -BeTrue
+        Test-MtEntitlementManagementInactivePolicies | Should -BeTrue
+        Test-MtEntitlementManagementOrphanedResources | Should -BeTrue
+
+        $script:Details[0] | Should -BeExactly '✅ No access packages found in the tenant.'
+        $script:Details[1] | Should -BeExactly $script:Details[0]
+        $script:Details[2] | Should -BeExactly '✅ No access package catalogs found in the tenant.'
+        $script:Requests.Count | Should -Be 2
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'can evaluate policies and resources before the deleted-groups check' {
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 3 -CatalogCount 2 -GroupCount 6 -DeletedCount 3 -DeletedReferences 8 -InactiveCount 2
+        $Expected = (Get-Content $script:BaselinePath -Raw | ConvertFrom-Json -AsHashtable).small
+
+        Test-MtEntitlementManagementInactivePolicies | Should -Be $Expected[1].result
+        $script:Requests.Count | Should -Be 2
+        Test-MtEntitlementManagementOrphanedResources | Should -Be $Expected[2].result
+        $script:Requests.Count | Should -Be 5
+        Test-MtEntitlementManagementDeletedGroups | Should -Be $Expected[0].result
+        $script:Requests.Count | Should -Be 7
+
+        $script:Details[0] | Should -BeExactly $Expected[1].markdown
+        $script:Details[1] | Should -BeExactly $Expected[2].markdown
+        $script:Details[2] | Should -BeExactly $Expected[0].markdown
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'recovers from one group lookup failing in a batch' {
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 3 -CatalogCount 2 -GroupCount 6 -DeletedCount 3 -DeletedReferences 8 -InactiveCount 2
+        $script:FailedBatchUri = 'groups/group-003'
+        $Expected = (Get-Content $script:BaselinePath -Raw | ConvertFrom-Json -AsHashtable).small[0]
+
+        Test-MtEntitlementManagementDeletedGroups | Should -Be $Expected.result
+        $script:Details[0] | Should -BeExactly $Expected.markdown
+        $script:Requests.Count | Should -Be 8
+        $script:Requests | Should -Contain $script:FailedBatchUri
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
     }
 }
