@@ -271,7 +271,12 @@
                 if ($AsBatchMap -and !$DisableCache -and $__MtSession.GraphCache.ContainsKey($requestCacheKey)) {
                     $cachedResults = $__MtSession.GraphCache[$requestCacheKey]
                     if ($cachedResults) {
-                        $batchMap[$uri] = @(Complete-Result -Results $cachedResults -DisablePaging $DisablePaging -CacheKey $requestCacheKey)
+                        # A cached first page can still have more pages to read, and reading them can fail.
+                        try {
+                            $batchMap[$uri] = @(Complete-Result -Results $cachedResults -DisablePaging $DisablePaging -CacheKey $requestCacheKey)
+                        } catch {
+                            $batchMap[$uri] = $_
+                        }
                         continue
                     }
                 }

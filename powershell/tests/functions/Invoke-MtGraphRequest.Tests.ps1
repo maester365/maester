@@ -333,6 +333,28 @@ Describe 'Invoke-MtGraphRequest' {
             $newTenant['users'].id | Should -Be @('tenant-b', 'page-two')
             Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Exactly -Times 4
         }
+
+        It 'keeps a paging failure on a cached first page to that URI' {
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'v1.0/users' } {
+                [pscustomobject]@{
+                    value             = @(@{ id = 'page-one' })
+                    '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/users?$skiptoken=next'
+                }
+            }
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -like '*skiptoken=next' } {
+                throw 'paging failed'
+            }
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'v1.0/$batch' } {
+                @{ responses = @(@{ id = '0'; status = 200; body = [pscustomobject]@{ value = @(@{ id = 'group' }) } }) }
+            }
+
+            # -DisablePaging caches the first page with its nextLink.
+            $null = Invoke-MtGraphRequest -RelativeUri 'users' -DisablePaging
+
+            $map = Invoke-MtGraphRequest -RelativeUri 'users', 'groups' -AsBatchMap -ErrorAction Stop
+            $map['users'] | Should -BeOfType ([System.Management.Automation.ErrorRecord])
+            $map['groups'].id | Should -Be 'group'
+        }
     }
 
     Context 'Batching' {
