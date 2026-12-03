@@ -122,7 +122,7 @@
         $testResultMarkdown = "**Linked applications with expired/expiring credentials ($($failingResults.Count) of $($linkedAppResults.Count)):**`n`n" +
             "| User flow | Application | Application (appId) | Credentials |`n| --- | --- | --- | --- |`n" + ($rows -join "`n")
     } else {
-        $testResultMarkdown = "All $($linkedAppResults.Count) linked application(s) have valid, non-expiring credentials."
+        $testResultMarkdown = "No expired or expiring credentials were found for the $($linkedAppResults.Count) linked application(s)."
     }
 
     Add-MtTestResultDetail -Result $testResultMarkdown

@@ -8,8 +8,8 @@
         Title              = 'Each user flow must be linked to at least one application',
         Product            = 'entra',
         Feature            = 'external-identities',
-        Area               = 'applications',
-        ResourceType       = 'UserFlow',
+        Area               = 'authentication',
+        ResourceType       = 'Policy',
         Severity           = 'Low',
         UserImpact         = 'Low',
         ImplementationCost = 'Low',
@@ -25,7 +25,7 @@
     [OutputType([bool])]
     param()
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
+    $userFlows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop)
     if ($userFlows.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
         return $null
