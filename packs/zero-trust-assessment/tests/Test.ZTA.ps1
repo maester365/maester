@@ -18,6 +18,14 @@
     if ([string]::IsNullOrWhiteSpace($reportPath)) {
         $collected = Invoke-MtZtaCollection
         $reportPath = $collected.ReportPath
+    } else {
+        # A full path from here on: Split-Path -Parent of a one-segment relative path ('zt-report') is empty, and
+        # skip reasons and attachments then name the folder that was read. A path that does not exist resolves too.
+        try {
+            $reportPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($reportPath)
+        } catch {
+            Write-Verbose "Could not resolve the ZeroTrustAssessment.ReportPath setting $reportPath to a full path: $($_.Exception.Message)"
+        }
     }
 
     try {
@@ -76,9 +84,11 @@ function Add-MtZtaReportAttachment {
 
     $folder = if (Test-Path -LiteralPath $ReportPath -PathType Container) { $ReportPath } else { Split-Path -Path $ReportPath -Parent }
     if (-not $folder) { return }
+    # The parent of a relative path of one segment is empty, which Join-Path cannot take.
+    $parent = Split-Path -Path $folder -Parent
     $html = @(
         (Join-Path $folder 'ZeroTrustAssessmentReport.html'),
-        (Join-Path (Split-Path -Path $folder -Parent) 'ZeroTrustAssessmentReport.html')
+        $(if ($parent) { Join-Path $parent 'ZeroTrustAssessmentReport.html' })
     ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
     if ($html) {
         Add-MtReportAttachment -Name 'Zero Trust Assessment' -Path $html
