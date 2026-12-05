@@ -1,4 +1,4 @@
-﻿function Get-MtEntraRecommendationInstance {
+function Get-MtEntraRecommendationInstance {
     <#
     .SYNOPSIS
     Returns one MT.1024 instance per Entra recommendation of the tenant.
@@ -82,15 +82,34 @@ function Test-MtEntraRecommendation {
     $recommendationLinkMd = "`n`n➡️ Open [Recommendation - $($recommendation.displayName)]($recommendationUrl) in the Entra admin portal.`n`n*Note: If the recommendation is not applicable for your tenant, it can be marked as **Dismissed** for Maester to skip it in the future.*"
     $impactedResourcesList = ''
     if ($recommendation.status -ne 'completedBySystem' -and $recommendation.impactedResources) {
+        # Keep the affected-objects inventory focused on open resources. Completed
+        # resources remain visible as plain text, and only a bounded number of open
+        # resources receive portal deep links. The pass/fail and break-glass logic
+        # below still examines the full list.
+        Set-Variable -Name 'OpenResourceLinkLimit' -Value 50 -Option Constant
+        $openResources = @($recommendation.impactedResources | Where-Object { $_.status -ne 'completedBySystem' })
+        $openResourcesLinked = 0
+
         $impactedResourcesList = "`n`n#### Impacted resources`n`n| Status | Name | First detected |`n"
         $impactedResourcesList += "| --- | --- | --- |`n"
         foreach ($resource in $recommendation.impactedResources) {
             if ($resource.status -eq 'completedBySystem') {
                 $resourceResult = '✅ Pass'
+                $resourceName = Get-MtSafeMarkdown ([string]$resource.displayName)
             } else {
                 $resourceResult = '❌ Fail'
+                if ($openResourcesLinked -ge $OpenResourceLinkLimit) {
+                    continue
+                }
+                $openResourcesLinked++
+                $resourceName = "[$($resource.displayName)]($($resource.portalUrl))"
             }
-            $impactedResourcesList += "| $($resourceResult) | [$($resource.displayName)]($($resource.portalUrl)) | $($resource.addedDateTime) |`n"
+            $impactedResourcesList += "| $($resourceResult) | $resourceName | $($resource.addedDateTime) |`n"
+        }
+
+        $openResourcesNotLinked = $openResources.Count - $openResourcesLinked
+        if ($openResourcesNotLinked -gt 0) {
+            $impactedResourcesList += "| ... | ... and $openResourcesNotLinked more open resources (not linked) | |`n"
         }
     }
     $resultMd = $recommendation.insights + $impactedResourcesList + $recommendationLinkMd

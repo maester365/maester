@@ -126,7 +126,10 @@ brackets (`[[RaviK] - Policy](url)`), the URL may carry a link title (`[name](ur
 and markdown escapes such as `\(` and `\_` are removed from the name. Links with an empty target
 whose text is a UPN (`[user@contoso.com]()`, as the Entra recommendation checks list affected
 users) become `User` records keyed by that UPN; `Get-MtAffectedObject` re-keys them to the
-user's object id when the run saw it, so each user is one object. Only `https://` URLs are considered:
+user's object id when the run saw it, so each user is one object. MT.1024 renders
+`completedBySystem` resources as plain text rather than portal links, and links at most 50 open
+resources; additional open resources are summarized in a row without per-user links.
+Only `https://` URLs are considered:
 display names are not escaped in result markdown, so a crafted name could otherwise smuggle a
 `javascript:` URL into the Affected objects page.
 This source catches the ~55 checks that build `$portalLink` strings by hand (XSPM, CISA
