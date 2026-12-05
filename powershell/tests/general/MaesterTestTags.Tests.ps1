@@ -85,7 +85,10 @@
 }
 
 Describe 'Maester test tags' {
-    It '<_.TestId> in <_.RelativePath>:<_.Line> inherits the Maester suite tag' -ForEach $script:maesterTagTestCases {
+    # The MT tests are declared with [MaesterTest(...)] attributes, so tests/maester contains no
+    # Pester Describe blocks and this set is legitimately empty. Pester 6 fails discovery on an
+    # empty -ForEach unless it is told that the empty case is expected.
+    It '<_.TestId> in <_.RelativePath>:<_.Line> inherits the Maester suite tag' -ForEach $script:maesterTagTestCases -AllowNullOrEmptyForEach {
         $_.HasMaesterSuiteTag | Should -BeTrue -Because 'every MT test must run when Invoke-Maester is filtered with -Tag Maester'
     }
 }
