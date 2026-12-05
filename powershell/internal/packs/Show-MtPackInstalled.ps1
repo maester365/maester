@@ -1,7 +1,8 @@
 ﻿function Show-MtPackInstalled {
     <#
     .SYNOPSIS
-    Writes a short message after Install-MtPack: what was installed and the command to run it.
+    Writes a short message after Install-MtPack: what was installed, the command to run it and, for a public
+    pack, its page on packs.maester.cloud, which says how to connect, run and configure it.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'The message is written for a person at the console.')]
     [CmdletBinding()]
@@ -25,6 +26,11 @@
         Write-Host "    Connect it with $(& $style "Connect-Maester -Service $(ConvertTo-MtPackSafeText -Text $service -MaxLength 60)" 'Accent')"
     }
     Write-Host "    Run it with $(& $style "Invoke-Maester -Pack $code" 'Accent')"
+    # A public pack has a page on the Maester Packs site with how to connect it, run it and set it up.
+    if ($Entry.PSObject.Properties['Public'] -and $Entry.Public -and $code) {
+        $page = "https://packs.maester.cloud/p/$($code.ToLowerInvariant())"
+        Write-Host "    See $(& $style $page 'Accent') for how to connect, run and configure it."
+    }
     # The lock file and the config are what a team commits, so say where they are, quietly.
     $recorded = @(& $shown $ConfigPath; & $shown $LockPath) | Where-Object { $_ }
     if ($recorded) { Write-Host (& $style "    Saved in $($recorded -join ' and ')" 'Dim') }

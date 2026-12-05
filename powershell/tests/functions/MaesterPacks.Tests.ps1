@@ -318,10 +318,17 @@ Describe 'Installing and loading a pack' {
         $text | Should -Match 'Installed CNT v1\.0\.0 with 2 tests\.'
         $text | Should -Match 'Run it with Invoke-Maester -Pack CNT'
         $text | Should -Match 'Connect it with Connect-Maester -Service CNT\.Sample'
+        $text | Should -Not -Match 'packs\.maester\.cloud' -Because 'a pack from a local folder has no page there'
         $pack = Get-MtPack contoso.sample
         $pack.Code | Should -Be 'CNT'
         $pack.PSObject.TypeNames | Should -Contain 'Maester.Pack'
         ($pack | Format-Table | Out-String -Width 200) | Should -Match 'Code +Name'
+    }
+
+    It 'links a public pack''s page on packs.maester.cloud after the install' {
+        $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT.GWS'; Version = '1.0.0'; Tests = @('MP.CNT.GWS.1001'); Services = @(); Public = $true }
+        $text = (InModuleScope Maester -Parameters @{ E = $entry } { Show-MtPackInstalled -Entry $E 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'See https://packs\.maester\.cloud/p/cnt\.gws for how to connect, run and configure it\.'
     }
 
     It 'asks for the pack code, shown with the pack''s name and publisher, before content younger than the cooldown' {
