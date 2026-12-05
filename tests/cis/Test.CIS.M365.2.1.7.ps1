@@ -40,6 +40,8 @@
     Write-Verbose 'Getting anti-phishing policies and rules...'
     $policies = @(Get-MtExo -Request AntiPhishPolicy)
     $rules = @(Get-MtExo -Request AntiPhishRule)
+    # Preset security policies are scoped by the EOP protection policy rules, not by the custom anti-phishing rules.
+    $presetRules = @(Get-MtExo -Request EOPProtectionPolicyRule | Where-Object { $_.State -eq 'Enabled' })
     if ($policies.Count -eq 0) {
         Add-MtTestResultDetail -Result 'No anti-phishing policies were returned; compliance could not be established.'
         return $false
@@ -51,6 +53,9 @@
         $matchingRules = @($rules | Where-Object { $_.AntiPhishPolicy -in $policyNames })
         $enabledRules = @($matchingRules | Where-Object { $_.State -eq 'Enabled' } | Sort-Object { [int]$_.Priority })
         $rule = if ($enabledRules.Count -gt 0) { $enabledRules[0] } else { $null }
+        if ($policy.RecommendedPolicyType -in 'Strict', 'Standard') {
+            $rule = $presetRules | Where-Object { $_.Identity -eq "$($policy.RecommendedPolicyType) Preset Security Policy" } | Select-Object -First 1
+        }
 
         $domainTargets = @($rule.RecipientDomainIs | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
         $groupTargets = @($rule.SentToMemberOf | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
