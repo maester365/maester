@@ -106,8 +106,8 @@
                     $map = $Mapping[$id]
                     $features = $null
                     if (-not $taxonomy.Lookup.Product.ContainsKey([string]$map.Product) -or $taxonomy.Lookup.Product[[string]$map.Product].Key -ne $map.Product) { "$id has the unknown product '$($map.Product)'."; continue }
-                    if (-not ($taxonomy.Lookup.Feature.TryGetValue($map.Product, [ref] $features) -and $features.ContainsKey([string]$map.Feature))) { "$id has the feature '$($map.Feature)', which $($map.Product) does not have." }
-                    if (-not $taxonomy.Lookup.Area.ContainsKey([string]$map.Area)) { "$id has the unknown area '$($map.Area)'." }
+                    if (-not ($taxonomy.Lookup.Feature.TryGetValue($map.Product, [ref] $features) -and $features.ContainsKey([string]$map.Feature) -and $features[[string]$map.Feature].Key -eq $map.Feature)) { "$id has the feature '$($map.Feature)', which $($map.Product) does not have." }
+                    if (-not $taxonomy.Lookup.Area.ContainsKey([string]$map.Area) -or $taxonomy.Lookup.Area[[string]$map.Area].Key -ne $map.Area) { "$id has the unknown area '$($map.Area)'." }
                     foreach ($related in @($map.RelatedProduct | Where-Object { $_ })) {
                         if ($related -eq $map.Product -or -not $taxonomy.Lookup.Product.ContainsKey($related)) { "$id has the related product '$related'." }
                     }
