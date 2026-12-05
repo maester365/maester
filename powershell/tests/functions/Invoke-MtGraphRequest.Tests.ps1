@@ -291,6 +291,72 @@ Describe 'Invoke-MtGraphRequest' {
         }
     }
 
+    Context 'Batch results keyed by URI' {
+        It 'isolates failures, follows paging, and reuses successful results within the tenant' {
+            Mock Get-MgContext -ModuleName Maester { @{ Environment = 'Global'; TenantId = $script:MtTestTenant } }
+            $script:MtTestTenant = 'tenant-a'
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'v1.0/$batch' } {
+                @{
+                    responses = @(
+                        @{ id = '3'; status = 200; body = [pscustomobject]@{ value = @() } }
+                        @{ id = '2'; status = 404 }
+                        @{ id = '1'; status = 403 }
+                        @{
+                            id     = '0'
+                            status = 200
+                            body   = [pscustomobject]@{
+                                value             = @(@{ id = $script:MtTestTenant })
+                                '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/users?$skiptoken=next'
+                            }
+                        }
+                    ) | Where-Object { $_.id -in (ConvertFrom-Json $Body).requests.id }
+                }
+            }
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -like '*skiptoken=next' } {
+                [pscustomobject]@{ value = @(@{ id = 'page-two' }) }
+            }
+
+            $map = Invoke-MtGraphRequest -RelativeUri 'users', 'users/denied', 'users/missing', 'groups/empty/members' -AsBatchMap
+            $map['users'].id | Should -Be @('tenant-a', 'page-two')
+            $map['users/denied'] | Should -BeOfType ([System.Management.Automation.ErrorRecord])
+            $map.ContainsKey('users/missing') | Should -BeFalse
+            $map.ContainsKey('groups/empty/members') | Should -BeTrue
+            $map['groups/empty/members'] | Should -BeNullOrEmpty
+
+            $cached = Invoke-MtGraphRequest -RelativeUri 'users', 'groups/empty/members' -AsBatchMap
+            $cached['users'].id | Should -Be @('tenant-a', 'page-two')
+            $cached.ContainsKey('groups/empty/members') | Should -BeTrue
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Exactly -Times 2
+
+            $script:MtTestTenant = 'tenant-b'
+            $newTenant = Invoke-MtGraphRequest -RelativeUri 'users' -AsBatchMap
+            $newTenant['users'].id | Should -Be @('tenant-b', 'page-two')
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Exactly -Times 4
+        }
+
+        It 'keeps a paging failure on a cached first page to that URI' {
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'v1.0/users' } {
+                [pscustomobject]@{
+                    value             = @(@{ id = 'page-one' })
+                    '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/users?$skiptoken=next'
+                }
+            }
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -like '*skiptoken=next' } {
+                throw 'paging failed'
+            }
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'v1.0/$batch' } {
+                @{ responses = @(@{ id = '0'; status = 200; body = [pscustomobject]@{ value = @(@{ id = 'group' }) } }) }
+            }
+
+            # -DisablePaging caches the first page with its nextLink.
+            $null = Invoke-MtGraphRequest -RelativeUri 'users' -DisablePaging
+
+            $map = Invoke-MtGraphRequest -RelativeUri 'users', 'groups' -AsBatchMap -ErrorAction Stop
+            $map['users'] | Should -BeOfType ([System.Management.Automation.ErrorRecord])
+            $map['groups'].id | Should -Be 'group'
+        }
+    }
+
     Context 'Batching' {
         It 'Posts to a relative $batch endpoint with endpoint free request urls' {
             $script:MtBatchBody = $null

@@ -71,6 +71,8 @@
         return $true
     }
 
+    $packageIds = @($packages.id | Where-Object { $_ })
+    $policiesByPackage = Get-MtEntitlementManagementData -Resource Policy -Id $packageIds
     $inactivePoliciesFound = @()
 
     # Check each access package for inactive or misconfigured policies
@@ -87,16 +89,7 @@
 
         # Get access package assignment policies
         try {
-            $policies = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq '$packageId'" -ApiVersion beta
-
-            $policyArray = @()
-            if ($policies -is [Array]) {
-                $policyArray = $policies
-            } elseif ($null -ne $policies.value) {
-                $policyArray = $policies.value
-            } elseif ($null -ne $policies) {
-                $policyArray = @($policies)
-            }
+            $policyArray = $policiesByPackage[$packageId]
 
             if ($policyArray.Count -eq 0) {
                 Write-Verbose "No policies found for package: $packageName"
