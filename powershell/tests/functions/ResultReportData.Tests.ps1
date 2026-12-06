@@ -49,7 +49,94 @@ Describe 'Get-MtResultFramework' {
 
     It 'Gives no entry for a framework Maester does not ship' {
         InModuleScope Maester {
+            $script:__MtDiscoveredFramework = $null
             @(Get-MtResultFramework -InputObject @([pscustomobject]@{ Benchmark = $null; Control = @('contoso-baseline:1.1') })) | Should -BeNullOrEmpty
+        }
+    }
+
+    Context 'Frameworks of custom suites and packs' {
+        BeforeEach {
+            InModuleScope Maester { $script:__MtDiscoveredFramework = $null }
+        }
+
+        AfterAll {
+            InModuleScope Maester { $script:__MtDiscoveredFramework = $null }
+        }
+
+        It 'Lists a framework that discovery read, with its facts and without Related' {
+            InModuleScope Maester {
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{
+                        Key = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.2.0'; Url = 'https://contoso.com/baseline'
+                        File = 'frameworks/contoso-baseline.json'; IsValid = $true
+                        Requirements = @(
+                            [pscustomobject]@{ Id = '1.1'; Level = 'L1'; Section = '1 Identity'; Related = @('nist-800-53-r5:AC-2') }
+                            [pscustomobject]@{ Id = '2.1'; Level = 'L2'; Section = '2 Devices' }
+                        )
+                    })
+                $row = [pscustomobject]@{ Benchmark = [pscustomobject]@{ Framework = 'contoso-baseline'; Requirement = '1.1' }; Control = @('contoso-baseline:1.1') }
+                $contoso = @(Get-MtResultFramework -InputObject @($row)) | Where-Object Key -EQ 'contoso-baseline'
+                $contoso.Name | Should -Be 'Contoso baseline'
+                $contoso.Version | Should -Be '1.2.0'
+                $contoso.Complete | Should -BeTrue
+                @($contoso.Requirements.Id) | Should -Be @('1.1', '2.1')
+                $first = $contoso.Requirements | Where-Object Id -EQ '1.1'
+                $first.Section | Should -Be '1 Identity'
+                $first.PSObject.Properties.Name | Should -Not -Contain 'Related'
+            }
+        }
+
+        It 'Does not let a framework of a custom suite replace a shipped one with the same key' {
+            InModuleScope Maester {
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{
+                        Key = 'cis-m365'; Name = 'Not the shipped one'; Version = '0.0.1'; Url = $null
+                        File = 'frameworks/cis-m365.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1.1' })
+                    })
+                $row = [pscustomobject]@{ Benchmark = $null; Control = @('cis-m365:1.1.1') }
+                $cis = @(Get-MtResultFramework -InputObject @($row) | Where-Object Key -EQ 'cis-m365')
+                $cis.Count | Should -Be 1
+                $cis[0].Name | Should -Not -Be 'Not the shipped one'
+            }
+        }
+
+        It 'Keeps only valid frameworks that have a file' {
+            InModuleScope Maester {
+                Register-MtDiscoveredFramework -Framework @(
+                    [pscustomobject]@{ Key = 'broken'; File = 'frameworks/broken.json'; IsValid = $false; Requirements = @() }
+                    [pscustomobject]@{ Key = 'nofile'; File = $null; IsValid = $true; Requirements = @() }
+                )
+                @(Get-MtDiscoveredFramework) | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Registers the framework of a custom suite when discovery reads it, and the test gets a Benchmark' {
+            $suite = Join-Path $TestDrive 'contoso'
+            $null = New-Item -ItemType Directory -Path (Join-Path $suite 'frameworks') -Force
+            Set-Content -LiteralPath (Join-Path $suite 'suite.json') -Encoding utf8NoBOM -Value (@{
+                    Id = 'Contoso'; Name = 'Contoso'; Frameworks = @(@{ Key = 'contoso-baseline'; Version = '1.2.0' })
+                } | ConvertTo-Json -Depth 4)
+            Set-Content -LiteralPath (Join-Path $suite 'frameworks/contoso-baseline.json') -Encoding utf8NoBOM -Value (@{
+                    Framework = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.2.0'
+                    Requirements = @(@{ Id = '1.1'; Level = 'L1'; Section = '1 Identity' })
+                } | ConvertTo-Json -Depth 4)
+            Set-Content -LiteralPath (Join-Path $suite 'Test.CONTOSO.1001.ps1') -Encoding utf8BOM -Value @'
+function Test-ContosoBaselineIdentity {
+    [MaesterTest(Id = 'CONTOSO.1001', Title = 'Contoso baseline 1.1', Control = ('contoso-baseline:1.1'))]
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+
+    $true
+}
+'@
+            Set-Content -LiteralPath (Join-Path $suite 'Test.CONTOSO.1001.md') -Encoding utf8NoBOM -Value "Contoso baseline 1.1.`n`n<!--- Results --->`n%TestResult%"
+
+            $test = Get-MtTest -Path $suite | Where-Object Id -EQ 'CONTOSO.1001'
+            $test.Benchmark.Framework | Should -Be 'contoso-baseline'
+            $test.Benchmark.Section | Should -Be '1 Identity'
+            InModuleScope Maester {
+                $framework = @(Get-MtDiscoveredFramework) | Where-Object Key -EQ 'contoso-baseline'
+                $framework.Name | Should -Be 'Contoso baseline'
+            }
         }
     }
 }

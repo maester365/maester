@@ -105,7 +105,12 @@ gives the names, so a report can show them without the Maester module:
   row has no test. A catalogue of more than 300 requirements (the ASD ISM) lists only the requirements the rows
   name, with `Complete` `false`.
 - `nist-800-53-r5` lists only the controls the rows name, each with `Title` and `Family`, and `Complete` `false`.
-- A framework that a custom suite declares has no entry yet.
+- A framework that a custom suite or a Maester Pack declares has an entry when the run read its framework file, after
+  the ones Maester ships and in order of key. It cannot replace a framework that ships with Maester: a custom file
+  with the key of a shipped framework is not listed.
+- The report groups a framework's requirements by the `Section` fact its file gives a requirement, so a custom or pack
+  framework can name its own sections. Without one, `cis-m365` uses its Microsoft 365 section names and other CIS
+  keys the first part of the requirement ID.
 
 ### Packs
 

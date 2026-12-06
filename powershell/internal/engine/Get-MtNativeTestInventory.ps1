@@ -67,6 +67,8 @@
     $loaded = @($read | ForEach-Object { Get-MtLoadedFramework -Suite $_.Suite })
     $index = Get-MtFrameworkIndex -Root $frameworkRoots -Framework $loaded -Cache $suiteCache -BuiltIn:$BuiltIn
     foreach ($problem in $index.Problems) { Write-Warning $problem }
+    # The frameworks of custom and pack suites, so that a result lists them as it lists the shipped ones.
+    if (-not $BuiltIn) { Register-MtDiscoveredFramework -Framework $index.All }
 
     $tests = @(foreach ($entry in $read) { Complete-MtNativeTest -Test $entry.Test -Suite $entry.Suite -Framework $index -BuiltIn:$BuiltIn })
 
