@@ -12,9 +12,10 @@
       (Level, Profile, Criticality, Strategy, Guideline, Section and so on), without Related and Tests. A
       catalogue larger than -MaxRequirements (the ISM) lists only the requirements the rows name, and
       Complete is $false.
-    - A framework that a custom suite or a Maester Pack declares, and that discovery read in this session
-      (Get-MtDiscoveredFramework), is listed the same way, after the shipped ones. A shipped framework keeps its
-      key: a custom framework with the same key is not listed.
+    - A framework that a custom suite or a Maester Pack declares, and that discovery read in this run
+      (Get-MtDiscoveredFramework), is listed the same way, after the shipped ones. A shipped framework and the
+      NIST catalogue keep their keys: a custom framework with one of those keys is not listed. Merging the
+      partitions of a run keeps the entries the partitions carry (Merge-MtPartitionResult).
     - NIST SP 800-53 (assets/MaesterNistControls.json) lists only the controls the rows name, with Title and
       Family, and Complete is $false: a run is never meant to cover the whole catalogue.
     - A framework key that none of these knows has no entry.
@@ -77,6 +78,7 @@
         }
     }
 
+    $nistKey = 'nist-800-53-r5'
     $listed = [System.Collections.Generic.HashSet[string]]::new($ignoreCase)
     foreach ($framework in @(Get-MtBuiltInFramework)) {
         if (-not $framework.IsValid -or -not $used.ContainsKey($framework.Key)) { continue }
@@ -84,14 +86,15 @@
         & $describe $framework $MaxRequirements
     }
 
+    # A custom or pack framework cannot take the key of a shipped one, nor that of the pinned NIST catalogue.
     foreach ($framework in @(Get-MtDiscoveredFramework | Sort-Object -Property Key)) {
         if (-not $framework.IsValid -or -not $used.ContainsKey($framework.Key) -or $listed.Contains($framework.Key)) { continue }
+        if ([string]::Equals($framework.Key, $nistKey, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
         $null = $listed.Add($framework.Key)
         & $describe $framework $MaxRequirements
     }
 
-    $nistKey = 'nist-800-53-r5'
-    if ($used.ContainsKey($nistKey) -and -not $listed.Contains($nistKey)) {
+    if ($used.ContainsKey($nistKey)) {
         $nist = Get-MtNistControlCatalog
         if ($nist) {
             [pscustomobject][ordered]@{

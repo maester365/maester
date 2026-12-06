@@ -257,8 +257,10 @@ Each row then has its own `Benchmark`, and the report's framework view shows the
 requirement next to any Maester test that names the same one.
 
 A framework that the pack declares (`tests/frameworks/<key>.json`, listed under `Frameworks` in its `suite.json`) gets
-its own page in the report, with the name, version and every requirement of the file. Give each requirement a
-`Section` fact, such as `"Section": "3 Management"`, to group the page by the benchmark's own sections:
+its own page in the report, with the name, version and every requirement of the file, so the page also shows the
+requirements no test checks. A catalogue of more than 300 requirements lists only the requirements its tests name
+(see [`Frameworks`](../result-schema.md#frameworks) in the result schema). Give each requirement a `Section` fact,
+such as `"Section": "3 Management"`, to group the page by the benchmark's own sections:
 
 ```json
 { "Id": "3.12", "Level": "L1", "Section": "3 Management" }

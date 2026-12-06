@@ -8,8 +8,9 @@ import { Footer } from "@/components/report/lists"
 import { Bar, Pill } from "@/components/report/ui"
 import { Segmented } from "./ProductPage"
 
-const CIS_SECTIONS: Record<string, string> = { 1: "Microsoft 365 admin center", 2: "Microsoft 365 Defender", 3: "Microsoft Purview", 4: "Microsoft Intune", 5: "Microsoft Entra admin center", 6: "Exchange admin center", 7: "SharePoint admin center", 8: "Microsoft Teams admin center", 9: "Microsoft Fabric" }
-const CISA_SERVICES: Record<string, string> = { "MS.AAD": "Entra ID", "MS.DEFENDER": "Defender", "MS.EXO": "Exchange Online", "MS.POWERBI": "Power BI", "MS.POWERPLATFORM": "Power Platform", "MS.SHAREPOINT": "SharePoint", "MS.TEAMS": "Teams", "MS.SECURITYSUITE": "Security suite" }
+// Maps, so that a requirement ID never reaches an inherited object property.
+const CIS_SECTIONS = new Map<string, string>([["1", "Microsoft 365 admin center"], ["2", "Microsoft 365 Defender"], ["3", "Microsoft Purview"], ["4", "Microsoft Intune"], ["5", "Microsoft Entra admin center"], ["6", "Exchange admin center"], ["7", "SharePoint admin center"], ["8", "Microsoft Teams admin center"], ["9", "Microsoft Fabric"]])
+const CISA_SERVICES = new Map<string, string>([["MS.AAD", "Entra ID"], ["MS.DEFENDER", "Defender"], ["MS.EXO", "Exchange Online"], ["MS.POWERBI", "Power BI"], ["MS.POWERPLATFORM", "Power Platform"], ["MS.SHAREPOINT", "SharePoint"], ["MS.TEAMS", "Teams"], ["MS.SECURITYSUITE", "Security suite"]])
 
 // The framework's own structure: ISM guidelines, then the Section a framework file gives a requirement (a custom suite
 // or a Maester Pack, such as a CIS benchmark for another product), CIS Microsoft 365 sections, CISA services, Essential
@@ -18,9 +19,9 @@ function sectionOf(key: string, r: Record<string, unknown>): string {
   const id = String(r.Id)
   if (key === "ism") return (r.Guideline as string) || "Other"
   if (typeof r.Section === "string" && r.Section) return r.Section
-  if (key === "cis-m365") { const s = id.split(".")[0]; return CIS_SECTIONS[s] ? `${s} · ${CIS_SECTIONS[s]}` : s }
+  if (key === "cis-m365") { const s = id.split(".")[0]; const name = CIS_SECTIONS.get(s); return name ? `${s} · ${name}` : s }
   if (key.startsWith("cis-")) return id.split(".")[0]
-  if (key === "cisa-scuba") { const s = id.split(".").slice(0, 2).join("."); return CISA_SERVICES[s] ? `${s} · ${CISA_SERVICES[s]}` : s }
+  if (key === "cisa-scuba") { const s = id.split(".").slice(0, 2).join("."); const name = CISA_SERVICES.get(s); return name ? `${s} · ${name}` : s }
   if (key === "essential-eight") return (Array.isArray(r.Strategy) ? r.Strategy[0] : r.Strategy) as string || "Other"
   if (key.startsWith("disa-stig-")) return (r.Category as string) || "Other"
   if (key.startsWith("nist")) return (r.Family as string) || id.split("-")[0]
