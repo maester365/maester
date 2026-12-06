@@ -117,6 +117,30 @@ Describe 'Get-MtResultFramework' {
             }
         }
 
+        It 'Lists neither framework when two files of the run declare the same key, and warns' {
+            InModuleScope Maester {
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; File = 'pack-a/frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) })
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Other baseline'; File = 'pack-b/frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '9.9' }) }) -WarningVariable conflict -WarningAction SilentlyContinue
+                @($conflict).Count | Should -Be 1
+                "$($conflict[0])" | Should -BeLike "*'contoso-baseline'*pack-a*pack-b*"
+                @(Get-MtDiscoveredFramework) | Should -BeNullOrEmpty
+                @(Get-MtResultFramework -InputObject @([pscustomobject]@{ Benchmark = $null; Control = @('contoso-baseline:1.1') })) | Should -BeNullOrEmpty
+
+                # The conflict holds for the rest of the run: a later discovery of either file does not bring the key back.
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; File = 'pack-a/frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) }) -WarningAction SilentlyContinue
+                @(Get-MtDiscoveredFramework) | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Lets a later discovery of the same file replace the framework' {
+            InModuleScope Maester {
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.0'; File = 'frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) })
+                Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.1'; File = 'FRAMEWORKS/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) }) -WarningVariable conflict
+                @($conflict) | Should -BeNullOrEmpty
+                @(Get-MtDiscoveredFramework).Version | Should -Be '1.1'
+            }
+        }
+
         It 'Starts every run of Invoke-Maester without the frameworks of an earlier run' {
             InModuleScope Maester {
                 Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; File = 'frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) })

@@ -259,7 +259,9 @@ requirement next to any Maester test that names the same one.
 A framework that the pack declares (`tests/frameworks/<key>.json`, listed under `Frameworks` in its `suite.json`) gets
 its own page in the report, with the name, version and every requirement of the file, so the page also shows the
 requirements no test checks. A catalogue of more than 300 requirements lists only the requirements its tests name
-(see [`Frameworks`](../result-schema.md#frameworks) in the result schema). Give each requirement a `Section` fact,
+(see [`Frameworks`](../result-schema.md#frameworks) in the result schema). A key belongs to one file in a run: when
+another pack or custom suite in the same run declares the same key from its own file, the report lists neither, so
+pick a key that names the framework precisely, such as `cis-vmware-esxi-8`. Give each requirement a `Section` fact,
 such as `"Section": "3 Management"`, to group the page by the benchmark's own sections:
 
 ```json

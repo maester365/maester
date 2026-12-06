@@ -101,20 +101,27 @@
     if ($merged.Contains('Taxonomy')) { $merged.Taxonomy = Get-MtResultTaxonomy -InputObject $rows }
     if ($merged.Contains('Frameworks')) {
         $built = @(Get-MtResultFramework -InputObject $rows)
-        # A framework of a custom suite or a pack is known only to the discovery that read it, which a merge in
-        # another process did not run: keep the entries the partitions carry. A catalogue they list only in part
-        # (Complete is false) holds the requirements that any partition named.
-        $known = @($built | ForEach-Object { [string]$_.Key })
-        $carried = @($Results | ForEach-Object { if ($_.PSObject.Properties['Frameworks']) { $_.Frameworks } } | Where-Object { $_ -and $_.Key -and [string]$_.Key -notin $known })
-        $kept = foreach ($group in ($carried | Group-Object -Property Key)) {
-            $entry = $group.Group[0]
-            if (-not $entry.Complete) {
-                $requirements = @($group.Group | ForEach-Object { $_.Requirements } | Where-Object { $_ } | Group-Object -Property Id | ForEach-Object { $_.Group[0] })
-                $entry = [pscustomobject][ordered]@{ Key = $entry.Key; Name = $entry.Name; Version = $entry.Version; Url = $entry.Url; Complete = $false; Requirements = $requirements }
-            }
-            $entry
-        }
-        $merged.Frameworks = @($built) + @($kept | Where-Object { $_ })
+        # The shipped frameworks and the NIST catalogue are rebuilt from Maester's own files. A framework of a custom
+        # suite or a pack is known only to the discovery that read it: the entry the partitions carry is the one their
+        # rows were resolved against, so it wins over anything this session discovered with the same key. A catalogue
+        # the partitions list only in part (Complete is false) holds the requirements that any partition named.
+        $nistKey = 'nist-800-53-r5'
+        $reserved = @(@(Get-MtBuiltInFramework | ForEach-Object { [string]$_.Key }) + $nistKey)
+        $carried = @($Results | ForEach-Object { if ($_.PSObject.Properties['Frameworks']) { $_.Frameworks } } | Where-Object { $_ -and $_.Key -and [string]$_.Key -notin $reserved })
+        $kept = @(foreach ($group in ($carried | Group-Object -Property Key)) {
+                $entry = $group.Group[0]
+                if (-not $entry.Complete) {
+                    $requirements = @($group.Group | ForEach-Object { $_.Requirements } | Where-Object { $_ } | Group-Object -Property Id | ForEach-Object { $_.Group[0] })
+                    $entry = [pscustomobject][ordered]@{ Key = $entry.Key; Name = $entry.Name; Version = $entry.Version; Url = $entry.Url; Complete = $false; Requirements = $requirements }
+                }
+                $entry
+            })
+        $carriedKeys = @($kept | ForEach-Object { [string]$_.Key })
+        # The order Get-MtResultFramework documents: shipped frameworks, then custom and pack frameworks by key, then NIST.
+        $shipped = @($built | Where-Object { [string]$_.Key -in $reserved -and [string]$_.Key -ne $nistKey })
+        $custom = @(@($built | Where-Object { [string]$_.Key -notin $reserved -and [string]$_.Key -notin $carriedKeys }) + $kept | Sort-Object -Property Key -Culture 'iv')
+        $nist = @($built | Where-Object { [string]$_.Key -eq $nistKey })
+        $merged.Frameworks = @($shipped) + @($custom) + @($nist)
     }
     $packs = @($Results | ForEach-Object { if ($_.PSObject.Properties['Packs']) { $_.Packs } } | Where-Object { $_ } | Group-Object -Property Id | ForEach-Object { $_.Group[0] })
     if ($packs.Count -gt 0) { $merged.Packs = $packs }

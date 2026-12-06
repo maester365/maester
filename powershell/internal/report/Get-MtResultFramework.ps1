@@ -14,8 +14,10 @@
       Complete is $false.
     - A framework that a custom suite or a Maester Pack declares, and that discovery read in this run
       (Get-MtDiscoveredFramework), is listed the same way, after the shipped ones. A shipped framework and the
-      NIST catalogue keep their keys: a custom framework with one of those keys is not listed. Merging the
-      partitions of a run keeps the entries the partitions carry (Merge-MtPartitionResult).
+      NIST catalogue keep their keys: a custom framework with one of those keys is not listed. When two
+      different files of one run declare the same key, neither is listed, for the rest of the run
+      (Register-MtDiscoveredFramework warns). Merging the partitions of a run keeps the entries the
+      partitions carry, in place of any the merging session discovered (Merge-MtPartitionResult).
     - NIST SP 800-53 (assets/MaesterNistControls.json) lists only the controls the rows name, with Title and
       Family, and Complete is $false: a run is never meant to cover the whole catalogue.
     - A framework key that none of these knows has no entry.
@@ -87,7 +89,8 @@
     }
 
     # A custom or pack framework cannot take the key of a shipped one, nor that of the pinned NIST catalogue.
-    foreach ($framework in @(Get-MtDiscoveredFramework | Sort-Object -Property Key)) {
+    # Keys sort in the invariant culture, so the order is the same on every machine (in da-DK, 'aa' sorts after 'z').
+    foreach ($framework in @(Get-MtDiscoveredFramework | Sort-Object -Property Key -Culture 'iv')) {
         if (-not $framework.IsValid -or -not $used.ContainsKey($framework.Key) -or $listed.Contains($framework.Key)) { continue }
         if ([string]::Equals($framework.Key, $nistKey, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
         $null = $listed.Add($framework.Key)
