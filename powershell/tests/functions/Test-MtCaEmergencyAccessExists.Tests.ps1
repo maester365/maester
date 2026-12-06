@@ -272,7 +272,7 @@
             }
 
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
-            $script:capturedResult | Should -BeLike "Well done. All Conditional Access policies exclude the automatically detected emergency access user:*Emergency User 1 ($emergencyUserId1)*"
+            $script:capturedResult | Should -BeLike "Well done. All Conditional Access policies exclude or explicitly include the automatically detected emergency access user:*Emergency User 1 ($emergencyUserId1)*"
             $script:capturedResult | Should -Not -BeLike "*don't have the emergency access*"
             $script:capturedResult | Should -Not -BeLike '*%TestResult%*'
         }
@@ -397,6 +397,36 @@
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
             $script:capturedResult | Should -BeLike "*Emergency User 1 ($emergencyUserId1)*"
             @($script:capturedObjects).displayName | Should -Be 'Policy With User Exclusion'
+        }
+    }
+
+    Context 'Policies explicitly targeting emergency access' {
+        It 'Reports only the policy with neither an inclusion nor an exclusion in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $IncludedPolicy = Get-PolicyWithNoExclusions
+            $IncludedPolicy.id = 'policy2'
+            $IncludedPolicy.displayName = 'Emergency Access Policy'
+            $IncludedPolicy.conditions.users.includeUsers = @()
+            $IncludedPolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1)
+
+            $Policies = @($ExcludedPolicy, $IncludedPolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+
+            $UncoveredPolicy = Get-PolicyWithNoExclusions
+            $UncoveredPolicy.id = 'policy3'
+            $Policies += $UncoveredPolicy
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy3'
+            }
         }
     }
 

@@ -1,11 +1,11 @@
 ﻿function Test-MtCaEmergencyAccessExists {
     <#
     .Synopsis
-    Checks if the tenant has at least one emergency/break glass account or account group excluded from all Conditional Access policies
+    Checks whether Conditional Access policies exclude or explicitly include emergency access accounts or groups.
 
     .Description
-    It is recommended to have at least one emergency/break glass account or account group excluded from all Conditional Access policies.
-    This allows for emergency access to the tenant in case of a misconfiguration or other issues.
+    Exclude emergency access accounts or groups from policies that could block emergency sign-in.
+    A policy that explicitly includes an emergency access account or group satisfies this check for that user or group.
 
     Learn more:
     https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access
@@ -96,14 +96,6 @@
             $detected = if ($DisplayName) { "$DisplayName ($CheckId)" } else { $CheckId }
         }
 
-        # If the number of enabled policies is not the same as the number of excluded users or groups, there is no emergency access
-        if ($PolicyCount -eq $ExcludedUsers -or $PolicyCount -eq $ExcludedGroups) {
-            $result = $true
-            $testResult = "Well done. All Conditional Access policies exclude the automatically detected emergency access $($EmergencyAccessUUIDType):`n`n* $($EmergencyAccessUUIDType): $detected`n"
-            Add-MtTestResultDetail -Result $testResult
-            return $result
-        }
-
         # No policy excludes a specific user or group, so there is no candidate and no type to name
         if (-not $CheckId) {
             $testResult = "No emergency access account or group could be detected: none of these Conditional Access policies excludes a specific user or group.`n`n%TestResult%"
@@ -111,7 +103,20 @@
             return $result
         }
 
-        $policiesWithoutEmergency = $policies | Where-Object { $CheckId -notin $_.conditions.users.excludeUsers -and $CheckId -notin $_.conditions.users.excludeGroups }
+        $policiesWithoutEmergency = $policies | Where-Object {
+            $Users = $_.conditions.users
+            if ($EmergencyAccessUUIDType -eq 'user') {
+                $CheckId -notin $Users.excludeUsers -and $CheckId -notin $Users.includeUsers
+            } else {
+                $CheckId -notin $Users.excludeGroups -and $CheckId -notin $Users.includeGroups
+            }
+        }
+        if (-not $policiesWithoutEmergency) {
+            $testResult = "Well done. All Conditional Access policies exclude or explicitly include the automatically detected emergency access $($EmergencyAccessUUIDType):`n`n* $($EmergencyAccessUUIDType): $detected`n"
+            Add-MtTestResultDetail -Result $testResult
+            return $true
+        }
+
         $policiesWithoutEmergency | Select-Object -ExpandProperty displayName | Sort-Object | ForEach-Object {
             Write-Verbose "Conditional Access policy $_ does not exclude emergency access $EmergencyAccessUUIDType"
         }
@@ -187,32 +192,20 @@
             return $false
         }
 
-        # Find policies that are missing ANY of the configured emergency access accounts or groups
+        # Find policies that neither exclude nor explicitly include a configured user or group
         $policiesWithoutEmergency = $policies | Where-Object {
-            $CurrentPolicy = $_
-            $missingEmergency = $false
-
-            # Check if all configured emergency users are excluded
-            if ($EmergencyAccessAccountsUserCount -gt 0) {
-                $ExcludedKnownUsers = @($CurrentPolicy.conditions.users.excludeUsers | Where-Object { $_ -in $ResolvedEmergencyAccessUsers.ObjectId }).Count
-                if ($ExcludedKnownUsers -lt $EmergencyAccessAccountsUserCount) {
-                    $missingEmergency = $true
-                }
+            $Users = $_.conditions.users
+            $MissingUsers = $ResolvedEmergencyAccessUsers | Where-Object {
+                $_.ObjectId -notin $Users.excludeUsers -and $_.ObjectId -notin $Users.includeUsers
             }
-
-            # Check if all configured emergency groups are excluded
-            if ($EmergencyAccessAccountsGroupCount -gt 0) {
-                $ExcludedKnownGroups = @($CurrentPolicy.conditions.users.excludeGroups | Where-Object { $_ -in $ResolvedEmergencyAccessGroups.ObjectId }).Count
-                if ($ExcludedKnownGroups -lt $EmergencyAccessAccountsGroupCount) {
-                    $missingEmergency = $true
-                }
+            $MissingGroups = $ResolvedEmergencyAccessGroups | Where-Object {
+                $_.ObjectId -notin $Users.excludeGroups -and $_.ObjectId -notin $Users.includeGroups
             }
-
-            $missingEmergency
+            $MissingUsers -or $MissingGroups
         }
         if ($policiesWithoutEmergency.Count -eq 0) {
             $result = $true
-            $testResult = "All Conditional Access policies exclude the configured emergency access accounts or groups:`n`n"
+            $testResult = "All Conditional Access policies exclude or explicitly include the configured emergency access accounts or groups:`n`n"
             $ResolvedEmergencyAccessAccounts | ForEach-Object {
                 $typeLabel = if ($_.type -eq 'group') { 'Group' } else { 'User' }
                 if ($_.displayName) {
