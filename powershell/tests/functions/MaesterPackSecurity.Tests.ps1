@@ -404,7 +404,7 @@ Describe 'Pack security: GitHub commit provenance' {
 
 Describe 'Pack security: pinned module versions' {
     BeforeAll {
-        foreach ($SourceFile in @('Save-MtPackModule', 'Import-MtPackModule')) {
+        foreach ($SourceFile in @('Save-MtPackModule', 'Import-MtPackModule', 'Write-MtPackProgress', 'ConvertTo-MtPackSafeText')) {
             . "$PSScriptRoot/../../internal/packs/$SourceFile.ps1"
         }
         $script:OldPackHome = $env:MAESTER_PACK_HOME
