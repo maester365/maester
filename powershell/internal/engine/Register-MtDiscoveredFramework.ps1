@@ -14,10 +14,11 @@
     tests' Benchmark against its own framework files. So a key has one rule for the whole run:
 
     - The same framework file again (a later discovery of the same suite) replaces the entry, or removes it when
-      the file is no longer valid (no file, or problems), so a run never lists a catalogue its discovery rejected.
-    - A different framework file with a key the run already registered is a conflict: the tests of each suite keep
-      the Benchmark of their own file, but the result lists neither catalogue for that key, for the rest of the
-      run, and a warning names both files.
+      that file is no longer valid, so a run never lists a catalogue its discovery rejected.
+    - A different valid framework file with a key the run already registered is a conflict: the tests of each suite
+      keep the Benchmark of their own file, but the result lists neither catalogue for that key, for the rest of
+      the run, and a warning names both files. An invalid declaration does not conflict with another file because
+      its discovery gives its tests no Benchmark.
     #>
     [CmdletBinding()]
     param(
@@ -33,6 +34,17 @@
         if (-not $candidate.Key) { continue }
         $key = [string]$candidate.Key
         $file = if ($candidate.File) { [string]$candidate.File } else { $null }
+        # Invalid declarations do not contribute a catalogue. If this is a later discovery of the same file,
+        # remove its previous entry; a different invalid file neither conflicts with nor replaces a valid one.
+        if (-not $file -or -not $candidate.IsValid) {
+            $existing = $null
+            if ($registry.TryGetValue($key, [ref] $existing) -and
+                -not ($existing.PSObject.Properties['Conflict'] -and $existing.Conflict) -and
+                [string]::Equals([string]$existing.File, $file, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $null = $registry.Remove($key)
+            }
+            continue
+        }
         $existing = $null
         if ($registry.TryGetValue($key, [ref] $existing)) {
             if ($existing.PSObject.Properties['Conflict'] -and $existing.Conflict) { continue }
@@ -41,11 +53,6 @@
                 Write-Warning "The framework '$key' is declared by both '$($existing.File)' and '$file' in this run. The tests of each suite keep the Benchmark of their own file, but the report lists neither catalogue: give one of the frameworks another key."
                 continue
             }
-        }
-        # A framework without a file or with problems gives no Benchmark either, so the result does not list it.
-        if (-not $file -or -not $candidate.IsValid) {
-            $null = $registry.Remove($key)
-            continue
         }
         $registry[$key] = $candidate
     }

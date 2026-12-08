@@ -107,9 +107,11 @@ gives the names, so a report can show them without the Maester module:
 - `nist-800-53-r5` lists only the controls the rows name, each with `Title` and `Family`, and `Complete` `false`.
 - A framework that a custom suite or a Maester Pack declares has an entry when the run read its framework file, after
   the ones Maester ships and before `nist-800-53-r5`, in order of key. It cannot replace a framework that ships with
-  Maester or the NIST catalogue: a custom file with one of their keys is not listed. When two different files in one
-  run declare the same key, for example two packs, neither is listed and the run writes a warning; each suite's tests
-  keep the `Benchmark` of their own file. Give one of the frameworks another key.
+  Maester or the NIST catalogue: a custom file with one of their keys is not listed. Within one process, separate
+  discovery calls that select two different valid files for the same key, for example two packs, list neither and
+  write a warning; each suite's tests keep the `Benchmark` of their own file. If both files occur in one inventory
+  scan, the index keeps the first declaration. `-SameRun` does not detect conflicts between files loaded by different
+  partitions; it keeps the first complete catalogue that a partition carries. Give colliding frameworks another key.
 - The report groups a framework's requirements by the `Section` fact its file gives a requirement, so a custom or pack
   framework can name its own sections. Without one, `cis-m365` uses its Microsoft 365 section names and other CIS
   keys the first part of the requirement ID.

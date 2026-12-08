@@ -14,10 +14,12 @@
       Complete is $false.
     - A framework that a custom suite or a Maester Pack declares, and that discovery read in this run
       (Get-MtDiscoveredFramework), is listed the same way, after the shipped ones. A shipped framework and the
-      NIST catalogue keep their keys: a custom framework with one of those keys is not listed. When two
-      different files of one run declare the same key, neither is listed, for the rest of the run
-      (Register-MtDiscoveredFramework warns). Merging the partitions of a run keeps the entries the
-      partitions carry, in place of any the merging session discovered (Merge-MtPartitionResult).
+      NIST catalogue keep their keys: a custom framework with one of those keys is not listed. If separate
+      discovery calls in one process select different valid files for one key, neither is listed for the rest
+      of that process (Register-MtDiscoveredFramework warns). One inventory scan keeps the first declaration
+      (Get-MtFrameworkIndex). Merging the partitions of a run keeps the entries the partitions carry, in place
+      of any the merging session discovered (Merge-MtPartitionResult), without detecting conflicts between
+      files that different partitions loaded.
     - NIST SP 800-53 (assets/MaesterNistControls.json) lists only the controls the rows name, with Title and
       Family, and Complete is $false: a run is never meant to cover the whole catalogue.
     - A framework key that none of these knows has no entry.

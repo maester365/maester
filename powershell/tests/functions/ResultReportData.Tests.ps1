@@ -132,6 +132,27 @@ Describe 'Get-MtResultFramework' {
             }
         }
 
+        It 'Ignores a different invalid file regardless of discovery order' -ForEach @(
+            @{ InvalidFirst = $true }
+            @{ InvalidFirst = $false }
+        ) {
+            InModuleScope Maester -Parameters @{ InvalidFirst = $InvalidFirst } {
+                $invalid = [pscustomobject]@{ Key = 'contoso-baseline'; File = 'pack-broken/frameworks/contoso-baseline.json'; IsValid = $false; Requirements = @() }
+                $valid = [pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; File = 'pack-valid/frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) }
+                $warnings = @()
+                $candidates = if ($InvalidFirst) { @($invalid, $valid) } else { @($valid, $invalid) }
+                foreach ($candidate in $candidates) {
+                    $current = $null
+                    Register-MtDiscoveredFramework -Framework @($candidate) -WarningVariable current -WarningAction SilentlyContinue
+                    $warnings += @($current)
+                }
+                $warnings | Should -BeNullOrEmpty
+                $registered = @(Get-MtDiscoveredFramework)
+                $registered | Should -HaveCount 1
+                $registered[0].File | Should -Be 'pack-valid/frameworks/contoso-baseline.json'
+            }
+        }
+
         It 'Lets a later discovery of the same file replace the framework' {
             InModuleScope Maester {
                 Register-MtDiscoveredFramework -Framework @([pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.0'; File = 'frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) })
