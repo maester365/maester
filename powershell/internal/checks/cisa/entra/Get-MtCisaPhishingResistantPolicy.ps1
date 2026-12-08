@@ -14,6 +14,7 @@ function Get-MtCisaPhishingResistantPolicy {
         [object[]] $EmergencyAccessAccounts = @()
     )
 
+    $phishingResistantStrengthId = '00000000-0000-0000-0000-000000000004'
     $phishingResistantMethods = @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor')
     $emergencyAccessObjectIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { $_.ObjectId })
 
@@ -34,8 +35,10 @@ function Get-MtCisaPhishingResistantPolicy {
         -not $_.conditions.applications.excludeApplications -and
         $null -eq $_.conditions.users.excludeGuestsOrExternalUsers -and
         $authenticationStrength -and (
-            $allowedCombinations.Count -gt 0 -and
-            @($allowedCombinations | Where-Object { $_ -notin $phishingResistantMethods }).Count -eq 0
+            $authenticationStrength.id -eq $phishingResistantStrengthId -or (
+                $allowedCombinations.Count -gt 0 -and
+                @($allowedCombinations | Where-Object { $_ -notin $phishingResistantMethods }).Count -eq 0
+            )
         )
     }
 
