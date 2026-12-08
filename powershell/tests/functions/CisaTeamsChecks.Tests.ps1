@@ -61,7 +61,7 @@ Describe 'CISA Teams checks' {
         $row = Invoke-MtTest -Path $script:cisaTeamsRecordingTestPath -Config @{ Environment = @{ Services = @{ Teams = $true } } }
 
         $row.Result | Should -Be 'Passed'
-        $row.Source | Should -Be 'Maester'
+        $row.Source | Should -Be 'CISA'
         Should -Invoke Get-CsTeamsMeetingPolicy -ModuleName Maester -Times 1 -Exactly
     }
 

@@ -104,6 +104,14 @@ export function writeExplorerData(catalog, releasedTests, contributors = { attri
   const productNames = new Map(taxonomy.Products.map((p) => [p.Key, p.Name]));
   const featureNames = new Map(taxonomy.Features.map((f) => [`${f.Product}/${f.Key}`, f.Name]));
   const areaNames = new Map(taxonomy.Areas.map((a) => [a.Key, a.Name]));
+  // A community pack's test may name its feature or area by the key or by the display name, in any case; both map
+  // to the key, so the test is grouped with Maester's own. A value the taxonomy doesn't know is kept as written.
+  const featureKeys = new Map();
+  for (const f of taxonomy.Features) for (const v of [f.Key, f.Name]) if (v && !featureKeys.has(`${f.Product}/${v.toLowerCase()}`)) featureKeys.set(`${f.Product}/${v.toLowerCase()}`, f.Key);
+  const areaKeys = new Map();
+  for (const a of taxonomy.Areas) for (const v of [a.Key, a.Name]) if (v && !areaKeys.has(v.toLowerCase())) areaKeys.set(v.toLowerCase(), a.Key);
+  const featureKey = (product, value) => (value ? featureKeys.get(`${product}/${value.toLowerCase()}`) ?? value : "");
+  const areaKey = (value) => (value ? areaKeys.get(value.toLowerCase()) ?? value : "");
   const attack = taxonomy.Attack ?? { Version: "", Tactics: [], Techniques: [] };
 
   const builtIn = catalog.Tests.filter((t) => t.Lifecycle !== "Deprecated").map((t) => ({
@@ -186,8 +194,8 @@ export function writeExplorerData(catalog, releasedTests, contributors = { attri
         community: true,
         url: t.url,
         product: t.product,
-        feature: "",
-        area: "",
+        feature: featureKey(t.product, t.feature),
+        area: areaKey(t.area),
         severity: severityOrder.includes(t.severity) ? t.severity : "Info",
         impact: "",
         cost: "",
