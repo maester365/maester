@@ -39,3 +39,4 @@ To run preview tests, also grant these application permissions:
 - **Application.Read.All**
 - **IdentityRiskyAgent.Read.All**
 - **IdentityRiskyUser.Read.All**
+- **SecurityEvents.Read.All**

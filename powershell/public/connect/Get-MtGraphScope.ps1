@@ -101,6 +101,7 @@
         'Application.Read.All'
         'IdentityRiskyAgent.Read.All'
         'IdentityRiskyUser.Read.All'
+        'SecurityEvents.Read.All'
     )
 
     if ($IncludePreview) {
