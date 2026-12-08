@@ -2,6 +2,8 @@
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         Mock -ModuleName Maester Get-MtLicenseInformation { return "P1" }
+        # Keep the tests off Microsoft Graph; tests that need display names mock Invoke-MtGraphRequest again
+        Mock -ModuleName Maester Invoke-MtGraphRequest { return $null }
 
         # Test user and group IDs
         $script:emergencyUserId1 = "11111111-1111-1111-1111-111111111111"
@@ -214,7 +216,7 @@
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
             Mock -ModuleName Maester Get-MtSetting { return $null }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
 
         It 'Should pass when a group is excluded from all policies (auto-detected)' {
@@ -223,7 +225,146 @@
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
             Mock -ModuleName Maester Get-MtSetting { return $null }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Should name the detected account, not the failure text, when it passes (auto-detected)' {
+            $policy = Get-PolicyWithUserExclusion -UserIds @($emergencyUserId1)
+            $script:capturedResult = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyUserId1; displayName = 'Emergency User 1' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result)
+                $script:capturedResult = $Result
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+            $script:capturedResult | Should -BeLike "Well done. All Conditional Access policies exclude the automatically detected emergency access user:*Emergency User 1 ($emergencyUserId1)*"
+            $script:capturedResult | Should -Not -BeLike "*don't have the emergency access*"
+            $script:capturedResult | Should -Not -BeLike '*%TestResult%*'
+        }
+
+        It 'Should still pass and show the ID when the display name cannot be read (auto-detected)' {
+            $policy = Get-PolicyWithUserExclusion -UserIds @($emergencyUserId1)
+            $script:capturedResult = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Request_ResourceNotFound' }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result)
+                $script:capturedResult = $Result
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+            $script:capturedResult | Should -BeLike "*user: $emergencyUserId1*"
+        }
+
+        It 'Should list the policies that miss the detected account when it fails (auto-detected)' {
+            $policies = Get-MultiplePoliciesMixedExclusions -UserIds @($emergencyUserId1) -GroupIds @()
+            $script:capturedResult = $null
+            $script:capturedObjects = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyUserId1; displayName = 'Emergency User 1' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result, $GraphObjects)
+                $script:capturedResult = $Result
+                $script:capturedObjects = $GraphObjects
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -BeLike "*Automatically detected emergency access*Emergency User 1 ($emergencyUserId1)*"
+            $script:capturedResult | Should -BeLike "*don't have the emergency access user excluded*"
+            @($script:capturedObjects).displayName | Should -Be 'Policy 2 - Missing Exclusions'
+        }
+
+        It 'Should not take GuestsOrExternalUsers for an emergency access account (auto-detected)' {
+            $policy = Get-PolicyWithUserExclusion -UserIds @('GuestsOrExternalUsers')
+            $script:capturedResult = $null
+            $script:capturedObjects = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result, $GraphObjects)
+                $script:capturedResult = $Result
+                $script:capturedObjects = $GraphObjects
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -Not -BeLike '*GuestsOrExternalUsers*'
+            # Nothing was detected, so the result must not name a type
+            $script:capturedResult | Should -BeLike 'No emergency access account or group could be detected:*'
+            $script:capturedResult | Should -Not -BeLike '*emergency access group*'
+            @($script:capturedObjects).displayName | Should -Be 'Policy With User Exclusion'
+        }
+
+        It 'Should not name a type when no policy excludes a specific user or group (auto-detected)' {
+            $policy = Get-PolicyWithNoExclusions
+            $script:capturedResult = $null
+            $script:capturedObjects = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result, $GraphObjects)
+                $script:capturedResult = $Result
+                $script:capturedObjects = $GraphObjects
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -BeExactly "No emergency access account or group could be detected: none of these Conditional Access policies excludes a specific user or group.`n`n%TestResult%"
+            @($script:capturedObjects).displayName | Should -Be 'Policy Without Exclusions'
+        }
+
+        It 'Should say no user-targeted policy was found, with no placeholder, when there is no policy (auto-detected)' {
+            $script:capturedResult = $null
+            $script:capturedObjects = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return @() }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result, $GraphObjects)
+                $script:capturedResult = $Result
+                $script:capturedObjects = $GraphObjects
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -BeExactly 'No user-targeted Conditional Access policy was found, so no emergency access account or group could be detected.'
+            $script:capturedObjects | Should -BeNullOrEmpty
+        }
+
+        It 'Should say no user-targeted policy was found when only an Agent Identity policy exists (auto-detected)' {
+            $policy = Get-PolicyAgentIdentity
+            $script:capturedResult = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result)
+                $script:capturedResult = $Result
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -BeExactly 'No user-targeted Conditional Access policy was found, so no emergency access account or group could be detected.'
+        }
+
+        It 'Should check the excluded account, not GuestsOrExternalUsers, when policies exclude both (auto-detected)' {
+            $policies = @(
+                Get-PolicyWithUserAndGroupExclusion -UserIds @('GuestsOrExternalUsers', $emergencyUserId1) -GroupIds @()
+                Get-PolicyWithUserExclusion -UserIds @('GuestsOrExternalUsers')
+            )
+            $script:capturedResult = $null
+            $script:capturedObjects = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyUserId1; displayName = 'Emergency User 1' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result, $GraphObjects)
+                $script:capturedResult = $Result
+                $script:capturedObjects = $GraphObjects
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -BeLike "*Emergency User 1 ($emergencyUserId1)*"
+            @($script:capturedObjects).displayName | Should -Be 'Policy With User Exclusion'
         }
     }
 
@@ -243,9 +384,8 @@
             $config = @(@{ Id = $emergencyUserId1; Type = "User" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
 
         It 'Should fail when configured user is NOT excluded from policy' {
@@ -253,9 +393,8 @@
             $config = @(@{ Id = $emergencyUserId1; Type = "User" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
 
         It 'Should fail when a different user is excluded but not the configured one' {
@@ -263,9 +402,8 @@
             $config = @(@{ Id = $emergencyUserId1; Type = "User" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
     }
 
@@ -285,9 +423,8 @@
             $config = @(@{ Id = $emergencyGroupId1; Type = "Group" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
 
         It 'Should fail when configured group is NOT excluded from policy' {
@@ -295,9 +432,8 @@
             $config = @(@{ Id = $emergencyGroupId1; Type = "Group" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
 
         It 'Should fail when a different group is excluded but not the configured one' {
@@ -305,9 +441,8 @@
             $config = @(@{ Id = $emergencyGroupId1; Type = "Group" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
     }
 
@@ -333,9 +468,8 @@
             )
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
 
         It 'Should fail when only the user is excluded but not the group' {
@@ -346,9 +480,8 @@
             )
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
 
         It 'Should fail when only the group is excluded but not the user' {
@@ -359,9 +492,8 @@
             )
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
 
         It 'Should fail when neither user nor group is excluded' {
@@ -372,9 +504,8 @@
             )
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
     }
 
@@ -400,9 +531,8 @@
             )
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
     }
 
@@ -422,9 +552,8 @@
             $config = @(@{ UserPrincipalName = "emergency@contoso.com"; Type = "User" })
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
 
         It 'Should pass when duplicate configured UPN entries resolve to one excluded user' {
@@ -435,9 +564,8 @@
             )
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
 
         It 'Should use configured-account result text when emergency access config is present' {
@@ -446,13 +574,12 @@
             $script:capturedResult = $null
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
             Mock -ModuleName Maester Add-MtTestResultDetail {
                 param($Result)
                 $script:capturedResult = $Result
             }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
             $script:capturedResult | Should -BeLike '*Configured emergency access accounts or groups*'
             $script:capturedResult | Should -Not -BeLike '*Automatically detected emergency access*'
         }
@@ -463,13 +590,12 @@
             $script:capturedResult = $null
 
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
-            Mock -ModuleName Maester Get-MtSetting { return $config }
             Mock -ModuleName Maester Add-MtTestResultDetail {
                 param($Result)
                 $script:capturedResult = $Result
             }
 
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists -WarningAction SilentlyContinue } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C -WarningAction SilentlyContinue } | Should -BeFalse
             $script:capturedResult | Should -BeLike '*none could be resolved*'
         }
     }
@@ -484,7 +610,7 @@
 
             # Returns $false because Agent Identity policies don't apply to users and are filtered out
             # When all policies are filtered out, there are no policies to check, so no emergency access is detected
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
 
         It 'Should return false (no emergency access detected) when only a Service Principal policy exists (which should be ignored)' {
@@ -495,7 +621,7 @@
 
             # Returns $false because Service Principal policies don't apply to users and are filtered out
             # When all policies are filtered out, there are no policies to check, so no emergency access is detected
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeFalse
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
 
         It 'Should only check user-targeted policies when both Agent Identity and user policies exist' {
@@ -508,7 +634,7 @@
             Mock -ModuleName Maester Get-MtSetting { return $null }
 
             # Should pass because the Agent Identity policy is ignored and the user policy has exclusions
-            InModuleScope Maester { Test-MtCaEmergencyAccessExists } | Should -BeTrue
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
     }
 }

@@ -378,6 +378,42 @@ Describe 'Connect-Maester connection summary' {
         $scc.Details | Should -Be 'Using UPN admin@contoso.com from Exchange Online'
     }
 
+    It 'Keeps the GCC High endpoints when Security & Compliance connects on the retry' {
+        Mock Connect-IPPSSession -ModuleName Maester { throw 'Operation did not start in the allotted time.' } -ParameterFilter { -not $UserPrincipalName }
+        Mock Connect-IPPSSession -ModuleName Maester {} -ParameterFilter { $UserPrincipalName -eq 'admin@contoso.us' }
+        Mock Get-MtExo -ModuleName Maester { [pscustomobject]@{ UserPrincipalName = 'admin@contoso.us' } } -ParameterFilter { $Request -eq 'ConnectionInformation' }
+
+        Connect-Maester -Service ExchangeOnline, SecurityCompliance -ExchangeEnvironmentName O365USGovGCCHigh 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Status | Should -Be 'Connected'
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 2 -Exactly -ParameterFilter {
+            $ConnectionUri -eq 'https://ps.compliance.protection.office365.us/powershell-liveid/' -and
+            $AzureADAuthorizationEndpointUri -eq 'https://login.microsoftonline.us/organizations'
+        }
+    }
+
+    It 'Signs in to Teams in the <Teams> cloud when -ExchangeEnvironmentName is <Exchange>' -ForEach @(
+        @{ Exchange = 'O365USGovGCCHigh'; Teams = 'TeamsGCCH' }
+        @{ Exchange = 'O365USGovDoD'; Teams = 'TeamsDOD' }
+        @{ Exchange = 'O365China'; Teams = 'TeamsChina' }
+    ) {
+        Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.us' } } }
+
+        Connect-Maester -Service Teams -ExchangeEnvironmentName $Exchange 6>$null
+
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $TeamsEnvironmentName -eq $Teams }
+    }
+
+    It 'Lets -TeamsEnvironmentName override the cloud chosen from Exchange, and uses commercial Teams by default' {
+        Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.com' } } }
+
+        Connect-Maester -Service Teams -ExchangeEnvironmentName O365USGovGCCHigh -TeamsEnvironmentName TeamsDOD 6>$null
+        Connect-Maester -Service Teams 6>$null
+
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $TeamsEnvironmentName -eq 'TeamsDOD' }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $TeamsEnvironmentName }
+    }
+
     It 'Connects Security & Compliance when Exchange Online is already connected but not in -Service (#2467)' {
         # Two-step connect: an earlier call connected Exchange Online, so its session is live even though this
         # call asks only for Security & Compliance. The decision must follow the live session, not -Service.
@@ -475,6 +511,55 @@ Describe 'Connect-Maester connection summary' {
         $dataverse = $script:connectionSummaryRows | Where-Object Service -eq 'Dataverse'
         $dataverse.Status | Should -Be 'Connected'
         $dataverse.Details | Should -Be 'org123.crm.dynamics.com'
+    }
+}
+
+Describe 'Connect-Maester Dataverse config' {
+    BeforeEach {
+        $script:savedConfigEnvironment = $env:MAESTER_CONFIG
+        $env:MAESTER_CONFIG = $null
+        Push-Location $TestDrive
+        InModuleScope Maester {
+            $__MtSession.MaesterConfig = $null
+            $__MtSession.ConnectionConfig = $null
+        }
+        $script:connectionSummaryRows = $null
+        Mock Write-MtConnectionSummary -ModuleName Maester { $script:connectionSummaryRows = @($Summary) }
+        Mock Get-AzContext -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.com' } } }
+        Mock Get-AzAccessToken -ModuleName Maester { [pscustomobject]@{ Token = 'token' } }
+        Mock Get-MtDataverseEnvironmentUrl -ModuleName Maester { 'https://discovered.api.crm.dynamics.com' }
+    }
+
+    AfterEach {
+        Pop-Location
+        $env:MAESTER_CONFIG = $script:savedConfigEnvironment
+        InModuleScope Maester {
+            $__MtSession.MaesterConfig = $null
+            $__MtSession.ConnectionConfig = $null
+        }
+        Remove-Item -LiteralPath (Join-Path $TestDrive 'maester-config.json') -ErrorAction SilentlyContinue
+    }
+
+    It 'Reads DataverseEnvironmentUrl from maester-config.json in a new session' {
+        '{"GlobalSettings":{"DataverseEnvironmentUrl":"https://contoso-hr.api.crm6.dynamics.com"}}' | Set-Content ./maester-config.json
+
+        Connect-Maester -Service Dataverse 6>$null
+
+        Should -Invoke Get-MtDataverseEnvironmentUrl -ModuleName Maester -Times 0 -Exactly
+        $dataverse = $script:connectionSummaryRows | Where-Object Service -eq 'Dataverse'
+        $dataverse.Status | Should -Be 'Connected'
+        $dataverse.Details | Should -Be 'contoso-hr.crm6.dynamics.com'
+    }
+
+    It 'Keeps the config a test run supplied' {
+        '{"GlobalSettings":{"DataverseEnvironmentUrl":"https://from-file.api.crm.dynamics.com"}}' | Set-Content ./maester-config.json
+        InModuleScope Maester {
+            $__MtSession.MaesterConfig = [pscustomobject]@{ GlobalSettings = [pscustomobject]@{ DataverseEnvironmentUrl = 'https://from-run.api.crm.dynamics.com' } }
+        }
+
+        Connect-Maester -Service Dataverse 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Dataverse').Details | Should -Be 'from-run.crm.dynamics.com'
     }
 }
 
@@ -671,11 +756,62 @@ Describe 'Connect-Maester Azure DevOps' {
             $script:adoOrganization | Should -BeNullOrEmpty
         }
 
-        It 'Clears the previous organization when configuration is <ConfigProblem>' -ForEach @(
-            @{ ConfigProblem = 'missing an organization'; ConfigContent = '{"GlobalSettings":{}}' }
-            @{ ConfigProblem = 'invalid JSON'; ConfigContent = '{invalid' }
-        ) {
-            $ConfigContent | Set-Content ./maester-config.json
+        It 'Clears the previous organization when token acquisition fails' {
+            InModuleScope Maester { $__MtSession.AzureDevOpsConnectionCache = @{ Organization = 'old-org' } }
+            $script:adoOrganization = 'old-org'
+            Mock Get-AzContext -ModuleName Maester { [pscustomobject]@{ Account = @{ Id = 'user' }; Tenant = @{ Id = 'tenant' } } }
+            Mock Get-AzAccessToken -ModuleName Maester { throw 'token failed' }
+            Mock Disconnect-ADOPS -ModuleName Maester { $script:adoOrganization = $null }
+            Mock Get-ADOPSConnection -ModuleName Maester {
+                if ($script:adoOrganization) { @{ Organization = $script:adoOrganization } }
+            }
+            # A surviving session must pass the probe so a request failure cannot hide it.
+            Mock Invoke-ADOPSRestMethod -ModuleName Maester { @{} }
+
+            Connect-Maester -Service AzureDevOps -AzureDevOpsOrganization 'new-org'
+
+            $row = $script:connectionSummaryRows | Where-Object Service -eq 'Azure DevOps'
+            $row.Status | Should -Be 'Failed'
+            $row.Details | Should -Be 'token failed'
+            Test-MtConnection -Service AzureDevOps | Should -BeFalse
+            Should -Invoke Connect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            # A new run clears the probe cache; neither the probe nor ADOPS may recover the old organization.
+            InModuleScope Maester { $__MtSession.AzureDevOpsConnectionCache = $null }
+            Test-MtConnection -Service AzureDevOps | Should -BeFalse
+            InModuleScope Maester { Get-ADOPSConnection } | Should -BeNullOrEmpty
+            $script:adoOrganization | Should -BeNullOrEmpty
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 1 -Exactly
+        }
+
+        It 'Keeps a verified ADOPS session when the configuration names no organization' {
+            # No organization means nothing to connect to, so a session from Connect-ADOPS is kept and reported,
+            # not torn down. Test-MtConnection verifies it first, so the summary names the organization the tests read.
+            '{"GlobalSettings":{}}' | Set-Content ./maester-config.json
+            $script:adoOrganization = 'old-org'
+            Mock Get-Module -ModuleName Maester { [pscustomobject]@{ Name = 'ADOPS' } } -ParameterFilter { $Name -contains 'ADOPS' }
+            Mock Invoke-ADOPSRestMethod -ModuleName Maester { @{} }
+            Mock Disconnect-ADOPS -ModuleName Maester { $script:adoOrganization = $null }
+            Mock Get-ADOPSConnection -ModuleName Maester {
+                if ($script:adoOrganization) { @{ Organization = $script:adoOrganization } }
+            }
+
+            Connect-Maester -Service AzureDevOps -WarningVariable adoWarnings -ErrorVariable adoErrors -ErrorAction SilentlyContinue 3>$null
+
+            $adoErrors | Should -BeNullOrEmpty
+            ($adoWarnings -join "`n") | Should -Match "existing ADOPS session to 'old-org'"
+            $row = $script:connectionSummaryRows | Where-Object Service -eq 'Azure DevOps'
+            $row.Status | Should -Be 'Connected'
+            $row.Details | Should -Be 'old-org (existing ADOPS session; no organization specified)'
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            Should -Invoke Connect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            $script:adoOrganization | Should -Be 'old-org'
+            # The next run resets the probe cache and still finds the same session.
+            InModuleScope Maester { $__MtSession.AzureDevOpsConnectionCache = $null }
+            Test-MtConnection -Service AzureDevOps | Should -BeTrue
+        }
+
+        It 'Reports an invalid configuration file as a failure without disconnecting ADOPS' {
+            '{invalid' | Set-Content ./maester-config.json
             $script:adoOrganization = 'old-org'
             Mock Get-Module -ModuleName Maester { [pscustomobject]@{ Name = 'ADOPS' } } -ParameterFilter { $Name -contains 'ADOPS' }
             Mock Invoke-ADOPSRestMethod -ModuleName Maester { @{} }
@@ -686,10 +822,58 @@ Describe 'Connect-Maester Azure DevOps' {
 
             Connect-Maester -Service AzureDevOps -ErrorAction SilentlyContinue
 
-            InModuleScope Maester { $__MtSession.AzureDevOpsConnectionCache = $null }
-            Test-MtConnection -Service AzureDevOps | Should -BeFalse
-            $script:adoOrganization | Should -BeNullOrEmpty
+            $row = $script:connectionSummaryRows | Where-Object Service -eq 'Azure DevOps'
+            $row.Status | Should -Be 'Failed'
+            $row.Details | Should -Match 'not valid JSON'
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 0 -Exactly
             Should -Invoke Connect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            $script:adoOrganization | Should -Be 'old-org'
+        }
+
+        It 'Keeps an existing ADOPS session and connects the other services when no organization is given' {
+            $script:adoOrganization = 'old-org'
+            Mock Get-Module -ModuleName Maester { [pscustomobject]@{ Name = 'ADOPS' } } -ParameterFilter { $Name -contains 'ADOPS' }
+            Mock Invoke-ADOPSRestMethod -ModuleName Maester { @{} }
+            Mock Get-ADOPSConnection -ModuleName Maester { @{ Organization = $script:adoOrganization } }
+
+            Connect-Maester -Service Graph, AzureDevOps -WarningVariable adoWarnings -ErrorVariable adoErrors 3>$null
+
+            $adoErrors | Should -BeNullOrEmpty
+            ($adoWarnings -join "`n") | Should -Match 'No Azure DevOps organization specified'
+            ($script:connectionSummaryRows | Where-Object Service -eq 'Azure DevOps').Status | Should -Be 'Connected'
+            ($script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Graph').Status | Should -Be 'Connected'
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            Should -Invoke Connect-ADOPS -ModuleName Maester -Times 0 -Exactly
+        }
+
+        It 'Skips without disconnecting when no organization is given and the persisted ADOPS session no longer works' {
+            # Get-ADOPSConnection reads ~/.ADOPS/Config.json, which can name an organization whose token is gone.
+            Mock Get-Module -ModuleName Maester { [pscustomobject]@{ Name = 'ADOPS' } } -ParameterFilter { $Name -contains 'ADOPS' }
+            Mock Get-ADOPSConnection -ModuleName Maester { @{ Organization = 'stale-org' } }
+            Mock Invoke-ADOPSRestMethod -ModuleName Maester { throw 'TF400813: The user is not authorized to access this resource.' }
+
+            Connect-Maester -Service AzureDevOps -ErrorVariable adoErrors -ErrorAction SilentlyContinue
+
+            # The probe's own caught exception is also recorded in -ErrorVariable, so look for the one Connect-Maester writes.
+            @($adoErrors | Where-Object { "$_" -match 'No Azure DevOps organization specified' }).Count | Should -Be 1
+            ($script:connectionSummaryRows | Where-Object Service -eq 'Azure DevOps').Status | Should -Be 'Skipped'
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            Should -Invoke Connect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            InModuleScope Maester { $__MtSession.AzureDevOpsConnectionCache | Should -Be 'NotConnected' }
+        }
+
+        It 'Disconnects the previous ADOPS session only when a new sign-in is attempted' {
+            $script:adoOrganization = 'old-org'
+            Mock Disconnect-ADOPS -ModuleName Maester { $script:adoOrganization = $null }
+            Mock Get-ADOPSConnection -ModuleName Maester {
+                if ($script:adoOrganization) { @{ Organization = $script:adoOrganization } }
+            }
+
+            Connect-Maester -Service AzureDevOps -AzureDevOpsOrganization 'new-org'
+
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 1 -Exactly
+            Should -Invoke Connect-ADOPS -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Organization -eq 'new-org' }
+            $script:adoOrganization | Should -BeNullOrEmpty
         }
 
         It 'Reports the actual failure when <MissingCommand> is unavailable despite ADOPS being installed' -ForEach @(
@@ -736,6 +920,7 @@ Describe 'Connect-Maester Azure DevOps' {
             $adoErrors.Count | Should -Be 1
             "$($adoErrors[0])" | Should -Match 'AzureDevOpsOrganization'
             Should -Invoke Connect-ADOPS -ModuleName Maester -Times 0 -Exactly
+            Should -Invoke Disconnect-ADOPS -ModuleName Maester -Times 0 -Exactly
             ($script:connectionSummaryRows | Where-Object Service -eq 'Azure DevOps').Status | Should -Be 'Skipped'
         }
     }

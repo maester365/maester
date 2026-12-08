@@ -163,6 +163,15 @@ The `maester-config.json` format is the same, with new sections. See the
   tenant file that relied on hiding a base value must set it explicitly. Maester warns once and names the
   inherited settings.
 - **`Custom/maester-config.json` works without a root file.**
+- **`GlobalSettings` is checked before the run.** A value of the wrong type for one of Maester's settings, or an
+  `EmergencyAccessAccounts` entry without an `Id` or `UserPrincipalName` or with a `Type` other than `User` or
+  `Group`, stops the run and names the setting. In 2.x such a value was passed to the tests as it was.
+- **Name your own settings `Namespace.Key`.** A `GlobalSettings` key without a dot that Maester does not know,
+  such as one your custom tests read, gives a warning on every run, because it may be a typo of a built-in
+  setting. Rename it, for example `SiteUrl` to `Contoso.SiteUrl`, in the config and in the test.
+- **Tests receive settings as parameters.** A built-in test no longer reads `EmergencyAccessAccounts` itself: it
+  has a parameter bound to the setting, so you can give one test a different value in its `TestSettings` row. See
+  [GlobalSettings](./configuration/run-configuration.md#globalsettings).
 - **New ways to supply config**: `-Config <path | object | array>` and the `MAESTER_CONFIG` environment variable.
   Both make the run hermetic: config files next to the tests are not read.
 
@@ -323,3 +332,26 @@ the keys. These rows can come out differently from 2.x:
   the copies. Add `-SkipBuiltIn` only if you want your custom tests alone.
 - Use `-Config` or `MAESTER_CONFIG` to give a pipeline its own configuration without touching the repository's
   files.
+
+### GitHub Action
+
+Version 2 of the [Maester GitHub Action](https://github.com/maester365/maester-action) runs Maester 3 by default.
+What happens to your workflow depends on the version in its `uses:` line:
+
+| Your workflow uses | What it runs now | What to do |
+| --- | --- | --- |
+| `maester365/maester-action@v2` | Maester 3, and the newest 2.x release of the action | Nothing. |
+| `maester365/maester-action@main` | Maester 3 since v2.0.0 of the action | Change to `@v2`, so a future major version of the action does not reach you unannounced. |
+| `maester365/maester-action@v1.2.0` (or older, or a commit SHA from before v2) | Maester 3 when `maester_version` is `latest`, through v1 code that predates Maester 3 | Change to `@v2`. |
+
+To upgrade, change the `uses:` line to `maester365/maester-action@v2` and remove `include_public_tests`: the
+built-in tests ship in the module. Set `include_private_tests: false` if the repository holds only the workflow file.
+If you use [Dependabot version updates](https://docs.github.com/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot)
+for GitHub Actions, it opens this change as a pull request for you; remove `include_public_tests` in the same pull request
+if you are moving to Maester 3, or keep it and add `maester_major_version: "2"` if you are staying on Maester 2.
+
+To stay on Maester 2.x for now, use `@v2` with `maester_major_version: "2"`. Pinning the action to v1 does not keep
+you on Maester 2, because v1 installs the newest Maester release; on v1 only an exact `maester_version` such as
+`2.3.0` does. On v2, an exact 2.x `maester_version` also needs `maester_major_version: "2"`, and it keeps running that
+release; set `maester_version: latest` (or remove it) to get the newest 2.x. See the [action's upgrade notes](https://github.com/maester365/maester-action#upgrading-to-maester-30)
+for every input that changed.
