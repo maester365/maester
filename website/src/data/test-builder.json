@@ -1252,6 +1252,7 @@
       "productFolders": [
         "entra",
         "exchange",
+        "fabric",
         "sharepoint"
       ]
     },
@@ -8804,6 +8805,94 @@
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:IA-11"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.1.1",
+          "tests": [
+            "CISA.MS.POWERBI.1.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:SC-7(10)(a)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.2.1",
+          "tests": [
+            "CISA.MS.POWERBI.2.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:AC-6"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.3.1",
+          "tests": [
+            "CISA.MS.POWERBI.3.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:AC-6"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.4.1",
+          "tests": [
+            "CISA.MS.POWERBI.4.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-4",
+            "nist-800-53-r5:AC-6(5)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.4.2",
+          "tests": [
+            "CISA.MS.POWERBI.4.2"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-4",
+            "nist-800-53-r5:AC-6(5)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.5.1",
+          "tests": [
+            "CISA.MS.POWERBI.5.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:IA-5g"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.6.1",
+          "tests": [
+            "CISA.MS.POWERBI.6.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.7.1",
+          "tests": [
+            "CISA.MS.POWERBI.7.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-21b",
+            "nist-800-53-r5:SC-7(10)(a)"
           ]
         }
       ]
