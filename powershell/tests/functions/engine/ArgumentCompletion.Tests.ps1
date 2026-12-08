@@ -103,7 +103,7 @@ Describe 'Tab completion' {
         }
 
         It 'lists only the values that still select a test' {
-            Get-CompletionText 'Invoke-Maester -Suite CISA -Severity ' | Should -Not -Contain 'Info'
+            Get-CompletionText 'Invoke-Maester -Suite CISA -Severity ' | Should -Not -Contain 'Critical'
         }
 
         It 'lists the suites of the built-in tests' {
