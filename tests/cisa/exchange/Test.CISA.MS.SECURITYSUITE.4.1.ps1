@@ -29,7 +29,7 @@
         Control = 'cisa-scuba:MS.SECURITYSUITE.4.1',
         Service = 'SecurityCompliance',
         Author = 'soulemike',
-        Contributor = ('thomas-s-schmidt', 'JeremyFinney-lgtm', 'julien-ly', 'earbona23')
+        Contributor = ('thomas-s-schmidt', 'JeremyFinney-lgtm', 'julien-ly', 'earbona23', 'merill')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
