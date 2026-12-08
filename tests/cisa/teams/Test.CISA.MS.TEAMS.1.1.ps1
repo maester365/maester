@@ -16,10 +16,11 @@ function Test-MtCisaTeamsExternalParticipantControl {
         Severity           = 'Medium',
         UserImpact         = 'Low',
         ImplementationCost = 'Low',
-        Mitre              = 'None',
+        Mitre              = 'T1219',
         Control            = 'cisa-scuba:MS.TEAMS.1.1',
         Service            = 'Teams',
-        Author             = 'JeremyFinney-lgtm'
+        Author             = 'JeremyFinney-lgtm',
+        Contributor        = 'merill'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
