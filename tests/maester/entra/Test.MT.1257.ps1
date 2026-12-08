@@ -44,12 +44,12 @@
         [bool] $IncludeMissingAccess = $true,
 
         # Object IDs of governed applications whose drift this check ignores.
-        [string[]] $ExcludedResourceId,
+        [string[]] $ExcludedResourceIds,
 
         # Maximum number of applications listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
         [int] $MaximumResources = 50
     )
 
-    Test-MtAccessPackageDrift -Scope Application -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaximumResources $MaximumResources
+    Test-MtAccessPackageDrift -Scope Application -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceIds $ExcludedResourceIds -MaximumResources $MaximumResources
 }

@@ -231,7 +231,7 @@ Describe 'MT.1255 and MT.1256 complete governed group classification' {
     It 'Does not require classification of explicitly excluded resources' {
         InModuleScope Maester {
             $script:groupResponses = @($script:groupResponses[0])
-            Test-MtAccessPackageDrift -Scope RoleAssignableGroup -ExcludedResourceId $script:driftGroupId | Should -BeTrue
+            Test-MtAccessPackageDrift -Scope RoleAssignableGroup -ExcludedResourceIds $script:driftGroupId | Should -BeTrue
             Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter {
                 $RelativeUri -eq 'groups' -and @($UniqueId).Count -eq 1 -and $UniqueId -contains $script:cleanGroupId
             }
@@ -317,9 +317,9 @@ Describe 'MT.1257 governed application drift' {
     It 'Is run by MT.1257 with its parameters' {
         InModuleScope Maester {
             Mock Test-MtAccessPackageDrift { $true }
-            Test-MtAccessPackageDriftApplication -IncludeMissingAccess $false -ExcludedResourceId $script:appId -MaximumResources 5 | Should -BeTrue
+            Test-MtAccessPackageDriftApplication -IncludeMissingAccess $false -ExcludedResourceIds $script:appId -MaximumResources 5 | Should -BeTrue
             Should -Invoke Test-MtAccessPackageDrift -Times 1 -Exactly -ParameterFilter {
-                $Scope -eq 'Application' -and -not $IncludeMissingAccess -and $ExcludedResourceId -contains $script:appId -and $MaximumResources -eq 5
+                $Scope -eq 'Application' -and -not $IncludeMissingAccess -and $ExcludedResourceIds -contains $script:appId -and $MaximumResources -eq 5
             }
         }
     }

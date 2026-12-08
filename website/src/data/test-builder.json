@@ -18409,7 +18409,7 @@
       "tests": 1
     },
     {
-      "name": "ExcludedResourceId",
+      "name": "ExcludedResourceIds",
       "type": "string[]",
       "tests": 3
     },

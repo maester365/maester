@@ -36,7 +36,7 @@
         [bool] $IncludeMissingAccess = $true,
 
         # Object IDs of governed groups or applications whose drift is ignored.
-        [string[]] $ExcludedResourceId,
+        [string[]] $ExcludedResourceIds,
 
         # Maximum number of resources listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
@@ -61,7 +61,7 @@
         param([int] $Count, [string] $Singular, [string] $Plural)
         "$Count $(if ($Count -eq 1) { $Singular } else { $Plural })"
     }
-    $excluded = [System.Collections.Generic.HashSet[string]]::new([string[]]@($ExcludedResourceId | Where-Object { $_ }), [System.StringComparer]::OrdinalIgnoreCase)
+    $excluded = [System.Collections.Generic.HashSet[string]]::new([string[]]@($ExcludedResourceIds | Where-Object { $_ }), [System.StringComparer]::OrdinalIgnoreCase)
 
     # The drift report lists only resources with drift; $expand=details adds up to five drift records each. The
     # request is the same for the group checks, so the second one is answered from the cache.
@@ -201,7 +201,7 @@
             return $null
         }
         if ($governedIds.Count -eq 0) {
-            $exclusionText = if ($excluded.Count -gt 0) { ' (after ExcludedResourceId)' } else { '' }
+            $exclusionText = if ($excluded.Count -gt 0) { ' (after ExcludedResourceIds)' } else { '' }
             Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "No $($scopeInfo.Kind) is a resource of an entitlement management catalog$exclusionText, so there is no access package drift to check."
             return $null
         }

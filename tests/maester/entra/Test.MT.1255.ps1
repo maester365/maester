@@ -44,12 +44,12 @@
         [bool] $IncludeMissingAccess = $true,
 
         # Object IDs of governed groups whose drift this check ignores.
-        [string[]] $ExcludedResourceId,
+        [string[]] $ExcludedResourceIds,
 
         # Maximum number of groups listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
         [int] $MaximumResources = 50
     )
 
-    Test-MtAccessPackageDrift -Scope Group -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaximumResources $MaximumResources
+    Test-MtAccessPackageDrift -Scope Group -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceIds $ExcludedResourceIds -MaximumResources $MaximumResources
 }

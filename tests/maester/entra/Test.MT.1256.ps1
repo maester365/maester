@@ -44,12 +44,12 @@
         [bool] $IncludeMissingAccess = $true,
 
         # Object IDs of governed role-assignable groups whose drift this check ignores.
-        [string[]] $ExcludedResourceId,
+        [string[]] $ExcludedResourceIds,
 
         # Maximum number of role-assignable groups listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
         [int] $MaximumResources = 50
     )
 
-    Test-MtAccessPackageDrift -Scope RoleAssignableGroup -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaximumResources $MaximumResources
+    Test-MtAccessPackageDrift -Scope RoleAssignableGroup -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceIds $ExcludedResourceIds -MaximumResources $MaximumResources
 }
