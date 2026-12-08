@@ -4,7 +4,7 @@
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import CopyPage from '../CopyPage.astro';
 import PreviewOnly from '../PreviewOnly.astro';
-import { commandHistory, previewLabel, stableVersion } from '../../lib/versions.mjs';
+import { commandHistory, previewLabel, previewVersion, stableVersion } from '../../lib/versions.mjs';
 
 const { entry, id } = Astro.locals.starlightRoute;
 const data = entry.data as Record<string, any>;
@@ -18,6 +18,13 @@ const test = data.maester?.kind === 'test' ? data.maester : null;
 const previewOnly = commandIsPreviewOnly || Boolean(test?.previewOnly) || Boolean(data.since);
 const what = test ? 'check' : isCommand ? 'command' : 'page';
 const name = test?.id ?? commandName;
+// A reader on the stable release needs a page-wide warning only while the preview is a new major version (stable 2.x,
+// preview 3.0): then most pages differ. Within one major version (stable 3.0, preview 3.1) the marks on each page say
+// what is new, and a warning on every page would be wrong right after a release, when the two are the same.
+const majorOf = (version: string) => version.split('.')[0];
+const stableIsOlderMajor = majorOf(stableVersion) !== majorOf(previewVersion);
+// The archived docs cover 2.x only.
+const hasArchiveForStable = majorOf(stableVersion) === '2';
 // List pages (the catalog, each suite, the tags, the commands index) are tables, and the test builder is a form
 // beside its code: give them the full width, from the sidebar's edge. A test page has no contents list, so Starlight
 // would centre it in the space; it starts at the sidebar's edge too.
@@ -84,10 +91,15 @@ const isList = /^docs\/tests(\/(maester|cis|cisa|asd|disa|eidsca|orca|ad|xspm|ta
 }
 
 {
-	isDoc && !isCommand && !test && !previewOnly && (
+	isDoc && !isCommand && !test && !previewOnly && stableIsOlderMajor && (
 		<aside class="mt-stable-note">
 			You're on Maester {stableVersion}. These docs describe the {previewLabel} preview, and differ in places.{' '}
-			<a href="/docs/2.x/intro">Read the 2.x docs</a> or <a href="/docs/preview">try the preview</a>.
+			{hasArchiveForStable && (
+				<>
+					<a href="/docs/2.x/intro">Read the 2.x docs</a> or{' '}
+				</>
+			)}
+			<a href="/docs/preview">{hasArchiveForStable ? 'try' : 'Try'} the preview</a>.
 		</aside>
 	)
 }
