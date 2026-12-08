@@ -32,6 +32,7 @@
         $scopes | Should -Not -Contain 'Application.Read.All'
         $scopes | Should -Not -Contain 'IdentityRiskyAgent.Read.All'
         $scopes | Should -Not -Contain 'SecurityEvents.Read.All'
+        $scopes | Should -Not -Contain 'IdentityRiskyServicePrincipal.Read.All'
         $scopes | Should -Not -Contain 'IdentityRiskyUser.Read.All'
         $scopes | Should -Contain 'Directory.Read.All'
         $scopes | Should -Not -Contain 'User.ReadBasic.All'
@@ -46,6 +47,7 @@
         $scopes | Should -Contain 'SecurityEvents.Read.All'
         $scopes | Should -Contain 'Application.Read.All'
         $scopes | Should -Contain 'IdentityRiskyAgent.Read.All'
+        $scopes | Should -Contain 'IdentityRiskyServicePrincipal.Read.All'
         $scopes | Should -Contain 'IdentityRiskyUser.Read.All'
         $scopes | Should -Contain 'AuditLog.Read.All'
 
