@@ -57,6 +57,7 @@
         }
         'GitHub' {
             if ($Commit) { $parsed.Ref = $Commit }
+            Write-MtPackProgress "Finding $(if ($Commit) { 'the pinned commit' } elseif ($Version) { "version $Version" } else { 'the latest release' }) of $($parsed.Owner)/$($parsed.Repo) on GitHub"
             $resolved = Resolve-MtPackGitHubSource @auth -Source $parsed -Version $Version -IncludeRecent:$IncludeRecent -CooldownHours $CooldownHours -ReachableFrom @($CommitRef | Where-Object { $_ })
             foreach ($p in $resolved.PSObject.Properties) { if ($candidate.Contains($p.Name)) { $candidate[$p.Name] = $p.Value } }
             $candidate.Source = "github.com/$($resolved.Owner)/$($resolved.Repo)$(if ($resolved.Folder) { "/$($resolved.Folder)" })"
@@ -64,6 +65,7 @@
             $candidate.Staging = $staging
             $null = New-Item -Path $staging -ItemType Directory -Force
             $archive = Join-Path $staging 'archive.zip'
+            Write-MtPackProgress "Downloading $($resolved.Owner)/$($resolved.Repo) at $(if ($resolved.Ref -and $resolved.Ref -ne $resolved.Commit) { $resolved.Ref } else { ([string]$resolved.Commit).Substring(0, [math]::Min(7, ([string]$resolved.Commit).Length)) })"
             $null = Invoke-MtPackGitHubRequest @auth -Path "repos/$($resolved.Owner)/$($resolved.Repo)/zipball/$($resolved.Commit)" -OutFile $archive
             $root = Join-Path $staging 'pack'
             Expand-MtPackArchive -Archive $archive -Destination $root -Folder $resolved.Folder
@@ -72,6 +74,7 @@
         }
     }
 
+    Write-MtPackProgress "Checking the pack's files"
     $content = Test-MtPackContent -Path $root -Official:$official -RequiredService $RequiredService
     $errors = [System.Collections.Generic.List[pscustomobject]]::new()
     foreach ($e in $content.Errors) { $errors.Add($e) }
