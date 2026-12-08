@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Runs the shared check Test-MtAccessPackageDrift -Scope RoleAssignableGroup. Access package drift (Microsoft Entra ID
-    Governance > Access Guardian, Microsoft Graph beta accessDriftSummary) compares the members of governed role-assignable groups
+    Governance > Reports > Access Drift, Microsoft Graph beta accessDriftSummary) compares the members of governed role-assignable groups
     with the access package assignments that should grant them. The check fails when one has unauthorized or missing access,
     passes when role-assignable groups are governed and none has drift, and is skipped when no role-assignable group is a resource of an
     entitlement management catalog. Members of role-assignable groups can be assigned Microsoft Entra roles, so unauthorized access is privileged access.
@@ -48,8 +48,8 @@
 
         # Maximum number of role-assignable groups listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
-        [int] $MaxResources = 50
+        [int] $MaximumResources = 50
     )
 
-    Test-MtAccessPackageDrift -Scope RoleAssignableGroup -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaxResources $MaxResources
+    Test-MtAccessPackageDrift -Scope RoleAssignableGroup -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaximumResources $MaximumResources
 }

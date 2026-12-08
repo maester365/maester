@@ -66,7 +66,11 @@
     [OutputType([bool])]
     param(
         # Include informational inbound admin-app user and application counts when Governance licensing is available.
-        [bool] $IncludeTenantDiscovery = $true
+        [bool] $IncludeTenantDiscovery = $true,
+
+        # Tenant IDs allowed to administer this tenant through GDAP or Tenant Governance.
+        [MaesterParameter(Setting = 'DelegatedAdminTenants')]
+        [string[]] $DelegatedAdminTenants = @()
     )
 
     # Tenant Governance and remote tenant groups are only available in the worldwide Microsoft Graph service. The Cloud
@@ -305,11 +309,9 @@
         $tenantNames[$TenantId] = $name
         $name
     }
-    # Allowlisted tenants: the DelegatedAdminTenants setting, like EmergencyAccessAccounts a list in the GlobalSettings
-    # of maester-config.json. Each entry is a tenant ID as a string.
+    # Allowlisted tenants, bound from the DelegatedAdminTenants setting in the GlobalSettings of maester-config.json.
     $allowlistedTenantIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    $allowlistEntries = Get-MtSetting -Name 'DelegatedAdminTenants'
-    foreach ($entry in @($allowlistEntries | Where-Object { $null -ne $_ -and "$_" -ne '' })) {
+    foreach ($entry in @($DelegatedAdminTenants | Where-Object { $null -ne $_ -and "$_" -ne '' })) {
         $parsedTenantId = [guid]::Empty
         if ($entry -isnot [string] -or -not [guid]::TryParse($entry.Trim(), [ref]$parsedTenantId)) {
             Write-Warning "MT.1258: an entry of the DelegatedAdminTenants setting is not a tenant ID and is ignored: $(ConvertTo-Json -InputObject $entry -Compress -Depth 3). Write each tenant ID as a string."
@@ -440,7 +442,7 @@
         $testResultMarkdown = if ($sourceErrors.Count -gt 0) {
             'No tenant that is not allowlisted was found, but not every source could be read, so this can be incomplete.'
         } elseif ($accessTenantIds.Count -eq 0) {
-            'Well done. No governing tenant or GDAP partner with remote tenant groups was found. Legacy DAP and unrelated Microsoft Entra role assignments are outside this assessment.'
+            'Well done. No governing tenant or GDAP partner with remote tenant groups was found.'
         } else {
             "Well done. All $($accessTenantIds.Count) $(if ($accessTenantIds.Count -eq 1) { 'tenant' } else { 'tenants' }) identified through GDAP or active Tenant Governance are allowlisted in ``DelegatedAdminTenants``."
         }
@@ -479,7 +481,7 @@
     } else {
         $watermarks = @($adminSignIns.Values | ForEach-Object { & $toUtc $_.watermarkDateTime } | Where-Object { $_ })
         $asOf = if ($watermarks.Count -gt 0) { " Data as of $(($watermarks | Sort-Object -Descending | Select-Object -First 1).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))." } else { '' }
-        $testResultMarkdown += "`n`n🔑 **Admin app sign-ins** are a **specialized subset of B2B sign-ins** that occur when users **authenticate across tenants to predefined Microsoft Entra administrative applications.** These sign-ins usually indicate cross-tenant administrative activity, not just collaboration. The column shows the inbound users and admin apps of the last month, from Tenant Governance related tenant discovery.$asOf A tenant that holds privileged roles but has no admin app sign-ins may no longer need its access."
+        $testResultMarkdown += "`n`n🔑 **Admin app sign-ins:** inbound users and admin apps of the last month.$asOf"
     }
     foreach ($sourceError in $sourceErrors) {
         $testResultMarkdown += "`n`n❔ The $($sourceError.Source) could not be read, so the list below can be incomplete ($($sourceError.Error.Text))."
@@ -536,7 +538,6 @@
             }
         }
         $testResultMarkdown += "`n### 🤝 GDAP and informational CSP partners`n`n"
-        $testResultMarkdown += "Only GDAP partners identified through remote tenant groups are assessed here. Legacy DAP roles and other CSP partner metadata are informational only.`n`n"
         $testResultMarkdown += "| Partner tenant | Relationship | Partner groups with access (roles where visible) | Admin app sign-ins (inbound) | Partner support |`n| --- | --- | --- | --- | --- |`n"
         foreach ($tenantId in @($reportedPartnerIds | Sort-Object -Property { & $lookupTenant $_ })) {
             $partner = $partnerById[$tenantId]
@@ -564,7 +565,7 @@
             $supportText = if ($support.Count -gt 0) { $support -join ' · ' } else { '—' }
             $testResultMarkdown += "| $(& $formatTenant $tenantId (& $lookupTenant $tenantId) $partnerRelationshipsUrl) | $relationshipText | $(& $formatAssignedRoles $tenantId) | $(& $formatAdminSignIns $tenantId) | $supportText |`n"
         }
-        $testResultMarkdown += "`nEach GDAP relationship, with its authorized roles, expiration date, auto-extend setting and status, is shown on the [Partner relationships]($partnerRelationshipsUrl) page of the Microsoft 365 admin center. Microsoft Graph returns the relationships themselves only to the partner's tenant, so this check cannot show them or link to a single relationship.`n"
+        $testResultMarkdown += "`nRoles and expiry of each GDAP relationship: [Partner relationships]($partnerRelationshipsUrl).`n"
     }
 
     $crossTenantUrl = if ($entraPortal) { "$($entraPortal)#view/Microsoft_AAD_IAM/CompanyRelationshipsMenuBlade/~/CrossTenantAccessSettings/menuId/CrossTenantAccessSettings" } else { $null }
@@ -580,7 +581,6 @@
 
     if ($adminActiveIds.Count -gt 0) {
         $testResultMarkdown += "`n`n### 🌐 Related tenants with inbound admin app sign-ins (information only)`n`n"
-        $testResultMarkdown += "Activity does not establish a GDAP or Tenant Governance relationship and does not affect the verdict. This includes allowlisted tenants.`n`n"
         $testResultMarkdown += "| Tenant | Admin app sign-ins (inbound) |`n| --- | --- |`n"
         foreach ($tenantId in @($adminActiveIds | Sort-Object -Property @{ Expression = { & $adminSignInUsers $_ }; Descending = $true }, @{ Expression = { $_ } })) {
             $testResultMarkdown += "| $(& $formatTenant $tenantId (& $lookupTenant $tenantId) (& $relatedTenantUrl $tenantId) -NoMarker) | $(& $formatAdminSignIns $tenantId) |`n"
@@ -607,8 +607,8 @@
         }
         $markOnlyCount = @($allServiceProviderIds | Where-Object { $_ -notin $accessTenantIds -and $_ -notin $partnerIdList -and -not $governanceTenantIds.Contains($_) }).Count
         $crossTenantText = if ($crossTenantUrl) { "[cross-tenant access settings]($crossTenantUrl)" } else { 'cross-tenant access settings' }
-        $testResultMarkdown += "`n`n### ℹ️ Service providers in cross-tenant access settings`n`n"
-        $testResultMarkdown += "For information only: the tenants marked as service providers in the $crossTenantText. The mark can remain after a relationship ends and is never used to determine the verdict, even when other partner metadata or role assignments are present."
+        $testResultMarkdown += "`n`n### ℹ️ Service providers in cross-tenant access settings (information only)`n`n"
+        $testResultMarkdown += "Tenants marked as service providers in the $crossTenantText."
         if ($markOnlyCount -gt 0) {
             $testResultMarkdown += " $(if ($markOnlyCount -eq 1) { '1 service provider has' } else { "$markOnlyCount service providers have" }) no relationship, groups or roles here: remove the partner configuration from the cross-tenant access settings if you no longer work with it."
         }

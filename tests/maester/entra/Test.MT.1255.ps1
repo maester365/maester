@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Runs the shared check Test-MtAccessPackageDrift -Scope Group. Access package drift (Microsoft Entra ID
-    Governance > Access Guardian, Microsoft Graph beta accessDriftSummary) compares the members of governed groups that are not role-assignable
+    Governance > Reports > Access Drift, Microsoft Graph beta accessDriftSummary) compares the members of governed groups that are not role-assignable
     with the access package assignments that should grant them. The check fails when one has unauthorized or missing access,
     passes when groups are governed and none has drift, and is skipped when no group that is not role-assignable is a resource of an
     entitlement management catalog. Role-assignable groups are checked by MT.1256.
@@ -48,8 +48,8 @@
 
         # Maximum number of groups listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
-        [int] $MaxResources = 50
+        [int] $MaximumResources = 50
     )
 
-    Test-MtAccessPackageDrift -Scope Group -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaxResources $MaxResources
+    Test-MtAccessPackageDrift -Scope Group -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaximumResources $MaximumResources
 }

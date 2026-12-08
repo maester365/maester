@@ -16,7 +16,6 @@ Describe 'MT.1258 GDAP and Tenant Governance assessment with optional enrichment
             $script:skus = @()
             $script:relatedTenants = @()
             $script:auditEvents = @()
-            Mock Get-MtSetting { @() }
             Mock Get-MgContext { [pscustomobject]@{ Environment = 'Global' } }
             Mock Add-MtTestResultDetail { }
             Mock Invoke-MtGraphRequest {
@@ -88,24 +87,22 @@ Describe 'MT.1258 GDAP and Tenant Governance assessment with optional enrichment
 
     It 'Passes an allowlisted GDAP partner only when assessment sources are readable' {
         InModuleScope Maester {
-            Mock Get-MtSetting { @($script:adminTenantId) } -ParameterFilter { $Name -eq 'DelegatedAdminTenants' }
             $script:remoteGroups = @(@{ id = 'remote-group'; remoteTenantId = $script:adminTenantId })
-            Test-MtCrossTenantAdministrationRelationship | Should -BeTrue
+            Test-MtCrossTenantAdministrationRelationship -DelegatedAdminTenants @($script:adminTenantId) | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter { -not $Investigate }
             $script:failedSources = @('directory/remoteTenantGroups')
-            Test-MtCrossTenantAdministrationRelationship | Should -BeTrue
+            Test-MtCrossTenantAdministrationRelationship -DelegatedAdminTenants @($script:adminTenantId) | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter { $Investigate }
         }
     }
 
     It 'Matches allowlist entries written with braces or without hyphens' {
         InModuleScope Maester {
-            Mock Get-MtSetting { @('{22222222-2222-2222-2222-222222222222}', '33333333333333333333333333333333') } -ParameterFilter { $Name -eq 'DelegatedAdminTenants' }
             $script:remoteGroups = @(
                 @{ id = 'remote-group-1'; remoteTenantId = $script:adminTenantId }
                 @{ id = 'remote-group-2'; remoteTenantId = '33333333-3333-3333-3333-333333333333' }
             )
-            Test-MtCrossTenantAdministrationRelationship | Should -BeTrue
+            Test-MtCrossTenantAdministrationRelationship -DelegatedAdminTenants @('{22222222-2222-2222-2222-222222222222}', '33333333333333333333333333333333') | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -notlike '*Not allowlisted*' }
         }
     }
@@ -282,14 +279,13 @@ Describe 'MT.1258 GDAP and Tenant Governance assessment with optional enrichment
 
     It 'Shows inbound metrics for allowlisted GDAP partners as information' {
         InModuleScope Maester {
-            Mock Get-MtSetting { @($script:adminTenantId) } -ParameterFilter { $Name -eq 'DelegatedAdminTenants' }
             $script:remoteGroups = @(@{ id = 'remote-group'; remoteTenantId = $script:adminTenantId })
             $script:skus = @(@{ capabilityStatus = 'Enabled'; servicePlans = @(@{ servicePlanId = 'e866a266-3cff-43a3-acca-0c90a7e00c8b' }) })
             $script:relatedTenants = @(@{
                     id                          = $script:adminTenantId
                     appB2BSignInActivityMetrics = @{ recent = @{ inboundMonthlyTotalUsers = 7; inboundMonthlyTotalApplications = 2 } }
                 })
-            Test-MtCrossTenantAdministrationRelationship | Should -BeTrue
+            Test-MtCrossTenantAdministrationRelationship -DelegatedAdminTenants @($script:adminTenantId) | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter {
                 -not $Investigate -and $Result -like '*7 users*2 admin apps*' -and $Result -notlike '*Not allowlisted*'
             }

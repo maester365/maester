@@ -317,9 +317,9 @@ Describe 'MT.1257 governed application drift' {
     It 'Is run by MT.1257 with its parameters' {
         InModuleScope Maester {
             Mock Test-MtAccessPackageDrift { $true }
-            Test-MtAccessPackageDriftApplication -IncludeMissingAccess $false -ExcludedResourceId $script:appId -MaxResources 5 | Should -BeTrue
+            Test-MtAccessPackageDriftApplication -IncludeMissingAccess $false -ExcludedResourceId $script:appId -MaximumResources 5 | Should -BeTrue
             Should -Invoke Test-MtAccessPackageDrift -Times 1 -Exactly -ParameterFilter {
-                $Scope -eq 'Application' -and -not $IncludeMissingAccess -and $ExcludedResourceId -contains $script:appId -and $MaxResources -eq 5
+                $Scope -eq 'Application' -and -not $IncludeMissingAccess -and $ExcludedResourceId -contains $script:appId -and $MaximumResources -eq 5
             }
         }
     }

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Shared check of MT.1255 (groups that are not role-assignable), MT.1256 (role-assignable groups) and MT.1257
-    (enterprise applications). Access package drift (Microsoft Entra ID Governance > Access Guardian, Microsoft Graph
+    (enterprise applications). Access package drift (Microsoft Entra ID Governance > Reports > Access Drift, Microsoft Graph
     beta accessDriftSummary) compares the members of governed groups and the app role assignments of governed
     enterprise applications with the access package assignments that should grant them. It lists only resources
     with drift, so the resources of the entitlement management catalogs tell whether a resource of the scope is
@@ -40,7 +40,7 @@
 
         # Maximum number of resources listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
-        [int] $MaxResources = 50
+        [int] $MaximumResources = 50
     )
 
     $scopeInfo = switch ($Scope) {
@@ -50,7 +50,7 @@
         }
         'RoleAssignableGroup' {
             @{ DriftType = 'group'; OriginSystem = 'AadGroup'; Kind = 'role-assignable group'; Singular = 'governed role-assignable group'; Plural = 'governed role-assignable groups'; Heading = '🚨 Role-assignable groups'; Column = 'Group'
-                Access = 'members'; Note = 'Members of role-assignable groups can be assigned Microsoft Entra roles, so access that bypasses the access package is privileged access.' }
+                Access = 'members'; Note = $null }
         }
         'Application' {
             @{ DriftType = 'application'; OriginSystem = 'AadApplication'; Kind = 'enterprise application'; Singular = 'governed application'; Plural = 'governed applications'; Heading = '🧩 Applications'; Column = 'Application'
@@ -280,7 +280,7 @@
         return $text
     }
     # A catalog of a drifted resource, linked to the drift details of the resource in that catalog
-    # (Access Guardian > Reports > Access Drift). Falls back to the catalog's own page when no summary id is known.
+    # (ID Governance > Reports > Access Drift). Falls back to the catalog's own page when no summary id is known.
     $formatCatalogDriftLink = {
         param($Summary)
         if (-not $entraPortal -or -not $Summary.id) {
@@ -393,7 +393,7 @@
     } else {
         $testResultMarkdown += "| $($scopeInfo.Column) | Drift in Catalog(s) | Unauthorized | Examples |`n| --- | --- | ---: | --- |`n"
     }
-    foreach ($resource in @($resources | Select-Object -First $MaxResources)) {
+    foreach ($resource in @($resources | Select-Object -First $MaximumResources)) {
         $first = $resource.Summaries[0]
         $resourceLink = & $formatLink $first.resource.type $first.resource.identifier $first.resource.displayName
         # Each catalog of the resource links to the drift details of the resource in that catalog.
@@ -413,9 +413,9 @@
             $testResultMarkdown += "| $resourceLink | $catalogText | $($resource.Unauthorized) | $examplesText |`n"
         }
     }
-    $hiddenCount = $resources.Count - $MaxResources
+    $hiddenCount = $resources.Count - $MaximumResources
     if ($hiddenCount -gt 0) {
-        $testResultMarkdown += "`n… and $(& $pluralize $hiddenCount $scopeInfo.Singular $scopeInfo.Plural) with less drift. See all of them in the Microsoft Entra admin center under **ID Governance** > **Access Guardian** > **Reports** > **Access Drift**.`n"
+        $testResultMarkdown += "`n… and $(& $pluralize $hiddenCount $scopeInfo.Singular $scopeInfo.Plural) with less drift. See all of them in the Microsoft Entra admin center under **ID Governance** > **Reports** > **Access Drift**.`n"
     }
 
     Add-MtTestResultDetail -Result $testResultMarkdown

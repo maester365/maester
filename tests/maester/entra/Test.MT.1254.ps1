@@ -72,7 +72,7 @@ function Test-MtEntraTenantConfigurationDrift {
     https://maester.dev/docs/tests/MT.1254
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'MaximumValueLength', Justification = 'Used by the nested value formatter.')]
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'MaxPropertiesPerResource', Justification = 'Used by the nested drift row formatter.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'MaximumPropertiesPerResource', Justification = 'Used by the nested drift row formatter.')]
     [MaesterTest(
         Id = 'MT.1254',
         Title = 'Tenant Configuration Management monitors report no active configuration drift.',
@@ -104,11 +104,11 @@ function Test-MtEntraTenantConfigurationDrift {
 
         # Maximum number of drifts listed for the monitor; the others are counted.
         [ValidateRange(1, 1000)]
-        [int] $MaxDriftsPerMonitor = 50,
+        [int] $MaximumDriftsPerMonitor = 50,
 
         # Maximum number of drifted properties listed for each resource; the others are counted.
         [ValidateRange(1, 100)]
-        [int] $MaxPropertiesPerResource = 5
+        [int] $MaximumPropertiesPerResource = 5
     )
 
     $monitor = $Instance.Data
@@ -392,7 +392,7 @@ function Test-MtEntraTenantConfigurationDrift {
         if ($properties.Count -eq 0) { return "| $resource | _Not reported_ | | | $detected |`n" }
         $rows = ''
         $first = $true
-        foreach ($property in @($properties | Select-Object -First $MaxPropertiesPerResource)) {
+        foreach ($property in @($properties | Select-Object -First $MaximumPropertiesPerResource)) {
             $cells = if ($first) { "| $resource |" } else { '| |' }
             $change = & $formatListChange $property.currentValue $property.desiredValue
             $currentText = if ($change) { $change.Current } else { & $formatValue $property.currentValue }
@@ -400,8 +400,8 @@ function Test-MtEntraTenantConfigurationDrift {
             $rows += "$cells $(Get-MtSafeMarkdown $property.propertyName) | $currentText | $desiredText | $(if ($first) { $detected }) |`n"
             $first = $false
         }
-        if ($properties.Count -gt $MaxPropertiesPerResource) {
-            $rows += "| | _+$($properties.Count - $MaxPropertiesPerResource) more properties_ | | | |`n"
+        if ($properties.Count -gt $MaximumPropertiesPerResource) {
+            $rows += "| | _+$($properties.Count - $MaximumPropertiesPerResource) more properties_ | | | |`n"
         }
         $rows
     }
@@ -455,7 +455,7 @@ function Test-MtEntraTenantConfigurationDrift {
     if (-not $testResult) {
         $testResultMarkdown += "`n### 🔀 Configuration drift`n"
         $sorted = @($drifts | Sort-Object -Property resourceType, @{ Expression = { & $toUtc $_.firstReportedDateTime } })
-        $shown = @($sorted | Select-Object -First $MaxDriftsPerMonitor)
+        $shown = @($sorted | Select-Object -First $MaximumDriftsPerMonitor)
         foreach ($typeGroup in @($shown | Group-Object -Property resourceType)) {
             $typeTotal = @($sorted | Where-Object { $_.resourceType -eq $typeGroup.Name }).Count
             $testResultMarkdown += "`n#### $(& $formatResourceType $typeGroup.Name) · $typeTotal $(if ($typeTotal -eq 1) { 'resource' } else { 'resources' })`n`n"

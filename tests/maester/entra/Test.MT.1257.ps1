@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Runs the shared check Test-MtAccessPackageDrift -Scope Application. Access package drift (Microsoft Entra ID
-    Governance > Access Guardian, Microsoft Graph beta accessDriftSummary) compares the app role assignments of governed enterprise applications
+    Governance > Reports > Access Drift, Microsoft Graph beta accessDriftSummary) compares the app role assignments of governed enterprise applications
     with the access package assignments that should grant them. The check fails when one has unauthorized or missing access,
     passes when applications are governed and none has drift, and is skipped when no enterprise application is a resource of an
     entitlement management catalog.
@@ -48,8 +48,8 @@
 
         # Maximum number of applications listed in the result; the others are counted.
         [ValidateRange(1, 1000)]
-        [int] $MaxResources = 50
+        [int] $MaximumResources = 50
     )
 
-    Test-MtAccessPackageDrift -Scope Application -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaxResources $MaxResources
+    Test-MtAccessPackageDrift -Scope Application -IncludeMissingAccess $IncludeMissingAccess -ExcludedResourceId $ExcludedResourceId -MaximumResources $MaximumResources
 }

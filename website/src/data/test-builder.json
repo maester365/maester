@@ -18286,6 +18286,15 @@
       "connection": false
     },
     {
+      "name": "DelegatedAdminTenants",
+      "type": "string[]",
+      "kind": null,
+      "default": [],
+      "allowedValues": [],
+      "description": "Tenant IDs allowed to administer this tenant through Tenant Governance or GDAP (allowlist).",
+      "connection": false
+    },
+    {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
       "kind": null,
@@ -18385,6 +18394,11 @@
       "tests": 24
     },
     {
+      "name": "DelegatedAdminTenants",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
       "tests": 8
@@ -18395,8 +18409,23 @@
       "tests": 1
     },
     {
+      "name": "ExcludedResourceId",
+      "type": "string[]",
+      "tests": 3
+    },
+    {
       "name": "ExpiringWithinDays",
       "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "IncludeMissingAccess",
+      "type": "bool",
+      "tests": 3
+    },
+    {
+      "name": "IncludeTenantDiscovery",
+      "type": "bool",
       "tests": 1
     },
     {
@@ -18411,6 +18440,11 @@
     },
     {
       "name": "MaximumDevicesPerUser",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumDriftsPerMonitor",
       "type": "int",
       "tests": 1
     },
@@ -18475,9 +18509,19 @@
       "tests": 1
     },
     {
+      "name": "MaximumPropertiesPerResource",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumRecipientsPerDay",
       "type": "int",
       "tests": 1
+    },
+    {
+      "name": "MaximumResources",
+      "type": "int",
+      "tests": 3
     },
     {
       "name": "MaximumSignInFrequencyDays",
@@ -18498,6 +18542,11 @@
       "name": "MaximumValidityDays",
       "type": "int",
       "tests": 2
+    },
+    {
+      "name": "MaximumValueLength",
+      "type": "int",
+      "tests": 1
     },
     {
       "name": "MinimumIPv4PrefixLength",
@@ -18522,6 +18571,11 @@
     {
       "name": "MinimumPasswordLength",
       "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumUserRiskLevel",
+      "type": "string",
       "tests": 1
     },
     {
