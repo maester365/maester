@@ -18469,6 +18469,11 @@
       "tests": 4
     },
     {
+      "name": "MaximumNonCompliantPercentage",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumPasswordAgeDays",
       "type": "int",
       "tests": 3
@@ -18530,6 +18535,11 @@
     },
     {
       "name": "MinimumPasswordLength",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumScorePercentage",
       "type": "int",
       "tests": 1
     },
