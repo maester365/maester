@@ -35,7 +35,7 @@
     Computers, Users, Groups, ServiceAccounts, DomainControllers, ReplicationSites,
     Subnets, OptionalFeatures, ReplicationConnections, ReplicationPartitions, DfsrSubscriptions, Trusts,
     OrganizationalUnits, SmbConfigurations, DNS, Configuration, AuthenticationPolicies, Schema, Printers,
-    DaclEntries.
+    DaclEntries, DnsAuthorization.
 
     .EXAMPLE
     Get-MtADDomainState
@@ -76,7 +76,7 @@
         [ValidateRange(1, 1000000)]
         [int]$MaxRecordCount = 10000,
 
-        [ValidateSet('Domain', 'FineGrainedPasswordPolicies', 'Forest', 'Computers', 'Users', 'Groups', 'ServiceAccounts', 'DomainControllers', 'ReplicationSites', 'Subnets', 'OptionalFeatures', 'ReplicationConnections', 'ReplicationPartitions', 'DfsrSubscriptions', 'Trusts', 'OrganizationalUnits', 'SmbConfigurations', 'DNS', 'Configuration', 'AuthenticationPolicies', 'Schema', 'Printers', 'DaclEntries')]
+        [ValidateSet('Domain', 'FineGrainedPasswordPolicies', 'Forest', 'Computers', 'Users', 'Groups', 'ServiceAccounts', 'DomainControllers', 'ReplicationSites', 'Subnets', 'OptionalFeatures', 'ReplicationConnections', 'ReplicationPartitions', 'DfsrSubscriptions', 'Trusts', 'OrganizationalUnits', 'SmbConfigurations', 'DNS', 'Configuration', 'AuthenticationPolicies', 'Schema', 'Printers', 'DaclEntries', 'DnsAuthorization')]
         [string[]]$Categories
     )
 
@@ -534,6 +534,16 @@
                 return $result
             }
         }
+        DnsAuthorization = @{
+            Properties = @('DnsAuthorization')
+            Dependencies = @()
+            Collector = {
+                $result = [ordered]@{}
+                # Collect DNS authorization independently so routine DNS inventory does not require ACL analysis.
+                $result['DnsAuthorization'] = Get-MtLdapDnsZoneAuthorization -Connection $protocolConnection -RootDse $protocolRootDse
+                return $result
+            }
+        }
         DaclEntries = @{
             Properties   = @('DaclEntries')
             Dependencies = @()
@@ -571,7 +581,8 @@
         'AuthenticationPolicies',
         'Schema',
         'Printers',
-        'DaclEntries'
+        'DaclEntries',
+        'DnsAuthorization'
     )
 
     if ($isScoped) {
@@ -649,6 +660,7 @@
         Printers               = @()
         LapsInstalled          = $false
         DaclEntries            = @()
+        DnsAuthorization       = $null
         FineGrainedPasswordPolicies = @()
     }
 
