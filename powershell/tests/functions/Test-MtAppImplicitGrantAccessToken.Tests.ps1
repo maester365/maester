@@ -96,6 +96,8 @@
 
         Test-MtAppImplicitGrantAccessToken | Should -BeFalse
         $script:TestResult | Should -Match '\[jwt-io-test\][^\n]*\(token viewer\)'
+        # An app registration that fails is listed with the failing ones only, not again as a leftover.
+        $script:TestResult | Should -Not -Match 'allow only ID tokens'
     }
 
     It 'lists app registrations that allow ID tokens to a token viewer without failing the check' {
@@ -107,7 +109,7 @@
         Mock -ModuleName Maester Invoke-MtGraphRequest { return $Apps }
 
         Test-MtAppImplicitGrantAccessToken | Should -BeTrue
-        $script:TestResult | Should -Match '2 app registration\(s\) allow ID tokens'
+        $script:TestResult | Should -Match '2 app registration\(s\) allow only ID tokens'
         $script:TestResult | Should -Match '\[jwt-test\]'
         $script:TestResult | Should -Match '\[jwt-io-test\]'
         $script:TestResult | Should -Not -Match '\[web-hybrid\]'

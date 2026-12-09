@@ -4,7 +4,7 @@ With **Access tokens (used for implicit flows)** turned on, an app registration 
 
 The setting often stays on after a test. The Microsoft walkthroughs that test a user flow with `https://jwt.ms` as the redirect URI turn on both implicit grant check boxes and ask you to turn them off before the app goes to production. Nothing turns them off for you, and the app keeps working either way.
 
-This check fails when an app registration has access token issuance turned on. **ID tokens (used for implicit and hybrid flows)** don't fail it, because web apps that use the hybrid flow (`response_type=code id_token`) need them. App registrations that allow ID tokens and redirect to a token viewer (`https://jwt.ms` or `https://jwt.io`) are listed as likely test leftovers.
+This check fails when an app registration has access token issuance turned on. In the list of failing app registrations, redirect URIs that point to a token viewer (`https://jwt.ms` or `https://jwt.io`) are marked. **ID tokens (used for implicit and hybrid flows)** don't fail the check, because web apps that use the hybrid flow (`response_type=code id_token`) need them. App registrations that allow only ID tokens and redirect to a token viewer are listed separately as likely test leftovers.
 
 #### Remediation action
 

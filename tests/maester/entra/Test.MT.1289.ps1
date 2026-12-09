@@ -12,10 +12,11 @@
     setting on and ask you to turn it off before the app goes to production. Nothing turns it off for you, and
     the app keeps working either way.
 
-    The check fails when an app registration has access token issuance turned on. ID tokens (used for implicit
-    and hybrid flows) don't fail the check, because web apps that use the hybrid flow need them. App
-    registrations that allow ID tokens and redirect to a token viewer (https://jwt.ms or https://jwt.io) are
-    listed as likely test leftovers.
+    The check fails when an app registration has access token issuance turned on. In the list of failing app
+    registrations, redirect URIs that point to a token viewer (https://jwt.ms or https://jwt.io) are marked. ID
+    tokens (used for implicit and hybrid flows) don't fail the check, because web apps that use the hybrid flow
+    need them. App registrations that allow only ID tokens and redirect to a token viewer are listed separately
+    as likely test leftovers.
 
     .EXAMPLE
     Test-MtAppImplicitGrantAccessToken
@@ -52,9 +53,6 @@
     $Apps = @(Invoke-MtGraphRequest @GraphParameters)
 
     $EntraPortalUrl = $__MtSession.AdminPortalUrl.Entra
-    if (-not $EntraPortalUrl) {
-        $EntraPortalUrl = 'https://entra.microsoft.com/'
-    }
 
     # The implicit grant settings belong to the whole app registration, so the tokens can reach any of its
     # web or single-page app redirect URIs.
@@ -106,7 +104,7 @@
 
     $LeftoverText = ''
     if ($TestLeftovers.Count -gt 0) {
-        $LeftoverText = "`n`n$($TestLeftovers.Count) app registration(s) allow ID tokens and redirect to a token viewer: " +
+        $LeftoverText = "`n`n$($TestLeftovers.Count) app registration(s) allow only ID tokens and redirect to a token viewer: " +
             "https://jwt.ms, which the Microsoft walkthroughs use to test a user flow, or https://jwt.io. ID tokens don't " +
             'fail this check, but if these app registrations were only set up for a test, delete them or turn off ' +
             '**ID tokens**.' +
