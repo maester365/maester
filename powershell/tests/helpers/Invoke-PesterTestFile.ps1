@@ -16,7 +16,7 @@ param (
     [Parameter(Mandatory)]
     [string[]] $Path,
 
-    # The folder for the JUnit XML results, one TEST-<file>.xml per test file.
+    # The folder for the JUnit XML results, one TEST-<folder>.<file>.xml per test file.
     [Parameter(Mandatory)]
     [string] $ResultFolder,
 
@@ -45,7 +45,11 @@ Import-Module Pester -RequiredVersion 6.2.0
 $__mtSummaries = foreach ($__mtFile in $__mtPath) {
     $__mtConfig = New-PesterConfiguration
     $__mtConfig.TestResult.Enabled = $true
-    $__mtConfig.TestResult.OutputPath = Join-Path $__mtResultFolder "TEST-$([System.IO.Path]::GetFileNameWithoutExtension($__mtFile)).xml"
+    # Named after the path under powershell/tests, so two files with the same name in different folders (such as
+    # functions/Compare-MtTestResult.Tests.ps1 and functions/parity/Compare-MtTestResult.Tests.ps1) keep a report each.
+    $__mtRelative = [System.IO.Path]::GetRelativePath((Join-Path $PSScriptRoot '..'), (Resolve-Path -LiteralPath $__mtFile).Path)
+    $__mtReportName = ($__mtRelative -replace '\.ps1$', '') -replace '[\\/]', '.'
+    $__mtConfig.TestResult.OutputPath = Join-Path $__mtResultFolder "TEST-$__mtReportName.xml"
     $__mtConfig.TestResult.OutputFormat = 'JUnitXml'
     $__mtConfig.Run.Path = $__mtFile
     $__mtConfig.Run.PassThru = $true
