@@ -38,7 +38,7 @@
 
     $resultPolicies = $policies | Where-Object {`
         $_.Enabled -and `
-        ($_.Domains -like "`*:*ContactsSharing*" -or `
+        ($_.Domains -like "``*:*ContactsSharing*" -or `
          $_.Domains -like "Anonymous:*ContactsSharing*")
     }
 

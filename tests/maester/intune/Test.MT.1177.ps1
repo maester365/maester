@@ -12,7 +12,7 @@
 
     Pass criteria (all required on at least one LAPS policy):
     - BackupDirectory = 1 (Entra ID) to store passwords in the cloud.
-    - PasswordComplexity >= 4 (large + small letters + numbers + special characters; values 4 or 8 are accepted).
+    - PasswordComplexity >= 4 (large + small letters + numbers + special characters; values 4 or 5 are accepted; 6-8 are passphrase options and are not counted).
     - PasswordLength >= 14 characters.
     - PostAuthenticationActions configured to a non-zero value (reset password, optionally logoff/reboot/terminate).
 
@@ -87,12 +87,15 @@
             '_2' = 'Large + small letters'
             '_3' = 'Large + small + numbers'
             '_4' = 'Large + small + numbers + special'
-            '_8' = 'Large + small + numbers + special (improved)'
+            '_5' = 'Large + small + numbers + special (improved readability)'
+            '_6' = 'Passphrase (long words)'
+            '_7' = 'Passphrase (short words)'
+            '_8' = 'Passphrase (short words with unique prefixes)'
         }
 
         # Pass-criteria thresholds
         $minPasswordLength = 14
-        $minComplexitySuffixes = @('_4', '_8')   # 4-class or improved 4-class
+        $minComplexitySuffixes = @('_4', '_5')   # 4-class or 4-class with improved readability (6-8 are passphrases)
         $validPostAuthSuffixes = @('_1', '_3', '_5', '_11')
 
         $policyResults = [System.Collections.Generic.List[hashtable]]::new()
@@ -136,10 +139,10 @@
 
                 if ($defId -eq $passwordComplexityId) {
                     $val = $setting.settingInstance.choiceSettingValue.value
-                    foreach ($suffix in $complexityLabels.Keys) {
-                        if ($val.EndsWith($suffix)) {
-                            $policyDetail.PasswordComplexity = $complexityLabels[$suffix]
-                        }
+                    if ($val -match '_(\d+)$') {
+                        $complexitySuffix = "_$($Matches[1])"
+                        # Show an unknown value as its number rather than as 'Not configured'.
+                        $policyDetail.PasswordComplexity = if ($complexityLabels.ContainsKey($complexitySuffix)) { $complexityLabels[$complexitySuffix] } else { "Unknown value ($($Matches[1]))" }
                     }
                     foreach ($suffix in $minComplexitySuffixes) {
                         if ($val -and $val.EndsWith($suffix)) { $hasComplexity = $true; break }

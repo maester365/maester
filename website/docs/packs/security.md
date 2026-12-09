@@ -19,7 +19,7 @@ limit what a pack can change in your tenant; they do not stop it reading local f
 | Install | The pack is read without running any of it: manifest, every file, and an AST scan of every script. Errors stop the install. |
 | Install | The release is older than the cooldown, the pack policy allows it, and it is not on the blocklist. |
 | Install | Its modules are saved at their exact versions into the pack store, and the digest of each module folder is recorded. |
-| Install | You approve the prompt. A High risk pack, or one newer than the cooldown, needs its code typed. |
+| Install | You see a short summary (who publishes the pack, what it adds and reaches, and anything worth a second look) and answer Yes. A pack the scan finds High risk, or a release newer than the cooldown, needs its code typed instead. |
 | Every load | The stored files match the digest in the lock file, the policy still allows the pack, it is not blocked, and every module still matches its digest. Only then is any file loaded. |
 
 Every path that loads pack code goes through that last check: `Invoke-Maester`, `Invoke-MtTest`,
@@ -42,11 +42,11 @@ pack. PowerShell never runs a stream's content, a pack's code can read one only 
 review it, and only someone who can already change the stored files could add one.
 
 A module that the pack runs in a separate process from your own install (`"Install": "User"`) cannot be pinned:
-it is shown as High risk, and `AllowExternalEnvironments: false` refuses the pack.
+it counts as High risk, so its code is typed to install it. `AllowExternalEnvironments: false` refuses the pack.
 
 Each module a pack uses is pinned the same way, by the digest of its folder. A module you installed yourself
-(used when the pack policy's `AllowExternalEnvironments` is on) is pinned by its digest at approval, raises the
-pack to High risk, and needs approving again when it changes.
+(used when the pack policy's `AllowExternalEnvironments` is on) is pinned by its digest at approval and needs
+approving again when it changes. Whether a module was already installed does not change the pack's risk.
 
 ## Cooldown
 
