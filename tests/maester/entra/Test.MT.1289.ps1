@@ -1,7 +1,7 @@
 ﻿function Test-MtAppImplicitGrantAccessToken {
     <#
     .SYNOPSIS
-    Checks that no app registration issues access tokens through the implicit grant flow.
+    Checks that no app registration allows access tokens through the implicit grant flow.
 
     .DESCRIPTION
     Reads every app registration and its implicit grant settings. When Access tokens (used for implicit flows)
@@ -14,19 +14,20 @@
 
     The check fails when an app registration has access token issuance turned on. ID tokens (used for implicit
     and hybrid flows) don't fail the check, because web apps that use the hybrid flow need them. App
-    registrations that issue ID tokens to https://jwt.ms are listed as likely test leftovers.
+    registrations that allow ID tokens and redirect to a token viewer (https://jwt.ms or https://jwt.io) are
+    listed as likely test leftovers.
 
     .EXAMPLE
     Test-MtAppImplicitGrantAccessToken
 
-    Returns false and lists each app registration that issues access tokens through the implicit grant flow.
+    Returns false and lists each app registration that allows access tokens through the implicit grant flow.
 
     .LINK
     https://maester.dev/docs/tests/MT.1289
     #>
     [MaesterTest(
         Id = 'MT.1289',
-        Title = 'App registrations should not issue access tokens through the implicit grant flow.',
+        Title = 'App registrations should not allow access tokens through the implicit grant flow.',
         Product = 'entra',
         Feature = 'applications',
         Area = 'applications',
@@ -61,11 +62,13 @@
         param([object] $App)
         @(@($App.web.redirectUris) + @($App.spa.redirectUris) | Where-Object { $_ })
     }
-    # https://jwt.ms is the token viewer that the Microsoft walkthroughs use as the redirect URI of a test app.
+    # Token viewers used as the redirect URI of a test app: https://jwt.ms in the Microsoft walkthroughs, and
+    # https://jwt.io, which also reads the token from the URL fragment.
+    $TokenViewerHosts = @('jwt.ms', 'jwt.io')
     $IsTokenViewer = {
         param([string] $Uri)
         $Parsed = $null
-        [uri]::TryCreate($Uri, [UriKind]::Absolute, [ref] $Parsed) -and $Parsed.Host -eq 'jwt.ms'
+        [uri]::TryCreate($Uri, [UriKind]::Absolute, [ref] $Parsed) -and $Parsed.Host -in $TokenViewerHosts
     }
 
     $AccessTokenApps = @($Apps | Where-Object { $_.web.implicitGrantSettings.enableAccessTokenIssuance -eq $true })
@@ -103,18 +106,19 @@
 
     $LeftoverText = ''
     if ($TestLeftovers.Count -gt 0) {
-        $LeftoverText = "`n`n$($TestLeftovers.Count) app registration(s) issue ID tokens to https://jwt.ms, the token " +
-            "viewer that the Microsoft walkthroughs use to test a user flow. ID tokens don't fail this check, but if " +
-            'these app registrations were only set up for a test, delete them or turn off **ID tokens**.' +
+        $LeftoverText = "`n`n$($TestLeftovers.Count) app registration(s) allow ID tokens and redirect to a token viewer: " +
+            "https://jwt.ms, which the Microsoft walkthroughs use to test a user flow, or https://jwt.io. ID tokens don't " +
+            'fail this check, but if these app registrations were only set up for a test, delete them or turn off ' +
+            '**ID tokens**.' +
             (& $GetAppTable $TestLeftovers)
     }
 
     if ($AccessTokenApps.Count -eq 0) {
-        Add-MtTestResultDetail -Result ('Well done. No app registration issues access tokens through the implicit grant flow.' + $LeftoverText)
+        Add-MtTestResultDetail -Result ('Well done. No app registration allows access tokens through the implicit grant flow.' + $LeftoverText)
         return $true
     }
 
-    $Result = "Found $($AccessTokenApps.Count) app registration(s) that issue access tokens through the implicit grant " +
+    $Result = "Found $($AccessTokenApps.Count) app registration(s) that allow access tokens through the implicit grant " +
         'flow. The authorization endpoint can return their access tokens in the redirect URL. Move single-page apps ' +
         'to the authorization code flow with PKCE, then turn off **Access tokens (used for implicit flows)** under ' +
         '**Authentication**. Delete app registrations that were only set up to test a user flow.' +

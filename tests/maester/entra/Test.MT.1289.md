@@ -1,10 +1,10 @@
-App registrations should not issue access tokens through the implicit grant flow.
+App registrations should not allow access tokens through the implicit grant flow.
 
 With **Access tokens (used for implicit flows)** turned on, an app registration can get access tokens straight from the authorization endpoint (`response_type=token`). The token comes back in the redirect URL, so it lands in the browser's address bar and history, within reach of any script on the page. Microsoft recommends against the implicit grant flow: single-page apps on MSAL.js 2.0 or later use the authorization code flow with PKCE, which keeps tokens out of the URL.
 
 The setting often stays on after a test. The Microsoft walkthroughs that test a user flow with `https://jwt.ms` as the redirect URI turn on both implicit grant check boxes and ask you to turn them off before the app goes to production. Nothing turns them off for you, and the app keeps working either way.
 
-This check fails when an app registration has access token issuance turned on. **ID tokens (used for implicit and hybrid flows)** don't fail it, because web apps that use the hybrid flow (`response_type=code id_token`) need them. App registrations that issue ID tokens to `https://jwt.ms` are listed as likely test leftovers.
+This check fails when an app registration has access token issuance turned on. **ID tokens (used for implicit and hybrid flows)** don't fail it, because web apps that use the hybrid flow (`response_type=code id_token`) need them. App registrations that allow ID tokens and redirect to a token viewer (`https://jwt.ms` or `https://jwt.io`) are listed as likely test leftovers.
 
 #### Remediation action
 

@@ -53,7 +53,7 @@
         $script:TestResult | Should -Match 'Well done'
     }
 
-    It 'passes when no app registration issues access tokens through the implicit grant' {
+    It 'passes when no app registration allows access tokens through the implicit grant' {
         $Apps = @(
             Get-TestApp -Name 'spa-pkce' -SpaRedirectUri 'https://app.contoso.com'
             Get-TestApp -Name 'web-hybrid' -IdTokens -WebRedirectUri 'https://app.contoso.com/signin-oidc'
@@ -66,7 +66,7 @@
         $script:TestResult | Should -Not -Match 'web-hybrid'
     }
 
-    It 'fails and lists each app registration that issues access tokens' {
+    It 'fails and lists each app registration that allows access tokens' {
         $Apps = @(
             Get-TestApp -Name 'legacy-spa' -AccessTokens -IdTokens -SpaRedirectUri 'https://spa.contoso.com'
             Get-TestApp -Name 'token-only' -AccessTokens -WebRedirectUri 'https://api.contoso.com/callback'
@@ -90,21 +90,32 @@
         $script:TestResult | Should -Match '\[user-flow-test\][^\n]*\(token viewer\)'
     }
 
-    It 'lists app registrations that issue ID tokens to jwt.ms without failing the check' {
+    It 'marks jwt.io as a token viewer in the redirect URIs' {
+        $Apps = @(Get-TestApp -Name 'jwt-io-test' -AccessTokens -IdTokens -WebRedirectUri 'https://jwt.io')
+        Mock -ModuleName Maester Invoke-MtGraphRequest { return $Apps }
+
+        Test-MtAppImplicitGrantAccessToken | Should -BeFalse
+        $script:TestResult | Should -Match '\[jwt-io-test\][^\n]*\(token viewer\)'
+    }
+
+    It 'lists app registrations that allow ID tokens to a token viewer without failing the check' {
         $Apps = @(
             Get-TestApp -Name 'jwt-test' -IdTokens -WebRedirectUri 'https://jwt.ms'
+            Get-TestApp -Name 'jwt-io-test' -IdTokens -SpaRedirectUri 'https://jwt.io/'
             Get-TestApp -Name 'web-hybrid' -IdTokens -WebRedirectUri 'https://app.contoso.com/signin-oidc'
         )
         Mock -ModuleName Maester Invoke-MtGraphRequest { return $Apps }
 
         Test-MtAppImplicitGrantAccessToken | Should -BeTrue
-        $script:TestResult | Should -Match '1 app registration\(s\) issue ID tokens'
+        $script:TestResult | Should -Match '2 app registration\(s\) allow ID tokens'
         $script:TestResult | Should -Match '\[jwt-test\]'
+        $script:TestResult | Should -Match '\[jwt-io-test\]'
         $script:TestResult | Should -Not -Match '\[web-hybrid\]'
     }
 
-    It 'does not treat a look-alike host or path as jwt.ms' {
-        $Apps = @(Get-TestApp -Name 'look-alike' -IdTokens -WebRedirectUri 'https://jwt.ms.contoso.com', 'https://contoso.com/jwt.ms')
+    It 'does not treat a look-alike host or path as a token viewer' {
+        $LookAlikes = 'https://jwt.ms.contoso.com', 'https://contoso.com/jwt.ms', 'https://jwt.io.contoso.com', 'https://contoso.com/jwt.io'
+        $Apps = @(Get-TestApp -Name 'look-alike' -IdTokens -WebRedirectUri $LookAlikes)
         Mock -ModuleName Maester Invoke-MtGraphRequest { return $Apps }
 
         Test-MtAppImplicitGrantAccessToken | Should -BeTrue
