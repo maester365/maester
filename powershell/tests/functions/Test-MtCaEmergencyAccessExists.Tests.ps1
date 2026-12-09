@@ -179,6 +179,38 @@
             return $policyJson | ConvertFrom-Json
         }
 
+        # Shape of a policy that targets agent users, as Graph beta returns it: the agents condition holds the
+        # target and users.includeUsers is "None"
+        function Get-PolicyAgentUser {
+            param([string[]]$AgentUserIds = @('All'))
+            $includeAgentUsers = ($AgentUserIds | ForEach-Object { "`"$_`"" }) -join ","
+            $policyJson = @"
+[
+    {
+        "id": "policy-agent-user",
+        "displayName": "Block Risky Agent Users",
+        "state": "enabled",
+        "conditions": {
+            "applications": {
+                "includeApplications": ["All"]
+            },
+            "users": {
+                "includeUsers": ["None"],
+                "excludeUsers": [],
+                "excludeGroups": []
+            },
+            "agents": {
+                "includeAgentUsers": [$includeAgentUsers],
+                "excludeAgentUsers": [],
+                "agentFilter": null
+            }
+        }
+    }
+]
+"@
+            return $policyJson | ConvertFrom-Json
+        }
+
         function Get-PolicyServicePrincipal {
             $policyJson = @"
 [
@@ -635,6 +667,89 @@
 
             # Should pass because the Agent Identity policy is ignored and the user policy has exclusions
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Should say no user-targeted policy was found when only an Agent User policy exists (auto-detected)' {
+            $policy = Get-PolicyAgentUser
+            $script:capturedResult = $null
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Add-MtTestResultDetail {
+                param($Result)
+                $script:capturedResult = $Result
+            }
+
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            $script:capturedResult | Should -BeExactly 'No user-targeted Conditional Access policy was found, so no emergency access account or group could be detected.'
+        }
+
+        It 'Should only check user-targeted policies when both Agent User and user policies exist (auto-detected)' {
+            $agentUserPolicy = Get-PolicyAgentUser
+            $userPolicy = Get-PolicyWithUserExclusion -UserIds @($emergencyUserId1)
+            $policies = @($agentUserPolicy[0], $userPolicy[0])
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+
+            # Should pass because the Agent User policy is ignored and the user policy excludes the account
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Should not report an Agent User policy as missing the configured emergency access user' {
+            $agentUserPolicy = Get-PolicyAgentUser
+            $userPolicy = Get-PolicyWithUserExclusion -UserIds @($emergencyUserId1)
+            $policies = @($agentUserPolicy[0], $userPolicy[0])
+            $config = @(@{ Id = $emergencyUserId1; Type = "User" })
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                param($RelativeUri)
+                if ($RelativeUri -like "users/*") {
+                    return @{ id = $emergencyUserId1; displayName = "Emergency User 1" }
+                }
+            }
+
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Should ignore a policy that targets selected agent users (auto-detected)' {
+            $agentUserPolicy = Get-PolicyAgentUser -AgentUserIds @("55555555-5555-5555-5555-555555555555")
+            $userPolicy = Get-PolicyWithUserExclusion -UserIds @($emergencyUserId1)
+            $policies = @($agentUserPolicy[0], $userPolicy[0])
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+
+            # Should pass because a policy scoped to specific agent users is ignored, not only one scoped to all of them
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Should ignore a policy that targets agent users by custom security attribute only (auto-detected)' {
+            # Graph stores agent users picked only by attribute with an empty includeAgentUsers list and an include filter
+            $agentUserPolicy = Get-PolicyAgentUser -AgentUserIds @()
+            $agentUserPolicy[0].conditions.agents.agentFilter = [pscustomobject]@{ mode = 'include'; rule = 'CustomSecurityAttribute.AgentAttributes_AgentStatus -eq "Approved"' }
+            $userPolicy = Get-PolicyWithUserExclusion -UserIds @($emergencyUserId1)
+            $policies = @($agentUserPolicy[0], $userPolicy[0])
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+
+            # Should pass because a policy that targets agent users through an attribute filter is ignored too
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Should still check a user policy whose agents condition has no agent users' {
+            $policy = Get-PolicyWithNoExclusions
+            $policy[0].conditions | Add-Member -NotePropertyName agents -NotePropertyValue ([pscustomobject]@{ includeAgentUsers = @(); excludeAgentUsers = @(); agentFilter = $null })
+            $config = @(@{ Id = $emergencyUserId1; Type = "User" })
+
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                param($RelativeUri)
+                if ($RelativeUri -like "users/*") {
+                    return @{ id = $emergencyUserId1; displayName = "Emergency User 1" }
+                }
+            }
+
+            # An empty agents condition doesn't target agent users, so the policy is still checked and misses the exclusion
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
     }
 }

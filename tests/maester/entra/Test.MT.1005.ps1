@@ -44,10 +44,13 @@
     # Only check policies that are not related to authentication context (the state of policy does not have to be enabled)
     $policies = Get-MtConditionalAccessPolicy | Where-Object { -not $_.conditions.applications.includeAuthenticationContextClassReferences }
 
-    # Remove policies that are scoped to service principals or agent identities
+    # Remove policies that are scoped to service principals, agent identities or agent users. None of them can apply to a
+    # human emergency access account, and Graph doesn't allow a user exclusion on a policy that targets agent users.
     $policies = $policies | Where-Object {
         -not $_.conditions.clientApplications.includeServicePrincipals -and
-        -not $_.conditions.clientApplications.includeAgentIdServicePrincipals
+        -not $_.conditions.clientApplications.includeAgentIdServicePrincipals -and
+        -not $_.conditions.agents.includeAgentUsers -and
+        $_.conditions.agents.agentFilter.mode -ne 'include'
     }
 
     $result = $false
