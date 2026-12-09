@@ -10,7 +10,7 @@ This check fails when an app registration has access token issuance turned on. *
 
 1. In **Entra ID**, navigate to **[App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)** and open an app registration listed below.
 2. If it was only set up to test a user flow, delete it.
-3. Otherwise, move the app to the authorization code flow with PKCE (MSAL.js 2.0 or later for a single-page app) and its redirect URIs to the **Single-page application** platform.
+3. If it's a single-page app that still uses the implicit flow, move it to the authorization code flow with PKCE (MSAL.js 2.0 or later) and its redirect URIs to the **Single-page application** platform. Keep the redirect URIs of a server-side web app on the **Web** platform: Microsoft Entra ID only redeems a code for a single-page application redirect URI in a browser request that carries an `Origin` header.
 4. Open **Authentication** (the **Settings** tab in the new experience). Under **Implicit grant and hybrid flows**, clear **Access tokens (used for implicit flows)**, and clear **ID tokens** too unless the app uses the hybrid flow. Select **Save**.
 
 Clearing the setting turns the implicit flow off for every app that uses this app registration, so update them all first.
@@ -19,6 +19,7 @@ Clearing the setting turns the implicit flow off for every app that uses this ap
 
 * [Microsoft identity platform and OAuth 2.0 implicit grant flow](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-implicit-grant-flow)
 * [Migrate a JavaScript single-page app from implicit grant to auth code flow](https://learn.microsoft.com/entra/identity-platform/migrate-spa-implicit-to-auth-code)
+* [OAuth 2.0 authorization code flow: Redirect URIs for single-page apps](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow#redirect-uris-for-single-page-apps-spas)
 * [Azure AD B2C: Register a single-page application, Enable the implicit grant flow](https://learn.microsoft.com/azure/active-directory-b2c/tutorial-register-spa#enable-the-implicit-grant-flow)
 * [RFC 9700, Best Current Practice for OAuth 2.0 Security: Implicit Grant](https://datatracker.ietf.org/doc/html/rfc9700#name-implicit-grant)
 
