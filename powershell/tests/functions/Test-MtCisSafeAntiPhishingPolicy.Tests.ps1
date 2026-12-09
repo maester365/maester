@@ -32,9 +32,9 @@
     It 'Reports <Expected> for a rule scoped to <Scope>' -ForEach @(
         @{ Scope = 'all recipients'; Domains = @(); Groups = @(); Users = @(); Expected = 'Pass' }
         @{ Scope = 'every accepted domain'; Domains = @('contoso.com', 'fabrikam.com'); Groups = @(); Users = @(); Expected = 'Pass' }
-        @{ Scope = 'a group'; Domains = @(); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'group membership' }
-        @{ Scope = 'every accepted domain and a group'; Domains = @('contoso.com', 'fabrikam.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'group membership' }
-        @{ Scope = 'some accepted domains and a group'; Domains = @('contoso.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'group membership' }
+        @{ Scope = 'a group'; Domains = @(); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'rule targets groups\.' }
+        @{ Scope = 'every accepted domain and a group'; Domains = @('contoso.com', 'fabrikam.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'rule targets groups\.' }
+        @{ Scope = 'some accepted domains and a group'; Domains = @('contoso.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = '(?s)covers only the group members in those domains\..*only group members in these domains if the rule matches all conditions\)' }
         @{ Scope = 'some accepted domains'; Domains = @('contoso.com'); Groups = @(); Users = @(); Expected = 'Fail' }
         @{ Scope = 'users'; Domains = @(); Groups = @(); Users = @('adele@contoso.com'); Expected = 'Fail' }
         @{ Scope = 'some accepted domains and users'; Domains = @('contoso.com'); Groups = @(); Users = @('adele@contoso.com'); Expected = 'Fail' }

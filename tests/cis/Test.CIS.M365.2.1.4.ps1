@@ -108,10 +108,14 @@
     $scopeDependsOnMatchLogic = $userTargets.Count -gt 0 -and ($domainsCoverTenant -or $groupTargets.Count -gt 0)
     # A rule that targets groups and no users covers whoever is in the groups, and the check does not read group membership.
     $scopeDependsOnGroupMembership = $groupTargets.Count -gt 0 -and $userTargets.Count -eq 0
+    # With only some accepted domains as well, a rule that matches all conditions covers only the group members in those domains.
+    $groupScopeLimitedByDomains = $scopeDependsOnGroupMembership -and $domainTargets.Count -gt 0 -and -not $domainsCoverTenant
     $scopePass = $recipientConditions.Count -eq 0 -or ($domainsCoverTenant -and $groupTargets.Count -eq 0 -and $userTargets.Count -eq 0)
     $scopeDescription = if ($recipientConditions.Count -eq 0) { 'All recipients' } else { $recipientConditions -join ', ' }
     if ($scopeDependsOnMatchLogic) {
         $scopeDescription += ' (only these users if the rule matches all conditions)'
+    } elseif ($groupScopeLimitedByDomains) {
+        $scopeDescription += ' (group membership not evaluated; only group members in these domains if the rule matches all conditions)'
     } elseif ($scopeDependsOnGroupMembership) {
         $scopeDescription += ' (group membership not evaluated)'
     }
@@ -133,6 +137,8 @@
     $portalLink = 'https://security.microsoft.com/safeattachmentv2'
     if ($testResult) {
         $testResultMarkdown = "Well done. The highest-priority Safe Attachments policy '$($policy.Name)' and its rule match CIS recommendations ($portalLink).`n`n%TestResult%"
+    } elseif ($investigate -and $groupScopeLimitedByDomains) {
+        $testResultMarkdown = "The highest-priority Safe Attachments policy '$($policy.Name)' meets the other CIS recommendations, but its rule targets groups and only some accepted domains. If the rule matches all conditions, as rules created before the MC1546447 rollout do until they are edited, it covers only the group members in those domains. The rule does not show which logic applies and the check doesn't read group membership, so confirm that the group members in those domains make up a majority of users in the organization, as the CIS benchmark asks ($portalLink).`n`n%TestResult%"
     } elseif ($investigate -and $scopeDependsOnGroupMembership) {
         $testResultMarkdown = "The highest-priority Safe Attachments policy '$($policy.Name)' meets the other CIS recommendations, but its rule targets groups. The check doesn't read group membership, so confirm that the groups cover a majority of users in the organization, as the CIS benchmark asks ($portalLink).`n`n%TestResult%"
     } elseif ($investigate) {
