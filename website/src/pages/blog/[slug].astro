@@ -4,6 +4,7 @@
 import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import NewsletterSignup from '../../components/blog/NewsletterSignup.astro';
 import PostCard from '../../components/blog/PostCard.astro';
 import { authorsOf, formatDate, getPosts, label, readingTime, slugify, tagName, type Post } from '../../lib/blog';
 import '../../styles/blog-prose.css';
@@ -107,7 +108,17 @@ const url = `https://maester.dev/blog/${post.id}`;
 				<a href={`https://github.com/maester365/maester/tree/main/website/blog`}>Write for the blog</a>
 			</div>
 		</footer>
+
+		<NewsletterSignup />
 	</article>
+
+	<dialog class="zoom" aria-label="Image">
+		<img alt="" />
+		<p class="zoom__caption"></p>
+		<button class="zoom__close" type="button" aria-label="Close">
+			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+		</button>
+	</dialog>
 
 	{
 		(newer || older) && (
@@ -123,6 +134,46 @@ const url = `https://maester.dev/blog/${post.id}`;
 </SiteLayout>
 
 <script>
+	// Open a post's pictures full size: click (or Enter on) an image in the text, and it fills the window in a
+	// dialog. Click anywhere, press Escape or use the close button to go back. Images inside links, video cards
+	// and small images (avatars) keep their own behaviour.
+	const zoom = document.querySelector<HTMLDialogElement>('dialog.zoom');
+	const zoomImg = zoom?.querySelector('img');
+	const zoomCaption = zoom?.querySelector<HTMLElement>('.zoom__caption');
+	if (zoom && zoomImg && zoomCaption) {
+		// Small pictures (avatars, set with a width under 200) never zoom. The others are checked once they have
+		// loaded, since an image further down the page has no size until then.
+		const candidates = [...document.querySelectorAll<HTMLImageElement>('.post-prose img')].filter(
+			(img) => !img.closest('a, .mt-yt') && !(parseInt(img.getAttribute('width') ?? '', 10) < 200),
+		);
+		const open = (img: HTMLImageElement) => {
+			zoomImg.src = img.currentSrc || img.src;
+			zoomImg.alt = img.alt;
+			zoomCaption.textContent = img.alt;
+			zoomCaption.hidden = !img.alt;
+			zoom.showModal();
+		};
+		const enable = (img: HTMLImageElement) => {
+			if (img.naturalWidth < 200) return;
+			img.classList.add('zoomable');
+			img.tabIndex = 0;
+			img.setAttribute('role', 'button');
+			img.setAttribute('aria-label', `Open image full size${img.alt ? `: ${img.alt}` : ''}`);
+			img.addEventListener('click', () => open(img));
+			img.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					open(img);
+				}
+			});
+		};
+		for (const img of candidates) {
+			if (img.complete && img.naturalWidth) enable(img);
+			else img.addEventListener('load', () => enable(img), { once: true });
+		}
+		zoom.addEventListener('click', () => zoom.close());
+	}
+
 	// Mark the section being read in the contents.
 	const links = [...document.querySelectorAll<HTMLAnchorElement>('.post__toc a')];
 	const sections = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
@@ -139,8 +190,88 @@ const url = `https://maester.dev/blog/${post.id}`;
 </script>
 
 <style>
+	.post :global(img.zoomable) {
+		cursor: zoom-in;
+	}
+	.post :global(img.zoomable:focus-visible) {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 3px;
+	}
+	.zoom {
+		width: 100vw;
+		height: 100vh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: clamp(1rem, 4vw, 3rem);
+		border: 0;
+		background: transparent;
+		cursor: zoom-out;
+	}
+	.zoom[open] {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.9rem;
+		animation: zoom-in 0.18s ease-out;
+	}
+	.zoom::backdrop {
+		background: rgb(0 0 0 / 0.85);
+		backdrop-filter: blur(4px);
+	}
+	.zoom img {
+		max-width: 100%;
+		max-height: calc(100vh - 8rem);
+		object-fit: contain;
+		border-radius: 12px;
+		box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+		background: var(--sl-color-bg);
+	}
+	.zoom__caption {
+		margin: 0;
+		max-width: 60rem;
+		text-align: center;
+		font-size: 0.95rem;
+		color: rgb(255 255 255 / 0.85);
+	}
+	.zoom__close {
+		position: fixed;
+		top: 1rem;
+		right: 1rem;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.12);
+		color: #fff;
+		cursor: pointer;
+	}
+	.zoom__close:hover {
+		background: rgb(255 255 255 / 0.25);
+	}
+	@keyframes zoom-in {
+		from {
+			opacity: 0;
+			transform: scale(0.97);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zoom[open] {
+			animation: none;
+		}
+	}
 	.post {
 		padding: 1rem 0 0;
+	}
+	/* A post isn't on the wide layout, which has the page gutter: keep the text and cards off the screen edge on phones. */
+	@media (max-width: 48rem) {
+		.post,
+		.post__more {
+			padding-inline: 1rem;
+		}
 	}
 	.post__head {
 		max-width: 46rem;

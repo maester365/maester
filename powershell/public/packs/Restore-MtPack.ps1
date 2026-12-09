@@ -68,6 +68,7 @@
     $Lock = Read-MtPackLock -Path $Where.LockPath
     $Packs = @($Lock.Packs | Where-Object { -not $Id -or $_.Id -in $Id })
     $Failed = 0
+    $script:__MtPackActivity = 'Restoring Maester Packs'
 
     foreach ($Entry in $Packs) {
         $Status = 'Present'
@@ -88,6 +89,7 @@
                 $Status = 'Failed'; $Reason = $_.Exception.Message; $Failed++
                 Write-Error "The pack $($Entry.Id) $($Entry.Version) was not restored: $Reason"
             } finally {
+                Write-MtPackProgress -Completed
                 if ($Candidate -and $Candidate.Staging) { Remove-Item -LiteralPath $Candidate.Staging -Recurse -Force -ErrorAction SilentlyContinue }
             }
         }

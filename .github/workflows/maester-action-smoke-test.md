@@ -196,13 +196,13 @@ trusted context job can read actions and pull requests and create the explicit
 merge-gate check, but cannot request an OIDC token. Only the protected matrix
 receives `contents: read` and `id-token: write`.
 
-The action is pinned to the immutable commit for `maester-action` v1.2.0. The
-action's public result details, public artifacts, and telemetry remain disabled;
-the public run summary contains only links protected by the private report
-repository's access controls. The action runs before the repository checkout so
-`include_private_tests: false` sees a clean workspace containing only the
-installed public tests. After Maester produces a result, the workflow checks out
-the trusted default-branch report publisher into a separate directory and
-transfers only the HTML report directly to the core-only private release
-repository. The matrix uses `fail-fast: false` so a failure on one operating
+The action is pinned to the immutable commit for `maester-action` v2.0.0, which
+runs Maester 3. The action's public result details, public artifacts, and
+telemetry remain disabled; the public run summary contains only links protected
+by the private report repository's access controls. The action runs before the
+repository checkout so `include_private_tests: false` sees a clean workspace.
+After Maester produces a result, the workflow checks out the trusted
+default-branch report publisher into a separate directory and transfers only the
+HTML report directly to the core-only private release repository. The matrix
+uses `fail-fast: false` so a failure on one operating
 system does not hide the other platform results.

@@ -47,7 +47,7 @@ class ORCA108 : ORCACheck
     GetResults($Config)
     {
         # Check pre-requisites for DNS resolution
-        If(!(Get-Command "Resolve-DnsName" -ErrorAction:SilentlyContinue))
+        If(!(Get-Command "Resolve-DnsName" -ErrorAction:SilentlyContinue) -and !(Get-Command "Resolve-Dns" -ErrorAction:SilentlyContinue))
         {
             # No Resolve-DnsName command
             ForEach($AcceptedDomain in $Config["AcceptedDomains"])
@@ -61,7 +61,7 @@ class ORCA108 : ORCACheck
             }
 
             $this.CheckFailed = $true
-            $this.CheckFailureReason = "Resolve-DnsName is not found on ORCA computer and is required for DNS checks."
+            $this.CheckFailureReason = "Resolve-DnsName is not found on ORCA computer and is required for DNS checks. On macOS and Linux, install the DnsClient-PS module."
         }
         else
         {
@@ -76,7 +76,7 @@ class ORCA108 : ORCACheck
 
                     If($AcceptedDomain.Name -notlike "*.onmicrosoft.com")
                 {
-                    $mailbox = Resolve-DnsName -Name $($AcceptedDomain.Name) -Type MX -ErrorAction:Stop
+                    $mailbox = Resolve-MtDnsName -Name $($AcceptedDomain.Name) -Type MX -ErrorAction:Stop
                     if($null -ne $mailbox -and $mailbox.Count -gt 0)
                         {
                             $HasMailbox = $true

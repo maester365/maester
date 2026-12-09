@@ -108,7 +108,7 @@
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
     if ($unmatchable.Count -gt 0) {
         $unmatchableList = ($unmatchable | ForEach-Object { "- $(Get-MtSafeMarkdown $_.Name)" }) -join "`n"

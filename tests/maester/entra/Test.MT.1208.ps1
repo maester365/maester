@@ -32,7 +32,8 @@
         Service = 'Graph',
         Lifecycle = 'Preview',
         LongRunning,
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -170,7 +171,7 @@
                 "$($Item.KeyId) | $($Item.Type) | $Issue |"
         }
 
-        Add-MtTestResultDetail -Result $Result -Severity 'High'
+        Add-MtTestResultDetail -Result $Result
         return $false
     } catch {
         $ErrorRecord = $_
