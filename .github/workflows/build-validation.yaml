@@ -100,11 +100,12 @@ jobs:
         if: steps.filter.outputs.pwshmodule == 'true'
         shell: pwsh
         env:
-          # Enable code coverage only on the Linux + PowerShell 7 leg so we get a
-          # baseline JaCoCo report without re-running the entire test suite in a
-          # separate dedicated coverage job. Other matrix legs still run the
-          # original per-file Pester loop unchanged.
-          PESTER_COVERAGE: "${{ runner.os == 'Linux' && 'true' || 'false' }}"
+          # Code coverage runs every test file in one Invoke-Pester call, and with the full suite that one
+          # process runs the Linux runner out of memory (exit code 137) before it finishes. Pull requests and
+          # the publish workflows that call this one therefore run the batched per-process loop on every
+          # leg, and the baseline coverage report is only produced on the Linux leg of a manual run of
+          # build-validation itself. (In a called workflow, github.workflow is the caller's name.)
+          PESTER_COVERAGE: "${{ runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && github.workflow == 'build-validation' && 'true' || 'false' }}"
           # The tests that only read files (lint, formatting, ScriptAnalyzer, help, generator drift, golden
           # fixtures) give the same result on every OS, so only the Linux leg runs them.
           PESTER_SKIP_OS_INDEPENDENT: "${{ runner.os != 'Linux' && 'true' || 'false' }}"
@@ -123,9 +124,9 @@ jobs:
           ./build/Test-MaesterModuleOutput.ps1
 
       - name: Publish coverage summary
-        # Only the Linux leg produces a JaCoCo coverage report (see PESTER_COVERAGE above).
+        # Only the Linux leg of a manual run produces a JaCoCo coverage report (see PESTER_COVERAGE above).
         # Run on success or failure so partial coverage data is still surfaced when tests fail.
-        if: (success() || failure()) && runner.os == 'Linux' && steps.filter.outputs.pwshmodule == 'true'
+        if: (success() || failure()) && runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && github.workflow == 'build-validation' && steps.filter.outputs.pwshmodule == 'true'
         shell: pwsh
         run: |
           $coverageFile = 'TestResults/CodeCoverage.xml'
@@ -148,7 +149,7 @@ jobs:
                 "| Lines covered | $covered / $total |",
                 "| Coverage      | $pct%             |",
                 "",
-                "> Coverage is measured on the Linux + PowerShell 7 matrix leg only.",
+                "> Coverage is measured on the Linux + PowerShell 7 leg of a manual run only.",
                 "> Code paths gated to Windows or macOS may appear uncovered here.",
                 "> No threshold is enforced in this baseline run."
               ) -join "`n"
@@ -162,7 +163,7 @@ jobs:
           }
 
       - name: Upload coverage report
-        if: (success() || failure()) && runner.os == 'Linux' && steps.filter.outputs.pwshmodule == 'true'
+        if: (success() || failure()) && runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && github.workflow == 'build-validation' && steps.filter.outputs.pwshmodule == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
