@@ -10,7 +10,7 @@
     .EXAMPLE
     Test-MtCisSafeAntiPhishingPolicy
 
-    Returns true if at least one anti-phishing policy and its highest-priority enabled matching rule meet all CIS checks. Recipient scope passes with no targets, coverage of every accepted domain, or at least one group target, when the rule names no users; group membership and exclusions are not validated. When no policy passes and a policy fails only on a rule that adds users to every accepted domain or to a group, the result is Investigate: the scope depends on whether the rule matches all or any of its conditions, which the rule does not show (MC1546447). Users alone, or users with only some accepted domains, fail.
+    Returns true if at least one anti-phishing policy and its highest-priority enabled matching rule meet all CIS checks. Recipient scope passes with no targets, or with every accepted domain and no group or user targets; exclusions are not validated. When no policy passes and a policy fails only on its rule scope, the result is Investigate if the rule targets groups and no users, since the check does not read group membership, or if it adds users to every accepted domain or to a group: the scope then depends on whether the rule matches all or any of its conditions, which the rule does not show (MC1546447). Users alone, or users with only some accepted domains, fail.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisSafeAntiPhishingPolicy
@@ -66,7 +66,9 @@
         # rules) applies only to the listed users. Rules created or edited after the MC1546447 rollout match any of them (OR),
         # and the rule does not expose which logic applies, so users added to domain or group targets need investigation.
         $scopeDependsOnMatchLogic = $null -ne $rule -and $userTargets.Count -gt 0 -and ($domainScopeCoversTenant -or $groupTargets.Count -gt 0)
-        $scopePass = $null -ne $rule -and $userTargets.Count -eq 0 -and ($recipientConditions.Count -eq 0 -or $domainScopeCoversTenant -or $groupTargets.Count -gt 0)
+        # A rule that targets groups and no users covers whoever is in the groups, and the check does not read group membership.
+        $scopeDependsOnGroupMembership = $null -ne $rule -and $groupTargets.Count -gt 0 -and $userTargets.Count -eq 0
+        $scopePass = $null -ne $rule -and ($recipientConditions.Count -eq 0 -or ($domainScopeCoversTenant -and $groupTargets.Count -eq 0 -and $userTargets.Count -eq 0))
         $scopeDescription = if ($null -eq $rule) {
             'No enabled matching rule'
         } elseif ($recipientConditions.Count -eq 0) {
@@ -76,6 +78,8 @@
         }
         if ($scopeDependsOnMatchLogic) {
             $scopeDescription += ' (only these users if the rule matches all conditions)'
+        } elseif ($scopeDependsOnGroupMembership) {
+            $scopeDescription += ' (group membership not evaluated)'
         }
         $recipientExceptions = @(
             $rule.ExceptIfRecipientDomainIs
@@ -113,7 +117,8 @@
             Name = $policy.Name
             Checks = $checks
             Pass = @($checks | Where-Object { -not $_.Pass }).Count -eq 0
-            Investigate = $scopeDependsOnMatchLogic -and @($checks | Where-Object { -not $_.Pass }).Count -eq 1
+            Investigate = ($scopeDependsOnMatchLogic -or $scopeDependsOnGroupMembership) -and @($checks | Where-Object { -not $_.Pass }).Count -eq 1
+            InvestigateReason = if ($scopeDependsOnMatchLogic) { 'MatchLogic' } elseif ($scopeDependsOnGroupMembership) { 'GroupMembership' } else { $null }
         }
     }
 
@@ -124,7 +129,14 @@
         $testResultMarkdown = "Well done. An enabled anti-phishing policy and matching rule meet CIS recommendations ($portalLink).`n`n%TestResult%"
     } elseif ($investigatePolicies.Count -gt 0) {
         $policyList = "'$($investigatePolicies.Name -join "', '")'"
-        $testResultMarkdown = if ($investigatePolicies.Count -eq 1) {
+        $investigateReasons = @($investigatePolicies.InvestigateReason | Select-Object -Unique)
+        $testResultMarkdown = if ($investigateReasons.Count -gt 1) {
+            "Anti-phishing policies $policyList meet the other CIS recommendations, but the check can't confirm who their rules cover. A rule that adds users to domain or group targets depends on whether it matches all or any of its conditions (MC1546447), and a rule that targets groups depends on who is in the groups. The scope line of each policy shows which case applies ($portalLink).`n`n%TestResult%"
+        } elseif ($investigateReasons[0] -eq 'GroupMembership' -and $investigatePolicies.Count -eq 1) {
+            "Anti-phishing policy $policyList meets the other CIS recommendations, but its rule targets groups. The check doesn't read group membership, so confirm that the groups cover a majority of users in the organization, as the CIS benchmark asks ($portalLink).`n`n%TestResult%"
+        } elseif ($investigateReasons[0] -eq 'GroupMembership') {
+            "Anti-phishing policies $policyList meet the other CIS recommendations, but their rules target groups. The check doesn't read group membership, so confirm that the groups cover a majority of users in the organization, as the CIS benchmark asks ($portalLink).`n`n%TestResult%"
+        } elseif ($investigatePolicies.Count -eq 1) {
             "Anti-phishing policy $policyList meets the other CIS recommendations, but its rule adds users to domain or group targets. If the rule matches all conditions, as rules created before the MC1546447 rollout do until they are edited, it applies only to those users. If it matches any condition, it also covers the domains or groups. The rule does not show which logic applies, so move the users to a separate policy to make the scope explicit ($portalLink).`n`n%TestResult%"
         } else {
             "Anti-phishing policies $policyList meet the other CIS recommendations, but their rules add users to domain or group targets. If a rule matches all conditions, as rules created before the MC1546447 rollout do until they are edited, it applies only to those users. If it matches any condition, it also covers the domains or groups. The rules do not show which logic applies, so move the users to separate policies to make the scope explicit ($portalLink).`n`n%TestResult%"
