@@ -201,6 +201,27 @@
             $attachment[0].FileName | Should -Be 'ZeroTrustAssessmentReport.html'
         }
 
+        It 'reads a report folder given as a relative path of one segment, and embeds its HTML report' {
+            # Split-Path -Parent of 'zt-relative' is an empty string, which Join-Path cannot take.
+            $folder = New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath 'zt-relative' -AdditionalChildPath 'zt-export') -Force
+            Copy-Item -LiteralPath (Join-Path $script:Fixture 'ZeroTrustAssessmentReport.json') -Destination $folder
+            Set-Content -LiteralPath (Join-Path $TestDrive 'zt-relative/ZeroTrustAssessmentReport.html') -Value '<html>zta</html>'
+            Clear-ZtaAttachment
+
+            Push-Location -LiteralPath $TestDrive
+            try {
+                $rows = Invoke-ZtaPack -Setting @{ 'ZeroTrustAssessment.ReportPath' = 'zt-relative' }
+            } finally {
+                Pop-Location
+            }
+
+            $rows.Id | Should -Be $script:Rows.Id
+            $rows.Result | Should -Be $script:Rows.Result
+            if ($script:CanAttach) {
+                @(Get-ZtaAttachment).FileName | Should -Be 'ZeroTrustAssessmentReport.html'
+            }
+        }
+
         It 'embeds nothing when the report has no HTML beside it, or when EmbedReport is false' {
             if (-not $script:CanAttach) { Set-ItResult -Skipped -Because 'this Maester has no Add-MtReportAttachment' }
             Clear-ZtaAttachment
