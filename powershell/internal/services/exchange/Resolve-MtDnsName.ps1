@@ -51,7 +51,7 @@
         }
     }
 
-    if (-not (Get-Command -Name 'Resolve-Dns' -ErrorAction SilentlyContinue)) {
+    if (-not (Test-MtDnsClientAvailable)) {
         Write-Error -Message 'Resolve-Dns is not available. On macOS and Linux, install the DnsClient-PS module: Install-Module DnsClient-PS -Scope CurrentUser'
         return
     }
