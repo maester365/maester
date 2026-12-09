@@ -31,7 +31,7 @@
         Service = ('Graph', 'ExchangeOnline'),
         LongRunning,
         Author = 'l-gosling',
-        Contributor = ('merill', 'SamErde', 'thomas-s-schmidt', 'julien-ly')
+        Contributor = ('merill', 'SamErde', 'thomas-s-schmidt', 'julien-ly', 'FiraSenax')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
