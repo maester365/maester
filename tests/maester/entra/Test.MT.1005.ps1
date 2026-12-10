@@ -5,7 +5,8 @@
 
     .Description
     Exclude emergency access accounts or groups from policies that could block emergency sign-in.
-    A policy that explicitly includes an emergency access account or group satisfies this check for that user or group.
+    A policy that explicitly includes an emergency access account or group satisfies this check for that user or group,
+    unless the policy uses the Block grant control. A Block policy must exclude the emergency access accounts and groups.
 
     Learn more:
     https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access
@@ -105,10 +106,13 @@
 
         $policiesWithoutEmergency = $policies | Where-Object {
             $Users = $_.conditions.users
+            # An explicit inclusion only counts when the policy can't block access. A Block policy that
+            # targets the emergency access accounts would lock them out, so it must exclude them.
+            $InclusionCounts = 'block' -notin @($_.grantControls.builtInControls)
             if ($EmergencyAccessUUIDType -eq 'user') {
-                $CheckId -notin $Users.excludeUsers -and $CheckId -notin $Users.includeUsers
+                $CheckId -notin $Users.excludeUsers -and -not ($InclusionCounts -and $CheckId -in $Users.includeUsers)
             } else {
-                $CheckId -notin $Users.excludeGroups -and $CheckId -notin $Users.includeGroups
+                $CheckId -notin $Users.excludeGroups -and -not ($InclusionCounts -and $CheckId -in $Users.includeGroups)
             }
         }
         if (-not $policiesWithoutEmergency) {
@@ -118,10 +122,10 @@
         }
 
         $policiesWithoutEmergency | Select-Object -ExpandProperty displayName | Sort-Object | ForEach-Object {
-            Write-Verbose "Conditional Access policy $_ neither excludes nor explicitly includes emergency access $EmergencyAccessUUIDType"
+            Write-Verbose "Conditional Access policy $_ could block emergency access $EmergencyAccessUUIDType"
         }
 
-        $testResult = "Automatically detected emergency access`n`n* $($EmergencyAccessUUIDType): $detected`n`nThese Conditional Access policies neither exclude nor explicitly include the emergency access $($EmergencyAccessUUIDType):`n`n%TestResult%"
+        $testResult = "Automatically detected emergency access`n`n* $($EmergencyAccessUUIDType): $detected`n`nThese Conditional Access policies could block the emergency access $($EmergencyAccessUUIDType). Exclude it, or include it explicitly in a policy that doesn't block access:`n`n%TestResult%"
         Add-MtTestResultDetail -GraphObjects $policiesWithoutEmergency -GraphObjectType ConditionalAccess -Result $testResult
         return $result
 
@@ -192,14 +196,17 @@
             return $false
         }
 
-        # Find policies that neither exclude nor explicitly include a configured user or group
+        # Find policies that don't exclude a configured user or group and don't include it in a policy that can't block it
         $policiesWithoutEmergency = $policies | Where-Object {
             $Users = $_.conditions.users
+            # An explicit inclusion only counts when the policy can't block access. A Block policy that
+            # targets the emergency access accounts would lock them out, so it must exclude them.
+            $InclusionCounts = 'block' -notin @($_.grantControls.builtInControls)
             $MissingUsers = $ResolvedEmergencyAccessUsers | Where-Object {
-                $_.ObjectId -notin $Users.excludeUsers -and $_.ObjectId -notin $Users.includeUsers
+                $_.ObjectId -notin $Users.excludeUsers -and -not ($InclusionCounts -and $_.ObjectId -in $Users.includeUsers)
             }
             $MissingGroups = $ResolvedEmergencyAccessGroups | Where-Object {
-                $_.ObjectId -notin $Users.excludeGroups -and $_.ObjectId -notin $Users.includeGroups
+                $_.ObjectId -notin $Users.excludeGroups -and -not ($InclusionCounts -and $_.ObjectId -in $Users.includeGroups)
             }
             $MissingUsers -or $MissingGroups
         }
@@ -226,7 +233,7 @@
                     $testResult += "* $typeLabel`: $($_.ObjectId)`n"
                 }
             }
-            $testResult += "`n`nThese Conditional Access policies neither exclude nor explicitly include all of the configured emergency access accounts and groups:`n`n%TestResult%"
+            $testResult += "`n`nThese Conditional Access policies could block one or more of the configured emergency access accounts and groups. Exclude them, or include them explicitly in a policy that doesn't block access:`n`n%TestResult%"
             Add-MtTestResultDetail -GraphObjects $policiesWithoutEmergency -GraphObjectType ConditionalAccess -Result $testResult
             return $result
         }
