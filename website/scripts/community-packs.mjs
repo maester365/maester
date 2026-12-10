@@ -53,6 +53,9 @@ function pack(p, tests) {
       title: t.Title,
       severity: t.Severity || "Info",
       product: list(t.Product)[0] ?? "",
+      // The test's Feature and Area as its pack wrote them: a taxonomy key, or a name catalog-explorer.mjs maps to one.
+      feature: typeof t.Feature === "string" ? t.Feature : "",
+      area: typeof t.Area === "string" ? t.Area : "",
       pillar: list(t.Pillar),
       category: t.Category ?? "",
       url: t.Url ?? `${site}/p/${code.toLowerCase()}/tests`,

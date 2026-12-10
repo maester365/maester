@@ -1,0 +1,109 @@
+---
+/**
+ * The maester.news sign-up form, embedded from maester.news (Substack allows framing from any site).
+ *
+ * The embed is transparent so it sits on our own card. Substack draws dark text by default and light text
+ * with `light=1`, and the page can't follow our theme, so there is one frame per theme and CSS shows the one
+ * that matches `data-theme` (dark is the site's default), so switching theme swaps the form at once.
+ *
+ * Sizing, measured against the live embed: Substack centres its content vertically and pins its "substack" mark
+ * to the frame's bottom-right corner. Below about 400px tall the content is taller than the frame and the logo is
+ * clipped at the top, so the frame is 580px tall (620px on phones, where the text wraps more). The frame is 394px
+ * wide, the width of Substack's form column plus its 12px margins, so the whole frame is one centred column and the
+ * mark sits on its own line under the Subscribe button rather than beside the terms.
+ */
+interface Props {
+	class?: string;
+}
+const { class: className } = Astro.props;
+const embeds = [
+	{ theme: 'dark', src: 'https://maester.news/embed?transparent=1&light=1' },
+	{ theme: 'light', src: 'https://maester.news/embed?transparent=1' },
+];
+---
+
+<section class:list={['newsletter', className]} aria-labelledby="newsletter-heading">
+	<div class="newsletter__text">
+		<p id="newsletter-heading" class="newsletter__kicker">Don't miss out</p>
+		<p class="newsletter__lede">
+			<a href="https://maester.news" target="_blank" rel="noopener">maester.news</a> brings everything new in Maester into
+			one fortnightly email: new tests, Maester Packs, releases, videos and the next post on this blog.
+		</p>
+	</div>
+	{
+		embeds.map((e) => (
+			<iframe
+				class={`newsletter__frame newsletter__frame--${e.theme}`}
+				src={e.src}
+				title="Subscribe to maester.news"
+				width="394"
+				height="580"
+				loading="lazy"
+				scrolling="no"
+			/>
+		))
+	}
+</section>
+
+<style>
+	.newsletter {
+		display: grid;
+		gap: 1rem;
+		max-width: 46rem;
+		margin: 3rem auto 0;
+		padding: 1.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 18px;
+		background: var(--mt-surface, var(--sl-color-black));
+	}
+	@media (min-width: 40rem) {
+		.newsletter {
+			padding: 1.75rem;
+		}
+	}
+	.newsletter__kicker {
+		margin: 0;
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sl-color-accent);
+	}
+	.newsletter__lede {
+		margin: 0.5rem 0 0;
+		max-width: 34rem;
+		font-size: 0.95rem;
+		line-height: 1.6;
+		color: var(--sl-color-gray-2);
+	}
+	.newsletter__lede a {
+		font-weight: 500;
+		color: var(--sl-color-white);
+		text-underline-offset: 2px;
+	}
+	.newsletter__frame {
+		justify-self: center;
+		width: 100%;
+		max-width: 394px;
+		height: 620px;
+		border: 0;
+		background: transparent;
+		/* Match the embedded page (light), or Chrome paints an opaque backdrop behind the frame on our dark theme. */
+		color-scheme: light;
+	}
+	@media (min-width: 40rem) {
+		.newsletter__frame {
+			height: 580px;
+		}
+	}
+	/* One frame per theme: dark is the default, light when the site is switched to it. */
+	.newsletter__frame--light {
+		display: none;
+	}
+	:global(:root[data-theme='light']) .newsletter__frame--light {
+		display: block;
+	}
+	:global(:root[data-theme='light']) .newsletter__frame--dark {
+		display: none;
+	}
+</style>

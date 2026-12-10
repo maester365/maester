@@ -29,7 +29,8 @@
         Control = ('nist-800-53-r5:SC-23', 'nist-800-53-r5:SC-8'),
         Service = 'Graph',
         Lifecycle = 'Preview',
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -112,10 +113,9 @@
         foreach ($Item in $RedirectFindings) {
             $Name = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-            $Name = [System.Net.WebUtility]::HtmlEncode($Name) -replace '\|', '&#124;'
-            $Name = $Name -replace "`r?`n", ' '
-            $Uri = [System.Net.WebUtility]::HtmlEncode([string]$Item.Uri) -replace '\|', '&#124;'
-            $Issue = [System.Net.WebUtility]::HtmlEncode([string]$Item.Issue) -replace '\|', '&#124;'
+            $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
+            $Uri = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Uri))
+            $Issue = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Issue))
             $Result += "`n| $($Item.BlueprintId) | $Name | $($Item.AppId) | $Uri | $Issue |"
         }
 
