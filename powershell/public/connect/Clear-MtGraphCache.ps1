@@ -27,4 +27,6 @@
     Write-Verbose -Message "Clearing the results cached from Graph API calls in this session"
 
     $__MtSession.GraphCache = @{}
+    # The requests Graph answered with 404 belong to the cache that was just replaced.
+    $__MtSession.GraphNotFoundCache = $null
 }

@@ -15,6 +15,7 @@
 ## Update Clear-ModuleVariable function in internal/session/Clear-ModuleVariable.ps1 if you add new variables here
 $__MtSession = @{
 	GraphCache             = @{}
+	GraphNotFoundCache     = $null               # Graph GET requests answered with 404 in this session; see Get-MtGraphNotFoundCache
 	GraphBaseUri           = $null
 	TestResultDetail       = @{}
 	NativeTestInfo         = @{}                 # Native tests of the current run: ID -> function name and Markdown

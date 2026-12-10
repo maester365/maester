@@ -44,6 +44,13 @@
     $isBatch = $uriString.EndsWith('$batch')
     $isInCache = $__MtSession.GraphCache.ContainsKey($cacheKey)
 
+    # A GET that Graph answered with 404 (Not Found) is remembered for the session, so the same missing object is
+    # not looked up again by the next check that refers to it. The caller gets the error Graph gave the first time.
+    $notFoundCache = if (!$DisableCache -and !$isBatch -and $isMethodGet) { Get-MtGraphNotFoundCache }
+    if ($notFoundCache -and $notFoundCache.ContainsKey($cacheKey)) {
+        Write-Verbose ("Using graph cache (not found): $($cacheKey)")
+        $PSCmdlet.ThrowTerminatingError($notFoundCache[$cacheKey])
+    }
 
     if (!$DisableCache -and !$isBatch -and $isInCache -and ($isMethodGet -or $isXdrQuery)) {
         # Don't read from cache for batch requests.
@@ -69,6 +76,9 @@
             } catch {
                 $response = $_.Exception.Response
                 $statusCode = if ($response) { [int]$response.StatusCode } else { 0 }
+                if ($null -ne $notFoundCache -and (Test-MtGraphNotFoundError -ErrorRecord $_)) {
+                    $notFoundCache[$cacheKey] = $_
+                }
                 if ($attempt -ge $maxRetries -or !($isMethodGet -or $isXdrQuery) -or $statusCode -notin 500, 502) {
                     $PSCmdlet.ThrowTerminatingError($_)
                 }

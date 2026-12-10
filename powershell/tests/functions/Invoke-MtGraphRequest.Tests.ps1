@@ -331,10 +331,10 @@ Describe 'Invoke-MtGraphRequest' {
 
             $result.id | Should -Be @('user1', 'user2', 'group1')
             InModuleScope Maester {
-                $__MtSession.GraphCache.Keys | Should -Contain 'https://graph.microsoft.com/v1.0/users_{contoso-tenant}'
-                $__MtSession.GraphCache.Keys | Should -Not -Contain 'https://graph.microsoft.com/v1.0/groups_{contoso-tenant}'
                 @($__MtSession.GraphCache['https://graph.microsoft.com/v1.0/users_{contoso-tenant}'].value).id |
                     Should -Be @('user1', 'user2')
+                @($__MtSession.GraphCache['https://graph.microsoft.com/v1.0/groups_{contoso-tenant}'].value).id |
+                    Should -Be @('group1')
             }
         }
 
@@ -353,8 +353,10 @@ Describe 'Invoke-MtGraphRequest' {
             $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId 'a', 'b' }
 
             InModuleScope Maester {
-                $__MtSession.GraphCache.Keys | Should -Contain 'https://graph.microsoft.com/v1.0/users/a_{contoso-tenant}'
-                $__MtSession.GraphCache.Keys | Should -Not -Contain 'https://graph.microsoft.com/v1.0/users/b_{contoso-tenant}'
+                @($__MtSession.GraphCache['https://graph.microsoft.com/v1.0/users/a_{contoso-tenant}'].value).id |
+                    Should -Be @('a-page1', 'a-page2')
+                @($__MtSession.GraphCache['https://graph.microsoft.com/v1.0/users/b_{contoso-tenant}'].value).id |
+                    Should -Be @('b-only')
             }
         }
 
@@ -450,6 +452,144 @@ Describe 'Invoke-MtGraphRequest' {
             Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 4 -Exactly
             # A long Retry-After is capped.
             Should -Invoke Start-Sleep -ModuleName Maester -Times 3 -Exactly -ParameterFilter { $Seconds -eq 60 }
+        }
+    }
+
+    Context 'Batching and the cache' {
+        BeforeEach {
+            # Answers a batch with one object per request, named after the last segment of its url, and keeps
+            # every batch body so a test can see which requests were sent. An id in $script:MtBatchMissing
+            # is answered with 404.
+            $script:MtBatchBodies = [System.Collections.Generic.List[string]]::new()
+            $script:MtBatchMissing = @()
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Method -eq 'POST' } {
+                $script:MtBatchBodies.Add($Body)
+                $responses = foreach ($request in ($Body | ConvertFrom-Json).requests) {
+                    $name = ($request.url -split '/')[-1]
+                    if ($name -in $script:MtBatchMissing) {
+                        [pscustomobject] @{ id = [string]$request.id; status = 404; body = [pscustomobject] @{ error = [pscustomobject] @{ code = 'Request_ResourceNotFound'; message = "Resource '$name' does not exist." } } }
+                    } else {
+                        [pscustomobject] @{ id = [string]$request.id; status = 200; body = [pscustomobject] @{ id = $name; source = 'batch' } }
+                    }
+                }
+                [pscustomobject] @{ responses = @($responses) }
+            }
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Method -eq 'GET' } {
+                [pscustomobject] @{ id = ("$Uri" -split '/')[-1]; source = 'single' }
+            }
+        }
+
+        AfterEach {
+            Remove-Variable -Name MtBatchBodies, MtBatchMissing -Scope Script -ErrorAction SilentlyContinue
+        }
+
+        It 'Answers the same batch from the cache the second time' {
+            $first = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'b', 'c' })
+            $second = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'b', 'c' })
+
+            $first.id | Should -Be @('a', 'b', 'c')
+            $second.id | Should -Be @('a', 'b', 'c')
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 1 -Exactly
+        }
+
+        It 'Sends only the requests the cache cannot answer, and returns the results in the order asked' {
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'b', 'd' }
+            $result = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'b', 'c', 'd', 'e' })
+
+            $result.id | Should -Be @('a', 'b', 'c', 'd', 'e')
+            $script:MtBatchBodies.Count | Should -Be 2
+            ($script:MtBatchBodies[1] | ConvertFrom-Json).requests.url | Should -Be @('groups/a', 'groups/c', 'groups/e')
+        }
+
+        It 'Answers a batch from a response a single request cached' {
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups/a' }
+            $result = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'b' })
+
+            $result.source | Should -Be @('single', 'batch')
+            ($script:MtBatchBodies[0] | ConvertFrom-Json).requests.url | Should -Be @('groups/b')
+        }
+
+        It 'Answers a single request from a response a batch cached' {
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'b' }
+            $result = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups/b' }
+
+            $result.source | Should -Be 'batch'
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 0 -Exactly -ParameterFilter { $Method -eq 'GET' }
+        }
+
+        It 'Does not ask again for an object a batch found missing' {
+            $script:MtBatchMissing = @('gone')
+            $first = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone', 'b' })
+            $second = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'gone', 'c' })
+
+            $first.id | Should -Be @('a', 'b')
+            $second.id | Should -Be @('c')
+            ($script:MtBatchBodies[1] | ConvertFrom-Json).requests.url | Should -Be @('groups/c')
+        }
+
+        It 'Throws a not found error for a single request for an object a batch found missing' {
+            $script:MtBatchMissing = @('gone')
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' }
+            $thrown = $null
+            try { InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups/gone' } } catch { $thrown = $_ }
+
+            $thrown | Should -Not -BeNullOrEmpty
+            $thrown.Exception.Message | Should -BeLike "*'groups/gone'*404 (Not Found)*Request_ResourceNotFound*"
+            InModuleScope Maester -Parameters @{ thrown = $thrown } { Test-MtGraphNotFoundError -ErrorRecord $thrown } | Should -BeTrue
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 0 -Exactly -ParameterFilter { $Method -eq 'GET' }
+        }
+
+        It 'Asks Graph for every request with -DisableCache, and caches nothing' {
+            $script:MtBatchMissing = @('gone')
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' -DisableCache }
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' -DisableCache }
+
+            ($script:MtBatchBodies[1] | ConvertFrom-Json).requests.url | Should -Be @('groups/a', 'groups/gone')
+            InModuleScope Maester {
+                $__MtSession.GraphCache.Count | Should -Be 0
+                (Get-MtGraphNotFoundCache).Count | Should -Be 0
+            }
+        }
+
+        It 'Forgets the objects it found missing when the cache is cleared' {
+            $script:MtBatchMissing = @('gone')
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' }
+            InModuleScope Maester { Clear-MtGraphCache }
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' }
+
+            ($script:MtBatchBodies[1] | ConvertFrom-Json).requests.url | Should -Be @('groups/a', 'groups/gone')
+        }
+
+        It 'Does not serve an object found missing in one tenant to another tenant' {
+            $script:MtTestTenant = 'contoso-tenant'
+            Mock Get-MgContext -ModuleName Maester { @{ Environment = 'Global'; TenantId = $script:MtTestTenant } }
+            $script:MtBatchMissing = @('gone')
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' }
+            $script:MtTestTenant = 'fabrikam-tenant'
+            $script:MtBatchMissing = @()
+            $result = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' })
+
+            $result.id | Should -Be @('a', 'gone')
+        }
+
+        It 'Returns the results before a failed request, then throws' {
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Method -eq 'POST' } {
+                [pscustomobject] @{ responses = @(
+                        [pscustomobject] @{ id = '0'; status = 403; body = [pscustomobject] @{ error = [pscustomobject] @{ code = 'Authorization_RequestDenied'; message = 'Denied.' } } }
+                    )
+                }
+            }
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups/a' }
+            $result = [System.Collections.Generic.List[object]]::new()
+            $thrown = $null
+            try {
+                InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'denied' } | ForEach-Object { $result.Add($_) }
+            } catch { $thrown = $_ }
+
+            $result.id | Should -Be @('a')
+            $thrown.FullyQualifiedErrorId | Should -BeLike 'MtGraphBatchRequestFailed*'
+            # A failure is not remembered: the next call asks Graph again.
+            InModuleScope Maester { (Get-MtGraphNotFoundCache).Count | Should -Be 0 }
         }
     }
 
