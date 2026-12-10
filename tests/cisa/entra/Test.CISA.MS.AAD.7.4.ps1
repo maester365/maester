@@ -29,58 +29,95 @@
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Author = 'soulemike',
-        Contributor = ('michaelmsonne', 'JeanPhilippeGeorge')
+        Contributor = ('michaelmsonne', 'JeanPhilippeGeorge', 'raidoo9')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
-    $roles = Get-MtRole -CisaHighlyPrivilegedRoles
-    $roleAssignments = @()
+    $roles = @(Get-MtRole -CisaHighlyPrivilegedRoles)
+    $emergencyIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { $_.ObjectId })
+    $roleAssignments = @(
+        foreach ($role in $roles) {
+            $assignmentsSplat = @{
+                ApiVersion      = "v1.0"
+                RelativeUri     = "roleManagement/directory/roleAssignmentSchedules"
+                Filter          = "roleDefinitionId eq '$($role.id)' and assignmentType eq 'Assigned'"
+                QueryParameters = @{
+                    expand = "principal"
+                }
+            }
+            $assignments = @(Invoke-MtGraphRequest @assignmentsSplat)
 
-    foreach ($role in $roles) {
-        $principal = $null
-        $roleAssignment = [PSCustomObject]@{
-            role      = $role.displayName
-            principal = $principal
-        }
-        $assignmentsSplat = @{
-            ApiVersion      = "v1.0"
-            RelativeUri     = "roleManagement/directory/roleAssignmentSchedules"
-            Filter          = "roleDefinitionId eq '$($role.id)' and assignmentType eq 'Assigned'"
-            QueryParameters = @{
-                expand = "principal"
+            foreach ($assignment in $assignments) {
+                $expirationType = [string]$assignment.scheduleInfo.expiration.type
+                if ([string]::IsNullOrWhiteSpace($expirationType)) {
+                    throw "Assignment '$($assignment.id)' for role '$($role.displayName)' did not return an expiration type."
+                }
+                if ($expirationType -ne 'noExpiration') {
+                    continue
+                }
+
+                $principalId = [string]$assignment.principalId
+                if ([string]::IsNullOrWhiteSpace($principalId)) {
+                    throw "Permanent assignment '$($assignment.id)' for role '$($role.displayName)' did not return a principal ID."
+                }
+
+                $principalType = ([string]$assignment.principal.'@odata.type') -replace '^#microsoft\.graph\.', ''
+                if (-not $principalType) {
+                    $principalType = 'Unknown'
+                }
+
+                $principalName = if ($assignment.principal.displayName) {
+                    [string]$assignment.principal.displayName
+                }
+                elseif ($assignment.principal.userPrincipalName) {
+                    [string]$assignment.principal.userPrincipalName
+                }
+                else {
+                    $principalId
+                }
+
+                [pscustomobject]@{
+                    Role          = [string]$role.displayName
+                    PrincipalId   = $principalId
+                    PrincipalType = $principalType
+                    PrincipalName = $principalName
+                    Excluded      = $principalId -in $emergencyIds
+                }
             }
         }
-        $assignments = Invoke-MtGraphRequest @assignmentsSplat | Where-Object {`
-                $_.scheduleInfo.expiration.type -eq "noExpiration" }
-
-        $roleAssignment.principal = $assignments.principal
-
-        $roleAssignments += $roleAssignment
-    }
-
-    $testResult = ($roleAssignments.principal | Measure-Object).Count -eq 0
+    )
+    $failedAssignments = @($roleAssignments | Where-Object { -not $_.Excluded })
+    $testResult = $failedAssignments.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has no active assignments without expiration to privileged roles."
-    } else {
-        $testResultMarkdown = "Your tenant has active assignments without expiration to privileged roles.`n`n%TestResult%"
+        $testResultMarkdown = 'Well done. Your tenant has no non-excluded active assignments without expiration to highly privileged roles.'
+    }
+    else {
+        $testResultMarkdown = 'Your tenant has active assignments without expiration to highly privileged roles that are not listed in EmergencyAccessAccounts.'
     }
 
-    if (-not $testResult) {
+    if ($roleAssignments.Count -gt 0) {
         $result = "| Role | Principal Type | Display Name | Status |`n"
         $result += "| --- | --- | --- | --- |`n"
-        foreach ($roleAssignment in ($roleAssignments | Where-Object { $_.principal })) {
-            foreach ($principal in $roleAssignment.principal) {
-                $result += "| $($roleAssignment.role) | $($principal.'@odata.type'.Split('.')[-1]) | $($principal.displayName ) | ❌ No Expiration |`n"
+        foreach ($roleAssignment in ($roleAssignments | Sort-Object Role, PrincipalName)) {
+            $status = if ($roleAssignment.Excluded) {
+                '✅ Excluded'
             }
+            else {
+                '❌ No Expiration'
+            }
+            $result += "| $(Get-MtSafeMarkdown $roleAssignment.Role) | $(Get-MtSafeMarkdown $roleAssignment.PrincipalType) | $(Get-MtSafeMarkdown $roleAssignment.PrincipalName) | $status |`n"
         }
+
+        $testResultMarkdown += "`n`n$result"
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
-
     Add-MtTestResultDetail -Result $testResultMarkdown
-
     return $testResult
 }
