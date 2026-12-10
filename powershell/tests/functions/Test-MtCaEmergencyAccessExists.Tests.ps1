@@ -307,7 +307,7 @@
 
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
             $script:capturedResult | Should -BeLike "*Automatically detected emergency access*Emergency User 1 ($emergencyUserId1)*"
-            $script:capturedResult | Should -BeLike "*don't have the emergency access user excluded*"
+            $script:capturedResult | Should -BeLike "*neither exclude nor explicitly include the emergency access user*"
             @($script:capturedObjects).displayName | Should -Be 'Policy 2 - Missing Exclusions'
         }
 

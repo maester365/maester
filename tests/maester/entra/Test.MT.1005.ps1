@@ -19,7 +19,7 @@
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Exists is not a plural.')]
     [MaesterTest(
         Id = 'MT.1005',
-        Title = 'All Conditional Access policies are configured to exclude at least one emergency/break glass account or group.',
+        Title = 'All Conditional Access policies exclude or explicitly include at least one emergency/break glass account or group.',
         Product = 'entra',
         Feature = 'conditional-access',
         Area = 'privileged-access',
@@ -118,10 +118,10 @@
         }
 
         $policiesWithoutEmergency | Select-Object -ExpandProperty displayName | Sort-Object | ForEach-Object {
-            Write-Verbose "Conditional Access policy $_ does not exclude emergency access $EmergencyAccessUUIDType"
+            Write-Verbose "Conditional Access policy $_ neither excludes nor explicitly includes emergency access $EmergencyAccessUUIDType"
         }
 
-        $testResult = "Automatically detected emergency access`n`n* $($EmergencyAccessUUIDType): $detected`n`nThese Conditional Access policies don't have the emergency access $EmergencyAccessUUIDType excluded:`n`n%TestResult%"
+        $testResult = "Automatically detected emergency access`n`n* $($EmergencyAccessUUIDType): $detected`n`nThese Conditional Access policies neither exclude nor explicitly include the emergency access $($EmergencyAccessUUIDType):`n`n%TestResult%"
         Add-MtTestResultDetail -GraphObjects $policiesWithoutEmergency -GraphObjectType ConditionalAccess -Result $testResult
         return $result
 
@@ -226,7 +226,7 @@
                     $testResult += "* $typeLabel`: $($_.ObjectId)`n"
                 }
             }
-            $testResult += "`n`nThese Conditional Access policies don't have the configured emergency access accounts and groups excluded:`n`n%TestResult%"
+            $testResult += "`n`nThese Conditional Access policies neither exclude nor explicitly include all of the configured emergency access accounts and groups:`n`n%TestResult%"
             Add-MtTestResultDetail -GraphObjects $policiesWithoutEmergency -GraphObjectType ConditionalAccess -Result $testResult
             return $result
         }
