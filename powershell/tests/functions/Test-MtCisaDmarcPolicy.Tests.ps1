@@ -1,0 +1,236 @@
+﻿BeforeAll {
+    . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+    Use-MtModuleFunction -Name Test-MtCisaDmarcRecordReject, Test-MtCisaDmarcAggregateCisa, Find-MtDmarcRecord, Resolve-MtDnsTxtRecord
+
+    function New-TestLookup {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only builds test data.')]
+        param(
+            [string]$Name,
+            [string[]]$Answers = @(),
+            [string]$Status = 'Success',
+            [string]$Message
+        )
+
+        return [pscustomobject]@{
+            Name    = $Name
+            Status  = $Status
+            Answers = [string[]]$Answers
+            Error   = $Message
+        }
+    }
+
+    function New-TestAcceptedDomain {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only builds test data.')]
+        param(
+            [string]$DomainName,
+            [bool]$InitialDomain = $false,
+            [bool]$IsCoexistenceDomain = $false
+        )
+
+        return [pscustomobject]@{
+            DomainName          = $DomainName
+            InitialDomain       = $InitialDomain
+            IsCoexistenceDomain = $IsCoexistenceDomain
+        }
+    }
+}
+
+Describe 'CISA DMARC policy checks with DNS mocked' {
+    BeforeEach {
+        Clear-MtDnsCache
+        $script:acceptedDomains = @()
+        $script:dnsAnswers = @{}
+        $script:dnsQueries = [System.Collections.Generic.List[string]]::new()
+        $script:testResultMarkdown = $null
+        $script:skippedBecause = $null
+
+        Mock -ModuleName Maester Get-MtExo {
+            return $script:acceptedDomains
+        }
+        Mock -ModuleName Maester Resolve-MtDnsTxtRecord {
+            $script:dnsQueries.Add($Name)
+            if ($script:dnsAnswers.ContainsKey($Name)) {
+                $answer = $script:dnsAnswers[$Name]
+                if ($answer -is [System.Management.Automation.PSCustomObject]) {
+                    return $answer
+                }
+                return New-TestLookup -Name $Name -Answers $answer
+            }
+            return New-TestLookup -Name $Name -Status 'NXDomain'
+        }
+        Mock -ModuleName Maester Add-MtTestResultDetail {
+            param($Result, $SkippedBecause)
+
+            $script:testResultMarkdown = $Result
+            $script:skippedBecause = $SkippedBecause
+        }
+    }
+
+    Describe 'CISA.MS.EXO.4.2' {
+        It 'checks every full accepted-domain name and excludes only the coexistence domain' {
+            $script:acceptedDomains = @(
+                (New-TestAcceptedDomain -DomainName 'contoso.onmicrosoft.com' -InitialDomain $true),
+                (New-TestAcceptedDomain -DomainName 'contoso.mail.onmicrosoft.com' -IsCoexistenceDomain $true),
+                (New-TestAcceptedDomain -DomainName 'example.co.uk'),
+                (New-TestAcceptedDomain -DomainName 'fabrikam.com')
+            )
+            $script:dnsAnswers['_dmarc.contoso.onmicrosoft.com'] = 'v=DMARC1; p=reject;'
+            $script:dnsAnswers['_dmarc.example.co.uk'] = 'v=DMARC1; p=reject;'
+            $script:dnsAnswers['_dmarc.fabrikam.com'] = 'v=DMARC1; p=none;'
+
+            Test-MtCisaDmarcRecordReject | Should -BeFalse
+
+            $script:dnsQueries | Should -Contain '_dmarc.contoso.onmicrosoft.com'
+            $script:dnsQueries | Should -Contain '_dmarc.example.co.uk'
+            $script:dnsQueries | Should -Contain '_dmarc.fabrikam.com'
+            $script:dnsQueries | Should -Not -Contain '_dmarc.co.uk'
+            $script:dnsQueries | Should -Not -Contain '_dmarc.contoso.mail.onmicrosoft.com'
+            $script:testResultMarkdown | Should -Match '\| example\.co\.uk \| ✅ Pass \|'
+            $script:testResultMarkdown | Should -Match '\| fabrikam\.com \| ❌ Fail \|'
+            $script:testResultMarkdown | Should -Not -Match 'contoso\.mail\.onmicrosoft\.com'
+        }
+
+        It 'uses an applicable parent record found by the DNS tree walk' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'mail.contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = 'v=DMARC1; p=reject;'
+
+            Test-MtCisaDmarcRecordReject | Should -BeTrue
+
+            $script:testResultMarkdown | Should -Match '\| mail\.contoso\.com \| ✅ Pass \| \\_dmarc\.contoso\.com \| reject \|'
+        }
+
+        It 'does not treat sp=reject as p=reject' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = 'v=DMARC1; p=none; sp=reject;'
+
+            Test-MtCisaDmarcRecordReject | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Match '\| contoso\.com \| ❌ Fail \|[^|]*\| none \|'
+        }
+
+        It 'fails an ambiguous DMARC record when no parent record applies' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = @(
+                'v=DMARC1; p=none;',
+                'v=DMARC1; p=reject;'
+            )
+
+            Test-MtCisaDmarcRecordReject | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Match 'has more than one DMARC record'
+        }
+
+        It 'skips when DNS resolution is unavailable' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = New-TestLookup `
+                -Name '_dmarc.contoso.com' `
+                -Status 'NotAvailable' `
+                -Message 'Missing dependency, Resolve-Dns not available'
+
+            Test-MtCisaDmarcRecordReject | Should -BeNullOrEmpty
+
+            $script:skippedBecause | Should -Be 'NotSupported'
+        }
+
+        It 'accepts and ignores the legacy Strict parameter' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = 'v=DMARC1; p=none;'
+
+            Test-MtCisaDmarcRecordReject -Strict | Should -BeFalse
+            $strictMarkdown = $script:testResultMarkdown
+            Test-MtCisaDmarcRecordReject | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Be $strictMarkdown
+        }
+    }
+
+    Describe 'CISA.MS.EXO.4.3' {
+        It 'checks the current record and requires the CISA address in rua for every domain' {
+            $script:acceptedDomains = @(
+                (New-TestAcceptedDomain -DomainName 'agency.gov'),
+                (New-TestAcceptedDomain -DomainName 'services.agency.gov')
+            )
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:rua@agency.gov; ruf=mailto:forensic@agency.gov;'
+            $script:dnsAnswers['_dmarc.services.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov; ruf=mailto:other-forensic@agency.gov;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeTrue
+
+            $script:testResultMarkdown | Should -Match '\| agency\.gov \| ✅ Pass \|'
+            $script:testResultMarkdown | Should -Match '\| services\.agency\.gov \| ✅ Pass \|'
+            $script:testResultMarkdown | Should -Match 'mailto\\:reports\\@dmarc\.cyber\.dhs\.gov'
+            $script:testResultMarkdown | Should -Not -Match 'forensic'
+        }
+
+        It 'fails when any accepted domain lacks the CISA aggregate report target' {
+            $script:acceptedDomains = @(
+                (New-TestAcceptedDomain -DomainName 'agency.gov'),
+                (New-TestAcceptedDomain -DomainName 'parked.example.com')
+            )
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;'
+            $script:dnsAnswers['_dmarc.parked.example.com'] = 'v=DMARC1; p=reject; rua=mailto:dmarc@agency.gov;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Match '\| agency\.gov \| ✅ Pass \|'
+            $script:testResultMarkdown | Should -Match '\| parked\.example\.com \| ❌ Fail \|'
+        }
+
+        It 'does not accept a CISA address found only in ruf' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'agency.gov')
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:dmarc@agency.gov; ruf=mailto:reports@dmarc.cyber.dhs.gov;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Match 'rua tag does not include'
+        }
+
+        It 'skips non-.gov tenants unless AllDomains or the legacy Force parameter is set' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeNullOrEmpty
+            $script:skippedBecause | Should -Be 'NotDotGovDomain'
+            $script:dnsQueries | Should -HaveCount 0
+
+            Test-MtCisaDmarcAggregateCisa -AllDomains | Should -BeTrue
+            Test-MtCisaDmarcAggregateCisa -Force | Should -BeTrue
+        }
+
+        It 'uses parent records and excludes the coexistence domain' {
+            $script:acceptedDomains = @(
+                (New-TestAcceptedDomain -DomainName 'agency.gov'),
+                (New-TestAcceptedDomain -DomainName 'mail.agency.gov'),
+                (New-TestAcceptedDomain -DomainName 'agency.mail.onmicrosoft.com' -IsCoexistenceDomain $true)
+            )
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeTrue
+
+            $script:dnsQueries | Should -Not -Contain '_dmarc.agency.mail.onmicrosoft.com'
+            $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| \\_dmarc\.agency\.gov \|'
+        }
+
+        It 'fails a domain with more than one DMARC record and no parent record' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'agency.gov')
+            $script:dnsAnswers['_dmarc.agency.gov'] = @(
+                'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;',
+                'v=DMARC1; p=none; rua=mailto:reports@dmarc.cyber.dhs.gov;'
+            )
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Match 'has more than one DMARC record'
+        }
+
+        It 'accepts and ignores the legacy Strict parameter' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'agency.gov')
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:dmarc@agency.gov;'
+
+            Test-MtCisaDmarcAggregateCisa -Strict | Should -BeFalse
+            $strictMarkdown = $script:testResultMarkdown
+            Test-MtCisaDmarcAggregateCisa | Should -BeFalse
+
+            $script:testResultMarkdown | Should -Be $strictMarkdown
+        }
+    }
+}

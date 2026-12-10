@@ -85,6 +85,7 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     }
 
     BeforeEach {
+        Clear-MtDnsCache
         Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
             throw [System.Management.Automation.ErrorRecord]::new(
                 [System.Exception]::new('No DNS records were returned.'),
