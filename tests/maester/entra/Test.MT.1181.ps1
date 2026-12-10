@@ -41,7 +41,20 @@
     $result = $false
 
     foreach ($policy in $policies) {
-        if ($policy.conditions.agentIdRiskLevels -match 'high' -and $policy.grantControls.builtInControls -match 'block'){
+        # Count a policy only when it covers all agent identities and all resources, as the remediation asks:
+        # an exclusion or a filter leaves some agents or resources unprotected.
+        $agents = $policy.conditions.clientApplications
+        $resources = $policy.conditions.applications
+        if (
+            $policy.conditions.agentIdRiskLevels -match 'high' -and
+            $policy.grantControls.builtInControls -match 'block' -and
+            'All' -in @($agents.includeAgentIdServicePrincipals) -and
+            @($agents.excludeAgentIdServicePrincipals | Where-Object { $_ }).Count -eq 0 -and
+            -not $agents.agentIdServicePrincipalFilter -and
+            'All' -in @($resources.includeApplications) -and
+            @($resources.excludeApplications | Where-Object { $_ }).Count -eq 0 -and
+            -not $resources.applicationFilter
+        ) {
             $result = $true
             $policiesResult.Add($policy) | Out-Null
         } else {
@@ -53,7 +66,7 @@
     if ( $result ) {
         $testResult = "Well done! The following Conditional Access policies sufficiently block high-risk agent identities:`n`n%TestResult%"
     } else {
-        $testResult = 'No Conditional Access policy found that targets high risk agent identities.'
+        $testResult = 'No enabled Conditional Access policy found that blocks high risk for all agent identities and all resources.'
     }
 
     Add-MtTestResultDetail -Result $testResult -GraphObjects $policiesResult -GraphObjectType ConditionalAccess

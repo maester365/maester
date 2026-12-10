@@ -39,17 +39,38 @@
 
     Write-Verbose 'Getting Safe Links Policy...'
 
-    $priority0Rules = @(Get-MtExo -Request SafeLinksRule | Where-Object { $_.Priority -eq '0' })
-    if ($priority0Rules.Count -ne 1) {
-        Add-MtTestResultDetail -Result "Expected one Safe Links rule with priority 0, found $($priority0Rules.Count)."
-        return $false
+    # Preset security policies take precedence over custom policies and are scoped by the ATP protection policy rules.
+    $allPolicies = @(Get-MtExo -Request SafeLinksPolicy)
+    $presetRules = @(Get-MtExo -Request ATPProtectionPolicyRule | Where-Object { $_.State -eq 'Enabled' })
+    $presetRule = $presetRules | Where-Object { $_.Identity -eq 'Strict Preset Security Policy' } | Select-Object -First 1
+    $presetType = 'Strict'
+    if (-not $presetRule) {
+        $presetRule = $presetRules | Where-Object { $_.Identity -eq 'Standard Preset Security Policy' } | Select-Object -First 1
+        $presetType = 'Standard'
     }
 
-    $priority0Rule = $priority0Rules[0]
-    $policies = @(Get-MtExo -Request SafeLinksPolicy | Where-Object { $_.Name -eq $priority0Rule.SafeLinksPolicy })
-    if ($policies.Count -ne 1) {
-        Add-MtTestResultDetail -Result "The policy associated with priority 0 Safe Links rule '$($priority0Rule.Name)' was not found."
-        return $false
+    if ($presetRule) {
+        $priority0Rule = $presetRule
+        $ruleLabel = "$presetType preset rule state"
+        $policies = @($allPolicies | Where-Object { $_.RecommendedPolicyType -eq $presetType })
+        if ($policies.Count -ne 1) {
+            Add-MtTestResultDetail -Result "Expected one Safe Links policy for the $presetType preset security policy, found $($policies.Count)."
+            return $false
+        }
+    } else {
+        $priority0Rules = @(Get-MtExo -Request SafeLinksRule | Where-Object { $_.Priority -eq '0' })
+        if ($priority0Rules.Count -ne 1) {
+            Add-MtTestResultDetail -Result "Expected one Safe Links rule with priority 0, found $($priority0Rules.Count)."
+            return $false
+        }
+
+        $priority0Rule = $priority0Rules[0]
+        $ruleLabel = 'Priority 0 rule state'
+        $policies = @($allPolicies | Where-Object { $_.Name -eq $priority0Rule.SafeLinksPolicy })
+        if ($policies.Count -ne 1) {
+            Add-MtTestResultDetail -Result "The policy associated with priority 0 Safe Links rule '$($priority0Rule.Name)' was not found."
+            return $false
+        }
     }
 
     $policy = $policies[0]
@@ -141,7 +162,7 @@
         $resultMd += "| $($item.CheckName) | $($policy.($item.CheckName)) | $($itemResult) |`n"
     }
     $ruleStateResult = if ($ruleEnabled) { '✅ Pass' } else { '❌ Fail' }
-    $resultMd += "| Priority 0 rule state | $($priority0Rule.State) | $ruleStateResult |`n"
+    $resultMd += "| $ruleLabel | $($priority0Rule.State) | $ruleStateResult |`n"
 
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
 

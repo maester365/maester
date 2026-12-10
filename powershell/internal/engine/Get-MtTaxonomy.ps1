@@ -9,8 +9,8 @@
     Products is the order of the console lanes and of product lists in reports.
 
     The returned table also has Lookup, built once, with case-insensitive tables: Product (key or alias to
-    the product), Feature (product key to a table of its features by key), Area and ResourceType (key to
-    the entry).
+    the product), Feature (product key to a table of its features by key or display name), Area (key or
+    display name to the entry) and ResourceType (key to the entry).
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -30,12 +30,15 @@
             $lookup.Product[$product.Key] = $product
             $features = [System.Collections.Generic.Dictionary[string, object]]::new($ignoreCase)
             foreach ($feature in @($product.Features)) { $features[$feature.Key] = $feature }
+            # A feature's display name ('Device configuration') finds it too; a key always wins over a name.
+            foreach ($feature in @($product.Features)) { if ($feature.Name -and -not $features.ContainsKey($feature.Name)) { $features[$feature.Name] = $feature } }
             $lookup.Feature[$product.Key] = $features
         }
         foreach ($product in $taxonomy.Products) {
             foreach ($alias in @($product.Aliases)) { if (-not $lookup.Product.ContainsKey($alias)) { $lookup.Product[$alias] = $product } }
         }
         foreach ($area in $taxonomy.Areas) { $lookup.Area[$area.Key] = $area }
+        foreach ($area in $taxonomy.Areas) { if ($area.Name -and -not $lookup.Area.ContainsKey($area.Name)) { $lookup.Area[$area.Name] = $area } }
         foreach ($type in $taxonomy.ResourceTypes) { $lookup.ResourceType[$type.Key] = $type }
         $taxonomy.Lookup = $lookup
         $script:__MtTaxonomy = $taxonomy

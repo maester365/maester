@@ -49,7 +49,7 @@ class ORCA235 : ORCACheck
     {
 
         # Check pre-requisites for DNS resolution
-        If(!(Get-Command "Resolve-DnsName" -ErrorAction:SilentlyContinue))
+        If(!(Get-Command "Resolve-DnsName" -ErrorAction:SilentlyContinue) -and !(Get-Command "Resolve-Dns" -ErrorAction:SilentlyContinue))
         {
             # No Resolve-DnsName command
             ForEach($AcceptedDomain in $Config["AcceptedDomains"])
@@ -63,7 +63,7 @@ class ORCA235 : ORCACheck
             }
 
             $this.CheckFailed = $true
-            $this.CheckFailureReason = "Resolve-DnsName is not found on ORCA computer and is required for DNS checks."
+            $this.CheckFailureReason = "Resolve-DnsName is not found on ORCA computer and is required for DNS checks. On macOS and Linux, install the DnsClient-PS module."
 
         }
         else
@@ -85,7 +85,7 @@ class ORCA235 : ORCACheck
 
                 try
                 {
-                    $mailbox = Resolve-DnsName -Name $($AcceptedDomain.Name) -Type MX -ErrorAction:Stop @SplatParameters
+                    $mailbox = Resolve-MtDnsName -Name $($AcceptedDomain.Name) -Type MX -ErrorAction:Stop @SplatParameters
 
                     if($null -ne $mailbox -and $mailbox.Count -gt 0)
                     {
@@ -100,11 +100,11 @@ class ORCA235 : ORCACheck
                     $ConfigObject = [ORCACheckConfig]::new()
                     $ConfigObject.Object = $($AcceptedDomain.Name)
 
-                    $SPF = Resolve-DnsName -Name $($AcceptedDomain.Name) -Type TXT @SplatParameters | where-object { $_.strings -match "v=spf1" } | Select-Object -ExpandProperty strings -ErrorAction SilentlyContinue
+                    $SPF = Resolve-MtDnsName -Name $($AcceptedDomain.Name) -Type TXT @SplatParameters | where-object { $_.strings -match "v=spf1" } | Select-Object -ExpandProperty strings -ErrorAction SilentlyContinue
                     if ($SPF -match "redirect") {
                         $redirect = $SPF.Split(" ")
                         $RedirectName = $redirect -match "redirect" -replace "redirect="
-                        $SPF = Resolve-DnsName -Name "$RedirectName" -Type TXT @SplatParameters | where-object { $_.strings -match "v=spf1" } | Select-Object -ExpandProperty strings -ErrorAction SilentlyContinue
+                        $SPF = Resolve-MtDnsName -Name "$RedirectName" -Type TXT @SplatParameters | where-object { $_.strings -match "v=spf1" } | Select-Object -ExpandProperty strings -ErrorAction SilentlyContinue
                     }
 
                     $SpfAdvisory = "No SPF record"

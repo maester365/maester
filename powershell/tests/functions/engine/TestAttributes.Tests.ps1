@@ -131,6 +131,15 @@ Describe 'Reader: classification attributes' {
         $t.Lifecycle | Should -BeExactly 'Deprecated'
     }
 
+    It 'Stores a feature and an area written as their display names as their keys' {
+        # Pack authors copy the names the report and the catalog show ('Device configuration').
+        $t = Read-Attribute "Product = 'Intune', Feature = 'Device configuration', Area = 'Devices and endpoints'"
+        $t.Errors | Should -HaveCount 0
+        $t.Product | Should -BeExactly 'intune'
+        $t.Feature | Should -BeExactly 'device-configuration'
+        $t.Area | Should -BeExactly 'devices'
+    }
+
     It 'Gives a test that sets none of them empty values and Lifecycle Stable' {
         $t = Read-Attribute ''
         $t.Errors | Should -HaveCount 0
