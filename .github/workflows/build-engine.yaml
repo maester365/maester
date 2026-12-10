@@ -57,7 +57,7 @@ jobs:
           # The PowerShell Gallery sometimes answers "No match was found" for a module that exists, so retry.
           foreach ($attempt in 1..3) {
             try {
-              Install-Module Pester -MinimumVersion 5.7.1 -MaximumVersion 5.7.1 -Force -SkipPublisherCheck -Scope CurrentUser -AllowClobber -ErrorAction Stop
+              Install-Module Pester -MinimumVersion 6.2.0 -MaximumVersion 6.2.0 -Force -SkipPublisherCheck -Scope CurrentUser -AllowClobber -ErrorAction Stop
               break
             }
             catch {

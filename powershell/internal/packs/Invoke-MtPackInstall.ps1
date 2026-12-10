@@ -11,15 +11,16 @@
     2. Refuse test IDs that clash with another installed pack.
     3. Check the pack policy and the blocklist.
     4. Save and pin its Gallery modules (Save-MtPackModule). A module the user installed, used under
-       AllowExternalEnvironments, makes the pack High risk.
-    5. Ask (Show-MtPackApproval).
+       AllowExternalEnvironments, is pinned by its digest like a saved one.
+    5. Ask (Show-MtPackApproval). A person who says no gets no error: nothing is installed and $null is returned.
     6. Copy it into the store under its digest, read-only, and check the digest of the copy.
     7. Write its entry, and its modules, into -Lock.
 
     A required pack that the lock already has at a version in range is kept as it is. Cycles are refused.
     With -SkipUnchanged (Update-MtPack), a pack whose files have the digest of -Previous is not approved or
     installed again: -Previous is returned as it is.
-    Returns the lock entry of the pack that was asked for.
+    Returns the lock entry of the pack that was asked for. Each step is shown in a progress bar
+    (Write-MtPackProgress), so a slow download or scan does not look like a hang.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Install progress is written for a person at the console.')]
     [CmdletBinding(SupportsShouldProcess)]
@@ -46,6 +47,7 @@
     $auth = @{}
     if ($Token) { $auth.Token = $Token }
 
+    Write-MtPackProgress "Fetching $Source"
     $candidate = Get-MtPackCandidate @auth -Source $Source -Version $Version -IncludeRecent:$IncludeRecent -CooldownHours $Policy.CooldownHours
     try {
         if ($candidate.Errors.Count -gt 0) {
@@ -57,7 +59,6 @@
         $id = $candidate.Id
         if ($SkipUnchanged -and $Previous -and $Previous.Digest -and $Previous.Id -eq $id -and $candidate.Digest -eq $Previous.Digest) {
             # The files are the ones approved before; only make sure the store still has them.
-            Write-Host "The pack $id $($Previous.Version) is up to date."
             $null = Save-MtPackToStore -Path $candidate.Root -Digest $candidate.Digest
             return $Previous
         }
@@ -81,8 +82,10 @@
                 continue
             }
             if (-not ($r.PSObject.Properties['Source'] -and $r.Source)) { throw "The pack $id requires $($r.Id), which is not installed and has no Source to install it from." }
-            Write-Host "The pack $id requires $($r.Id)$(if ($range) { " $range" }); installing it first."
+            Write-Host "  $id needs the pack $($r.Id)$(if ($range) { " $range" }), so it is installed first."
             $entry = Invoke-MtPackInstall @auth -Source $r.Source -Lock $Lock -Policy $Policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$NonInteractive -Stack @($Stack + $id)
+            # Declining a required pack declines this one too.
+            if (-not $entry) { return }
             if ($entry.Id -ne $r.Id) { throw "The pack $id requires $($r.Id) from $($r.Source), but that source holds $($entry.Id)." }
             if ($range -and -not (Test-MtVersionRange -Range $range -Version $entry.Version)) { throw "The pack $id requires $($r.Id) $range, but $($r.Source) has version $($entry.Version)." }
             foreach ($s in @($entry.Services)) { $requiredServices.Add($s) }
@@ -126,13 +129,10 @@
             if ($clash.Count -gt 0) { throw "The pack $id has test IDs that the installed pack $($other.Id) also has: $(@($clash | Select-Object -First 5) -join ', ')." }
         }
 
-        # Modules, with their digests; externally managed ones make the pack High risk.
+        # Modules, with their digests. A copy the user installed themselves at the exact version is used where it
+        # is and pinned the same way, so whether a module was already installed does not change the pack's risk.
         if ($candidate.Kind -ne 'BuiltIn' -or @($manifest.Uses.Modules).Count -gt 0) {
             $candidate.Modules = @(Save-MtPackModule -Module @($manifest.Uses.Modules) -AllowExternal:$Policy.AllowExternalEnvironments)
-            if ($candidate.Modules | Where-Object Source -EQ 'External') {
-                $candidate.Risk = 'High'
-                $candidate.Findings.Add([pscustomobject]@{ Severity = 'High'; Code = 'ExternallyManaged'; Message = 'Some of its modules are your own installs rather than modules Maester saved; their digests are pinned now, but where they came from was not checked.'; File = $null; Line = $null })
-            }
         }
 
         $publisher = if ($candidate.Kind -eq 'GitHub') { $candidate.Owner } else { [string]$manifest.Publisher }
@@ -141,6 +141,7 @@
             $problem = 'It runs modules you install yourself, and PackPolicy.AllowExternalEnvironments is false.'
         }
         if ($problem) { throw "The pack $id was not installed. $problem" }
+        Write-MtPackProgress 'Checking the Maester Packs blocklist'
         $blocklist = Get-MtPackBlocklist -RequireFresh:$Policy.RequireFreshBlocklist
         if ($blocklist.Warning) { Write-Warning $blocklist.Warning }
         $block = Find-MtPackBlock -Entry $blocklist.Entries -PackId $id -Version $manifest.Version -Digest $candidate.Digest -RepositoryId ([long]$candidate.RepositoryId) -OwnerId ([long]$candidate.OwnerId)
@@ -148,13 +149,18 @@
         if ($block) { Write-Warning "The pack $id has an advisory: $(ConvertTo-MtPackSafeText $block.Advisory -MaxLength 300)" }
         if ($candidate.Kind -eq 'GitHub' -and $candidate.UsedToken -and $candidate.Private) { Write-Verbose 'The repository is private; nothing is sent to Maester Packs about it.' }
 
+        Write-MtPackProgress -Completed
         if ($candidate.Kind -ne 'BuiltIn') {
             $approval = Show-MtPackApproval -Candidate $candidate -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$NonInteractive -Previous $Previous
+            if ($approval.Cancelled) { Write-Host "  $($approval.Reason)"; return }
             if (-not $approval.Approved) { throw $approval.Reason }
         }
         if (-not $PSCmdlet.ShouldProcess($id, 'Install the pack')) { return }
 
-        if ($candidate.Kind -ne 'BuiltIn') { $null = Save-MtPackToStore -Path $candidate.Root -Digest $candidate.Digest }
+        if ($candidate.Kind -ne 'BuiltIn') {
+            Write-MtPackProgress "Saving $id"
+            $null = Save-MtPackToStore -Path $candidate.Root -Digest $candidate.Digest
+        }
 
         $entry = [pscustomobject][ordered]@{
             Id                 = $id
@@ -199,6 +205,7 @@
         $Lock.Modules = $modules.ToArray()
         $entry
     } finally {
+        Write-MtPackProgress -Completed
         if ($candidate.Staging) { Remove-Item -LiteralPath $candidate.Staging -Recurse -Force -ErrorAction SilentlyContinue -WhatIf:$false }
     }
 }

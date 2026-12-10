@@ -4,17 +4,20 @@
     Shows the install prompt for a pack and returns whether it was approved (Maester Packs design, section 5.3).
 
     .DESCRIPTION
-    Prints what the pack is, where it comes from, what it adds and reaches, how old the content is and its
-    risk level from the local scan, then asks. Everything that comes from the pack is cleaned
-    (ConvertTo-MtPackSafeText) and Maester's own lines (Risk, Reaches, Microsoft, Cooldown and the question)
-    come last, so text in a pack cannot redraw them.
+    Prints a short summary in the spirit of Install-Module: the pack, who publishes it and where it comes from,
+    what it adds and reaches, and only then anything worth a second look (findings from the scan, a release
+    younger than the cooldown, changes to the tenant). Everything that comes from the pack is cleaned
+    (ConvertTo-MtPackSafeText) and Maester's own lines come last, so text in a pack cannot redraw them.
 
-    - Low risk: Yes or No, default No. -Force answers Yes.
-    - Medium risk: the findings are listed; without a console, -AcceptRisk Medium (or High) is required.
-    - High risk, or content younger than the release cooldown: the pack code must be typed to confirm;
-      without a console, -AcceptRisk High or -IncludeRecent is required. -Force never answers these.
+    The risk the scan gives (Low, Medium or High) is still recorded in the lock file and still decides what
+    -AcceptRisk must cover without a console, but it is not shown as a label: the reasons are shown instead.
 
-    Returns Approved and Reason (why not).
+    - Most packs: Yes or No, default No. -Force answers Yes.
+    - A pack with a High finding, or content younger than the release cooldown: the pack code is typed to
+      confirm; without a console, -AcceptRisk High or -IncludeRecent is required. -Force answers these only
+      when -AcceptRisk and -IncludeRecent cover them.
+
+    Returns Approved, Cancelled (the person said no, which is not an error) and Reason (why not).
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'The install prompt is written for a person at the console.')]
     [CmdletBinding()]
@@ -34,97 +37,108 @@
     $riskOrder = @('Low', 'Medium', 'High')
     $console = Get-MtConsoleMode
     $style = { param($text, $s) Format-MtConsoleText $text -Style $s -Console $console }
+    $dot = if ($console.Unicode) { ' · ' } else { ' - ' }
+    $arrow = if ($console.Unicode) { '→' } else { '->' }
+    $bullet = if ($console.Unicode) { '•' } else { '-' }
     $code = & $safe $m.Code 30
+    $publisher = & $safe $(if ($Candidate.Kind -eq 'GitHub') { $Candidate.Owner } else { $m.Publisher }) 60
+    $result = { param([bool] $approved, [bool] $cancelled, [string] $reason) [pscustomobject]@{ Approved = $approved; Cancelled = $cancelled; Reason = $reason } }
     $lines = [System.Collections.Generic.List[string]]::new()
-    # One line of the details: a dim label, the value, and lines under it lined up with the value.
-    $add = {
-        param([string] $label, [string] $value, [string] $valueStyle)
-        $shown = if ($valueStyle) { & $style $value $valueStyle } else { $value }
-        $lines.Add("    $(& $style $label.PadRight(11) 'Dim') $shown")
-    }
-    $more = { param([string] $value, [string] $valueStyle) $lines.Add("                $(if ($valueStyle) { & $style $value $valueStyle } else { $value })") }
 
+    # The pack: code, name and version, then who publishes it and where it comes from.
+    $version = if ($Previous) { "v$(& $safe $Previous.Version 30) $arrow v$(& $safe $m.Version 30)" } else { "v$(& $safe $m.Version 30)" }
     $lines.Add('')
-    $title = if ($Previous) { 'Update a Maester Pack' } else { 'Install a Maester Pack' }
-    $border = switch ($Candidate.Risk) { 'High' { 'Failed' } 'Medium' { 'Error' } default { 'Accent' } }
-    foreach ($l in (Format-MtPackPanel -Code $code -Name (& $safe $m.Name 80) -Version (& $safe $m.Version 30) -Id (& $safe $m.Id 60) -Publisher (& $safe $m.Publisher 60) `
-                -Description $(if ($m.PSObject.Properties['Description'] -and $m.Description) { & $safe $m.Description 300 } else { '' }) -Title $title -Border $border -Console $console)) { $lines.Add($l) }
-    $lines.Add('')
-    $sourceLine = switch ($Candidate.Kind) {
-        'GitHub' { "github.com/$($Candidate.Owner)/$($Candidate.Repo)$(if ($Candidate.Folder) { "/$($Candidate.Folder)" }) @ $($Candidate.Commit.Substring(0, 7)) ($(if ($Candidate.Ref -eq $Candidate.Commit) { 'commit' } else { "ref $(& $safe $Candidate.Ref 60)" }))" }
-        'Local' { "$(& $safe $Candidate.Path 160) (a local folder)" }
+    $lines.Add("  $(& $style $code 'Accent')  $(& $style (& $safe $m.Name 80) 'Bold')  $(& $style $version 'Dim')")
+    $from = switch ($Candidate.Kind) {
+        'GitHub' {
+            $at = if ($Candidate.Ref -and $Candidate.Ref -ne $Candidate.Commit) { & $safe $Candidate.Ref 40 } else { $Candidate.Commit.Substring(0, 7) }
+            "github.com/$($Candidate.Owner)/$($Candidate.Repo)$(if ($Candidate.Folder) { "/$($Candidate.Folder)" }) ($at)"
+        }
+        'Local' { "$(& $safe $Candidate.Path 160)" }
         default { 'ships with Maester' }
     }
-    & $add 'Source' $sourceLine
-    if ($Candidate.Kind -eq 'GitHub' -and $Candidate.Archived) { & $more 'The repository is archived: it is no longer maintained.' 'Error' }
-    & $add 'Listing' 'Not listed: not scanned by Maester Packs. The risk below is from the scan on this computer.' 'Dim'
-    $connectors = @($m.Connectors | ForEach-Object { "the `"$(& $safe $(if ($_.PSObject.Properties['DisplayName'] -and $_.DisplayName) { $_.DisplayName } else { $_.Service }) 60)`" connector" })
+    $lines.Add('  ' + (& $style (@($(if ($publisher) { "by $publisher" }), $from) -join $dot) 'Dim'))
+    if ($m.PSObject.Properties['Description'] -and $m.Description) { $lines.Add('  ' + (& $style (& $safe $m.Description 200) 'Dim')) }
+    $lines.Add('')
+
+    # What it adds and what it reaches, in a sentence or two.
+    $connectors = @($m.Connectors | ForEach-Object { "the $(& $safe $(if ($_.PSObject.Properties['DisplayName'] -and $_.DisplayName) { $_.DisplayName } else { $_.Service }) 60) connector" })
     $adds = @()
-    if ($Candidate.TestIds.Count -gt 0) { $adds += "$($Candidate.TestIds.Count) tests (MP.$code.*)" }
+    if ($Candidate.TestIds.Count -gt 0) { $adds += "$($Candidate.TestIds.Count) $(if ($Candidate.TestIds.Count -eq 1) { 'test' } else { 'tests' })" }
     $adds += $connectors
-    & $add 'Adds' $(if ($adds) { $adds -join ' and ' } else { 'nothing' })
-    foreach ($b in $Candidate.Binaries) {
-        & $more "$(& $safe $b.Path 80)  $([math]::Ceiling($b.Size / 1KB)) KB  $($b.Kind)$(if ($b.Signer) { "  signed by $(& $safe $b.Signer 60)" })  sha256 $($b.Sha256.Substring(0, 16))…"
-    }
+    $changes = ''
     if ($Previous) {
         $added = @($Candidate.TestIds | Where-Object { $_ -notin @($Previous.Tests) })
         $removed = @(@($Previous.Tests) | Where-Object { $_ -notin $Candidate.TestIds })
-        & $add 'Changes' "$($Previous.Version) to $($m.Version); $($added.Count) tests added, $($removed.Count) removed$(if ($removed) { " ($(@($removed | Select-Object -First 5) -join ', ')$(if ($removed.Count -gt 5) { ', …' }))" })"
+        if ($added.Count -or $removed.Count) { $changes = " ($($added.Count) new, $($removed.Count) removed)" }
+    }
+    $lines.Add("  Adds $(if ($adds) { $adds -join ' and ' } else { 'nothing' })$changes.")
+    $scopes = @($m.Uses.GraphScopes | ForEach-Object { & $safe $_ 80 })
+    $reach = @(@($m.Uses.Services) + @($m.Connectors | ForEach-Object { $_.Service }) | Where-Object { $_ -and $_ -ne 'Graph' } | Select-Object -Unique | ForEach-Object { & $safe $_ 60 })
+    $hosts = @($m.Uses.Network | ForEach-Object { & $safe $_ 80 })
+    $reaches = @()
+    if ($scopes) { $reaches += "Microsoft Graph ($($scopes -join ', '))" }
+    $reaches += $reach
+    if ($hosts) { $reaches += $hosts }
+    if ($reaches) { $lines.Add("  Reaches $($reaches -join ', ').") }
+    if ($Candidate.Modules.Count -gt 0) {
+        $lines.Add("  Uses $(@($Candidate.Modules | ForEach-Object { "$($_.Name) $($_.Version)$(if ($_.Source -eq 'External') { ' (your installed copy)' })" }) -join ', ').")
+    }
+    foreach ($b in $Candidate.Binaries) {
+        $lines.Add("  Includes $(& $safe $b.Path 80) ($($b.Kind), $([math]::Ceiling($b.Size / 1KB)) KB$(if ($b.Signer) { ", signed by $(& $safe $b.Signer 60)" }), sha256 $($b.Sha256.Substring(0, 16))...).")
     }
 
-    # Maester's own lines, last.
-    $reach = @($m.Uses.Services) + @($m.Connectors | ForEach-Object { $_.Service }) | Select-Object -Unique
-    $hosts = @($m.Uses.Network)
-    & $add 'Reaches' $(if ($reach -or $hosts) { (@($reach | ForEach-Object { & $safe $_ 60 }) + @($hosts | ForEach-Object { & $safe $_ 80 })) -join ', ' } else { 'only the services its tests list' })
-    $scopes = @($m.Uses.GraphScopes)
-    & $add 'Microsoft' $(if ($scopes) { "Graph scopes: $(@($scopes | ForEach-Object { & $safe $_ 80 }) -join ', ')" } else { 'no extra Graph scopes' })
-    if (@($m.Uses.TenantWrites).Count -gt 0) { & $more "WRITES TO YOUR TENANT: $(@($m.Uses.TenantWrites | ForEach-Object { & $safe $_ 80 }) -join ', ')" 'Failed' }
-    if ($Candidate.Modules.Count -gt 0) {
-        $external = @($Candidate.Modules | Where-Object Source -EQ 'External')
-        & $add 'Modules' (@($Candidate.Modules | ForEach-Object { "$($_.Name) $($_.Version)$(if ($_.Source -eq 'External') { ' (yours, externally managed)' })" }) -join ', ')
-        & $more "each pinned by digest in the lock file$(if ($external) { '; externally managed modules are checked but were not installed by Maester' })" 'Dim'
-    }
+    # Only what deserves a second look: tenant changes, an archived repository, a young release, scan findings.
+    # The modules it uses are already listed above, so that finding is not repeated.
+    $notes = [System.Collections.Generic.List[object]]::new()
+    if (@($m.Uses.TenantWrites).Count -gt 0) { $notes.Add(@("It can change your tenant: $(@($m.Uses.TenantWrites | ForEach-Object { & $safe $_ 80 }) -join ', ').", 'Failed')) }
+    if ($Candidate.Kind -eq 'GitHub' -and $Candidate.Archived) { $notes.Add(@('The repository is archived, so the pack is no longer maintained.', 'Error')) }
     $cooldownMet = $true
     if ($Candidate.Kind -eq 'GitHub') {
         $cooldownMet = [bool]$Candidate.CooldownMet
-        $age = if ($Candidate.AgeSource -eq 'ImmutableRelease') { "the immutable release $(& $safe $Candidate.Ref 40) was published $($Candidate.AgeHours) hours ago" }
-        else { "this computer first saw this content $($Candidate.AgeHours) hours ago; $(if ($Candidate.Release) { 'the release is not immutable, so GitHub''s release date is not used' } else { 'it is not a release' })" }
-        if ($cooldownMet) { & $add 'Cooldown' "met: $age" }
-        else { & $add 'Cooldown' "NOT MET ($($Candidate.CooldownHours) hours)" 'Error'; & $more $age 'Dim' }
-        if ($Candidate.Newer) { & $more "A newer release, $(& $safe $Candidate.Newer.TagName 40), is $($Candidate.Newer.AgeHours) hours old. Use -Version $(& $safe $Candidate.Newer.TagName 40) -IncludeRecent to install it." }
+        if (-not $cooldownMet) {
+            $notes.Add(@("This version is $($Candidate.AgeHours) hours old. New versions usually wait $($Candidate.CooldownHours) hours, so a bad release can be caught before anyone installs it.", 'Error'))
+        }
+        if ($Candidate.Newer) { $notes.Add(@("A newer version, $(& $safe $Candidate.Newer.TagName 40), is only $($Candidate.Newer.AgeHours) hours old. Add -Version $(& $safe $Candidate.Newer.TagName 40) -IncludeRecent to install it instead.", $null)) }
     }
-    switch ($Candidate.Risk) {
-        'Low' { & $add 'Risk' 'LOW: text files only; no findings from the content checks' 'Passed' }
-        'Medium' { & $add 'Risk' 'MEDIUM: findings to read' 'Error' }
-        'High' { & $add 'Risk' 'HIGH: install only if you trust the publisher' 'Failed' }
+    $findings = @($Candidate.Findings | Where-Object { $_.Code -ne 'Dependencies' } | Sort-Object { $riskOrder.IndexOf($_.Severity) } -Descending)
+    foreach ($f in ($findings | Select-Object -First 5)) {
+        $where = if ($f.File) { " ($(& $safe $f.File 80)$(if ($f.Line) { ":$($f.Line)" }))" } else { '' }
+        $notes.Add(@("$(& $safe $f.Message 160)$where", $(if ($f.Severity -eq 'High') { 'Error' })))
     }
-    foreach ($f in ($Candidate.Findings | Sort-Object { $riskOrder.IndexOf($_.Severity) } -Descending | Select-Object -First 12)) {
-        & $more "$($f.Severity): $(& $safe $f.Message 160)$(if ($f.File) { " ($(& $safe $f.File 80)$(if ($f.Line) { ":$($f.Line)" }))" })" $(if ($f.Severity -eq 'High') { 'Failed' } elseif ($f.Severity -eq 'Medium') { 'Error' })
+    if ($findings.Count -gt 5) { $notes.Add(@("And $($findings.Count - 5) more. Test-MtPack shows them all.", 'Dim')) }
+    if ($notes.Count -gt 0) {
+        $lines.Add('')
+        $lines.Add('  Worth knowing:')
+        foreach ($n in $notes) { $lines.Add("    $bullet $(if ($n[1]) { & $style $n[0] $n[1] } else { $n[0] })") }
     }
-    if ($Candidate.Findings.Count -gt 12) { & $more "and $($Candidate.Findings.Count - 12) more; run Test-MtPack to see them all." 'Dim' }
+
     $lines.Add('')
-    $lines.Add((& $style '    This pack runs PowerShell code inside your Maester session, with access to every connection in it,' 'Dim'))
-    $lines.Add((& $style '    your environment and your files. Maester checks what it can before it runs, but it is not a sandbox.' 'Dim'))
+    $lines.Add((& $style '  A pack runs PowerShell code in your Maester session. Only install packs from publishers you trust.' 'Dim'))
     $lines.Add('')
     foreach ($line in $lines) { Write-Host $line }
 
+    $verb = if ($Previous) { 'update' } else { 'install' }
+    $done = if ($Previous) { 'updated' } else { 'installed' }
     $needsTypedConfirmation = $Candidate.Risk -eq 'High' -or -not $cooldownMet
     $accepted = $riskOrder.IndexOf($AcceptRisk) -ge $riskOrder.IndexOf($Candidate.Risk)
     if ($NonInteractive) {
-        if (-not $accepted) { return [pscustomobject]@{ Approved = $false; Reason = "The pack is $($Candidate.Risk) risk. Without a console, pass -AcceptRisk $($Candidate.Risk) to install it." } }
-        if (-not $cooldownMet -and -not $IncludeRecent) { return [pscustomobject]@{ Approved = $false; Reason = "The content is younger than the $($Candidate.CooldownHours)-hour release cooldown. Pass -IncludeRecent to install it anyway." } }
-        return [pscustomobject]@{ Approved = $true; Reason = $null }
+        if (-not $accepted) { return (& $result $false $false "The pack $code is $($Candidate.Risk) risk. Without a console, add -AcceptRisk $($Candidate.Risk) to $verb it.") }
+        if (-not $cooldownMet -and -not $IncludeRecent) { return (& $result $false $false "The pack $code is newer than the $($Candidate.CooldownHours)-hour release cooldown. Add -IncludeRecent to $verb it anyway.") }
+        return (& $result $true $false $null)
     }
     if ($needsTypedConfirmation -and -not ($accepted -and ($cooldownMet -or $IncludeRecent) -and $Force)) {
-        # The code is what the person sees in the box and in every test ID of the pack.
-        $answer = Read-MtPackConfirmation -Prompt "  $(if ($Candidate.Risk -eq 'High') { 'Only install this if you trust the publisher. ' })Type the pack code $(& $style $code 'Accent') to install it"
-        if ($answer -ne $code) { return [pscustomobject]@{ Approved = $false; Reason = "The pack was not installed: confirming takes its code, $code$(if ($answer) { ", not '$answer'" })." } }
-        return [pscustomobject]@{ Approved = $true; Reason = $null }
+        # The code is what the person sees above and in every test ID of the pack.
+        $answer = Read-MtPackConfirmation -Prompt "  To $verb it, type $(& $style $code 'Accent') (or press Enter to cancel)"
+        if (-not $answer) { return (& $result $false $true "Cancelled. The pack $code was not $done.") }
+        if ($answer -ne $code) { return (& $result $false $false "The pack $code was not ${done}: confirming takes its code, $code, not '$(& $safe $answer 40)'.") }
+        return (& $result $true $false $null)
     }
-    if ($Force) { return [pscustomobject]@{ Approved = $true; Reason = $null } }
-    $answer = Read-MtPackConfirmation -Prompt '  Install it? [Y] Yes  [N] No (default is "N")'
-    if ($answer -match '^(y|yes)$') { return [pscustomobject]@{ Approved = $true; Reason = $null } }
-    [pscustomobject]@{ Approved = $false; Reason = 'The pack was not installed.' }
+    if ($Force) { return (& $result $true $false $null) }
+    $question = if ($Previous) { "Update ${code} to v$(& $safe $m.Version 30)?" } elseif ($publisher) { "Install ${code} from ${publisher}?" } else { "Install ${code}?" }
+    $answer = Read-MtPackConfirmation -Prompt "  $question [Y] Yes  [N] No (default is `"N`")"
+    if ($answer -match '^(y|yes)$') { return (& $result $true $false $null) }
+    & $result $false $true "Cancelled. The pack $code was not $done."
 }
 
 function Read-MtPackConfirmation {

@@ -49,7 +49,7 @@ class ORCA108_1 : ORCACheck
         $Check = "DKIM"
 
         # Check pre-requisites for DNS resolution
-        If(!(Get-Command "Resolve-DnsName" -ErrorAction:SilentlyContinue))
+        If(!(Get-Command "Resolve-DnsName" -ErrorAction:SilentlyContinue) -and !(Get-Command "Resolve-Dns" -ErrorAction:SilentlyContinue))
         {
             # No Resolve-DnsName command
             ForEach($AcceptedDomain in $Config["AcceptedDomains"])
@@ -63,7 +63,7 @@ class ORCA108_1 : ORCACheck
             }
 
             $this.CheckFailed = $true
-            $this.CheckFailureReason = "Resolve-DnsName is not found on ORCA computer and is required for DNS checks."
+            $this.CheckFailureReason = "Resolve-DnsName is not found on ORCA computer and is required for DNS checks. On macOS and Linux, install the DnsClient-PS module."
         }
         else
         {
@@ -78,7 +78,7 @@ class ORCA108_1 : ORCACheck
 
                     If($AcceptedDomain.Name -notlike "*.onmicrosoft.com")
                 {
-                        $mailbox = Resolve-DnsName -Name $($AcceptedDomain.Name) -Type MX -ErrorAction:Stop
+                        $mailbox = Resolve-MtDnsName -Name $($AcceptedDomain.Name) -Type MX -ErrorAction:Stop
                         if($null -ne $mailbox -and $mailbox.Count -gt 0)
                         {
                             $HasMailbox = $true
@@ -109,11 +109,11 @@ class ORCA108_1 : ORCACheck
                                 $Selector1 = $Null
                                 if($null -ne $this.ORCAParams.AlternateDNS)
                                 {
-                                    Try { $Selector1 = Resolve-DnsName -Type CNAME -Name "selector1._domainkey.$($DkimSigningConfig.Domain)" -Server $this.ORCAParams.AlternateDNS -ErrorAction:stop } Catch {}
+                                    Try { $Selector1 = Resolve-MtDnsName -Type CNAME -Name "selector1._domainkey.$($DkimSigningConfig.Domain)" -Server $this.ORCAParams.AlternateDNS -ErrorAction:stop } Catch {}
                                 }
                                 else
                                 {
-                                    Try { $Selector1 = Resolve-DnsName -Type CNAME -Name "selector1._domainkey.$($DkimSigningConfig.Domain)" -ErrorAction:stop } Catch {}
+                                    Try { $Selector1 = Resolve-MtDnsName -Type CNAME -Name "selector1._domainkey.$($DkimSigningConfig.Domain)" -ErrorAction:stop } Catch {}
                                 }
 
                                 If($Selector1.Type -eq "CNAME" -and $Selector1.NameHost -eq $DkimSigningConfig.Selector1CNAME)
@@ -143,11 +143,11 @@ class ORCA108_1 : ORCACheck
                                 $Selector2 = $Null
                                 if($null -ne $this.ORCAParams.AlternateDNS)
                                 {
-                                    Try { $Selector2 = Resolve-DnsName -Type CNAME -Name "selector2._domainkey.$($DkimSigningConfig.Domain)" -Server $this.ORCAParams.AlternateDNS -ErrorAction:stop } Catch {}
+                                    Try { $Selector2 = Resolve-MtDnsName -Type CNAME -Name "selector2._domainkey.$($DkimSigningConfig.Domain)" -Server $this.ORCAParams.AlternateDNS -ErrorAction:stop } Catch {}
                                 }
                                 else
                                 {
-                                    Try { $Selector2 = Resolve-DnsName -Type CNAME -Name "selector2._domainkey.$($DkimSigningConfig.Domain)" -ErrorAction:stop } Catch {}
+                                    Try { $Selector2 = Resolve-MtDnsName -Type CNAME -Name "selector2._domainkey.$($DkimSigningConfig.Domain)" -ErrorAction:stop } Catch {}
                                 }
 
                                 If($Selector2.Type -eq "CNAME" -and $Selector2.NameHost -eq $DkimSigningConfig.Selector2CNAME)
