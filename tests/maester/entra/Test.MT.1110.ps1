@@ -89,6 +89,13 @@
 
         Write-Verbose "Found $($allPackageArray.Count) access package(s) total"
 
+        $catalogIds = @($catalogArray.id | Where-Object { $_ })
+        $resourcesByCatalog = Get-MtEntitlementManagementData -Resource CatalogResource -Id $catalogIds
+        $packageIds = @(foreach ($package in $allPackageArray) {
+                if ($package.id -and $resourcesByCatalog[[string]$package.catalogId].Count -gt 0) { $package.id }
+            })
+        $scopesByPackage = Get-MtEntitlementManagementData -Resource RoleScope -Id $packageIds -UseLegacyPackageUri
+
         # Check each catalog for unused resources
         foreach ($catalog in $catalogArray) {
             $catalogId = if ($catalog.id) { $catalog.id } else { $catalog.PSObject.Properties['id'].Value }
@@ -103,16 +110,7 @@
 
             # Get all resources in this catalog
             try {
-                $catalogResources = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageCatalogs/$catalogId/accessPackageResources" -ApiVersion beta
-
-                $resourceArray = @()
-                if ($catalogResources -is [Array]) {
-                    $resourceArray = $catalogResources
-                } elseif ($null -ne $catalogResources.value) {
-                    $resourceArray = $catalogResources.value
-                } elseif ($null -ne $catalogResources) {
-                    $resourceArray = @($catalogResources)
-                }
+                $resourceArray = $resourcesByCatalog[$catalogId]
 
                 if ($resourceArray.Count -eq 0) {
                     Write-Verbose "Catalog '$catalogName' has no resources"
@@ -147,18 +145,7 @@
 
                     # Get resource role scopes for this package
                     try {
-                        $resourceRoleScopes = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackages/$packageId/accessPackageResourceRoleScopes?`$expand=accessPackageResourceRole,accessPackageResourceScope" -ApiVersion beta
-
-                        $roleScopeArray = @()
-                        if ($resourceRoleScopes -is [Array]) {
-                            $roleScopeArray = $resourceRoleScopes
-                        } elseif ($null -ne $resourceRoleScopes.value) {
-                            $roleScopeArray = $resourceRoleScopes.value
-                        } elseif ($null -ne $resourceRoleScopes) {
-                            $roleScopeArray = @($resourceRoleScopes)
-                        }
-
-                        foreach ($roleScope in $roleScopeArray) {
+                        foreach ($roleScope in $scopesByPackage[$packageId]) {
                             $resourceId = $null
 
                             if ($roleScope.accessPackageResourceScope) {
