@@ -277,4 +277,49 @@ Describe 'Merge-MtMaesterResult -SameRun' {
         { Merge-MtMaesterResult -MaesterResults $a, (New-Partial -Rows @(New-Row -Id 'MT.1001' -Result 'Passed') -RunId 'run-2') -SameRun } | Should -Throw '*RunId*'
         { Merge-MtMaesterResult -MaesterResults $a, (New-Partial -Rows @(New-Row -Id 'MT.1001' -Result 'Passed') -Catalog '3.1.0') -SameRun } | Should -Throw '*catalog*'
     }
+
+    It 'Keeps the frameworks of packs and custom suites that the partitions carry, when the merge ran no discovery' {
+        InModuleScope Maester { $__MtSession.DiscoveredFramework = $null }
+        $complete = [PSCustomObject][ordered]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.2.0'; Url = $null; Complete = $true
+            Requirements = @([PSCustomObject]@{ Id = '1.1'; Section = '1 Identity' }, [PSCustomObject]@{ Id = '2.1'; Section = '2 Devices' }) }
+        $partA = [PSCustomObject][ordered]@{ Key = 'contoso-large'; Name = 'Contoso large'; Version = '3.0'; Url = $null; Complete = $false; Requirements = @([PSCustomObject]@{ Id = 'A-1' }) }
+        $partB = [PSCustomObject][ordered]@{ Key = 'contoso-large'; Name = 'Contoso large'; Version = '3.0'; Url = $null; Complete = $false; Requirements = @([PSCustomObject]@{ Id = 'A-1' }, [PSCustomObject]@{ Id = 'B-7' }) }
+        $rowA = New-Row -Id 'CONTOSO.1001' -Result 'Passed' | Add-Member -NotePropertyName Control -NotePropertyValue @('contoso-baseline:1.1', 'contoso-large:A-1') -PassThru
+        $rowB = New-Row -Id 'CONTOSO.1002' -Result 'Failed' | Add-Member -NotePropertyName Control -NotePropertyValue @('contoso-large:B-7') -PassThru
+        $a = New-Partial -Rows @($rowA) | Add-Member -NotePropertyName Frameworks -NotePropertyValue @($complete, $partA) -PassThru
+        $b = New-Partial -Rows @($rowB) | Add-Member -NotePropertyName Frameworks -NotePropertyValue @($complete, $partB) -PassThru
+
+        $m = Merge-MtMaesterResult -MaesterResults $a, $b -SameRun
+        @($m.Frameworks.Key) | Should -Be @('contoso-baseline', 'contoso-large')
+        $baseline = $m.Frameworks | Where-Object Key -EQ 'contoso-baseline'
+        $baseline.Name | Should -Be 'Contoso baseline'
+        $baseline.Complete | Should -BeTrue
+        @($baseline.Requirements.Id) | Should -Be @('1.1', '2.1')
+        @(($m.Frameworks | Where-Object Key -EQ 'contoso-large').Requirements.Id) | Should -Be @('A-1', 'B-7')
+    }
+
+    It 'Prefers the framework the partitions carry over one the merging session discovered, and keeps NIST last' {
+        InModuleScope Maester {
+            Register-MtDiscoveredFramework -Framework @(
+                [pscustomobject]@{ Key = 'contoso-baseline'; Name = 'Session copy'; Version = '9.9'; File = 'frameworks/contoso-baseline.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = '1.1' }) }
+                [pscustomobject]@{ Key = 'aaa-session-only'; Name = 'Session only'; File = 'frameworks/aaa-session-only.json'; IsValid = $true; Requirements = @([pscustomobject]@{ Id = 'X-1' }) }
+            )
+        }
+        try {
+            $carried = [PSCustomObject][ordered]@{ Key = 'contoso-baseline'; Name = 'Contoso baseline'; Version = '1.2.0'; Url = $null; Complete = $true; Requirements = @([PSCustomObject]@{ Id = '1.1' }) }
+            $row = New-Row -Id 'CONTOSO.1001' -Result 'Passed' | Add-Member -NotePropertyName Control -NotePropertyValue @('contoso-baseline:1.1', 'aaa-session-only:X-1', 'nist-800-53-r5:AC-2', 'cis-m365:1.1.1') -PassThru
+            $a = New-Partial -Rows @($row) | Add-Member -NotePropertyName Frameworks -NotePropertyValue @($carried) -PassThru
+            $b = New-Partial -Rows @(New-Row -Id 'CONTOSO.1002' -Result 'Passed') | Add-Member -NotePropertyName Frameworks -NotePropertyValue @($carried) -PassThru
+
+            $m = Merge-MtMaesterResult -MaesterResults $a, $b -SameRun
+            $keys = @($m.Frameworks.Key)
+            $keys[-1] | Should -Be 'nist-800-53-r5'
+            $keys.IndexOf('cis-m365') | Should -BeLessThan $keys.IndexOf('aaa-session-only')
+            $keys.IndexOf('aaa-session-only') | Should -BeLessThan $keys.IndexOf('contoso-baseline')
+            @($keys | Where-Object { $_ -eq 'contoso-baseline' }).Count | Should -Be 1
+            ($m.Frameworks | Where-Object Key -EQ 'contoso-baseline').Version | Should -Be '1.2.0'
+        } finally {
+            InModuleScope Maester { $__MtSession.DiscoveredFramework = $null }
+        }
+    }
 }

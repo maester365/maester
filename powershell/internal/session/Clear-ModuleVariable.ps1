@@ -18,6 +18,7 @@
     $__MtSession.NativeTestInfo = @{}
     $__MtSession.NativeReturnValue = @{}
     $__MtSession.SettingRead = @{}
+    $__MtSession.DiscoveredFramework = $null
     $__MtSession.MaesterConfig = $null
     $__MtSession.ConnectionConfig = $null
     $__MtSession.AdminPortalUrl = @{}
