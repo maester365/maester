@@ -47,11 +47,21 @@ jobs:
       # so non-PowerShell content under powershell/, tools/, build/, etc. is
       # automatically ignored. This avoids per-directory invocations and
       # transparently picks up any future PowerShell files added to the repo.
+      # Only the security rules go to code scanning. Style and correctness rules are enforced by the unit
+      # tests (powershell/tests/general/PSScriptAnalyzer.Tests.ps1), which know which rules don't apply to
+      # Pester tests; running every default rule here as well duplicated them as hundreds of alerts on
+      # unit tests and build scripts. The unit tests mock credentials on purpose, so they are left out.
       - name: Run PSScriptAnalyzer
         uses: microsoft/psscriptanalyzer-action@6b2948b1944407914a58661c49941824d149734f # v1.1
         with:
           path: .
           recurse: true
+          includeRule: >-
+            "PSAvoidUsingAllowUnencryptedAuthentication", "PSAvoidUsingBrokenHashAlgorithms",
+            "PSAvoidUsingComputerNameHardcoded", "PSAvoidUsingConvertToSecureStringWithPlainText",
+            "PSAvoidUsingInvokeExpression", "PSAvoidUsingPlainTextForPassword",
+            "PSAvoidUsingUsernameAndPasswordParams", "PSUsePSCredentialType"
+          ignorePattern: 'powershell[\\/]tests[\\/]'
           output: results.sarif
 
       - name: Upload SARIF results
