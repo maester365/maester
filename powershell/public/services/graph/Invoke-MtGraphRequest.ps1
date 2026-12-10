@@ -370,9 +370,7 @@
                         $slot.State = 'NotFound'
                         if ($UseBatchCache) {
                             # Remembered as the error a single request for this object would throw.
-                            $message = "Graph request for '$($slot.Url)' failed with status 404 (Not Found)"
-                            if ($graphError) { $message += " ($($graphError.code)): $($graphError.message)" }
-                            (Get-MtGraphNotFoundCache)[$slot.CacheKey] = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphRequestNotFound', [System.Management.Automation.ErrorCategory]::ObjectNotFound, $slot.Url)
+                            (Get-MtGraphNotFoundCache)[$slot.CacheKey] = New-MtGraphNotFoundError -Uri $slot.Url -Body $response.body
                         }
                     } elseif ($status -ge 400) {
                         $message = "Graph batch request for '$($slot.Url)' failed with status $status"

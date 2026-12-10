@@ -534,9 +534,64 @@ Describe 'Invoke-MtGraphRequest' {
             try { InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups/gone' } } catch { $thrown = $_ }
 
             $thrown | Should -Not -BeNullOrEmpty
-            $thrown.Exception.Message | Should -BeLike "*'groups/gone'*404 (Not Found)*Request_ResourceNotFound*"
+            $thrown.TargetObject | Should -Be 'groups/gone'
             InModuleScope Maester -Parameters @{ thrown = $thrown } { Test-MtGraphNotFoundError -ErrorRecord $thrown } | Should -BeTrue
             Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 0 -Exactly -ParameterFilter { $Method -eq 'GET' }
+        }
+
+        It 'Throws that error in the shape of the Graph SDK, so checks that look for a 404 still find it' {
+            # Checks tell a missing object apart by the status code of the response, by the exception message
+            # and by the error text. Each of these must give the answer it gives for an error from Graph.
+            $script:MtBatchMissing = @('gone')
+            $null = InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId 'a', 'gone' }
+            $thrown = $null
+            $graphError = $null
+            try {
+                Invoke-MtGraphRequest -RelativeUri 'groups/gone' -ErrorVariable graphError -ErrorAction SilentlyContinue | Out-Null
+            } catch { $thrown = $_ }
+
+            $thrown | Should -Not -BeNullOrEmpty
+            # $_.Exception.Response.StatusCode -eq 'NotFound' (MT.1092), or its number.
+            $thrown.Exception.Response.StatusCode | Should -Be 'NotFound'
+            $thrown.Exception.Response.StatusCode.value__ | Should -Be 404
+            # $_.Exception.Message -like '*not found*' (MT.1109).
+            $thrown.Exception.Message | Should -BeLike '*not found*'
+            # $errorVariable.Message -match '404 Not Found' (MT.1038, MT.1066).
+            [bool]($graphError.Message -match '404 Not Found') | Should -BeTrue
+            # The Graph error code stays readable.
+            $thrown.ErrorDetails.Message | Should -BeLike '*Request_ResourceNotFound*'
+        }
+
+        It 'Gives a check the same answer for a remembered 404 as for the first one' {
+            # A single request that Graph answers with 404, as the Graph SDK throws it.
+            Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Method -eq 'GET' } {
+                $response = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::NotFound)
+                $exception = [Microsoft.Graph.PowerShell.Authentication.Helpers.HttpResponseException]::new('Response status code does not indicate success: NotFound (Not Found).', $response)
+                $record = [System.Management.Automation.ErrorRecord]::new($exception, 'InvokeGraphHttpResponseException', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
+                $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new("GET $Uri`nHTTP/2.0 404 Not Found`n`n{`"error`":{`"code`":`"Request_ResourceNotFound`"}}")
+                throw $record
+            }
+
+            $seen = foreach ($attempt in 1, 2) {
+                $thrown = $null
+                $graphError = $null
+                try {
+                    Invoke-MtGraphRequest -RelativeUri 'groups/gone' -ErrorVariable graphError -ErrorAction SilentlyContinue | Out-Null
+                } catch { $thrown = $_ }
+                [pscustomobject] @{
+                    StatusCode    = "$($thrown.Exception.Response.StatusCode)"
+                    MessageLike   = $thrown.Exception.Message -like '*not found*'
+                    VariableMatch = [bool]($graphError.Message -match '404 Not Found')
+                }
+            }
+
+            $seen[0].StatusCode | Should -Be 'NotFound'
+            $seen[0].MessageLike | Should -BeTrue
+            $seen[0].VariableMatch | Should -BeTrue
+            $seen[1].StatusCode | Should -Be $seen[0].StatusCode
+            $seen[1].MessageLike | Should -Be $seen[0].MessageLike
+            $seen[1].VariableMatch | Should -Be $seen[0].VariableMatch
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Method -eq 'GET' }
         }
 
         It 'Asks Graph for every request with -DisableCache, and caches nothing' {
