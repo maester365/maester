@@ -148,6 +148,7 @@
                 [Parameter(Position = 1)] [object] $Uri,
                 [Parameter(ValueFromRemainingArguments)] [object[]] $RemainingArguments
             )
+            Write-Debug "Graph replay refuses a direct Invoke-MgGraphRequest call: $Method $Uri, with $(@($RemainingArguments).Count) more argument(s)."
             if ($__MtSession.GraphFixture) { $__MtSession.GraphFixture.Unsupported["$Method $Uri"] = [pscustomobject]@{ Method = $Method; Uri = "$Uri" } }
             $unsupported = New-MtGraphFixtureError -Unsupported -Method $Method -Uri "$Uri"
             if (-not [string]::IsNullOrEmpty([Maester.Engine.MtSession]::GetCurrentTest())) {

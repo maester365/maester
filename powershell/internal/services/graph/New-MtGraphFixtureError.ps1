@@ -68,7 +68,7 @@
         [string] $Uri
     )
 
-    if ($PSCmdlet.ParameterSetName -eq 'Unsupported') {
+    if ($Unsupported) {
         $message = "Graph replay cannot answer $Method $Uri`: it is sent with Invoke-MgGraphRequest directly, not through " +
         "Invoke-MtGraphRequest, so it is neither recorded nor replayed. The test does not run offline."
         $exception = [System.NotSupportedException]::new($message)

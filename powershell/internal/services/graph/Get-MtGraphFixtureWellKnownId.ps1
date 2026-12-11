@@ -22,7 +22,8 @@
     [OutputType([System.Collections.Generic.HashSet[string]])]
     param()
 
-    if ($script:__MtGraphFixtureWellKnownIds) { return , $script:__MtGraphFixtureWellKnownIds }
+    # The set is written whole: PowerShell would unroll it into its members.
+    if ($script:__MtGraphFixtureWellKnownIds) { $PSCmdlet.WriteObject($script:__MtGraphFixtureWellKnownIds, $false); return }
 
     $ids = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     # The all-zero GUID marks "none" in many Graph properties.
@@ -41,5 +42,5 @@
     }
 
     $script:__MtGraphFixtureWellKnownIds = $ids
-    return , $ids
+    $PSCmdlet.WriteObject($ids, $false)
 }

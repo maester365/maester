@@ -40,7 +40,8 @@
         [System.Management.Automation.ErrorRecord] $ErrorRecord
     )
 
-    # A JsonObject is a collection: the comma keeps PowerShell from unrolling it into its members.
+    # A JsonObject is a collection. The comma here, and WriteObject below, keep PowerShell from unrolling it into
+    # its members.
     $parse = {
         param([string] $text)
         if ([string]::IsNullOrWhiteSpace($text)) { return $null }
@@ -58,13 +59,13 @@
     $details = if ($ErrorRecord.ErrorDetails) { [string]$ErrorRecord.ErrorDetails.Message } else { $null }
 
     $body = & $parse $details
-    if ($null -ne $body) { return , $body }
+    if ($null -ne $body) { $PSCmdlet.WriteObject($body, $false); return }
 
     if ($details) {
         $parts = $details -split '\r?\n\r?\n', 2
         if ($parts.Count -eq 2) {
             $body = & $parse $parts[1]
-            if ($null -ne $body) { return , $body }
+            if ($null -ne $body) { $PSCmdlet.WriteObject($body, $false); return }
         }
     }
 
@@ -72,7 +73,7 @@
     if ($response -is [System.Net.Http.HttpResponseMessage] -and $null -ne $response.Content) {
         try {
             $body = & $parse ($response.Content.ReadAsStringAsync().GetAwaiter().GetResult())
-            if ($null -ne $body) { return , $body }
+            if ($null -ne $body) { $PSCmdlet.WriteObject($body, $false); return }
         } catch {
             Write-Debug "The content of the error response could not be read: $_"
         }
@@ -86,7 +87,7 @@
         # A response has a handful of braces before its body; the limit only keeps an odd text from costing time.
         while ($start -ge 0 -and $start -lt $end -and $tries -lt 200) {
             $body = & $parse $text.Substring($start, $end - $start + 1)
-            if ($null -ne $body -and $null -ne $body['error']) { return , $body }
+            if ($null -ne $body -and $null -ne $body['error']) { $PSCmdlet.WriteObject($body, $false); return }
             $start = $text.IndexOf('{', $start + 1)
             $tries++
         }

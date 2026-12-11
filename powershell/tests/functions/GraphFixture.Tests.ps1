@@ -1,4 +1,7 @@
-﻿BeforeAll {
+﻿[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The fake tenant is a global function, because a mock inside the module calls it. Its call log lives beside it.')]
+param()
+
+BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
     Add-Type -AssemblyName System.Net.Http
 

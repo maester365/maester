@@ -14,7 +14,7 @@
     Returns an object with an empty value property.
     #>
     [CmdletBinding()]
-    [OutputType([object])]
+    [OutputType([object], [string])]
     param(
         # The response body. An empty body returns $null.
         [Parameter()]
