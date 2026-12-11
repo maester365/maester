@@ -411,6 +411,7 @@
             $IncludedPolicy.displayName = 'Emergency Access Policy'
             $IncludedPolicy.conditions.users.includeUsers = @()
             $IncludedPolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1)
+            $IncludedPolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'OR'; builtInControls = @(); authenticationStrength = [pscustomobject]@{ id = '00000000-0000-0000-0000-000000000004' } })
 
             $Policies = @($ExcludedPolicy, $IncludedPolicy)
             $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
@@ -454,6 +455,63 @@
 
             # The same inclusion passes once the policy requires MFA instead of blocking access
             $BlockPolicy.grantControls.builtInControls = @('mfa')
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Reports a policy that includes the emergency access group next to another group in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $SharedPolicy = Get-PolicyWithNoExclusions
+            $SharedPolicy.id = 'policy2'
+            $SharedPolicy.displayName = 'Require MFA for emergency access and admins'
+            $SharedPolicy.conditions.users.includeUsers = @()
+            $SharedPolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1, $emergencyGroupId2)
+            $SharedPolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa') })
+
+            $Policies = @($ExcludedPolicy, $SharedPolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            # The emergency access group next to another group fails, even though the policy only asks for MFA
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy2'
+            }
+
+            # The same policy passes once it targets only the emergency access group
+            $SharedPolicy.conditions.users.includeGroups = @($emergencyGroupId1)
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Reports a dedicated emergency access policy that requires a compliant device in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $DevicePolicy = Get-PolicyWithNoExclusions
+            $DevicePolicy.id = 'policy2'
+            $DevicePolicy.displayName = 'Require a compliant device for emergency access'
+            $DevicePolicy.conditions.users.includeUsers = @()
+            $DevicePolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1)
+            $DevicePolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'AND'; builtInControls = @('mfa', 'compliantDevice') })
+
+            $Policies = @($ExcludedPolicy, $DevicePolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy2'
+            }
+
+            # The same policy passes once it asks only for MFA
+            $DevicePolicy.grantControls.builtInControls = @('mfa')
             InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
     }
