@@ -18385,6 +18385,11 @@
       "tests": 1
     },
     {
+      "name": "ApprovedProviders",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "ComplianceLogic",
       "type": "string",
       "tests": 24
