@@ -120,6 +120,25 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
             $script:testResultMarkdown | Should -Match 'has more than one DMARC record'
         }
 
+        It 'fails when the sole policy tag does not equal reject' -ForEach @(
+            @{ Record = 'v=DMARC1; p=reject garbage;' }
+            @{ Record = 'v=DMARC1; p=reject; p=;' }
+        ) {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = $Record
+
+            Test-MtCisaDmarcRecordReject | Should -BeFalse
+        }
+
+        It 'fails when no accepted domain is returned' {
+            $script:acceptedDomains = @()
+
+            Test-MtCisaDmarcRecordReject | Should -BeFalse
+
+            $script:dnsQueries | Should -HaveCount 0
+            $script:testResultMarkdown | Should -Match 'No accepted domains were returned'
+        }
+
         It 'skips when DNS resolution is unavailable' {
             $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
             $script:dnsAnswers['_dmarc.contoso.com'] = New-TestLookup `
@@ -173,6 +192,35 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
 
             $script:testResultMarkdown | Should -Match '\| agency\.gov \| ✅ Pass \|'
             $script:testResultMarkdown | Should -Match '\| parked\.example\.com \| ❌ Fail \|'
+        }
+
+        It 'accepts a CISA target with a report-size suffix that has no unit' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'agency.gov')
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov!100;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeTrue
+        }
+
+        It 'uses a parent record after the accepted domain lookup errors, as ScubaGear does' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'mail.agency.gov')
+            $script:dnsAnswers['_dmarc.mail.agency.gov'] = New-TestLookup `
+                -Name '_dmarc.mail.agency.gov' `
+                -Status 'Error' `
+                -Message 'Timed out'
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;'
+
+            Test-MtCisaDmarcAggregateCisa | Should -BeTrue
+
+            $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| \\_dmarc\.agency\.gov \|'
+        }
+
+        It 'fails with AllDomains when no accepted domain is returned' {
+            $script:acceptedDomains = @()
+
+            Test-MtCisaDmarcAggregateCisa -AllDomains | Should -BeFalse
+
+            $script:dnsQueries | Should -HaveCount 0
+            $script:testResultMarkdown | Should -Match 'No accepted domains were returned'
         }
 
         It 'does not accept a CISA address found only in ruf' {

@@ -124,8 +124,10 @@
             }
         } catch {
             Write-Verbose "TXT lookup for $($Name) failed: $_"
-            $result.Status = 'Error'
-            $result.Error = "$_"
+            if ($_.FullyQualifiedErrorId -notlike 'DNS_INFO_NO_RECORDS*') {
+                $result.Status = 'Error'
+                $result.Error = "$_"
+            }
         }
     }
 

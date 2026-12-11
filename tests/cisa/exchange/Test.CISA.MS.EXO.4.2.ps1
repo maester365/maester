@@ -44,6 +44,10 @@
     $domains = @(Get-MtExo -Request AcceptedDomain |
             Where-Object { -not $_.IsCoexistenceDomain } |
             Sort-Object -Property DomainName -Unique)
+    if ($domains.Count -eq 0) {
+        Add-MtTestResultDetail -Result 'No accepted domains were returned, so the DMARC policies could not be evaluated.'
+        return $false
+    }
 
     $dnsCache = @{}
     $report = [System.Collections.Generic.List[object]]::new()
@@ -73,15 +77,18 @@
         } elseif (-not $dmarcRecord.Record.StartsWith('v=DMARC1;', [System.StringComparison]::Ordinal)) {
             $details = "The record does not start with v=DMARC1;: $($dmarcRecord.Record)"
         } else {
-            $policyMatches = @([regex]::Matches(
-                    $dmarcRecord.Record,
-                    '(?i)(?:^|;)\s*p\s*=\s*([^;\s]+)'
-                ))
-            if ($policyMatches.Count -eq 1) {
-                $policy = $policyMatches[0].Groups[1].Value.ToLowerInvariant()
+            $policyValues = @(
+                foreach ($tag in ($dmarcRecord.Record -split ';')) {
+                    if ($tag -match '^\s*p\s*=\s*(.*)\s*$') {
+                        $Matches[1].Trim().ToLowerInvariant()
+                    }
+                }
+            )
+            if ($policyValues.Count -eq 1) {
+                $policy = $policyValues[0]
             }
 
-            if ($policyMatches.Count -gt 1) {
+            if ($policyValues.Count -gt 1) {
                 $details = "The record contains more than one p tag: $($dmarcRecord.Record)"
             } elseif ($policy -eq 'reject') {
                 $passed = $true

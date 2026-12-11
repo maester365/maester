@@ -60,6 +60,11 @@
     # ScubaGear excludes only the coexistence domain. Once this check applies, all other accepted domains are
     # evaluated, including initial and parked domains.
     $domains = @($acceptedDomains | Where-Object { -not $_.IsCoexistenceDomain })
+    if ($domains.Count -eq 0) {
+        Add-MtTestResultDetail -Result 'No accepted domains were returned, so the DMARC aggregate report targets could not be evaluated.'
+        return $false
+    }
+
     $dnsCache = @{}
     $report = [System.Collections.Generic.List[object]]::new()
     foreach ($domain in $domains) {
@@ -102,7 +107,7 @@
             }
 
             $hasCisaTarget = @($aggregateTargets | Where-Object {
-                    $_ -match '(?i)^mailto:reports@dmarc\.cyber\.dhs\.gov(?:!\d+[kmgt])?$'
+                    $_ -match '(?i)^mailto:reports@dmarc\.cyber\.dhs\.gov(?:!\d+(?:[kmgt])?)?$'
                 }).Count -gt 0
             if ($hasCisaTarget) {
                 $passed = $true
