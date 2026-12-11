@@ -62,7 +62,7 @@
             [string]$reportSizeLimit
 
             hidden $option = [Text.RegularExpressions.RegexOptions]::IgnoreCase
-            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)))?)(?:,|$)"
+            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)?))?)(?:,|$)"
 
             DMARCRecordUri([string]$uri) {
                 $this.uri = $uri
@@ -99,7 +99,7 @@
             hidden $matchSp = "sp\s*=\s*(?'sp'none|quarantine|reject)(?:$|\s*;\s*)"
             hidden $matchRua = "rua\s*=\s*(?'rua'[^;]+)(?:$|\s*;\s*)"
             hidden $matchRuf = "ruf\s*=\s*(?'ruf'[^;]+)(?:$|\s*;\s*)"
-            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)))?)(?:,|$)"
+            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)?))?)(?:,|$)"
             hidden $matchAdkim = "adkim\s*=\s*(?'adkim'r|s)(?:$|\s*;\s*)"
             hidden $matchAspf = "aspf\s*=\s*(?'aspf'r|s)(?:$|\s*;\s*)"
             hidden $matchRi = "ri\s*=\s*(?'ri'\d+)(?:$|\s*;\s*)"
@@ -226,50 +226,39 @@
         $matchRecord  = "^v\s*=\s*(?'v'DMARC1)\s*;\s*p\s*=\s*(?'p'none|quarantine|reject)(?:$|\s*;\s*)"
         $regexOptions = [Text.RegularExpressions.RegexOptions]'IgnoreCase,Multiline'
 
-        $dmarcSplat = @{
-            Name         = "$dmarcPrefix$DomainName"
-            Type         = "TXT"
-            Server       = $DnsServerIpAddress
-            NoHostsFile  = $NoHostsFile
-            QuickTimeout = $QuickTimeout
-            ErrorAction  = "Stop"
+        $lookupSplat = @{
+            Name = "$dmarcPrefix$DomainName"
         }
-        try {
-            if ( $isWindows -or $PSVersionTable.PSEdition -eq "Desktop") {
-                $dmarcAnswers = Resolve-DnsName @dmarcSplat
-            } else {
-                $cmdletCheck = Get-Command "Resolve-Dns" -ErrorAction SilentlyContinue
-                if ($cmdletCheck) {
-                    $dmarcSplatAlt = @{
-                        Query       = $dmarcSplat.Name
-                        QueryType   = $dmarcSplat.Type
-                        NameServer  = $dmarcSplat.Server
-                        ErrorAction = $dmarcSplat.ErrorAction
-                    }
-                    $dmarcAnswers = (Resolve-Dns @dmarcSplatAlt).Answers
-                } else {
-                    Write-Verbose "`nFor non-Windows platforms, please install DnsClient-PS module."
-                    Write-Verbose "`n    Install-Module DnsClient-PS -Scope CurrentUser`n" -ForegroundColor Yellow
-                    return "Missing dependency, Resolve-Dns not available"
-                }
-            }
-        } catch [System.Management.Automation.CommandNotFoundException] {
-            Write-Verbose $_
-            return "Unsupported platform, Resolve-DnsName not available"
-        } catch {
-            Write-Verbose $_
-            if ($_.FullyQualifiedErrorId -match 'DNS_(ERROR_RCODE_NAME_ERROR|INFO_NO_RECORDS)') { return "Failure to obtain record" }
-            return "DNS lookup unavailable"
+        if ($DnsServerIpAddress) {
+            $lookupSplat.DnsServerIpAddress = $DnsServerIpAddress
+        }
+        if ($QuickTimeout) {
+            $lookupSplat.QuickTimeout = $true
+        }
+        if ($NoHostsFile) {
+            $lookupSplat.NoHostsFile = $true
         }
 
-        if ( $isWindows -or $PSVersionTable.PSEdition -eq "Desktop") {
-            $dmarcRecordText = ($dmarcAnswers | Where-Object { $_.Type -eq "TXT" } | Where-Object { [regex]::Match($_.Strings, $matchRecord, $regexOptions) }).Strings
-        } else {
-            $dmarcRecordText = ($dmarcAnswers | Where-Object { $_.RecordType -eq "TXT" } | Where-Object { [regex]::Match($_.Text, $matchRecord, $regexOptions) }).Text
+        $lookup = Resolve-MtDnsTxtRecord @lookupSplat
+        if ($lookup.Status -eq 'NotAvailable') {
+            return $lookup.Error
         }
-        if (-not $dmarcRecordText) { return "Failure to obtain record" }
+        if ($lookup.Status -eq 'Error') {
+            return 'DNS lookup unavailable'
+        }
+
+        $dmarcRecordText = @($lookup.Answers | Where-Object {
+                [regex]::Match($_, $matchRecord, $regexOptions).Success
+            })
+        if ($dmarcRecordText.Count -eq 0) {
+            return 'Failure to obtain record'
+        }
+        if ($dmarcRecordText.Count -gt 1) {
+            return 'Invalid DMARC record'
+        }
+
         try {
-            $dmarcRecord = [DMARCRecord]::new($dmarcRecordText)
+            $dmarcRecord = [DMARCRecord]::new($dmarcRecordText[0])
         } catch {
             Write-Verbose $_
             return "Invalid DMARC record"

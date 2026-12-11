@@ -4,21 +4,25 @@
     Checks state of DMARC records for all exo domains
 
     .DESCRIPTION
-    The DMARC point of contact for aggregate reports SHALL include reports@dmarc.cyber.dhs.gov.
+    Every applicable accepted domain must have a DMARC aggregate report target of
+    mailto:reports@dmarc.cyber.dhs.gov. The record can be published at the accepted domain or an applicable
+    parent domain.
 
     .EXAMPLE
     Test-MtCisaDmarcAggregateCisa
 
-    Returns true if DMARC record with reject policy exists for every domain if a .gov domain exists
+    Returns true when every applicable accepted domain reports aggregate DMARC data to CISA. If there is no
+    accepted .gov domain, the test skips.
 
     .EXAMPLE
     Test-MtCisaDmarcAggregateCisa -Force
 
-    Returns true if DMARC record with reject policy exists for every domain
+    Runs the check even when there is no accepted .gov domain.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisaDmarcAggregateCisa
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Strict', Justification = 'Kept so that configurations that set it still run')]
     [MaesterTest(
         Id = 'CISA.MS.EXO.4.3',
         Title = 'The DMARC point of contact for aggregate reports SHALL include reports@dmarc.cyber.dhs.gov.',
@@ -32,113 +36,120 @@
         Mitre = 'T1684.002',
         Control = 'cisa-scuba:MS.EXO.4.3',
         Service = 'ExchangeOnline',
-        Author = 'soulemike'
+        Author = 'soulemike',
+        Contributor = 'raidoo9'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Check all domains, not only .gov domains.
+        # Run the check even when no accepted .gov domain exists. Force is retained as a command alias.
+        [Alias('Force')]
         [switch]$AllDomains,
 
-        # Check 2nd Level Domains Explicitly per CISA
+        # No longer used: every accepted domain is checked. Kept so that configurations that set it still run.
         [switch]$Strict
     )
 
-    $acceptedDomains = Get-MtExo -Request AcceptedDomain
-    # Every accepted domain is checked, a parked domain included: MS.EXO.4.3v1 gives no separate rule for one.
-    $tldMatch = "^.*\.(?'tld'.*)$"
-    $govDomains = $acceptedDomains | Where-Object {`
-        $_ -imatch $tldMatch|Out-Null;
-        if($Matches.tld -eq "gov"){$_}
-    }
-
-    if(!($govDomains) -and !($AllDomains)){
+    $acceptedDomains = @(Get-MtExo -Request AcceptedDomain | Sort-Object -Property DomainName -Unique)
+    $govDomains = @($acceptedDomains | Where-Object { $_.DomainName -match '(?i)\.gov$' })
+    if ($govDomains.Count -eq 0 -and -not $AllDomains) {
         Add-MtTestResultDetail -SkippedBecause NotDotGovDomain
         return $null
     }
 
-    $expandedDomains = @()
-    foreach($domain in $acceptedDomains){
-        #This regex does NOT capture for third level domain scenarios
-        #e.g., example.co.uk; example.ny.us;
-        $matchDomain = "(?:^|\.)(?'second'[\w-]+\.[\w-]+$)"
-        $dmarcMatch = $domain.domainname -match $matchDomain
-        if($dmarcMatch){
-            $expandedDomains += $Matches.second
-            if($domain.domainname -ne $Matches.second){
-                $expandedDomains += $domain.domainname
+    # ScubaGear excludes only the coexistence domain. Once this check applies, all other accepted domains are
+    # evaluated, including initial and parked domains.
+    $domains = @($acceptedDomains | Where-Object { -not $_.IsCoexistenceDomain })
+    if ($domains.Count -eq 0) {
+        Add-MtTestResultDetail -Result 'No accepted domains were returned, so the DMARC aggregate report targets could not be evaluated.'
+        return $false
+    }
+
+    $dnsCache = @{}
+    $report = [System.Collections.Generic.List[object]]::new()
+    foreach ($domain in $domains) {
+        $dmarcRecord = Find-MtDmarcRecord -DomainName $domain.DomainName -Cache $dnsCache
+        $notAvailable = @($dmarcRecord.Lookups | Where-Object { $_.Status -eq 'NotAvailable' })
+        if ($notAvailable) {
+            Write-Verbose $notAvailable[0].Error
+            Add-MtTestResultDetail -SkippedBecause NotSupported
+            return $null
+        }
+
+        $passed = $false
+        $aggregateTargets = [System.Collections.Generic.List[string]]::new()
+        $details = $null
+        if ($null -eq $dmarcRecord.Record) {
+            $failedLookup = $dmarcRecord.Lookups | Where-Object { $_.Status -eq 'Error' } | Select-Object -First 1
+            $ambiguousLookup = $dmarcRecord.Lookups |
+                Where-Object { @($_.Answers -match '^v=DMARC1').Count -gt 1 } |
+                Select-Object -First 1
+            $details = 'No applicable DMARC record found.'
+            if ($failedLookup) {
+                $details += " The DNS lookup for $($failedLookup.Name) failed: $($failedLookup.Error)"
+            } elseif ($ambiguousLookup) {
+                $details += " $($ambiguousLookup.Name) has more than one DMARC record."
             }
-        }else{
-            $expandedDomains += $domain.domainname
-        }
-    }
+        } elseif (-not $dmarcRecord.Record.StartsWith('v=DMARC1;', [System.StringComparison]::Ordinal)) {
+            $details = "The record does not start with v=DMARC1;: $($dmarcRecord.Record)"
+        } else {
+            $ruaMatches = @([regex]::Matches(
+                    $dmarcRecord.Record,
+                    '(?i)(?:^|;)\s*rua\s*=\s*([^;]*)'
+                ))
+            foreach ($ruaMatch in $ruaMatches) {
+                foreach ($target in ($ruaMatch.Groups[1].Value -split ',')) {
+                    $trimmedTarget = $target.Trim()
+                    if ($trimmedTarget -and -not $aggregateTargets.Contains($trimmedTarget)) {
+                        $aggregateTargets.Add($trimmedTarget)
+                    }
+                }
+            }
 
-    $dmarcRecords = @()
-    foreach($domain in $expandedDomains){
-        $dmarcRecord = Get-MailAuthenticationRecord -DomainName $domain -Records DMARC
-        $dmarcRecord | Add-Member -MemberType NoteProperty -Name "pass" -Value "Failed"
-        $dmarcRecord | Add-Member -MemberType NoteProperty -Name "reason" -Value ""
-
-        $checkType = $dmarcRecord.dmarcRecord.GetType().Name -eq "DMARCRecord"
-        $checkTarget = "reports@dmarc.cyber.dhs.gov" -in ($dmarcRecords.dmarcRecord.reportAggregate.mailAddress)
-
-        if($checkType -and $checkTarget){
-            $dmarcRecord.pass = "Passed"
-        }elseif($checkType -and -not $checkTarget){
-            $dmarcRecord.reason = "Missing CISA report target"
-        }elseif($dmarcRecord.dmarcRecord -like "*not available"){
-            $dmarcRecord.pass = "Skipped"
-            $dmarcRecord.reason = $dmarcRecord.dmarcRecord
-        }else{
-            $dmarcRecord.reason = $dmarcRecord.dmarcRecord
-        }
-
-        $dmarcRecords += $dmarcRecord
-    }
-
-    if("Failed" -in $dmarcRecords.pass -and $Strict){
-        $testResult = $false
-    }elseif("Failed" -in $dmarcRecords.pass -and -not $Strict){
-        if("Failed" -in ($dmarcRecords|Where-Object{$_.domain -in $acceptedDomains.DomainName}).pass){
-            $testResult = $false
-        }else{
-            $testResult = $true
-        }
-    }elseif("Failed" -notin $dmarcRecords.pass -and "Passed" -notin $dmarcRecords.pass){
-        Add-MtTestResultDetail -SkippedBecause NotSupported
-        return $null
-    }else{
-        $testResult = $true
-    }
-
-    if($testResult){
-        $testResultMarkdown = "Well done. Your tenant's domains have DMARC aggregate reports sent to CISA.`n`n%TestResult%"
-    }else{
-        $testResultMarkdown = "Your tenant's domains do not have DMARC aggregate reports sent to CISA.`n`n%TestResult%"
-    }
-
-    $passResult = "✅ Pass"
-    $failResult = "❌ Fail"
-    $result = "| Domain | Result | Reason | Targets |`n"
-    $result += "| --- | --- | --- | --- |`n"
-    foreach ($item in $dmarcRecords) {
-        switch($item.pass){
-            "Passed" {$itemResult = $passResult}
-            "Failed" {$itemResult = $failResult}
-        }
-        $aggregates = $item.dmarcRecord.reportForensic.mailAddress
-        $aggregatesCount = ($aggregates|Measure-Object).Count
-        if($aggregatesCount -ge 3){
-            $aggregates = "$($aggregates[0]), $($aggregates[1]), "
-            $aggregates += "& ...$aggregatesCount targets"
-        }elseif($aggregatesCount -gt 1){
-            $aggregates = $aggregates -join ", "
+            $hasCisaTarget = @($aggregateTargets | Where-Object {
+                    $_ -match '(?i)^mailto:reports@dmarc\.cyber\.dhs\.gov(?:!\d+(?:[kmgt])?)?$'
+                }).Count -gt 0
+            if ($hasCisaTarget) {
+                $passed = $true
+                $details = 'The applicable record includes the CISA aggregate report target.'
+            } else {
+                $details = 'The rua tag does not include mailto:reports@dmarc.cyber.dhs.gov.'
+            }
         }
 
-        $result += "| $($item.domain) | $($itemResult) | $($item.reason) | $($aggregates) |`n"
+        $report.Add([pscustomobject]@{
+                DomainName      = $dmarcRecord.DomainName
+                PolicyDomain    = $dmarcRecord.PolicyDomain
+                AggregateTarget = [string[]]$aggregateTargets
+                Passed          = $passed
+                Details         = $details
+            })
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
+    $testResult = @($report | Where-Object { -not $_.Passed }).Count -eq 0
+    if ($testResult) {
+        $testResultMarkdown = "Well done. Every applicable accepted domain sends aggregate DMARC reports to CISA.`n`n%TestResult%"
+    } else {
+        $testResultMarkdown = "One or more accepted domains do not send aggregate DMARC reports to CISA.`n`n%TestResult%"
+    }
+
+    $result = "| Domain | Result | Found at | Aggregate targets | Details |`n"
+    $result += "| --- | --- | --- | --- | --- |`n"
+    foreach ($item in $report) {
+        $itemResult = if ($item.Passed) { '✅ Pass' } else { '❌ Fail' }
+        $foundAt = if ($item.PolicyDomain) {
+            Get-MtSafeMarkdown "_dmarc.$($item.PolicyDomain)"
+        } else {
+            '-'
+        }
+        $targets = @($item.AggregateTarget | ForEach-Object { Get-MtSafeMarkdown $_ }) -join '<br />'
+        if (-not $targets) {
+            $targets = '-'
+        }
+        $result += "| $(Get-MtSafeMarkdown $item.DomainName) | $itemResult | $foundAt | $targets | $(Get-MtSafeMarkdown $item.Details) |`n"
+    }
+
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $result)
 
     Add-MtTestResultDetail -Result $testResultMarkdown
 

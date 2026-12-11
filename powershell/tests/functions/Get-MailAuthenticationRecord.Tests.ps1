@@ -85,6 +85,7 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     }
 
     BeforeEach {
+        Clear-MtDnsCache
         Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
             throw [System.Management.Automation.ErrorRecord]::new(
                 [System.Exception]::new('No DNS records were returned.'),
@@ -171,6 +172,21 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
         }
 
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'Invalid DMARC record'
+    }
+
+    It 'parses a DMARC aggregate URI with a unitless report-size suffix' {
+        Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
+            [pscustomobject]@{
+                Type = 'TXT'
+                Strings = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov!100'
+                Answers = @([pscustomobject]@{ RecordType = 'TXT'; Text = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov!100' })
+            }
+        }
+
+        $record = ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com'
+
+        $record.reportAggregate[0].mailAddress | Should -Be 'reports@dmarc.cyber.dhs.gov'
+        $record.reportAggregate[0].reportSizeLimit | Should -Be '100'
     }
 
     It 'returns a malformed DMARC URI as an invalid record' {

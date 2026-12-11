@@ -4,16 +4,18 @@
     Checks state of DMARC records for all exo domains
 
     .DESCRIPTION
-    The DMARC message rejection option SHALL be p=reject.
+    Every accepted domain except the coexistence domain must resolve to a DMARC record whose policy tag is
+    p=reject. The record can be published at the accepted domain or at an applicable parent domain.
 
     .EXAMPLE
     Test-MtCisaDmarcRecordReject
 
-    Returns true if DMARC record with reject policy exists for every domain
+    Returns true when every applicable accepted domain has a DMARC policy of reject.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisaDmarcRecordReject
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Strict', Justification = 'Kept so that configurations that set it still run')]
     [MaesterTest(
         Id = 'CISA.MS.EXO.4.2',
         Title = 'The DMARC message rejection option SHALL be p=reject.',
@@ -28,122 +30,106 @@
         Control = 'cisa-scuba:MS.EXO.4.2',
         Service = 'ExchangeOnline',
         Author = 'soulemike',
-        Contributor = 'JeanPhilippeGeorge'
+        Contributor = ('JeanPhilippeGeorge', 'raidoo9')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Check 2nd Level Domains Explicitly per CISA
+        # No longer used: every accepted domain is checked. Kept so that configurations that set it still run.
         [switch]$Strict
     )
 
-    $acceptedDomains = Get-MtExo -Request AcceptedDomain
-    # Every accepted domain is checked, a parked domain included: MS.EXO.4.2v1 asks for p=reject on all domains.
-    $expandedDomains = @()
-    foreach($domain in $acceptedDomains){
-        # If it's the coexistence domain (contoso.mail.onmicrosoft.com), skip the 2nd level check.
-        # If it's the initial domain (contoso.onmicrosoft.com), skip the 2nd level check. We cannot manage onmicrosoft.com.
-        if ($domain.IsCoexistenceDomain -or $domain.InitialDomain) {
-            $expandedDomains += [PSCustomObject]@{
-                DomainName = $domain.DomainName
-                IsCoexistenceDomain = $domain.IsCoexistenceDomain
-            }
-            continue
+    # The coexistence domain is managed by Microsoft. Every other accepted domain, including the initial domain,
+    # is evaluated by its full name.
+    $domains = @(Get-MtExo -Request AcceptedDomain |
+            Where-Object { -not $_.IsCoexistenceDomain } |
+            Sort-Object -Property DomainName -Unique)
+    if ($domains.Count -eq 0) {
+        Add-MtTestResultDetail -Result 'No accepted domains were returned, so the DMARC policies could not be evaluated.'
+        return $false
+    }
+
+    $dnsCache = @{}
+    $report = [System.Collections.Generic.List[object]]::new()
+    foreach ($domain in $domains) {
+        $dmarcRecord = Find-MtDmarcRecord -DomainName $domain.DomainName -Cache $dnsCache
+        $notAvailable = @($dmarcRecord.Lookups | Where-Object { $_.Status -eq 'NotAvailable' })
+        if ($notAvailable) {
+            Write-Verbose $notAvailable[0].Error
+            Add-MtTestResultDetail -SkippedBecause NotSupported
+            return $null
         }
 
-        #This regex does NOT capture for third level domain scenarios
-        #e.g., example.co.uk; example.ny.us;
-        $matchDomain = "(?:^|\.)(?'second'[\w-]+\.[\w-]+$)"
-        $dmarcMatch = $domain.domainname -match $matchDomain
-        if($dmarcMatch){
-            $expandedDomains += [PSCustomObject]@{
-                DomainName = $Matches.second
-                IsCoexistenceDomain = $domain.IsCoexistenceDomain
+        $passed = $false
+        $policy = $null
+        $details = $null
+        if ($null -eq $dmarcRecord.Record) {
+            $failedLookup = $dmarcRecord.Lookups | Where-Object { $_.Status -eq 'Error' } | Select-Object -First 1
+            $ambiguousLookup = $dmarcRecord.Lookups |
+                Where-Object { @($_.Answers -match '^v=DMARC1').Count -gt 1 } |
+                Select-Object -First 1
+            $details = 'No applicable DMARC record found.'
+            if ($failedLookup) {
+                $details += " The DNS lookup for $($failedLookup.Name) failed: $($failedLookup.Error)"
+            } elseif ($ambiguousLookup) {
+                $details += " $($ambiguousLookup.Name) has more than one DMARC record."
             }
-            if($domain.domainname -ne $Matches.second){
-                $expandedDomains += [PSCustomObject]@{
-                    DomainName = $domain.domainname
-                    IsCoexistenceDomain = $domain.IsCoexistenceDomain
+        } elseif (-not $dmarcRecord.Record.StartsWith('v=DMARC1;', [System.StringComparison]::Ordinal)) {
+            $details = "The record does not start with v=DMARC1;: $($dmarcRecord.Record)"
+        } else {
+            $policyValues = @(
+                foreach ($tag in ($dmarcRecord.Record -split ';')) {
+                    if ($tag -match '^\s*p\s*=\s*(.*)\s*$') {
+                        $Matches[1].Trim().ToLowerInvariant()
+                    }
                 }
+            )
+            if ($policyValues.Count -eq 1) {
+                $policy = $policyValues[0]
             }
-        }else{
-            $expandedDomains += [PSCustomObject]@{
-                DomainName = $domain.domainname
-                IsCoexistenceDomain = $domain.IsCoexistenceDomain
+
+            if ($policyValues.Count -gt 1) {
+                $details = "The record contains more than one p tag: $($dmarcRecord.Record)"
+            } elseif ($policy -eq 'reject') {
+                $passed = $true
+                $details = "The applicable record uses p=reject: $($dmarcRecord.Record)"
+            } elseif ([string]::IsNullOrEmpty($policy)) {
+                $details = "The record has no p tag: $($dmarcRecord.Record)"
+            } else {
+                $details = "The record uses p=$policy instead of p=reject: $($dmarcRecord.Record)"
             }
         }
+
+        $report.Add([pscustomobject]@{
+                DomainName   = $dmarcRecord.DomainName
+                PolicyDomain = $dmarcRecord.PolicyDomain
+                Policy       = $policy
+                Passed       = $passed
+                Details      = $details
+            })
     }
 
-    # Sort and remove duplicate Domains
-    $expandedDomains = $expandedDomains |  Sort-Object DomainName, IsCoexistenceDomain -Unique
-
-    $dmarcRecords = @()
-    foreach($domain in ($expandedDomains | Sort-Object -Unique)){
-        $dmarcRecord = Get-MailAuthenticationRecord -DomainName $domain.DomainName -Records DMARC
-        $dmarcRecord | Add-Member -MemberType NoteProperty -Name "pass" -Value "Failed"
-        $dmarcRecord | Add-Member -MemberType NoteProperty -Name "reason" -Value ""
-
-        $checkType = $dmarcRecord.dmarcRecord.GetType().Name -eq "DMARCRecord"
-
-        if($domain.IsCoexistenceDomain){
-            $dmarcRecord.pass = "Skipped"
-            $dmarcRecord.reason = "Not applicable for coexistence domain"
-        }elseif($checkType -and $dmarcRecord.dmarcRecord.policy -eq "reject"){
-            $dmarcRecord.pass = "Passed"
-        }elseif($checkType -and $dmarcRecord.dmarcRecord.policy -ne "reject"){
-            $dmarcRecord.reason = "Policy is not reject"
-        }elseif($checkType -and $dmarcRecord.dmarcRecord.policySubdomain -in @("none","quarantine")){
-            $dmarcRecord.reason = "Subdomain policy is not reject"
-        }elseif($dmarcRecord.dmarcRecord -like "*not available"){
-            $dmarcRecord.pass = "Skipped"
-            $dmarcRecord.reason = $dmarcRecord.dmarcRecord
-        }elseif($domain -eq 'onmicrosoft.com' -or $domain -like '*.mail.onmicrosoft.com'){
-            $dmarcRecord.pass = "Skipped"
-            $dmarcRecord.reason = 'Not applicable'
-        }else{
-            $dmarcRecord.reason = $dmarcRecord.dmarcRecord
-        }
-
-        $dmarcRecords += $dmarcRecord
+    $testResult = @($report | Where-Object { -not $_.Passed }).Count -eq 0
+    if ($testResult) {
+        $testResultMarkdown = "Well done. Every applicable accepted domain has a DMARC policy of p=reject.`n`n%TestResult%"
+    } else {
+        $testResultMarkdown = "One or more accepted domains do not have a DMARC policy of p=reject.`n`n%TestResult%"
     }
 
-    if("Failed" -in $dmarcRecords.pass -and $Strict){
-        $testResult = $false
-    }elseif("Failed" -in $dmarcRecords.pass -and -not $Strict){
-        if("Failed" -in ($dmarcRecords|Where-Object{$_.domain -in $acceptedDomains.DomainName}).pass){
-            $testResult = $false
-        }else{
-            $testResult = $true
-        }
-    }elseif("Failed" -notin $dmarcRecords.pass -and "Passed" -notin $dmarcRecords.pass){
-        Add-MtTestResultDetail -SkippedBecause NotSupported
-        return $null
-    }else{
-        $testResult = $true
-    }
-
-    if($testResult){
-        $testResultMarkdown = "Well done. Your tenant's domains have a DMARC record with reject policy. Review report targets.`n`n%TestResult%"
-    }else{
-        $testResultMarkdown = "Your tenant's domains do not have a DMARC record with reject policy.`n`n%TestResult%"
-    }
-
-    $passResult = "✅ Pass"
-    $failResult = "❌ Fail"
-    $skipResult = "🗄️ Skip"
-    $result = "| Domain | Result | Reason | Policy | Subdomain Policy |`n"
+    $result = "| Domain | Result | Found at | Policy | Details |`n"
     $result += "| --- | --- | --- | --- | --- |`n"
-    foreach ($item in $dmarcRecords) {
-        switch($item.pass){
-            "Passed" {$itemResult = $passResult}
-            "Skipped" {$itemResult = $skipResult}
-            "Failed" {$itemResult = $failResult}
+    foreach ($item in $report) {
+        $itemResult = if ($item.Passed) { '✅ Pass' } else { '❌ Fail' }
+        $foundAt = if ($item.PolicyDomain) {
+            Get-MtSafeMarkdown "_dmarc.$($item.PolicyDomain)"
+        } else {
+            '-'
         }
-
-        $result += "| $($item.domain) | $($itemResult) | $($item.reason) | $($item.dmarcRecord.policy) | $($item.dmarcRecord.policySubdomain) |`n"
+        $policyText = if ($item.Policy) { Get-MtSafeMarkdown $item.Policy } else { '-' }
+        $result += "| $(Get-MtSafeMarkdown $item.DomainName) | $itemResult | $foundAt | $policyText | $(Get-MtSafeMarkdown $item.Details) |`n"
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $result)
 
     Add-MtTestResultDetail -Result $testResultMarkdown
 
