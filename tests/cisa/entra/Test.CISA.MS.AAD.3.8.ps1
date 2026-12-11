@@ -29,39 +29,34 @@
         Service = 'Graph',
         License = 'AAD_PREMIUM',
         Author = 'soulemike',
-        Contributor = 'michaelmsonne'
+        Contributor = ('michaelmsonne', 'kij')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Do not check if Hybrid Joined devices are accepted.
-        [switch]$SkipHybridJoinCheck
+        # Retained for compatibility; either managed-device control is accepted regardless of this switch.
+        [switch] $SkipHybridJoinCheck
     )
 
-    $result = Get-MtConditionalAccessPolicy | Where-Object { $_.state -eq "enabled" }
+    # Preserve support for existing Maester 2.x configurations without changing the evaluated condition.
+    $null = $SkipHybridJoinCheck
 
-    if($SkipHybridJoinCheck){
-        $policies = $result | Where-Object {`
-            $_.conditions.applications.includeUserActions -contains "urn:user:registersecurityinfo" -and `
-            $_.conditions.users.includeUsers -contains "All" -and `
-            $_.grantControls.builtInControls -contains "compliantDevice" }
-    }else{
-        $policies = $result | Where-Object {`
-            $_.conditions.applications.includeUserActions -contains "urn:user:registersecurityinfo" -and `
-            $_.conditions.users.includeUsers -contains "All" -and `
-            $_.grantControls.builtInControls -contains "compliantDevice" -and `
-            $_.grantControls.builtInControls -contains "domainJoinedDevice" -and `
-            $_.grantControls.operator -eq "OR" }
-    }
+    $policies = @(Get-MtConditionalAccessPolicy | Where-Object {
+            $_.state -eq 'enabled' -and
+            $_.conditions.applications.includeUserActions -contains 'urn:user:registersecurityinfo' -and
+            $_.conditions.users.includeUsers -contains 'All' -and
+            (
+                $_.grantControls.builtInControls -contains 'compliantDevice' -or
+                $_.grantControls.builtInControls -contains 'domainJoinedDevice'
+            )
+        })
 
-    $testResult = ($policies|Measure-Object).Count -ge 1
+    $testResult = $policies.Count -ge 1
 
-    if ($testResult -and $SkipHybridJoinCheck) {
-        $testResultMarkdown = "Well done, your security posture is more than CISA's recommended control. Your tenant has one or more policies that require a compliant device for registration:`n`n%TestResult%"
-    } elseif ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has one or more policies that require a compliant or domain joined device for registration:`n`n%TestResult%"
+    if ($testResult) {
+        $testResultMarkdown = "Well done. Your tenant has one or more policies with a managed-device grant control for security information registration:`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "Your tenant does not have any Conditional Access policies that require managed devices for registration."
+        $testResultMarkdown = 'No enabled Conditional Access policy targeting all users for security information registration includes a compliant-device or Microsoft Entra hybrid-joined-device grant control.'
     }
     Add-MtTestResultDetail -Result $testResultMarkdown -GraphObjectType ConditionalAccess -GraphObjects $policies
 
