@@ -2,6 +2,8 @@ Managed Devices SHOULD be required to register MFA.
 
 Rationale: Reduce risk of an adversary using stolen user credentials and then registering their own MFA device to access the tenant by requiring a managed device provisioned and controlled by the agency to perform registration actions. This prevents the adversary from using their own unmanaged device to perform the registration.
 
+**Audit implementation note:** The CISA audit procedure selects both **Require device to be marked as compliant** and **Require Microsoft Entra hybrid joined device**, then specifies **Require one of the selected controls**. This test intentionally passes when either device control is present, including when both are present, and does not inspect the grant operator. Although this may differ from the audit steps, Maester considers this the intended security outcome of the test.
+
 #### Remediation action:
 
 Create a Conditional Access policy requiring a user to be on a managed device when registering for MFA.
