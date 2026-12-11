@@ -15,8 +15,15 @@
         fake<hash>.onmicrosoft.com (and .sharepoint.com and the other Microsoft suffixes) so the suffix a check
         looks for is kept
       - the displayName of directory objects that have a tenant-specific id (users, groups, applications, policies),
-        but not of built-in objects such as directory roles: <type>-<hash>
+        but not of built-in objects such as directory roles: <type>-<hash>. The appDisplayName and
+        resourceDisplayName of such an object are replaced with it.
+      - the fields that repeat the display name of a user or another principal on a row of a report or an
+        assignment (userDisplayName, principalDisplayName, assigneeDisplayName, servicePrincipalDisplayName): the
+        same <type>-<hash> the object itself gets
       - personal fields of users (given name, surname, phone numbers, address, on-premises names and SIDs): redacted-<hash>
+
+    A display name is kept when a Microsoft service gave it to the object and checks select the object by it
+    (Get-MtGraphFixtureWellKnownName), or when it was named with Enable-MtGraphFixture -PreserveValue.
 
     Each fake value is an HMAC of the real one with the fixture set's salt, so the same real value always gets the
     same fake value and the relationships between objects survive: a group member's id is the id of the user.
@@ -189,6 +196,18 @@
         }
     }
 
+    # A name that a Microsoft service gives to an object, or that the recording was told to keep.
+    $wellKnownNames = Get-MtGraphFixtureWellKnownName
+    $keepName = { param($text) ($wellKnown -and $wellKnown.Contains($text)) -or $wellKnownNames.IsMatch($text) }
+    $fakeName = { param($type, $text) '{0}-{1}' -f $type, (& $fakeHash 'name' $text).Substring(0, 6) }
+    # Fields that repeat the display name of the application or the resource an object is about. They are replaced
+    # where the object's own display name is.
+    $objectNameFields = @{ appDisplayName = 'application'; resourceDisplayName = 'servicePrincipal' }
+    # Fields that repeat the display name of a user or another principal, on a row that is about them: a report
+    # row, an app role assignment, an alert. They are always replaced, as the name is on the principal itself.
+    $principalNameFields = @{ userDisplayName = 'user'; principalDisplayName = 'principal'; assigneeDisplayName = 'principal'; servicePrincipalDisplayName = 'servicePrincipal' }
+    $principalTypes = @{ User = 'user'; Group = 'group'; ServicePrincipal = 'servicePrincipal'; Device = 'device' }
+
     $personalFields = 'givenName', 'surname', 'mailNickname', 'onPremisesSamAccountName', 'onPremisesDistinguishedName', 'onPremisesSecurityIdentifier', 'securityIdentifier', 'onPremisesImmutableId', 'employeeId', 'mobilePhone', 'businessPhones', 'faxNumber', 'streetAddress', 'postalCode', 'city', 'officeLocation', 'companyName'
     $builtInMarkers = 'roleTemplateId', 'templateId'
 
@@ -219,9 +238,23 @@
                 $child = $current[$name]
                 $text = & $stringOf $child
                 if ($name -eq 'displayName' -and $null -ne $text -and $isTenantObject) {
-                    $fake = '{0}-{1}' -f (& $typeOf $current), (& $fakeHash 'name' $text).Substring(0, 6)
-                    if ($State.DisplayNames) { $State.DisplayNames[$text] = $fake }
-                    $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string]$fake)
+                    if (-not (& $keepName $text)) {
+                        $fake = & $fakeName (& $typeOf $current) $text
+                        if ($State.DisplayNames) { $State.DisplayNames[$text] = $fake }
+                        $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string]$fake)
+                    }
+                } elseif ($objectNameFields.ContainsKey($name) -and $null -ne $text -and $isTenantObject) {
+                    if (-not (& $keepName $text)) { $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string](& $fakeName $objectNameFields[$name] $text)) }
+                } elseif ($principalNameFields.ContainsKey($name) -and $null -ne $text) {
+                    if (-not (& $keepName $text)) {
+                        $type = $principalNameFields[$name]
+                        # The row says what the principal is: principalType on an app role assignment, or the user
+                        # principal name of the assignee.
+                        $declared = & $stringOf $current[($name -replace 'DisplayName$', 'Type')]
+                        if ($declared -and $principalTypes.ContainsKey($declared)) { $type = $principalTypes[$declared] }
+                        elseif ($type -eq 'principal' -and $null -ne (& $stringOf $current[($name -replace 'DisplayName$', 'UserPrincipalName')])) { $type = 'user' }
+                        $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string](& $fakeName $type $text))
+                    }
                 } elseif ($name -in $personalFields -and $null -ne $child) {
                     if ($null -ne $text) {
                         $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string]('redacted-{0}' -f (& $fakeHash 'personal' $text).Substring(0, 6)))

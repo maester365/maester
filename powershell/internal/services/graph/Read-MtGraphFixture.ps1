@@ -36,7 +36,13 @@
 
     $response = $document['response']
     $status = if ($null -ne $response -and $null -ne $response['status']) { $response['status'].GetValue[int]() } else { 200 }
-    $body = if ($null -ne $response -and $null -ne $response['body']) { $response['body'].ToJsonString() } else { $null }
+    # The text of the body as Graph writes it: an apostrophe, an angle bracket or an accented letter is not escaped.
+    # A check that looks for a phrase in the text of an error ("... named 'DeviceInfo'") finds it as against Graph.
+    if (-not $script:__MtGraphFixtureBodyOptions) {
+        $script:__MtGraphFixtureBodyOptions = [System.Text.Json.JsonSerializerOptions]::new()
+        $script:__MtGraphFixtureBodyOptions.Encoder = [System.Text.Encodings.Web.JavaScriptEncoder]::UnsafeRelaxedJsonEscaping
+    }
+    $body = if ($null -ne $response -and $null -ne $response['body']) { $response['body'].ToJsonString($script:__MtGraphFixtureBodyOptions) } else { $null }
     [pscustomobject]@{
         Status = $status
         Body   = $body

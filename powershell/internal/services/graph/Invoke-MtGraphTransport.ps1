@@ -86,7 +86,10 @@
             $state.Served++
             Write-Verbose "Graph replay: $($requestKey.Key) <- graph/$($requestKey.FileName)"
             if ($fixture.Status -ge 400) {
-                $PSCmdlet.ThrowTerminatingError((New-MtGraphFixtureError -Status $fixture.Status -Body $fixture.Body -Uri $requestKey.RelativeUri))
+                # The SDK's error names the address the request went to: a relative uri is one on the Graph endpoint.
+                $requestUri = $uriString
+                if (-not $Uri.IsAbsoluteUri -and $__MtSession.GraphBaseUri) { $requestUri = [uri]::new([uri]$__MtSession.GraphBaseUri, $uriString).AbsoluteUri }
+                $PSCmdlet.ThrowTerminatingError((New-MtGraphFixtureError -Status $fixture.Status -Body $fixture.Body -Method $Method -Uri $requestUri))
             }
             return ConvertFrom-MtGraphFixtureResponse -Json $fixture.Body -OutputType $OutputType
         }
@@ -185,22 +188,11 @@
         $response = $errorRecord.Exception.Response
         $status = if ($response) { [int]$response.StatusCode } else { 0 }
         if (-not $isBatch -and $status -ge 400 -and $status -lt 500 -and $status -ne 429) {
-            # Checks branch on 403 and 404, so the error response is a fixture too. Only its JSON body is kept: the
-            # message of the SDK's error also holds the response headers.
-            $errorBody = $null
-            foreach ($text in @($errorRecord.ErrorDetails.Message, $errorRecord.Exception.Message)) {
-                if (-not $text) { continue }
-                $start = $text.IndexOf('{')
-                $end = $text.LastIndexOf('}')
-                if ($start -lt 0 -or $end -le $start) { continue }
-                try {
-                    $errorBody = [System.Text.Json.Nodes.JsonNode]::Parse($text.Substring($start, $end - $start + 1))
-                    break
-                } catch {
-                    Write-Debug "Not a JSON error body: $_"
-                }
-            }
-            if ($errorBody -isnot [System.Text.Json.Nodes.JsonObject] -or $null -eq $errorBody['error']) {
+            # Checks branch on 403 and 404 and read the error code and message, so the error response is a fixture
+            # too. Only its JSON body is kept: the SDK's error also holds the response headers.
+            $errorBody = Get-MtGraphFixtureErrorBody -ErrorRecord $errorRecord
+            if ($null -eq $errorBody) {
+                Write-Verbose "Graph record: the $status response to $($stored.Key.Key) has no JSON body. It is stored with a placeholder."
                 $errorBody = [System.Text.Json.Nodes.JsonNode]::Parse(('{{"error":{{"code":"{0}","message":"Recorded without an error body."}}}}' -f [System.Net.HttpStatusCode]$status))
             }
             if ($errorBody['error'] -is [System.Text.Json.Nodes.JsonObject]) {

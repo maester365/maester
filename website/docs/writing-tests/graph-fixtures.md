@@ -43,15 +43,25 @@ variables, which suits a pipeline:
 Use a test or demo tenant, not production. Sign in with the permissions a full run needs, then record:
 
 ```powershell
-Connect-Maester
+Connect-Maester -IncludePreview
 Enable-MtGraphFixture -Mode Record -Path ./fixtures -Scenario my-tenant
 Invoke-Maester -IncludeLongRunning -IncludePreview -NonInteractive
 Disable-MtGraphFixture
 ```
 
-Every Graph response of the run is in `./fixtures/my-tenant`, including 403 and 404 errors, because many tests
-branch on them. Throttling (429) and server errors are not recorded. Run `Invoke-Maester` a second time while
-recording if you want to add tests you left out; existing fixtures are overwritten with the newer response.
+Connect with the switches of the tests you record. `Invoke-Maester -IncludePreview` runs the preview tests, and
+they need the permissions that only `Connect-Maester -IncludePreview` asks for. Without them the run stops at the
+start and tells you which permissions are missing.
+
+Every Graph response of the run is in `./fixtures/my-tenant`, including 403 and 404 errors with the error code
+and message Graph sent, because many tests branch on them. Throttling (429) and server errors are not recorded.
+Run `Invoke-Maester` a second time while recording if you want to add tests you left out; existing fixtures are
+overwritten with the newer response.
+
+If a recording stops halfway, because the run failed or you pressed Ctrl+C, the responses recorded so far are
+kept and can be replayed: replay reads the files in `graph/` and does not need `index.json`. Run
+`Disable-MtGraphFixture` to write the index, or `Update-MtGraphFixtureIndex` in a new session. Record again to
+add the rest.
 
 ## Replay offline
 
@@ -150,6 +160,7 @@ Recording replaces tenant data with stable fake values before anything is writte
 | Guest user principal names | `guest-1a2b3c4d#EXT#@fake9f8e7d.onmicrosoft.com` |
 | The tenant's domains, wherever they appear | `fake9f8e7d.example`, or `fake9f8e7d.onmicrosoft.com` (and `.sharepoint.com` and the other Microsoft suffixes) |
 | Display names of users, groups, applications, policies | `user-1a2b3c`, `group-4d5e6f`, `policy-...` |
+| The same names where another row repeats them: `userDisplayName`, `principalDisplayName`, `assigneeDisplayName`, `servicePrincipalDisplayName`, and the `appDisplayName` and `resourceDisplayName` of an object of the tenant | The same `user-1a2b3c`, `group-4d5e6f`, `application-...` |
 | Given name, surname, phone numbers, address, on-premises names and SIDs | `redacted-1a2b3c` |
 
 Each fake value is a keyed hash (HMAC-SHA256) of the real one, with a secret salt kept in the fixture set's `.salt`
@@ -161,7 +172,13 @@ These are **kept**, because checks compare data with them:
 - every GUID written in Maester's own source: role template IDs (Global Administrator is
   `62e90394-69f5-4237-9190-012177145e10`), Microsoft application and permission IDs, licence SKU and service plan IDs.
   Add more with `-PreserveValue`.
-- the display names of built-in objects, such as directory roles
+- the display names of built-in objects, such as directory roles, and of applications that Microsoft owns
+- the display names a Microsoft service gives to the objects it creates in a tenant, where a check selects the
+  object by that name: the Global Secure Access traffic forwarding profiles
+  (`GSA-...trafficforwardingprofile`), the Microsoft-managed Conditional Access policies
+  (`Microsoft-managed: ...`) and the Microsoft Entra Connect account. When your test selects objects by such a
+  name, add the name to `Get-MtGraphFixtureWellKnownName`. To keep a name in one recording only, pass it to
+  `-PreserveValue`.
 - Microsoft's own domains (`microsoft.com`, `windows.net` and others), and the `#EXT#` marker of a guest
 
 ### Limits
@@ -169,7 +186,11 @@ These are **kept**, because checks compare data with them:
 Sanitisation reduces what a fixture set gives away. It does not make a recording safe to publish without a review.
 
 - **Free text is not understood.** A policy description, a group's description or a note that names a person, the
-  company or a project is kept, unless it contains an address, a GUID or one of the tenant's domains.
+  company or a project is kept, unless it contains an address, a GUID or one of the tenant's domains. So is the
+  message of a recorded error.
+- **Names outside the fields in the table are kept.** A `name`, a job title, a department, and a display name in
+  a field the table does not list, such as the `resourceDisplayName` of an app role assignment or the
+  `adminConsentDisplayName` of a permission, are written as Graph returned them.
 - **IP addresses, named location ranges, certificates and other binary values are kept**, because tests read them.
 - **A domain is only replaced once Maester knows it is the tenant's**: from the tenant's verified domains (read when
   the recording starts), from an address, or from a domain object. A domain that appears only in free text may stay.

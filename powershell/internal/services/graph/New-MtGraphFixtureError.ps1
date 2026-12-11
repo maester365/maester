@@ -4,10 +4,16 @@
     Internal: Builds the error that Graph replay throws for a recorded error response or a request with no fixture.
 
     .DESCRIPTION
-    For a recorded error response (-Status, a 4xx such as 403 or 404) the error looks like the one
-    Invoke-MgGraphRequest throws: an HttpResponseException whose Response carries the status code, with the error
-    body in ErrorDetails. Checks that branch on $_.Exception.Response.StatusCode, or on Test-MtGraphNotFoundError,
-    take the same branch in replay as against the tenant.
+    For a recorded error response (-Status, a 4xx such as 403 or 404) the error is the one Invoke-MgGraphRequest
+    throws, so a check takes the same branch in replay as against the tenant, however it reads the error:
+
+      - the exception is an HttpResponseException whose Response carries the status code and the body
+      - its message is the SDK's, word for word: "Response status code does not indicate success: NotFound (Not Found)."
+      - ErrorDetails is the response as text, as the SDK writes it: the request, the status line
+        ("HTTP/1.1 404 Not Found"), the headers, an empty line and the recorded body
+
+    Nothing is added to the message or to ErrorDetails: a check that looks for a word in them must find it in replay
+    only where it finds it against the tenant.
 
     For a request with no fixture (-Missing) the error names the request, the fixture set and the file that would
     answer it, so the fixture can be recorded or written. It never looks like a 404, so no check mistakes it for
@@ -52,11 +58,12 @@
         [Parameter(Mandatory, ParameterSetName = 'Unsupported')]
         [switch] $Unsupported,
 
-        # The HTTP method of the request that bypassed the transport.
+        # The HTTP method of the request.
+        [Parameter(ParameterSetName = 'Status')]
         [Parameter(ParameterSetName = 'Unsupported')]
         [string] $Method,
 
-        # The request, for the error's target.
+        # The request, for the error's target and the request line of a recorded error response.
         [Parameter()]
         [string] $Uri
     )
@@ -81,26 +88,12 @@
     }
 
     $statusCode = [System.Net.HttpStatusCode]$Status
-    $code = $null
-    $text = $null
-    if ($Body) {
-        try {
-            $node = [System.Text.Json.Nodes.JsonNode]::Parse($Body)
-            if ($null -ne $node['error']) {
-                if ($null -ne $node['error']['code']) { $code = $node['error']['code'].GetValue[string]() }
-                if ($null -ne $node['error']['message']) { $text = $node['error']['message'].GetValue[string]() }
-            }
-        } catch {
-            Write-Debug "The recorded error body is not JSON: $_"
-        }
-    }
-    # The first sentence is the one the Graph SDK writes; the rest says where the response came from.
-    $message = "Response status code does not indicate success: $statusCode ($statusCode). Graph replay: $Uri"
-    if ($code) { $message += " ($code)" }
-    if ($text) { $message += ": $text" }
-
     $response = [System.Net.Http.HttpResponseMessage]::new($statusCode)
     if ($Body) { $response.Content = [System.Net.Http.StringContent]::new($Body, [System.Text.Encoding]::UTF8, 'application/json') }
+
+    # The SDK's message: the name of the status and its reason phrase, "NotFound (Not Found)".
+    $message = 'Response status code does not indicate success: {0} ({1}).' -f $statusCode, $response.ReasonPhrase
+
     # The exception type of the Graph SDK, so the error is the one a check sees against the tenant.
     $sdkException = 'Microsoft.Graph.PowerShell.Authentication.Helpers.HttpResponseException' -as [type]
     $exception = if ($sdkException) {
@@ -111,6 +104,14 @@
     }
     # The error ID and category of the Graph SDK's own error.
     $record = [System.Management.Automation.ErrorRecord]::new($exception, 'InvokeGraphHttpResponseException', [System.Management.Automation.ErrorCategory]::InvalidOperation, $Uri)
-    if ($Body) { $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new($Body) }
+
+    # The SDK's ErrorDetails: the request, the status line, the headers, an empty line and the body.
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add(('{0} {1}' -f $(if ($Method) { $Method.ToUpperInvariant() } else { 'GET' }), $Uri))
+    $lines.Add(('HTTP/{0} {1} {2}' -f $response.Version.ToString(2), [int]$statusCode, $response.ReasonPhrase))
+    if ($null -ne $response.Content) {
+        foreach ($header in $response.Content.Headers) { $lines.Add(('{0}: {1}' -f $header.Key, ($header.Value -join ', '))) }
+    }
+    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new((($lines -join "`r`n") + "`r`n`r`n" + $Body))
     return $record
 }

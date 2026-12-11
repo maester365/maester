@@ -40,7 +40,9 @@
 
     .PARAMETER PreserveValue
     GUIDs that sanitisation must keep, in addition to those in Maester's source (role template IDs, Microsoft
-    application and permission IDs, licence IDs).
+    application and permission IDs, licence IDs). A display name can be given too: an object with exactly that
+    display name keeps it. Use it for the name a Microsoft service gives to an object that your test selects by
+    name.
 
     .PARAMETER Description
     What the scenario is, written to its scenario.json when recording.
