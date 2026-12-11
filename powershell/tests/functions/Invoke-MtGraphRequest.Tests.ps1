@@ -453,6 +453,39 @@ Describe 'Invoke-MtGraphRequest' {
             # A long Retry-After is capped.
             Should -Invoke Start-Sleep -ModuleName Maester -Times 3 -Exactly -ParameterFilter { $Seconds -eq 60 }
         }
+
+        It 'Sends a request again when Graph leaves it out of its answer' {
+            $script:MtBatchBodies = [System.Collections.Generic.List[string]]::new()
+            Mock Start-Sleep -ModuleName Maester { }
+            Mock Invoke-MgGraphRequest -ModuleName Maester {
+                $script:MtBatchBodies.Add($Body)
+                if ($script:MtBatchBodies.Count -eq 1) {
+                    @{ responses = @(@{ id = '0'; status = 200; body = @{ id = 'a' } }) }
+                } else {
+                    @{ responses = @(@{ id = '1'; status = 200; body = @{ id = 'b' } }) }
+                }
+            }
+            $result = @(InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId 'a', 'b' -DisablePaging })
+
+            $result.id | Should -Be @('a', 'b')
+            $script:MtBatchBodies.Count | Should -Be 2
+            # Only the request without an answer is sent again.
+            ($script:MtBatchBodies[1] | ConvertFrom-Json).requests.url | Should -Be 'users/b'
+            Should -Invoke Start-Sleep -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Seconds -eq 2 }
+        }
+
+        It 'Throws when Graph never answers a request, and does not return nothing for it' {
+            Mock Start-Sleep -ModuleName Maester { }
+            Mock Invoke-MgGraphRequest -ModuleName Maester {
+                @{ responses = @(@{ id = '0'; status = 200; body = @{ id = 'a' } }) | Where-Object { $Body -match 'users/a' } }
+            }
+            $thrown = $null
+            try { InModuleScope Maester { Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId 'a', 'b' -DisablePaging } } catch { $thrown = $_ }
+
+            $thrown.FullyQualifiedErrorId | Should -Match '^MtGraphBatchRequestNotAnswered'
+            $thrown.Exception.Message | Should -Match "no response for 'users/b'"
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 4 -Exactly
+        }
     }
 
     Context 'Batching and the cache' {

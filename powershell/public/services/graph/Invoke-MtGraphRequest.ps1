@@ -18,9 +18,9 @@
     A GET request that Graph answers with 404 (Not Found) is remembered for the session, alone or in a batch, so the
     same missing object is not looked up again. Use Clear-MtGraphCache or -DisableCache to ask Graph again.
 
-    In a batch, a request that Graph throttles (429, 503 or 504) is sent again after the wait Graph asks for, up to
-    three times. A request for an object that does not exist (404) returns nothing. Any other failed request in the
-    batch throws an error.
+    In a batch, a request that Graph throttles (429, 503 or 504) or leaves out of its answer is sent again, after
+    the wait Graph asks for, up to three times. A request for an object that does not exist (404) returns nothing.
+    Any other failed request in the batch, and a request Graph never answers, throws an error.
 
     .Example
     Invoke-MtGraph -RelativeUri "users" -Filter "displayName eq 'John Doe'" -Select "displayName"
@@ -339,7 +339,9 @@
 
                     $retryIds = @()
                     $retryAfter = 0
+                    $answeredIds = [System.Collections.Generic.HashSet[string]]::new()
                     foreach ($response in @($resultsBatch.responses)) {
+                        $null = $answeredIds.Add([string]$response.id)
                         if ([int]$response.status -in $BatchRetryStatusCodes -and $attempt -lt $BatchMaxAttempts) {
                             $retryIds += [string]$response.id
                             $retryAfterHeader = 0
@@ -351,11 +353,17 @@
                         }
                     }
 
+                    # A request that Graph left out of its answer is sent again as well. Returning nothing for it
+                    # would read as an object with no data, and a check would report on less than it asked for.
+                    if ($attempt -lt $BatchMaxAttempts) {
+                        $retryIds += @($pendingRequests | Where-Object { -not $answeredIds.Contains([string]$_.id) } | ForEach-Object { [string]$_.id })
+                    }
+
                     $pendingRequests = @($pendingRequests | Where-Object { [string]$_.id -in $retryIds })
                     if ($pendingRequests.Count -gt 0) {
                         # Without a Retry-After header, back off 2, 4, 8 seconds.
                         $waitSeconds = if ($retryAfter -gt 0) { [System.Math]::Min($retryAfter, $BatchMaxRetryAfterSeconds) } else { [System.Math]::Pow(2, $attempt) }
-                        Write-Verbose ("Graph throttled {0} request(s) in a batch. Retrying in {1} second(s) (attempt {2} of {3})." -f $pendingRequests.Count, $waitSeconds, ($attempt + 1), $BatchMaxAttempts)
+                        Write-Verbose ("Graph throttled or did not answer {0} request(s) in a batch. Retrying in {1} second(s) (attempt {2} of {3})." -f $pendingRequests.Count, $waitSeconds, ($attempt + 1), $BatchMaxAttempts)
                         Start-Sleep -Seconds $waitSeconds
                     }
                 }
@@ -392,10 +400,15 @@
                     }
                 }
 
-                # A request Graph sent no response for returns nothing, and does not hold up the ones after it.
+                # A request Graph never answered fails like any other failed request, so a check cannot report on
+                # the objects it did read as if they were all of them.
                 foreach ($request in $sentRequests) {
                     $slot = $batchSlotById[[string]$request.id]
-                    if ($slot.State -eq 'Pending') { $slot.State = 'NoResponse' }
+                    if ($slot.State -eq 'Pending') {
+                        $message = "Graph sent no response for '$($slot.Url)' in a batch, after $BatchMaxAttempts attempts."
+                        $slot.Error = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestNotAnswered', [System.Management.Automation.ErrorCategory]::InvalidResult, $slot.Url)
+                        $slot.State = 'Failed'
+                    }
                 }
                 . $writeResolvedSlots
             }
