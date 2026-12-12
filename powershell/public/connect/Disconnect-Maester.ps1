@@ -106,5 +106,9 @@
       $__MtSession.PackConnections = @{}
    }
 
+   # Test-MtConnection reads the Exchange Online connection from this cache. Clear it whatever the service list,
+   # Disconnect-MtGraph included, so that a closed session does not read as connected.
+   Clear-MtExoCache
+
    $__MtSession.ConnectionSummary = @()
 }

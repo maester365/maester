@@ -256,6 +256,7 @@ Describe 'Disconnect-Maester - service disconnects' {
     AfterEach {
         InModuleScope Maester {
             $__MtSession.Connections = @()
+            $__MtSession.ExoCache = @{}
         }
     }
 
@@ -268,6 +269,57 @@ Describe 'Disconnect-Maester - service disconnects' {
 
         Should -Invoke Disconnect-ExchangeOnline -ModuleName Maester -Times 1 -Exactly
         ($script:exchangeArguments -join ' ') | Should -Match '-Confirm:\s+False'
+    }
+
+    It 'Clears the Exchange Online cache when the service list includes Exchange Online' {
+        InModuleScope Maester {
+            $__MtSession.ExoCache = @{ ConnectionInformation = [pscustomobject]@{ Name = 'ExchangeOnline_1'; State = 'Connected' } }
+        }
+
+        Disconnect-Maester 6>$null
+
+        Should -Invoke Disconnect-ExchangeOnline -ModuleName Maester -Times 1 -Exactly
+        InModuleScope Maester { $__MtSession.ExoCache.Count | Should -Be 0 }
+    }
+
+    It 'Clears the Exchange Online cache when the service list does not include Exchange Online' {
+        # Exchange Online was connected directly, or by an earlier Connect-Maester call that another one replaced.
+        InModuleScope Maester {
+            $__MtSession.Connections = @('Graph')
+            $__MtSession.ExoCache = @{ ConnectionInformation = [pscustomobject]@{ Name = 'ExchangeOnline_1'; State = 'Connected' } }
+        }
+
+        Disconnect-Maester 6>$null
+
+        Should -Invoke Disconnect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        InModuleScope Maester { $__MtSession.ExoCache.Count | Should -Be 0 }
+    }
+
+    It 'Clears the Exchange Online cache even when Disconnect-ExchangeOnline fails' {
+        Mock Disconnect-ExchangeOnline -ModuleName Maester { throw 'disconnect failed' }
+        InModuleScope Maester {
+            $__MtSession.ExoCache = @{ ConnectionInformation = [pscustomobject]@{ Name = 'ExchangeOnline_1'; State = 'Connected' } }
+        }
+
+        # Called directly: a script block passed to Should would keep the warning variable in its own scope.
+        Disconnect-Maester -WarningVariable disconnectWarnings -WarningAction SilentlyContinue 6>$null
+
+        "$disconnectWarnings" | Should -BeLike '*Disconnect-ExchangeOnline*disconnect failed*'
+        InModuleScope Maester { $__MtSession.ExoCache.Count | Should -Be 0 }
+    }
+
+    It 'Clears the Exchange Online cache under Disconnect-MtGraph' {
+        # Unlike the Azure DevOps probe, which the alias keeps, this cache is cleared whatever the service list,
+        # because the alias can close Exchange Online and the Exchange Online probe reads this cache.
+        InModuleScope Maester {
+            $__MtSession.Connections = @('Graph')
+            $__MtSession.ExoCache = @{ ConnectionInformation = [pscustomobject]@{ Name = 'ExchangeOnline_1'; State = 'Connected' } }
+        }
+
+        Disconnect-MtGraph 6>$null
+
+        Should -Invoke Disconnect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        InModuleScope Maester { $__MtSession.ExoCache.Count | Should -Be 0 }
     }
 
     It 'Still disconnects the other services when <Failing> fails' -ForEach @(
