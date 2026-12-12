@@ -1225,8 +1225,8 @@
         },
         {
           "Test": "ORCA.158",
-          "Relation": "Same",
-          "Reason": "Same tenant-wide setting and pass condition."
+          "Relation": "Narrower",
+          "Reason": "Same tenant-wide setting, but ORCA reads the policy only when Get-AtpPolicyForO365 is available, and the check passes when the policy was not read."
         }
       ]
     },

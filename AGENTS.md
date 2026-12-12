@@ -72,7 +72,8 @@ maester.dev), `report/` (React app that builds the HTML report template).
   ISM `Guideline`, `Section` and `Applicability`; DISA STIG `Category`, `RuleId` and `StigId`; Secure Score `Service`,
   `Category` and `Upstream`), never the text of a benchmark and
   never a `Tests` list. When a new test implements a requirement the file does not have, add the requirement in
-  the same commit, or `./build/Build-MaesterModule.ps1` and the unit tests fail. A test names a Secure Score
+  the same commit, or `./build/Build-MaesterModule.ps1` and the unit tests fail; a new Secure Score action comes
+  from rerunning its generator instead. A test names a Secure Score
   action only when `build/secure-score/secure-score-crosswalk.json` records it as `Same`, and
   `powershell/tests/general/SecureScoreCrosswalk.Tests.ps1` keeps the two in step.
 - Checks read through the session cache. A run reports on one snapshot of the tenant, so no check, pack or helper

@@ -235,8 +235,10 @@ it: one shipped with Maester or one of your own.
 - Use the same attribute for a test that exists for its own reasons and also supports a requirement: a Maester
   test that checks the setting a CISA policy asks for, or a CIS test that also supports a NIST control.
 - When the key is a framework shipped with Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, the DISA STIGs and `secure-score`), the requirement must
-  exist in that framework's file. If it is new, add it to the file with its facts. The module build and the unit
-  tests fail otherwise.
+  exist in that framework's file. If it is new, add it to the file with its facts; a new Secure Score action comes
+  from refreshing `secure-score.json` with its generator instead, as
+  [`tests/secure-score/README.md`](https://github.com/maester365/maester/blob/main/tests/secure-score/README.md#updating-the-catalogue)
+  describes. The module build and the unit tests fail otherwise.
 - Do not repeat the `Related` controls of a requirement. The framework file lists them and Maester adds them to
   the result.
 - List a requirement only when a passing result is evidence for it. A test that checks one part of a requirement

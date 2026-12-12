@@ -110,7 +110,9 @@ if ($suite -notmatch $pattern) { throw "$suiteFile does not declare the secure-s
 
 # ConvertTo-Json writes the line endings of the platform; the file uses LF everywhere.
 $head = (($header | ConvertTo-Json -Depth 3) -replace "`r`n", "`n").TrimEnd().TrimEnd('}').TrimEnd()
-$rows = @($requirements | ForEach-Object { '    ' + (($_ | ConvertTo-Json -Depth 3 -Compress) -replace ',"', ', "' -replace '":', '": ') })
+# One requirement per line, with a space after each key and between members. ConvertTo-Json escapes a quote inside a
+# value, so only a key follows { or , straight after its opening quote: a colon or comma inside a value stays as it is.
+$rows = @($requirements | ForEach-Object { '    ' + (($_ | ConvertTo-Json -Depth 3 -Compress) -replace '(?<=[{,])"(\w+)":', '"$1": ' -replace ',(?="\w+": )', ', ') })
 $file = Join-Path $SuitePath 'frameworks/secure-score.json'
 $null = New-Item -Path (Split-Path $file -Parent) -ItemType Directory -Force
 [System.IO.File]::WriteAllText($file, "$head,`n  `"Requirements`": [`n$($rows -join ",`n")`n  ]`n}`n", [System.Text.UTF8Encoding]::new($false))

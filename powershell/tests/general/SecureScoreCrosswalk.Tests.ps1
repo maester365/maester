@@ -2,8 +2,8 @@
 # improvement action of tests/secure-score/frameworks/secure-score.json, the built-in tests that check the same
 # setting and whether each checks exactly the same thing. A test names an action in its Control only when the
 # review found it the same. These tests keep the review and the Control values in step: a new action from
-# build/secure-score/Update-SecureScoreFramework.ps1, a new tag or a removed one fails here until the review says
-# what the test checks.
+# build/secure-score/Update-SecureScoreFramework.ps1, a new Control value or a removed one fails here until the
+# review says what the test checks.
 
 Describe 'Secure Score crosswalk' {
     BeforeAll {

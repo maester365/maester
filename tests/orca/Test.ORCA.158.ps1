@@ -23,7 +23,7 @@ function Test-ORCA158 {
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1080', 'T1204.002'),
-        Control = ('nist-800-53-r5:SI-3', 'secure-score:mdo_atpprotection'),
+        Control = 'nist-800-53-r5:SI-3',
         Service = 'ExchangeOnline',
         License = 'ATP_ENTERPRISE',
         Author = 'soulemike'

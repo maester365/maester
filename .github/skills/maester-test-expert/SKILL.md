@@ -445,7 +445,7 @@ only when nothing applies. It is the only way a check is mapped to a framework. 
 2. **A CIS, CISA or ASD requirement that asks for the same setting, or a Secure Score improvement action that checks exactly the same.** A Maester check that verifies what
    `cisa-scuba:MS.AAD.3.1` asks for lists it. A check that checks everything a Microsoft Secure Score improvement
    action checks, no more and no less, also lists `secure-score:<id>` (the IDs in
-   `tests/secure-score/frameworks/secure-score.json`) and gets a `Same` entry in `build/secure-score/secure-score-crosswalk.json`, which `SecureScoreCrosswalk.Tests.ps1` checks against the tags. A benchmark check never adds its requirement to another suite's
+   `tests/secure-score/frameworks/secure-score.json`) and gets a `Same` entry in `build/secure-score/secure-score-crosswalk.json`, which `SecureScoreCrosswalk.Tests.ps1` checks against the Control values. A family whose instances check different actions sets the Control of each matching instance in its instance source, never on the family, where every instance would inherit it: MT.1024 is the example, and its review entries use the full instance ID, such as `MT.1024.mfaRegistrationV2`. A benchmark check never adds its requirement to another suite's
    test: when that test already checks what the benchmark asks, the benchmark check is a shim (next section). Look the requirement up in `tests/cis/frameworks/*.json`,
    `tests/cisa/frameworks/cisa-scuba.json` and `tests/asd/frameworks/*.json`, or in the lookup of the [test builder](https://maester.dev/test-builder).
    `Get-MtTest -Suite CISA | Format-Table Id, Title, Control` shows what the existing checks map to.
