@@ -1,0 +1,54 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-guide-1.0.json",
+  "Summary": "Assesses Microsoft Sentinel and Defender XDR posture against Microsoft guidance, tracks week-over-week SOC alert and log volumes, and scores SOC-CMM maturity across all five domains.",
+  "Prerequisites": [
+    { "Text": "PowerShell 7.4 or later and the Az.Accounts module (installed with Maester's Azure support)." },
+    { "Text": "Read-only Azure RBAC roles on the Sentinel workspace subscription or resource group: Microsoft Sentinel Reader, Log Analytics Reader, and Security Reader." },
+    { "Text": "Microsoft Graph permissions for Defender XDR checks: SecurityAlert.Read.All, SecurityEvents.Read.All, SecurityIncident.Read.All." }
+  ],
+  "Connect": {
+    "Steps": [
+      { "Text": "Connect Maester to both Microsoft Graph and Azure.", "Command": "Connect-Maester -Service Graph, Azure" }
+    ],
+    "Notes": [
+      "The Sentinel Log Analytics workspace is auto-discovered via Azure Resource Graph when SocCmm.WorkspaceId is left empty.",
+      "To target a specific workspace in multi-workspace environments, set SocCmm.SubscriptionId, SocCmm.ResourceGroup, SocCmm.WorkspaceName, and SocCmm.WorkspaceId in maester-config.json."
+    ]
+  },
+  "Run": {
+    "Commands": [
+      { "Text": "Run only the SOC Operations & SOC-CMM pack", "Command": "Invoke-Maester -Pack SOC -SkipBuiltIn" },
+      { "Text": "Run the SOC pack together with Maester's built-in Defender checks", "Command": "Invoke-Maester -Pack SOC -Product defender" }
+    ],
+    "Notes": [
+      "Set SocCmm.HistoryPath to a persistent folder (or pipeline artifact cache) to accumulate multi-week alert, log volume, and SOC-CMM trend tables.",
+      "Copy packs/soc-cmm/examples/soc-cmm-attestations.sample.json and point SocCmm.AttestationPath at it to score Business, People, and qualitative Process domains alongside automated Sentinel and Defender checks."
+    ],
+    "Options": [
+      { "Name": "SocCmm.WorkspaceId", "Default": "auto-discovered", "Text": "Log Analytics workspace GUID for KQL queries." },
+      { "Name": "SocCmm.RequiredTables", "Default": "SigninLogs, AuditLogs, SecurityAlert, SecurityIncident, AzureActivity", "Text": "Tables that must ingest within SocCmm.MaxStaleHours." },
+      { "Name": "SocCmm.MinRetentionDays", "Default": "90", "Text": "Minimum interactive log retention in days." },
+      { "Name": "SocCmm.MaxIngestionDropPct", "Default": "30", "Text": "Week-over-week drop threshold (%) that flags a broken collector." },
+      { "Name": "SocCmm.MaxIngestionSpikePct", "Default": "50", "Text": "Week-over-week spike threshold (%) that flags anomalous ingestion." },
+      { "Name": "SocCmm.MaxFalsePositivePct", "Default": "35", "Text": "Maximum acceptable false positive percentage on closed incidents." },
+      { "Name": "SocCmm.MaxHighSeverityMttaMinutes", "Default": "30", "Text": "Maximum median MTTA (minutes) for High-severity incidents." },
+      { "Name": "SocCmm.AttestationPath", "Default": "empty", "Text": "Path to your quarterly soc-cmm-attestations.json file." },
+      { "Name": "SocCmm.HistoryPath", "Default": "empty", "Text": "Folder where weekly JSON metric snapshots are persisted for trending." },
+      { "Name": "SocCmm.TargetMaturityLevel", "Default": "3", "Text": "Target SOC-CMM maturity level (1-5)." },
+      { "Name": "SocCmm.EmbedDashboard", "Default": "true", "Text": "Attach the standalone HTML SOC-CMM & Weekly Metrics dashboard to the Maester report." }
+    ]
+  },
+  "AppOnly": {
+    "Supported": true,
+    "Methods": { "Certificate": true, "ClientSecret": true, "ManagedIdentity": true, "WorkloadIdentity": true },
+    "Text": "Grant the service principal or managed identity Microsoft Sentinel Reader, Log Analytics Reader, and Security Reader on the Azure scope, plus SecurityAlert.Read.All, SecurityEvents.Read.All, and SecurityIncident.Read.All in Microsoft Graph.",
+    "Command": "Connect-AzAccount -Identity\nConnect-MgGraph -Identity -NoWelcome\nInvoke-Maester -Pack SOC -NonInteractive"
+  },
+  "Links": [
+    { "Text": "Microsoft Sentinel best practices", "Url": "https://learn.microsoft.com/azure/sentinel/best-practices" },
+    { "Text": "SOC-CMM Capability Maturity Model", "Url": "https://www.soc-cmm.com/" }
+  ],
+  "Support": {
+    "Pack": "https://github.com/maester365/maester/issues"
+  }
+}

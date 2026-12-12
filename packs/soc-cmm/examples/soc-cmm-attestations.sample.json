@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "1.0",
+  "organization": "Contoso SOC",
+  "controls": [
+    {
+      "id": "CMM.BUS.01",
+      "domain": "Business",
+      "aspect": "Business Drivers & Charter",
+      "title": "SOC charter and executive sponsorship are formally approved",
+      "score": 3.0,
+      "owner": "SOC Manager",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/charter",
+      "notes": "Reviewed annually with CISO and IT leadership."
+    },
+    {
+      "id": "CMM.BUS.02",
+      "domain": "Business",
+      "aspect": "Customers & SLAs",
+      "title": "Severity-based triage and response SLAs are agreed with business stakeholders",
+      "score": 3.0,
+      "owner": "SOC Manager",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/sla-catalogue"
+    },
+    {
+      "id": "CMM.BUS.03",
+      "domain": "Business",
+      "aspect": "Governance, Risk & Compliance",
+      "title": "SOC reporting aligns to enterprise risk appetite and regulatory obligations",
+      "score": 3.0,
+      "owner": "GRC Lead",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/monthly-executive-pack"
+    },
+    {
+      "id": "CMM.PPL.01",
+      "domain": "People",
+      "aspect": "Roles & Hierarchy",
+      "title": "Tier 1/2/3 analyst, detection engineer, and incident commander roles are defined",
+      "score": 3.0,
+      "owner": "SOC Manager",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/raci"
+    },
+    {
+      "id": "CMM.PPL.02",
+      "domain": "People",
+      "aspect": "Knowledge, Skills & Training",
+      "title": "Analysts maintain SC-200 / KQL competency and annual training plans",
+      "score": 3.0,
+      "owner": "SecOps Lead",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/skills-matrix"
+    },
+    {
+      "id": "CMM.PPL.03",
+      "domain": "People",
+      "aspect": "Staffing & Shift Coverage",
+      "title": "24x7 monitoring coverage and burnout/on-call rotation controls are in place",
+      "score": 3.0,
+      "owner": "SOC Manager",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/roster"
+    },
+    {
+      "id": "CMM.PRC.01",
+      "domain": "Process",
+      "aspect": "Incident Handling & Hygiene",
+      "title": "Documented triage, escalation, containment, and post-incident review runbooks exist",
+      "score": 3.0,
+      "owner": "Incident Response Lead",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/playbooks"
+    },
+    {
+      "id": "CMM.PRC.02",
+      "domain": "Process",
+      "aspect": "Detection Engineering CI/CD",
+      "title": "New detections follow peer review, MITRE mapping, and false-positive tuning lifecycle",
+      "score": 3.5,
+      "owner": "Detection Engineering Lead",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/detection-lifecycle"
+    },
+    {
+      "id": "CMM.PRC.03",
+      "domain": "Process",
+      "aspect": "Exercises & Continuous Improvement",
+      "title": "Purple-team or tabletop exercises are conducted at least semi-annually",
+      "score": 3.0,
+      "owner": "SOC Manager",
+      "lastReviewed": "2026-11-01",
+      "evidenceUrl": "https://contoso.example/soc/exercises"
+    }
+  ]
+}

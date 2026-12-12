@@ -1,0 +1,152 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-1.0.json",
+  "Id": "maester.soc-cmm",
+  "Guid": "9f4c2b1e-7a83-4d6f-9c12-5e8b3a0d4f71",
+  "Name": "SOC Operations & SOC-CMM Assessment",
+  "Description": "Evaluates Microsoft Sentinel and Defender XDR configurations against Microsoft guidance, tracks week-over-week SOC alert and log volumes, and measures SOC-CMM maturity across all five domains.",
+  "Version": "0.1.0",
+  "Publisher": "maester365",
+  "License": "MIT",
+  "Guide": "maester-pack.guide.json",
+  "Homepage": "https://maester.dev/docs/packs/soc-cmm",
+  "Support": "https://github.com/maester365/maester/issues",
+  "SecurityContact": "https://github.com/maester365/maester/security/policy",
+  "RequiresMaester": ">=3.0",
+  "EnabledByDefault": false,
+  "Code": "SOC",
+  "Suites": ["tests"],
+  "Helpers": ["helpers"],
+  "Catalog": "catalog.json",
+  "Uses": {
+    "Services": ["Azure", "Graph"],
+    "GraphScopes": [
+      "SecurityAlert.Read.All",
+      "SecurityEvents.Read.All",
+      "SecurityIncident.Read.All"
+    ],
+    "TenantWrites": [],
+    "Network": ["api.loganalytics.io"],
+    "Modules": []
+  },
+  "Settings": {
+    "SocCmm.SubscriptionId": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Azure subscription ID hosting the Microsoft Sentinel workspace. Auto-discovered via Azure Resource Graph when empty."
+    },
+    "SocCmm.ResourceGroup": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Resource group containing the Microsoft Sentinel workspace. Auto-discovered when empty."
+    },
+    "SocCmm.WorkspaceName": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Log Analytics workspace name for Microsoft Sentinel. Auto-discovered when empty."
+    },
+    "SocCmm.WorkspaceId": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Log Analytics workspace GUID (customerId) used for KQL queries. Auto-discovered when empty."
+    },
+    "SocCmm.RequiredTables": {
+      "Type": "string[]",
+      "Default": ["SigninLogs", "AuditLogs", "SecurityAlert", "SecurityIncident", "AzureActivity"],
+      "Description": "Sentinel tables that must show active log ingestion within SocCmm.MaxStaleHours."
+    },
+    "SocCmm.MaxStaleHours": {
+      "Type": "int",
+      "Default": 24,
+      "Description": "Maximum hours allowed since the latest log ingestion for each required Sentinel table."
+    },
+    "SocCmm.MinRetentionDays": {
+      "Type": "int",
+      "Default": 90,
+      "Description": "Minimum interactive log retention period in days on the Sentinel Log Analytics workspace."
+    },
+    "SocCmm.MinMitreTactics": {
+      "Type": "int",
+      "Default": 6,
+      "Description": "Minimum distinct MITRE ATT&CK tactics covered by enabled Sentinel analytics rules."
+    },
+    "SocCmm.MaxIngestionDropPct": {
+      "Type": "int",
+      "Default": 30,
+      "Description": "Maximum allowed week-over-week percentage drop in billable log volume before alerting on potential collector outage."
+    },
+    "SocCmm.MaxIngestionSpikePct": {
+      "Type": "int",
+      "Default": 50,
+      "Description": "Maximum allowed week-over-week percentage spike in billable log volume before alerting on cost or noise anomaly."
+    },
+    "SocCmm.MaxFalsePositivePct": {
+      "Type": "int",
+      "Default": 35,
+      "Description": "Maximum allowed false positive percentage across closed Sentinel incidents over the last 7 days."
+    },
+    "SocCmm.MaxHighSeverityMttaMinutes": {
+      "Type": "int",
+      "Default": 30,
+      "Description": "Maximum allowed median Mean Time to Acknowledge (minutes) for High-severity incidents."
+    },
+    "SocCmm.MinIncidentClassifiedPct": {
+      "Type": "int",
+      "Default": 90,
+      "Description": "Minimum percentage of closed incidents that must have an explicit classification (TruePositive, BenignPositive, or FalsePositive)."
+    },
+    "SocCmm.MinAutomationRatePct": {
+      "Type": "int",
+      "Default": 10,
+      "Description": "Minimum percentage of incidents handled or closed with Sentinel automation rules or playbooks."
+    },
+    "SocCmm.AttestationPath": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Path to a JSON file containing SOC-CMM self-assessment attestations for Business, People, and qualitative Process controls."
+    },
+    "SocCmm.AttestationMaxAgeDays": {
+      "Type": "int",
+      "Default": 90,
+      "Description": "Maximum age in days before an attested SOC-CMM control is considered stale."
+    },
+    "SocCmm.HistoryPath": {
+      "Type": "string",
+      "Default": "",
+      "Description": "Optional folder where weekly SOC metrics and SOC-CMM score snapshots are stored and read for multi-week trending."
+    },
+    "SocCmm.TargetMaturityLevel": {
+      "Type": "int",
+      "Default": 3,
+      "Description": "Target SOC-CMM maturity level (1 to 5) evaluated across domains."
+    },
+    "SocCmm.EmbedDashboard": {
+      "Type": "bool",
+      "Default": true,
+      "Description": "Attach a standalone HTML SOC-CMM maturity and week-over-week metrics dashboard to the Maester report."
+    }
+  },
+  "Categories": ["Azure", "Defender", "Sentinel", "SOC", "SOC-CMM"],
+  "Report": {
+    "Logo": "microsoft",
+    "Navigation": [
+      { "Title": "Overview", "View": "pack" },
+      {
+        "Section": "SOC & SOC-CMM",
+        "Items": [
+          { "Title": "All checks", "Id": "results", "View": "tests" },
+          { "Title": "Not met", "Id": "not-met", "View": "tests", "Result": "Failed" },
+          { "Title": "SOC-CMM & WoW dashboard", "View": "attachment", "Attachment": "SOC-CMM & Weekly Metrics" }
+        ]
+      },
+      {
+        "Section": "Set up",
+        "Items": [
+          { "Title": "Get started", "Id": "start", "View": "guide", "Page": "start" },
+          { "Title": "Connect", "Id": "connect", "View": "guide", "Page": "connect" },
+          { "Title": "Run", "Id": "run", "View": "guide", "Page": "run" }
+        ]
+      },
+      { "Title": "About this pack", "Id": "about", "View": "about" }
+    ]
+  }
+}

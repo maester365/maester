@@ -1,0 +1,372 @@
+{
+  "Module": "Maester",
+  "ModuleVersion": "0.1.0",
+  "Source": "https://github.com/maester365/maester/tree/main/packs/soc-cmm",
+  "License": "MIT",
+  "Tests": [
+    {
+      "Id": "SOC.1001",
+      "TestId": "SOC.1001",
+      "Title": "Microsoft Sentinel workspace is provisioned and required log sources are actively ingesting.",
+      "Severity": "High",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Connector",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "T1685.002"
+      ],
+      "Control": [
+        "nist-800-53-r5:AU-6"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that a Microsoft Sentinel Log Analytics workspace is provisioned and that all required core security tables have actively ingested logs within the configured freshness threshold.\n\nGaps or silent failures in log ingestion leave security operations teams blind to attacker activity and break downstream analytics rules. Aligns with Microsoft Sentinel SOC Optimization guidance and the SOC-CMM Technology domain (SIEM & Log Collection).",
+      "Remediation": "1. Open the **Microsoft Sentinel** portal and select your workspace.\n2. Navigate to **Configuration** > **Data connectors** and verify connectors for Microsoft Entra ID, Microsoft Defender XDR, and Azure Activity are enabled and healthy.\n3. Check **Monitoring** > **Health** (the `SentinelHealth` table) to diagnose stalled data collection rules or expired connector credentials.\n4. Customize `SocCmm.RequiredTables` and `SocCmm.MaxStaleHours` in `maester-config.json` to match your environment's required telemetry sources."
+    },
+    {
+      "Id": "SOC.1002",
+      "TestId": "SOC.1002",
+      "Title": "Microsoft Sentinel workspace retains interactive security logs for at least 90 days.",
+      "Severity": "Medium",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "data-protection",
+      "ResourceType": "AzureResource",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "T1685.002"
+      ],
+      "Control": [
+        "nist-800-53-r5:AU-11"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that the Microsoft Sentinel Log Analytics workspace retains interactive security logs for at least 90 days (configurable via `SocCmm.MinRetentionDays`).\n\nMicrosoft Sentinel provides 90 days of interactive retention at no extra data retention charge. Shorter retention windows restrict incident response investigations and threat hunting across typical attacker dwell times.",
+      "Remediation": "1. Open the **Azure portal** and navigate to your **Log Analytics workspace** hosting Microsoft Sentinel.\n2. Select **Settings** > **Usage and estimated costs** > **Data Retention**.\n3. Set the interactive retention slider to at least **90 days** (or your regulatory minimum) and click **OK**.\n4. Configure long-term archive retention policies on high-value tables under **Settings** > **Tables** for compliance needs beyond 90 days."
+    },
+    {
+      "Id": "SOC.1003",
+      "TestId": "SOC.1003",
+      "Title": "Microsoft Sentinel has enabled analytics rules covering core MITRE ATT&CK tactics.",
+      "Severity": "High",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Policy",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [
+        "nist-800-53-r5:SI-4"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that Microsoft Sentinel has active analytics rules enabled and that those rules span at least the configured minimum number of MITRE ATT&CK tactics (`SocCmm.MinMitreTactics`, default `6`).\n\nIngesting logs without active analytics rules leaves threats undetected. Broad MITRE ATT&CK tactic coverage aligns with Microsoft Sentinel SOC Optimization recommendations and SOC-CMM Technology (Security Analytics) Level 3.",
+      "Remediation": "1. Open **Microsoft Sentinel** and navigate to **Content management** > **Content hub** to install solutions matching your connected data sources.\n2. Navigate to **Configuration** > **Analytics** > **Rule templates** and enable high-fidelity Scheduled, NRT, Fusion, and Microsoft security incident creation rules.\n3. Review **Threat management** > **MITRE ATT&CK** to identify uncovered tactics and prioritize new detection rules."
+    },
+    {
+      "Id": "SOC.1004",
+      "TestId": "SOC.1004",
+      "Title": "Microsoft Sentinel has active automation rules and SOAR playbooks configured.",
+      "Severity": "Medium",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Policy",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [
+        "nist-800-53-r5:IR-4"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that Microsoft Sentinel has active automation rules (and SOAR playbooks) enabled to accelerate incident triage, enrichment, and containment.\n\nAutomation reduces Tier-1 analyst alert fatigue, lowers Mean Time to Respond (MTTR), and is a core requirement for advancing through SOC-CMM Technology (SOAR) maturity Levels 3 and 4.",
+      "Remediation": "1. Open **Microsoft Sentinel** and navigate to **Configuration** > **Automation**.\n2. Create **Automation rules** to auto-assign incidents, apply tags, suppress known benign patterns, and trigger **Playbooks** (Azure Logic Apps) for High-severity alerts.\n3. Monitor automation execution health via the `SentinelHealth` table."
+    },
+    {
+      "Id": "SOC.1005",
+      "TestId": "SOC.1005",
+      "Title": "Microsoft Sentinel has Threat Intelligence feeds and UEBA enabled.",
+      "Severity": "Medium",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Connector",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "T1078.004"
+      ],
+      "Control": [
+        "nist-800-53-r5:SI-4"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that Microsoft Sentinel has both User and Entity Behavior Analytics (UEBA) and at least one Threat Intelligence data connector enabled.\n\nThreat intelligence matching and behavioral anomaly detection enrich raw logs with attacker indicators and peer-group context, supporting SOC-CMM Technology (Threat Intelligence & Analytics) maturity Level 3.",
+      "Remediation": "1. Open **Microsoft Sentinel** and navigate to **Configuration** > **Settings** > **Entity behavior analytics**, then enable UEBA and select core data sources (AuditLogs, SigninLogs, AzureActivity, SecurityEvent).\n2. Navigate to **Configuration** > **Data connectors** and enable **Microsoft Defender Threat Intelligence** and/or **Threat Intelligence - TAXII** / **Upload Indicators API**.\n3. Enable the built-in **TI Map** analytics rule templates to correlate indicators against telemetry."
+    },
+    {
+      "Id": "SOC.1006",
+      "TestId": "SOC.1006",
+      "Title": "Microsoft Sentinel uses Repositories (detection-as-code) with healthy deployments.",
+      "Severity": "Low",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "engineering-systems",
+      "ResourceType": "Repository",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [
+        "nist-800-53-r5:CM-3"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that Microsoft Sentinel is connected to GitHub or Azure DevOps via **Repositories** for detection-as-code lifecycle management and that recent deployments succeeded.\n\nManaging analytics rules, hunting queries, automation rules, and workbooks in version control provides peer review, change auditing, and rollback capability required for SOC-CMM Process (Detection Engineering) maturity Level 4.",
+      "Remediation": "1. Open **Microsoft Sentinel** and navigate to **Content management** > **Repositories**.\n2. Click **Add new** and connect your GitHub or Azure DevOps repository holding Sentinel ARM/Bicep or YAML content.\n3. Configure pull-request review and automated deployment pipelines for analytics rules and playbooks."
+    },
+    {
+      "Id": "SOC.1007",
+      "TestId": "SOC.1007",
+      "Title": "Microsoft Defender XDR is integrated with Microsoft Sentinel with incident sync enabled.",
+      "Severity": "High",
+      "Product": "defender",
+      "RelatedProduct": [
+        "azure"
+      ],
+      "Feature": "tenant-settings",
+      "Area": "logging-and-detection",
+      "ResourceType": "Connector",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "T1685"
+      ],
+      "Control": [
+        "nist-800-53-r5:SI-4"
+      ],
+      "Service": [
+        "Azure",
+        "Graph"
+      ],
+      "Description": "Verifies that the Microsoft Defender XDR data connector is enabled in Microsoft Sentinel with bi-directional incident synchronization active.\n\nConnecting Microsoft Defender XDR to Microsoft Sentinel unifies endpoint, identity, email, and cloud app alerts with SIEM telemetry, preventing duplicate analyst triage and enabling unified attack disruption.",
+      "Remediation": "1. Open the **Microsoft Defender portal** (**System** > **Settings** > **Microsoft Sentinel**) or **Microsoft Sentinel** > **Configuration** > **Data connectors**.\n2. Enable the **Microsoft Defender XDR** connector and turn on **Connect incidents & alerts** (bi-directional sync).\n3. Enable Defender XDR **Automatic attack disruption** under **Settings** > **Microsoft Defender XDR** > **Automated investigation and response**."
+    },
+    {
+      "Id": "SOC.1008",
+      "TestId": "SOC.1008",
+      "Title": "Core Microsoft Defender for Cloud workload protection plans are enabled.",
+      "Severity": "High",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "subscriptions",
+      "Area": "infrastructure",
+      "ResourceType": "AzureResource",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "T1190"
+      ],
+      "Control": [
+        "nist-800-53-r5:SI-4"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that core Microsoft Defender for Cloud workload protection plans (`CloudPosture`, `Arm`, `KeyVaults`, `StorageAccounts`, and `VirtualMachines`) are set to the **Standard** tier on the subscription hosting Microsoft Sentinel.\n\nMicrosoft Defender for Cloud provides runtime threat detection for Azure control plane and workload resources, feeding high-fidelity alerts directly into Microsoft Sentinel and supporting SOC-CMM Services maturity.",
+      "Remediation": "1. Open the **Azure portal** and navigate to **Microsoft Defender for Cloud** > **Environment settings**.\n2. Select your Azure subscription and choose **Defender plans**.\n3. Enable **Defender CSPM** (`CloudPosture`), **Resource Manager** (`Arm`), **Key Vault**, **Storage**, and **Servers** (`VirtualMachines`), then click **Save**."
+    },
+    {
+      "Id": "SOC.2001",
+      "TestId": "SOC.2001",
+      "Title": "SOC log ingestion and processing volume is healthy and stable week over week.",
+      "Severity": "Medium",
+      "Product": "azure",
+      "RelatedProduct": [],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "AzureResource",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "T1685.002"
+      ],
+      "Control": [
+        "nist-800-53-r5:AU-6"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Tracks how much log telemetry Microsoft Sentinel receives and processes week over week (billable GB, usage batches, and top tables) and alerts on sudden collector drops or anomalous ingestion spikes.\n\nA sudden drop in ingestion often signals broken connectors, expired credentials, or impaired logging (`T1685.002`), whereas an unexpected spike can indicate verbose misconfiguration, attack noise, or budget overrun. Configure `SocCmm.HistoryPath` to accumulate multi-week trends across scheduled runs.",
+      "Remediation": "1. Review the **Top tables by weekly volume** table in the results to identify which `DataType` drove the drop or spike.\n2. For drops, inspect **Microsoft Sentinel** > **Data connectors** and query `SentinelHealth` for failed ingestion jobs or DCR errors.\n3. For spikes, run Microsoft Sentinel **SOC Optimization** and evaluate ingestion-time DCR transformations or Basic/Auxiliary log tiers for verbose sources.\n4. Tune `SocCmm.MaxIngestionDropPct` and `SocCmm.MaxIngestionSpikePct` in `maester-config.json` to fit your normal seasonal variance."
+    },
+    {
+      "Id": "SOC.2002",
+      "TestId": "SOC.2002",
+      "Title": "SOC weekly alert volume, false positive rate, and triage MTTA/MTTR meet operational targets.",
+      "Severity": "Medium",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Tenant",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [
+        "nist-800-53-r5:IR-4"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Tracks week-over-week SOC alert volume, incident creation and closure, open backlog, False Positive Rate (FPR), Mean Time to Acknowledge (MTTA), and Mean Time to Respond (MTTR) from Microsoft Sentinel (`SecurityAlert` and `SecurityIncident`).\n\nTracking these operational KPIs week over week provides objective evidence for the SOC-CMM **Services** domain and the SOC-CMM Metrics Suite, exposing alert fatigue, detection drift, and triage bottlenecks early.",
+      "Remediation": "1. If **False Positive Rate** exceeds `SocCmm.MaxFalsePositivePct`, identify top false-positive analytics rules in **Microsoft Sentinel** > **Workbooks** > **Security Operations Efficiency** and tune KQL exclusions or entity thresholds.\n2. If **High-severity MTTA** exceeds `SocCmm.MaxHighSeverityMttaMinutes`, review on-call alerting routes, Teams/PagerDuty notifications, and automated incident assignment rules.\n3. Configure `SocCmm.HistoryPath` in `maester-config.json` to retain week-over-week historical snapshots across scheduled runs."
+    },
+    {
+      "Id": "SOC.2003",
+      "TestId": "SOC.2003",
+      "Title": "SOC closed incidents are consistently classified and supported by SOAR automation.",
+      "Severity": "Low",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Tenant",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [
+        "nist-800-53-r5:IR-4"
+      ],
+      "Service": [
+        "Azure"
+      ],
+      "Description": "Verifies that closed Sentinel incidents have an explicit classification (`TruePositive`, `BenignPositive`, or `FalsePositive`) at or above `SocCmm.MinIncidentClassifiedPct` and that SOAR automation rules or playbooks participate in at least `SocCmm.MinAutomationRatePct` of weekly incidents.\n\nConsistent incident classification is required to compute accurate False Positive Rates and drive detection tuning; automation participation measures progression from manual Level 2 triage toward Level 3–4 orchestrated operations under SOC-CMM Process and Services domains.",
+      "Remediation": "1. Require analysts to select a classification and closing reason for every closed Sentinel and Defender XDR incident (avoid leaving incidents as `Undetermined`).\n2. Add Sentinel automation rules to automatically enrich, tag, assign, or auto-close recurring benign alerts.\n3. Tune `SocCmm.MinIncidentClassifiedPct` and `SocCmm.MinAutomationRatePct` in `maester-config.json` to match your SOC maturity target."
+    },
+    {
+      "Id": "SOC.3001",
+      "TestId": "SOC.3001",
+      "Title": "SOC-CMM Business domain controls are attested, evidenced, and reviewed on schedule.",
+      "Severity": "Low",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Tenant",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [],
+      "Service": [],
+      "Description": "Validates attested controls for the **SOC-CMM Business domain** (SOC charter, customer SLAs, and governance/risk alignment) from `SocCmm.AttestationPath`.\n\nBecause governance and charter decisions cannot be read directly from cloud APIs, this check enforces time-boxed quarterly attestation with evidence links so maturity claims remain current and auditable.",
+      "Remediation": "1. Copy `packs/soc-cmm/examples/soc-cmm-attestations.sample.json` into your configuration repository and point `SocCmm.AttestationPath` at it in `maester-config.json`.\n2. Review each Business domain control (`CMM.BUS.*`) at least every `SocCmm.AttestationMaxAgeDays` (default 90 days), update `lastReviewed`, and attach current `evidenceUrl` links."
+    },
+    {
+      "Id": "SOC.3002",
+      "TestId": "SOC.3002",
+      "Title": "SOC-CMM People domain controls are attested, evidenced, and reviewed on schedule.",
+      "Severity": "Low",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Tenant",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [],
+      "Service": [],
+      "Description": "Validates attested controls for the **SOC-CMM People domain** (analyst roles & hierarchy, SC-200/KQL training & skills, and staffing/shift coverage) from `SocCmm.AttestationPath`.",
+      "Remediation": "1. Maintain `CMM.PPL.*` controls in your `SocCmm.AttestationPath` JSON file with owner, maturity score, review date, and links to your RACI, training matrix, and shift roster.\n2. Refresh attestations at least every `SocCmm.AttestationMaxAgeDays` (default 90 days)."
+    },
+    {
+      "Id": "SOC.3003",
+      "TestId": "SOC.3003",
+      "Title": "SOC-CMM Process domain controls are attested, evidenced, and reviewed on schedule.",
+      "Severity": "Low",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Tenant",
+      "UserImpact": "Low",
+      "ImplementationCost": "Low",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [],
+      "Service": [],
+      "Description": "Validates attested qualitative controls for the **SOC-CMM Process domain** (incident response runbooks, detection engineering lifecycle, and tabletop/purple-team exercises) from `SocCmm.AttestationPath`.\n\nAutomated process evidence (Sentinel Repositories detection-as-code in `SOC.1006` and incident classification hygiene in `SOC.2003`) is evaluated alongside these attestations in the `SOC.3004` maturity summary.",
+      "Remediation": "1. Maintain `CMM.PRC.*` controls in your `SocCmm.AttestationPath` JSON file with current review dates and links to SOPs and exercise after-action reports.\n2. Refresh attestations at least every `SocCmm.AttestationMaxAgeDays` (default 90 days)."
+    },
+    {
+      "Id": "SOC.3004",
+      "TestId": "SOC.3004",
+      "Title": "SOC-CMM maturity meets target level across evaluated domains.",
+      "Severity": "Medium",
+      "Product": "azure",
+      "RelatedProduct": [
+        "defender"
+      ],
+      "Feature": "sentinel",
+      "Area": "logging-and-detection",
+      "ResourceType": "Tenant",
+      "UserImpact": "Low",
+      "ImplementationCost": "Medium",
+      "Mitre": [
+        "None"
+      ],
+      "Control": [],
+      "Service": [
+        "Azure",
+        "Graph"
+      ],
+      "Description": "Computes an overall five-domain **SOC-CMM** maturity scorecard (**Business, People, Process, Technology, Services**) on a 0.0–5.0 scale by combining live Microsoft Sentinel and Defender telemetry with optional quarterly attestations, and embeds an HTML **SOC-CMM & Weekly Metrics** dashboard in the Maester report.\n\n* **Technology & Services** are scored automatically from Sentinel ingestion, retention, analytics/MITRE coverage, automation rules, Threat Intelligence/UEBA, Defender XDR sync, Defender for Cloud plans, and weekly FPR/MTTA/SOAR KPIs.\n* **Process** combines automated detection-as-code (`sourceControls`) and incident hygiene with attested runbook and exercise controls.\n* **Business & People** are scored from `SocCmm.AttestationPath` when configured.",
+      "Remediation": "1. Address failing automated controls in `SOC.1001`–`SOC.2003` to raise Technology, Services, and Process scores.\n2. Configure `SocCmm.AttestationPath` (starting from `packs/soc-cmm/examples/soc-cmm-attestations.sample.json`) to include Business, People, and qualitative Process controls in the scorecard.\n3. Configure `SocCmm.HistoryPath` to retain weekly snapshots and render multi-week trends in the embedded dashboard."
+    }
+  ]
+}
