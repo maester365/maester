@@ -27,7 +27,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1110.003',
-        Control = 'disa-stig-entra-id:V-270475',
+        Control = ('disa-stig-entra-id:V-270475', 'secure-score:aad_custom_banned_passwords'),
         Service = 'Graph',
         License = 'AAD_PREMIUM',
         Author = 'merill'

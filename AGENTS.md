@@ -63,13 +63,18 @@ maester.dev), `report/` (React app that builds the HTML report template).
   `tests/cisa/frameworks/cisa-scuba.json`, and the generated `tests/asd/frameworks/essential-eight.json` and
   `tests/asd/frameworks/ism.json`, written by `build/asd/Update-AsdFramework.ps1` from the ISM OSCAL release, and
   the DISA STIG files `tests/disa/frameworks/disa-stig-entra-id.json`, `disa-stig-intune-mdm.json` and
-  `disa-stig-intune-desktop.json`),
+  `disa-stig-intune-desktop.json`, and the Secure Score improvement actions
+  `tests/secure-score/frameworks/secure-score.json`, written by `build/secure-score/Update-SecureScoreFramework.ps1`
+  from Microsoft Graph, in a suite that holds no tests),
   declared in the suite's `suite.json` (`Frameworks`: `Key`,
   `Version`). It holds the framework's name and version and each requirement's `Id` and facts (CIS `Level` and
   `Profile`; CISA `Criticality`, `Upstream` and `Related` NIST references; Essential Eight `Level` and `Strategy`;
-  ISM `Guideline`, `Section` and `Applicability`; DISA STIG `Category`, `RuleId` and `StigId`), never the text of a benchmark and
+  ISM `Guideline`, `Section` and `Applicability`; DISA STIG `Category`, `RuleId` and `StigId`; Secure Score `Service`,
+  `Category` and `Upstream`), never the text of a benchmark and
   never a `Tests` list. When a new test implements a requirement the file does not have, add the requirement in
-  the same commit, or `./build/Build-MaesterModule.ps1` and the unit tests fail.
+  the same commit, or `./build/Build-MaesterModule.ps1` and the unit tests fail. A test names a Secure Score
+  action only when `build/secure-score/secure-score-crosswalk.json` records it as `Same`, and
+  `powershell/tests/general/SecureScoreCrosswalk.Tests.ps1` keeps the two in step.
 - Checks read through the session cache. A run reports on one snapshot of the tenant, so no check, pack or helper
   passes `-DisableCache` or otherwise bypasses the Graph or GitHub cache, even to read data that changed during the
   session. Only the transport helpers listed in `powershell/tests/general/GraphCacheUsage.Tests.ps1` may offer the
@@ -93,7 +98,8 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   framework files, `frameworks/<key>.json` beside its `suite.json` (lowercase key; nothing else goes in a
   `frameworks/` folder).
   Suites: `maester/<service>/` (plus `drift/`; `maester/xspm/` has its own suite.json),
-  `cis/`, `cisa/<service>/`, `asd/<service>/`, `disa/`, `ad/<area>/`, generated `eidsca/` and `orca/`, and `custom/`
+  `cis/`, `cisa/<service>/`, `asd/<service>/`, `disa/`, `ad/<area>/`, generated `eidsca/` and `orca/`,
+  `secure-score/` (no tests: the Secure Score catalogue that other suites' tests name), and `custom/`
   (reserved for users; never commit tests there).
 - `powershell/public/` (exported) is grouped by job: `run/`, `connect/`, `report/`, `app/`,
   `packs/`, `services/<service>/`. `powershell/internal/` uses `engine/`, `session/`, `connect/`,

@@ -22,7 +22,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1528', 'T1566.002'),
-        Control = 'nist-800-53-r5:CM-4',
+        Control = ('nist-800-53-r5:CM-4', 'secure-score:aad_admin_consent_workflow'),
         Service = 'Graph',
         Author = 'Cloud-Architekt'
     )]

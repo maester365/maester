@@ -25,7 +25,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1098.001', 'T1098.003', 'T1528'),
-        Control = 'cisa-scuba:MS.AAD.5.1',
+        Control = ('cisa-scuba:MS.AAD.5.1', 'secure-score:aad_third_party_apps'),
         Service = 'Graph',
         Author = 'soulemike',
         Contributor = 'merill'

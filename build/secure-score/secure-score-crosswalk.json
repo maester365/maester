@@ -1,0 +1,2706 @@
+{
+  "Note": "The review behind the Secure Score mapping: every improvement action of tests/secure-score/frameworks/secure-score.json, with each built-in test that checks the same setting. Same means the test checks everything the action checks, no more and no less, and only a Same test names the action in its Control (or, for an MT.1024 instance, in the instance's Control). Broader means the test also fails cases the action passes; Narrower means it passes cases the action fails. An action with no test listed was reviewed and no test checks it the same, more strictly or less strictly; tests on the same topic that differ both ways are not listed. powershell/tests/general/SecureScoreCrosswalk.Tests.ps1 fails when an action is missing here, or when a test's Control and this review disagree.",
+  "Actions": [
+    {
+      "Id": "aad_admin_accounts_separate_unassigned_cloud_only",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.1.1",
+          "Relation": "Narrower",
+          "Reason": "Checks only the cloud-only half; never looks at the admins' licenses."
+        },
+        {
+          "Test": "CIS.M365.1.1.4",
+          "Relation": "Narrower",
+          "Reason": "Checks only the license half; never checks whether the admin accounts are synced."
+        },
+        {
+          "Test": "CISA.MS.AAD.7.3",
+          "Relation": "Narrower",
+          "Reason": "Cloud-only check limited to Global Administrators, and no license check."
+        }
+      ]
+    },
+    {
+      "Id": "aad_admin_consent_workflow",
+      "Tests": [
+        {
+          "Test": "CIS.M365.5.1.5.2",
+          "Relation": "Same",
+          "Reason": "Reads the setting the action turns on; Graph requires reviewers when the policy is updated, so reviewers are implied."
+        },
+        {
+          "Test": "CISA.MS.AAD.5.3",
+          "Relation": "Broader",
+          "Reason": "Also requires reviewer email notifications, which the action does not ask for, so it can fail where the action passes."
+        },
+        {
+          "Test": "EIDSCA.CR01",
+          "Relation": "Same",
+          "Reason": "Same property and pass condition as CIS.M365.5.1.5.2."
+        }
+      ]
+    },
+    {
+      "Id": "aad_custom_banned_passwords",
+      "Tests": [
+        {
+          "Test": "CIS.M365.5.2.3.2",
+          "Relation": "Same",
+          "Reason": "Checks both parts of the action: the enforce toggle and a non-empty list."
+        },
+        {
+          "Test": "DISA.V-270475",
+          "Relation": "Same",
+          "Reason": "Shim of CIS.M365.5.2.3.2, so it checks exactly the same thing."
+        },
+        {
+          "Test": "EIDSCA.PR03",
+          "Relation": "Narrower",
+          "Reason": "Checks only the enforce toggle, not that the custom list has entries."
+        }
+      ]
+    },
+    {
+      "Id": "aad_limited_administrative_roles",
+      "Tests": []
+    },
+    {
+      "Id": "aad_linkedin_connection_disables",
+      "Tests": []
+    },
+    {
+      "Id": "aad_managed_approved_public_groups_only",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.2.1",
+          "Relation": "Same",
+          "Reason": "Privacy only exists on Microsoft 365 groups and the test fails on any public one, as the remediation asks."
+        }
+      ]
+    },
+    {
+      "Id": "aad_password_protection",
+      "Tests": [
+        {
+          "Test": "CIS.M365.5.2.3.3",
+          "Relation": "Same",
+          "Reason": "Checks both settings with the action's values; the skip covers tenants with no on-premises AD, which the action is about."
+        },
+        {
+          "Test": "EIDSCA.PR01",
+          "Relation": "Narrower",
+          "Reason": "Checks the mode only, not the enable toggle."
+        },
+        {
+          "Test": "EIDSCA.PR02",
+          "Relation": "Narrower",
+          "Reason": "Checks the enable toggle only, not Enforced mode."
+        }
+      ]
+    },
+    {
+      "Id": "aad_phishing_MFA_strength",
+      "Tests": [
+        {
+          "Test": "CIS.M365.5.2.2.5",
+          "Relation": "Narrower",
+          "Reason": "Checks the 15 roles, all apps and the enabled state, but does not evaluate user or group exclusions and accepts any custom strength of phishing-resistant methods, while Microsoft's fix names the built-in Phishing-resistant MFA strength; it may check less."
+        }
+      ]
+    },
+    {
+      "Id": "aad_sign_in_freq_session_timeout",
+      "Tests": []
+    },
+    {
+      "Id": "aad_third_party_apps",
+      "Tests": [
+        {
+          "Test": "CIS.M365.5.1.2.2",
+          "Relation": "Same",
+          "Reason": "Reads the exact setting the remediation changes, with the same pass value."
+        },
+        {
+          "Test": "CISA.MS.AAD.5.1",
+          "Relation": "Same",
+          "Reason": "Reads the exact setting the remediation changes, with the same pass value."
+        },
+        {
+          "Test": "EIDSCA.AP10",
+          "Relation": "Same",
+          "Reason": "Reads the exact setting the remediation changes, with the same pass value."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_AccountsInOperatorGroups",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_AccountsWithNonDefaultPrimaryGroup",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_AccountWithLeakedCredentials",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_AdAccountWithPotentiallyLeakedCredentials",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSCertificateTemplateArbitraryAppPolicies",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSCertificateTemplateEnrolementSuppliesSubject",
+      "Tests": [
+        {
+          "Test": "AD-CS-01",
+          "Relation": "Broader",
+          "Reason": "Fails on every ESC1 template-flag combination the action flags, and also when only privileged principals can enroll (enrollment ACL not evaluated), which the action would pass."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_AdcsComputersWithNoMdiSensorInstalled",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSInsecureCertificateEnrollmentIisEndpoints",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSMisconfiguredCertificateAuthorityAcl",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSMisconfiguredCertificateTemplateAcl",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSMisconfiguredCertificateTemplateEku",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSMisconfiguredCertificateTemplateEnrollmentAgent",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSMisconfiguredCertificateTemplateOwner",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSMisconfiguredRpcEnrollmentSigning",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ADCSSanSpecifiedByUserEnabled",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_AdfsComputersWithNoMdiSensorInstalled",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_AdminSDHolder",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_AzureSsoAccountOldPasswords",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_BuiltinAdministratorAccountWithOldPassword",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_BuiltinGuestAccountIsEnabled",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_BuiltinKrbtgtAccountWithOldPassword",
+      "Tests": [
+        {
+          "Test": "AD-KRBTGT-01",
+          "Relation": "Narrower",
+          "Reason": "Same 180-day rule, but reads only the domain Maester is connected to, while Defender for Identity checks every domain it monitors."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_ClearText",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_CyberArk_DormantPriviledgedAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_CyberArk_HighNumberOfPriviledgedIdentityAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_CyberArk_HighNumberOfSystemAdmins",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_CyberArk_PriviledgedUserAccountsWithOldPasswords",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_DefenderForIdentityIsNotInstalled",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_DnsAdminsGroupWithUnsafePermissions",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_DomainControllerLocalUsers",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_DomainControllersWithOldPassword",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_DormantAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_EnsureNoPrivilegedSaasAppAccountsExistOutsideOfIdpControl",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_EntraConnectAccountsOldPasswords",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_EntraConnectAccountsWithConnectorAccountAsDefaultAdmin",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_EntraConnectAccountUnnecessaryReplicationPermission",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_EntraConnectComputersWithNoMdiSensorInstalled",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_EntraConnectSensitiveAccountsWithUnsafePermissions",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ExposedPasswordsInADAttributes",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ExternalAndGuestUsersWithPrivilegedRoles",
+      "Tests": [
+        {
+          "Test": "MT.1025",
+          "Relation": "Narrower",
+          "Reason": "Only active Control Plane assignments of userType Guest fail; eligible assignments, Management Plane privileged roles and external member accounts pass where the action fails."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_GroupManagedServiceAccountWithUnrecommendedPasswordChangeInterval",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_GroupPolicyAbnormalModificationAssignment",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_GroupPolicyAssignsUnprivilegedIdentitiesToElevatedLocalGroups",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_GroupPolicyPasswordInPreferences",
+      "Tests": [
+        {
+          "Test": "AD-GPOREP-17",
+          "Relation": "Narrower",
+          "Reason": "Same cpassword condition, but a GPO whose SYSVOL content cannot be read (error, missing smbclient, size cap) counts as clean, so it can pass where the action fails; it would be Same if such GPOs made it skip."
+        },
+        {
+          "Test": "AD-GPOREP-18",
+          "Relation": "Narrower",
+          "Reason": "Same cpassword condition as AD-GPOREP-17 with the same silent pass when SYSVOL content cannot be read."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_HoneyToken",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_InactiveServiceAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_KerberosDelegations",
+      "Tests": [
+        {
+          "Test": "AD-DCOMP-02",
+          "Relation": "Narrower",
+          "Reason": "Covers only unconstrained delegation on computers; unconstrained users and constrained/RBCD delegation to sensitive accounts pass."
+        },
+        {
+          "Test": "AD-USER-29",
+          "Relation": "Narrower",
+          "Reason": "Covers only unconstrained delegation on users; computers and constrained/RBCD delegation pass."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_NonAdminDCSyncAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_NonAdminWithPasswordResetOnSensitiveGroups",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_NonAdminWriteDaclOnSensitiveGroups",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Okta_Dormant",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Okta_HighNumberOfNonSuperAdminPrivilegedUserAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Okta_HighNumberOfSuperAdmins",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Okta_SensitiveAccountWithOldPassword",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Okta_SensitiveAccountWithoutFactorsAssigned",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Okta_SensitiveApiToken",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_PathRisk",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Ping_Dormant",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Ping_HighNumberOfNonSuperAdminPrivilegedUserAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Ping_HighNumberOfSuperAdmins",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Ping_SensitiveAccountWithOldPassword",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Ping_SensitiveAccountWithoutFactorsAssigned",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_PrintSpooler",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_PrivilegedAccountsWithDelegationAllowed",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_PrivilegedEntraIdAndActiveDirectoryAccounts",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.1.1",
+          "Relation": "Broader",
+          "Reason": "Fails for any synced admin-role holder whatever their AD privilege; would miss only dual-privileged accounts whose privileged role name lacks Administrator."
+        },
+        {
+          "Test": "MT.1081",
+          "Relation": "Broader",
+          "Reason": "Fails for every hybrid user with a privileged Entra role, so it covers dual-privileged accounts and also fails when the user has no AD privilege or is disabled."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_PwdLAPS",
+      "Tests": [
+        {
+          "Test": "AD-SCH-05",
+          "Relation": "Narrower",
+          "Reason": "Checks only that the LAPS schema is present; passes when devices are unmanaged or not rotated in 60 days."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_SailPoint_DormantPriviledgedAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_SailPoint_HighNumberOfPriviledgedIdentityAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_SailPoint_HighNumberOfSystemAdmins",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_SailPoint_MFAforPriviledgedUserAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_SailPoint_PriviledgedUserAccountsWithOldPasswords",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Sensor",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ServiceAccountsInPrivilegedGroup",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_ServiceAccountsWithDomainOrGlobalAdminRole",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_SIDHistory",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_SingleManagedServiceAccountsWithOldPassword",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_StaleAccounts",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_UnsecureAccount",
+      "Tests": [
+        {
+          "Test": "AD-SPN-12",
+          "Relation": "Narrower",
+          "Reason": "Checks only one listed attribute (SPN on a sensitive account) and only for the RID-500 account."
+        },
+        {
+          "Test": "AD-SPN-13",
+          "Relation": "Narrower",
+          "Reason": "Same single-attribute, single-account scope as AD-SPN-12."
+        }
+      ]
+    },
+    {
+      "Id": "AATP_UnsecureDomain",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_Vpn",
+      "Tests": []
+    },
+    {
+      "Id": "AATP_WeakCipher",
+      "Tests": []
+    },
+    {
+      "Id": "admincenter_owned_apps_and_services",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.3.4",
+          "Relation": "Broader",
+          "Reason": "Also fails when trials are allowed, which the remediation says is not scored."
+        }
+      ]
+    },
+    {
+      "Id": "AdminMFAV2",
+      "Tests": [
+        {
+          "Test": "MT.1024.adminMFAV2",
+          "Relation": "Narrower",
+          "Reason": "Reads Microsoft's own verdict for the same control but passes when break-glass admins are still uncovered, where the action is not complete."
+        }
+      ]
+    },
+    {
+      "Id": "AppG_regulate_access_to_sensitive_data",
+      "Tests": []
+    },
+    {
+      "Id": "AppG_unusual_activity_with_priority_account",
+      "Tests": []
+    },
+    {
+      "Id": "BlockLegacyAuthentication",
+      "Tests": [
+        {
+          "Test": "MT.1024.blockLegacyAuthentication",
+          "Relation": "Same",
+          "Reason": "Reads Microsoft's own evaluation of the same identity secure score recommendation with no Maester exemption."
+        }
+      ]
+    },
+    {
+      "Id": "CustomerLockBoxEnabled",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.3.6",
+          "Relation": "Same",
+          "Reason": "Same tenant-wide setting and pass condition."
+        }
+      ]
+    },
+    {
+      "Id": "dlp_datalossprevention",
+      "Tests": [
+        {
+          "Test": "CIS.M365.3.2.1",
+          "Relation": "Broader",
+          "Reason": "Fails when the only DLP policy is in test/simulation mode or covers only other locations (endpoint, Copilot, Power BI, on-prem), where the action (a policy exists) passes."
+        },
+        {
+          "Test": "CIS.M365.3.2.2",
+          "Relation": "Broader",
+          "Reason": "A pass implies a DLP policy exists, but it fails for any non-Teams or scoped DLP policy that satisfies the action."
+        },
+        {
+          "Test": "CIS.M365.3.2.3",
+          "Relation": "Broader",
+          "Reason": "Copilot-specific: a pass implies a DLP policy exists, but it fails for every non-Copilot DLP policy the action accepts."
+        },
+        {
+          "Test": "CISA.MS.EXO.8.1",
+          "Relation": "Broader",
+          "Reason": "Exchange-specific: a pass implies a DLP policy exists, but it fails when DLP policies exist only for other workloads or Exchange is not All."
+        },
+        {
+          "Test": "CISA.MS.EXO.8.2",
+          "Relation": "Broader",
+          "Reason": "Adds workload and rule-content requirements on top of a DLP policy existing."
+        },
+        {
+          "Test": "CISA.MS.EXO.8.4",
+          "Relation": "Broader",
+          "Reason": "Adds workload and rule-content requirements on top of a DLP policy existing."
+        },
+        {
+          "Test": "MT.1175",
+          "Relation": "Broader",
+          "Reason": "Copilot-specific: a pass implies a DLP policy exists, but it fails for every non-Copilot DLP policy the action accepts."
+        }
+      ]
+    },
+    {
+      "Id": "exo_individualsharing",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.3.3",
+          "Relation": "Narrower",
+          "Reason": "The action wants every sharing policy off; the test passes an enabled policy whose entries share only contacts (ContactsSharing)."
+        },
+        {
+          "Test": "CISA.MS.EXO.6.2",
+          "Relation": "Narrower",
+          "Reason": "Passes enabled policies that share calendars with specific domains, which the action fails."
+        }
+      ]
+    },
+    {
+      "Id": "exo_mailboxaudit",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.1.1",
+          "Relation": "Narrower",
+          "Reason": "Checks only the org flag, not AuditEnabled on the resource, public folder and discovery mailboxes."
+        },
+        {
+          "Test": "CISA.MS.EXO.13.1",
+          "Relation": "Narrower",
+          "Reason": "Checks only the org flag, not the per-mailbox part."
+        }
+      ]
+    },
+    {
+      "Id": "exo_mailtipsenabled",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.5.2",
+          "Relation": "Narrower",
+          "Reason": "Passes any large audience threshold above 0; Microsoft's fix sets 25 and does not say a higher threshold meets the action."
+        },
+        {
+          "Test": "MT.1039",
+          "Relation": "Narrower",
+          "Reason": "Reads one of the four settings."
+        }
+      ]
+    },
+    {
+      "Id": "exo_oauth2clientprofileenabled",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.5.1",
+          "Relation": "Same",
+          "Reason": "Same single org setting and pass condition."
+        },
+        {
+          "Test": "MT.1044",
+          "Relation": "Same",
+          "Reason": "Same single org setting and pass condition."
+        }
+      ]
+    },
+    {
+      "Id": "exo_outlookaddins",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.3.1",
+          "Relation": "Same",
+          "Reason": "Same three roles on the default policy, found by the IsDefault flag."
+        },
+        {
+          "Test": "MT.1041",
+          "Relation": "Narrower",
+          "Reason": "Finds the default by name: if the default policy was renamed it matches nothing and passes, and if another policy was made default it checks the wrong one."
+        }
+      ]
+    },
+    {
+      "Id": "exo_SPF_records_for_all_domains",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.8",
+          "Relation": "Broader",
+          "Reason": "Also fails published records ending ?all, +all or with no all mechanism."
+        },
+        {
+          "Test": "CISA.MS.EXO.2.2",
+          "Relation": "Broader",
+          "Reason": "Also fails published SPF records that do not authorize Exchange Online."
+        }
+      ]
+    },
+    {
+      "Id": "exo_storageproviderrestricted",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.5.3",
+          "Relation": "Same",
+          "Reason": "Same setting on the default OWA policy (found by IsDefault; the remediation names OwaMailboxPolicy-Default)."
+        }
+      ]
+    },
+    {
+      "Id": "exo_transportrulesallowlistdomains",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.2.2",
+          "Relation": "Same",
+          "Reason": "Same rules (SCL -1 with sender domains) and pass condition."
+        },
+        {
+          "Test": "MT.1043",
+          "Relation": "Broader",
+          "Reason": "Also fails SCL -1 rules that name no sender domain."
+        }
+      ]
+    },
+    {
+      "Id": "forms_phishing_protection",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.3.5",
+          "Relation": "Same",
+          "Reason": "Reads the exact setting the remediation turns on; the skip only happens when the scope is missing."
+        }
+      ]
+    },
+    {
+      "Id": "IntegratedApps",
+      "Tests": [
+        {
+          "Test": "CISA.MS.AAD.5.2",
+          "Relation": "Broader",
+          "Reason": "Fails the verified-publisher option the remediation recommends."
+        },
+        {
+          "Test": "EIDSCA.AP08",
+          "Relation": "Narrower",
+          "Reason": "Also passes microsoft-user-default-recommended, which lets users consent to any app (not only verified publishers), and does not check the low-impact permission classification step."
+        },
+        {
+          "Test": "MT.1024.integratedApps",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation, no Maester exemption."
+        }
+      ]
+    },
+    {
+      "Id": "mcas_mda_enabled",
+      "Tests": []
+    },
+    {
+      "Id": "McasFirewallLogUpload",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_EnableTwoFactorAuth",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_ForceSSO",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_InactiveTimeoutMins",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_mobile_access",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_mobile_dataprotection",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_mobile_UsersAffected",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Atlassian_passwordExpiry",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_EnableTwoFactorAuth",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_ForceSSO",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_InactiveTimeoutMins",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_LoginFailLockoutSecs",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_LoginFailMaxAttempts",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_MinimumLength",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_MinimumNumeric",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_MinimumSpecialCharacters",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_CitrixSF_PasswordMaxAgeDays",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_DocuSign_EnhancedPassword",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_DocuSign_PasswordExpires",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_DocuSign_SessionTimeout",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Dropbox_InactiveTimeoutMins",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_DependencyInsights",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_EmailNotificationRestrictedToVerifiedOrApprovedDomains",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_IPallowListConfigurationForOrgResources",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_OutsideCollabInvitation",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_PrivateRepositoryForkingSetting",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_PublicRepoCreation",
+      "Tests": [
+        {
+          "Test": "CIS.GH.1.2.2",
+          "Relation": "Broader",
+          "Reason": "Fails when public repo creation is allowed and also when only private repo creation is allowed, which the action passes."
+        }
+      ]
+    },
+    {
+      "Id": "MDA_GitHub_RepoTransferOrDeletion",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_RepoVisibility_change",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_GitHub_SAML",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Google_EnableTwoFactorAuth",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_NetDocuments_SSO",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Okta_EnhancedPassword",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Okta_MFA",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Okta_PasswordExpires",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Okta_SessionTimeout",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_disableProtocolSecurity",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableAdminLoginAsAnyUser",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableCacheAndAutocomplete",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableClickjackNonsetupSFDC",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableClickjackNonsetupUser",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableClickjackNonsetupUserHeaderless",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableClickjackSetup",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableContentSniffingProtection",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableCSPOnEmail",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableCSRFOnGet",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableCSRFOnPost",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableMultipleSamlConfigs",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enableSMSIdentity",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_enforceIpRangesEveryRequest",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_forceLogoutOnSessionTimeout",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_forceRelogin",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_identityConfirmationOnEmailChange",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_lockSessionsToDomain",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_maxLoginAttempts",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_minimumPasswordLifetime",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_complexity",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_expiration",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_historyRestriction",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_lockoutInterval",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_minimumPasswordLength",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_obscureSecretAnswer",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_questionRestriction",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_password_sessionTimeout",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SF_requireHttpOnly",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_authenticateMultifactor",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_authRequiredJson2",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_authRequiredSOAP",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_authRequiredUnl",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_cauthRequiredScriptedProcessor",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_concourseOnmessageEnforceSameOrigin",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_enablePasswordPolicy",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_highSecurity",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_httpCacheControl",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_loginNoBlankPassword",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_roleManagement",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_scriptCcsiIsPublic",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_scriptSecureAjaxgliderecord",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_scriptUseSandbox",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_smDefaultMode",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_sncUserLockoutCheck",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_soapRequireContentTypeXml",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_soapStrictSecurity",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_systemSecurity",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_uiSessionTimeout",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_useCsrfToken",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_SNOW_userCookieMaxLifeSpanInDays",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Workplace_SSO",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_AdminPassChange",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_BlockAccountAssumption",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_bypassIPrestrictions",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_EmailNotificationsforPassChange",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_enableapp",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_IPrestrictions",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_MFA",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_sessionexpiry",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_SSO",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zendesk_ZanAuth",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zoom_BlockDomains",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zoom_MeetingE2eEncryption",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zoom_MFA",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zoom_PasswordReq",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zoom_SessionTimeoutClient",
+      "Tests": []
+    },
+    {
+      "Id": "MDA_Zoom_SessionTimeoutWeb",
+      "Tests": []
+    },
+    {
+      "Id": "mdo_allowedsenderscombined",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.14",
+          "Relation": "Narrower",
+          "Reason": "Does not check AllowedSenders."
+        },
+        {
+          "Test": "ORCA.109",
+          "Relation": "Narrower",
+          "Reason": "Senders only, and only on applied policies."
+        },
+        {
+          "Test": "ORCA.118.1",
+          "Relation": "Narrower",
+          "Reason": "Domains only, and only on applied policies."
+        },
+        {
+          "Test": "ORCA.118.3",
+          "Relation": "Narrower",
+          "Reason": "Only own domains; other allowed domains and senders pass."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_antiphishingpolicies",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.7",
+          "Relation": "Broader",
+          "Reason": "Requires far more settings and a stricter threshold than the action."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_atpprotection",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.5",
+          "Relation": "Broader",
+          "Reason": "Also requires the two Safe Documents settings."
+        },
+        {
+          "Test": "ORCA.158",
+          "Relation": "Same",
+          "Reason": "Same tenant-wide setting and pass condition."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_autoforwardingmode",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.2.1",
+          "Relation": "Broader",
+          "Reason": "Fails Automatic, which the action accepts, and also checks transport rules."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_blockmailforward",
+      "Tests": [
+        {
+          "Test": "CIS.M365.6.2.1",
+          "Relation": "Broader",
+          "Reason": "Also fails on transport rules, which Secure Score says it does not monitor."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_bulkspamaction",
+      "Tests": [
+        {
+          "Test": "ORCA.141",
+          "Relation": "Narrower",
+          "Reason": "Also passes Quarantine, Delete and Redirect; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_bulkthreshold",
+      "Tests": [
+        {
+          "Test": "ORCA.101",
+          "Relation": "Narrower",
+          "Reason": "Checks only the bulk spam switch, not the threshold."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_commonattachmentsfilter",
+      "Tests": [
+        {
+          "Test": "CISA.MS.EXO.10.1",
+          "Relation": "Broader",
+          "Reason": "Near-Same: same helper as 9.1; also scores the default and rule-less custom policies."
+        },
+        {
+          "Test": "CISA.MS.EXO.9.1",
+          "Relation": "Broader",
+          "Reason": "Near-Same: also fails when the default (or a rule-less custom policy) lacks the filter although no user gets it."
+        },
+        {
+          "Test": "ORCA.205",
+          "Relation": "Broader",
+          "Reason": "Also requires the 53 default file types; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_connectionfilter",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.12",
+          "Relation": "Same",
+          "Reason": "Same setting on the default (and only) connection filter policy."
+        },
+        {
+          "Test": "CISA.MS.EXO.12.1",
+          "Relation": "Same",
+          "Reason": "Cloud tenants have only the default connection filter policy, so the scope is the same."
+        },
+        {
+          "Test": "ORCA.114",
+          "Relation": "Narrower",
+          "Reason": "Never fails: verified by running the check with an IP allow entry (result Informational, test passes)."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_enabledomainstoprotect",
+      "Tests": []
+    },
+    {
+      "Id": "mdo_enablemailboxintelligence",
+      "Tests": [
+        {
+          "Test": "ORCA.221",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_highconfidencephishaction",
+      "Tests": [
+        {
+          "Test": "ORCA.104",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_highconfidencespamaction",
+      "Tests": [
+        {
+          "Test": "ORCA.140",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_mailboxintelligenceprotection",
+      "Tests": [
+        {
+          "Test": "ORCA.115",
+          "Relation": "Narrower",
+          "Reason": "Does not check EnableMailboxIntelligence; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        },
+        {
+          "Test": "ORCA.221",
+          "Relation": "Narrower",
+          "Reason": "Does not check EnableMailboxIntelligenceProtection."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_mailboxintelligenceprotectionaction",
+      "Tests": [
+        {
+          "Test": "ORCA.115",
+          "Relation": "Narrower",
+          "Reason": "Checks one of the three parts."
+        },
+        {
+          "Test": "ORCA.116",
+          "Relation": "Narrower",
+          "Reason": "Passes Delete and does not check the two enable settings."
+        },
+        {
+          "Test": "ORCA.221",
+          "Relation": "Narrower",
+          "Reason": "Checks one of the three parts."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_phishthresholdlevel",
+      "Tests": []
+    },
+    {
+      "Id": "mdo_phisspamacation",
+      "Tests": [
+        {
+          "Test": "ORCA.142",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_quarantineretentionperiod",
+      "Tests": [
+        {
+          "Test": "ORCA.106",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_recipientexternallimitperhour",
+      "Tests": [
+        {
+          "Test": "ORCA.103",
+          "Relation": "Broader",
+          "Reason": "Also checks internal, daily and over-limit settings and fails values other than 500/400."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_recipientinternallimitperhour",
+      "Tests": [
+        {
+          "Test": "ORCA.103",
+          "Relation": "Broader",
+          "Reason": "Also checks external, daily and over-limit settings and fails values other than 1000/800."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_recipientlimitperday",
+      "Tests": [
+        {
+          "Test": "ORCA.103",
+          "Relation": "Broader",
+          "Reason": "Also checks hourly and over-limit settings and fails values other than 1000/800."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_safeattachmentpolicy",
+      "Tests": []
+    },
+    {
+      "Id": "mdo_safeattachments",
+      "Tests": [
+        {
+          "Test": "ORCA.124",
+          "Relation": "Narrower",
+          "Reason": "Passes DynamicDelivery/Replace; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked (also the built-in policy)."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_safedocuments",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.5",
+          "Relation": "Broader",
+          "Reason": "Also requires Defender for SharePoint, OneDrive and Teams."
+        },
+        {
+          "Test": "ORCA.225",
+          "Relation": "Narrower",
+          "Reason": "Checks only EnableSafeDocs."
+        },
+        {
+          "Test": "ORCA.234",
+          "Relation": "Narrower",
+          "Reason": "Checks only AllowSafeDocsOpen."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_safelinksforemail",
+      "Tests": [
+        {
+          "Test": "ORCA.179",
+          "Relation": "Narrower",
+          "Reason": "Does not check EnableSafeLinksForEmail and skips the built-in policy."
+        },
+        {
+          "Test": "ORCA.236",
+          "Relation": "Narrower",
+          "Reason": "Does not check EnableForInternalSenders; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_safelinksforOfficeApps",
+      "Tests": [
+        {
+          "Test": "CIS.M365.2.1.1",
+          "Relation": "Narrower",
+          "Reason": "Same settings but does not check that the rule covers all valid domains, and a few-user preset is accepted."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_similardomainssafetytips",
+      "Tests": [
+        {
+          "Test": "ORCA.119",
+          "Relation": "Narrower",
+          "Reason": "Checks only the tip, not the domain protection settings."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_similaruserssafetytips",
+      "Tests": [
+        {
+          "Test": "ORCA.224",
+          "Relation": "Narrower",
+          "Reason": "Checks only the tip, not EnableTargetedUserProtection."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_spam_notifications_only_for_admins",
+      "Tests": []
+    },
+    {
+      "Id": "mdo_spamaction",
+      "Tests": [
+        {
+          "Test": "ORCA.139",
+          "Relation": "Narrower",
+          "Reason": "Also passes Delete and Redirect; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_targeteddomainprotectionaction",
+      "Tests": [
+        {
+          "Test": "ORCA.222",
+          "Relation": "Narrower",
+          "Reason": "One domain option suffices; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_targeteduserprotectionaction",
+      "Tests": [
+        {
+          "Test": "ORCA.223",
+          "Relation": "Narrower",
+          "Reason": "Same settings and values; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_targetedusersprotection",
+      "Tests": []
+    },
+    {
+      "Id": "mdo_thresholdreachedaction",
+      "Tests": [
+        {
+          "Test": "ORCA.103",
+          "Relation": "Broader",
+          "Reason": "Also checks the three recipient limits at exact values."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_unusualcharacterssafetytips",
+      "Tests": [
+        {
+          "Test": "ORCA.123",
+          "Relation": "Narrower",
+          "Reason": "Checks only the tip, not EnableTargetedUserProtection."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_zapmalware",
+      "Tests": [
+        {
+          "Test": "CISA.MS.EXO.10.3",
+          "Relation": "Broader",
+          "Reason": "Near-Same: also fails when the default (or a rule-less custom policy) lacks ZAP although no user gets it."
+        },
+        {
+          "Test": "ORCA.120.2",
+          "Relation": "Narrower",
+          "Reason": "Same setting; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_zapphish",
+      "Tests": [
+        {
+          "Test": "ORCA.120.1",
+          "Relation": "Narrower",
+          "Reason": "Same setting; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "mdo_zapspam",
+      "Tests": [
+        {
+          "Test": "ORCA.120.3",
+          "Relation": "Narrower",
+          "Reason": "Same setting; ORCA scores every policy it treats as applied, but drops the default policy whenever a Standard/Strict preset rule is enabled, even one scoped to a few users (Get-PolicyStateInt.ps1:161,172-203), so users left on the default are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "meeting_anonymousstartmeeting_v1",
+      "Tests": [
+        {
+          "Test": "CIS.M365.8.5.2",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, Global policy only; passes when a custom policy still allows it."
+        },
+        {
+          "Test": "MT.1047",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, but only the Global policy is read, so it passes when a custom meeting policy still allows it, which the action (every policy) fails."
+        }
+      ]
+    },
+    {
+      "Id": "meeting_autoadmitusers_v1",
+      "Tests": [
+        {
+          "Test": "CIS.M365.8.5.3",
+          "Relation": "Narrower",
+          "Reason": "Also accepts EveryoneInCompanyExcludingGuests (all org members bypass) and reads only Global, so it passes in cases the action fails."
+        },
+        {
+          "Test": "MT.1045",
+          "Relation": "Narrower",
+          "Reason": "Same value but Global only, so it passes when a custom policy lets more people bypass; it also fails OrganizerOnly, which is stricter than the remediation value (Secure Score handling unknown)."
+        }
+      ]
+    },
+    {
+      "Id": "meeting_designatedpresenter_v1",
+      "Tests": [
+        {
+          "Test": "CIS.M365.8.5.6",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, Global policy only; passes when a custom policy lets others present."
+        }
+      ]
+    },
+    {
+      "Id": "meeting_externalrequestcontrol_v1",
+      "Tests": [
+        {
+          "Test": "CIS.M365.8.5.7",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, Global policy only; passes when a custom policy still allows it."
+        },
+        {
+          "Test": "MT.1048",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, Global policy only; passes when a custom policy still allows it."
+        }
+      ]
+    },
+    {
+      "Id": "meeting_pstnusersbypasslobby_v1",
+      "Tests": [
+        {
+          "Test": "CIS.M365.8.5.4",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, Global policy only; passes when a custom policy still lets dial-in users bypass."
+        },
+        {
+          "Test": "MT.1042",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, Global policy only; passes when a custom policy still lets dial-in users bypass."
+        }
+      ]
+    },
+    {
+      "Id": "meeting_restrictanonymousjoin_v1",
+      "Tests": []
+    },
+    {
+      "Id": "MFARegistrationV2",
+      "Tests": [
+        {
+          "Test": "MT.1024.mfaRegistrationV2",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation, no Maester exemption."
+        }
+      ]
+    },
+    {
+      "Id": "mip_autosensitivitylabelspolicies",
+      "Tests": []
+    },
+    {
+      "Id": "mip_DLP_policies_Teams",
+      "Tests": [
+        {
+          "Test": "CIS.M365.3.2.1",
+          "Relation": "Narrower",
+          "Reason": "Passes with an Exchange/SharePoint/OneDrive-only policy, so it passes when no Teams DLP policy exists, which the action fails."
+        },
+        {
+          "Test": "CIS.M365.3.2.2",
+          "Relation": "Broader",
+          "Reason": "Adds conditions the action does not state (Teams location must be All accounts, no admin-unit scope), so an enabled Teams policy scoped to users or groups fails the test but meets the at-least-one-configured-policy criterion."
+        }
+      ]
+    },
+    {
+      "Id": "mip_management_API_enabled_four_workloads",
+      "Tests": []
+    },
+    {
+      "Id": "mip_purviewlabelconsent",
+      "Tests": []
+    },
+    {
+      "Id": "mip_search_auditlog",
+      "Tests": [
+        {
+          "Test": "CIS.M365.3.1.1",
+          "Relation": "Same",
+          "Reason": "Same tenant-wide setting and pass value."
+        },
+        {
+          "Test": "CISA.MS.EXO.17.1",
+          "Relation": "Same",
+          "Reason": "Same setting and pass value."
+        },
+        {
+          "Test": "MT.1172",
+          "Relation": "Same",
+          "Reason": "Same setting and pass value. Note: it calls the cmdlet directly rather than through Get-MtExo, so it depends on Connect-Maester replacing the IPPS copy that reports False."
+        }
+      ]
+    },
+    {
+      "Id": "mip_sensitivitylabelspolicies",
+      "Tests": [
+        {
+          "Test": "CIS.M365.3.3.1",
+          "Relation": "Narrower",
+          "Reason": "Passes for a label policy scoped to some users (or carrying no labels), which the action fails."
+        }
+      ]
+    },
+    {
+      "Id": "OneAdmin",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.1.3",
+          "Relation": "Broader",
+          "Reason": "Also fails with more than 4 Global Administrators, which the action accepts."
+        },
+        {
+          "Test": "CISA.MS.AAD.7.1",
+          "Relation": "Broader",
+          "Reason": "Also fails with more than 8 Global Administrators."
+        },
+        {
+          "Test": "MT.1024.oneAdmin",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation."
+        }
+      ]
+    },
+    {
+      "Id": "PasswordHashSync",
+      "Tests": [
+        {
+          "Test": "CIS.M365.5.1.8.1",
+          "Relation": "Narrower",
+          "Reason": "Skips federated hybrid tenants without PHS, which Microsoft says should also enable PHS, so a gap there is not reported."
+        },
+        {
+          "Test": "MT.1024.passwordHashSync",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation."
+        }
+      ]
+    },
+    {
+      "Id": "PWAgePolicyNew",
+      "Tests": [
+        {
+          "Test": "CIS.M365.1.3.1",
+          "Relation": "Narrower",
+          "Reason": "Passes domains with no stored period, which Graph documents as the 90-day default, so it can pass where the action fails."
+        },
+        {
+          "Test": "CISA.MS.AAD.6.1",
+          "Relation": "Narrower",
+          "Reason": "Fails a domain with no value set, as the action does, but leaves out SharePoint-only domains; Microsoft does not document whether the action counts them, so it may check less."
+        },
+        {
+          "Test": "MT.1024.pwagePolicyNew",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation."
+        }
+      ]
+    },
+    {
+      "Id": "RoleOverlap",
+      "Tests": [
+        {
+          "Test": "MT.1024.roleOverlap",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation."
+        }
+      ]
+    },
+    {
+      "Id": "scid_100",
+      "Tests": []
+    },
+    {
+      "Id": "scid_10000",
+      "Tests": []
+    },
+    {
+      "Id": "scid_10001",
+      "Tests": []
+    },
+    {
+      "Id": "scid_10002",
+      "Tests": []
+    },
+    {
+      "Id": "scid_10003",
+      "Tests": []
+    },
+    {
+      "Id": "scid_101",
+      "Tests": []
+    },
+    {
+      "Id": "scid_102",
+      "Tests": []
+    },
+    {
+      "Id": "scid_103",
+      "Tests": []
+    },
+    {
+      "Id": "scid_104",
+      "Tests": []
+    },
+    {
+      "Id": "scid_105",
+      "Tests": []
+    },
+    {
+      "Id": "scid_106",
+      "Tests": []
+    },
+    {
+      "Id": "scid_107",
+      "Tests": []
+    },
+    {
+      "Id": "scid_108",
+      "Tests": []
+    },
+    {
+      "Id": "scid_109",
+      "Tests": []
+    },
+    {
+      "Id": "scid_110",
+      "Tests": []
+    },
+    {
+      "Id": "scid_111",
+      "Tests": []
+    },
+    {
+      "Id": "scid_112",
+      "Tests": []
+    },
+    {
+      "Id": "scid_113",
+      "Tests": []
+    },
+    {
+      "Id": "scid_114",
+      "Tests": []
+    },
+    {
+      "Id": "scid_116",
+      "Tests": [
+        {
+          "Test": "MT.1088",
+          "Relation": "Narrower",
+          "Reason": "Device-level TPM data, but only for devices with critical credentials, only flags devices where all three TPM flags are false, and does not check version 2.0."
+        }
+      ]
+    },
+    {
+      "Id": "scid_117",
+      "Tests": []
+    },
+    {
+      "Id": "scid_118",
+      "Tests": []
+    },
+    {
+      "Id": "scid_119",
+      "Tests": []
+    },
+    {
+      "Id": "scid_15",
+      "Tests": []
+    },
+    {
+      "Id": "scid_16",
+      "Tests": []
+    },
+    {
+      "Id": "scid_17",
+      "Tests": []
+    },
+    {
+      "Id": "scid_19",
+      "Tests": []
+    },
+    {
+      "Id": "scid_20",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2000",
+      "Tests": []
+    },
+    {
+      "Id": "scid_20000",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2001",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2002",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2003",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2004",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2010",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2011",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2012",
+      "Tests": [
+        {
+          "Test": "MT.1153",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, but read from Intune policy (EffectivePolicy, assignment targets not checked), so it passes while devices outside the policy or not managed by Intune lack the setting."
+        }
+      ]
+    },
+    {
+      "Id": "scid_2013",
+      "Tests": [
+        {
+          "Test": "MT.1164",
+          "Relation": "Narrower",
+          "Reason": "Same setting at policy level, and it also accepts audit mode (2), which the block-mode action does not; devices outside the policy are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "scid_2014",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2016",
+      "Tests": [
+        {
+          "Test": "MT.1150",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, but read from Intune policy (EffectivePolicy, assignment targets not checked), so it passes while devices outside the policy or not managed by Intune lack the setting."
+        }
+      ]
+    },
+    {
+      "Id": "scid_2021",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2030",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2060",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2061",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2070",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2071",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2072",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2073",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2080",
+      "Tests": [
+        {
+          "Test": "MT.1089",
+          "Relation": "Narrower",
+          "Reason": "Device-level Credential Guard state, but only devices linked to critical users are checked, so it passes while other devices lack Credential Guard."
+        }
+      ]
+    },
+    {
+      "Id": "scid_2090",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2091",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2093",
+      "Tests": []
+    },
+    {
+      "Id": "scid_21",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2100",
+      "Tests": []
+    },
+    {
+      "Id": "scid_22",
+      "Tests": []
+    },
+    {
+      "Id": "scid_23",
+      "Tests": []
+    },
+    {
+      "Id": "scid_24",
+      "Tests": []
+    },
+    {
+      "Id": "scid_25",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2500",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2501",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2502",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2503",
+      "Tests": [
+        {
+          "Test": "ASD.ISM-1669",
+          "Relation": "Narrower",
+          "Reason": "Same rule and Block mode, but proven by an assigned policy (any group), not by each device's state."
+        }
+      ]
+    },
+    {
+      "Id": "scid_2504",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2505",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2506",
+      "Tests": [
+        {
+          "Test": "ASD.ISM-1673",
+          "Relation": "Narrower",
+          "Reason": "Same rule and Block mode, but proven by an assigned policy (any group), not by each device's state."
+        }
+      ]
+    },
+    {
+      "Id": "scid_2507",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2508",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2509",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2510",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2511",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2512",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2513",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2514",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2515",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2516",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2517",
+      "Tests": []
+    },
+    {
+      "Id": "scid_2518",
+      "Tests": []
+    },
+    {
+      "Id": "scid_26",
+      "Tests": []
+    },
+    {
+      "Id": "scid_27",
+      "Tests": []
+    },
+    {
+      "Id": "scid_28",
+      "Tests": []
+    },
+    {
+      "Id": "scid_29",
+      "Tests": []
+    },
+    {
+      "Id": "scid_30",
+      "Tests": []
+    },
+    {
+      "Id": "scid_3001",
+      "Tests": []
+    },
+    {
+      "Id": "scid_3002",
+      "Tests": []
+    },
+    {
+      "Id": "scid_3003",
+      "Tests": []
+    },
+    {
+      "Id": "scid_3010",
+      "Tests": []
+    },
+    {
+      "Id": "scid_3011",
+      "Tests": []
+    },
+    {
+      "Id": "scid_32",
+      "Tests": []
+    },
+    {
+      "Id": "scid_33",
+      "Tests": []
+    },
+    {
+      "Id": "scid_34",
+      "Tests": []
+    },
+    {
+      "Id": "scid_35",
+      "Tests": []
+    },
+    {
+      "Id": "scid_36",
+      "Tests": []
+    },
+    {
+      "Id": "scid_37",
+      "Tests": []
+    },
+    {
+      "Id": "scid_38",
+      "Tests": []
+    },
+    {
+      "Id": "scid_39",
+      "Tests": []
+    },
+    {
+      "Id": "scid_40",
+      "Tests": []
+    },
+    {
+      "Id": "scid_4000",
+      "Tests": []
+    },
+    {
+      "Id": "scid_4001",
+      "Tests": []
+    },
+    {
+      "Id": "scid_4002",
+      "Tests": []
+    },
+    {
+      "Id": "scid_4003",
+      "Tests": []
+    },
+    {
+      "Id": "scid_41",
+      "Tests": []
+    },
+    {
+      "Id": "scid_42",
+      "Tests": []
+    },
+    {
+      "Id": "scid_43",
+      "Tests": []
+    },
+    {
+      "Id": "scid_44",
+      "Tests": []
+    },
+    {
+      "Id": "scid_45",
+      "Tests": []
+    },
+    {
+      "Id": "scid_46",
+      "Tests": []
+    },
+    {
+      "Id": "scid_49",
+      "Tests": []
+    },
+    {
+      "Id": "scid_50",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5001",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5002",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5003",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5004",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5005",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5006",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5007",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5009",
+      "Tests": [
+        {
+          "Test": "MT.1215",
+          "Relation": "Narrower",
+          "Reason": "Same Gatekeeper restriction, but proven by an assigned policy (any group), not by each Mac's state; a compliance policy only reports it."
+        }
+      ]
+    },
+    {
+      "Id": "scid_5010",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5011",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5013",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5014",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5090",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5091",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5092",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5093",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5094",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5095",
+      "Tests": []
+    },
+    {
+      "Id": "scid_51",
+      "Tests": []
+    },
+    {
+      "Id": "scid_5115",
+      "Tests": []
+    },
+    {
+      "Id": "scid_52",
+      "Tests": []
+    },
+    {
+      "Id": "scid_53",
+      "Tests": []
+    },
+    {
+      "Id": "scid_54",
+      "Tests": [
+        {
+          "Test": "AD-DC-02",
+          "Relation": "Narrower",
+          "Reason": "Same SMBv1 server setting, but only domain controllers are checked, not every device."
+        }
+      ]
+    },
+    {
+      "Id": "scid_55",
+      "Tests": []
+    },
+    {
+      "Id": "scid_57",
+      "Tests": []
+    },
+    {
+      "Id": "scid_58",
+      "Tests": []
+    },
+    {
+      "Id": "scid_59",
+      "Tests": []
+    },
+    {
+      "Id": "scid_60",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6001",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6002",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6014",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6090",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6091",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6092",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6093",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6094",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6095",
+      "Tests": []
+    },
+    {
+      "Id": "scid_61",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6100",
+      "Tests": []
+    },
+    {
+      "Id": "scid_6101",
+      "Tests": []
+    },
+    {
+      "Id": "scid_62",
+      "Tests": []
+    },
+    {
+      "Id": "scid_63",
+      "Tests": []
+    },
+    {
+      "Id": "scid_64",
+      "Tests": []
+    },
+    {
+      "Id": "scid_65",
+      "Tests": []
+    },
+    {
+      "Id": "scid_66",
+      "Tests": []
+    },
+    {
+      "Id": "scid_67",
+      "Tests": []
+    },
+    {
+      "Id": "scid_68",
+      "Tests": []
+    },
+    {
+      "Id": "scid_69",
+      "Tests": []
+    },
+    {
+      "Id": "scid_70",
+      "Tests": []
+    },
+    {
+      "Id": "scid_71",
+      "Tests": []
+    },
+    {
+      "Id": "scid_72",
+      "Tests": []
+    },
+    {
+      "Id": "scid_73",
+      "Tests": []
+    },
+    {
+      "Id": "scid_74",
+      "Tests": []
+    },
+    {
+      "Id": "scid_75",
+      "Tests": []
+    },
+    {
+      "Id": "scid_76",
+      "Tests": []
+    },
+    {
+      "Id": "scid_77",
+      "Tests": []
+    },
+    {
+      "Id": "scid_78",
+      "Tests": []
+    },
+    {
+      "Id": "scid_79",
+      "Tests": []
+    },
+    {
+      "Id": "scid_80",
+      "Tests": []
+    },
+    {
+      "Id": "scid_81",
+      "Tests": []
+    },
+    {
+      "Id": "scid_82",
+      "Tests": []
+    },
+    {
+      "Id": "scid_83",
+      "Tests": []
+    },
+    {
+      "Id": "scid_85",
+      "Tests": []
+    },
+    {
+      "Id": "scid_87",
+      "Tests": []
+    },
+    {
+      "Id": "scid_88",
+      "Tests": []
+    },
+    {
+      "Id": "scid_89",
+      "Tests": [
+        {
+          "Test": "MT.1154",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, but read from Intune policy (EffectivePolicy, assignment targets not checked), so it passes while devices outside the policy or not managed by Intune lack the setting."
+        }
+      ]
+    },
+    {
+      "Id": "scid_90",
+      "Tests": [
+        {
+          "Test": "MT.1151",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, but read from Intune policy (EffectivePolicy, assignment targets not checked), so it passes while devices outside the policy or not managed by Intune lack the setting."
+        }
+      ]
+    },
+    {
+      "Id": "scid_91",
+      "Tests": [
+        {
+          "Test": "MT.1149",
+          "Relation": "Narrower",
+          "Reason": "Same setting and value, but read from Intune policy (EffectivePolicy, assignment targets not checked), so it passes while devices outside the policy or not managed by Intune lack the setting."
+        }
+      ]
+    },
+    {
+      "Id": "scid_92",
+      "Tests": []
+    },
+    {
+      "Id": "scid_93",
+      "Tests": []
+    },
+    {
+      "Id": "scid_94",
+      "Tests": []
+    },
+    {
+      "Id": "scid_95",
+      "Tests": []
+    },
+    {
+      "Id": "scid_96",
+      "Tests": [
+        {
+          "Test": "MT.1165",
+          "Relation": "Narrower",
+          "Reason": "Same setting at policy level and it accepts audit mode (2); devices outside the policy are not checked."
+        }
+      ]
+    },
+    {
+      "Id": "scid_97",
+      "Tests": []
+    },
+    {
+      "Id": "scid_98",
+      "Tests": []
+    },
+    {
+      "Id": "scid_99",
+      "Tests": []
+    },
+    {
+      "Id": "SelfServicePasswordReset",
+      "Tests": [
+        {
+          "Test": "MT.1024.selfServicePasswordReset",
+          "Relation": "Same",
+          "Reason": "Microsoft's own evaluation of the same recommendation."
+        }
+      ]
+    },
+    {
+      "Id": "SigninRiskPolicy",
+      "Tests": [
+        {
+          "Test": "MT.1024.signinRiskPolicy",
+          "Relation": "Narrower",
+          "Reason": "Same Microsoft verdict, but passes while break-glass accounts are still uncovered."
+        }
+      ]
+    },
+    {
+      "Id": "spo_block_onedrive_sync_unmanaged_devices",
+      "Tests": []
+    },
+    {
+      "Id": "spo_external_sharing_managed",
+      "Tests": [
+        {
+          "Test": "CIS.M365.7.2.6",
+          "Relation": "Narrower",
+          "Reason": "Also passes when external sharing is Disabled with no domain list, which the remediation does not accept. If Secure Score also accepts BlockList (the title says whitelist/blacklists), the test would fail there too."
+        },
+        {
+          "Test": "CISA.MS.SHAREPOINT.1.3",
+          "Relation": "Narrower",
+          "Reason": "Does not check that the allow list names any domain, and skips rather than fails when sharing is Disabled, so a missing domain restriction is not reported in that state."
+        }
+      ]
+    },
+    {
+      "Id": "spo_external_users_sharing",
+      "Tests": [
+        {
+          "Test": "CIS.M365.7.2.5",
+          "Relation": "Same",
+          "Reason": "Same tenant setting and pass value."
+        }
+      ]
+    },
+    {
+      "Id": "spo_idle_session_timeout",
+      "Tests": []
+    },
+    {
+      "Id": "spo_legacy_auth",
+      "Tests": [
+        {
+          "Test": "CIS.M365.7.2.1",
+          "Relation": "Same",
+          "Reason": "Same tenant setting and pass value."
+        }
+      ]
+    },
+    {
+      "Id": "sway_block_sharing_with_outside_users",
+      "Tests": []
+    },
+    {
+      "Id": "UserRiskPolicy",
+      "Tests": [
+        {
+          "Test": "MT.1024.userRiskPolicy",
+          "Relation": "Narrower",
+          "Reason": "Same Microsoft verdict, but passes while break-glass accounts are still uncovered."
+        }
+      ]
+    }
+  ]
+}
