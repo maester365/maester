@@ -99,8 +99,9 @@
         $ExcludedGroups = $policies.conditions.users.excludeGroups | Group-Object -NoElement | Sort-Object -Property Count -Descending | Select-Object -First 1 | Select-Object -ExpandProperty Count
         # Every user or group excluded as often as the detected one counts as an emergency access account, so a dedicated
         # policy for two emergency access accounts doesn't read as one that targets another user
-        $TopUserIds = @($ExcludedUserIds | Group-Object -NoElement | Where-Object { $_.Count -eq $ExcludedUsers } | Select-Object -ExpandProperty Name)
-        $TopGroupIds = @($policies.conditions.users.excludeGroups | Group-Object -NoElement | Where-Object { $_.Count -eq $ExcludedGroups } | Select-Object -ExpandProperty Name)
+        $TopCount = [Math]::Max([int]$ExcludedUsers, [int]$ExcludedGroups)
+        $TopUserIds = @($ExcludedUserIds | Group-Object -NoElement | Where-Object { $_.Count -eq $TopCount } | Select-Object -ExpandProperty Name)
+        $TopGroupIds = @($policies.conditions.users.excludeGroups | Group-Object -NoElement | Where-Object { $_.Count -eq $TopCount } | Select-Object -ExpandProperty Name)
 
         # If the number of excluded users is higher than the number of excluded groups, check the user object GUID
         $CheckId = $ExcludedGroupObjectGUID
@@ -137,10 +138,10 @@
         $policiesWithoutEmergency = $policies | Where-Object {
             $Users = $_.conditions.users
             if ($EmergencyAccessUUIDType -eq 'user') {
-                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds $TopUserIds -GroupIds @()
+                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds $TopUserIds -GroupIds $TopGroupIds
                 $CheckId -notin $Users.excludeUsers -and -not ($Dedicated -and $CheckId -in $Users.includeUsers)
             } else {
-                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds @() -GroupIds $TopGroupIds
+                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds $TopUserIds -GroupIds $TopGroupIds
                 $CheckId -notin $Users.excludeGroups -and -not ($Dedicated -and $CheckId -in $Users.includeGroups)
             }
         }
