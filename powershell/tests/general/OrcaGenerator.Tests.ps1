@@ -49,6 +49,20 @@ Describe 'ORCA generator' {
         }
     }
 
+    It 'skips a check that needs Defender for Office 365 when the collection did not detect it, like upstream Invoke-ORCA' {
+        $skipping = 0
+        foreach ($file in ($script:Fresh | Where-Object Extension -EQ '.ps1')) {
+            $text = [System.IO.File]::ReadAllText($file.FullName)
+            $checkFile = [regex]::Match($text, 'generated/orca/(check-[^ ]+\.ps1)').Groups[1].Value
+            $check = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot "powershell/internal/generated/orca/$checkFile"))
+            $needsMdo = $check -match 'this\.Services\s*=\s*\[ORCAService\]::MDO'
+            $skips = $text -match 'if \(-not \(\$Collection\[''Services''\] -band \$obj\.Services\)\)'
+            $skips | Should -Be $needsMdo -Because $file.Name
+            if ($skips) { $skipping++ }
+        }
+        $skipping | Should -BeGreaterThan 0 -Because 'ORCA has checks that need Defender for Office 365'
+    }
+
     It 'writes the typed attributes: the product as a key, no Category and no Tag' {
         foreach ($file in ($script:Fresh | Where-Object Extension -EQ '.ps1')) {
             $text = [System.IO.File]::ReadAllText($file.FullName)
