@@ -51,6 +51,7 @@ export const frameworkConfig = {
   "disa-stig-entra-id": { code: "STIG", label: "DISA STIG Entra ID", suite: "disa", complete: true, section: (r) => r.Category || "Other" },
   "disa-stig-intune-mdm": { code: "STIG", label: "DISA STIG Intune MDM", suite: "disa", complete: true, section: (r) => r.Category || "Other" },
   "disa-stig-intune-desktop": { code: "STIG", label: "DISA STIG Intune Desktop", suite: "disa", complete: true, section: (r) => r.Category || "Other" },
+  "secure-score": { code: "MSS", label: "Microsoft Secure Score", suite: "", complete: true, section: (r) => r.Category || "Other" },
 };
 
 // A GitHub avatar at the size the nav shows it (github.com/<handle>.png serves the full image otherwise).
@@ -230,6 +231,20 @@ export function writeExplorerData(catalog, releasedTests, contributors = { attri
       const k = `${key}|${id}`;
       if (!byRequirement.has(k)) byRequirement.set(k, []);
       byRequirement.get(k).push(t.id);
+    }
+  }
+  // A family instance names its Secure Score action when the test runs (MT.1024), so no Control above shows it. The
+  // review in build/secure-score/secure-score-crosswalk.json records each such instance as Same: its action is
+  // checked by the instance's parent test.
+  const testIds = new Set(tests.map((t) => t.id));
+  for (const action of readJson(join(repoRoot, "build", "secure-score", "secure-score-crosswalk.json")).Actions) {
+    for (const entry of action.Tests ?? []) {
+      if (entry.Relation !== "Same" || testIds.has(entry.Test)) continue;
+      const parent = [...testIds].filter((id) => entry.Test.startsWith(`${id}.`)).sort((a, b) => b.length - a.length)[0];
+      if (!parent) continue;
+      const k = `secure-score|${action.Id}`;
+      if (!byRequirement.has(k)) byRequirement.set(k, []);
+      if (!byRequirement.get(k).includes(parent)) byRequirement.get(k).push(parent);
     }
   }
   const frameworks = Object.entries(frameworkConfig)

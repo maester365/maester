@@ -253,11 +253,12 @@ first `Control` value of the test that names a requirement in a framework file, 
 
 | Field | Content |
 | --- | --- |
-| `Framework` | The key of the framework. The framework files that ship with Maester are `cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight` and `ism`; a custom suite can declare its own. |
+| `Framework` | The key of the framework. The framework files that ship with Maester are `cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, `disa-stig-entra-id`, `disa-stig-intune-mdm`, `disa-stig-intune-desktop` and `secure-score`; a custom suite can declare its own. |
 | `Version` | The version of the framework that the framework file describes. |
 | `Requirement` | The ID of the requirement, for example `1.1.1` or `MS.AAD.3.5`: the part of the `Control` value after the colon. |
 | `Level`, `Profile` | CIS: the level of the recommendation (`L1` or `L2`) and the profiles it belongs to, such as `E3 Level 1`. |
 | `Criticality`, `Upstream` | CISA: `SHALL` or `SHOULD`, and where the policy stands in CISA ScubaGear today. `Upstream.Status` is `Current` (`Id` is the policy with its revision, such as `MS.AAD.3.2v2`), `Moved` (`Id` is the policy that took its place and `From` the one it was), `Removed` (with `From` and `Reason`) or `NotFound`. |
+| `Service`, `Category`, `Upstream` | Microsoft Secure Score: the service the improvement action belongs to (such as `AzureAD` or `EXO`), its category (such as `Identity` or `Apps`), and `Upstream.Status`: `Current`, or `Deprecated` when Microsoft has retired the action. |
 
 The fields after `Requirement` are the facts the framework file gives for that requirement, so a custom framework
 may have others. `Benchmark` is `null` on a native row when no `Control` value of the test names a requirement in

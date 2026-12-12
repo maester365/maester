@@ -36,7 +36,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1685.002',
-        Control = 'nist-800-53-r5:AU-12',
+        Control = ('nist-800-53-r5:AU-12', 'secure-score:mip_search_auditlog'),
         Service = 'ExchangeOnline',
         Author = 'OfirGavish'
     )]

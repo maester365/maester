@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'None',
-        Control = ('cis-m365:6.5.1', 'nist-800-53-r5:IA-2'),
+        Control = ('cis-m365:6.5.1', 'nist-800-53-r5:IA-2', 'secure-score:exo_oauth2clientprofileenabled'),
         Service = 'ExchangeOnline',
         Author = 'JeremyFinney-lgtm'
     )]

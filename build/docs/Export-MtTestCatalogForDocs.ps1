@@ -17,8 +17,9 @@
     A test of a suite that implements a published benchmark also has Benchmark, from the framework file of its
     suite (tests/<suite>/frameworks/<key>.json): Framework, Version, Requirement and the requirement's own
     facts, such as the CIS level and profiles. Its Control lists the controls of other frameworks that the
-    requirement relates to. Benchmark is null for every other test. Frameworks at the top level gives the Name,
-    Version and Url of each framework by Key.
+    requirement relates to. A test of another suite that names a Secure Score improvement action, and no other
+    framework that has a file, has the Secure Score Benchmark, such as MT.1044. Benchmark is null for every other
+    test. Frameworks at the top level gives the Name, Version and Url of each framework by Key.
 
     Packs lists the packs that ship with Maester (packs/<name>/maester-pack.json) with the tests of their catalog,
     such as the Zero Trust Assessment's, so the site can show them beside the built-in checks. The Taxonomy names

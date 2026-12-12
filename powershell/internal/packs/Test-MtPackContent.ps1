@@ -270,7 +270,7 @@ function Get-MtPackReservedTag {
     [CmdletBinding()]
     [OutputType([string[]])]
     param()
-    [string[]]@('Maester', 'MT', 'CIS', 'CISA', 'EIDSCA', 'ORCA', 'AD', 'ASD', 'DISA', 'AZDO', 'XSPM', 'All', 'Custom')
+    [string[]]@('Maester', 'MT', 'CIS', 'CISA', 'EIDSCA', 'ORCA', 'AD', 'ASD', 'DISA', 'SecureScore', 'AZDO', 'XSPM', 'All', 'Custom')
 }
 
 function Test-MtPackScriptFile {

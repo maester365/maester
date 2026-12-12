@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1685.002',
-        Control = ('cis-m365:3.1.1', 'nist-800-53-r5:AU-12'),
+        Control = ('cis-m365:3.1.1', 'nist-800-53-r5:AU-12', 'secure-score:mip_search_auditlog'),
         Service = 'ExchangeOnline',
         Author = 'NZLostboy',
         Contributor = 'thomas-s-schmidt'

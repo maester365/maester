@@ -9059,6 +9059,1910 @@
           ]
         }
       ]
+    },
+    {
+      "key": "secure-score",
+      "name": "Microsoft Secure Score",
+      "version": "Microsoft Graph secureScoreControlProfiles, 2026-12-09",
+      "url": "https://learn.microsoft.com/defender-xdr/microsoft-secure-score",
+      "suite": "SecureScore",
+      "file": "tests/secure-score/frameworks/secure-score.json",
+      "requirements": [
+        {
+          "id": "aad_admin_accounts_separate_unassigned_cloud_only",
+          "tests": []
+        },
+        {
+          "id": "aad_admin_consent_workflow",
+          "tests": [
+            "CIS.M365.5.1.5.2",
+            "EIDSCA.CR01"
+          ]
+        },
+        {
+          "id": "aad_custom_banned_passwords",
+          "tests": [
+            "CIS.M365.5.2.3.2",
+            "DISA.V-270475"
+          ]
+        },
+        {
+          "id": "aad_limited_administrative_roles",
+          "tests": []
+        },
+        {
+          "id": "aad_linkedin_connection_disables",
+          "tests": []
+        },
+        {
+          "id": "aad_managed_approved_public_groups_only",
+          "tests": [
+            "CIS.M365.1.2.1"
+          ]
+        },
+        {
+          "id": "aad_password_protection",
+          "tests": [
+            "CIS.M365.5.2.3.3"
+          ]
+        },
+        {
+          "id": "aad_phishing_MFA_strength",
+          "tests": []
+        },
+        {
+          "id": "aad_sign_in_freq_session_timeout",
+          "tests": []
+        },
+        {
+          "id": "aad_third_party_apps",
+          "tests": [
+            "CIS.M365.5.1.2.2",
+            "CISA.MS.AAD.5.1",
+            "EIDSCA.AP10"
+          ]
+        },
+        {
+          "id": "AATP_AccountsInOperatorGroups",
+          "tests": []
+        },
+        {
+          "id": "AATP_AccountsWithNonDefaultPrimaryGroup",
+          "tests": []
+        },
+        {
+          "id": "AATP_AccountWithLeakedCredentials",
+          "tests": []
+        },
+        {
+          "id": "AATP_AdAccountWithPotentiallyLeakedCredentials",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSCertificateTemplateArbitraryAppPolicies",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSCertificateTemplateEnrolementSuppliesSubject",
+          "tests": []
+        },
+        {
+          "id": "AATP_AdcsComputersWithNoMdiSensorInstalled",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSInsecureCertificateEnrollmentIisEndpoints",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSMisconfiguredCertificateAuthorityAcl",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSMisconfiguredCertificateTemplateAcl",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSMisconfiguredCertificateTemplateEku",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSMisconfiguredCertificateTemplateEnrollmentAgent",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSMisconfiguredCertificateTemplateOwner",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSMisconfiguredRpcEnrollmentSigning",
+          "tests": []
+        },
+        {
+          "id": "AATP_ADCSSanSpecifiedByUserEnabled",
+          "tests": []
+        },
+        {
+          "id": "AATP_AdfsComputersWithNoMdiSensorInstalled",
+          "tests": []
+        },
+        {
+          "id": "AATP_AdminSDHolder",
+          "tests": []
+        },
+        {
+          "id": "AATP_AzureSsoAccountOldPasswords",
+          "tests": []
+        },
+        {
+          "id": "AATP_BuiltinAdministratorAccountWithOldPassword",
+          "tests": []
+        },
+        {
+          "id": "AATP_BuiltinGuestAccountIsEnabled",
+          "tests": []
+        },
+        {
+          "id": "AATP_BuiltinKrbtgtAccountWithOldPassword",
+          "tests": []
+        },
+        {
+          "id": "AATP_ClearText",
+          "tests": []
+        },
+        {
+          "id": "AATP_CyberArk_DormantPriviledgedAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_CyberArk_HighNumberOfPriviledgedIdentityAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_CyberArk_HighNumberOfSystemAdmins",
+          "tests": []
+        },
+        {
+          "id": "AATP_CyberArk_PriviledgedUserAccountsWithOldPasswords",
+          "tests": []
+        },
+        {
+          "id": "AATP_DefenderForIdentityIsNotInstalled",
+          "tests": []
+        },
+        {
+          "id": "AATP_DnsAdminsGroupWithUnsafePermissions",
+          "tests": []
+        },
+        {
+          "id": "AATP_DomainControllerLocalUsers",
+          "tests": []
+        },
+        {
+          "id": "AATP_DomainControllersWithOldPassword",
+          "tests": []
+        },
+        {
+          "id": "AATP_DormantAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_EnsureNoPrivilegedSaasAppAccountsExistOutsideOfIdpControl",
+          "tests": []
+        },
+        {
+          "id": "AATP_EntraConnectAccountsOldPasswords",
+          "tests": []
+        },
+        {
+          "id": "AATP_EntraConnectAccountsWithConnectorAccountAsDefaultAdmin",
+          "tests": []
+        },
+        {
+          "id": "AATP_EntraConnectAccountUnnecessaryReplicationPermission",
+          "tests": []
+        },
+        {
+          "id": "AATP_EntraConnectComputersWithNoMdiSensorInstalled",
+          "tests": []
+        },
+        {
+          "id": "AATP_EntraConnectSensitiveAccountsWithUnsafePermissions",
+          "tests": []
+        },
+        {
+          "id": "AATP_ExposedPasswordsInADAttributes",
+          "tests": []
+        },
+        {
+          "id": "AATP_ExternalAndGuestUsersWithPrivilegedRoles",
+          "tests": []
+        },
+        {
+          "id": "AATP_GroupManagedServiceAccountWithUnrecommendedPasswordChangeInterval",
+          "tests": []
+        },
+        {
+          "id": "AATP_GroupPolicyAbnormalModificationAssignment",
+          "tests": []
+        },
+        {
+          "id": "AATP_GroupPolicyAssignsUnprivilegedIdentitiesToElevatedLocalGroups",
+          "tests": []
+        },
+        {
+          "id": "AATP_GroupPolicyPasswordInPreferences",
+          "tests": []
+        },
+        {
+          "id": "AATP_HoneyToken",
+          "tests": []
+        },
+        {
+          "id": "AATP_InactiveServiceAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_KerberosDelegations",
+          "tests": []
+        },
+        {
+          "id": "AATP_NonAdminDCSyncAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_NonAdminWithPasswordResetOnSensitiveGroups",
+          "tests": []
+        },
+        {
+          "id": "AATP_NonAdminWriteDaclOnSensitiveGroups",
+          "tests": []
+        },
+        {
+          "id": "AATP_Okta_Dormant",
+          "tests": []
+        },
+        {
+          "id": "AATP_Okta_HighNumberOfNonSuperAdminPrivilegedUserAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_Okta_HighNumberOfSuperAdmins",
+          "tests": []
+        },
+        {
+          "id": "AATP_Okta_SensitiveAccountWithOldPassword",
+          "tests": []
+        },
+        {
+          "id": "AATP_Okta_SensitiveAccountWithoutFactorsAssigned",
+          "tests": []
+        },
+        {
+          "id": "AATP_Okta_SensitiveApiToken",
+          "tests": []
+        },
+        {
+          "id": "AATP_PathRisk",
+          "tests": []
+        },
+        {
+          "id": "AATP_Ping_Dormant",
+          "tests": []
+        },
+        {
+          "id": "AATP_Ping_HighNumberOfNonSuperAdminPrivilegedUserAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_Ping_HighNumberOfSuperAdmins",
+          "tests": []
+        },
+        {
+          "id": "AATP_Ping_SensitiveAccountWithOldPassword",
+          "tests": []
+        },
+        {
+          "id": "AATP_Ping_SensitiveAccountWithoutFactorsAssigned",
+          "tests": []
+        },
+        {
+          "id": "AATP_PrintSpooler",
+          "tests": []
+        },
+        {
+          "id": "AATP_PrivilegedAccountsWithDelegationAllowed",
+          "tests": []
+        },
+        {
+          "id": "AATP_PrivilegedEntraIdAndActiveDirectoryAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_PwdLAPS",
+          "tests": []
+        },
+        {
+          "id": "AATP_SailPoint_DormantPriviledgedAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_SailPoint_HighNumberOfPriviledgedIdentityAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_SailPoint_HighNumberOfSystemAdmins",
+          "tests": []
+        },
+        {
+          "id": "AATP_SailPoint_MFAforPriviledgedUserAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_SailPoint_PriviledgedUserAccountsWithOldPasswords",
+          "tests": []
+        },
+        {
+          "id": "AATP_Sensor",
+          "tests": []
+        },
+        {
+          "id": "AATP_ServiceAccountsInPrivilegedGroup",
+          "tests": []
+        },
+        {
+          "id": "AATP_ServiceAccountsWithDomainOrGlobalAdminRole",
+          "tests": []
+        },
+        {
+          "id": "AATP_SIDHistory",
+          "tests": []
+        },
+        {
+          "id": "AATP_SingleManagedServiceAccountsWithOldPassword",
+          "tests": []
+        },
+        {
+          "id": "AATP_StaleAccounts",
+          "tests": []
+        },
+        {
+          "id": "AATP_UnsecureAccount",
+          "tests": []
+        },
+        {
+          "id": "AATP_UnsecureDomain",
+          "tests": []
+        },
+        {
+          "id": "AATP_Vpn",
+          "tests": []
+        },
+        {
+          "id": "AATP_WeakCipher",
+          "tests": []
+        },
+        {
+          "id": "admincenter_owned_apps_and_services",
+          "tests": []
+        },
+        {
+          "id": "AdminMFAV2",
+          "tests": []
+        },
+        {
+          "id": "AppG_regulate_access_to_sensitive_data",
+          "tests": []
+        },
+        {
+          "id": "AppG_unusual_activity_with_priority_account",
+          "tests": []
+        },
+        {
+          "id": "BlockLegacyAuthentication",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "CustomerLockBoxEnabled",
+          "tests": [
+            "CIS.M365.1.3.6"
+          ]
+        },
+        {
+          "id": "dlp_datalossprevention",
+          "tests": []
+        },
+        {
+          "id": "exo_individualsharing",
+          "tests": []
+        },
+        {
+          "id": "exo_mailboxaudit",
+          "tests": []
+        },
+        {
+          "id": "exo_mailtipsenabled",
+          "tests": []
+        },
+        {
+          "id": "exo_oauth2clientprofileenabled",
+          "tests": [
+            "CIS.M365.6.5.1",
+            "MT.1044"
+          ]
+        },
+        {
+          "id": "exo_outlookaddins",
+          "tests": [
+            "CIS.M365.6.3.1"
+          ]
+        },
+        {
+          "id": "exo_SPF_records_for_all_domains",
+          "tests": []
+        },
+        {
+          "id": "exo_storageproviderrestricted",
+          "tests": [
+            "CIS.M365.6.5.3"
+          ]
+        },
+        {
+          "id": "exo_transportrulesallowlistdomains",
+          "tests": [
+            "CIS.M365.6.2.2"
+          ]
+        },
+        {
+          "id": "forms_phishing_protection",
+          "tests": [
+            "CIS.M365.1.3.5"
+          ]
+        },
+        {
+          "id": "IntegratedApps",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "mcas_mda_enabled",
+          "tests": []
+        },
+        {
+          "id": "McasFirewallLogUpload",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_EnableTwoFactorAuth",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_ForceSSO",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_InactiveTimeoutMins",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_mobile_access",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_mobile_dataprotection",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_mobile_UsersAffected",
+          "tests": []
+        },
+        {
+          "id": "MDA_Atlassian_passwordExpiry",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_EnableTwoFactorAuth",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_ForceSSO",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_InactiveTimeoutMins",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_LoginFailLockoutSecs",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_LoginFailMaxAttempts",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_MinimumLength",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_MinimumNumeric",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_MinimumSpecialCharacters",
+          "tests": []
+        },
+        {
+          "id": "MDA_CitrixSF_PasswordMaxAgeDays",
+          "tests": []
+        },
+        {
+          "id": "MDA_DocuSign_EnhancedPassword",
+          "tests": []
+        },
+        {
+          "id": "MDA_DocuSign_PasswordExpires",
+          "tests": []
+        },
+        {
+          "id": "MDA_DocuSign_SessionTimeout",
+          "tests": []
+        },
+        {
+          "id": "MDA_Dropbox_InactiveTimeoutMins",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_DependencyInsights",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_EmailNotificationRestrictedToVerifiedOrApprovedDomains",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_IPallowListConfigurationForOrgResources",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_OutsideCollabInvitation",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_PrivateRepositoryForkingSetting",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_PublicRepoCreation",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_RepoTransferOrDeletion",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_RepoVisibility_change",
+          "tests": []
+        },
+        {
+          "id": "MDA_GitHub_SAML",
+          "tests": []
+        },
+        {
+          "id": "MDA_Google_EnableTwoFactorAuth",
+          "tests": []
+        },
+        {
+          "id": "MDA_NetDocuments_SSO",
+          "tests": []
+        },
+        {
+          "id": "MDA_Okta_EnhancedPassword",
+          "tests": []
+        },
+        {
+          "id": "MDA_Okta_MFA",
+          "tests": []
+        },
+        {
+          "id": "MDA_Okta_PasswordExpires",
+          "tests": []
+        },
+        {
+          "id": "MDA_Okta_SessionTimeout",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_disableProtocolSecurity",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableAdminLoginAsAnyUser",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableCacheAndAutocomplete",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableClickjackNonsetupSFDC",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableClickjackNonsetupUser",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableClickjackNonsetupUserHeaderless",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableClickjackSetup",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableContentSniffingProtection",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableCSPOnEmail",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableCSRFOnGet",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableCSRFOnPost",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableMultipleSamlConfigs",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enableSMSIdentity",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_enforceIpRangesEveryRequest",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_forceLogoutOnSessionTimeout",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_forceRelogin",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_identityConfirmationOnEmailChange",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_lockSessionsToDomain",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_maxLoginAttempts",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_minimumPasswordLifetime",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_complexity",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_expiration",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_historyRestriction",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_lockoutInterval",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_minimumPasswordLength",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_obscureSecretAnswer",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_questionRestriction",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_password_sessionTimeout",
+          "tests": []
+        },
+        {
+          "id": "MDA_SF_requireHttpOnly",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_authenticateMultifactor",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_authRequiredJson2",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_authRequiredSOAP",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_authRequiredUnl",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_cauthRequiredScriptedProcessor",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_concourseOnmessageEnforceSameOrigin",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_enablePasswordPolicy",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_highSecurity",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_httpCacheControl",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_loginNoBlankPassword",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_roleManagement",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_scriptCcsiIsPublic",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_scriptSecureAjaxgliderecord",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_scriptUseSandbox",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_smDefaultMode",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_sncUserLockoutCheck",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_soapRequireContentTypeXml",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_soapStrictSecurity",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_systemSecurity",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_uiSessionTimeout",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_useCsrfToken",
+          "tests": []
+        },
+        {
+          "id": "MDA_SNOW_userCookieMaxLifeSpanInDays",
+          "tests": []
+        },
+        {
+          "id": "MDA_Workplace_SSO",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_AdminPassChange",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_BlockAccountAssumption",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_bypassIPrestrictions",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_EmailNotificationsforPassChange",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_enableapp",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_IPrestrictions",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_MFA",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_sessionexpiry",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_SSO",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zendesk_ZanAuth",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zoom_BlockDomains",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zoom_MeetingE2eEncryption",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zoom_MFA",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zoom_PasswordReq",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zoom_SessionTimeoutClient",
+          "tests": []
+        },
+        {
+          "id": "MDA_Zoom_SessionTimeoutWeb",
+          "tests": []
+        },
+        {
+          "id": "mdo_allowedsenderscombined",
+          "tests": []
+        },
+        {
+          "id": "mdo_antiphishingpolicies",
+          "tests": []
+        },
+        {
+          "id": "mdo_atpprotection",
+          "tests": []
+        },
+        {
+          "id": "mdo_autoforwardingmode",
+          "tests": []
+        },
+        {
+          "id": "mdo_blockmailforward",
+          "tests": []
+        },
+        {
+          "id": "mdo_bulkspamaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_bulkthreshold",
+          "tests": []
+        },
+        {
+          "id": "mdo_commonattachmentsfilter",
+          "tests": []
+        },
+        {
+          "id": "mdo_connectionfilter",
+          "tests": [
+            "CIS.M365.2.1.12",
+            "CISA.MS.EXO.12.1"
+          ]
+        },
+        {
+          "id": "mdo_enabledomainstoprotect",
+          "tests": []
+        },
+        {
+          "id": "mdo_enablemailboxintelligence",
+          "tests": []
+        },
+        {
+          "id": "mdo_highconfidencephishaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_highconfidencespamaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_mailboxintelligenceprotection",
+          "tests": []
+        },
+        {
+          "id": "mdo_mailboxintelligenceprotectionaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_phishthresholdlevel",
+          "tests": []
+        },
+        {
+          "id": "mdo_phisspamacation",
+          "tests": []
+        },
+        {
+          "id": "mdo_quarantineretentionperiod",
+          "tests": []
+        },
+        {
+          "id": "mdo_recipientexternallimitperhour",
+          "tests": []
+        },
+        {
+          "id": "mdo_recipientinternallimitperhour",
+          "tests": []
+        },
+        {
+          "id": "mdo_recipientlimitperday",
+          "tests": []
+        },
+        {
+          "id": "mdo_safeattachmentpolicy",
+          "tests": []
+        },
+        {
+          "id": "mdo_safeattachments",
+          "tests": []
+        },
+        {
+          "id": "mdo_safedocuments",
+          "tests": []
+        },
+        {
+          "id": "mdo_safelinksforemail",
+          "tests": []
+        },
+        {
+          "id": "mdo_safelinksforOfficeApps",
+          "tests": []
+        },
+        {
+          "id": "mdo_similardomainssafetytips",
+          "tests": []
+        },
+        {
+          "id": "mdo_similaruserssafetytips",
+          "tests": []
+        },
+        {
+          "id": "mdo_spam_notifications_only_for_admins",
+          "tests": []
+        },
+        {
+          "id": "mdo_spamaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_targeteddomainprotectionaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_targeteduserprotectionaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_targetedusersprotection",
+          "tests": []
+        },
+        {
+          "id": "mdo_thresholdreachedaction",
+          "tests": []
+        },
+        {
+          "id": "mdo_unusualcharacterssafetytips",
+          "tests": []
+        },
+        {
+          "id": "mdo_zapmalware",
+          "tests": []
+        },
+        {
+          "id": "mdo_zapphish",
+          "tests": []
+        },
+        {
+          "id": "mdo_zapspam",
+          "tests": []
+        },
+        {
+          "id": "meeting_anonymousstartmeeting_v1",
+          "tests": []
+        },
+        {
+          "id": "meeting_autoadmitusers_v1",
+          "tests": []
+        },
+        {
+          "id": "meeting_designatedpresenter_v1",
+          "tests": []
+        },
+        {
+          "id": "meeting_externalrequestcontrol_v1",
+          "tests": []
+        },
+        {
+          "id": "meeting_pstnusersbypasslobby_v1",
+          "tests": []
+        },
+        {
+          "id": "meeting_restrictanonymousjoin_v1",
+          "tests": []
+        },
+        {
+          "id": "MFARegistrationV2",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "mip_autosensitivitylabelspolicies",
+          "tests": []
+        },
+        {
+          "id": "mip_DLP_policies_Teams",
+          "tests": []
+        },
+        {
+          "id": "mip_management_API_enabled_four_workloads",
+          "tests": []
+        },
+        {
+          "id": "mip_purviewlabelconsent",
+          "tests": []
+        },
+        {
+          "id": "mip_search_auditlog",
+          "tests": [
+            "CIS.M365.3.1.1",
+            "CISA.MS.EXO.17.1",
+            "MT.1172"
+          ]
+        },
+        {
+          "id": "mip_sensitivitylabelspolicies",
+          "tests": []
+        },
+        {
+          "id": "OneAdmin",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "PasswordHashSync",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "PWAgePolicyNew",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "RoleOverlap",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "scid_100",
+          "tests": []
+        },
+        {
+          "id": "scid_10000",
+          "tests": []
+        },
+        {
+          "id": "scid_10001",
+          "tests": []
+        },
+        {
+          "id": "scid_10002",
+          "tests": []
+        },
+        {
+          "id": "scid_10003",
+          "tests": []
+        },
+        {
+          "id": "scid_101",
+          "tests": []
+        },
+        {
+          "id": "scid_102",
+          "tests": []
+        },
+        {
+          "id": "scid_103",
+          "tests": []
+        },
+        {
+          "id": "scid_104",
+          "tests": []
+        },
+        {
+          "id": "scid_105",
+          "tests": []
+        },
+        {
+          "id": "scid_106",
+          "tests": []
+        },
+        {
+          "id": "scid_107",
+          "tests": []
+        },
+        {
+          "id": "scid_108",
+          "tests": []
+        },
+        {
+          "id": "scid_109",
+          "tests": []
+        },
+        {
+          "id": "scid_110",
+          "tests": []
+        },
+        {
+          "id": "scid_111",
+          "tests": []
+        },
+        {
+          "id": "scid_112",
+          "tests": []
+        },
+        {
+          "id": "scid_113",
+          "tests": []
+        },
+        {
+          "id": "scid_114",
+          "tests": []
+        },
+        {
+          "id": "scid_116",
+          "tests": []
+        },
+        {
+          "id": "scid_117",
+          "tests": []
+        },
+        {
+          "id": "scid_118",
+          "tests": []
+        },
+        {
+          "id": "scid_119",
+          "tests": []
+        },
+        {
+          "id": "scid_15",
+          "tests": []
+        },
+        {
+          "id": "scid_16",
+          "tests": []
+        },
+        {
+          "id": "scid_17",
+          "tests": []
+        },
+        {
+          "id": "scid_19",
+          "tests": []
+        },
+        {
+          "id": "scid_20",
+          "tests": []
+        },
+        {
+          "id": "scid_2000",
+          "tests": []
+        },
+        {
+          "id": "scid_20000",
+          "tests": []
+        },
+        {
+          "id": "scid_2001",
+          "tests": []
+        },
+        {
+          "id": "scid_2002",
+          "tests": []
+        },
+        {
+          "id": "scid_2003",
+          "tests": []
+        },
+        {
+          "id": "scid_2004",
+          "tests": []
+        },
+        {
+          "id": "scid_2010",
+          "tests": []
+        },
+        {
+          "id": "scid_2011",
+          "tests": []
+        },
+        {
+          "id": "scid_2012",
+          "tests": []
+        },
+        {
+          "id": "scid_2013",
+          "tests": []
+        },
+        {
+          "id": "scid_2014",
+          "tests": []
+        },
+        {
+          "id": "scid_2016",
+          "tests": []
+        },
+        {
+          "id": "scid_2021",
+          "tests": []
+        },
+        {
+          "id": "scid_2030",
+          "tests": []
+        },
+        {
+          "id": "scid_2060",
+          "tests": []
+        },
+        {
+          "id": "scid_2061",
+          "tests": []
+        },
+        {
+          "id": "scid_2070",
+          "tests": []
+        },
+        {
+          "id": "scid_2071",
+          "tests": []
+        },
+        {
+          "id": "scid_2072",
+          "tests": []
+        },
+        {
+          "id": "scid_2073",
+          "tests": []
+        },
+        {
+          "id": "scid_2080",
+          "tests": []
+        },
+        {
+          "id": "scid_2090",
+          "tests": []
+        },
+        {
+          "id": "scid_2091",
+          "tests": []
+        },
+        {
+          "id": "scid_2093",
+          "tests": []
+        },
+        {
+          "id": "scid_21",
+          "tests": []
+        },
+        {
+          "id": "scid_2100",
+          "tests": []
+        },
+        {
+          "id": "scid_22",
+          "tests": []
+        },
+        {
+          "id": "scid_23",
+          "tests": []
+        },
+        {
+          "id": "scid_24",
+          "tests": []
+        },
+        {
+          "id": "scid_25",
+          "tests": []
+        },
+        {
+          "id": "scid_2500",
+          "tests": []
+        },
+        {
+          "id": "scid_2501",
+          "tests": []
+        },
+        {
+          "id": "scid_2502",
+          "tests": []
+        },
+        {
+          "id": "scid_2503",
+          "tests": []
+        },
+        {
+          "id": "scid_2504",
+          "tests": []
+        },
+        {
+          "id": "scid_2505",
+          "tests": []
+        },
+        {
+          "id": "scid_2506",
+          "tests": []
+        },
+        {
+          "id": "scid_2507",
+          "tests": []
+        },
+        {
+          "id": "scid_2508",
+          "tests": []
+        },
+        {
+          "id": "scid_2509",
+          "tests": []
+        },
+        {
+          "id": "scid_2510",
+          "tests": []
+        },
+        {
+          "id": "scid_2511",
+          "tests": []
+        },
+        {
+          "id": "scid_2512",
+          "tests": []
+        },
+        {
+          "id": "scid_2513",
+          "tests": []
+        },
+        {
+          "id": "scid_2514",
+          "tests": []
+        },
+        {
+          "id": "scid_2515",
+          "tests": []
+        },
+        {
+          "id": "scid_2516",
+          "tests": []
+        },
+        {
+          "id": "scid_2517",
+          "tests": []
+        },
+        {
+          "id": "scid_2518",
+          "tests": []
+        },
+        {
+          "id": "scid_26",
+          "tests": []
+        },
+        {
+          "id": "scid_27",
+          "tests": []
+        },
+        {
+          "id": "scid_28",
+          "tests": []
+        },
+        {
+          "id": "scid_29",
+          "tests": []
+        },
+        {
+          "id": "scid_30",
+          "tests": []
+        },
+        {
+          "id": "scid_3001",
+          "tests": []
+        },
+        {
+          "id": "scid_3002",
+          "tests": []
+        },
+        {
+          "id": "scid_3003",
+          "tests": []
+        },
+        {
+          "id": "scid_3010",
+          "tests": []
+        },
+        {
+          "id": "scid_3011",
+          "tests": []
+        },
+        {
+          "id": "scid_32",
+          "tests": []
+        },
+        {
+          "id": "scid_33",
+          "tests": []
+        },
+        {
+          "id": "scid_34",
+          "tests": []
+        },
+        {
+          "id": "scid_35",
+          "tests": []
+        },
+        {
+          "id": "scid_36",
+          "tests": []
+        },
+        {
+          "id": "scid_37",
+          "tests": []
+        },
+        {
+          "id": "scid_38",
+          "tests": []
+        },
+        {
+          "id": "scid_39",
+          "tests": []
+        },
+        {
+          "id": "scid_40",
+          "tests": []
+        },
+        {
+          "id": "scid_4000",
+          "tests": []
+        },
+        {
+          "id": "scid_4001",
+          "tests": []
+        },
+        {
+          "id": "scid_4002",
+          "tests": []
+        },
+        {
+          "id": "scid_4003",
+          "tests": []
+        },
+        {
+          "id": "scid_41",
+          "tests": []
+        },
+        {
+          "id": "scid_42",
+          "tests": []
+        },
+        {
+          "id": "scid_43",
+          "tests": []
+        },
+        {
+          "id": "scid_44",
+          "tests": []
+        },
+        {
+          "id": "scid_45",
+          "tests": []
+        },
+        {
+          "id": "scid_46",
+          "tests": []
+        },
+        {
+          "id": "scid_49",
+          "tests": []
+        },
+        {
+          "id": "scid_50",
+          "tests": []
+        },
+        {
+          "id": "scid_5001",
+          "tests": []
+        },
+        {
+          "id": "scid_5002",
+          "tests": []
+        },
+        {
+          "id": "scid_5003",
+          "tests": []
+        },
+        {
+          "id": "scid_5004",
+          "tests": []
+        },
+        {
+          "id": "scid_5005",
+          "tests": []
+        },
+        {
+          "id": "scid_5006",
+          "tests": []
+        },
+        {
+          "id": "scid_5007",
+          "tests": []
+        },
+        {
+          "id": "scid_5009",
+          "tests": []
+        },
+        {
+          "id": "scid_5010",
+          "tests": []
+        },
+        {
+          "id": "scid_5011",
+          "tests": []
+        },
+        {
+          "id": "scid_5013",
+          "tests": []
+        },
+        {
+          "id": "scid_5014",
+          "tests": []
+        },
+        {
+          "id": "scid_5090",
+          "tests": []
+        },
+        {
+          "id": "scid_5091",
+          "tests": []
+        },
+        {
+          "id": "scid_5092",
+          "tests": []
+        },
+        {
+          "id": "scid_5093",
+          "tests": []
+        },
+        {
+          "id": "scid_5094",
+          "tests": []
+        },
+        {
+          "id": "scid_5095",
+          "tests": []
+        },
+        {
+          "id": "scid_51",
+          "tests": []
+        },
+        {
+          "id": "scid_5115",
+          "tests": []
+        },
+        {
+          "id": "scid_52",
+          "tests": []
+        },
+        {
+          "id": "scid_53",
+          "tests": []
+        },
+        {
+          "id": "scid_54",
+          "tests": []
+        },
+        {
+          "id": "scid_55",
+          "tests": []
+        },
+        {
+          "id": "scid_57",
+          "tests": []
+        },
+        {
+          "id": "scid_58",
+          "tests": []
+        },
+        {
+          "id": "scid_59",
+          "tests": []
+        },
+        {
+          "id": "scid_60",
+          "tests": []
+        },
+        {
+          "id": "scid_6001",
+          "tests": []
+        },
+        {
+          "id": "scid_6002",
+          "tests": []
+        },
+        {
+          "id": "scid_6014",
+          "tests": []
+        },
+        {
+          "id": "scid_6090",
+          "tests": []
+        },
+        {
+          "id": "scid_6091",
+          "tests": []
+        },
+        {
+          "id": "scid_6092",
+          "tests": []
+        },
+        {
+          "id": "scid_6093",
+          "tests": []
+        },
+        {
+          "id": "scid_6094",
+          "tests": []
+        },
+        {
+          "id": "scid_6095",
+          "tests": []
+        },
+        {
+          "id": "scid_61",
+          "tests": []
+        },
+        {
+          "id": "scid_6100",
+          "tests": []
+        },
+        {
+          "id": "scid_6101",
+          "tests": []
+        },
+        {
+          "id": "scid_62",
+          "tests": []
+        },
+        {
+          "id": "scid_63",
+          "tests": []
+        },
+        {
+          "id": "scid_64",
+          "tests": []
+        },
+        {
+          "id": "scid_65",
+          "tests": []
+        },
+        {
+          "id": "scid_66",
+          "tests": []
+        },
+        {
+          "id": "scid_67",
+          "tests": []
+        },
+        {
+          "id": "scid_68",
+          "tests": []
+        },
+        {
+          "id": "scid_69",
+          "tests": []
+        },
+        {
+          "id": "scid_70",
+          "tests": []
+        },
+        {
+          "id": "scid_71",
+          "tests": []
+        },
+        {
+          "id": "scid_72",
+          "tests": []
+        },
+        {
+          "id": "scid_73",
+          "tests": []
+        },
+        {
+          "id": "scid_74",
+          "tests": []
+        },
+        {
+          "id": "scid_75",
+          "tests": []
+        },
+        {
+          "id": "scid_76",
+          "tests": []
+        },
+        {
+          "id": "scid_77",
+          "tests": []
+        },
+        {
+          "id": "scid_78",
+          "tests": []
+        },
+        {
+          "id": "scid_79",
+          "tests": []
+        },
+        {
+          "id": "scid_80",
+          "tests": []
+        },
+        {
+          "id": "scid_81",
+          "tests": []
+        },
+        {
+          "id": "scid_82",
+          "tests": []
+        },
+        {
+          "id": "scid_83",
+          "tests": []
+        },
+        {
+          "id": "scid_85",
+          "tests": []
+        },
+        {
+          "id": "scid_87",
+          "tests": []
+        },
+        {
+          "id": "scid_88",
+          "tests": []
+        },
+        {
+          "id": "scid_89",
+          "tests": []
+        },
+        {
+          "id": "scid_90",
+          "tests": []
+        },
+        {
+          "id": "scid_91",
+          "tests": []
+        },
+        {
+          "id": "scid_92",
+          "tests": []
+        },
+        {
+          "id": "scid_93",
+          "tests": []
+        },
+        {
+          "id": "scid_94",
+          "tests": []
+        },
+        {
+          "id": "scid_95",
+          "tests": []
+        },
+        {
+          "id": "scid_96",
+          "tests": []
+        },
+        {
+          "id": "scid_97",
+          "tests": []
+        },
+        {
+          "id": "scid_98",
+          "tests": []
+        },
+        {
+          "id": "scid_99",
+          "tests": []
+        },
+        {
+          "id": "SelfServicePasswordReset",
+          "tests": [
+            "MT.1024"
+          ]
+        },
+        {
+          "id": "SigninRiskPolicy",
+          "tests": []
+        },
+        {
+          "id": "spo_block_onedrive_sync_unmanaged_devices",
+          "tests": []
+        },
+        {
+          "id": "spo_external_sharing_managed",
+          "tests": []
+        },
+        {
+          "id": "spo_external_users_sharing",
+          "tests": [
+            "CIS.M365.7.2.5"
+          ]
+        },
+        {
+          "id": "spo_idle_session_timeout",
+          "tests": []
+        },
+        {
+          "id": "spo_legacy_auth",
+          "tests": [
+            "CIS.M365.7.2.1"
+          ]
+        },
+        {
+          "id": "sway_block_sharing_with_outside_users",
+          "tests": []
+        },
+        {
+          "id": "UserRiskPolicy",
+          "tests": []
+        }
+      ]
     }
   ],
   "nist": {
@@ -18606,7 +20510,7 @@
     "UserImpact": "How much the recommended fix disrupts end users. Administrators and the owners of applications are not end\nusers here. Developers are the end users of Azure DevOps and GitHub.\n\n| Value | Applying the fix |\n| --- | --- |\n| `Low` | End users notice nothing, or only administrators are affected. |\n| `Medium` | Some users change how they work or meet a new prompt: a group loses a capability, users register a method once, a legacy client stops working for a subset. |\n| `High` | Most users change a daily habit, or a mistake locks people out or stops mail or an app for many. Needs communication and a staged rollout. |\n\nOmit `UserImpact` when `Severity` is `Info`.",
     "ImplementationCost": "How much administrator work the recommended fix takes.\n\n| Value | The fix is |\n| --- | --- |\n| `Low` | One setting or one policy in one portal. Under an hour, with no dependency on another team, a licence purchase or a rollout. |\n| `Medium` | Several steps: a policy that needs exclusions and a pilot, clean-up of a handful of objects, coordination with one other team. Hours to a few days. |\n| `High` | A project: new licences, infrastructure or process, a migration of users or apps, or clean-up across many objects. Weeks or more. |\n\nClean-up that one administrator can finish alone in a sitting is `Low`. Clean-up that needs the owner of each\nobject is `Medium`. Turning on a plan that is billed by use is `Medium`: the click is easy, the budget approval is\nnot. Count the work of the fix, including exclusions and rollout, but not the time to decide.\n\nOmit `ImplementationCost` when `Severity` is `Info`.",
     "Mitre": "The MITRE ATT&CK techniques that the checked control prevents or detects. A list of technique IDs, or `None`.\n\n- IDs only, in the form `T1110` or `T1110.003`. Tactic names are looked up from the pinned ATT&CK release\n  (`powershell/assets/MaesterAttackTechniques.json`) and are never typed.\n- Use a sub-technique when the control addresses only that sub-technique. When three or more sub-techniques of\n  one technique apply, list the technique instead. Do not list a technique together with one of its own\n  sub-techniques.\n- List a technique only if the test's description explains, or plainly implies, how the control stops or reveals\n  it. At most five.\n- A test that implements a benchmark which publishes a mapping, such as CISA SCuBA, starts from that mapping and\n  then applies these rules. An ID the pinned release has retired is replaced by its successor in that release,\n  found by name.\n- The description means the comment-based help and the Markdown file together.\n- Use `None` for a test with no attacker behaviour behind it, such as replication health or an inventory count.\n  An inventory test lists a technique only when the fact it reports is itself the precondition of that technique,\n  such as accounts that do not require Kerberos pre-authentication.\n- A retired or unknown ID fails the unit tests.",
-    "Control": "Requirements of frameworks the test implements or supports, written `<framework-key>:<requirement-id>`, for\nexample `cis-m365:5.1.5.1`, `cisa-scuba:MS.AAD.3.1` or `nist-800-53-r5:IA-2(1)`. Optional list. Any test can use\nit: one shipped with Maester or one of your own.\n\n- `Control` is the only way a test is mapped to a framework. A CIS test carries `Control = 'cis-m365:5.1.5.1'` and\n  a CISA test carries `Control = 'cisa-scuba:MS.AAD.3.1'` and an ASD test `Control = 'essential-eight:ISM-1504'`.\n  Every test in `tests/cis`, `tests/cisa`, `tests/asd` and `tests/disa` must name a requirement of its suite's framework. The unit\n  tests check this.\n- The first value that names a requirement in a framework file becomes the `Benchmark` of the result. Put the\n  requirement the test is written for first, and any other requirement it supports after it.\n- Use the same attribute for a test that exists for its own reasons and also supports a requirement: a Maester\n  test that checks the setting a CISA policy asks for, or a CIS test that also supports a NIST control.\n- When the key is a framework shipped with Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`), the requirement must\n  exist in that framework's file. If it is new, add it to the file with its facts. The module build and the unit\n  tests fail otherwise.\n- Do not repeat the `Related` controls of a requirement. The framework file lists them and Maester adds them to\n  the result.\n- List a requirement only when a passing result is evidence for it. A test that checks one part of a requirement\n  may list it; a test that is merely on the same topic may not.\n\nA reference says the test supports the requirement. It never says the organization complies with it.\n\n### NIST SP 800-53\n\nA test may list the NIST SP 800-53 Rev. 5 controls its setting implements, as `nist-800-53-r5:<control>`.\n\n- Use an ID from the pinned list, [`powershell/assets/MaesterNistControls.json`](https://github.com/maester365/maester/blob/main/powershell/assets/MaesterNistControls.json):\n  a base control (`AC-2`) or an enhancement (`IA-2(1)`). The unit tests reject anything else.\n- List a control only when a passing result is direct evidence that it is implemented for what the test checks.\n- Prefer the enhancement when the test checks exactly what it says: MFA for privileged accounts is `IA-2(1)`.\n  Do not list a base control together with one of its own enhancements.\n- At most three, best fit first. Never the policy-and-procedures controls (`AC-1`, `IA-1` and so on).\n- A test that only reports a count, or checks health, licensing or tidiness, lists none, unless the count is\n  itself what a control asks to be tracked: dormant accounts for `AC-2(3)`.\n- A test that implements a CISA SCuBA policy does not list NIST controls. CISA publishes that mapping, the\n  framework file carries it as `Related`, and the result gets it from there.",
+    "Control": "Requirements of frameworks the test implements or supports, written `<framework-key>:<requirement-id>`, for\nexample `cis-m365:5.1.5.1`, `cisa-scuba:MS.AAD.3.1` or `nist-800-53-r5:IA-2(1)`. Optional list. Any test can use\nit: one shipped with Maester or one of your own.\n\n- `Control` is the only way a test is mapped to a framework. A CIS test carries `Control = 'cis-m365:5.1.5.1'` and\n  a CISA test carries `Control = 'cisa-scuba:MS.AAD.3.1'` and an ASD test `Control = 'essential-eight:ISM-1504'`.\n  Every test in `tests/cis`, `tests/cisa`, `tests/asd` and `tests/disa` must name a requirement of its suite's framework. The unit\n  tests check this.\n- The first value that names a requirement in a framework file becomes the `Benchmark` of the result. Put the\n  requirement the test is written for first, and any other requirement it supports after it.\n- Use the same attribute for a test that exists for its own reasons and also supports a requirement: a Maester\n  test that checks the setting a CISA policy asks for, or a CIS test that also supports a NIST control.\n- When the key is a framework shipped with Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, the DISA STIGs and `secure-score`), the requirement must\n  exist in that framework's file. If it is new, add it to the file with its facts; a new Secure Score action comes\n  from refreshing `secure-score.json` with its generator instead, as\n  [`tests/secure-score/README.md`](https://github.com/maester365/maester/blob/main/tests/secure-score/README.md#updating-the-catalogue)\n  describes. The module build and the unit tests fail otherwise.\n- Do not repeat the `Related` controls of a requirement. The framework file lists them and Maester adds them to\n  the result.\n- List a requirement only when a passing result is evidence for it. A test that checks one part of a requirement\n  may list it; a test that is merely on the same topic may not.\n- A Microsoft Secure Score improvement action (`secure-score:<id>`, the IDs in\n  `tests/secure-score/frameworks/secure-score.json`) is stricter: list it only when the test checks everything the\n  action checks, no more and no less, and record the review in `build/secure-score/secure-score-crosswalk.json`. A\n  framework view shows a requirement as met when its tests pass, so a test that checks part of an action would make\n  a gap in Microsoft's own score look closed.\n\nA reference says the test supports the requirement. It never says the organization complies with it.\n\n### NIST SP 800-53\n\nA test may list the NIST SP 800-53 Rev. 5 controls its setting implements, as `nist-800-53-r5:<control>`.\n\n- Use an ID from the pinned list, [`powershell/assets/MaesterNistControls.json`](https://github.com/maester365/maester/blob/main/powershell/assets/MaesterNistControls.json):\n  a base control (`AC-2`) or an enhancement (`IA-2(1)`). The unit tests reject anything else.\n- List a control only when a passing result is direct evidence that it is implemented for what the test checks.\n- Prefer the enhancement when the test checks exactly what it says: MFA for privileged accounts is `IA-2(1)`.\n  Do not list a base control together with one of its own enhancements.\n- At most three, best fit first. Never the policy-and-procedures controls (`AC-1`, `IA-1` and so on).\n- A test that only reports a count, or checks health, licensing or tidiness, lists none, unless the count is\n  itself what a control asks to be tracked: dormant accounts for `AC-2(3)`.\n- A test that implements a CISA SCuBA policy does not list NIST controls. CISA publishes that mapping, the\n  framework file carries it as `Related`, and the result gets it from there.",
     "Lifecycle and ReplacedBy": "- `Preview`: new and still changing. Not run unless previews are included.\n- `Stable`: the default.\n- `Deprecated`: kept so history stays readable. Give `ReplacedBy` when another test took its place.",
     "Tag": "`Tag` holds labels the owner of a test folder finds useful. It is not part of Maester's taxonomy.\n\n- Built-in tests do not carry tags for product, feature, area, suite, benchmark, licence, severity or their own ID.\n  Each of those has an attribute or is derived.\n- A custom test may tag freely.",
     "Parameter names": "A parameter's name is what an administrator types in `TestSettings` and reads in `Get-MtTest` and the results, so\nevery parameter of a test shipped with Maester follows one convention. A name belongs to its own test: two tests\nmay use one name for two different things, and nothing links them unless both bind the same setting. Still, a\nname says what is measured, so a reader never has to open the test to learn what a value means.\n\n| Kind of value | Name | Examples |\n| --- | --- | --- |\n| Upper or lower limit | `Maximum` or `Minimum`, what is measured, then the unit | `MaximumInactiveDays`, `MinimumPasswordLength`, `MaximumIdleTimeoutMinutes` |\n| Other number of days, hours or minutes | What it is, then the unit | `ExpiringWithinDays`, `EvaluationPeriodDays` |\n| List | Its role, then a plural noun | `ExcludedGroups`, `AllowedPolicies`, `ParkedDomains` |\n| Switch | What turning it on does; off by default | `Strict`, `AllDevices`, `SkipHybridJoinCheck` |\n| Choice | A noun for what is chosen, with a `ValidateSet` | `PolicyFiltering`, `ComplianceLogic` |\n\n- PascalCase. Spell out `Maximum` and `Minimum`, never `Max` or `Min`.\n- A unit is a plain suffix: `Days`, `Hours`, `Minutes`, `Seconds`. Not `InDays`.\n- A `string[]` or `object[]` name is plural.\n- Say what is measured. `MaximumInactiveDays`, not `ThresholdDays`; `MaximumValidationAgeDays`, not\n  `StaleThresholdDays`.\n- Reuse an established name for the same idea. If other tests already call it `MaximumInactiveDays`, a new test\n  that counts days without a sign-in does not call it `DormantDays`.\n- Do not use the names of PowerShell common parameters (`Force`, `Confirm`, `WhatIf`, `PassThru`).\n\n### Parameters bound to a setting\n\nA fact about the tenant or a choice the organisation makes once, such as its parked domains or its emergency\naccess accounts, is a setting in `GlobalSettings`. A test receives it as a parameter bound to that setting:\n\n```powershell\nparam(\n    # Domains that never send email.\n    [MaesterParameter(Setting = 'ParkedDomains')]\n    [string[]] $ParkedDomains = @()\n)\n```\n\n- Bind a parameter only when the value means the same thing to every test that binds it, and the organisation\n  sets it once. A value a benchmark sets, such as a lockout threshold, is never bound: each benchmark test keeps\n  its own default.\n- A test never calls `Get-MtSetting` for such a value. The engine binds it, so `Get-MtTest` and the results show\n  it and a `TestSettings` row can override it.\n- A setting is named after what it holds, never after a test or a suite. It is registered in\n  `powershell/assets/MaesterSettings.psd1` with its type, default, allowed values and, for a list of objects,\n  the properties of an item; a pack names its own settings `Namespace.Key` and declares them under `Settings`\n  in its `maester-pack.json`.\n- The parameter's type, default and `ValidateSet` are those of the setting. The config is checked against the\n  registry once before a run, so a test must not accept or default to anything else.\n- Pass the value to the helpers that need it. A helper never reads a setting that tests bind, or it would ignore\n  the value the test was given.\n- A shim declares each bound parameter of the test it calls and passes it on. The engine binds the parameters of\n  the test it runs, the shim; the function the shim calls is an ordinary call.\n- A connection or transport setting that a connect command or a data helper needs, such as `GitHubOrganization`\n  or `XspmExternalDataUris`, is not a test input and is read with `Get-MtSetting`. It is still registered, and\n  the engine records the read on the result of the test that caused it (`SettingsRead`).",
