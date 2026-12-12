@@ -1,0 +1,8 @@
+{
+  "Id": "SOC",
+  "Name": "SOC Operations & SOC-CMM",
+  "Source": "Custom",
+  "Tags": ["SocOperations", "SocCmm"],
+  "RequiresMaester": "3.0",
+  "NoResultReason": "The SOC Operations & SOC-CMM check did not return a result."
+}

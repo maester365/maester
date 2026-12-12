@@ -1,0 +1,61 @@
+{
+  "$comment": "Maps SOC-CMM domains and aspects to automated checks in the SOC pack (and related built-in Maester Defender checks) plus attested domain controls.",
+  "ModelVersion": "SOC-CMM 2.x",
+  "Domains": [
+    {
+      "Name": "Business",
+      "Mode": "Attested",
+      "Description": "Governance, SOC charter, budget, business risk alignment, and stakeholder SLAs.",
+      "Aspects": [
+        { "Name": "Business Drivers & Charter", "TargetLevel": 3, "AttestationIds": ["CMM.BUS.01"] },
+        { "Name": "Customers & SLAs", "TargetLevel": 3, "AttestationIds": ["CMM.BUS.02"] },
+        { "Name": "Governance, Risk & Compliance", "TargetLevel": 3, "AttestationIds": ["CMM.BUS.03"] }
+      ],
+      "Checks": ["SOC.3001"]
+    },
+    {
+      "Name": "People",
+      "Mode": "Attested",
+      "Description": "Staffing, shift coverage, analyst roles, skills, training, and retention.",
+      "Aspects": [
+        { "Name": "Roles & Hierarchy", "TargetLevel": 3, "AttestationIds": ["CMM.PPL.01"] },
+        { "Name": "Knowledge, Skills & Training", "TargetLevel": 3, "AttestationIds": ["CMM.PPL.02"] },
+        { "Name": "Staffing & Shift Coverage", "TargetLevel": 3, "AttestationIds": ["CMM.PPL.03"] }
+      ],
+      "Checks": ["SOC.3002"]
+    },
+    {
+      "Name": "Process",
+      "Mode": "Hybrid",
+      "Description": "Incident management workflows, SOPs, detection engineering lifecycle, and automation governance.",
+      "Aspects": [
+        { "Name": "Incident Handling & Hygiene", "TargetLevel": 3, "Checks": ["SOC.2003"], "AttestationIds": ["CMM.PRC.01"] },
+        { "Name": "Detection Engineering CI/CD", "TargetLevel": 4, "Checks": ["SOC.1006"], "AttestationIds": ["CMM.PRC.02"] },
+        { "Name": "Exercises & Continuous Improvement", "TargetLevel": 3, "AttestationIds": ["CMM.PRC.03"] }
+      ],
+      "Checks": ["SOC.1006", "SOC.2003", "SOC.3003"]
+    },
+    {
+      "Name": "Technology",
+      "Mode": "Automated",
+      "Description": "SIEM and XDR architecture, log collection, retention, analytics, threat intelligence, and SOAR.",
+      "Aspects": [
+        { "Name": "SIEM & Log Collection", "TargetLevel": 2, "Checks": ["SOC.1001", "SOC.1002", "SOC.2001"] },
+        { "Name": "Security Analytics & MITRE Coverage", "TargetLevel": 3, "Checks": ["SOC.1003"] },
+        { "Name": "SOAR & Automated Response", "TargetLevel": 4, "Checks": ["SOC.1004", "SOC.1007"] },
+        { "Name": "Threat Intelligence & UEBA", "TargetLevel": 3, "Checks": ["SOC.1005"] }
+      ],
+      "Checks": ["SOC.1001", "SOC.1002", "SOC.1003", "SOC.1004", "SOC.1005", "SOC.1007", "SOC.2001"]
+    },
+    {
+      "Name": "Services",
+      "Mode": "Automated",
+      "Description": "Security monitoring, triage SLAs, cloud workload protection, and operational telemetry.",
+      "Aspects": [
+        { "Name": "Security Monitoring & Triage SLAs", "TargetLevel": 3, "Checks": ["SOC.2002", "SOC.2003"] },
+        { "Name": "XDR & Cloud Workload Protection", "TargetLevel": 3, "Checks": ["SOC.1007", "SOC.1008"], "RelatedBuiltInTests": ["MT.1149", "MT.1150", "MT.1152"] }
+      ],
+      "Checks": ["SOC.1007", "SOC.1008", "SOC.2002", "SOC.2003"]
+    }
+  ]
+}
