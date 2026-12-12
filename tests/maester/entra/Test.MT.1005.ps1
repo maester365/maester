@@ -7,7 +7,7 @@
     Exclude emergency access accounts or groups from policies that could block emergency sign-in.
     An explicit inclusion satisfies this check only in a dedicated policy: one that targets nothing but the emergency
     access accounts and groups and requires only MFA or an authentication strength. Any other policy, such as one that
-    also targets other users or requires a compliant device, an approved app or Block, must exclude them.
+    also targets other users or requires a compliant device, an approved app, token protection or Block, must exclude them.
 
     Learn more:
     https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access
@@ -59,7 +59,8 @@
     # accounts from policies that block or restrict sign-in. A policy that targets only those accounts and asks only for
     # MFA or an authentication strength is the one inclusion that keeps them usable, relying on the phishing-resistant
     # method registered on them. A policy that also targets other users, roles or guests, or that requires Block, a
-    # compliant or joined device, an approved app, terms of use or a custom control, must exclude them instead.
+    # compliant or joined device, an approved app, terms of use, a custom control or token protection (which needs a
+    # registered device), must exclude them instead.
     $IsDedicatedEmergencyPolicy = {
         param ($Policy, [string[]] $UserIds, [string[]] $GroupIds)
         $Users = $Policy.conditions.users
@@ -75,6 +76,7 @@
         @($BuiltInControls | Where-Object { $_ -ne 'mfa' }).Count -eq 0 -and
         @($Grant.customAuthenticationFactors | Where-Object { $_ }).Count -eq 0 -and
         @($Grant.termsOfUse | Where-Object { $_ }).Count -eq 0 -and
+        -not $Policy.sessionControls.secureSignInSession.isEnabled -and
         ($BuiltInControls -contains 'mfa' -or $null -ne $Grant.authenticationStrength)
     }
 
@@ -95,6 +97,10 @@
         $ExcludedUsers = $ExcludedUserIds | Group-Object -NoElement | Sort-Object -Property Count -Descending | Select-Object -First 1 | Select-Object -ExpandProperty Count
         $ExcludedGroupObjectGUID = $policies.conditions.users.excludeGroups | Group-Object -NoElement | Sort-Object -Property Count -Descending | Select-Object -First 1 -ExpandProperty Name
         $ExcludedGroups = $policies.conditions.users.excludeGroups | Group-Object -NoElement | Sort-Object -Property Count -Descending | Select-Object -First 1 | Select-Object -ExpandProperty Count
+        # Every user or group excluded as often as the detected one counts as an emergency access account, so a dedicated
+        # policy for two emergency access accounts doesn't read as one that targets another user
+        $TopUserIds = @($ExcludedUserIds | Group-Object -NoElement | Where-Object { $_.Count -eq $ExcludedUsers } | Select-Object -ExpandProperty Name)
+        $TopGroupIds = @($policies.conditions.users.excludeGroups | Group-Object -NoElement | Where-Object { $_.Count -eq $ExcludedGroups } | Select-Object -ExpandProperty Name)
 
         # If the number of excluded users is higher than the number of excluded groups, check the user object GUID
         $CheckId = $ExcludedGroupObjectGUID
@@ -131,10 +137,10 @@
         $policiesWithoutEmergency = $policies | Where-Object {
             $Users = $_.conditions.users
             if ($EmergencyAccessUUIDType -eq 'user') {
-                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds @($CheckId) -GroupIds @()
+                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds $TopUserIds -GroupIds @()
                 $CheckId -notin $Users.excludeUsers -and -not ($Dedicated -and $CheckId -in $Users.includeUsers)
             } else {
-                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds @() -GroupIds @($CheckId)
+                $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds @() -GroupIds $TopGroupIds
                 $CheckId -notin $Users.excludeGroups -and -not ($Dedicated -and $CheckId -in $Users.includeGroups)
             }
         }
