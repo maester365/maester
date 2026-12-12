@@ -8,7 +8,7 @@ sidebar:
 
 Emergency access accounts (also known as "break glass" accounts) are highly privileged accounts that should be excluded from all Conditional Access policies to ensure you can always access your tenant in case of a lockout scenario.
 
-Maester includes tests that verify your emergency access accounts are properly excluded from all Conditional Access policies. By configuring your emergency access accounts in the Maester configuration, these tests can validate that your specific accounts are correctly excluded.
+Maester includes tests that check how your Conditional Access policies treat your emergency access accounts. MT.1005 accepts a policy that excludes them, or a dedicated policy that targets only them and requires only MFA or an authentication strength, with no token protection, such as a policy that requires phishing-resistant MFA for those accounts. By configuring your emergency access accounts in the Maester configuration, these tests can validate your specific accounts.
 
 ## Why Configure Emergency Access Accounts?
 
@@ -121,7 +121,7 @@ Microsoft recommends having at least two emergency access accounts. You can conf
 ```
 
 :::tip
-When you configure both users and groups, Maester will verify that **all** configured accounts and groups are excluded from every Conditional Access policy.
+When you configure both users and groups, Maester will verify that every Conditional Access policy covers **all** configured accounts and groups: each one must be excluded, or explicitly included in a dedicated policy that targets only the emergency access accounts and groups and requires only MFA or an authentication strength, with no token protection.
 :::
 
 ## Finding Object IDs
@@ -158,7 +158,7 @@ The following Maester tests use the Emergency Access Accounts configuration:
 
 | Test ID | Description |
 |---------|-------------|
-| MT.1005 | All Conditional Access policies are configured to exclude at least one emergency/break glass account or group |
+| MT.1005 | All Conditional Access policies exclude or explicitly include at least one emergency/break glass account or group |
 | MT.1024 | Entra recommendations should be completed |
 | MT.1111 | High privileged user should be linked to an identity |
 | MT.1191 | Break-glass accounts should be excluded from the Compliant Network Conditional Access policy |

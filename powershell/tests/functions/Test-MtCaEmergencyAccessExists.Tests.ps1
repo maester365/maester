@@ -272,7 +272,7 @@
             }
 
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
-            $script:capturedResult | Should -BeLike "Well done. All Conditional Access policies exclude the automatically detected emergency access user:*Emergency User 1 ($emergencyUserId1)*"
+            $script:capturedResult | Should -BeLike "Well done. All Conditional Access policies exclude or explicitly include the automatically detected emergency access user:*Emergency User 1 ($emergencyUserId1)*"
             $script:capturedResult | Should -Not -BeLike "*don't have the emergency access*"
             $script:capturedResult | Should -Not -BeLike '*%TestResult%*'
         }
@@ -307,7 +307,7 @@
 
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
             $script:capturedResult | Should -BeLike "*Automatically detected emergency access*Emergency User 1 ($emergencyUserId1)*"
-            $script:capturedResult | Should -BeLike "*don't have the emergency access user excluded*"
+            $script:capturedResult | Should -BeLike "*could block the emergency access user*"
             @($script:capturedObjects).displayName | Should -Be 'Policy 2 - Missing Exclusions'
         }
 
@@ -397,6 +397,122 @@
             InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
             $script:capturedResult | Should -BeLike "*Emergency User 1 ($emergencyUserId1)*"
             @($script:capturedObjects).displayName | Should -Be 'Policy With User Exclusion'
+        }
+    }
+
+    Context 'Policies explicitly targeting emergency access' {
+        It 'Reports only the policy with neither an inclusion nor an exclusion in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $IncludedPolicy = Get-PolicyWithNoExclusions
+            $IncludedPolicy.id = 'policy2'
+            $IncludedPolicy.displayName = 'Emergency Access Policy'
+            $IncludedPolicy.conditions.users.includeUsers = @()
+            $IncludedPolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1)
+            $IncludedPolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'OR'; builtInControls = @(); authenticationStrength = [pscustomobject]@{ id = '00000000-0000-0000-0000-000000000004' } })
+
+            $Policies = @($ExcludedPolicy, $IncludedPolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+
+            $UncoveredPolicy = Get-PolicyWithNoExclusions
+            $UncoveredPolicy.id = 'policy3'
+            $Policies += $UncoveredPolicy
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy3'
+            }
+        }
+
+        It 'Reports a Block policy that includes instead of excludes emergency access in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $BlockPolicy = Get-PolicyWithNoExclusions
+            $BlockPolicy.id = 'policy2'
+            $BlockPolicy.displayName = 'Block Emergency Access'
+            $BlockPolicy.conditions.users.includeUsers = @()
+            $BlockPolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1)
+            $BlockPolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'OR'; builtInControls = @('block') })
+
+            $Policies = @($ExcludedPolicy, $BlockPolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy2'
+            }
+
+            # The same inclusion passes once the policy requires MFA instead of blocking access
+            $BlockPolicy.grantControls.builtInControls = @('mfa')
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Reports a policy that includes the emergency access group next to another group in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $SharedPolicy = Get-PolicyWithNoExclusions
+            $SharedPolicy.id = 'policy2'
+            $SharedPolicy.displayName = 'Require MFA for emergency access and admins'
+            $SharedPolicy.conditions.users.includeUsers = @()
+            $SharedPolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1, $emergencyGroupId2)
+            $SharedPolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa') })
+
+            $Policies = @($ExcludedPolicy, $SharedPolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            # The emergency access group next to another group fails, even though the policy only asks for MFA
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy2'
+            }
+
+            # The same policy passes once it targets only the emergency access group
+            $SharedPolicy.conditions.users.includeGroups = @($emergencyGroupId1)
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'Reports a dedicated emergency access policy that requires a compliant device in <Mode> mode' -TestCases @(
+            @{ Mode = 'auto-detection'; Configured = $false }
+            @{ Mode = 'configured'; Configured = $true }
+        ) {
+            $ExcludedPolicy = Get-PolicyWithGroupExclusion -GroupIds @($emergencyGroupId1)
+            $DevicePolicy = Get-PolicyWithNoExclusions
+            $DevicePolicy.id = 'policy2'
+            $DevicePolicy.displayName = 'Require a compliant device for emergency access'
+            $DevicePolicy.conditions.users.includeUsers = @()
+            $DevicePolicy.conditions.users | Add-Member -NotePropertyName includeGroups -NotePropertyValue @($emergencyGroupId1)
+            $DevicePolicy | Add-Member -NotePropertyName grantControls -NotePropertyValue ([pscustomobject]@{ operator = 'AND'; builtInControls = @('mfa', 'compliantDevice') })
+
+            $Policies = @($ExcludedPolicy, $DevicePolicy)
+            $Config = if ($Configured) { @{ Id = $emergencyGroupId1; Type = 'Group' } }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $Policies }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @{ id = $emergencyGroupId1; displayName = 'Emergency Group' } }
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+                @($GraphObjects).Count -eq 1 -and $GraphObjects.id -eq 'policy2'
+            }
+
+            # The same policy passes once it asks only for MFA
+            $DevicePolicy.grantControls.builtInControls = @('mfa')
+            InModuleScope Maester -Parameters @{ C = $Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
         }
     }
 
@@ -751,5 +867,204 @@
             # An empty agents condition doesn't target agent users, so the policy is still checked and misses the exclusion
             InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
+    }
+}
+
+# Cases contributed by @julien-ly in the review of #2940
+Describe 'Test-MtCaEmergencyAccessExists with emergency access accounts' {
+    BeforeAll {
+        Import-Module $PSScriptRoot/../../Maester.psd1 -Force
+        Mock -ModuleName Maester Get-MtLicenseInformation { return 'P1' }
+        Mock -ModuleName Maester Get-MtSetting { return $null }
+        # Any users/<id> or groups/<id> request returns an object with that id
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            $id = ($RelativeUri -split '/')[-1]
+            return [pscustomobject]@{ id = $id; displayName = "Object $id" }
+        }
+
+        $script:e1 = '11111111-1111-1111-1111-111111111111'
+        $script:e2 = '22222222-2222-2222-2222-222222222222'
+        $script:other = '55555555-5555-5555-5555-555555555555'
+
+        function New-LabPolicy {
+            param(
+                [string] $Name,
+                [string[]] $IncludeUsers = @('All'),
+                [string[]] $ExcludeUsers = @(),
+                [string[]] $BuiltInControls = @('mfa'),
+                [string] $AuthenticationStrengthId,
+                [switch] $TokenProtection
+            )
+            $strength = if ($AuthenticationStrengthId) { [pscustomobject]@{ id = $AuthenticationStrengthId } } else { $null }
+            $session = if ($TokenProtection) { [pscustomobject]@{ secureSignInSession = [pscustomobject]@{ isEnabled = $true } } } else { $null }
+            [pscustomobject]@{
+                id = $Name
+                displayName = $Name
+                state = 'enabledForReportingButNotEnforced'
+                conditions = [pscustomobject]@{
+                    applications = [pscustomobject]@{ includeApplications = @('All') }
+                    users = [pscustomobject]@{
+                        includeUsers = $IncludeUsers
+                        excludeUsers = $ExcludeUsers
+                        includeGroups = @()
+                        excludeGroups = @()
+                        includeRoles = @()
+                    }
+                }
+                grantControls = [pscustomobject]@{
+                    operator = 'OR'
+                    builtInControls = $BuiltInControls
+                    customAuthenticationFactors = @()
+                    termsOfUse = @()
+                    authenticationStrength = $strength
+                }
+                sessionControls = $session
+            }
+        }
+    }
+
+    Context 'One emergency access account, detected automatically' {
+        It 'passes with a dedicated phishing-resistant MFA policy' {
+            $policies = @(
+                New-LabPolicy -Name 'All users: MFA' -ExcludeUsers $e1
+                New-LabPolicy -Name 'Emergency access: phishing-resistant MFA' -IncludeUsers $e1 -BuiltInControls @() -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004'
+            )
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'fails when the account shares an MFA policy with another user' {
+            $policies = @(
+                New-LabPolicy -Name 'All users: MFA' -ExcludeUsers $e1
+                New-LabPolicy -Name 'Emergency access and another user: MFA' -IncludeUsers $e1, $other
+            )
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+        }
+
+        It 'fails when the dedicated policy requires a compliant device' {
+            $policies = @(
+                New-LabPolicy -Name 'All users: MFA' -ExcludeUsers $e1
+                New-LabPolicy -Name 'Emergency access: compliant device' -IncludeUsers $e1 -BuiltInControls 'compliantDevice'
+            )
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+        }
+
+        It 'fails when the dedicated MFA policy also requires token protection' {
+            $policies = @(
+                New-LabPolicy -Name 'All users: MFA' -ExcludeUsers $e1
+                New-LabPolicy -Name 'Emergency access: MFA with token protection' -IncludeUsers $e1 -TokenProtection
+            )
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+        }
+    }
+
+    Context 'Two emergency access accounts, both excluded from the other policies' {
+        It 'passes with both accounts configured' {
+            $policies = @(
+                New-LabPolicy -Name 'All users: MFA' -ExcludeUsers $e1, $e2
+                New-LabPolicy -Name 'All users: block legacy authentication' -ExcludeUsers $e1, $e2 -BuiltInControls 'block'
+                New-LabPolicy -Name 'Emergency access: phishing-resistant MFA' -IncludeUsers $e1, $e2 -BuiltInControls @() -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004'
+            )
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            $config = @(@{ Id = $e1; Type = 'User' }, @{ Id = $e2; Type = 'User' })
+            InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'passes when detected automatically' {
+            $policies = @(
+                New-LabPolicy -Name 'All users: MFA' -ExcludeUsers $e1, $e2
+                New-LabPolicy -Name 'All users: block legacy authentication' -ExcludeUsers $e1, $e2 -BuiltInControls 'block'
+                New-LabPolicy -Name 'Emergency access: phishing-resistant MFA' -IncludeUsers $e1, $e2 -BuiltInControls @() -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004'
+            )
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+            InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+    }
+}
+
+# Tie cases contributed by @julien-ly in the review of #2940
+Describe 'Test-MtCaEmergencyAccessExists with a user and a group detected automatically' {
+    BeforeAll {
+        Import-Module $PSScriptRoot/../../Maester.psd1 -Force
+        Mock -ModuleName Maester Get-MtLicenseInformation { return 'P1' }
+        Mock -ModuleName Maester Get-MtSetting { return $null }
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            $id = ($RelativeUri -split '/')[-1]
+            return [pscustomobject]@{ id = $id; displayName = "Object $id" }
+        }
+
+        $script:e1 = '11111111-1111-1111-1111-111111111111'
+        $script:g1 = '33333333-3333-3333-3333-333333333333'
+        $script:u2 = '55555555-5555-5555-5555-555555555555'
+        $script:admins = '66666666-6666-6666-6666-666666666666'
+
+        function New-TiePolicy {
+            param(
+                [string] $Name,
+                [string[]] $IncludeUsers = @('All'),
+                [string[]] $ExcludeUsers = @(),
+                [string[]] $IncludeGroups = @(),
+                [string[]] $ExcludeGroups = @(),
+                [string[]] $BuiltInControls = @('mfa'),
+                [string] $AuthenticationStrengthId
+            )
+            $strength = if ($AuthenticationStrengthId) { [pscustomobject]@{ id = $AuthenticationStrengthId } } else { $null }
+            [pscustomobject]@{
+                id = $Name
+                displayName = $Name
+                state = 'enabledForReportingButNotEnforced'
+                conditions = [pscustomobject]@{
+                    applications = [pscustomobject]@{ includeApplications = @('All') }
+                    users = [pscustomobject]@{
+                        includeUsers = $IncludeUsers
+                        excludeUsers = $ExcludeUsers
+                        includeGroups = $IncludeGroups
+                        excludeGroups = $ExcludeGroups
+                        includeRoles = @()
+                    }
+                }
+                grantControls = [pscustomobject]@{
+                    operator = 'OR'
+                    builtInControls = $BuiltInControls
+                    customAuthenticationFactors = @()
+                    termsOfUse = @()
+                    authenticationStrength = $strength
+                }
+                sessionControls = $null
+            }
+        }
+    }
+
+    It 'passes when a user and a group are excluded equally often and a dedicated policy includes both' {
+        $policies = @(
+            New-TiePolicy -Name 'All users: MFA' -ExcludeUsers $e1 -ExcludeGroups $g1
+            New-TiePolicy -Name 'All users: block legacy authentication' -ExcludeUsers $e1 -ExcludeGroups $g1 -BuiltInControls 'block'
+            New-TiePolicy -Name 'Emergency access: phishing-resistant MFA' -IncludeUsers $e1 -IncludeGroups $g1 -BuiltInControls @() -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004'
+        )
+        Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+        InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+    }
+
+    It 'fails when the detected user shares a phishing-resistant policy with an admins group excluded less often' {
+        $policies = @(
+            New-TiePolicy -Name 'All users: MFA' -ExcludeUsers $e1 -ExcludeGroups $admins
+            New-TiePolicy -Name 'All users: block legacy authentication' -ExcludeUsers $e1 -BuiltInControls 'block'
+            New-TiePolicy -Name 'Admins: phishing-resistant MFA' -IncludeUsers $e1 -IncludeGroups $admins -BuiltInControls @() -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004'
+        )
+        Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+        InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+    }
+
+    It 'fails when the detected group shares an MFA policy with a user excluded less often' {
+        $policies = @(
+            New-TiePolicy -Name 'All users: MFA' -ExcludeGroups $g1 -ExcludeUsers $u2
+            New-TiePolicy -Name 'All users: block legacy authentication' -ExcludeGroups $g1 -BuiltInControls 'block'
+            New-TiePolicy -Name 'Emergency access group and another user: MFA' -IncludeUsers $u2 -IncludeGroups $g1
+        )
+        Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policies }
+        InModuleScope Maester -Parameters @{ C = $null } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
     }
 }
