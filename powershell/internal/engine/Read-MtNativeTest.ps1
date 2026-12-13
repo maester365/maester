@@ -256,7 +256,7 @@
         $entry = $null
         if ($productKey -and $taxonomy.Lookup.Feature[$productKey].TryGetValue($test.Feature, [ref] $entry)) { $test.Feature = $entry.Key }
         elseif ($BuiltIn -and $productKey) {
-            & $addError 'InvalidMetadata' "Feature '$($test.Feature)' is not a feature of the product '$productKey' in the taxonomy registry ($(@($taxonomy.Lookup.Feature[$productKey].Values.Key) -join ', '))." $attributeLine
+            & $addError 'InvalidMetadata' "Feature '$($test.Feature)' is not a feature of the product '$productKey' in the taxonomy registry ($(@($taxonomy.Lookup.Feature[$productKey].Values.Key | Select-Object -Unique) -join ', '))." $attributeLine
         }
     }
     if ($test.Area) {

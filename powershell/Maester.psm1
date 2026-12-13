@@ -20,6 +20,7 @@ $__MtSession = @{
 	NativeTestInfo         = @{}                 # Native tests of the current run: ID -> function name and Markdown
 	NativeReturnValue      = @{}                 # Native tests of the current run: ID -> what the test returned
 	SettingRead            = @{}                 # Native tests of the current run: ID -> names of the settings read with Get-MtSetting
+	DiscoveredFramework    = $null               # Frameworks of custom and pack suites that discovery read in the current run: key -> framework
 	Connections            = @()
 	ConnectionConfig       = $null             # Reference to config discovered by a connector, not an explicit run config.
 	DnsCache               = @()

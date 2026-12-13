@@ -427,7 +427,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
         }
 
         It 'reports NotAvailable when DnsClient-PS is not installed' {
-            Mock -ModuleName Maester Get-Command { } -ParameterFilter { $Name -eq 'Resolve-Dns' }
+            Mock -ModuleName Maester Test-MtDnsClientAvailable { $false }
 
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
