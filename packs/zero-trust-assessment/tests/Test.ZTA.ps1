@@ -18,6 +18,14 @@
     if ([string]::IsNullOrWhiteSpace($reportPath)) {
         $collected = Invoke-MtZtaCollection
         $reportPath = $collected.ReportPath
+    } else {
+        # A full path from here on: Split-Path -Parent of a one-segment relative path ('zt-report') is empty, and
+        # skip reasons and attachments then name the folder that was read. A path that does not exist resolves too.
+        try {
+            $reportPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($reportPath)
+        } catch {
+            Write-Verbose "Could not resolve the ZeroTrustAssessment.ReportPath setting $reportPath to a full path: $($_.Exception.Message)"
+        }
     }
 
     try {
@@ -76,9 +84,11 @@ function Add-MtZtaReportAttachment {
 
     $folder = if (Test-Path -LiteralPath $ReportPath -PathType Container) { $ReportPath } else { Split-Path -Path $ReportPath -Parent }
     if (-not $folder) { return }
+    # The parent of a relative path of one segment is empty, which Join-Path cannot take.
+    $parent = Split-Path -Path $folder -Parent
     $html = @(
         (Join-Path $folder 'ZeroTrustAssessmentReport.html'),
-        (Join-Path (Split-Path -Path $folder -Parent) 'ZeroTrustAssessmentReport.html')
+        $(if ($parent) { Join-Path $parent 'ZeroTrustAssessmentReport.html' })
     ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
     if ($html) {
         Add-MtReportAttachment -Name 'Zero Trust Assessment' -Path $html
@@ -233,6 +243,18 @@ function Invoke-MtZtaCollection {
     $connectSetting = Get-MtSetting -Name 'ZeroTrustAssessment.Connect' -Default $null
     if ($context) {
         if ($context.TenantId) { $connect.TenantId = $context.TenantId }
+        $exchangeEnvironment = switch ([string]$context.Environment) {
+            'Global' { 'O365Default' }
+            'China' { 'O365China' }
+            'Germany' { 'O365GermanyCloud' }
+            'USGov' { 'O365USGovGCCHigh' }
+            'USGovDoD' { 'O365USGovDoD' }
+            default { $null }
+        }
+        if ($exchangeEnvironment) {
+            $connect.Environment = [string]$context.Environment
+            $connect.ExchangeEnvironmentName = $exchangeEnvironment
+        }
         if ([string]$context.AuthType -eq 'AppOnly') {
             # Connected with a certificate object, the context names it in Certificate rather than CertificateThumbprint.
             $thumbprint = [string]$context.CertificateThumbprint
@@ -516,6 +538,21 @@ $null = $reporter.AddScript({
 $reporting = $reporter.BeginInvoke()
 try {
     $connect = $request.Connect
+    if ($connect.Certificate -is [string] -and $connect.Certificate -match '^[0-9A-Fa-f]{40,128}$') {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('My', 'CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
+        try {
+            $certificate = @($store.Certificates.Find(
+                    [System.Security.Cryptography.X509Certificates.X509FindType]::FindByThumbprint,
+                    $connect.Certificate,
+                    $false
+                ) | Where-Object HasPrivateKey) | Select-Object -First 1
+            if ($certificate) { $connect.Certificate = $certificate }
+            elseif (-not $IsWindows) { throw "Certificate $($connect.Certificate) with a private key was not found in CurrentUser/My." }
+        } finally {
+            $store.Close()
+        }
+    }
     Connect-ZtAssessment @connect
     $assessment = $request.Assessment
     Invoke-ZtAssessment @assessment
