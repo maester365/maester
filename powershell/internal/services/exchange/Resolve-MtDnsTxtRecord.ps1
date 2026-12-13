@@ -55,7 +55,7 @@
         return $result
     }
 
-    if (-not (Get-Command -Name 'Resolve-Dns' -ErrorAction SilentlyContinue)) {
+    if (-not (Test-MtDnsClientAvailable)) {
         Write-Verbose 'For non-Windows platforms, please install the DnsClient-PS module: Install-Module DnsClient-PS -Scope CurrentUser'
         $result.Status = 'NotAvailable'
         $result.Error = 'Missing dependency, Resolve-Dns not available'
