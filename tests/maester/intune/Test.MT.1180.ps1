@@ -23,10 +23,11 @@
 
     The test passes if at least one App Control policy is in **enforce mode** (audit mode disabled) AND has
     the "Trust apps from managed installer" setting enabled AND has an **active control** (built-in controls
-    selected OR a non-empty uploaded XML payload). Managed Installer enabled on an audit-only policy, or on
-    an enforce-mode upload policy with an empty XML payload, does not actively trust deployed apps because
-    the underlying App Control policy is not blocking anything. This mirrors the active-control gate used by
-    MT.1179.
+    selected OR an uploaded XML base policy). For an uploaded XML, managed installer and audit mode are the
+    Enabled:Managed Installer and Enabled:Audit Mode rule options of the XML. Managed Installer enabled on an
+    audit-only policy, or on an uploaded XML that is empty, unreadable or a supplemental policy, does not
+    actively trust deployed apps because the underlying App Control policy is not blocking anything. This
+    mirrors the active-control gate used by MT.1179.
 
     .EXAMPLE
     Test-MtIntuneManagedInstallerRules
@@ -74,8 +75,9 @@
         $managedInstallerId = 'device_vendor_msft_policy_config_applicationcontrolv2_trustappsfrommanagedinstaller'
         $buildOptionsId    = 'device_vendor_msft_policy_config_applicationcontrolv2_buildoptions'
         $auditModeId       = 'device_vendor_msft_policy_config_applicationcontrolv2_auditmode'
-        # When 'Custom policy upload' is selected, the XML payload is delivered in a simpleSettingValue child setting.
-        $policyXmlId       = 'device_vendor_msft_policy_config_applicationcontrolv2_policy'
+        # When 'XML upload' is selected, the policy XML is delivered in a simpleSettingValue child setting, and audit
+        # mode and managed installer are rule options of that XML rather than Intune settings.
+        $policyXmlId       = 'device_vendor_msft_policy_config_applicationcontrolv2_xmlupload'
 
         $policyResults = [System.Collections.Generic.List[hashtable]]::new()
 
@@ -101,13 +103,13 @@
                 if ($defId -eq $buildOptionsId) {
                     $val = $setting.settingInstance.choiceSettingValue.value
                     $isBuiltIn = $val -like '*built_in_controls_selected'
-                    $isUpload  = $val -like '*upload_policy_selected'
+                    $isUpload  = $val -like '*upload_xml_selected'
                     if ($isBuiltIn) {
                         $policyDetail.BuildOptions = 'Built-in controls'
                         $policyDetail.HasActiveControl = $true
                     } elseif ($isUpload) {
-                        $policyDetail.BuildOptions = 'Custom policy upload'
-                        # HasActiveControl is set later only if a non-empty XML payload is present.
+                        $policyDetail.BuildOptions = 'XML upload'
+                        # HasActiveControl is set later only if the XML is a readable base policy.
                     }
                     Write-Verbose "  BuildOptions: $($policyDetail.BuildOptions)"
 
@@ -135,12 +137,25 @@
                                 Write-Verbose "  AuditMode: $($policyDetail.AuditMode)"
                             }
                             $policyXmlId {
-                                $xmlVal = $child.simpleSettingValue.value
-                                if (-not [string]::IsNullOrWhiteSpace($xmlVal)) {
-                                    $policyDetail.PolicyXml = "Present ($($xmlVal.Length) chars)"
-                                    if ($isUpload) { $policyDetail.HasActiveControl = $true }
-                                } else {
+                                $xmlVal = [string]$child.simpleSettingValue.value
+                                if ([string]::IsNullOrWhiteSpace($xmlVal)) {
                                     $policyDetail.PolicyXml = 'Empty'
+                                } else {
+                                    $xmlPolicy = ConvertFrom-MtAppControlPolicyXml -Xml $xmlVal
+                                    if (-not $xmlPolicy.IsValid) {
+                                        $policyDetail.PolicyXml = 'Unreadable'
+                                    } elseif ($xmlPolicy.PolicyType -eq 'Supplemental Policy') {
+                                        $policyDetail.PolicyXml = 'Supplemental policy'
+                                    } else {
+                                        $policyDetail.PolicyXml = 'Base policy'
+                                        if ($isUpload) { $policyDetail.HasActiveControl = $true }
+                                    }
+                                    if ($xmlPolicy.IsValid) {
+                                        $policyDetail.ManagedInstaller = if ($xmlPolicy.ManagedInstaller) { 'Enabled' } else { 'Disabled' }
+                                        $policyDetail.MIEnabled = $xmlPolicy.ManagedInstaller
+                                        $policyDetail.AuditMode = if ($xmlPolicy.AuditMode) { 'Audit' } else { 'Enforce' }
+                                        $policyDetail.Enforcing = -not $xmlPolicy.AuditMode
+                                    }
                                 }
                                 Write-Verbose "  PolicyXml: $($policyDetail.PolicyXml)"
                             }
@@ -153,15 +168,15 @@
         }
 
         # Pass: at least one enforcing App Control policy with Managed Installer enabled AND an active control
-        # (built-in controls selected OR a non-empty uploaded XML payload). An enforce-mode policy with an empty
-        # XML payload is not actively blocking anything, so Managed Installer on it does not represent real
+        # (built-in controls selected OR an uploaded XML base policy). An enforce-mode policy whose uploaded XML is
+        # empty, unreadable or supplemental is not actively blocking anything, so Managed Installer on it does not represent real
         # trust enforcement. This mirrors the active-control gate used by MT.1179.
         $enforcingMI = @($policyResults | Where-Object { $_.MIEnabled -and $_.Enforcing -and $_.HasActiveControl })
         $hasEnforcingMI = $enforcingMI.Count -gt 0
 
         # Build result markdown
         $testResultMarkdown = "Found $($appControlPolicies.Count) App Control for Business policy/policies in Intune.`n`n"
-        $testResultMarkdown += "**Pass criteria:** At least one App Control policy must be in **Enforce** mode AND have **Managed Installer** enabled AND have an active control (built-in controls selected OR a non-empty uploaded XML payload).`n`n"
+        $testResultMarkdown += "**Pass criteria:** At least one App Control policy must be in **Enforce** mode AND have **Managed Installer** enabled AND have an active control (built-in controls selected OR an uploaded XML base policy).`n`n"
         $testResultMarkdown += "| Policy | Build Options | Policy XML | Managed Installer | Enforcement Mode |`n"
         $testResultMarkdown += "| --- | --- | --- | --- | --- |`n"
         foreach ($p in $policyResults) {
@@ -181,10 +196,10 @@
                 $testResultMarkdown += "$($auditMI.Count) policy/policies have Managed Installer enabled but the underlying App Control policy is in **Audit** mode, so deployed apps are not actively trusted.`n`n"
             }
             if ($emptyXmlMI.Count -gt 0) {
-                $testResultMarkdown += "$($emptyXmlMI.Count) policy/policies are in **Enforce** mode with Managed Installer enabled, but the uploaded XML payload is empty so the App Control policy is not actively blocking anything.`n`n"
+                $testResultMarkdown += "$($emptyXmlMI.Count) policy/policies are in **Enforce** mode with Managed Installer enabled, but the uploaded XML is empty, unreadable or a supplemental policy, so the App Control policy is not actively blocking anything.`n`n"
             }
             $testResultMarkdown += "> **Risk:** Without Managed Installer on an enforcing App Control policy that has an active control, applications deployed via Intune may be blocked once App Control transitions to active enforcement. "
-            $testResultMarkdown += "This leads to false positives and help desk tickets. Enable 'Trust apps from managed installer' on an enforcing policy with built-in controls or a non-empty uploaded XML to automatically trust IT-deployed software."
+            $testResultMarkdown += "This leads to false positives and help desk tickets. Enable 'Trust apps from managed installer' on an enforcing policy with built-in controls, or the Enabled:Managed Installer rule option in an uploaded XML base policy, to automatically trust IT-deployed software."
             Add-MtTestResultDetail -Result $testResultMarkdown
             return $false
         }
