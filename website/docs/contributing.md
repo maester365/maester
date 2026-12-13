@@ -210,7 +210,7 @@ The publishable Maester module is produced by a build script that consolidates t
   ./powershell/tests/pester.ps1 -TestGeneral $false -Include 'Get-MtUser*', 'Test-MtCa*'
 
   # The checks that a new or changed native test must pass
-  ./powershell/tests/pester.ps1 -TestFunctions $false -Include 'NativeTest*', 'RepositoryLayout*', 'MaesterTestTags*', 'LegacyIds*'
+  ./powershell/tests/pester.ps1 -TestFunctions $false -Include 'NativeTest*', 'RepositoryLayout*', 'LegacyIds*'
 
   # Everything except the slowest files, which regenerate the golden fixtures and the ORCA and EIDSCA tests
   ./powershell/tests/pester.ps1 -Exclude 'Golden*', 'GeneratedFileFormatting*', 'OrcaGenerator*', 'EidscaGenerator*'
