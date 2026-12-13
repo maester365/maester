@@ -259,6 +259,14 @@ Describe 'AD-CS-01 native engine outcomes' {
         $row.ReasonCode | Should -Be 'NotApplicable'
         $row.ResultDetail.TestResult.Trim() | Should -Be 'Skipped. The completed AD CS inventory contains no published certificate templates.'
     }
+    It 'escapes HTML characters and entities in a template name once' {
+        $name = 'Sales <EU> R&D &copy;'
+        $script:adcsConfiguration.CertificateTemplates[0].Name = $name
+        $script:adcsConfiguration.EnterpriseCAs[0].certificateTemplates = @($name)
+        $row = Invoke-MtTest -Id AD-CS-01 -Config $script:adcsRunConfig
+        $row.Result.ToString() | Should -Be 'Investigate'
+        $row.ResultDetail.TestResult | Should -Match ([regex]::Escape('| Sales \<EU\> R&D \&copy; | CA01 |'))
+    }
     It 'escapes directory-controlled names without changing table columns or rendering HTML' {
         $name = "Template | <img src=x> `$&`nnext"
         $script:adcsConfiguration.CertificateTemplates[0].Name = $name
@@ -267,7 +275,7 @@ Describe 'AD-CS-01 native engine outcomes' {
         $row = Invoke-MtTest -Id AD-CS-01 -Config $script:adcsRunConfig
         $row.Result.ToString() | Should -Be 'Investigate'
         $detail = $row.ResultDetail.TestResult
-        $detail | Should -Not -Match '<img|<b>'
+        $detail | Should -Not -Match '(?<!\\)<'
         $tableRows = @($detail -split '\r?\n' | Where-Object { $_.StartsWith('| ') })
         $tableRows.Count | Should -Be 3
         foreach ($line in $tableRows) { [regex]::Matches($line, '(?<!\\)\|').Count | Should -Be 10 }

@@ -160,8 +160,8 @@
         foreach ($Item in $OwnerlessObjects) {
             $DisplayName = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-            $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
-            $Reason = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Reason))
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+            $Reason = Get-MtSafeMarkdown -Text ([string]$Item.Reason)
             $Result += "`n| $($Item.ObjectId) | $DisplayName | $($Item.ObjectType) | $Reason |"
         }
 

@@ -161,9 +161,9 @@
         if ([string]::IsNullOrWhiteSpace($ObjectName)) { $ObjectName = "(unnamed) $($Item.ObjectId)" }
         $SponsorText = $Item.Sponsor
         if (-not [string]::IsNullOrWhiteSpace($Item.SponsorUpn)) { $SponsorText = "$SponsorText ($($Item.SponsorUpn))" }
-        $ObjectName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($ObjectName))
-        $SponsorText = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($SponsorText))
-        $Issue = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Item.Issue))
+        $ObjectName = Get-MtSafeMarkdown -Text $ObjectName
+        $SponsorText = Get-MtSafeMarkdown -Text $SponsorText
+        $Issue = Get-MtSafeMarkdown -Text $Item.Issue
         $Result += "`n| $($Item.ObjectType) | $ObjectName | $SponsorText | $Issue |"
     }
 

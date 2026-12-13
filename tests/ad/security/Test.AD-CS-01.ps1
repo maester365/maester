@@ -46,7 +46,7 @@
     $cell = {
         param($Value)
         if ($null -eq $Value) { return 'Unknown' }
-        Get-MtSafeMarkdown -Text ([Net.WebUtility]::HtmlEncode(([string]$Value -replace '[\r\n]+', ' ')))
+        Get-MtSafeMarkdown -Text ([string]$Value -replace '[\r\n]+', ' ')
     }
     $table = "| Template | Published by | Authentication capable | Supplies subject | Manager approval | Authorized signatures | ACL available | Disposition | Missing evidence |`n"
     $table += "| --- | --- | --- | --- | --- | --- | --- | --- | --- |`n"
