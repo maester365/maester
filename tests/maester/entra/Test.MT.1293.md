@@ -3,8 +3,8 @@ Permanent deletion of directory objects should be a Conditional Access protected
 This test checks that the `microsoft.directory/deletedItems/delete` permission, which permanently deletes users,
 groups and applications from the recycle bin, has a Conditional Access authentication context, and that at least
 one enabled Conditional Access policy that targets that authentication context applies to all users or to the Global
-Administrator role. A policy that is off, in report-only mode, or scoped to selected users or groups does not count,
-because an administrator outside it is not prompted.
+Administrator role. A policy that is off, in report-only mode, scoped to selected users or groups, or that
+excludes the Global Administrator role does not count, because an administrator outside it is not prompted.
 
 A soft-deleted object can be restored for 30 days. Once it is permanently deleted, neither you nor Microsoft can
 restore it. An attacker who takes over an administrator account can permanently delete accounts, groups and

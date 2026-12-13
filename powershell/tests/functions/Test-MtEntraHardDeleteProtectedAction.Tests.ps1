@@ -24,13 +24,13 @@
         Mock -ModuleName Maester Get-MtConditionalAccessPolicy -MockWith { $State.Policies }.GetNewClosure()
 
         function Get-Policy {
-            param($Name, $State, $ContextIds, $IncludeUsers = @('All'), $IncludeRoles = @())
+            param($Name, $State, $ContextIds, $IncludeUsers = @('All'), $IncludeRoles = @(), $ExcludeRoles = @())
             [pscustomobject]@{
                 displayName = $Name
                 state       = $State
                 conditions  = [pscustomobject]@{
                     applications = [pscustomobject]@{ includeAuthenticationContextClassReferences = @($ContextIds) }
-                    users        = [pscustomobject]@{ includeUsers = @($IncludeUsers); includeRoles = @($IncludeRoles) }
+                    users        = [pscustomobject]@{ includeUsers = @($IncludeUsers); includeRoles = @($IncludeRoles); excludeRoles = @($ExcludeRoles) }
                 }
             }
         }
@@ -85,5 +85,13 @@
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
         $State.Detail | Should -Match '\| Pilot \| enabled \| Selected users, groups or roles \|'
+    }
+
+    It 'fails when the only enabled policy includes all users but excludes the Global Administrator role' {
+        $State.ContextId = 'c1'
+        $State.Policies = @(Get-Policy 'All but GA' 'enabled' 'c1' @('All') @() @('62e90394-69f5-4237-9190-012177145e10'))
+
+        Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
+        $State.Detail | Should -Match '\| All but GA \| enabled \| Excludes the Global Administrator role \|'
     }
 }

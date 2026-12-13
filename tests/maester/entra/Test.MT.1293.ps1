@@ -60,10 +60,13 @@
 
     # A policy protects the action only when it is on and applies to the administrators who can permanently
     # delete objects: all users, or the Global Administrator role. A policy scoped to selected users or
-    # groups is listed but does not count, because an administrator outside it is not prompted.
+    # groups, or one that excludes the Global Administrator role, is listed but does not count, because an
+    # administrator outside it is not prompted.
     $Rows = foreach ($Policy in $Policies) {
         $Users = $Policy.conditions.users
-        $Scope = if ('All' -in @($Users.includeUsers)) {
+        $Scope = if ($GlobalAdministratorRoleId -in @($Users.excludeRoles)) {
+            'Excludes the Global Administrator role'
+        } elseif ('All' -in @($Users.includeUsers)) {
             'All users'
         } elseif ($GlobalAdministratorRoleId -in @($Users.includeRoles)) {
             'Global Administrator role'
@@ -74,7 +77,7 @@
             Name     = Get-MtSafeMarkdown -Text ([string]$Policy.displayName)
             State    = [string]$Policy.state
             Scope    = $Scope
-            Protects = $Policy.state -eq 'enabled' -and $Scope -ne 'Selected users, groups or roles'
+            Protects = $Policy.state -eq 'enabled' -and $Scope -in @('All users', 'Global Administrator role')
         }
     }
     $Rows = @($Rows)
