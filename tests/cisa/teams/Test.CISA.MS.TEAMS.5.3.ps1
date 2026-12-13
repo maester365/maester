@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsCustomApps {
+﻿function Test-MtCisaTeamsCustomApps {
     <#
     .SYNOPSIS
     Checks that custom Teams apps are restricted to an agency-approved set.

@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsInternalMeetingAdmission {
+﻿function Test-MtCisaTeamsInternalMeetingAdmission {
     <#
     .SYNOPSIS
     Checks that internal users are admitted to Teams meetings automatically.

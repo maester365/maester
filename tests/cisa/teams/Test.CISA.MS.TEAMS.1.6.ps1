@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsCloudRecording {
+﻿function Test-MtCisaTeamsCloudRecording {
     <#
     .SYNOPSIS
     Checks that meeting recording is disabled in the Global policy.

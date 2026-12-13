@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsThirdPartyApps {
+﻿function Test-MtCisaTeamsThirdPartyApps {
     <#
     .SYNOPSIS
     Checks that third-party Teams apps are restricted to an agency-approved set.

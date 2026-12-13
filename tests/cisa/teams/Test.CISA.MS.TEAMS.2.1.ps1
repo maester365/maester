@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsExternalAccessScope {
+﻿function Test-MtCisaTeamsExternalAccessScope {
     <#
     .SYNOPSIS
     Checks that external access is limited to approved domains.

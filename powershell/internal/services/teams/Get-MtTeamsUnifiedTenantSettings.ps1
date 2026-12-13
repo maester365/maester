@@ -1,4 +1,4 @@
-function Get-MtTeamsUnifiedTenantSettings {
+﻿function Get-MtTeamsUnifiedTenantSettings {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'The Teams API returns a collection of settings.')]
     param()

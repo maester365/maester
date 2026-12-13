@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsBroadcastRecording {
+﻿function Test-MtCisaTeamsBroadcastRecording {
     <#
     .SYNOPSIS
     Checks that live event recording is not set to Always record.

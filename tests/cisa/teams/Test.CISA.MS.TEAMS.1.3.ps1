@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsMeetingLobbyAdmission {
+﻿function Test-MtCisaTeamsMeetingLobbyAdmission {
     <#
     .SYNOPSIS
     Checks that anonymous users and dial-in callers are not admitted automatically.

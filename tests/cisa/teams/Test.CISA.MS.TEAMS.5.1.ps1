@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsMicrosoftApps {
+﻿function Test-MtCisaTeamsMicrosoftApps {
     <#
     .SYNOPSIS
     Checks that Microsoft apps in Teams are restricted to an agency-approved set.

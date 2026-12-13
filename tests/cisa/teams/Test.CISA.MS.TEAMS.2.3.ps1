@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsUnmanagedOutboundContact {
+﻿function Test-MtCisaTeamsUnmanagedOutboundContact {
     <#
     .SYNOPSIS
     Checks that internal users cannot initiate contact with unmanaged users.
