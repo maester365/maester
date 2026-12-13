@@ -35,7 +35,7 @@ RUN pwsh -NoProfile -Command " \
           catch { if (\$i -ge 5) { throw }; Write-Warning \"Retry \$i for \$(\$Module.Name): \$_\"; Start-Sleep (5 * \$i) } \
         } \
       }; \
-      Install-WithRetry @{ Name = 'Pester'; Version = '5.7.1' }; \
+      Install-WithRetry @{ Name = 'Pester'; Version = '6.2.0' }; \
       'PSFramework', 'PSModuleDevelopment', 'PSScriptAnalyzer' | ForEach-Object { Install-WithRetry @{ Name = \$_ } }; \
       Install-WithRetry @{ Name = 'Microsoft.Graph.Authentication'; Version = '[2.27.0,)' }"
 
