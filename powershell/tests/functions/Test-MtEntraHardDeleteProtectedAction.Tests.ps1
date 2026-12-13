@@ -52,8 +52,8 @@
     It 'fails when only a report-only policy targets the authentication context' {
         $State.ContextId = 'c1'
         $State.Policies = @(
-            Get-Policy 'Step up for deletes' 'enabledForReportingButNotEnforced' 'c1'
-            Get-Policy 'Other context' 'enabled' 'c2'
+            Get-Policy -Name 'Step up for deletes' -State 'enabledForReportingButNotEnforced' -ContextIds 'c1'
+            Get-Policy -Name 'Other context' -State 'enabled' -ContextIds 'c2'
         )
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
@@ -64,7 +64,7 @@
 
     It 'passes when an enabled policy targets the authentication context' {
         $State.ContextId = 'c1'
-        $State.Policies = @(Get-Policy 'Step up \| for deletes' 'enabled' @('c3', 'c1'))
+        $State.Policies = @(Get-Policy -Name 'Step up \| for deletes' -State 'enabled' -ContextIds @('c3', 'c1'))
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeTrue
         $State.Detail | Should -Match 'Well done'
@@ -73,7 +73,7 @@
 
     It 'passes when an enabled policy applies to the Global Administrator role' {
         $State.ContextId = 'c1'
-        $State.Policies = @(Get-Policy 'Admins step up' 'enabled' 'c1' @() @('62e90394-69f5-4237-9190-012177145e10'))
+        $State.Policies = @(Get-Policy -Name 'Admins step up' -State 'enabled' -ContextIds 'c1' -IncludeUsers @() -IncludeRoles @('62e90394-69f5-4237-9190-012177145e10'))
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeTrue
         $State.Detail | Should -Match '\| Global Administrator role \|'
@@ -81,7 +81,7 @@
 
     It 'fails when the only enabled policy applies to selected users' {
         $State.ContextId = 'c1'
-        $State.Policies = @(Get-Policy 'Pilot' 'enabled' 'c1' @('aaaaaaaa-1111-1111-1111-111111111111'))
+        $State.Policies = @(Get-Policy -Name 'Pilot' -State 'enabled' -ContextIds 'c1' -IncludeUsers @('aaaaaaaa-1111-1111-1111-111111111111'))
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
         $State.Detail | Should -Match '\| Pilot \| enabled \| Selected users, groups or roles \|'
@@ -89,7 +89,7 @@
 
     It 'fails when the only enabled policy includes all users but excludes the Global Administrator role' {
         $State.ContextId = 'c1'
-        $State.Policies = @(Get-Policy 'All but GA' 'enabled' 'c1' @('All') @() @('62e90394-69f5-4237-9190-012177145e10'))
+        $State.Policies = @(Get-Policy -Name 'All but GA' -State 'enabled' -ContextIds 'c1' -IncludeUsers @('All') -IncludeRoles @() -ExcludeRoles @('62e90394-69f5-4237-9190-012177145e10'))
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
         $State.Detail | Should -Match '\| All but GA \| enabled \| Excludes the Global Administrator role \|'
