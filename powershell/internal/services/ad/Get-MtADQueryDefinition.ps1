@@ -1,4 +1,4 @@
-function Get-MtADQueryDefinition {
+﻿function Get-MtADQueryDefinition {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]

@@ -1,4 +1,4 @@
-function ConvertTo-MtLdapFilterValue {
+﻿function ConvertTo-MtLdapFilterValue {
     <#
     .SYNOPSIS
     Escapes an LDAP filter assertion value.

@@ -1,4 +1,4 @@
-function New-MtADQuery {
+﻿function New-MtADQuery {
     <#
     .SYNOPSIS
     Creates a reusable, validated LDAP query definition.

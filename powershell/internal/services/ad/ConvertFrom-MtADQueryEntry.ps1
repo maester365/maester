@@ -1,4 +1,4 @@
-function ConvertFrom-MtADQueryEntry {
+﻿function ConvertFrom-MtADQueryEntry {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [object] $Entry,

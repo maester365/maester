@@ -1,4 +1,4 @@
-function Copy-MtADQueryResult {
+﻿function Copy-MtADQueryResult {
     [CmdletBinding()]
     [OutputType([object], [object[]], [System.Collections.Specialized.OrderedDictionary], [pscustomobject])]
     param([AllowNull()] [object] $Value)

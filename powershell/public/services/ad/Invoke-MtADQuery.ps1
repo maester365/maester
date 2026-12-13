@@ -1,4 +1,4 @@
-function Invoke-MtADQuery {
+﻿function Invoke-MtADQuery {
     <#
     .SYNOPSIS
     Runs an arbitrary, read-only LDAP query with per-session result caching.

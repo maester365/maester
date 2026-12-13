@@ -1,4 +1,4 @@
-function Invoke-MtADQueryCached {
+﻿function Invoke-MtADQueryCached {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [object] $Query,

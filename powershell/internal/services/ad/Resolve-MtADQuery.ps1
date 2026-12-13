@@ -1,4 +1,4 @@
-function Resolve-MtADQuery {
+﻿function Resolve-MtADQuery {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [object] $Query)
 

@@ -1,4 +1,4 @@
-function Complete-MtADQueryRange {
+﻿function Complete-MtADQueryRange {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [System.DirectoryServices.Protocols.LdapConnection] $Connection,
