@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Generates the ORCA classes and the ORCA native tests from the upstream ORCA module.
 
@@ -18,7 +18,8 @@
     tests/orca/Test.ORCA.<n>.ps1 with one [MaesterTest] function, and tests/orca/Test.ORCA.<n>.md.
     Maester metadata that ORCA does not carry (severity, author, contributors and the classification
     attributes RelatedProduct, Feature, Area, ResourceType, UserImpact, ImplementationCost and Mitre) is
-    read from build/orca/orca-test-metadata.json. Edit that file, never the generated tests.
+    read from build/orca/orca-test-metadata.json, as is License for a check whose feature Defender for
+    Office 365 does not include. Edit that file, never the generated tests.
 
 .PARAMETER Offline
     Regenerates only the native tests from the committed check files. Nothing is downloaded.
@@ -67,7 +68,9 @@ function Write-OrcaGeneratedContent {
     $cleanValue = $cleanValue -replace '(\r?\n)+$', ''
     # A CRLF checkout gives the templates CRLF while the generated lines are joined with LF: write one kind.
     if ($newLine -eq "`r`n") { $cleanValue = $cleanValue -replace '(?<!\r)\n', "`r`n" }
-    [System.IO.File]::WriteAllText($Path, "$cleanValue$newLine", [System.Text.UTF8Encoding]::new($false))
+    # PowerShell files are UTF-8 with a byte order mark (see the contributing guide); Markdown has none.
+    $bom = [System.IO.Path]::GetExtension($Path) -in '.ps1', '.psm1', '.psd1'
+    [System.IO.File]::WriteAllText($Path, "$cleanValue$newLine", [System.Text.UTF8Encoding]::new($bom))
 }
 
 # Upstream ORCA calls [ORCAConfigLevel]::Informational from SetResult and from checks such as
@@ -354,7 +357,9 @@ foreach ($check in $checks) {
     if ($meta.Control) { $attribute.Add("Control = $(Format-OrcaList @($meta.Control))") }
     $attribute.Add("Service = $(Format-OrcaList $services)")
     # Defender for Office 365 Plan 1 or 2. ORCA detects MDO itself and reports 'not completed' without it.
-    if ($check.Services -eq 'MDO') { $attribute.Add("License = 'ATP_ENTERPRISE'") }
+    # A check of a feature that neither plan includes, such as Safe Documents, names its licence in the metadata.
+    if ($meta.License) { $attribute.Add("License = $(Format-OrcaList @($meta.License))") }
+    elseif ($check.Services -eq 'MDO') { $attribute.Add("License = 'ATP_ENTERPRISE'") }
     $attribute.Add("Author = $(Format-OrcaList @($meta.Author))")
     if ($meta.Contributor) { $attribute.Add("Contributor = $(Format-OrcaList @($meta.Contributor))") }
     $attributeText = ($attribute | ForEach-Object { "        $_" }) -join ",`n"

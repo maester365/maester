@@ -1,4 +1,4 @@
-# The typed attributes of [MaesterTest] (docs/proposals/maester-3.0-test-attributes.md): the taxonomy registry,
+﻿# The typed attributes of [MaesterTest] (docs/proposals/maester-3.0-test-attributes.md): the taxonomy registry,
 # the reader's rules, the derived Block, the typed selectors, default exclusions by attribute, selection with
 # Maester 2.x tags, the attribute fields of a result row and the Taxonomy of a result, and the migration script.
 BeforeAll {
@@ -129,6 +129,15 @@ Describe 'Reader: classification attributes' {
         $t.UserImpact | Should -BeExactly 'Low'
         $t.ImplementationCost | Should -BeExactly 'High'
         $t.Lifecycle | Should -BeExactly 'Deprecated'
+    }
+
+    It 'Stores a feature and an area written as their display names as their keys' {
+        # Pack authors copy the names the report and the catalog show ('Device configuration').
+        $t = Read-Attribute "Product = 'Intune', Feature = 'Device configuration', Area = 'Devices and endpoints'"
+        $t.Errors | Should -HaveCount 0
+        $t.Product | Should -BeExactly 'intune'
+        $t.Feature | Should -BeExactly 'device-configuration'
+        $t.Area | Should -BeExactly 'devices'
     }
 
     It 'Gives a test that sets none of them empty values and Lifecycle Stable' {

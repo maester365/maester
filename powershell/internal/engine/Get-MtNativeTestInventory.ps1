@@ -1,4 +1,4 @@
-function Get-MtNativeTestInventory {
+﻿function Get-MtNativeTestInventory {
     <#
     .SYNOPSIS
     Discovers native tests (Test.<ID>.ps1) under a folder and resolves what their suite adds.
@@ -67,6 +67,12 @@ function Get-MtNativeTestInventory {
     $loaded = @($read | ForEach-Object { Get-MtLoadedFramework -Suite $_.Suite })
     $index = Get-MtFrameworkIndex -Root $frameworkRoots -Framework $loaded -Cache $suiteCache -BuiltIn:$BuiltIn
     foreach ($problem in $index.Problems) { Write-Warning $problem }
+    # The frameworks of custom and pack suites, so that a result lists them as it lists the shipped ones: the one the
+    # index selected for each key, which is the one the tests' Benchmark comes from.
+    if (-not $BuiltIn) {
+        $shipped = @(Get-MtBuiltInFramework | ForEach-Object { [string]$_.Key })
+        Register-MtDiscoveredFramework -Framework @($index.ByKey.Values | Where-Object { $_.Key -notin $shipped })
+    }
 
     $tests = @(foreach ($entry in $read) { Complete-MtNativeTest -Test $entry.Test -Suite $entry.Suite -Framework $index -BuiltIn:$BuiltIn })
 
@@ -163,6 +169,9 @@ function Complete-MtNativeTest {
         if ($resolved.Related.Count -gt 0) { $Test.Control = @(@($Test.Control) + @($resolved.Related) | Where-Object { $_ } | Select-Object -Unique) }
         foreach ($miss in $resolved.Unresolved) { $Framework.Unresolved.Add([pscustomobject]@{ Id = $Test.Id; Reference = $miss.Reference; Framework = $miss.Framework }) }
     }
+    # A family's instances can name requirements of their own, and they exist only at run time: keep the
+    # frameworks this test could name for them (Get-MtTestFrameworkIndex).
+    if ($Framework -and $Test.InstanceSource -and $Test.File) { Register-MtTestFrameworkIndex -File $Test.File -Index $Framework }
 
     $Test | Add-Member -NotePropertyMembers ([ordered]@{
             Source       = $source

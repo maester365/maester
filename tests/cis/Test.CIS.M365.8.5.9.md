@@ -1,14 +1,13 @@
-﻿Meeting recordings can capture confidential discussion, shared screens and personal information. While recording is allowed, anyone with recording permission can start one, and the recording is then stored and shared under the organization's retention rules.
+Meeting recordings can capture confidential discussion, shared screens and personal information. While recording is allowed, anyone with recording permission can start one, and the recording is then stored and shared under the organization's retention rules.
 
 Turning meeting recording off in the Global policy means nobody who has that policy can record a meeting. Users who need to record are assigned a separate meeting policy that allows it, so the permission is given on purpose instead of to everyone by default.
 
 #### Remediation action
 
 1. Sign in to the [Microsoft Teams admin center](https://admin.teams.microsoft.com).
-2. Go to **Meetings** > **Meeting policies**.
-3. Open the **Global (Org-wide default)** policy.
-4. Under **Recording**, turn off **Meeting recording**.
-5. Select **Save**.
+2. Go to **Settings & policies** > [**Global (Org-wide default) settings**](https://admin.teams.microsoft.com/one-policy/settings) and select **Meetings**.
+3. Under **Recording & transcription**, set **Meeting recording** to **Off**.
+4. Select **Save**.
 
 ##### PowerShell
 

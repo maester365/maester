@@ -1,4 +1,4 @@
-function Get-MtADDomainState {
+﻿function Get-MtADDomainState {
     <#
     .SYNOPSIS
     Collects Active Directory domain state information.
@@ -33,9 +33,9 @@ function Get-MtADDomainState {
     are collected (legacy behavior). Dependencies are automatically resolved and
     collected first. Valid values: Domain, FineGrainedPasswordPolicies, Forest,
     Computers, Users, Groups, ServiceAccounts, DomainControllers, ReplicationSites,
-    Subnets, OptionalFeatures, ReplicationConnections, DfsrSubscriptions, Trusts,
-    OrganizationalUnits, SmbConfigurations, DNS, Configuration, Schema, Printers,
-    DaclEntries.
+    Subnets, OptionalFeatures, ReplicationConnections, ReplicationPartitions, DfsrSubscriptions, Trusts,
+    OrganizationalUnits, SmbConfigurations, DNS, Configuration, AuthenticationPolicies, Schema, Printers,
+    DaclEntries, DnsAuthorization.
 
     .EXAMPLE
     Get-MtADDomainState
@@ -76,7 +76,7 @@ function Get-MtADDomainState {
         [ValidateRange(1, 1000000)]
         [int]$MaxRecordCount = 10000,
 
-        [ValidateSet('Domain', 'FineGrainedPasswordPolicies', 'Forest', 'Computers', 'Users', 'Groups', 'ServiceAccounts', 'DomainControllers', 'ReplicationSites', 'Subnets', 'OptionalFeatures', 'ReplicationConnections', 'DfsrSubscriptions', 'Trusts', 'OrganizationalUnits', 'SmbConfigurations', 'DNS', 'Configuration', 'Schema', 'Printers', 'DaclEntries')]
+        [ValidateSet('Domain', 'FineGrainedPasswordPolicies', 'Forest', 'Computers', 'Users', 'Groups', 'ServiceAccounts', 'DomainControllers', 'ReplicationSites', 'Subnets', 'OptionalFeatures', 'ReplicationConnections', 'ReplicationPartitions', 'DfsrSubscriptions', 'Trusts', 'OrganizationalUnits', 'SmbConfigurations', 'DNS', 'Configuration', 'AuthenticationPolicies', 'Schema', 'Printers', 'DaclEntries', 'DnsAuthorization')]
         [string[]]$Categories
     )
 
@@ -218,6 +218,15 @@ function Get-MtADDomainState {
             Collector    = {
                 $result = [ordered]@{}
                 $result['ReplicationConnections'] = @(Get-MtLdapReplicationConnection -Connection $protocolConnection -ConfigurationNamingContext $protocolRootDse.ConfigurationNamingContext)
+                return $result
+            }
+        }
+        ReplicationPartitions = @{
+            Properties   = @('ReplicationPartitionState')
+            Dependencies = @()
+            Collector    = {
+                $result = [ordered]@{}
+                $result['ReplicationPartitionState'] = Get-MtLdapReplicationPartitionState -Connection $protocolConnection -RootDse $protocolRootDse
                 return $result
             }
         }
@@ -494,6 +503,16 @@ function Get-MtADDomainState {
                 return $result
             }
         }
+        AuthenticationPolicies = @{
+            Properties   = @('AuthenticationPolicyState')
+            Dependencies = @()
+            Collector    = {
+                $result = [ordered]@{}
+                # Collect policy instances directly so no-policy and unavailable-attribute states remain distinguishable.
+                $result['AuthenticationPolicyState'] = Get-MtLdapAuthenticationPolicyState -Connection $protocolConnection -ConfigurationNamingContext $protocolRootDse.ConfigurationNamingContext
+                return $result
+            }
+        }
         Schema = @{
             Properties   = @('SchemaObjects', 'SchemaContainer', 'LapsInstalled')
             Dependencies = @()
@@ -512,6 +531,16 @@ function Get-MtADDomainState {
             Collector    = {
                 $result = [ordered]@{}
                 $result['Printers'] = @(Get-MtLdapPrinter -Connection $protocolConnection -SearchBase $protocolRootDse.DefaultNamingContext)
+                return $result
+            }
+        }
+        DnsAuthorization = @{
+            Properties = @('DnsAuthorization')
+            Dependencies = @()
+            Collector = {
+                $result = [ordered]@{}
+                # Collect DNS authorization independently so routine DNS inventory does not require ACL analysis.
+                $result['DnsAuthorization'] = Get-MtLdapDnsZoneAuthorization -Connection $protocolConnection -RootDse $protocolRootDse
                 return $result
             }
         }
@@ -542,15 +571,18 @@ function Get-MtADDomainState {
         'Subnets',
         'OptionalFeatures',
         'ReplicationConnections',
+        'ReplicationPartitions',
         'DfsrSubscriptions',
         'Trusts',
         'OrganizationalUnits',
         'SmbConfigurations',
         'DNS',
         'Configuration',
+        'AuthenticationPolicies',
         'Schema',
         'Printers',
-        'DaclEntries'
+        'DaclEntries',
+        'DnsAuthorization'
     )
 
     if ($isScoped) {
@@ -614,6 +646,7 @@ function Get-MtADDomainState {
         ProtocolEvidence       = $null
         CollectionMode         = $null
         ReplicationConnections = @()
+        ReplicationPartitionState = $null
         DfsrSubscriptions      = @()
         Trusts                 = @()
         OrganizationalUnits    = @()
@@ -621,11 +654,13 @@ function Get-MtADDomainState {
         DNSZones               = @()
         DNSRecords             = @()
         Configuration          = $null
+        AuthenticationPolicyState = $null
         SchemaObjects          = @()
         SchemaContainer        = $null
         Printers               = @()
         LapsInstalled          = $false
         DaclEntries            = @()
+        DnsAuthorization       = $null
         FineGrainedPasswordPolicies = @()
     }
 

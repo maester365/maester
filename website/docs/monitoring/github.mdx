@@ -117,17 +117,17 @@ jobs:
     permissions:
       id-token: write
       contents: read
+      # Lets the action read the last run's results, so the report shows the changes since then
+      actions: read
 
     steps:
       - name: Run Maester 🔥
         id: maester
-        # Set the action version to a specific version, to keep using that exact version.
-        uses: maester365/maester-action@main
+        # v2 of the action runs Maester 3. To pin, use an exact release (v2.1.0 or later shows changes since the last run) or a commit SHA.
+        uses: maester365/maester-action@v2
         with:
           tenant_id: ${{ secrets.AZURE_TENANT_ID }}
           client_id: ${{ secrets.AZURE_CLIENT_ID }}
-          # Use Maester 3.0. Without this the action keeps installing Maester 2.x.
-          maester_major_version: "3"
           # Check out this repository to use its maester-config.json and custom tests, if it has any
           include_private_tests: true
           include_exchange: false
@@ -149,7 +149,9 @@ jobs:
 ```
 
 :::note
-The `maester_major_version: "3"` input opts the action in to Maester 3.0, where the built-in tests run from the Maester module. Without it the action keeps installing Maester 2.x, so existing workflows are not changed. If you are moving an existing workflow to 3.0, see [Upgrading from 2.x](../upgrading-from-2x.md).
+Version 2 of the action (`maester365/maester-action@v2`) runs Maester 3, where the built-in tests run from the Maester module. Version 1 of the action installs the newest Maester release for `maester_version: latest`, so a workflow pinned to `v1.2.0` already runs Maester 3 without the action's Maester 3 support: move it to `@v2`. To stay on Maester 2.x, use `@v2` with `maester_major_version: "2"`. If you are moving an existing workflow to 3.0, see [Upgrading from 2.x](../upgrading-from-2x.md#github-action).
+
+The `actions: read` permission lets the action download the results of the workflow's last run, so the report shows what changed since then. Without it, the action adds a notice and the report has no changes since the last run. Set `include_previous_results: false` to turn the comparison off.
 :::
 
   </TabItem>

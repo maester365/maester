@@ -1,4 +1,4 @@
-# Taxonomy registry for the classification attributes of [MaesterTest]:
+﻿# Taxonomy registry for the classification attributes of [MaesterTest]:
 # Product, RelatedProduct, Feature, Area and ResourceType.
 #
 # A test shipped with Maester must use keys from this file. A custom test may use any value.
@@ -108,6 +108,7 @@
                 @{ Key = 'data-loss-prevention'; Name = 'Data loss prevention' }
                 @{ Key = 'data-lifecycle-management'; Name = 'Data lifecycle management' }
                 @{ Key = 'insider-risk-management'; Name = 'Insider risk management' }
+                @{ Key = 'data-classification'; Name = 'Data classification' }
             )
         }
         @{
@@ -163,6 +164,8 @@
                 @{ Key = 'management-groups'; Name = 'Management groups' }
                 @{ Key = 'backup'; Name = 'Backup' }
                 @{ Key = 'subscriptions'; Name = 'Subscriptions' }
+                @{ Key = 'network-security'; Name = 'Network security' }
+                @{ Key = 'sentinel'; Name = 'Microsoft Sentinel' }
             )
         }
         @{
@@ -245,6 +248,7 @@
         @{ Key = 'Group'; Description = 'Security, Microsoft 365 and distribution groups.' }
         @{ Key = 'Application'; Description = 'App registrations.' }
         @{ Key = 'ServicePrincipal'; Description = 'Enterprise applications, managed identities and other service principals.' }
+        @{ Key = 'UserFlow'; Description = 'Entra External ID (CIAM) user flows.' }
         @{ Key = 'Agent'; Description = 'AI agents and agent identities.' }
         @{ Key = 'Device'; Description = 'Managed or registered devices.' }
         @{ Key = 'DirectoryRole'; Description = 'Directory roles and role assignments.' }

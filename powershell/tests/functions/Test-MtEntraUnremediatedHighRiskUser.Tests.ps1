@@ -1,4 +1,4 @@
-Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
+﻿Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
@@ -11,15 +11,19 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
         $script:SkippedBecause = $null
         $script:SkippedError = $null
         $script:Severity = $null
+        $script:GraphObjects = $null
+        $script:GraphObjectType = $null
 
         Mock -ModuleName Maester Test-MtConnection { return $true }
         Mock -ModuleName Maester Add-MtTestResultDetail {
-            param($Result, $SkippedBecause, $SkippedError, $Severity)
+            param($Result, $SkippedBecause, $SkippedError, $Severity, $GraphObjects, $GraphObjectType)
 
             $script:TestResult = $Result
             $script:SkippedBecause = $SkippedBecause
             $script:SkippedError = $SkippedError
             $script:Severity = $Severity
+            $script:GraphObjects = $GraphObjects
+            $script:GraphObjectType = $GraphObjectType
         }
 
         # Role lookups default to "no roles". Tests that need roles override these.
@@ -69,8 +73,28 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
         }
 
         Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
-        $script:TestResult | Should -Match 'alice@contoso.com'
+        $script:TestResult | Should -Match 'alice\\?@contoso\.com'
         $script:TestResult | Should -Match 'atRisk'
+    }
+
+    It 'escapes a tenant-controlled display name so it cannot render as a link' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            return @(
+                [pscustomobject]@{
+                    id                      = 'user-1'
+                    userPrincipalName       = 'alice@contoso.com'
+                    userDisplayName         = '[Sign in again](https://phish.example)'
+                    riskLevel               = 'high'
+                    riskState               = 'atRisk'
+                    riskDetail              = 'none'
+                    riskLastUpdatedDateTime = '2026-10-01T00:00:00Z'
+                }
+            )
+        }
+
+        Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
+        $script:TestResult | Should -Not -Match '\| \[Sign in again\]\('
+        $script:TestResult | Should -Match ([regex]::Escape('\[Sign in again\]\(https\://phish.example\)'))
     }
 
     It 'fails when a high-risk user is confirmedCompromised (must not be treated as remediated)' {
@@ -91,7 +115,7 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
         }
 
         Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
-        $script:TestResult | Should -Match 'bob@contoso.com'
+        $script:TestResult | Should -Match 'bob\\?@contoso\.com'
         $script:TestResult | Should -Match 'confirmedCompromised'
     }
 
@@ -132,9 +156,55 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
         }
 
         Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
-        $script:TestResult | Should -Match 'alice@contoso.com'
-        $script:TestResult | Should -Not -Match 'carol@contoso.com'
+        $script:TestResult | Should -Match 'alice\\?@contoso\.com'
+        $script:TestResult | Should -Not -Match 'carol\\?@contoso\.com'
         $script:TestResult | Should -Match 'Found 1 high-risk'
+    }
+
+    It 'does not report a deleted user, who cannot sign in and leaves nothing to act on' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            return @(
+                [pscustomobject]@{
+                    id = 'user-5'; isDeleted = $true; userPrincipalName = 'erin@contoso.com'; userDisplayName = 'Erin'
+                    riskLevel = 'high'; riskState = 'atRisk'; riskDetail = 'none'
+                    riskLastUpdatedDateTime = '2026-10-05T00:00:00Z'
+                }
+            )
+        }
+
+        Test-MtEntraUnremediatedHighRiskUser | Should -BeTrue
+        $script:TestResult | Should -Match 'Well done'
+    }
+
+    It 'passes the unremediated users to the report as affected objects' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            return @(
+                [pscustomobject]@{
+                    id = 'user-1'; userPrincipalName = 'alice@contoso.com'; userDisplayName = 'Alice'
+                    riskLevel = 'high'; riskState = 'atRisk'; riskDetail = 'none'
+                    riskLastUpdatedDateTime = '2026-10-01T00:00:00Z'
+                },
+                [pscustomobject]@{
+                    id = 'user-2'; userPrincipalName = 'bob@contoso.com'; userDisplayName = 'Bob'
+                    riskLevel = 'high'; riskState = 'confirmedCompromised'; riskDetail = 'none'
+                    riskLastUpdatedDateTime = '2026-10-02T00:00:00Z'
+                }
+            )
+        } -ParameterFilter { $RelativeUri -eq 'identityProtection/riskyUsers' }
+
+        Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
+        $script:GraphObjectType | Should -Be 'IdentityProtection'
+        @($script:GraphObjects).Count | Should -Be 2
+        @($script:GraphObjects.id) | Should -Be @('user-1', 'user-2')
+        @($script:GraphObjects.displayName) | Should -Be @('Alice', 'Bob')
+        @($script:GraphObjects.userPrincipalName) | Should -Be @('alice@contoso.com', 'bob@contoso.com')
+    }
+
+    It 'passes no affected objects when no user is left unremediated' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest { return @() } -ParameterFilter { $RelativeUri -eq 'identityProtection/riskyUsers' }
+
+        Test-MtEntraUnremediatedHighRiskUser | Should -BeTrue
+        $script:GraphObjects | Should -BeNullOrEmpty
     }
 
     It 'skips as NotAuthorized on a 403 from Graph' {
@@ -180,7 +250,7 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
             }
         }
 
-        It 'raises severity to High and lists the role when an at-risk user holds a privileged role' {
+        It 'lists the role first when an at-risk user holds a privileged role' {
             Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
                 return [pscustomobject]@{
                     Assignments     = @([pscustomobject]@{ principalId = 'user-2'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' })
@@ -189,11 +259,17 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
             }
 
             Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
-            $script:Severity | Should -Be 'High'
+            $script:Severity | Should -BeNullOrEmpty
             $script:TestResult | Should -Match 'Global Administrator'
             $script:TestResult | Should -Match '1 of them hold a privileged directory role'
             # The privileged user is listed first.
-            $script:TestResult.IndexOf('bob@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('alice@contoso.com')
+            # Matched as a regex rather than IndexOf, so the position is found whether or not the
+            # escaping helper put a backslash before the @.
+            # Both users must be present first; a missing match returns Index 0 and would pass the order check.
+            $script:TestResult | Should -Match 'bob\\?@contoso\.com'
+            $script:TestResult | Should -Match 'alice\\?@contoso\.com'
+            [regex]::Match($script:TestResult, 'bob\\?@contoso\.com').Index |
+                Should -BeLessThan ([regex]::Match($script:TestResult, 'alice\\?@contoso\.com').Index)
         }
 
         It 'treats a PIM-eligible privileged role as privileged' {
@@ -205,11 +281,11 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
             }
 
             Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
-            $script:Severity | Should -Be 'High'
-            $script:TestResult | Should -Match 'Global Administrator \(eligible\)'
+            $script:Severity | Should -BeNullOrEmpty
+            $script:TestResult | Should -Match 'Global Administrator \\\(eligible\\\)'
         }
 
-        It 'does not raise severity for a non-privileged role' {
+        It 'does not list a non-privileged role' {
             Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
                 return [pscustomobject]@{
                     Assignments     = @([pscustomobject]@{ principalId = 'user-1'; roleDefinitionId = 'role-dr'; AssignmentType = 'Active' })
@@ -235,7 +311,7 @@ Describe 'Entra ID Protection unremediated high-risk users (MT.1260)' {
             Mock -ModuleName Maester Get-MtDirectoryRoleAssignment { throw 'Forbidden' }
 
             Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
-            $script:TestResult | Should -Match 'alice@contoso.com'
+            $script:TestResult | Should -Match 'alice\\?@contoso\.com'
             $script:TestResult | Should -Match 'privileged users were not identified'
             $script:Severity | Should -BeNullOrEmpty
         }
