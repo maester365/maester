@@ -2,7 +2,7 @@ Soft delete ensures that backup items and recovery points are retained for a per
 
 Ensure that all Recovery Services Vaults across all subscriptions have soft delete enabled.
 
-The check reads `softDeleteFeatureState` and accepts `Enabled` and `AlwaysON`. Enhanced security and vault immutability are separate settings.
+The check reads `softDeleteFeatureState` and accepts `Enabled` and `AlwaysON`. Enhanced security and vault immutability are separate settings. A vault whose configuration can't be read is not counted as compliant: the test fails and lists it under **Could not check**, or is skipped when no vault could be read.
 
 ### Remediation action
 
