@@ -62,8 +62,16 @@
     $notRequiredDCs = @($smbConfigs | Where-Object { $_.RequireSecuritySignature -ne $true })
     $signingRequiredCount = $smbConfigs.Count - $notRequiredDCs.Count
 
-    # Test passes if all DCs require SMB signing
+    # The collector leaves out a DC whose SMB configuration it could not read, so compare with the DC list:
+    # a DC that was not read is not counted as compliant.
+    $readDCNames = @($smbConfigs | ForEach-Object { [string]$_.DCName })
+    $unreadDCs = @(@($adState.DomainControllers) | ForEach-Object {
+            if ($_.DnsHostName) { [string]$_.DnsHostName } else { [string]$_.Name }
+        } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and $readDCNames -notcontains $_ })
+
+    # Test passes if all DCs require SMB signing; a DC that could not be read needs a manual review.
     $testResult = $notRequiredDCs.Count -eq 0
+    $needsInvestigation = $testResult -and $unreadDCs.Count -gt 0
 
     # Generate markdown results
     $result = "| Metric | Value |" + "`n"
@@ -71,8 +79,13 @@
     $result += "| Total DCs Checked | $($smbConfigs.Count) |" + "`n"
     $result += "| DCs with Signing Required | $signingRequiredCount |" + "`n"
     $result += "| DCs without Signing Required | $($notRequiredDCs.Count) |" + "`n"
+    if ($unreadDCs.Count -gt 0) {
+        $result += "| DCs not read | $($unreadDCs -join ', ') |" + "`n"
+    }
 
-    if ($testResult) {
+    if ($needsInvestigation) {
+        $testResultMarkdown = "ℹ️ SMB signing is required on the $($smbConfigs.Count) domain controller(s) that could be read, but the SMB configuration of $($unreadDCs.Count) domain controller(s) could not be read. Review those DCs manually.`n`n%TestResult%"
+    } elseif ($testResult) {
         $testResultMarkdown = "✅ **Secure Configuration**: SMB signing is required on all $($smbConfigs.Count) domain controller(s).`n`n%TestResult%"
     } else {
         $result += "| DCs not requiring Signing | $($notRequiredDCs.DCName -join ', ') |" + "`n"
@@ -81,7 +94,7 @@
 
     $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
 
     return $testResult
 }

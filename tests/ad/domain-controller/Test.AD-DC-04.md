@@ -32,6 +32,7 @@ You can also enforce SMB signing through Group Policy:
 This test queries the SMB server configuration on each domain controller and passes when every DC requires SMB signing (`RequireSecuritySignature`). SMB 2 and later ignore `EnableSecuritySignature` and sign a session only when the client or the server requires it, so that setting is not read. It reports:
 - Number of DCs with signing required
 - Number of DCs without signing required, and their names
+- Names of DCs whose SMB configuration could not be read; when every DC that was read requires signing, the result asks for a manual review of those DCs instead of passing
 
 #### Related Tests
 

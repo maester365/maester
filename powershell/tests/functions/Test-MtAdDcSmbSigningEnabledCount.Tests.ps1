@@ -26,13 +26,20 @@
         @{ Require = $false; Enable = $true; Expected = $false }
         @{ Require = $false; Enable = $false; Expected = $false }
     ) {
-        $script:DomainState = @{ SmbConfigurations = @(New-TestSmbConfiguration -Name 'DC01' -Enable $Enable -Require $Require) }
+        $script:DomainState = @{
+            DomainControllers = @([pscustomobject]@{ Name = 'DC01'; DnsHostName = 'DC01' })
+            SmbConfigurations = @(New-TestSmbConfiguration -Name 'DC01' -Enable $Enable -Require $Require)
+        }
 
         Test-MtAdDcSmbSigningEnabledCount | Should -Be $Expected
     }
 
     It 'fails and names only the domain controllers that do not require signing' {
         $script:DomainState = @{
+            DomainControllers = @(
+                [pscustomobject]@{ Name = 'DC01'; DnsHostName = 'DC01' }
+                [pscustomobject]@{ Name = 'DC02'; DnsHostName = 'DC02' }
+            )
             SmbConfigurations = @(
                 New-TestSmbConfiguration -Name 'DC01' -Enable $false -Require $true
                 New-TestSmbConfiguration -Name 'DC02' -Enable $true -Require $false
@@ -45,6 +52,43 @@
             $Result -like '*| DCs with Signing Required | 1 |*' -and
             $Result -like '*| DCs not requiring Signing | DC02 |*' -and
             $Result -notlike '*DCs not requiring Signing | DC01*'
+        }
+    }
+
+    It 'asks for a review instead of passing when a domain controller could not be read' {
+        $script:DomainState = @{
+            DomainControllers = @(
+                [pscustomobject]@{ Name = 'DC01'; DnsHostName = 'dc01.contoso.com' }
+                [pscustomobject]@{ Name = 'DC02'; DnsHostName = 'dc02.contoso.com' }
+            )
+            SmbConfigurations = @(New-TestSmbConfiguration -Name 'dc01.contoso.com' -Enable $false -Require $true)
+        }
+
+        Test-MtAdDcSmbSigningEnabledCount | Should -BeTrue
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Investigate -and
+            $Result -like '*could not be read*' -and
+            $Result -like '*| DCs not read | dc02.contoso.com |*' -and
+            $Result -notlike '*Secure Configuration*'
+        }
+    }
+
+    It 'fails and also names an unread domain controller when a read one does not require signing' {
+        $script:DomainState = @{
+            DomainControllers = @(
+                [pscustomobject]@{ Name = 'DC01'; DnsHostName = 'dc01.contoso.com' }
+                [pscustomobject]@{ Name = 'DC02'; DnsHostName = 'dc02.contoso.com' }
+            )
+            SmbConfigurations = @(New-TestSmbConfiguration -Name 'dc01.contoso.com' -Enable $true -Require $false)
+        }
+
+        Test-MtAdDcSmbSigningEnabledCount | Should -BeFalse
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            -not $Investigate -and
+            $Result -like '*| DCs not read | dc02.contoso.com |*' -and
+            $Result -like '*| DCs not requiring Signing | dc01.contoso.com |*'
         }
     }
 
