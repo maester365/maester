@@ -8,7 +8,14 @@ sidebar:
 
 Hard Deletion Protection (preview) is a Microsoft Entra feature that stops a protected object from being permanently deleted during the first seven days after it is soft deleted. The object can still be soft deleted and restored, so you have time to notice the deletion, investigate it and recover the object.
 
-Maester includes tests that check the objects you list in the Maester configuration against their Hard Deletion Protection setting in Microsoft Entra.
+Maester includes these tests for it:
+
+| Test | What it checks | Configuration |
+|------|----------------|---------------|
+| [MT.1276](/docs/tests/MT.1276) | The objects you list in `HardDeletionProtectedObjects` are protected | This page. Skipped when nothing is listed |
+| [MT.1291](/docs/tests/MT.1291) | The emergency access accounts and groups are protected | [Emergency Access Accounts](./emergency-access-accounts.md) |
+| [MT.1292](/docs/tests/MT.1292) | The cloud-only Global Administrators, active and PIM eligible, and the role-assignable groups that hold the role are protected | None |
+| [MT.1293](/docs/tests/MT.1293) | Permanent deletion of directory objects is a Conditional Access protected action | None |
 
 :::caution
 Protection is **permanent**. Once enabled on an object it cannot be removed, and soft deleting the object does not undo it. Soft delete an object that you protected by mistake only if you want to retire it: it stops working while it is deleted, you can restore it for up to 30 days, and you can permanently delete it seven days after the soft delete. Microsoft intends the feature for selected critical objects, not for every object in the tenant.
@@ -87,14 +94,14 @@ Maester checks the list before a run starts. A `Type` that is not one of the fou
 | A listed object does not have protection enabled, or Microsoft Entra returns no value for it | **Failed**, and the object is listed in the result |
 | A listed object is soft deleted | **Failed**, and the object is listed with the status `Soft deleted` |
 | A listed object does not exist | **Failed**, and the object is listed with the status `Not found` |
-| No objects are listed in the configuration | **Investigate**. Protection has to be verified manually. The objects that already have protection in Microsoft Entra are listed to help you build the configuration |
+| No objects are listed in the configuration | **Skipped**. The list is opt-in: MT.1291 and MT.1292 check the emergency access accounts and the Global Administrators without any configuration |
 
 Microsoft Graph returns `null` for an object that is not protected, so an unprotected object and an object that cannot be protected (such as a synchronized user) both appear as not protected.
 
 The result lists at most 25 objects in each table and gives the total when there are more. Every table shows the object type, object ID and display name, and one more column:
 
 - **Status** in the table of failing listed objects. It is `Not protected`, `Soft deleted` or `Not found`. This is the outcome of the check for that entry.
-- **State** in the table of protected objects that are not in the configuration, which is also the table you get when nothing is listed. It is `Active` or `Soft deleted`, and `Active or soft deleted` when the two reads of the run disagree about an object, for example because it was deleted between them. The result does not say which read is newer.
+- **State** in the table of protected objects that are not in the configuration. It is `Active` or `Soft deleted`, and `Active or soft deleted` when the two reads of the run disagree about an object, for example because it was deleted between them. The result does not say which read is newer.
 
 A failed result also lists the protected objects that are not in the configuration, so you can see both gaps at once.
 

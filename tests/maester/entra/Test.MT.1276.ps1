@@ -10,9 +10,10 @@
     critical.
 
     The result is Failed when a listed object is not protected, is soft deleted or cannot be
-    found. The result is Investigate when nothing is listed, or when every listed object is
-    protected but other objects in the tenant have protection and are not listed, because the
-    config and the tenant then disagree.
+    found. The result is Investigate when every listed object is protected but other objects in
+    the tenant have protection and are not listed, because the config and the tenant then
+    disagree. The test is skipped when nothing is listed: MT.1291 and MT.1292 check the emergency
+    access accounts and the Global Administrators without any configuration.
 
     Hard Deletion Protection is in preview and the property is only available in Microsoft
     Graph beta.
@@ -47,27 +48,17 @@
     )
 
     $ConfiguredObjects = @($HardDeletionProtectedObjects | Where-Object { $_ })
-    $Protected = @(Get-MtEntraHardDeletionProtectedObject)
-
     if ($ConfiguredObjects.Count -eq 0) {
-        $Result = 'No objects are listed in HardDeletionProtectedObjects in the Maester ' +
-            "config, so Hard Deletion Protection must be verified manually.`n`n"
-        if ($Protected.Count -gt 0) {
-            $Result += "These $($Protected.Count) object(s) have Hard Deletion Protection in " +
-                'Microsoft Entra. Add the ones that matter to the config so this test can ' +
-                "check them:`n`n"
-            $Result += Format-MtEntraHardDeletionTable -InputObject $Protected `
-                -StateProperty State -StateHeading State
-        } else {
-            $Result += 'The scan did not find any objects with Hard Deletion Protection. Add ' +
-                'the critical objects that support it to ' +
-                'GlobalSettings.HardDeletionProtectedObjects, then enable protection on ' +
-                'them. See https://maester.dev/docs/configuration/hard-deletion-protection ' +
-                'for the format and for the objects that support it.'
-        }
-        Add-MtTestResultDetail -Investigate -Result $Result
+        # The list is opt-in. MT.1291 and MT.1292 check the emergency access accounts and the Global
+        # Administrators without any configuration.
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
+            'No objects are listed in the HardDeletionProtectedObjects setting. Add the critical objects you ' +
+            'want to protect to check them. See ' +
+            '[Hard Deletion Protection](https://maester.dev/docs/configuration/hard-deletion-protection).'
+        )
         return $null
     }
+    $Protected = @(Get-MtEntraHardDeletionProtectedObject)
 
     # An entry listed twice counts once. When the two lookups disagree, the failure wins.
     $RowIndex = @{}

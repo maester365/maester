@@ -39,7 +39,7 @@
 
     BeforeEach {
         $State = @{
-            Detail = $null; Investigate = $false; Listed = @(); Protected = @{}
+            Detail = $null; Investigate = $false; Skipped = $null; SkippedReason = $null; Listed = @(); Protected = @{}
             ObjectById = @{}; DeletedById = @{}; Sequence = @{}; Seen = @{}; Wrap = $false
         }
         # The exception Invoke-MtGraphRequest lets through for a request Graph answers with 404.
@@ -49,9 +49,11 @@
         )
 
         Mock -ModuleName Maester Add-MtTestResultDetail -MockWith {
-            param($Result, [switch] $Investigate)
+            param($Result, [switch] $Investigate, $SkippedBecause, $SkippedCustomReason)
             $State.Detail = $Result
             $State.Investigate = [bool]$Investigate
+            $State.Skipped = $SkippedBecause
+            $State.SkippedReason = $SkippedCustomReason
         }.GetNewClosure()
         Mock -ModuleName Maester Invoke-MtGraphRequest -MockWith {
             param($RelativeUri)
@@ -90,34 +92,28 @@
     }
 
     Context 'No objects are listed' {
-        It 'is Investigate and says nothing is protected yet' {
+        It 'is skipped and does not scan the tenant' {
             Invoke-Check | Should -BeNullOrEmpty
-            $State.Investigate | Should -BeTrue
-            $State.Detail | Should -Match 'verified manually'
-            $State.Detail | Should -Match 'The scan did not find any objects with Hard Deletion'
+            $State.Skipped | Should -Be 'Custom'
+            $State.SkippedReason | Should -Match 'No objects are listed in the HardDeletionProtectedObjects setting'
+            Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0 -Exactly
         }
+    }
 
-        It 'is Investigate and lists the protected objects it finds' {
-            $State.Protected['users'] = @(Get-InventoryObject $script:UserId 'Admin One')
-            $State.Protected['directory/deletedItems/microsoft.graph.group'] = @(
-                Get-InventoryObject $script:GroupId 'Deleted group'
-            )
-
-            Invoke-Check | Should -BeNullOrEmpty
-            $State.Investigate | Should -BeTrue
-            $State.Detail | Should -Match '2 object\(s\) have Hard Deletion Protection'
-            $State.Detail | Should -Match "$($script:UserRow) Admin One \| Active"
-            $State.Detail | Should -Match "$($script:GroupRow) Deleted group \| Soft deleted"
-        }
-
+    Context 'Protected objects that are not listed' {
         It 'counts an object once when it shows up as both active and soft deleted' {
+            $State.Listed = @(Get-Entry Group $script:GroupId)
+            $State.ObjectById["groups/$($script:GroupId)"] =
+                Get-GraphObject $script:GroupId 'Admins' -Protected $true
+            $State.Protected['groups'] = @(Get-InventoryObject $script:GroupId 'Admins')
             $State.Protected['users'] = @(Get-InventoryObject $script:UserId 'Admin One')
             $State.Protected['directory/deletedItems/microsoft.graph.user'] = @(
                 Get-InventoryObject $script:UserId 'Admin One'
             )
 
             Invoke-Check | Should -BeNullOrEmpty
-            $State.Detail | Should -Match '1 object\(s\) have Hard Deletion Protection'
+            $State.Investigate | Should -BeTrue
+            $State.Detail | Should -Match '1 other object\(s\) have Hard Deletion Protection'
             $State.Detail | Should -Match 'Admin One \| Active or soft deleted'
         }
     }
