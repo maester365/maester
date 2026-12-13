@@ -1,24 +1,25 @@
 ﻿function Test-MtAdDcSmbSigningEnabledCount {
     <#
     .SYNOPSIS
-    Counts domain controllers with SMB signing enabled.
+    Counts domain controllers that require SMB signing.
 
     .DESCRIPTION
-    This test checks how many domain controllers have SMB signing enabled.
+    This test checks how many domain controllers require SMB signing (RequireSecuritySignature).
     SMB signing helps prevent man-in-the-middle attacks by ensuring the
-    integrity of SMB communications. It should be enabled on all DCs.
+    integrity of SMB communications. SMB 2 and later sign a session only when the client or the
+    server requires it, and ignore EnableSecuritySignature, so signing must be required on all DCs.
 
     .EXAMPLE
     Test-MtAdDcSmbSigningEnabledCount
 
-    Returns $true if all DCs have SMB signing enabled, $false otherwise.
+    Returns $true if all DCs require SMB signing, $false otherwise.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtAdDcSmbSigningEnabledCount
     #>
     [MaesterTest(
         Id = 'AD-DC-04',
-        Title = 'SMB signing should be enabled on all domain controllers',
+        Title = 'SMB signing should be required on all domain controllers',
         Product = 'ad',
         Feature = 'domain-controllers',
         Area = 'infrastructure',
@@ -56,30 +57,26 @@
         return $null
     }
 
-    # Count DCs with SMB signing enabled/required
-    $signingEnabledDCs = $smbConfigs | Where-Object { $_.EnableSecuritySignature -eq $true }
-    $signingRequiredDCs = $smbConfigs | Where-Object { $_.RequireSecuritySignature -eq $true }
-    $signingEnabledCount = ($signingEnabledDCs | Measure-Object).Count
-    $signingRequiredCount = ($signingRequiredDCs | Measure-Object).Count
-    $notEnabledCount = $smbConfigs.Count - $signingEnabledCount
+    # SMB 2 and later sign a session only when the client or the server requires it, and ignore
+    # EnableSecuritySignature, so only RequireSecuritySignature decides.
+    $notRequiredDCs = @($smbConfigs | Where-Object { $_.RequireSecuritySignature -ne $true })
+    $signingRequiredCount = $smbConfigs.Count - $notRequiredDCs.Count
 
-    # Test passes if all DCs have SMB signing enabled
-    $testResult = $signingEnabledCount -eq $smbConfigs.Count
+    # Test passes if all DCs require SMB signing
+    $testResult = $notRequiredDCs.Count -eq 0
 
     # Generate markdown results
     $result = "| Metric | Value |" + "`n"
     $result += "| --- | --- |" + "`n"
     $result += "| Total DCs Checked | $($smbConfigs.Count) |" + "`n"
-    $result += "| DCs with Signing Enabled | $signingEnabledCount |" + "`n"
     $result += "| DCs with Signing Required | $signingRequiredCount |" + "`n"
-    $result += "| DCs without Signing | $notEnabledCount |" + "`n"
+    $result += "| DCs without Signing Required | $($notRequiredDCs.Count) |" + "`n"
 
-    if ($signingEnabledCount -eq $smbConfigs.Count) {
-        $testResultMarkdown = "✅ **Secure Configuration**: SMB signing is enabled on all $($smbConfigs.Count) domain controller(s).`n`n%TestResult%"
+    if ($testResult) {
+        $testResultMarkdown = "✅ **Secure Configuration**: SMB signing is required on all $($smbConfigs.Count) domain controller(s).`n`n%TestResult%"
     } else {
-        $notEnabledDCs = $smbConfigs | Where-Object { $_.EnableSecuritySignature -eq $false }
-        $result += "| DCs without Signing | $($notEnabledDCs.DCName -join ', ') |" + "`n"
-        $testResultMarkdown = "⚠️ **Security Warning**: SMB signing is not enabled on $notEnabledCount domain controller(s). SMB signing should be enabled on all DCs to prevent man-in-the-middle attacks.`n`n%TestResult%"
+        $result += "| DCs not requiring Signing | $($notRequiredDCs.DCName -join ', ') |" + "`n"
+        $testResultMarkdown = "⚠️ **Security Warning**: SMB signing is not required on $($notRequiredDCs.Count) domain controller(s). SMB 2 and later only sign a session when the client or the server requires it, so these DCs accept unsigned sessions from clients that don't require signing.`n`n%TestResult%"
     }
 
     $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
