@@ -6,12 +6,13 @@
     .DESCRIPTION
     Reads the microsoft.directory/deletedItems/delete permission and checks that it has a Conditional Access
     authentication context, and that at least one enabled Conditional Access policy targets that
-    authentication context. An administrator then has to satisfy the policy, for example phishing-resistant
+    authentication context and applies to all users or to the Global Administrator role. An administrator then has to satisfy the policy, for example phishing-resistant
     multifactor authentication, before they can permanently delete a user, group or application from the
     recycle bin.
 
-    The result is Failed when the permission has no authentication context, or when no enabled policy
-    targets it. A policy that is off or in report-only mode is listed but does not count.
+    The result is Failed when the permission has no authentication context, or when no such policy targets
+    it. A policy that is off, in report-only mode or scoped to selected users or groups is listed but does
+    not count.
 
     .EXAMPLE
     Invoke-Maester -TestId MT.1293
@@ -52,31 +53,54 @@
         return $false
     }
 
+    $GlobalAdministratorRoleId = '62e90394-69f5-4237-9190-012177145e10'
     $Policies = @(Get-MtConditionalAccessPolicy | Where-Object {
             $ContextId -in @($_.conditions.applications.includeAuthenticationContextClassReferences)
         })
-    $Enabled = @($Policies | Where-Object { $_.state -eq 'enabled' })
+
+    # A policy protects the action only when it is on and applies to the administrators who can permanently
+    # delete objects: all users, or the Global Administrator role. A policy scoped to selected users or
+    # groups is listed but does not count, because an administrator outside it is not prompted.
+    $Rows = foreach ($Policy in $Policies) {
+        $Users = $Policy.conditions.users
+        $Scope = if ('All' -in @($Users.includeUsers)) {
+            'All users'
+        } elseif ($GlobalAdministratorRoleId -in @($Users.includeRoles)) {
+            'Global Administrator role'
+        } else {
+            'Selected users, groups or roles'
+        }
+        [pscustomobject]@{
+            Name     = Get-MtSafeMarkdown -Text ([string]$Policy.displayName)
+            State    = [string]$Policy.state
+            Scope    = $Scope
+            Protects = $Policy.state -eq 'enabled' -and $Scope -ne 'Selected users, groups or roles'
+        }
+    }
+    $Rows = @($Rows)
+    $Protecting = @($Rows | Where-Object Protects)
 
     $Table = ''
-    if ($Policies.Count -gt 0) {
-        $Table = "`n`n| Policy | State |`n| --- | --- |"
-        foreach ($Policy in $Policies) {
-            $Table += "`n| $(Get-MtSafeMarkdown -Text ([string]$Policy.displayName)) | $($Policy.state) |"
+    if ($Rows.Count -gt 0) {
+        $Table = "`n`n| Policy | State | Applies to |`n| --- | --- | --- |"
+        foreach ($Row in $Rows) {
+            $Table += "`n| $($Row.Name) | $($Row.State) | $($Row.Scope) |"
         }
     }
 
-    if ($Enabled.Count -eq 0) {
+    if ($Protecting.Count -eq 0) {
         $Result = 'Permanent deletion of directory objects is assigned the authentication context ' +
-            "$ContextId, but no enabled Conditional Access policy targets that authentication context, so " +
-            'nothing is enforced. A policy that is off or in report-only mode does not protect the action.' + $Table
+            "$ContextId, but no enabled Conditional Access policy that targets it applies to all users or to the " +
+            'Global Administrator role, so administrators can permanently delete objects without being prompted. ' +
+            'A policy that is off or in report-only mode does not protect the action.' + $Table
         Add-MtTestResultDetail -Result $Result
         return $false
     }
 
     Add-MtTestResultDetail -Result (
         'Well done. Permanent deletion of directory objects is a protected action. It is assigned the ' +
-        "authentication context $ContextId, which $($Enabled.Count) enabled Conditional Access policy(ies) target." +
-        $Table
+        "authentication context $ContextId, and $($Protecting.Count) enabled Conditional Access policy(ies) that " +
+        'target it apply to all users or to the Global Administrator role.' + $Table
     )
     return $true
 }

@@ -25,7 +25,7 @@
         Title = 'Cloud-only Global Administrators should have Hard Deletion Protection enabled (Preview).',
         Product = 'entra',
         Feature = 'backup-and-recovery',
-        Area = 'data-protection',
+        Area = 'privileged-access',
         ResourceType = 'User',
         Severity = 'Medium',
         UserImpact = 'Low',
@@ -49,22 +49,6 @@
     $CloudUsers = @($Users | Where-Object { $_.onPremisesSyncEnabled -ne $true })
     $SyncedUsers = @($Users | Where-Object { $_.onPremisesSyncEnabled -eq $true })
 
-    if ($CloudUsers.Count -eq 0 -and $GroupIds.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
-            'No cloud-only user or role-assignable group holds the Global Administrator role, so there is ' +
-            'nothing to protect.'
-        )
-        return $null
-    }
-
-    $Rows = [System.Collections.Generic.List[object]]::new()
-    foreach ($User in $CloudUsers) {
-        $Rows.Add((Get-MtEntraHardDeletionObjectStatus -Configured ([pscustomobject]@{ Type = 'User'; Id = $User.id })))
-    }
-    foreach ($GroupId in $GroupIds) {
-        $Rows.Add((Get-MtEntraHardDeletionObjectStatus -Configured ([pscustomobject]@{ Type = 'Group'; Id = $GroupId })))
-    }
-
     $Notes = ''
     if (-not $RoleAssignments.EligibleChecked) {
         $Notes += "`n`nPIM eligible assignments were not read, because the tenant has no Microsoft Entra ID P2 " +
@@ -78,6 +62,22 @@
             'Directory. Hard Deletion Protection does not support them, and Global Administrators should be ' +
             "cloud-only accounts:`n`n" +
             (Format-MtEntraHardDeletionTable -InputObject $SyncedRows -StateProperty Source -StateHeading Source)
+    }
+
+    if ($CloudUsers.Count -eq 0 -and $GroupIds.Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
+            'No cloud-only user or role-assignable group holds the Global Administrator role, so there is ' +
+            'nothing to protect.' + $Notes
+        )
+        return $null
+    }
+
+    $Rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($User in $CloudUsers) {
+        $Rows.Add((Get-MtEntraHardDeletionObjectStatus -Configured ([pscustomobject]@{ Type = 'User'; Id = $User.id })))
+    }
+    foreach ($GroupId in $GroupIds) {
+        $Rows.Add((Get-MtEntraHardDeletionObjectStatus -Configured ([pscustomobject]@{ Type = 'Group'; Id = $GroupId })))
     }
 
     $Failing = @($Rows | Where-Object { $_.Status -ne 'Protected' })

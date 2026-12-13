@@ -37,47 +37,66 @@
     }
 
     It 'passes when every emergency access account is protected' {
-        $State.Accounts = @(
-            [pscustomobject]@{ ObjectId = $script:UserA; DisplayName = 'BG1'; Type = 'user' }
-            [pscustomobject]@{ ObjectId = $script:UserB; DisplayName = 'BG2'; Type = 'user' }
-        )
         $State.Status[$script:UserA] = 'Protected'
         $State.Status[$script:UserB] = 'Protected'
 
-        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(@{ Id = $script:UserA }) | Should -BeTrue
+        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(
+            @{ Id = $script:UserA; Type = 'User' }
+            @{ Id = $script:UserB.ToUpperInvariant() }
+        ) | Should -BeTrue
         $State.Detail | Should -Match 'All 2 emergency access object\(s\)'
+        Should -Invoke -ModuleName Maester Get-MtEmergencyAccessAccount -Times 0 -Exactly
     }
 
     It 'fails and lists an emergency access account that is not protected' {
-        $State.Accounts = @(
-            [pscustomobject]@{ ObjectId = $script:UserA; DisplayName = 'BG1'; Type = 'user' }
-            [pscustomobject]@{ ObjectId = $script:UserB; DisplayName = 'BG2'; Type = 'user' }
-        )
         $State.Status[$script:UserA] = 'Protected'
 
-        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(@{ Id = $script:UserA }) | Should -BeFalse
+        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(
+            @{ Id = $script:UserA }
+            @{ Id = $script:UserB }
+        ) | Should -BeFalse
         $State.Detail | Should -Match '1 of 2 emergency access object\(s\)'
         $State.Detail | Should -Match "User \| $($script:UserB) \|.*\| Not protected"
         $State.Detail | Should -Not -Match "\| $($script:UserA) \|"
     }
 
-    It 'checks a configured group and each user in it, once each' {
-        $State.Accounts = @(
-            [pscustomobject]@{ ObjectId = $script:GroupId; DisplayName = 'BG group'; Type = 'group' }
-            [pscustomobject]@{ ObjectId = $script:UserA; DisplayName = 'BG1'; Type = 'user' }
-        )
+    It 'reports an account configured by ID that is soft deleted instead of stopping' {
+        $State.Status[$script:UserA] = 'Soft deleted'
+
+        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(@{ Id = $script:UserA }) | Should -BeFalse
+        $State.Detail | Should -Match "User \| $($script:UserA) \|.*\| Soft deleted"
+    }
+
+    It 'resolves an account configured by user principal name' {
+        $State.Accounts = @([pscustomobject]@{ ObjectId = $script:UserA; DisplayName = 'BG1'; Type = 'user' })
+        $State.Status[$script:UserA] = 'Protected'
+
+        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(
+            @{ UserPrincipalName = 'bg1@contoso.com' }
+        ) | Should -BeTrue
+        Should -Invoke -ModuleName Maester Get-MtEmergencyAccessAccount -Times 1 -Exactly
+    }
+
+    It 'checks a configured group and each user and nested group in it, once each' {
+        $nestedGroup = 'dddddddd-4444-4444-4444-444444444444'
         $State.Members = @(
             [pscustomobject]@{ id = $script:UserA; '@odata.type' = '#microsoft.graph.user' }
+            [pscustomobject]@{ id = $nestedGroup; '@odata.type' = '#microsoft.graph.group' }
             [pscustomobject]@{ id = $script:UserB; '@odata.type' = '#microsoft.graph.user' }
-            [pscustomobject]@{ id = 'dddddddd-4444-4444-4444-444444444444'; '@odata.type' = '#microsoft.graph.device' }
+            [pscustomobject]@{ id = 'eeeeeeee-5555-5555-5555-555555555555'; '@odata.type' = '#microsoft.graph.device' }
         )
         $State.Status[$script:GroupId] = 'Protected'
         $State.Status[$script:UserA] = 'Protected'
-        $State.Status[$script:UserB] = 'Soft deleted'
+        $State.Status[$nestedGroup] = 'Protected'
+        $State.Status[$script:UserB] = 'Not protected'
 
-        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(@{ Id = $script:GroupId; Type = 'Group' }) | Should -BeFalse
-        $State.Detail | Should -Match '1 of 3 emergency access object\(s\)'
-        $State.Detail | Should -Match "User \| $($script:UserB) \|.*\| Soft deleted"
-        Should -Invoke -ModuleName Maester Get-MtEntraHardDeletionObjectStatus -Times 3 -Exactly
+        Test-MtEntraEmergencyAccessHardDeletion -EmergencyAccessAccounts @(
+            @{ Id = $script:GroupId; Type = 'Group' }
+            @{ Id = $script:UserA }
+        ) | Should -BeFalse
+        $State.Detail | Should -Match '1 of 4 emergency access object\(s\)'
+        $State.Detail | Should -Match "User \| $($script:UserB) \|.*\| Not protected"
+        Should -Invoke -ModuleName Maester Get-MtGroupMember -Times 1 -Exactly -ParameterFilter { $Recursive }
+        Should -Invoke -ModuleName Maester Get-MtEntraHardDeletionObjectStatus -Times 4 -Exactly
     }
 }

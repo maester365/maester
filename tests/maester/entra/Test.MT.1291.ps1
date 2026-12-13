@@ -5,8 +5,9 @@
 
     .DESCRIPTION
     Reads the accounts and groups in the EmergencyAccessAccounts setting and checks that each one has
-    isHardDeleteProtectionEnabled set to true. For a configured group, the group and every user in it are
-    checked.
+    isHardDeleteProtectionEnabled set to true. For a configured group, the group and every user and nested
+    group in it are checked. An entry configured by object ID that is soft deleted or missing is reported
+    as such.
 
     The result is Failed when an emergency access account or group is not protected, is soft deleted or
     cannot be found. The test is skipped when no emergency access accounts are configured.
@@ -24,7 +25,7 @@
         Title = 'Emergency access accounts should have Hard Deletion Protection enabled (Preview).',
         Product = 'entra',
         Feature = 'backup-and-recovery',
-        Area = 'data-protection',
+        Area = 'privileged-access',
         ResourceType = 'User',
         Severity = 'Medium',
         UserImpact = 'Low',
@@ -42,8 +43,28 @@
         [object[]] $EmergencyAccessAccounts = @()
     )
 
-    $Accounts = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts)
-    if ($Accounts.Count -eq 0) {
+    # An entry configured by object ID is checked as it is, so an account that is already soft deleted
+    # is reported as Soft deleted instead of stopping the test. Entries configured by user principal
+    # name or mail are resolved first.
+    $Configured = [System.Collections.Generic.List[object]]::new()
+    $ToResolve = @()
+    foreach ($Account in @($EmergencyAccessAccounts | Where-Object { $_ })) {
+        $Type = if ($Account.Type -and ([string]$Account.Type).ToLower() -eq 'group') { 'Group' } else { 'User' }
+        $ParsedId = [guid]::Empty
+        if ($Account.Id -and [guid]::TryParse([string]$Account.Id, [ref]$ParsedId)) {
+            $Configured.Add([pscustomobject]@{ Type = $Type; Id = $ParsedId.ToString() })
+        } else {
+            $ToResolve += $Account
+        }
+    }
+    if ($ToResolve.Count -gt 0) {
+        foreach ($Account in @(Get-MtEmergencyAccessAccount -Account $ToResolve)) {
+            $Type = if ($Account.Type -eq 'group') { 'Group' } else { 'User' }
+            $Configured.Add([pscustomobject]@{ Type = $Type; Id = ([guid]$Account.ObjectId).ToString() })
+        }
+    }
+
+    if ($Configured.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
             'No emergency access accounts are configured in the EmergencyAccessAccounts setting. See ' +
             '[Emergency access accounts](https://maester.dev/docs/configuration/emergency-access-accounts) ' +
@@ -52,19 +73,17 @@
         return $null
     }
 
-    # A configured group is checked, and so is every user in it: deleting a member removes that
-    # account even when the group survives.
+    # A configured group is checked, and so is every user and nested group in it: deleting a member
+    # removes that account even when the group survives.
     $Entries = [System.Collections.Generic.List[object]]::new()
-    foreach ($Account in $Accounts) {
-        if ($Account.Type -eq 'group') {
-            $Entries.Add([pscustomobject]@{ Type = 'Group'; Id = $Account.ObjectId })
-            foreach ($Member in @(Get-MtGroupMember -GroupId $Account.ObjectId)) {
-                if ($Member.'@odata.type' -eq '#microsoft.graph.user') {
-                    $Entries.Add([pscustomobject]@{ Type = 'User'; Id = $Member.id })
-                }
+    foreach ($Entry in $Configured) {
+        $Entries.Add($Entry)
+        if ($Entry.Type -ne 'Group') { continue }
+        foreach ($Member in @(Get-MtGroupMember -GroupId $Entry.Id -Recursive)) {
+            switch ([string]$Member.'@odata.type') {
+                '#microsoft.graph.user' { $Entries.Add([pscustomobject]@{ Type = 'User'; Id = $Member.id }) }
+                '#microsoft.graph.group' { $Entries.Add([pscustomobject]@{ Type = 'Group'; Id = $Member.id }) }
             }
-        } else {
-            $Entries.Add([pscustomobject]@{ Type = 'User'; Id = $Account.ObjectId })
         }
     }
 

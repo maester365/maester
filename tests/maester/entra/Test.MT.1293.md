@@ -2,8 +2,9 @@ Permanent deletion of directory objects should be a Conditional Access protected
 
 This test checks that the `microsoft.directory/deletedItems/delete` permission, which permanently deletes users,
 groups and applications from the recycle bin, has a Conditional Access authentication context, and that at least
-one enabled Conditional Access policy targets that authentication context. A policy that is off or in report-only
-mode does not count.
+one enabled Conditional Access policy that targets that authentication context applies to all users or to the Global
+Administrator role. A policy that is off, in report-only mode, or scoped to selected users or groups does not count,
+because an administrator outside it is not prompted.
 
 A soft-deleted object can be restored for 30 days. Once it is permanently deleted, neither you nor Microsoft can
 restore it. An attacker who takes over an administrator account can permanently delete accounts, groups and
@@ -18,7 +19,7 @@ deletion of a few selected objects for seven days; the protected action covers e
 
 1. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com) as at least a **Conditional Access Administrator**.
 2. Browse to **Entra ID** > **Conditional Access** > **Authentication context** and create an authentication context, with **Publish to apps** selected.
-3. Create a Conditional Access policy that targets the authentication context and requires strong controls, for example phishing-resistant authentication strength. Exclude an emergency access account, and set the policy to **On**.
+3. Create a Conditional Access policy that targets the authentication context, applies to **All users** (or at least the Global Administrator role) and requires strong controls, for example phishing-resistant authentication strength. Exclude an emergency access account, and set the policy to **On**.
 4. Browse to **Entra ID** > **Roles & admins** > **Protected actions** and select **Add protected actions**.
 5. Select the authentication context, select the **microsoft.directory/deletedItems/delete** permission, and select **Save**.
 

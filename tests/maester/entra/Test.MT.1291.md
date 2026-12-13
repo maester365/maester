@@ -2,7 +2,7 @@ Emergency access accounts should have Hard Deletion Protection enabled.
 
 This test reads the accounts and groups in the `EmergencyAccessAccounts` setting of the Maester config and checks
 that each one has Hard Deletion Protection enabled in Microsoft Entra. For a configured group, the group and every
-user in it are checked. An object that is not protected, is soft deleted, or cannot be found fails the test. The
+user and nested group in it are checked. An object that is not protected, is soft deleted, or cannot be found fails the test. The
 test is skipped when no emergency access accounts are configured.
 
 Emergency access accounts are how you get back into the tenant when every other administrator is locked out. An

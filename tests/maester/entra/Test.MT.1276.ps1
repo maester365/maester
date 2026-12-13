@@ -12,8 +12,9 @@
     The result is Failed when a listed object is not protected, is soft deleted or cannot be
     found. The result is Investigate when every listed object is protected but other objects in
     the tenant have protection and are not listed, because the config and the tenant then
-    disagree. The test is skipped when nothing is listed: MT.1291 and MT.1292 check the emergency
-    access accounts and the Global Administrators without any configuration.
+    disagree. The test is skipped when nothing is listed: MT.1291 checks the emergency access
+    accounts from the EmergencyAccessAccounts setting, and MT.1292 checks the Global Administrators with
+    no configuration.
 
     Hard Deletion Protection is in preview and the property is only available in Microsoft
     Graph beta.
@@ -49,8 +50,8 @@
 
     $ConfiguredObjects = @($HardDeletionProtectedObjects | Where-Object { $_ })
     if ($ConfiguredObjects.Count -eq 0) {
-        # The list is opt-in. MT.1291 and MT.1292 check the emergency access accounts and the Global
-        # Administrators without any configuration.
+        # The list is opt-in. MT.1291 checks the emergency access accounts from EmergencyAccessAccounts, and
+        # MT.1292 checks the Global Administrators with no configuration.
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
             'No objects are listed in the HardDeletionProtectedObjects setting. Add the critical objects you ' +
             'want to protect to check them. See ' +

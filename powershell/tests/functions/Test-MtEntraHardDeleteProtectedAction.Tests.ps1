@@ -24,12 +24,13 @@
         Mock -ModuleName Maester Get-MtConditionalAccessPolicy -MockWith { $State.Policies }.GetNewClosure()
 
         function Get-Policy {
-            param($Name, $State, $ContextIds)
+            param($Name, $State, $ContextIds, $IncludeUsers = @('All'), $IncludeRoles = @())
             [pscustomobject]@{
                 displayName = $Name
                 state       = $State
                 conditions  = [pscustomobject]@{
                     applications = [pscustomobject]@{ includeAuthenticationContextClassReferences = @($ContextIds) }
+                    users        = [pscustomobject]@{ includeUsers = @($IncludeUsers); includeRoles = @($IncludeRoles) }
                 }
             }
         }
@@ -56,8 +57,8 @@
         )
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
-        $State.Detail | Should -Match 'no enabled Conditional Access policy'
-        $State.Detail | Should -Match '\| Step up for deletes \| enabledForReportingButNotEnforced \|'
+        $State.Detail | Should -Match 'no enabled Conditional Access policy that targets it'
+        $State.Detail | Should -Match '\| Step up for deletes \| enabledForReportingButNotEnforced \| All users \|'
         $State.Detail | Should -Not -Match 'Other context'
     }
 
@@ -67,6 +68,22 @@
 
         Test-MtEntraHardDeleteProtectedAction | Should -BeTrue
         $State.Detail | Should -Match 'Well done'
-        $State.Detail | Should -Match '\| enabled \|'
+        $State.Detail | Should -Match '\| enabled \| All users \|'
+    }
+
+    It 'passes when an enabled policy applies to the Global Administrator role' {
+        $State.ContextId = 'c1'
+        $State.Policies = @(Get-Policy 'Admins step up' 'enabled' 'c1' @() @('62e90394-69f5-4237-9190-012177145e10'))
+
+        Test-MtEntraHardDeleteProtectedAction | Should -BeTrue
+        $State.Detail | Should -Match '\| Global Administrator role \|'
+    }
+
+    It 'fails when the only enabled policy applies to selected users' {
+        $State.ContextId = 'c1'
+        $State.Policies = @(Get-Policy 'Pilot' 'enabled' 'c1' @('aaaaaaaa-1111-1111-1111-111111111111'))
+
+        Test-MtEntraHardDeleteProtectedAction | Should -BeFalse
+        $State.Detail | Should -Match '\| Pilot \| enabled \| Selected users, groups or roles \|'
     }
 }

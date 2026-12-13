@@ -47,6 +47,7 @@
 
         Test-MtEntraGlobalAdminHardDeletion | Should -BeNullOrEmpty
         $State.Skipped | Should -Be 'Custom'
+        $State.Reason | Should -Match "User \| $($script:SyncedAdmin) \|.*\| Synchronized"
     }
 
     It 'passes when every cloud-only Global Administrator and group is protected' {

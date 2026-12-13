@@ -94,7 +94,7 @@ Maester checks the list before a run starts. A `Type` that is not one of the fou
 | A listed object does not have protection enabled, or Microsoft Entra returns no value for it | **Failed**, and the object is listed in the result |
 | A listed object is soft deleted | **Failed**, and the object is listed with the status `Soft deleted` |
 | A listed object does not exist | **Failed**, and the object is listed with the status `Not found` |
-| No objects are listed in the configuration | **Skipped**. The list is opt-in: MT.1291 and MT.1292 check the emergency access accounts and the Global Administrators without any configuration |
+| No objects are listed in the configuration | **Skipped**. The list is opt-in: MT.1291 checks the emergency access accounts in `EmergencyAccessAccounts`, and MT.1292 checks the Global Administrators with no configuration |
 
 Microsoft Graph returns `null` for an object that is not protected, so an unprotected object and an object that cannot be protected (such as a synchronized user) both appear as not protected.
 
