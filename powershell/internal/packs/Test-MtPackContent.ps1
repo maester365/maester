@@ -106,7 +106,11 @@
     $declaredHosts = @($manifest.Uses.Network)
     $declaredModules = @(@($manifest.Uses.Modules) + @($manifest.Uses.UserModules) | ForEach-Object { [string]$_.Name })
     $declaredWrites = @($manifest.Uses.TenantWrites).Count -gt 0
-    foreach ($f in ($digest.Files | Where-Object { $_.Path -match '\.ps(m?)1$' })) {
+    $scriptFiles = @($digest.Files | Where-Object { $_.Path -match '\.ps(m?)1$' })
+    $scanned = 0
+    foreach ($f in $scriptFiles) {
+        # A pack with a thousand tests takes a while to read, so the count moves while it does.
+        if ($scanned++ % 50 -eq 0 -and $scriptFiles.Count -gt 50) { Write-MtPackProgress "Checking the pack's files ($scanned of $($scriptFiles.Count))" }
         $scan = Test-MtPackScriptFile -Path (Join-Path $root $f.Path) -DeclaredHost $declaredHosts -DeclaredModule $declaredModules -DeclaredWrites:$declaredWrites
         foreach ($e in $scan.Errors) { & $fail $e.Code "$($f.Path), line $($e.Line): $($e.Message)" }
         foreach ($finding in $scan.Findings) { & $find $finding.Severity $finding.Code $finding.Message $f.Path $finding.Line }
@@ -128,6 +132,7 @@
     }
 
     # Tests: the 3.0 rules, plus the pack rules.
+    if ($scriptFiles.Count -gt 50) { Write-MtPackProgress "Reading the pack's tests" }
     $tests = @()
     $packServices = @($manifest.Connectors | ForEach-Object { [string]$_.Service }) + @($RequiredService) + @($manifest.Uses.Services)
     $reservedTags = Get-MtPackReservedTag

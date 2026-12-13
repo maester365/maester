@@ -8,6 +8,7 @@
     "kokoro-js": "1.2.1"
   },
   "overrides": {
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "onnxruntime-node": "1.31.1"
   }
 }

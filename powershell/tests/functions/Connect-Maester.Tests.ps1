@@ -378,6 +378,42 @@ Describe 'Connect-Maester connection summary' {
         $scc.Details | Should -Be 'Using UPN admin@contoso.com from Exchange Online'
     }
 
+    It 'Keeps the GCC High endpoints when Security & Compliance connects on the retry' {
+        Mock Connect-IPPSSession -ModuleName Maester { throw 'Operation did not start in the allotted time.' } -ParameterFilter { -not $UserPrincipalName }
+        Mock Connect-IPPSSession -ModuleName Maester {} -ParameterFilter { $UserPrincipalName -eq 'admin@contoso.us' }
+        Mock Get-MtExo -ModuleName Maester { [pscustomobject]@{ UserPrincipalName = 'admin@contoso.us' } } -ParameterFilter { $Request -eq 'ConnectionInformation' }
+
+        Connect-Maester -Service ExchangeOnline, SecurityCompliance -ExchangeEnvironmentName O365USGovGCCHigh 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Status | Should -Be 'Connected'
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 2 -Exactly -ParameterFilter {
+            $ConnectionUri -eq 'https://ps.compliance.protection.office365.us/powershell-liveid/' -and
+            $AzureADAuthorizationEndpointUri -eq 'https://login.microsoftonline.us/organizations'
+        }
+    }
+
+    It 'Signs in to Teams in the <Teams> cloud when -ExchangeEnvironmentName is <Exchange>' -ForEach @(
+        @{ Exchange = 'O365USGovGCCHigh'; Teams = 'TeamsGCCH' }
+        @{ Exchange = 'O365USGovDoD'; Teams = 'TeamsDOD' }
+        @{ Exchange = 'O365China'; Teams = 'TeamsChina' }
+    ) {
+        Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.us' } } }
+
+        Connect-Maester -Service Teams -ExchangeEnvironmentName $Exchange 6>$null
+
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $TeamsEnvironmentName -eq $Teams }
+    }
+
+    It 'Lets -TeamsEnvironmentName override the cloud chosen from Exchange, and uses commercial Teams by default' {
+        Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.com' } } }
+
+        Connect-Maester -Service Teams -ExchangeEnvironmentName O365USGovGCCHigh -TeamsEnvironmentName TeamsDOD 6>$null
+        Connect-Maester -Service Teams 6>$null
+
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $TeamsEnvironmentName -eq 'TeamsDOD' }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $TeamsEnvironmentName }
+    }
+
     It 'Connects Security & Compliance when Exchange Online is already connected but not in -Service (#2467)' {
         # Two-step connect: an earlier call connected Exchange Online, so its session is live even though this
         # call asks only for Security & Compliance. The decision must follow the live session, not -Service.
@@ -475,6 +511,55 @@ Describe 'Connect-Maester connection summary' {
         $dataverse = $script:connectionSummaryRows | Where-Object Service -eq 'Dataverse'
         $dataverse.Status | Should -Be 'Connected'
         $dataverse.Details | Should -Be 'org123.crm.dynamics.com'
+    }
+}
+
+Describe 'Connect-Maester Dataverse config' {
+    BeforeEach {
+        $script:savedConfigEnvironment = $env:MAESTER_CONFIG
+        $env:MAESTER_CONFIG = $null
+        Push-Location $TestDrive
+        InModuleScope Maester {
+            $__MtSession.MaesterConfig = $null
+            $__MtSession.ConnectionConfig = $null
+        }
+        $script:connectionSummaryRows = $null
+        Mock Write-MtConnectionSummary -ModuleName Maester { $script:connectionSummaryRows = @($Summary) }
+        Mock Get-AzContext -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.com' } } }
+        Mock Get-AzAccessToken -ModuleName Maester { [pscustomobject]@{ Token = 'token' } }
+        Mock Get-MtDataverseEnvironmentUrl -ModuleName Maester { 'https://discovered.api.crm.dynamics.com' }
+    }
+
+    AfterEach {
+        Pop-Location
+        $env:MAESTER_CONFIG = $script:savedConfigEnvironment
+        InModuleScope Maester {
+            $__MtSession.MaesterConfig = $null
+            $__MtSession.ConnectionConfig = $null
+        }
+        Remove-Item -LiteralPath (Join-Path $TestDrive 'maester-config.json') -ErrorAction SilentlyContinue
+    }
+
+    It 'Reads DataverseEnvironmentUrl from maester-config.json in a new session' {
+        '{"GlobalSettings":{"DataverseEnvironmentUrl":"https://contoso-hr.api.crm6.dynamics.com"}}' | Set-Content ./maester-config.json
+
+        Connect-Maester -Service Dataverse 6>$null
+
+        Should -Invoke Get-MtDataverseEnvironmentUrl -ModuleName Maester -Times 0 -Exactly
+        $dataverse = $script:connectionSummaryRows | Where-Object Service -eq 'Dataverse'
+        $dataverse.Status | Should -Be 'Connected'
+        $dataverse.Details | Should -Be 'contoso-hr.crm6.dynamics.com'
+    }
+
+    It 'Keeps the config a test run supplied' {
+        '{"GlobalSettings":{"DataverseEnvironmentUrl":"https://from-file.api.crm.dynamics.com"}}' | Set-Content ./maester-config.json
+        InModuleScope Maester {
+            $__MtSession.MaesterConfig = [pscustomobject]@{ GlobalSettings = [pscustomobject]@{ DataverseEnvironmentUrl = 'https://from-run.api.crm.dynamics.com' } }
+        }
+
+        Connect-Maester -Service Dataverse 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Dataverse').Details | Should -Be 'from-run.crm.dynamics.com'
     }
 }
 
