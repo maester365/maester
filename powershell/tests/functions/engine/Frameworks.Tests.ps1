@@ -182,6 +182,10 @@ Describe 'Benchmark and Control of a test' {
         $script:tests = $script:suite.Tests
     }
 
+    BeforeEach {
+        InModuleScope Maester { $__MtSession.DiscoveredFramework = $null }
+    }
+
     It 'Reads the fixture suite without errors or warnings' {
         $script:tests.Count | Should -Be 5
         @($script:tests.Values | Where-Object { -not $_.IsValid }) | Should -HaveCount 0

@@ -85,4 +85,44 @@
             $Result -like '*vault-two*state: Disabled*'
         }
     }
+
+    It 'fails and lists a vault under Could not check when its configuration cannot be read' {
+        $script:Vaults += [pscustomobject]@{
+            name           = 'vault-two'
+            resourceGroup  = 'backup-rg'
+            subscriptionId = 'offline-subscription'
+        }
+        Mock -ModuleName Maester Invoke-MtAzureRequest { throw 'AuthorizationFailed' } -ParameterFilter { $RelativeUri -like '*/vault-two/*' }
+
+        Test-MtVaultSoftDelete | Should -BeFalse
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*Could not check*' -and
+            $Result -like '*- vault-two (subscription: offline-subscription): AuthorizationFailed*' -and
+            $Result -notlike 'All * Recovery Services Vaults*' -and
+            ($Result -split '\*\*Compliant vaults:\*\*')[1] -like '*vault-one*' -and
+            ($Result -split '\*\*Compliant vaults:\*\*')[1] -notlike '*vault-two*'
+        }
+    }
+
+    It 'fails when a vault cannot be read even though the readable vaults have soft delete enabled' {
+        $script:Vaults += [pscustomobject]@{
+            name           = 'vault-two'
+            resourceGroup  = 'backup-rg'
+            subscriptionId = 'offline-subscription'
+        }
+        Mock -ModuleName Maester Invoke-MtAzureRequest { throw 'Too many requests' } -ParameterFilter { $RelativeUri -like '*/vault-two/*' }
+
+        Test-MtVaultSoftDelete | Should -BeFalse
+    }
+
+    It 'skips instead of passing when no vault configuration can be read' {
+        Mock -ModuleName Maester Invoke-MtAzureRequest { throw 'AuthorizationFailed' }
+
+        Test-MtVaultSoftDelete | Should -BeNullOrEmpty
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -like '*AuthorizationFailed*'
+        }
+    }
 }

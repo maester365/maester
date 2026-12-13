@@ -1205,6 +1205,7 @@
     "INTUNE_A",
     "LOCKBOX_ENTERPRISE",
     "M365_ADVANCED_AUDITING",
+    "SAFEDOCS",
     "THREAT_INTELLIGENCE"
   ],
   "suites": [
@@ -18529,6 +18530,11 @@
       "tests": 1
     },
     {
+      "name": "ApprovedProviders",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "ComplianceLogic",
       "type": "string",
       "tests": 24
@@ -18614,6 +18620,11 @@
       "tests": 4
     },
     {
+      "name": "MaximumNonCompliantPercentage",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumPasswordAgeDays",
       "type": "int",
       "tests": 3
@@ -18675,6 +18686,11 @@
     },
     {
       "name": "MinimumPasswordLength",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumScorePercentage",
       "type": "int",
       "tests": 1
     },
