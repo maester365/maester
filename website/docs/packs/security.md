@@ -50,11 +50,11 @@ pack. PowerShell never runs a stream's content, a pack's code can read one only 
 review it, and only someone who can already change the stored files could add one.
 
 A module that the pack runs in a separate process from your own install (`"Install": "User"`) cannot be pinned:
-it is shown as High risk, and `AllowExternalEnvironments: false` refuses the pack.
+it counts as High risk, so its code is typed to install it. `AllowExternalEnvironments: false` refuses the pack.
 
 Each module a pack uses is pinned the same way, by the digest of its folder. A module you installed yourself
-(used when the pack policy's `AllowExternalEnvironments` is on) is pinned by its digest at approval, raises the
-pack to High risk, and needs approving again when it changes.
+(used when the pack policy's `AllowExternalEnvironments` is on) is pinned by its digest at approval and needs
+approving again when it changes. Whether a module was already installed does not change the pack's risk.
 
 ## Cooldown
 

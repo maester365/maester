@@ -2,6 +2,8 @@ Managed devices SHOULD be required for authentication.
 
 Rationale: The security risk of an adversary authenticating to the tenant from their own device is reduced by requiring a managed device to authenticate. Managed devices are under the provisioning and control of the agency. [OMB-22-09](https://www.whitehouse.gov/wp-content/uploads/2022/01/M-22-09.pdf) states, "When authorizing users to access resources, agencies must consider at least one device-level signal alongside identity information about the authenticated user."
 
+**Audit implementation note:** The CISA audit procedure selects both **Require device to be marked as compliant** and **Require Microsoft Entra hybrid joined device**, then specifies **Require one of the selected controls**. This test intentionally passes when either device control is present, including when both are present, and does not inspect the grant operator. Although this may differ from the audit steps, Maester considers this the intended security outcome of the test.
+
 #### Remediation action:
 
 Create a Conditional Access policy requiring a user's device to be either Microsoft Entra hybrid joined or compliant during authentication. Configure the following policy settings in the new Conditional Access policy, per the values below:

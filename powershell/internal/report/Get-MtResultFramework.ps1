@@ -12,11 +12,19 @@
       (Level, Profile, Criticality, Strategy, Guideline, Section and so on), without Related and Tests. A
       catalogue larger than -MaxRequirements (the ISM) lists only the requirements the rows name, and
       Complete is $false.
+    - A framework that a custom suite or a Maester Pack declares, and that discovery read in this run
+      (Get-MtDiscoveredFramework), is listed the same way, after the shipped ones. A shipped framework and the
+      NIST catalogue keep their keys: a custom framework with one of those keys is not listed. If separate
+      discovery calls in one process select different valid files for one key, neither is listed for the rest
+      of that process (Register-MtDiscoveredFramework warns). One inventory scan keeps the first declaration
+      (Get-MtFrameworkIndex). Merging the partitions of a run keeps the entries the partitions carry, in place
+      of any the merging session discovered (Merge-MtPartitionResult), without detecting conflicts between
+      files that different partitions loaded.
     - NIST SP 800-53 (assets/MaesterNistControls.json) lists only the controls the rows name, with Title and
       Family, and Complete is $false: a run is never meant to cover the whole catalogue.
-    - A framework key that neither knows (one declared by a custom suite) has no entry.
+    - A framework key that none of these knows has no entry.
 
-    Frameworks are listed in the order Maester ships them, then NIST.
+    Frameworks are listed in the order Maester ships them, then those of custom suites and packs by key, then NIST.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -51,9 +59,10 @@
     }
     if ($used.Count -eq 0) { return }
 
-    foreach ($framework in @(Get-MtBuiltInFramework)) {
-        if (-not $framework.IsValid -or -not $used.ContainsKey($framework.Key)) { continue }
-        $complete = @($framework.Requirements).Count -le $MaxRequirements
+    # One entry per framework: its catalogue, or only the requirements the rows name when it is too large.
+    $describe = {
+        param($framework, $max)
+        $complete = @($framework.Requirements).Count -le $max
         $requirements = @(foreach ($requirement in $framework.Requirements) {
                 if (-not $complete -and -not $used[$framework.Key].Contains([string]$requirement.Id)) { continue }
                 $entry = [ordered]@{ Id = [string]$requirement.Id }
@@ -74,6 +83,22 @@
     }
 
     $nistKey = 'nist-800-53-r5'
+    $listed = [System.Collections.Generic.HashSet[string]]::new($ignoreCase)
+    foreach ($framework in @(Get-MtBuiltInFramework)) {
+        if (-not $framework.IsValid -or -not $used.ContainsKey($framework.Key)) { continue }
+        $null = $listed.Add($framework.Key)
+        & $describe $framework $MaxRequirements
+    }
+
+    # A custom or pack framework cannot take the key of a shipped one, nor that of the pinned NIST catalogue.
+    # Keys sort in the invariant culture, so the order is the same on every machine (in da-DK, 'aa' sorts after 'z').
+    foreach ($framework in @(Get-MtDiscoveredFramework | Sort-Object -Property Key -Culture 'iv')) {
+        if (-not $framework.IsValid -or -not $used.ContainsKey($framework.Key) -or $listed.Contains($framework.Key)) { continue }
+        if ([string]::Equals($framework.Key, $nistKey, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+        $null = $listed.Add($framework.Key)
+        & $describe $framework $MaxRequirements
+    }
+
     if ($used.ContainsKey($nistKey)) {
         $nist = Get-MtNistControlCatalog
         if ($nist) {
