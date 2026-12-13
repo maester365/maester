@@ -36,7 +36,7 @@
     ### - add them to the hashtable below
     ### - confirm the command's return type is in OutputType (e.g. (Get-AcceptedDomain).GetType().Name)
     $commands = @{
-        "AcceptedDomain"                 = "Get-AcceptedDomain"
+        "AcceptedDomain"                 = "Get-AcceptedDomain -ResultSize 'Unlimited'"
         "RemoteDomain"                   = "Get-RemoteDomain"
         "TransportConfig"                = "Get-TransportConfig"
         "TransportRule"                  = "Get-TransportRule"
@@ -59,6 +59,9 @@
         "EOPProtectionPolicyRule"        = "Get-EOPProtectionPolicyRule"
         "ATPProtectionPolicyRule"        = "Get-ATPProtectionPolicyRule"
         "ProtectionAlert"                = "Get-ProtectionAlert"
+        "TeamsProtectionPolicy"          = "Get-TeamsProtectionPolicy"
+        "TeamsProtectionPolicyRule"      = "Get-TeamsProtectionPolicyRule"
+        "ReportSubmissionPolicy"         = "Get-ReportSubmissionPolicy"
         "EXOMailbox"                     = "Get-EXOMailbox -ResultSize 'Unlimited'"
         "EXOSharedMailbox"               = "Get-EXOMailbox -RecipientTypeDetails 'SharedMailbox' -ResultSize 'Unlimited'"
         "ArcConfig"                      = "Get-ArcConfig"

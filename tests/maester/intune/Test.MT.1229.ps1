@@ -106,13 +106,15 @@
     }
 
     # A missing inactivity value must not pass: $null -le a number is true in PowerShell, so the
-    # value is required to be a real, positive number before it is compared.
+    # value must be a real number before it is compared. Graph returns 0 for "Immediately", the
+    # strictest setting, and null when the setting is not configured.
     $compliant = @($policies | Where-Object {
             $_.IsAssigned -and
             $_.PasscodeRequired -and
             $_.PasscodeBlocksSimple -and
             $_.PasscodeMinimumLength -ge $MinimumPasscodeLength -and
-            $_.PasscodeInactivityMinutes -gt 0 -and
+            $null -ne $_.PasscodeInactivityMinutes -and
+            $_.PasscodeInactivityMinutes -ge 0 -and
             $_.PasscodeInactivityMinutes -le $MaximumInactivityMinutes
         })
     $testResult = $compliant.Count -gt 0
@@ -126,7 +128,7 @@
         $requiredState = if ($policy.PasscodeRequired) { 'Yes' } else { 'No' }
         $simpleState = if ($policy.PasscodeBlocksSimple) { 'Blocked' } else { 'Allowed' }
         $lengthState = if ($policy.PasscodeMinimumLength -gt 0) { $policy.PasscodeMinimumLength } else { 'Not configured' }
-        $lockState = if ($policy.PasscodeInactivityMinutes -gt 0) { "$($policy.PasscodeInactivityMinutes) min" } else { 'Not configured' }
+        $lockState = if ($null -eq $policy.PasscodeInactivityMinutes) { 'Not configured' } elseif ($policy.PasscodeInactivityMinutes -eq 0) { 'Immediately' } else { "$($policy.PasscodeInactivityMinutes) min" }
         $assignmentState = if ($policy.IsAssigned) { $policy.AssignmentCount } else { 'None' }
         $testResultMarkdown += "| $($policy.Name) | $requiredState | $simpleState | $lengthState | $lockState | $assignmentState |`n"
     }
@@ -142,7 +144,8 @@
         $unassigned = @($policies | Where-Object {
                 -not $_.IsAssigned -and $_.PasscodeRequired -and $_.PasscodeBlocksSimple -and
                 $_.PasscodeMinimumLength -ge $MinimumPasscodeLength -and
-                $_.PasscodeInactivityMinutes -gt 0 -and $_.PasscodeInactivityMinutes -le $MaximumInactivityMinutes
+                $null -ne $_.PasscodeInactivityMinutes -and $_.PasscodeInactivityMinutes -ge 0 -and
+                $_.PasscodeInactivityMinutes -le $MaximumInactivityMinutes
             })
         if ($unassigned.Count -gt 0) {
             $testResultMarkdown += "`n$($unassigned.Count) policy/policies require a strong passcode but are **not assigned** to any group, "
