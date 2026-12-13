@@ -11,7 +11,7 @@
     }
 
     BeforeEach {
-        $State = @{ Detail = $null; Skipped = $null; Reason = $null; Accounts = @(); Members = @(); Status = @{} }
+        $State = @{ Detail = $null; Skipped = $null; Reason = $null; Accounts = @(); Members = @{}; Status = @{} }
 
         Mock -ModuleName Maester Add-MtTestResultDetail -MockWith {
             param($Result, $SkippedBecause, $SkippedCustomReason)
@@ -20,7 +20,10 @@
             $State.Reason = $SkippedCustomReason
         }.GetNewClosure()
         Mock -ModuleName Maester Get-MtEmergencyAccessAccount -MockWith { $State.Accounts }.GetNewClosure()
-        Mock -ModuleName Maester Get-MtGroupMember -MockWith { $State.Members }.GetNewClosure()
+        Mock -ModuleName Maester Get-MtGroupMember -MockWith {
+            param($GroupId)
+            $State.Members[([guid]$GroupId).ToString()]
+        }.GetNewClosure()
         Mock -ModuleName Maester Get-MtEntraHardDeletionObjectStatus -MockWith {
             param($Configured)
             $id = ([guid]$Configured.Id).ToString()
@@ -79,11 +82,15 @@
 
     It 'checks a configured group and each user and nested group in it, once each' {
         $nestedGroup = 'dddddddd-4444-4444-4444-444444444444'
-        $State.Members = @(
+        $State.Members[$script:GroupId] = @(
             [pscustomobject]@{ id = $script:UserA; '@odata.type' = '#microsoft.graph.user' }
             [pscustomobject]@{ id = $nestedGroup; '@odata.type' = '#microsoft.graph.group' }
-            [pscustomobject]@{ id = $script:UserB; '@odata.type' = '#microsoft.graph.user' }
             [pscustomobject]@{ id = 'eeeeeeee-5555-5555-5555-555555555555'; '@odata.type' = '#microsoft.graph.device' }
+        )
+        # The nested group holds UserB and points back at the outer group: each group is read once.
+        $State.Members[$nestedGroup] = @(
+            [pscustomobject]@{ id = $script:UserB; '@odata.type' = '#microsoft.graph.user' }
+            [pscustomobject]@{ id = $script:GroupId; '@odata.type' = '#microsoft.graph.group' }
         )
         $State.Status[$script:GroupId] = 'Protected'
         $State.Status[$script:UserA] = 'Protected'
@@ -96,7 +103,7 @@
         ) | Should -BeFalse
         $State.Detail | Should -Match '1 of 4 emergency access object\(s\)'
         $State.Detail | Should -Match "User \| $($script:UserB) \|.*\| Not protected"
-        Should -Invoke -ModuleName Maester Get-MtGroupMember -Times 1 -Exactly -ParameterFilter { $Recursive }
+        Should -Invoke -ModuleName Maester Get-MtGroupMember -Times 2 -Exactly
         Should -Invoke -ModuleName Maester Get-MtEntraHardDeletionObjectStatus -Times 4 -Exactly
     }
 }

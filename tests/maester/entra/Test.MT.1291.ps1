@@ -74,15 +74,25 @@
     }
 
     # A configured group is checked, and so is every user and nested group in it: deleting a member
-    # removes that account even when the group survives.
+    # removes that account even when the group survives. Each group is expanded once, so a group that
+    # sits in several places (or in a cycle) is not read again.
     $Entries = [System.Collections.Generic.List[object]]::new()
+    $Pending = [System.Collections.Generic.Queue[string]]::new()
+    $Expanded = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($Entry in $Configured) {
         $Entries.Add($Entry)
-        if ($Entry.Type -ne 'Group') { continue }
-        foreach ($Member in @(Get-MtGroupMember -GroupId $Entry.Id -Recursive)) {
+        if ($Entry.Type -eq 'Group') { $Pending.Enqueue($Entry.Id) }
+    }
+    while ($Pending.Count -gt 0) {
+        $GroupId = $Pending.Dequeue()
+        if (-not $Expanded.Add($GroupId)) { continue }
+        foreach ($Member in @(Get-MtGroupMember -GroupId $GroupId)) {
             switch ([string]$Member.'@odata.type') {
                 '#microsoft.graph.user' { $Entries.Add([pscustomobject]@{ Type = 'User'; Id = $Member.id }) }
-                '#microsoft.graph.group' { $Entries.Add([pscustomobject]@{ Type = 'Group'; Id = $Member.id }) }
+                '#microsoft.graph.group' {
+                    $Entries.Add([pscustomobject]@{ Type = 'Group'; Id = $Member.id })
+                    $Pending.Enqueue(([guid]$Member.id).ToString())
+                }
             }
         }
     }
