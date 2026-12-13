@@ -64,15 +64,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Run Maester action
-      uses: maester365/maester-action@main
+      uses: maester365/maester-action@v2
       with:
         client_id: ${{ secrets.AZURE_CLIENT_ID }}
         tenant_id: ${{ secrets.AZURE_TENANT_ID }}
-        include_public_tests: true # Optional: Set to false if you are keeping to a certain version of tests or have your own tests
+        include_private_tests: false # Optional: Leave out if this repository has a maester-config.json or custom tests
         include_exchange: false    # Optional: Set to true if you want to include Exchange tests
         step_summary: true         # Optional: Set to false if you don't want a summary added to your GitHub Action run
         artifact_upload: true      # Optional: Set to false if you don't want summaries uploaded to GitHub Artifacts
-        install_prerelease: false  # Optional: Set to true if you want to use Measter Preview Build when running tests
+        maester_version: latest    # Optional: Set to preview to use the Maester preview build
         disable_telemetry: false   # Optional: Set to true If you want telemetry information not to be logged.
         notification_teams_webhook: ${{ secrets.TEAMS_WEBHOOK_URL }} # Optional: Send the results to this Teams Webhook URI
 ```
