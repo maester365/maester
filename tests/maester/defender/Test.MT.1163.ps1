@@ -30,7 +30,7 @@
     #>
     [MaesterTest(
         Id = 'MT.1163',
-        Title = 'Signature Update Interval should be 1-4 hours.',
+        Title = 'Signature Update Interval should be within the configured range.',
         Product = 'defender',
         RelatedProduct = 'intune',
         Feature = 'endpoint-antivirus',
