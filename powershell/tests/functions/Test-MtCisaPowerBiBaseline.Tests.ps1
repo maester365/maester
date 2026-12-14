@@ -24,7 +24,7 @@ BeforeDiscovery {
 }
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\Maester.psd1" -Force
+    Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force
 }
 
 Describe 'CISA Power BI baseline: <Check>' -ForEach $powerBiChecks {
