@@ -385,8 +385,8 @@ Describe 'Benchmark of the tests shipped with Maester' {
     }
 
     It 'Pins the CISA framework to the SCuBA baselines that moved Exchange policies to the Security Suite' {
-        $cisaFramework = Get-Content (Join-Path $script:repoRoot 'tests/cisa/frameworks/cisa-scuba.json') -Raw | ConvertFrom-Json
-        $cisaSuite = Get-Content (Join-Path $script:repoRoot 'tests/cisa/suite.json') -Raw | ConvertFrom-Json
+        $cisaFramework = Get-Content (Join-Path -Path $script:repoRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'frameworks', 'cisa-scuba.json') -Raw | ConvertFrom-Json
+        $cisaSuite = Get-Content (Join-Path -Path $script:repoRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'suite.json') -Raw | ConvertFrom-Json
         $cisaFramework.Version | Should -BeExactly 'ScubaGear commit 92e5f2e, 2026-11-05'
         $cisaSuite.Frameworks[0].Version | Should -BeExactly $cisaFramework.Version
         $cisaFramework.Url | Should -Match '92e5f2e361e433554f72d38180d11210deb640dc'
