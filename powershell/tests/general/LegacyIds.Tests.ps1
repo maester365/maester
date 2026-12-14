@@ -87,7 +87,7 @@
         $testRoot = Join-Path $testRepo 'tests'
         New-Item -ItemType Directory -Path (Join-Path $testRoot 'legacy') -Force | Out-Null
         $outputPath = Join-Path $testRepo 'Maester.LegacyIds.json'
-        $generatorPath = Join-Path $repoRoot 'build/golden/Export-MtLegacyIdTable.ps1'
+        $generatorPath = Join-Path -Path $repoRoot -ChildPath 'build' -AdditionalChildPath 'golden', 'Export-MtLegacyIdTable.ps1'
 
         $historicalTest = @(
             "Describe 'Legacy migration' {"
@@ -97,7 +97,7 @@
             '}'
         ) -join "`n"
         [System.IO.File]::WriteAllText(
-            (Join-Path $testRoot 'legacy/Legacy.Tests.ps1'),
+            (Join-Path -Path $testRoot -ChildPath 'legacy' -AdditionalChildPath 'Legacy.Tests.ps1'),
             $historicalTest,
             [System.Text.UTF8Encoding]::new($false)
         )
@@ -130,7 +130,7 @@
         if ($LASTEXITCODE -ne 0) { throw 'Could not stage the legacy ID test fixtures.' }
         & git -C $testRepo commit --quiet -m 'Add legacy ID test fixtures'
         if ($LASTEXITCODE -ne 0) { throw 'Could not commit the legacy ID test fixtures.' }
-        Remove-Item -LiteralPath (Join-Path $testRoot 'legacy/Legacy.Tests.ps1')
+        Remove-Item -LiteralPath (Join-Path -Path $testRoot -ChildPath 'legacy' -AdditionalChildPath 'Legacy.Tests.ps1')
 
         $placeholderCommit = '0000000000000000000000000000000000000000'
         $priorTable = [ordered]@{
