@@ -1,4 +1,4 @@
-﻿function Get-MtCisaTeamsMeetingPolicies {
+﻿function Get-MtTeamsMeetingPolicy {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'The Teams cmdlet returns a collection of meeting policies.')]
     [OutputType([object[]])]

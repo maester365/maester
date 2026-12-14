@@ -10,7 +10,7 @@
         [string]$PolicyDescription
     )
 
-    $policies = Get-MtCisaTeamsMeetingPolicies
+    $policies = Get-MtTeamsMeetingPolicy
     $results = foreach ($policy in $policies) {
         $setting = $policy.PSObject.Properties[$SettingName]
         if ($null -eq $setting -or $setting.Value -isnot [bool]) {

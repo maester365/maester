@@ -55,6 +55,8 @@
     } else {
         "$AppType apps are not restricted to the approved set.`n`n"
     }
+    $source = if ($setting) { 'Unified org-wide app setting' } else { 'Legacy app permission policies' }
+    $markdown += "Data source: $source.`n`n"
     $markdown += "| Policy or setting | Value | Result |`n| --- | --- | --- |`n"
     foreach ($row in $rows) {
         $markdown += "| $($row.Policy) | $($row.Value) | $(if ($row.Pass) { 'Pass' } else { 'Fail' }) |`n"

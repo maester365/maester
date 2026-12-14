@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsExternalParticipantControl {
+﻿function Test-MtCisaTeamsExternalParticipantControl {
     <#
     .SYNOPSIS
     Checks that external meeting participants cannot request control of shared content.

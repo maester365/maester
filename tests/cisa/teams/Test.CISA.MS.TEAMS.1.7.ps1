@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsBroadcastRecording {
+﻿function Test-MtCisaTeamsBroadcastRecording {
     <#
     .SYNOPSIS
     Checks that live event recording is not set to Always record.
@@ -25,7 +25,7 @@ function Test-MtCisaTeamsBroadcastRecording {
     [OutputType([bool])]
     param()
 
-    $policy = Get-MtCisaTeamsGlobalMeetingBroadcastPolicy
+    $policy = Get-MtTeamsMeetingBroadcastPolicy
     $setting = $policy.PSObject.Properties['BroadcastRecordingMode']
     if ($null -eq $setting -or [string]::IsNullOrWhiteSpace([string]$setting.Value)) {
         throw 'The Global meeting broadcast policy did not return BroadcastRecordingMode.'

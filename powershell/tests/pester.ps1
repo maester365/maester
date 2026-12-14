@@ -61,7 +61,7 @@ Remove-Module Maester -ErrorAction Ignore
 Import-Module "$PSScriptRoot\..\Maester.psd1"
 
 Import-Module PSModuleDevelopment
-Import-Module Pester -RequiredVersion 5.7.1
+Import-Module Pester -RequiredVersion 6.2.0
 
 Write-PSFMessage -Level Important -Message "Creating test result folder"
 $resultRoot = (New-Item -Path "$PSScriptRoot\..\.." -Name TestResults -ItemType Directory -Force).FullName
@@ -118,7 +118,7 @@ function Test-FileSelected {
     if ($isGolden -and ($skipGolden -or $skipOsIndependent)) { return $false }
     # The general tests that build the module run on every operating system: the build writes files and paths.
     if ($skipOsIndependent -and $File.Directory.Name -eq 'general' -and
-        $File.Name -notin 'Build-MaesterModule.Tests.ps1', 'PublishedModuleResultDetail.Tests.ps1') { return $false }
+        $File.Name -notin 'Build-MaesterModule.Tests.ps1', 'BuildCommonFunctions.Tests.ps1', 'PublishedModuleResultDetail.Tests.ps1') { return $false }
     return $true
 }
 

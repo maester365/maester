@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 
     # Keep -Service All tests isolated from optional service modules that may not be installed.
@@ -298,14 +298,70 @@ Describe 'Connect-Maester connection summary' {
     }
 
     It 'Passes the Teams environment together with -UseDeviceCode' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { 'unified-token' }
+
         Connect-Maester -Service Teams -UseDeviceCode -TeamsEnvironmentName TeamsGCCH 6>$null
 
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $UseDeviceAuthentication -and $TeamsEnvironmentName -eq 'TeamsGCCH'
         }
+        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 0 -Exactly
         InModuleScope Maester {
-            $__MtSession.TeamsUseDeviceCode | Should -BeTrue
             $__MtSession.TeamsEnvironmentName | Should -Be 'TeamsGCCH'
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Acquires the Teams unified settings token during a delegated connection' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { 'unified-token' }
+
+        Connect-Maester -Service Teams -UseDeviceCode 6>$null
+
+        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Context.TenantId -eq '00000000-0000-0000-0000-000000000001' -and $UseDeviceCode
+        }
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -Be 'unified-token'
+        }
+    }
+
+    It 'Keeps Teams connected when unified settings sign-in fails' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { throw 'User canceled authentication.' }
+        Mock Write-Warning -ModuleName Maester {}
+
+        Connect-Maester -Service Teams 6>$null
+
+        $teams = $script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Teams'
+        $teams.Status | Should -Be 'Connected'
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+        }
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Message -like '*legacy app permission policies*User canceled authentication.*'
         }
     }
 

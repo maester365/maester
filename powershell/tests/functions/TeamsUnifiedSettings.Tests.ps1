@@ -119,17 +119,13 @@ Describe 'Get-MtTeamsUnifiedSettingsAccessToken' {
     It 'Passes scopes to the MSAL interactive overload and returns its access token' {
         InModuleScope Maester {
             $tenantId = '11111111-1111-1111-1111-111111111111'
-            $__MtSession.TeamsUseDeviceCode = $false
-            $__MtSession.TeamsAuthCache = @{
-                Clients = @{ "$tenantId|Global" = [MaesterTestUnifiedTokenClient]::new() }
-            }
             $context = [pscustomobject]@{
                 TenantId = $tenantId
                 Environment = 'Global'
                 Account = 'admin@contoso.com'
             }
 
-            Get-MtTeamsUnifiedSettingsAccessToken -Context $context |
+            Get-MtTeamsUnifiedSettingsAccessToken -Context $context -Application ([MaesterTestUnifiedTokenClient]::new()) |
                 Should -Be 'interactive-test-token'
         }
     }
@@ -145,10 +141,6 @@ Describe 'Get-MtTeamsUnifiedSettingsAccessToken' {
 
         $output = @(
             InModuleScope Maester -Parameters @{ Context = $context; Client = $client } {
-                $__MtSession.TeamsUseDeviceCode = $true
-                $__MtSession.TeamsAuthCache = @{
-                    Clients = @{ "$($Context.TenantId)|$($Context.Environment)" = $Client }
-                }
                 $script:deviceCodeTestClient = $Client
                 Mock Get-MtTeamsUnifiedSettingsDeviceCodeCallback {
                     $null = $MessageSource.TrySetResult('Use the displayed code to sign in.')
@@ -158,7 +150,7 @@ Describe 'Get-MtTeamsUnifiedSettingsAccessToken' {
                 }
 
                 try {
-                    Get-MtTeamsUnifiedSettingsAccessToken -Context $Context 6>&1
+                    Get-MtTeamsUnifiedSettingsAccessToken -Context $Context -Application $Client -UseDeviceCode 6>&1
                 } finally {
                     $script:deviceCodeTestClient = $null
                 }
@@ -179,19 +171,8 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
     BeforeEach {
         InModuleScope Maester {
             $__MtSession.TeamsCache = @{}
-            $__MtSession.TeamsAuthCache = @{}
+            $__MtSession.TeamsUnifiedSettingsAccessToken = 'test-token'
             $__MtSession.TeamsEnvironmentName = $null
-        }
-        Mock Get-MgContext -ModuleName Maester {
-            [pscustomobject]@{
-                TenantId    = '11111111-1111-1111-1111-111111111111'
-                Environment = 'Global'
-                AuthType    = 'Delegated'
-                Account     = 'admin@contoso.com'
-            }
-        }
-        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester {
-            'test-token'
         }
         Mock Invoke-RestMethod -ModuleName Maester {
             @([pscustomobject]@{ SettingName = 'DefaultApp'; SettingValue = 'None' })
@@ -205,7 +186,6 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
         $first | Should -HaveCount 1
         $first[0].SettingName | Should -Be 'DefaultApp'
         $second[0].SettingValue | Should -Be 'None'
-        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 1 -Exactly
         Should -Invoke Invoke-RestMethod -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $Uri -eq 'https://substrate.office.com/AdminAppCatalog/ps/v2/admin/unifiedApp/settings' -and
             $Method -eq 'Get' -and
@@ -213,26 +193,9 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
         }
     }
 
-    It 'Uses legacy policies in US Government environments' {
-        Mock Get-MgContext -ModuleName Maester {
-            [pscustomobject]@{
-                TenantId    = '11111111-1111-1111-1111-111111111111'
-                Environment = 'USGov'
-                AuthType    = 'Delegated'
-            }
-        }
-
-        InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } | Should -BeNullOrEmpty
-        Should -Invoke Invoke-RestMethod -ModuleName Maester -Times 0 -Exactly
-    }
-
-    It 'Uses legacy policies in US Government DoD environments' {
-        Mock Get-MgContext -ModuleName Maester {
-            [pscustomobject]@{
-                TenantId    = '11111111-1111-1111-1111-111111111111'
-                Environment = 'USGovDoD'
-                AuthType    = 'Delegated'
-            }
+    It 'Uses legacy policies when no unified settings token was acquired' {
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken = $null
         }
 
         InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } | Should -BeNullOrEmpty
@@ -248,19 +211,6 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
         Should -Invoke Invoke-RestMethod -ModuleName Maester -Times 0 -Exactly
     }
 
-    It 'Uses legacy policies for app-only authentication' {
-        Mock Get-MgContext -ModuleName Maester {
-            [pscustomobject]@{
-                TenantId    = '11111111-1111-1111-1111-111111111111'
-                Environment = 'Global'
-                AuthType    = 'AppOnly'
-            }
-        }
-
-        InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } | Should -BeNullOrEmpty
-        Should -Invoke Invoke-RestMethod -ModuleName Maester -Times 0 -Exactly
-    }
-
     It 'Throws when the unified settings API returns a malformed setting' {
         Mock Invoke-RestMethod -ModuleName Maester {
             @([pscustomobject]@{ SettingName = 'DefaultApp' })
@@ -269,16 +219,14 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
         { InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } } | Should -Throw '*without SettingName or SettingValue*'
     }
 
-    It 'Surfaces API request failures instead of silently falling back' {
+    It 'Uses legacy policies and warns when the unified settings request fails' {
         Mock Invoke-RestMethod -ModuleName Maester { throw 'request failed' }
+        Mock Write-Warning -ModuleName Maester {}
 
-        { InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } } | Should -Throw '*request failed*'
-    }
-
-    It 'Throws when no Graph context is available' {
-        Mock Get-MgContext -ModuleName Maester { $null }
-
-        { InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } } | Should -Throw '*Graph context is required*'
+        InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } | Should -BeNullOrEmpty
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Message -like '*legacy app permission policies*request failed*'
+        }
     }
 
     It 'Captures the device-code message through a managed callback' {

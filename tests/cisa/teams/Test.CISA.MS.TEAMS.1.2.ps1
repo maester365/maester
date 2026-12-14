@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsAnonymousMeetingStart {
+﻿function Test-MtCisaTeamsAnonymousMeetingStart {
     <#
     .SYNOPSIS
     Checks that anonymous users cannot start Teams meetings.

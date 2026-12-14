@@ -1,4 +1,4 @@
-﻿function Get-MtCisaTeamsGlobalMeetingBroadcastPolicy {
+﻿function Get-MtTeamsMeetingBroadcastPolicy {
     [CmdletBinding()]
     [OutputType([object])]
     param()

@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsExternalAccessScope {
+﻿function Test-MtCisaTeamsExternalAccessScope {
     <#
     .SYNOPSIS
     Checks that external access is limited to approved domains.
@@ -26,7 +26,7 @@ function Test-MtCisaTeamsExternalAccessScope {
     [OutputType([bool])]
     param()
 
-    $configurations = @(Get-MtCisaTeamsFederationConfigurations)
+    $configurations = @(Get-MtTeamsFederationConfiguration)
     $index = 0
     $results = foreach ($configuration in $configurations) {
         $index++

@@ -310,6 +310,10 @@
         {
           "key": "recommendations",
           "name": "Entra recommendations"
+        },
+        {
+          "key": "backup-and-recovery",
+          "name": "Backup and recovery"
         }
       ]
     },
@@ -1205,6 +1209,7 @@
     "INTUNE_A",
     "LOCKBOX_ENTERPRISE",
     "M365_ADVANCED_AUDITING",
+    "SAFEDOCS",
     "THREAT_INTELLIGENCE"
   ],
   "suites": [
@@ -18471,6 +18476,15 @@
       "connection": true
     },
     {
+      "name": "HardDeletionProtectedObjects",
+      "type": "object[]",
+      "kind": null,
+      "default": [],
+      "allowedValues": [],
+      "description": "Critical users, groups, applications and service principals (Type and Id) that must have Hard Deletion Protection enabled.",
+      "connection": false
+    },
+    {
       "name": "ParkedDomains",
       "type": "string[]",
       "kind": "Entra.Domain",
@@ -18529,6 +18543,11 @@
       "tests": 1
     },
     {
+      "name": "ApprovedProviders",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "ComplianceLogic",
       "type": "string",
       "tests": 24
@@ -18547,6 +18566,11 @@
       "name": "ExpiringWithinDays",
       "type": "int",
       "tests": 2
+    },
+    {
+      "name": "HardDeletionProtectedObjects",
+      "type": "object[]",
+      "tests": 1
     },
     {
       "name": "MailboxServicePlanIds",
@@ -18614,6 +18638,11 @@
       "tests": 4
     },
     {
+      "name": "MaximumNonCompliantPercentage",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumPasswordAgeDays",
       "type": "int",
       "tests": 3
@@ -18675,6 +18704,11 @@
     },
     {
       "name": "MinimumPasswordLength",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumScorePercentage",
       "type": "int",
       "tests": 1
     },

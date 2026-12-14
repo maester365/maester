@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsMicrosoftApps {
+﻿function Test-MtCisaTeamsMicrosoftApps {
     <#
     .SYNOPSIS
     Checks that Microsoft apps in Teams are restricted to an agency-approved set.
@@ -21,7 +21,7 @@ function Test-MtCisaTeamsMicrosoftApps {
         Control            = 'cisa-scuba:MS.TEAMS.5.1',
         Service            = ('Graph', 'Teams'),
         Author             = 'JeremyFinney-lgtm',
-        Contributor        = 'julien-ly'
+        Contributor        = ('julien-ly', 'merill')
     )]
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'This test assesses every Microsoft app category setting.')]

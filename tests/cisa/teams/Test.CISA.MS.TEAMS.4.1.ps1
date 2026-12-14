@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsChannelEmailDisabled {
+﻿function Test-MtCisaTeamsChannelEmailDisabled {
     <#
     .SYNOPSIS
     Checks that Teams channel email integration is disabled.

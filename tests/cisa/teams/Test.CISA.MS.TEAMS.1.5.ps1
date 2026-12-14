@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsDialInLobby {
+﻿function Test-MtCisaTeamsDialInLobby {
     <#
     .SYNOPSIS
     Checks that dial-in users cannot bypass the meeting lobby.

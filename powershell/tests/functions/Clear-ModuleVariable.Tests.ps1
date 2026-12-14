@@ -52,15 +52,14 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
 }
 
 Describe 'Clear-ModuleVariable - Teams API cache lifecycle' {
-    It 'Clears per-run Teams settings but preserves the connected MSAL client' {
+    It 'Clears per-run Teams settings but preserves the connected unified settings token' {
         InModuleScope Maester {
-            $client = [pscustomobject]@{ Cached = $true }
             $__MtSession.TeamsCache = @{ 'UnifiedAppSettings:tenant' = @('setting') }
-            $__MtSession.TeamsAuthCache = @{ Clients = @{ tenant = $client } }
+            $__MtSession.TeamsUnifiedSettingsAccessToken = 'connected-token'
             Clear-ModuleVariable
 
             $__MtSession.TeamsCache.Count | Should -Be 0
-            $__MtSession.TeamsAuthCache.Clients.tenant.Cached | Should -BeTrue
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -Be 'connected-token'
         }
     }
 }

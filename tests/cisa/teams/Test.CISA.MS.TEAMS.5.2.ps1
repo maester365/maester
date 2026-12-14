@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsThirdPartyApps {
+﻿function Test-MtCisaTeamsThirdPartyApps {
     <#
     .SYNOPSIS
     Checks that third-party Teams apps are restricted to an agency-approved set.
@@ -21,7 +21,7 @@ function Test-MtCisaTeamsThirdPartyApps {
         Control            = 'cisa-scuba:MS.TEAMS.5.2',
         Service            = ('Graph', 'Teams'),
         Author             = 'JeremyFinney-lgtm',
-        Contributor        = 'julien-ly'
+        Contributor        = ('julien-ly', 'merill')
     )]
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'This test assesses every third-party app category setting.')]

@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsCustomApps {
+﻿function Test-MtCisaTeamsCustomApps {
     <#
     .SYNOPSIS
     Checks that custom Teams apps are restricted to an agency-approved set.
@@ -21,7 +21,7 @@ function Test-MtCisaTeamsCustomApps {
         Control            = 'cisa-scuba:MS.TEAMS.5.3',
         Service            = ('Graph', 'Teams'),
         Author             = 'JeremyFinney-lgtm',
-        Contributor        = 'julien-ly'
+        Contributor        = ('julien-ly', 'merill')
     )]
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'This test assesses every custom app category setting.')]

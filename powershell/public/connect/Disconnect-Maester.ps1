@@ -72,8 +72,7 @@
 
    if ($MyInvocation.InvocationName -notmatch '(^|\\)Disconnect-MtGraph$') {
       $__MtSession.TeamsCache = @{}
-      $__MtSession.TeamsAuthCache = @{}
-      $__MtSession.TeamsUseDeviceCode = $false
+      $__MtSession.TeamsUnifiedSettingsAccessToken = $null
       $__MtSession.TeamsEnvironmentName = $null
 
       # The service list can be replaced by another Connect-Maester call. Clean up a loaded
@@ -110,6 +109,10 @@
       }
       $__MtSession.PackConnections = @{}
    }
+
+   # Test-MtConnection reads the Exchange Online connection from this cache. Clear it whatever the service list,
+   # Disconnect-MtGraph included, so that a closed session does not read as connected.
+   Clear-MtExoCache
 
    $__MtSession.ConnectionSummary = @()
 }

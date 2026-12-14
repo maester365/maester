@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsInternalMeetingAdmission {
+﻿function Test-MtCisaTeamsInternalMeetingAdmission {
     <#
     .SYNOPSIS
     Checks that internal users are admitted to Teams meetings automatically.
@@ -25,7 +25,7 @@ function Test-MtCisaTeamsInternalMeetingAdmission {
     [OutputType([bool])]
     param()
 
-    $policy = Get-MtCisaTeamsGlobalMeetingPolicy
+    $policy = Get-MtTeamsGlobalMeetingPolicy
     $setting = $policy.PSObject.Properties['AutoAdmittedUsers']
     if ($null -eq $setting -or [string]::IsNullOrWhiteSpace([string]$setting.Value)) {
         throw 'The Global Teams meeting policy did not return AutoAdmittedUsers.'

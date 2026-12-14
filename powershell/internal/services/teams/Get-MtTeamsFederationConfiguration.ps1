@@ -1,4 +1,4 @@
-﻿function Get-MtCisaTeamsFederationConfigurations {
+﻿function Get-MtTeamsFederationConfiguration {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Teams can return multiple federation configurations.')]
     [OutputType([object[]])]

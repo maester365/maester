@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsMeetingLobbyAdmission {
+﻿function Test-MtCisaTeamsMeetingLobbyAdmission {
     <#
     .SYNOPSIS
     Checks that anonymous users and dial-in callers are not admitted automatically.
@@ -25,7 +25,7 @@ function Test-MtCisaTeamsMeetingLobbyAdmission {
     [OutputType([bool])]
     param()
 
-    $policy = Get-MtCisaTeamsGlobalMeetingPolicy
+    $policy = Get-MtTeamsGlobalMeetingPolicy
     $admission = $policy.PSObject.Properties['AutoAdmittedUsers']
     $pstnBypass = $policy.PSObject.Properties['AllowPSTNUsersToBypassLobby']
     if ($null -eq $admission -or [string]::IsNullOrWhiteSpace([string]$admission.Value)) {

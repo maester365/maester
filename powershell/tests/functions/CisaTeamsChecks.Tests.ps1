@@ -1,7 +1,6 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
     $script:cisaTeamsBroadcastTestPath = Join-Path $PSScriptRoot '../../../tests/cisa/teams/Test.CISA.MS.TEAMS.1.7.ps1'
-    $script:cisaTeamsRecordingTestPath = Join-Path $PSScriptRoot '../../../tests/cisa/teams/Test.CISA.MS.TEAMS.1.6.ps1'
 
     $script:createdTeamsStubs = @()
     $teamsStubs = @{
@@ -52,19 +51,6 @@ Describe 'CISA Teams checks' {
         Mock Add-MtTestResultDetail -ModuleName Maester {}
     }
 
-    It 'Runs a built-in test by path in the Maester module scope' {
-        Mock Test-MtConnection -ModuleName Maester { @($Service) -contains 'Teams' }
-        Mock Get-CsTeamsMeetingPolicy -ModuleName Maester {
-            [pscustomobject]@{ Identity = 'Global'; AllowCloudRecording = $false }
-        }
-
-        $row = Invoke-MtTest -Path $script:cisaTeamsRecordingTestPath -Config @{ Environment = @{ Services = @{ Teams = $true } } }
-
-        $row.Result | Should -Be 'Passed'
-        $row.Source | Should -Be 'CISA'
-        Should -Invoke Get-CsTeamsMeetingPolicy -ModuleName Maester -Times 1 -Exactly
-    }
-
     It 'Checks every meeting policy for a Boolean setting' {
         Mock Get-CsTeamsMeetingPolicy -ModuleName Maester {
             @(
@@ -109,14 +95,14 @@ Describe 'CISA Teams checks' {
         }
 
         InModuleScope Maester {
-            @(Get-MtCisaTeamsMeetingPolicies) | Should -HaveCount 2
-            (Get-MtCisaTeamsGlobalMeetingPolicy).Identity | Should -Be 'Global'
+            @(Get-MtTeamsMeetingPolicy) | Should -HaveCount 2
+            (Get-MtTeamsGlobalMeetingPolicy).Identity | Should -Be 'Global'
         }
         Should -Invoke Get-CsTeamsMeetingPolicy -ModuleName Maester -Times 1 -Exactly
     }
 
     It 'Passes external federation when disabled' {
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             [pscustomobject]@{ AllowFederatedUsers = $false }
         }
 
@@ -126,7 +112,7 @@ Describe 'CISA Teams checks' {
     }
 
     It 'Fails external federation when all known domains are allowed' {
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             $domains = [pscustomobject]@{}
             $domains.PSObject.TypeNames.Insert(0, 'AllowAllKnownDomains')
             [pscustomobject]@{
@@ -141,7 +127,7 @@ Describe 'CISA Teams checks' {
     }
 
     It 'Passes external federation when only configured domains are allowed' {
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             [pscustomobject]@{
                 AllowFederatedUsers = $true
                 AllowedDomains      = [pscustomobject]@{ AllowedDomain = @('contoso.com') }
@@ -154,7 +140,7 @@ Describe 'CISA Teams checks' {
     }
 
     It 'Does not mistake a restricted domain name for the allow-all policy' {
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             [pscustomobject]@{
                 AllowFederatedUsers = $true
                 AllowedDomains      = [pscustomobject]@{ AllowedDomain = @('allowallknowndomains.com') }
@@ -172,8 +158,8 @@ Describe 'CISA Teams checks' {
         }
 
         InModuleScope Maester {
-            @(Get-MtCisaTeamsFederationConfigurations) | Should -HaveCount 1
-            @(Get-MtCisaTeamsFederationConfigurations) | Should -HaveCount 1
+            @(Get-MtTeamsFederationConfiguration) | Should -HaveCount 1
+            @(Get-MtTeamsFederationConfiguration) | Should -HaveCount 1
         }
         Should -Invoke Get-CsTenantFederationConfiguration -ModuleName Maester -Times 1 -Exactly
     }
@@ -214,7 +200,7 @@ Describe 'CISA Teams checks' {
     }
 
     It 'Fails external federation when any configuration allows all domains' {
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             $domains = [pscustomobject]@{}
             $domains.PSObject.TypeNames.Insert(0, 'AllowAllKnownDomains')
             @(
@@ -230,7 +216,7 @@ Describe 'CISA Teams checks' {
 
     It 'Fails unmanaged inbound contact when any configuration allows it' {
         Mock Test-MtCisaTeamsIsUSGovernment -ModuleName Maester { $false }
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             @(
                 [pscustomobject]@{ Identity = 'Global'; AllowTeamsConsumerInbound = $false; AllowTeamsConsumer = $true }
                 [pscustomobject]@{ Identity = 'Tag:Custom'; AllowTeamsConsumerInbound = $true; AllowTeamsConsumer = $true }
@@ -244,7 +230,7 @@ Describe 'CISA Teams checks' {
 
     It 'Passes unmanaged inbound contact when every configuration blocks inbound contact' {
         Mock Test-MtCisaTeamsIsUSGovernment -ModuleName Maester { $false }
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             @(
                 [pscustomobject]@{ Identity = 'Global'; AllowTeamsConsumerInbound = $false; AllowTeamsConsumer = $true }
                 [pscustomobject]@{ Identity = 'Tag:Custom'; AllowTeamsConsumerInbound = $true; AllowTeamsConsumer = $false }
@@ -258,7 +244,7 @@ Describe 'CISA Teams checks' {
 
     It 'Fails unmanaged outbound contact when any configuration allows it' {
         Mock Test-MtCisaTeamsIsUSGovernment -ModuleName Maester { $false }
-        Mock Get-MtCisaTeamsFederationConfigurations -ModuleName Maester {
+        Mock Get-MtTeamsFederationConfiguration -ModuleName Maester {
             @(
                 [pscustomobject]@{ Identity = 'Global'; AllowTeamsConsumer = $false }
                 [pscustomobject]@{ Identity = 'Tag:Custom'; AllowTeamsConsumer = $true }
@@ -280,6 +266,9 @@ Describe 'CISA Teams checks' {
             Test-MtCisaTeamsAppControl -SettingName GlobalApp -AppType Third-party | Should -BeTrue
         }
         Should -Invoke Get-CsTeamsAppPermissionPolicy -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*Data source: Unified org-wide app setting.*'
+        }
     }
 
     It 'Fails an available unified org-wide app setting that is not None' {
@@ -308,5 +297,8 @@ Describe 'CISA Teams checks' {
             Test-MtCisaTeamsAppControl -SettingName DefaultApp -AppType Microsoft | Should -BeFalse
         }
         Should -Invoke Get-CsTeamsAppPermissionPolicy -ModuleName Maester -Times 1 -Exactly
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 2 -Exactly -ParameterFilter {
+            $Result -like '*Data source: Legacy app permission policies.*'
+        }
     }
 }

@@ -1,4 +1,4 @@
-function Test-MtCisaTeamsUnmanagedInboundContact {
+﻿function Test-MtCisaTeamsUnmanagedInboundContact {
     <#
     .SYNOPSIS
     Checks that unmanaged users cannot initiate contact with internal users.
@@ -31,7 +31,7 @@ function Test-MtCisaTeamsUnmanagedInboundContact {
         return $null
     }
 
-    $configurations = @(Get-MtCisaTeamsFederationConfigurations)
+    $configurations = @(Get-MtTeamsFederationConfiguration)
     $index = 0
     $results = foreach ($configuration in $configurations) {
         $index++
