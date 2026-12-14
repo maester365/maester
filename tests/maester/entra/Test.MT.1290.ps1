@@ -103,7 +103,7 @@
 
     $ServicePrincipals = @(
         Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri 'servicePrincipals' `
-            -Select @('id', 'appId', 'displayName', 'appOwnerOrganizationId', 'servicePrincipalType', 'passwordCredentials', 'keyCredentials')
+            -Select @('id', 'appId', 'displayName', 'appOwnerOrganizationId', 'servicePrincipalType', 'preferredSingleSignOnMode', 'preferredTokenSigningKeyThumbprint', 'passwordCredentials', 'keyCredentials')
     )
 
     $Findings = @(
@@ -115,7 +115,20 @@
 
             # A SAML signing certificate is a Sign key, its public half a Verify key with the same identifier, and the
             # password of its private key a password credential with that identifier too. None of them signs in.
-            $SigningIds = @($ServicePrincipal.keyCredentials | Where-Object { $_.usage -eq 'Sign' } | ForEach-Object { [string]$_.customKeyIdentifier } | Where-Object { $_ })
+            # Only skipped on a SAML service principal, for the signing certificate it uses: the identifier is free
+            # text, so a credential could otherwise hide behind a Sign key it was given the identifier of.
+            $SigningIds = @()
+            if ($ServicePrincipal.preferredSingleSignOnMode -eq 'saml') {
+                $Thumbprint = ([string]$ServicePrincipal.preferredTokenSigningKeyThumbprint).ToUpperInvariant()
+                $SigningIds = @(
+                    foreach ($SignKey in @($ServicePrincipal.keyCredentials | Where-Object { $_.usage -eq 'Sign' -and $_.customKeyIdentifier })) {
+                        $KeyId = [string]$SignKey.customKeyIdentifier
+                        $KeyHex = $null
+                        try { $KeyHex = [System.BitConverter]::ToString([System.Convert]::FromBase64String($KeyId)).Replace('-', '') } catch { $KeyHex = $null }
+                        if ($Thumbprint -and ($KeyHex -eq $Thumbprint -or $KeyId.ToUpperInvariant() -eq $Thumbprint)) { $KeyId }
+                    }
+                )
+            }
 
             $Credentials = @(
                 foreach ($Password in @($ServicePrincipal.passwordCredentials)) {
