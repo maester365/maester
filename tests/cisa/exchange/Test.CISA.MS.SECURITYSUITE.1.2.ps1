@@ -40,9 +40,24 @@
 
     $portalLink = "https://security.microsoft.com/antimalwarev2"
     $policyName = if ($policy) { $policy.Identity } else { 'Not found' }
-    $result = "| Effective policy | Zero-hour auto purge | Result |`n"
-    $result += "| --- | --- | --- |`n"
-    $result += "| $policyName | $($policy.ZapEnabled) | $(if ($testResult) { '✅ Pass' } else { '❌ Fail' }) |`n"
+    $policyOrigin = if (-not $policy) {
+        'No policy selected'
+    }
+    elseif ($policy.Identity -match '(?i)Strict Preset Security Policy') {
+        'Strict preset policy'
+    }
+    elseif ($policy.Identity -match '(?i)Standard Preset Security Policy') {
+        'Standard preset policy'
+    }
+    elseif ($policy.Identity -eq 'Default' -or $policy.IsDefault -eq $true) {
+        'Default policy'
+    }
+    else {
+        'Highest-priority enabled custom rule'
+    }
+    $result = "| Data source | Policy origin | Effective policy | Zero-hour auto purge | Result |`n"
+    $result += "| --- | --- | --- | --- | --- |`n"
+    $result += "| Exchange Online anti-malware policies and rules | $policyOrigin | $policyName | $($policy.ZapEnabled) | $(if ($testResult) { '✅ Pass' } else { '❌ Fail' }) |`n"
     $testResultMarkdown = if ($testResult) {
         "Well done. Zero-hour auto purge is enabled on the effective anti-malware policy. See [anti-malware policies]($portalLink).`n`n$result"
     } else {

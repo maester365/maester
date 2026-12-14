@@ -48,9 +48,24 @@
 
     $portalLink = "https://security.microsoft.com/presetSecurityPolicies"
     $policyName = if ($policy) { $policy.Identity } else { 'Not found' }
-    $result = "| Effective policy | File filter enabled | Required extensions | Result |`n"
-    $result += "| --- | --- | --- | --- |`n"
-    $result += "| $policyName | $($policy.EnableFileFilter) | $($blockedExtensions -join ', ') | $(if ($testResult) { '✅ Pass' } else { '❌ Fail' }) |`n"
+    $policyOrigin = if (-not $policy) {
+        'No policy selected'
+    }
+    elseif ($policy.Identity -match '(?i)Strict Preset Security Policy') {
+        'Strict preset policy'
+    }
+    elseif ($policy.Identity -match '(?i)Standard Preset Security Policy') {
+        'Standard preset policy'
+    }
+    elseif ($policy.Identity -eq 'Default' -or $policy.IsDefault -eq $true) {
+        'Default policy'
+    }
+    else {
+        'Highest-priority enabled custom rule'
+    }
+    $result = "| Data source | Policy origin | Effective policy | File filter enabled | Required extensions | Result |`n"
+    $result += "| --- | --- | --- | --- | --- | --- |`n"
+    $result += "| Exchange Online anti-malware policies and rules | $policyOrigin | $policyName | $($policy.EnableFileFilter) | $($blockedExtensions -join ', ') | $(if ($testResult) { '✅ Pass' } else { '❌ Fail' }) |`n"
 
     $testResultMarkdown = if ($testResult) {
         "Well done. The effective anti-malware policy blocks the required click-to-run file types. See [anti-malware policies]($portalLink).`n`n$result"

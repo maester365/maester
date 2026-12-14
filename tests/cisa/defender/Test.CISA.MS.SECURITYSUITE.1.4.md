@@ -15,4 +15,6 @@ Files shared through Teams or hosted on SharePoint and OneDrive can deliver malw
 * [CISA Security Suite baseline - MS.SECURITYSUITE.1.4v1](https://github.com/cisagov/ScubaGear/blob/92e5f2e361e433554f72d38180d11210deb640dc/PowerShell/ScubaGear/baselines/securitysuite.md#mssecuritysuite14v1)
 
 <!--- Results --->
+**Data source:** ORCA.158, which evaluates the Exchange Online Safe Attachments configuration.
+
 %TestResult%

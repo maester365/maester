@@ -67,6 +67,7 @@
     $selectedPolicyName = $null
     $policyReference = $null
     $policy = $null
+    $policyOrigin = 'No all-recipient policy selected'
 
     foreach ($preset in @('Strict', 'Standard')) {
         $pattern = "(?i)$preset Preset Security Policy"
@@ -83,6 +84,7 @@
             if ($policy) {
                 $selectedPolicyName = $policy.Identity
                 $policyReference = $policy.Identity
+                $policyOrigin = "$preset preset policy"
                 break
             }
         }
@@ -98,6 +100,7 @@
             if ($allRecipientRule) {
                 $selectedPolicyName = $allRecipientRule.SafeAttachmentPolicy
                 $policyReference = $allRecipientRule.SafeAttachmentPolicy
+                $policyOrigin = 'Highest-priority enabled custom rule'
             }
         }
     }
@@ -112,6 +115,7 @@
         if ($builtInRule) {
             $selectedPolicyName = 'Built-In Protection Policy'
             $policyReference = $builtInRule.SafeAttachmentPolicy
+            $policyOrigin = 'Built-in protection rule'
         }
     }
 
@@ -130,9 +134,9 @@
     } else {
         'None'
     }
-    $result = "| Policy covering all users | Unknown malware action | Result |`n"
-    $result += "| --- | --- | --- |`n"
-    $result += "| $policyName | $action | $(if ($testResult) { '✅ Pass' } else { '❌ Fail' }) |`n"
+    $result = "| Data source | Policy origin | Policy covering all users | Unknown malware action | Result |`n"
+    $result += "| --- | --- | --- | --- | --- |`n"
+    $result += "| Exchange Online Safe Attachments policies and rules | $policyOrigin | $policyName | $action | $(if ($testResult) { '✅ Pass' } else { '❌ Fail' }) |`n"
 
     if ($testResult) {
         $testResultMarkdown = "Well done. The highest-priority Safe Attachments policy covering all users uses **$action**.`n`n%TestResult%"
