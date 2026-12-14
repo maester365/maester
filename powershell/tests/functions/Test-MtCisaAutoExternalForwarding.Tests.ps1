@@ -1,6 +1,6 @@
 ﻿BeforeAll {
-    Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
-    . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+    Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force -WarningAction SilentlyContinue
+    . (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath 'helpers', 'Use-MtModuleFunction.ps1')
     Use-MtModuleFunction -Name Test-MtCisaAutoExternalForwarding
 
     function New-TestRemoteDomain {
