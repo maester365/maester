@@ -1,11 +1,11 @@
 ﻿BeforeAll {
-    $testRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.2.1.ps1')
-    . (Join-Path $testRoot 'powershell\internal\checks\cisa\exchange\Get-MtCisaEffectiveAntiPhishPolicy.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.2.2.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.2.3.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.2.4.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.4.1.ps1')
+    $testRoot = Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.2.1.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'powershell' -AdditionalChildPath 'internal', 'checks', 'cisa', 'exchange', 'Get-MtCisaEffectiveAntiPhishPolicy.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.2.2.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.2.3.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.2.4.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.4.1.ps1')
 }
 Describe 'CISA Security Suite impersonation protection checks' {
     BeforeEach {

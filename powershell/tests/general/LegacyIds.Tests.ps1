@@ -13,7 +13,7 @@
         if ($LASTEXITCODE -ne 0) { throw 'Could not find the latest commit that changed a built-in test.' }
         $script:generatedTablePath = Join-Path $TestDrive 'Maester.LegacyIds.json'
         $pwsh = (Get-Process -Id $PID).Path
-        $script:generatorOutput = & $pwsh -NoProfile -NonInteractive -File (Join-Path $repoRoot 'build/golden/Export-MtLegacyIdTable.ps1') -OutputPath $script:generatedTablePath 2>&1
+        $script:generatorOutput = & $pwsh -NoProfile -NonInteractive -File (Join-Path -Path $repoRoot -ChildPath 'build' -AdditionalChildPath 'golden', 'Export-MtLegacyIdTable.ps1') -OutputPath $script:generatedTablePath 2>&1
         $script:generatorExitCode = $LASTEXITCODE
 
         # Fresh AST scan of the built-in tests: the static ID of every It name under tests/ (Custom excluded).
