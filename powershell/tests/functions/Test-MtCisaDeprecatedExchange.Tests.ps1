@@ -1,5 +1,5 @@
 ﻿BeforeAll {
-    . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+    . (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath 'helpers', 'Use-MtModuleFunction.ps1')
     Use-MtModuleFunction -Name @(
         'Test-MtCisaDlpAlternate',
         'Test-MtCheckCISAMSEXO92',
