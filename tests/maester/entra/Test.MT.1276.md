@@ -3,8 +3,10 @@ Critical Entra objects should have Hard Deletion Protection enabled.
 This test reads the users, groups, applications and service principals listed in the
 `HardDeletionProtectedObjects` setting of the Maester config and compares each one with its Hard Deletion
 Protection setting in Microsoft Entra. Any listed object that is not protected, is soft deleted, or cannot be found
-fails the test. If nothing is listed, or every listed object is protected but other objects in Microsoft Entra
-have protection and are not listed, the result is **Investigate**: check whether the list is complete.
+fails the test. If every listed object is protected but other objects in Microsoft Entra have protection and are
+not listed, the result is **Investigate**: check whether the list is complete. If nothing is listed, the test is
+skipped. MT.1291 checks the emergency access accounts in the `EmergencyAccessAccounts` setting, and MT.1292
+checks the Global Administrators with no configuration.
 
 Protection limits destructive deletion by a compromised administrator. For seven days after an object is soft
 deleted, it cannot be permanently deleted, which gives time to notice and restore it (MITRE T1485 Data
