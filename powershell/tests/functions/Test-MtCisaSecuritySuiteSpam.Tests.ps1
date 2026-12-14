@@ -1,8 +1,8 @@
 ﻿BeforeAll {
-    $testRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
-    . (Join-Path $testRoot 'powershell\internal\checks\cisa\exchange\Get-MtExoActiveSpamPolicyEvaluation.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.6.1.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.6.2.ps1')
+    $testRoot = Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..')
+    . (Join-Path -Path $testRoot -ChildPath 'powershell' -AdditionalChildPath 'internal', 'checks', 'cisa', 'exchange', 'Get-MtExoActiveSpamPolicyEvaluation.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.6.1.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.6.2.ps1')
 }
 Describe 'CISA Security Suite spam filter checks' {
     BeforeEach {

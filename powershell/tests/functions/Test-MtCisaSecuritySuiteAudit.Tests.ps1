@@ -1,6 +1,6 @@
 ﻿BeforeAll {
-    $testRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.5.2.ps1')
+    $testRoot = Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.5.2.ps1')
 }
 
 Describe 'CISA Security Suite audit retention check' {
