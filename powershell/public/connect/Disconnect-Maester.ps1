@@ -73,6 +73,7 @@
    if ($MyInvocation.InvocationName -notmatch '(^|\\)Disconnect-MtGraph$') {
       $__MtSession.TeamsCache = @{}
       $__MtSession.TeamsUnifiedSettingsAccessToken = $null
+      $__MtSession.TeamsUnifiedSettingsTenantId = $null
       $__MtSession.TeamsEnvironmentName = $null
 
       # The service list can be replaced by another Connect-Maester call. Clean up a loaded

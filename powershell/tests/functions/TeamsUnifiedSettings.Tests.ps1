@@ -172,7 +172,11 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
         InModuleScope Maester {
             $__MtSession.TeamsCache = @{}
             $__MtSession.TeamsUnifiedSettingsAccessToken = 'test-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId = '11111111-1111-1111-1111-111111111111'
             $__MtSession.TeamsEnvironmentName = $null
+        }
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{ TenantId = '11111111-1111-1111-1111-111111111111' }
         }
         Mock Invoke-RestMethod -ModuleName Maester {
             @([pscustomobject]@{ SettingName = 'DefaultApp'; SettingValue = 'None' })
@@ -200,6 +204,19 @@ Describe 'Get-MtTeamsUnifiedTenantSettings' {
 
         InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } | Should -BeNullOrEmpty
         Should -Invoke Invoke-RestMethod -ModuleName Maester -Times 0 -Exactly
+    }
+
+    It 'Uses legacy policies when the unified settings token belongs to another tenant' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222' }
+        }
+        Mock Write-Warning -ModuleName Maester {}
+
+        InModuleScope Maester { Get-MtTeamsUnifiedTenantSettings } | Should -BeNullOrEmpty
+        Should -Invoke Invoke-RestMethod -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Message -like '*retained Teams unified settings token belongs to another tenant*'
+        }
     }
 
     It 'Uses legacy policies when Teams is connected to GCC High' {

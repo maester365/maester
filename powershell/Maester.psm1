@@ -36,6 +36,7 @@ $__MtSession = @{
 	GitHubCache            = @{}                 # Per-session REST response cache; cleared each Invoke-Maester run
 	TeamsCache             = @{}                 # Teams admin API data cached for the current test run
 	TeamsUnifiedSettingsAccessToken = $null      # Teams unified settings token acquired during Connect-Maester
+	TeamsUnifiedSettingsTenantId = $null         # Tenant for the retained Teams unified settings token
 	TeamsEnvironmentName   = $null                # Effective Teams PowerShell environment for the connection
 	ADCache                = @{}                 # Active Directory data cache
 	ADConnection           = $null               # Active Directory connection state

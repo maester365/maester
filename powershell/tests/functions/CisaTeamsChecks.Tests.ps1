@@ -47,6 +47,8 @@ Describe 'CISA Teams checks' {
     BeforeEach {
         InModuleScope Maester {
             $__MtSession.TeamsCache = @{}
+            $__MtSession.TeamsEnvironmentName = $null
+            $__MtSession.MaesterConfig = $null
         }
         Mock Add-MtTestResultDetail -ModuleName Maester {}
     }
@@ -175,6 +177,39 @@ Describe 'CISA Teams checks' {
             Test-MtCisaTeamsBroadcastRecording | Should -BeTrue
         }
         Should -Invoke Get-CsTeamsMeetingBroadcastPolicy -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'Recognizes configured <Cloud> as a US Government cloud' -ForEach @(
+        @{ Cloud = 'GCC' }
+        @{ Cloud = 'GCCHigh' }
+        @{ Cloud = 'DoD' }
+    ) {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{ Environment = 'Global' }
+        }
+
+        InModuleScope Maester -Parameters @{ Cloud = $Cloud } {
+            $__MtSession.MaesterConfig = [pscustomobject]@{
+                Environment = [pscustomobject]@{ Cloud = $Cloud }
+            }
+            Test-MtCisaTeamsIsUSGovernment | Should -BeTrue
+        }
+    }
+
+    It 'Skips CISA 4.1 in a US Government cloud' {
+        Mock Test-MtCisaTeamsIsUSGovernment -ModuleName Maester { $true }
+        Mock Test-MtCisTeamsEmailToChannelDisabled -ModuleName Maester {
+            throw 'The CIS check should not run for a government cloud.'
+        }
+
+        InModuleScope Maester {
+            Test-MtCisaTeamsChannelEmailDisabled | Should -BeNullOrEmpty
+        }
+        Should -Invoke Test-MtCisTeamsEmailToChannelDisabled -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $SkippedBecause -eq 'Custom' -and
+            $SkippedCustomReason -eq 'This policy is not applicable to GCC, GCC High, or DoD environments.'
+        }
     }
 
     It 'Fails CISA 1.7 when the Global policy is set to always record' {

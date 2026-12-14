@@ -605,6 +605,7 @@
             }
             $__MtSession.TeamsCache = @{}
             $__MtSession.TeamsUnifiedSettingsAccessToken = $null
+            $__MtSession.TeamsUnifiedSettingsTenantId = $null
             $__MtSession.TeamsEnvironmentName = $teamsEnvironment
             Write-Verbose 'Connecting to Microsoft Teams'
             try {
@@ -634,7 +635,12 @@
                      if ($UseDeviceCode) {
                         $tokenParams['UseDeviceCode'] = $true
                      }
-                     $__MtSession.TeamsUnifiedSettingsAccessToken = Get-MtTeamsUnifiedSettingsAccessToken @tokenParams
+                     $unifiedSettingsAccessToken = Get-MtTeamsUnifiedSettingsAccessToken @tokenParams
+                     if ([string]::IsNullOrWhiteSpace([string]$unifiedSettingsAccessToken)) {
+                        throw 'Microsoft identity platform returned no access token for Teams unified app settings.'
+                     }
+                     $__MtSession.TeamsUnifiedSettingsAccessToken = $unifiedSettingsAccessToken
+                     $__MtSession.TeamsUnifiedSettingsTenantId = [string]$graphContext.TenantId
                   }
                } catch {
                   Write-Warning "Microsoft Teams connected, but unified app settings authentication failed. CISA Teams app checks will use legacy app permission policies. $($_.Exception.Message)"

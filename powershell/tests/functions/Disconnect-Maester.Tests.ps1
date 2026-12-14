@@ -224,6 +224,7 @@ Describe 'Disconnect-Maester - Teams unified settings authentication lifecycle' 
             $__MtSession.Connections = @()
             $__MtSession.TeamsCache = @{ 'UnifiedAppSettings:tenant' = @('stale') }
             $__MtSession.TeamsUnifiedSettingsAccessToken = 'connected-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId = '11111111-1111-1111-1111-111111111111'
             $__MtSession.TeamsEnvironmentName = 'TeamsGCCH'
         }
     }
@@ -233,6 +234,7 @@ Describe 'Disconnect-Maester - Teams unified settings authentication lifecycle' 
         InModuleScope Maester {
             $__MtSession.TeamsCache.Count | Should -Be 0
             $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -BeNullOrEmpty
             $__MtSession.TeamsEnvironmentName | Should -BeNullOrEmpty
         }
     }

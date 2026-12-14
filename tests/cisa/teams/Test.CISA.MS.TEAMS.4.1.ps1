@@ -26,5 +26,10 @@
     [OutputType([bool])]
     param()
 
+    if (Test-MtCisaTeamsIsUSGovernment) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'This policy is not applicable to GCC, GCC High, or DoD environments.'
+        return $null
+    }
+
     return Test-MtCisTeamsEmailToChannelDisabled
 }

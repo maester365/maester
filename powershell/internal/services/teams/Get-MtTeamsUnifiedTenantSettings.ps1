@@ -4,8 +4,20 @@
     param()
 
     $accessToken = $__MtSession.TeamsUnifiedSettingsAccessToken
+    $accessTokenTenantId = [string]$__MtSession.TeamsUnifiedSettingsTenantId
     if ([string]::IsNullOrWhiteSpace([string]$accessToken) -or
+        [string]::IsNullOrWhiteSpace($accessTokenTenantId) -or
         $__MtSession.TeamsEnvironmentName -in @('TeamsChina', 'TeamsGCCH', 'TeamsDOD')) {
+        return $null
+    }
+
+    $graphContext = Get-MgContext -ErrorAction SilentlyContinue
+    $currentTenantId = [string]$graphContext.TenantId
+    if ([string]::IsNullOrWhiteSpace($currentTenantId)) {
+        return $null
+    }
+    if (-not [string]::Equals($accessTokenTenantId, $currentTenantId, [System.StringComparison]::OrdinalIgnoreCase)) {
+        Write-Warning 'The retained Teams unified settings token belongs to another tenant. CISA Teams app checks will use legacy app permission policies.'
         return $null
     }
 
