@@ -52,7 +52,7 @@
 
     if (-not $vaults) {
         # No vault means nothing to evaluate. An empty list is not evidence that soft delete is on.
-        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'No Recovery Services vault was found in the subscriptions Maester can read.'
         return $null
     }
 
