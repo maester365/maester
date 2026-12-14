@@ -229,17 +229,54 @@
         $EmergencyUserIds = @($ResolvedEmergencyAccessUsers | ForEach-Object { $_.ObjectId })
         $EmergencyGroupIds = @($ResolvedEmergencyAccessGroups | ForEach-Object { $_.ObjectId })
 
-        # Find policies that don't exclude a configured user or group and don't include it in a dedicated policy
+        # Resolve the groups each configured account or group belongs to (transitively), as MT.1191 does, so an account
+        # excluded or included through (nested) group membership is recognised, not only a direct user or group entry.
+        $AccountGroupIds = @{}
+        foreach ($account in $ResolvedEmergencyAccessAccounts) {
+            $endpoint = if ($account.type -eq 'group') { "groups/$($account.ObjectId)/transitiveMemberOf" } else { "users/$($account.ObjectId)/transitiveMemberOf" }
+            try {
+                $memberOf = Invoke-MtGraphRequest -RelativeUri $endpoint -Select 'id' -ErrorAction Stop
+                $AccountGroupIds[$account.ObjectId] = @($memberOf.id | Where-Object { $_ })
+            } catch {
+                Write-Warning "Could not get the group memberships of emergency access $($account.type) $($account.ObjectId). Error: $_"
+                $AccountGroupIds[$account.ObjectId] = @()
+            }
+        }
+
+        # A parent group counts as an emergency access group in a dedicated policy only when every one of its members is a
+        # configured emergency access account or group; otherwise including it would also target other users.
+        $DedicatedGroupIds = @($EmergencyGroupIds)
+        $AllIncludedGroups = @($policies.conditions.users.includeGroups | Where-Object { $_ })
+        $ParentGroupIds = @($AccountGroupIds.Values | ForEach-Object { $_ } | Where-Object { $_ -in $AllIncludedGroups -and $_ -notin $EmergencyGroupIds } | Sort-Object -Unique)
+        foreach ($groupId in $ParentGroupIds) {
+            try {
+                $members = Invoke-MtGraphRequest -RelativeUri "groups/$groupId/transitiveMembers" -Select 'id' -ErrorAction Stop
+                $memberIds = @($members.id | Where-Object { $_ })
+                $nestedEmergencyGroupIds = @($AccountGroupIds.Values | ForEach-Object { $_ })
+                $others = @($memberIds | Where-Object { $_ -notin $EmergencyUserIds -and $_ -notin $EmergencyGroupIds -and $_ -notin $nestedEmergencyGroupIds })
+                if ($memberIds.Count -gt 0 -and $others.Count -eq 0) { $DedicatedGroupIds += $groupId }
+            } catch {
+                Write-Warning "Could not get the members of group $groupId. Error: $_"
+            }
+        }
+
+        # Find policies that don't exclude a configured user or group (directly or through a group) and don't include it
+        # (directly or through a group) in a dedicated policy
         $policiesWithoutEmergency = $policies | Where-Object {
             $Users = $_.conditions.users
-            $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds $EmergencyUserIds -GroupIds $EmergencyGroupIds
-            $MissingUsers = $ResolvedEmergencyAccessUsers | Where-Object {
-                $_.ObjectId -notin $Users.excludeUsers -and -not ($Dedicated -and $_.ObjectId -in $Users.includeUsers)
+            $ExcludeGroups = @($Users.excludeGroups)
+            $IncludeGroups = @($Users.includeGroups)
+            $Dedicated = & $IsDedicatedEmergencyPolicy -Policy $_ -UserIds $EmergencyUserIds -GroupIds $DedicatedGroupIds
+            $Missing = $ResolvedEmergencyAccessAccounts | Where-Object {
+                $id = $_.ObjectId
+                $direct = if ($_.type -eq 'group') { $ExcludeGroups } else { @($Users.excludeUsers) }
+                $directInclude = if ($_.type -eq 'group') { $IncludeGroups } else { @($Users.includeUsers) }
+                $parents = @($AccountGroupIds[$id])
+                $excluded = ($id -in $direct) -or @($parents | Where-Object { $_ -in $ExcludeGroups }).Count -gt 0
+                $included = ($id -in $directInclude) -or @($parents | Where-Object { $_ -in $IncludeGroups }).Count -gt 0
+                -not ($excluded -or ($Dedicated -and $included))
             }
-            $MissingGroups = $ResolvedEmergencyAccessGroups | Where-Object {
-                $_.ObjectId -notin $Users.excludeGroups -and -not ($Dedicated -and $_.ObjectId -in $Users.includeGroups)
-            }
-            $MissingUsers -or $MissingGroups
+            [bool]$Missing
         }
         if ($policiesWithoutEmergency.Count -eq 0) {
             $result = $true

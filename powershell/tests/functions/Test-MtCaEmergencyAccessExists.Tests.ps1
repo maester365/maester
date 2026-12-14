@@ -1,4 +1,4 @@
-﻿Describe 'Test-MtCaEmergencyAccessExists' {
+Describe 'Test-MtCaEmergencyAccessExists' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         Mock -ModuleName Maester Get-MtLicenseInformation { return "P1" }
@@ -552,6 +552,55 @@
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
 
             InModuleScope Maester -Parameters @{ C = $config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
+        }
+    }
+
+    Context "Configured users that count through group membership" {
+
+        BeforeAll {
+            $breakGlassGroupId = '99999999-9999-9999-9999-999999999999'
+            function New-BgGroupPolicy([string]$GroupId) {
+                [pscustomobject]@{
+                    id = 'bgpolicy'; displayName = 'BG MFA'; state = 'enabled'
+                    conditions = [pscustomobject]@{
+                        applications = [pscustomobject]@{ includeApplications = @('All') }
+                        users = [pscustomobject]@{ includeUsers = @(); includeGroups = @($GroupId); includeRoles = @(); excludeUsers = @(); excludeGroups = @() }
+                    }
+                    grantControls = [pscustomobject]@{ builtInControls = @('mfa') }
+                }
+            }
+        }
+
+        BeforeEach {
+            Mock -ModuleName Maester Add-MtTestResultDetail {}
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                param($RelativeUri)
+                if ($RelativeUri -like 'users/*/transitiveMemberOf') { return @(@{ id = $breakGlassGroupId }) }
+                if ($RelativeUri -like 'groups/*/transitiveMembers') { return $script:GroupMembers }
+                if ($RelativeUri -eq "users/$emergencyUserId1") { return @{ id = $emergencyUserId1; displayName = 'BG 1' } }
+                if ($RelativeUri -eq "users/$emergencyUserId2") { return @{ id = $emergencyUserId2; displayName = 'BG 2' } }
+            }
+            $script:GroupMembers = @(@{ id = $emergencyUserId1 }, @{ id = $emergencyUserId2 })
+            $script:Config = @(@{ Id = $emergencyUserId1; Type = 'User' }, @{ Id = $emergencyUserId2; Type = 'User' })
+        }
+
+        It 'passes when policies exclude the users through a group' {
+            $policy = Get-PolicyWithGroupExclusion -GroupIds @($breakGlassGroupId)
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            InModuleScope Maester -Parameters @{ C = $script:Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'passes when a dedicated MFA policy includes a group of only the configured users' {
+            $policy = New-BgGroupPolicy -GroupId $breakGlassGroupId
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            InModuleScope Maester -Parameters @{ C = $script:Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeTrue
+        }
+
+        It 'fails when the included group also holds another user' {
+            $script:GroupMembers = @(@{ id = $emergencyUserId1 }, @{ id = $emergencyUserId2 }, @{ id = '12121212-1212-1212-1212-121212121212' })
+            $policy = New-BgGroupPolicy -GroupId $breakGlassGroupId
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+            InModuleScope Maester -Parameters @{ C = $script:Config } { Test-MtCaEmergencyAccessExists -EmergencyAccessAccounts $C } | Should -BeFalse
         }
     }
 
