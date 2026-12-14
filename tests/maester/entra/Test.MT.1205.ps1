@@ -53,6 +53,12 @@
             "$($Blueprints.Count) Blueprints."
         )
 
+        if (@(@($BlueprintPrincipals) + @($Blueprints) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.id) }).Count -eq 0) {
+            # Nothing to evaluate: no sponsor is missing because there is no Blueprint or Blueprint Principal.
+            Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'No Agent Identity Blueprint or Blueprint Principal exists in this tenant.'
+            return $null
+        }
+
         $SponsorlessObjects = [System.Collections.Generic.List[pscustomobject]]::new()
 
         # Check Blueprint Principals
