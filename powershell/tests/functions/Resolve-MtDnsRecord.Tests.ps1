@@ -1,7 +1,7 @@
 ﻿Describe 'Resolve-MtDnsRecord with Resolve-DnsName' -Skip:(-not $IsWindows) {
     BeforeAll {
-        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
-        . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+        Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force -WarningAction SilentlyContinue
+        . (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath 'helpers', 'Use-MtModuleFunction.ps1')
         Use-MtModuleFunction -Name Resolve-MtDnsRecord
     }
 
@@ -158,8 +158,8 @@
 
 Describe 'Resolve-MtDnsRecord with Resolve-Dns' -Skip:$IsWindows {
     BeforeAll {
-        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
-        . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+        Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force -WarningAction SilentlyContinue
+        . (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath 'helpers', 'Use-MtModuleFunction.ps1')
         Use-MtModuleFunction -Name Resolve-MtDnsRecord
 
         $script:createdDnsStub = & (Get-Module Maester) {
