@@ -17,15 +17,43 @@ BeforeAll {
         function global:Get-AzContext { }
         $script:removeAzContextStub = $true
     }
+    if (-not (Get-Command Get-AzAccessToken -ErrorAction SilentlyContinue)) {
+        function global:Get-AzAccessToken {
+            param([string] $ResourceUrl, [string] $TenantId, [switch] $AsSecureString)
+        }
+        $script:removeAzAccessTokenStub = $true
+    }
 }
 
 AfterAll {
     if ($script:removeAzContextStub) {
         Remove-Item -Path Function:\Get-AzContext -ErrorAction SilentlyContinue
     }
+    if ($script:removeAzAccessTokenStub) {
+        Remove-Item -Path Function:\Get-AzAccessToken -ErrorAction SilentlyContinue
+    }
 }
 
 Describe 'Power Platform service layer' {
+    BeforeEach {
+        $token = ConvertTo-SecureString -String 'power-platform-token' -AsPlainText -Force
+        InModuleScope Maester -Parameters @{ Token = $token } {
+            param($Token)
+            $__MtSession.PowerPlatformConnection = [pscustomobject]@{
+                Connected = $true
+                AccessToken = $Token
+                ExpiresOn = [datetimeoffset]::UtcNow.AddMinutes(30)
+                TenantId = '11111111-1111-1111-1111-111111111111'
+                Environment = 'AzureCloud'
+                ApiBaseUri = 'https://api.bap.microsoft.com'
+                ResourceUrl = 'https://service.powerapps.com/'
+                DataSource = 'Power Platform admin API'
+            }
+        }
+        Mock -ModuleName Maester Get-MgContext { $null }
+        Mock -ModuleName Maester Get-AzAccessToken { throw 'Get-AzAccessToken must run only in Connect-Maester.' }
+    }
+
     It 'treats a policy stored under an environment as scoped to that environment only' {
         InModuleScope Maester {
             $__MtSession.PowerPlatformCache = @{}
@@ -63,9 +91,6 @@ Describe 'Power Platform service layer' {
     }
 
     It 'refuses to call the API when the Azure and Graph tenants differ' {
-        Mock -ModuleName Maester Get-AzContext {
-            [pscustomobject]@{ Environment = [pscustomobject]@{ Name = 'AzureCloud' }; Tenant = [pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111' } }
-        }
         Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222' } }
 
         $message = InModuleScope Maester {
@@ -77,6 +102,29 @@ Describe 'Power Platform service layer' {
             }
         }
         $message | Should -BeLike '*does not match the Microsoft Graph tenant*'
+    }
+
+    It 'uses the connection-held token without acquiring one during the request' {
+        Mock -ModuleName Maester Invoke-RestMethod {
+            [pscustomobject]@{ value = @([pscustomobject]@{ name = 'setting' }) }
+        }
+
+        $result = InModuleScope Maester { Invoke-MtPowerPlatformRequest -RelativeUri '/x' }
+
+        $result.value | Should -HaveCount 1
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
+        Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+            $Uri -eq 'https://api.bap.microsoft.com/x' -and $Token -is [securestring]
+        }
+    }
+
+    It 'rejects an expired connection-held token without refreshing it' {
+        InModuleScope Maester {
+            $__MtSession.PowerPlatformConnection.ExpiresOn = [datetimeoffset]::UtcNow.AddMinutes(-1)
+        }
+
+        { InModuleScope Maester { Invoke-MtPowerPlatformRequest -RelativeUri '/x' } } | Should -Throw '*has expired*'
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
     }
 }
 
@@ -102,6 +150,9 @@ Describe 'CISA Power Platform baseline: tenant setting <Check>' -ForEach $settin
                 })
             $result | Should -HaveCount 1
             $result[0] | Should -Be $value
+        }
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 2 -ParameterFilter {
+            $Result -like '*| Power Platform admin API |*'
         }
     }
 

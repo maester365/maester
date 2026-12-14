@@ -40,9 +40,9 @@
     }
 
     $resultText = if ($value) { 'Pass' } else { 'Fail' }
-    $resultMd = "| Setting | Value | Result |`n"
-    $resultMd += "| --- | --- | --- |`n"
-    $resultMd += "| ``$SettingName`` | $value | $resultText |`n"
+    $resultMd = "| Setting | Data source | Value | Result |`n"
+    $resultMd += "| --- | --- | --- | --- |`n"
+    $resultMd += "| ``$SettingName`` | Power Platform admin API | $value | $resultText |`n"
 
     if ($value) {
         $message = "Well done. $SettingTitle."

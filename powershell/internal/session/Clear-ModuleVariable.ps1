@@ -34,6 +34,7 @@
     $__MtSession.GitHubCache = @{}
     $__MtSession.SpoCache = @{}
     $__MtSession.FabricCache = @{}
+    # PowerPlatformConnection is connection-held state and is cleared by Disconnect-Maester, not by a per-run reset.
     $__MtSession.PowerPlatformCache = @{}
     $__MtSession.Console = $null
     $__MtSession.ReportAttachments = $null

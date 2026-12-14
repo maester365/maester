@@ -9,6 +9,7 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
             $__MtSession.GitHubAuthHeader = @{ Authorization = 'Bearer testtoken' }
             $__MtSession.GitHubCache      = @{ somekey = 'cached-value' }
         }
+
     }
 
     AfterEach {
@@ -16,6 +17,30 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
             $__MtSession.GitHubConnection = $null
             $__MtSession.GitHubAuthHeader = $null
             $__MtSession.GitHubCache      = @{}
+        }
+    }
+
+    Describe 'Clear-ModuleVariable — Power Platform connection lifecycle' {
+        BeforeEach {
+            InModuleScope Maester {
+                $__MtSession.PowerPlatformConnection = [pscustomobject]@{ Connected = $true }
+                $__MtSession.PowerPlatformCache = @{ TenantSettings = [pscustomobject]@{ setting = $true } }
+            }
+        }
+
+        AfterEach {
+            InModuleScope Maester {
+                $__MtSession.PowerPlatformConnection = $null
+                $__MtSession.PowerPlatformCache = @{}
+            }
+        }
+
+        It 'preserves the connection-held state and clears only response data' {
+            InModuleScope Maester {
+                Clear-ModuleVariable
+                $__MtSession.PowerPlatformConnection.Connected | Should -BeTrue
+                $__MtSession.PowerPlatformCache.Count | Should -Be 0
+            }
         }
     }
 

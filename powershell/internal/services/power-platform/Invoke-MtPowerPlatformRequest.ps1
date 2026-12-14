@@ -4,8 +4,8 @@
     Calls the Power Platform admin (Business Application Platform) API.
 
     .DESCRIPTION
-    Uses the active Azure context to acquire a Power Platform access token and calls the endpoint for the signed-in
-    cloud. Collection responses that carry a nextLink are followed and combined into one value array.
+    Uses the Power Platform connection established by Connect-Maester and calls the endpoint for the signed-in cloud.
+    Collection responses that carry a nextLink are followed and combined into one value array.
     #>
     [CmdletBinding()]
     [OutputType([object])]
@@ -19,34 +19,31 @@
         [string] $Method = 'Get'
     )
 
-    $azContext = Get-AzContext -ErrorAction Stop
-    $azureEnvironment = $azContext.Environment.Name
+    $connection = $__MtSession.PowerPlatformConnection
+    if ($null -eq $connection -or -not $connection.Connected -or -not $connection.AccessToken) {
+        $detail = if ($connection -and $connection.FailureReason) { " $($connection.FailureReason)" } else { '' }
+        throw "No Power Platform connection-held token is available.$detail Run Connect-Maester -Service Azure and retry."
+    }
+    if ($connection.ExpiresOn -and [datetimeoffset]$connection.ExpiresOn -le [datetimeoffset]::UtcNow) {
+        throw 'The connection-held Power Platform access token has expired. Run Connect-Maester -Service Azure and retry.'
+    }
+    if ([string]::IsNullOrWhiteSpace($connection.ApiBaseUri)) {
+        throw 'The Power Platform connection did not retain an API endpoint. Run Connect-Maester -Service Azure and retry.'
+    }
+
     $graphTenantId = try { [string](Get-MgContext).TenantId } catch { $null }
-    $azureTenantId = [string]$azContext.Tenant.Id
+    $azureTenantId = [string]$connection.TenantId
     if ($graphTenantId -and $azureTenantId -and $graphTenantId -ne $azureTenantId) {
         throw "The Azure context tenant ($azureTenantId) does not match the Microsoft Graph tenant ($graphTenantId). Reconnect both to the same tenant."
     }
-    $endpoints = @{
-        AzureCloud        = @{ BaseUri = 'https://api.bap.microsoft.com'; ResourceUrl = 'https://service.powerapps.com/' }
-        AzureUSGovernment = @{ BaseUri = 'https://high.api.bap.microsoft.us'; ResourceUrl = 'https://high.service.powerapps.us/' }
-    }
-    $endpoint = $endpoints[$azureEnvironment]
-    if (-not $endpoint) {
-        throw "The Power Platform admin API is not supported for the '$azureEnvironment' Azure environment."
-    }
 
-    $accessToken = Get-AzAccessToken -ResourceUrl $endpoint.ResourceUrl -AsSecureString -ErrorAction Stop
-    if (-not $accessToken.Token) {
-        throw 'The connected Azure context did not return a Power Platform access token.'
-    }
-
-    $requestUri = "$($endpoint.BaseUri)$RelativeUri"
+    $requestUri = "$($connection.ApiBaseUri)$RelativeUri"
     $values = [System.Collections.Generic.List[object]]::new()
     while (-not [string]::IsNullOrEmpty($requestUri)) {
         $response = Invoke-RestMethod -Method $Method `
             -Uri $requestUri `
             -Authentication Bearer `
-            -Token $accessToken.Token `
+            -Token $connection.AccessToken `
             -ContentType 'application/json' `
             -ErrorAction Stop
 

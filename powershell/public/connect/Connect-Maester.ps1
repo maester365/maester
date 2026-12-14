@@ -261,6 +261,9 @@
       'Az.Accounts' {
          if ($Service -contains 'Azure' -or $Service -contains 'Dataverse' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Azure'
+            if ($Service -contains 'Azure' -or $Service -contains 'All') {
+               $__MtSession.PowerPlatformConnection = $null
+            }
             $azureConnected = $false
             try {
                # Skip Connect-AzAccount if there is already an active Az context
@@ -298,6 +301,61 @@
             } catch {
                Write-Verbose "Failed to connect to Azure: $($_.Exception.Message)"
                Add-ConnectionResult -Name 'Azure' -Status 'Failed' -Details (Get-ErrorSummary $_)
+            }
+
+            if ($azureConnected -and ($Service -contains 'Azure' -or $Service -contains 'All')) {
+               $powerPlatformEndpoints = @{
+                  AzureCloud        = @{ ApiBaseUri = 'https://api.bap.microsoft.com'; ResourceUrl = 'https://service.powerapps.com/' }
+                  AzureUSGovernment = @{ ApiBaseUri = 'https://high.api.bap.microsoft.us'; ResourceUrl = 'https://high.service.powerapps.us/' }
+               }
+               $powerPlatformEnvironment = [string]$existingContext.Environment.Name
+               $powerPlatformEndpoint = $powerPlatformEndpoints[$powerPlatformEnvironment]
+               try {
+                  if (-not $powerPlatformEndpoint) {
+                     throw "Power Platform is not supported in Azure environment '$powerPlatformEnvironment'."
+                  }
+
+                  $powerPlatformTokenParams = @{
+                     ResourceUrl    = $powerPlatformEndpoint.ResourceUrl
+                     AsSecureString = $true
+                     ErrorAction    = 'Stop'
+                  }
+                  $azureTenantId = [string]$existingContext.Tenant.Id
+                  if (-not [string]::IsNullOrWhiteSpace($azureTenantId)) {
+                     $powerPlatformTokenParams.TenantId = $azureTenantId
+                  }
+                  $powerPlatformToken = Get-AzAccessToken @powerPlatformTokenParams
+                  if (-not $powerPlatformToken.Token) {
+                     throw 'The connected Azure context did not return a Power Platform access token.'
+                  }
+
+                  $__MtSession.PowerPlatformConnection = [pscustomobject]@{
+                     Connected   = $true
+                     AccessToken = $powerPlatformToken.Token
+                     ExpiresOn   = $powerPlatformToken.ExpiresOn
+                     TenantId    = $azureTenantId
+                     Environment = $powerPlatformEnvironment
+                     ApiBaseUri  = $powerPlatformEndpoint.ApiBaseUri
+                     ResourceUrl = $powerPlatformEndpoint.ResourceUrl
+                     DataSource  = 'Power Platform admin API'
+                  }
+                  Add-ConnectionResult -Name 'Power Platform admin API' -Status 'Connected' -Details $powerPlatformEndpoint.ApiBaseUri
+               }
+               catch {
+                  $__MtSession.PowerPlatformConnection = [pscustomobject]@{
+                     Connected     = $false
+                     AccessToken   = $null
+                     ExpiresOn     = $null
+                     TenantId      = [string]$existingContext.Tenant.Id
+                     Environment   = $powerPlatformEnvironment
+                     ApiBaseUri    = if ($powerPlatformEndpoint) { $powerPlatformEndpoint.ApiBaseUri } else { $null }
+                     ResourceUrl   = if ($powerPlatformEndpoint) { $powerPlatformEndpoint.ResourceUrl } else { $null }
+                     DataSource    = 'Power Platform admin API'
+                     FailureReason = $_.Exception.Message
+                  }
+                  Write-Verbose "Failed to obtain a Power Platform access token: $($_.Exception.Message)"
+                  Add-ConnectionResult -Name 'Power Platform admin API' -Status 'Failed' -Details (Get-ErrorSummary $_)
+               }
             }
 
             # Resolve, parse, and validate the Dataverse environment at connect time.
