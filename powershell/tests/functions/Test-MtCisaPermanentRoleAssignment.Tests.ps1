@@ -1,5 +1,5 @@
 ﻿BeforeAll {
-    Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
+    Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force -WarningAction SilentlyContinue
 }
 
 Describe 'Test-MtCisaPermanentRoleAssignment' {
