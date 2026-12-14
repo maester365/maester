@@ -82,6 +82,17 @@ Describe 'Test-MtCisaAutoExternalForwarding' {
         }
     }
 
+    It 'matches an approved remote domain without case sensitivity' {
+        $script:remoteDomains = @(
+            New-TestRemoteDomain -Name 'Approved partner' -DomainName 'Partner.Example' -AutoForwardEnabled $true
+        )
+
+        Test-MtCisaAutoExternalForwarding -AllowedForwardingDomains 'partner.example' | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*Enabled (approved)*'
+        }
+    }
+
     It 'does not allow-list the forwarding default remote domain and warns about the configuration' {
         $script:remoteDomains = @(
             New-TestRemoteDomain -Name 'Default' -DomainName '*' -AutoForwardEnabled $true
@@ -95,7 +106,7 @@ Describe 'Test-MtCisaAutoExternalForwarding' {
         }
     }
 
-    It 'ignores an inactive default-domain exclusion and unused approved names' {
+    It 'warns when an inactive default-domain exclusion is ignored' {
         $script:remoteDomains = @(
             New-TestRemoteDomain -Name 'Default' -DomainName '*'
             New-TestRemoteDomain -Name 'Approved partner' -DomainName 'partner.example' -AutoForwardEnabled $true
@@ -107,7 +118,9 @@ Describe 'Test-MtCisaAutoExternalForwarding' {
             'unused.example'
         ) | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-            $Result -like 'Well done.*' -and $Result -notlike '*Warning:*'
+            $Result -like 'Well done.*' -and
+            $Result -like '*Warning:*' -and
+            $Result -notlike '*disable automatic forwarding for the Default remote domain*'
         }
     }
 

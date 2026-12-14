@@ -4,7 +4,7 @@ Rationale: Adversaries can use automatic forwarding to gain persistent access to
 
 #### How this test works
 
-The test checks every Exchange Online remote domain. A remote domain passes when automatic forwarding is disabled, or when its exact domain name is listed in the `AllowedForwardingDomains` test parameter. Any other domain that enables automatic forwarding fails.
+The test checks every Exchange Online remote domain. A remote domain passes when automatic forwarding is disabled, or when its domain name is an exact, case-insensitive match for an entry in the `AllowedForwardingDomains` test parameter. Any other domain that enables automatic forwarding fails.
 
 The parameter is empty by default. To document an approved forwarding domain, add it to `maester-config.json`:
 
@@ -23,7 +23,7 @@ The parameter is empty by default. To document an approved forwarding domain, ad
 }
 ```
 
-Only list specific, fully qualified domain names. Do not use `*`: the Default remote domain applies broadly and cannot be approved. The parameter reports approved exceptions; it does not enable forwarding or change the Exchange Online configuration.
+Only list specific, fully qualified domain names. Do not use `*`: the Default remote domain applies broadly and cannot be approved. If `*` is configured, the test ignores it and reports a warning. The parameter reports approved exceptions; it does not enable forwarding or change the Exchange Online configuration.
 
 #### Remediation action
 

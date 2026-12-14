@@ -33,7 +33,7 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Exact remote domain names where automatic forwarding is approved; the default domain '*' is never allowed.
+        # Case-insensitive exact remote domain names where automatic forwarding is approved; '*' is never allowed.
         [string[]] $AllowedForwardingDomains = @()
     )
 
@@ -72,7 +72,7 @@
             $automaticForwardingEnabled = $domain.AutoForwardEnabled
             $approved = $automaticForwardingEnabled -and
                 $domainName -cne '*' -and
-                $configuredAllowedForwardingDomains -ccontains $domainName
+                $configuredAllowedForwardingDomains -contains $domainName
             $displayName = [string]$domain.Name
             if ([string]::IsNullOrWhiteSpace($displayName)) {
                 $displayName = $domainName
@@ -99,13 +99,17 @@
         $testResultMarkdown = "One or more remote domains allow [automatic forwarding]($portalLink) without appearing in AllowedForwardingDomains."
     }
 
-    $defaultDomainConfigured = $AllowedForwardingDomains -ccontains '*'
+    $defaultDomainConfigured = $AllowedForwardingDomains -contains '*'
     $defaultDomainForwards = @(
         $domainResults |
             Where-Object { $_.DomainName -ceq '*' -and $_.AutoForwardEnabled }
     ).Count -gt 0
-    if ($defaultDomainConfigured -and $defaultDomainForwards) {
-        $testResultMarkdown += "`n`n**Warning:** The default remote domain `*` cannot be approved. Remove `*` from AllowedForwardingDomains and disable automatic forwarding for the Default remote domain."
+    if ($defaultDomainConfigured) {
+        $defaultDomainWarning = '**Warning:** The default remote domain `*` cannot be approved. Remove `*` from AllowedForwardingDomains'
+        if ($defaultDomainForwards) {
+            $defaultDomainWarning += ' and disable automatic forwarding for the Default remote domain'
+        }
+        $testResultMarkdown += "`n`n$defaultDomainWarning."
     }
 
     $result = "| Name | Domain | Automatic forwarding | Test Result |`n"
