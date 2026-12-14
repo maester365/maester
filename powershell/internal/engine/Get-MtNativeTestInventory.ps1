@@ -67,6 +67,12 @@
     $loaded = @($read | ForEach-Object { Get-MtLoadedFramework -Suite $_.Suite })
     $index = Get-MtFrameworkIndex -Root $frameworkRoots -Framework $loaded -Cache $suiteCache -BuiltIn:$BuiltIn
     foreach ($problem in $index.Problems) { Write-Warning $problem }
+    # The frameworks of custom and pack suites, so that a result lists them as it lists the shipped ones: the one the
+    # index selected for each key, which is the one the tests' Benchmark comes from.
+    if (-not $BuiltIn) {
+        $shipped = @(Get-MtBuiltInFramework | ForEach-Object { [string]$_.Key })
+        Register-MtDiscoveredFramework -Framework @($index.ByKey.Values | Where-Object { $_.Key -notin $shipped })
+    }
 
     $tests = @(foreach ($entry in $read) { Complete-MtNativeTest -Test $entry.Test -Suite $entry.Suite -Framework $index -BuiltIn:$BuiltIn })
 
@@ -319,7 +325,7 @@ function Get-MtTestCatalog {
         $arrayProperties = @((Get-MtTestSchema).Properties.GetEnumerator() | Where-Object { $_.Value.Type -eq 'string[]' } | ForEach-Object { $_.Key }) + 'SuiteTag'
         foreach ($t in $catalog.Tests) {
             foreach ($name in $arrayProperties) {
-                if ($t.PSObject.Properties[$name]) { $t.$name = [string[]]@($t.$name | Where-Object { $null -ne $_ -and $_ -ne '' }) }
+                if ($t.PSObject.Properties[$name]) { $t.$name = [string[]]@($t.$name).Where({ $null -ne $_ -and $_ -ne '' }) }
             }
             # The catalog stores repository-relative paths; Markdown is bundled by ID.
             $t | Add-Member -NotePropertyName Errors -NotePropertyValue ([System.Collections.Generic.List[pscustomobject]]::new()) -Force
