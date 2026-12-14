@@ -110,7 +110,7 @@
 
 Describe 'Export-MtLegacyIdTable current Pester IDs' {
     BeforeAll {
-        $exporter = Join-Path (Resolve-Path "$PSScriptRoot/../../..").Path 'build/golden/Export-MtLegacyIdTable.ps1'
+        $exporter = Join-Path -Path (Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..')).Path -ChildPath 'build' -AdditionalChildPath 'golden', 'Export-MtLegacyIdTable.ps1'
         $fixtureRoot = Join-Path $TestDrive 'legacy-id-repo'
         $testsRoot = Join-Path $fixtureRoot 'tests'
         $null = New-Item -Path $testsRoot -ItemType Directory -Force

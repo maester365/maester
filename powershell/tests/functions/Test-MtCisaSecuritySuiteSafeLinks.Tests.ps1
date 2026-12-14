@@ -1,11 +1,11 @@
 ﻿BeforeAll {
-    $testRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.7.1.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.7.2.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.7.3.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.8.1.ps1')
-    . (Join-Path $testRoot 'tests\cisa\exchange\Test.CISA.MS.SECURITYSUITE.8.2.ps1')
-    . (Join-Path $testRoot 'powershell\internal\checks\cisa\exchange\Get-MtCisaEffectiveSafeLinksPolicy.ps1')
+    $testRoot = Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.7.1.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.7.2.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.7.3.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.8.1.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'exchange', 'Test.CISA.MS.SECURITYSUITE.8.2.ps1')
+    . (Join-Path -Path $testRoot -ChildPath 'powershell' -AdditionalChildPath 'internal', 'checks', 'cisa', 'exchange', 'Get-MtCisaEffectiveSafeLinksPolicy.ps1')
 }
 Describe 'CISA Security Suite Safe Links checks' {
     BeforeEach {
