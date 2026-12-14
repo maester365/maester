@@ -18663,6 +18663,11 @@
       "tests": 1
     },
     {
+      "name": "MaximumSignatureUpdateIntervalHours",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumSignInFrequencyDays",
       "type": "int",
       "tests": 1
@@ -18709,6 +18714,11 @@
     },
     {
       "name": "MinimumScorePercentage",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumSignatureUpdateIntervalHours",
       "type": "int",
       "tests": 1
     },
