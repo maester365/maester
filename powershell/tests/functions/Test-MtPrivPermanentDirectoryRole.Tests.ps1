@@ -107,4 +107,82 @@ Describe 'Test-MtPrivPermanentDirectoryRole' {
         { Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ExternalUser -ErrorAction Stop } |
             Should -Throw '*classification unavailable*'
     }
+
+    Context 'role assigned to a group' {
+        BeforeAll {
+            function Get-HttpError ([int]$StatusCode) {
+                $response = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]$StatusCode)
+                [Microsoft.PowerShell.Commands.HttpResponseException]::new("Response status code does not indicate success: $StatusCode.", $response)
+            }
+        }
+
+        BeforeEach {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    roleDefinitionId = 'control-plane-role'
+                    principalId      = 'group-1'
+                    directoryScopeId = '/'
+                    principal        = [pscustomobject]@{ id = 'group-1'; displayName = 'Admins'; '@odata.type' = '#microsoft.graph.group' }
+                }
+            } -ParameterFilter { $RelativeUri -like 'roleManagement/directory/roleAssignments*' }
+        }
+
+        It 'reports a <FilterPrincipal> who holds the role through the group' -ForEach @(
+            @{ FilterPrincipal = 'ExternalUser'; Properties = @{ userType = 'Guest' } }
+            @{ FilterPrincipal = 'HybridUser'; Properties = @{ onPremisesImmutableId = 'immutable-id'; onPremisesSyncEnabled = $true } }
+            @{ FilterPrincipal = 'UserMailbox'; Properties = @{ provisionedPlans = @([pscustomobject]@{ capabilityStatus = 'Enabled'; service = 'exchange' }) } }
+        ) {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                [pscustomobject](@{ id = 'user-3'; displayName = 'Group Member'; '@odata.type' = '#microsoft.graph.user' } + $Properties)
+                # Not a user, so it is not reported, although it has the properties the filter reads.
+                [pscustomobject](@{ id = 'sp-1'; displayName = 'Group App'; '@odata.type' = '#microsoft.graph.servicePrincipal' } + $Properties)
+            } -ParameterFilter { $RelativeUri -eq 'groups/group-1/members' -and $ApiVersion -eq 'beta' }
+
+            Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal $FilterPrincipal | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly 1 -ParameterFilter {
+                $Result -match '\[Group Member\]\(https://portal\.azure\.com/.+/userId/user-3\) with Control Plane Role on scope directory \(tenant-wide\) via group Admins' -and
+                $Result -notmatch 'Group App'
+            }
+        }
+
+        It 'passes when no member of the group matches' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                [pscustomobject]@{ id = 'user-3'; displayName = 'Group Member'; '@odata.type' = '#microsoft.graph.user'; userType = 'Member'; onPremisesSyncEnabled = $null }
+            } -ParameterFilter { $RelativeUri -eq 'groups/group-1/members' }
+
+            Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal HybridUser | Should -BeFalse
+        }
+
+        It 'skips a group that is not in the tenant and checks the next one' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                foreach ($id in 'group-1', 'group-2') {
+                    [pscustomobject]@{
+                        roleDefinitionId = 'control-plane-role'
+                        principalId      = $id
+                        directoryScopeId = '/'
+                        principal        = [pscustomobject]@{ id = $id; displayName = $id; '@odata.type' = '#microsoft.graph.group' }
+                    }
+                }
+            } -ParameterFilter { $RelativeUri -like 'roleManagement/directory/roleAssignments*' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw (Get-HttpError 404) } -ParameterFilter { $RelativeUri -eq 'groups/group-1/members' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                [pscustomobject]@{ id = 'user-3'; displayName = 'Group Member'; '@odata.type' = '#microsoft.graph.user'; userType = 'Guest' }
+            } -ParameterFilter { $RelativeUri -eq 'groups/group-2/members' }
+
+            Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ExternalUser | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly 1 -ParameterFilter { $Result -match 'Group Member.+via group group-2' }
+        }
+
+        It 'does not read group members for service principal checks' {
+            Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeFalse
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 0 -ParameterFilter { $RelativeUri -like 'groups/*' }
+        }
+
+        It 'skips with an error when the members cannot be read' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw (Get-HttpError 403) } -ParameterFilter { $RelativeUri -eq 'groups/group-1/members' }
+
+            Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ExternalUser -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly 1 -ParameterFilter { $SkippedBecause -eq 'Error' }
+        }
+    }
 }
