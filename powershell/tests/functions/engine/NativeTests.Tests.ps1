@@ -747,6 +747,70 @@ function $($candidateNames.Helper) { 'candidate' }
         }
     }
 
+    It 'Rejects a collision with a cached <CachedRole> after its source changes' -ForEach @(
+        @{ CachedRole = 'test function'; CachedName = 'Test-CONTOSO9992'; UpdatedName = 'Test-CONTOSO9992Updated' }
+        @{ CachedRole = 'instance source'; CachedName = 'Get-Contoso9992Instances'; UpdatedName = 'Get-Contoso9992UpdatedInstances' }
+    ) {
+        $folder = Join-Path $TestDrive "builtin-cached-$($CachedRole -replace '[^A-Za-z0-9]', '')-collision"
+        $ownerFile = New-BuiltInNativeTestFile `
+            -Folder $folder `
+            -Id 'CONTOSO.9992' `
+            -InstanceSource 'Get-Contoso9992Instances' `
+            -Param '$Instance' `
+            -Body 'return ($Instance.Id -eq ''one'')'
+        "function Get-Contoso9992Instances { [pscustomobject]@{ Id = 'one' } }" | Add-Content -LiteralPath $ownerFile
+        $catalogState = InModuleScope Maester {
+            $null = Get-MtTestCatalog
+            [pscustomobject]@{
+                Catalog          = $script:__MtTestCatalog
+                BuiltInFramework = $script:__MtBuiltInFramework
+            }
+        }
+        try {
+            Mock -ModuleName Maester Get-MtMaesterTestFolderPath { $folder }.GetNewClosure()
+            (Invoke-MtTest -Path $ownerFile -Config @{} -WarningAction SilentlyContinue).Result | Should -Be 'Passed'
+            (Get-Content -LiteralPath $ownerFile -Raw).Replace($CachedName, $UpdatedName) | Set-Content -LiteralPath $ownerFile
+
+            $candidateFile = New-BuiltInNativeTestFile `
+                -Folder (Join-Path $folder 'candidate') `
+                -Id 'CONTOSO.9991' `
+                -Body 'return $false'
+            "function $CachedName { 'replacement' }" | Add-Content -LiteralPath $candidateFile
+
+            $collisionRow = Invoke-MtTest -Path $candidateFile -Config @{} -WarningAction SilentlyContinue
+            $cachedRow = Invoke-MtTest -Id 'CONTOSO.9992.one' -Config @{} -WarningAction SilentlyContinue
+
+            $collisionRow.Result | Should -Be 'Error'
+            $collisionRow.ReasonCode | Should -Be 'DuplicateId'
+            $collisionRow.ReasonDetail | Should -BeLike "*function $CachedName*"
+            $cachedRow.Result | Should -Be 'Passed' -Because 'the candidate must not replace the cached owner function'
+            InModuleScope Maester {
+                $owner = @(Get-MtTestCatalog | Where-Object Id -EQ 'CONTOSO.9992')
+                $owner | Should -HaveCount 1
+                $owner[0].FunctionName | Should -Be 'Test-CONTOSO9992'
+                $owner[0].InstanceSource | Should -Be 'Get-Contoso9992Instances'
+                @(Get-MtTestCatalog | Where-Object Id -EQ 'CONTOSO.9991') | Should -HaveCount 0
+            }
+        }
+        finally {
+            InModuleScope Maester -Parameters @{
+                Catalog = $catalogState.Catalog
+                Framework = $catalogState.BuiltInFramework
+                Names = @(
+                    'Test-CONTOSO9992',
+                    'Test-CONTOSO9992Updated',
+                    'Get-Contoso9992Instances',
+                    'Get-Contoso9992UpdatedInstances',
+                    'Test-CONTOSO9991'
+                )
+            } {
+                $script:__MtTestCatalog = $Catalog
+                $script:__MtBuiltInFramework = $Framework
+                foreach ($name in $Names) { Remove-Item -LiteralPath "Function:\$name" -ErrorAction SilentlyContinue }
+            }
+        }
+    }
+
     It 'Rejects an invalid parameter value as InvalidConfiguration' {
         $folder = Join-Path $TestDrive 'invoke2'
         $file = New-NativeTestFile -Folder $folder -Id 'INV.2' -Attribute "Service = 'None'" -Param '[ValidateRange(1, 10)] [int] $Limit = 1'

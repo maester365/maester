@@ -138,35 +138,39 @@ foreach ($name in @($args[1])) {
         $catalog = @(Get-MtTestCatalog)
         $reloadTests = @($tests | Where-Object { $_.BuiltIn -and $_.File -and $_.Errors.Count -eq 0 })
         $pathComparer = if ($IsWindows) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
-        $seenFunctionFiles = [System.Collections.Generic.HashSet[string]]::new($pathComparer)
-        $functionOwners = [System.Collections.Generic.List[object]]::new()
+        $functionOwnersByFile = [System.Collections.Generic.Dictionary[string, object]]::new($pathComparer)
         foreach ($owner in @($reloadTests) + @($catalog)) {
             $file = [string]$owner.File
             if (-not $file) { continue }
             if (Test-Path -LiteralPath $file -PathType Leaf) { $file = (Resolve-Path -LiteralPath $file).Path }
-            if (-not $seenFunctionFiles.Add($file)) { continue }
-
-            $names = @($owner.FunctionName, $owner.InstanceSource) | Where-Object { $_ }
-            if (Test-Path -LiteralPath $file -PathType Leaf) {
+            if (-not $functionOwnersByFile.ContainsKey($file)) {
+                $currentNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $ownedNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $functionOwnersByFile.Add($file, [pscustomobject]@{
+                        File         = $file
+                        CurrentNames = $currentNames
+                        OwnedNames   = $ownedNames
+                    })
+            }
+            $functionOwner = $functionOwnersByFile[$file]
+            foreach ($name in @($owner.FunctionName, $owner.InstanceSource) | Where-Object { $_ }) {
+                $null = $functionOwner.OwnedNames.Add([string]$name)
+            }
+            if ($functionOwner.CurrentNames.Count -eq 0 -and (Test-Path -LiteralPath $file -PathType Leaf)) {
                 $tokens = $null
                 $parseErrors = $null
                 $ast = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$parseErrors)
                 if (-not $parseErrors) {
-                    $names = @($ast.EndBlock.Statements |
-                            Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] } |
-                            ForEach-Object Name)
+                    foreach ($name in @($ast.EndBlock.Statements |
+                                Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] } |
+                                ForEach-Object Name)) {
+                        $null = $functionOwner.CurrentNames.Add([string]$name)
+                        $null = $functionOwner.OwnedNames.Add([string]$name)
+                    }
                 }
             }
-            $uniqueNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-            $functionNames = [System.Collections.Generic.List[string]]::new()
-            foreach ($name in $names) {
-                if ($name -and $uniqueNames.Add([string]$name)) { $functionNames.Add([string]$name) }
-            }
-            $functionOwners.Add([pscustomobject]@{
-                    File  = $file
-                    Names = [string[]]$functionNames.ToArray()
-                })
         }
+        $functionOwners = @($functionOwnersByFile.Values)
 
         foreach ($test in $reloadTests) {
             $testFile = (Resolve-Path -LiteralPath $test.File).Path
@@ -176,11 +180,16 @@ foreach ($name in @($args[1])) {
             $functionOwner = @($functionOwners | Where-Object {
                     [string]::Equals($_.File, $testFile, $comparison)
                 } | Select-Object -First 1)
-            $testFunctionNames = if ($functionOwner) { @($functionOwner[0].Names) } else { @($test.FunctionName, $test.InstanceSource) | Where-Object { $_ } }
+            $testFunctionNames = if ($functionOwner -and $functionOwner[0].CurrentNames.Count -gt 0) {
+                @($functionOwner[0].CurrentNames)
+            }
+            else {
+                @($test.FunctionName, $test.InstanceSource) | Where-Object { $_ }
+            }
             $functionCollisionName = $null
             foreach ($name in $testFunctionNames) {
                 $functionCollision = @($functionOwners | Where-Object {
-                        $_.Names -contains $name -and -not [string]::Equals($_.File, $testFile, $comparison)
+                        $_.OwnedNames -contains $name -and -not [string]::Equals($_.File, $testFile, $comparison)
                     } | Select-Object -First 1)
                 if ($functionCollision.Count -gt 0) {
                     $functionCollisionName = $name
