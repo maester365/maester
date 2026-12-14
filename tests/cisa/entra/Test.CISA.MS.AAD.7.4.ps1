@@ -71,9 +71,9 @@
     $testResult = ($roleAssignments.principal | Measure-Object).Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has no active assignments without expiration to privileged roles."
+        $testResultMarkdown = "Well done. Your tenant has no active assignments without expiration to privileged roles.`n`n**Data source:** Microsoft Graph PIM role-management data."
     } else {
-        $testResultMarkdown = "Your tenant has active assignments without expiration to privileged roles.`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant has active assignments without expiration to privileged roles.`n`n**Data source:** Microsoft Graph PIM role-management data.`n`n%TestResult%"
     }
 
     if (-not $testResult) {

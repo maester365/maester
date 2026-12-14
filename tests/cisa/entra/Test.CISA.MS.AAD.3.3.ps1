@@ -76,6 +76,7 @@
     } else {
         $testResultMarkdown = "Your tenant does not have the [Authentication Methods]($link) policy for Microsoft Authenticator set appropriately or migration to Authentication Methods is not complete.`n`n"
     }
+    $testResultMarkdown += "**Data source:** Microsoft Graph authentication methods policy.`n`n"
 
     $checks = @{
         MethodEnabled    = if($authenticatorPolicy.state -eq "enabled"){$resultPass}else{$resultFail}

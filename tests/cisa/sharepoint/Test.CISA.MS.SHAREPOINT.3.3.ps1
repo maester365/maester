@@ -54,9 +54,9 @@
         $spoTenant.EmailAttestationReAuthDays -le 30
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Verification code reauthentication is required every $($spoTenant.EmailAttestationReAuthDays) day(s)."
+        $testResultMarkdown = "Well done. Verification code reauthentication is required every $($spoTenant.EmailAttestationReAuthDays) day(s).`n`n**Data source:** SharePoint Online tenant settings."
     } else {
-        $testResultMarkdown = "Verification code reauthentication is not properly configured.`n`n* Email attestation required: ``$($spoTenant.EmailAttestationRequired)``  `n* Reauthentication days: ``$($spoTenant.EmailAttestationReAuthDays)``"
+        $testResultMarkdown = "Verification code reauthentication is not properly configured.`n`n**Data source:** SharePoint Online tenant settings.`n`n* Email attestation required: ``$($spoTenant.EmailAttestationRequired)``  `n* Reauthentication days: ``$($spoTenant.EmailAttestationReAuthDays)``"
     }
 
     Add-MtTestResultDetail -Result $testResultMarkdown -Severity Medium

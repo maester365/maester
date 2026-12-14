@@ -176,6 +176,15 @@ Describe 'CISA Microsoft Authenticator context and software OTP' {
     It 'passes with Authenticator software OTP disabled even when Email OTP is enabled' {
         Test-MtCisaAuthenticatorContext | Should -BeTrue
         $script:ResultMarkdown | Should -Match 'software OTP \(not Email OTP\) disabled'
+        $script:ResultMarkdown | Should -Match 'Data source:\*\* Microsoft Graph authentication methods policy'
+    }
+
+    It 'records Microsoft Graph as the phishing-resistant policy source' {
+        $script:ConditionalAccessPolicies = @(Get-TestPhishingResistantPolicy)
+
+        Test-MtCisaPhishResistant | Should -BeTrue
+
+        $script:ResultMarkdown | Should -Match 'Data source:\*\* Microsoft Graph Conditional Access policies'
     }
 
     It 'fails with Authenticator software OTP enabled despite both context settings being enabled' {

@@ -87,6 +87,7 @@ Describe 'Test-MtCisaSpfDirective' {
         Test-MtCisaSpfDirective | Should -BeFalse
         $script:SkippedBecause | Should -BeNullOrEmpty
         $script:TestResultMarkdown | Should -Match 'No accepted domains were returned'
+        $script:TestResultMarkdown | Should -Match 'Data source:\*\* Exchange Online accepted domains'
         Should -Invoke Get-MailAuthenticationRecord -ModuleName Maester -Times 0 -Exactly
     }
 
@@ -98,6 +99,7 @@ Describe 'Test-MtCisaSpfDirective' {
 
         Test-MtCisaSpfDirective | Should -BeTrue
         $script:TestResultMarkdown | Should -Match 'Fail-all mechanism'
+        $script:TestResultMarkdown | Should -Match 'Data sources:\*\* Exchange Online accepted domains and DNS SPF TXT records'
     }
 
     It 'fails when the SPF all mechanism does not fail unapproved senders' -ForEach @(

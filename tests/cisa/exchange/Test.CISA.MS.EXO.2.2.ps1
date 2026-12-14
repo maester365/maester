@@ -45,7 +45,7 @@
 
     $acceptedDomains = Get-MtExo -Request AcceptedDomain
     if ($null -eq $acceptedDomains -or @($acceptedDomains).Count -eq 0) {
-        Add-MtTestResultDetail -Result "No accepted domains were returned, so the SPF check cannot evaluate the audited domains. Verify that Exchange Online accepted domains can be retrieved and rerun the check."
+        Add-MtTestResultDetail -Result "No accepted domains were returned, so the SPF check cannot evaluate the audited domains. Verify that Exchange Online accepted domains can be retrieved and rerun the check.`n`n**Data source:** Exchange Online accepted domains."
         return $false
     }
 
@@ -118,9 +118,9 @@
     }
 
     if($testResult){
-        $testResultMarkdown = "The SCuBA SPF check passed this heuristic: each accepted domain has a fail-all mechanism or redirect modifier. Review the policies to confirm that non-approved senders do not pass SPF.`n`n%TestResult%"
+        $testResultMarkdown = "The SCuBA SPF check passed this heuristic: each accepted domain has a fail-all mechanism or redirect modifier. Review the policies to confirm that non-approved senders do not pass SPF.`n`n**Data sources:** Exchange Online accepted domains and DNS SPF TXT records.`n`n%TestResult%"
     }else{
-        $testResultMarkdown = "One or more accepted domains do not have a parsed fail-all mechanism or redirect modifier in the SPF policy.`n`n%TestResult%"
+        $testResultMarkdown = "One or more accepted domains do not have a parsed fail-all mechanism or redirect modifier in the SPF policy.`n`n**Data sources:** Exchange Online accepted domains and DNS SPF TXT records.`n`n%TestResult%"
     }
 
     $passResult = "✅ Pass"

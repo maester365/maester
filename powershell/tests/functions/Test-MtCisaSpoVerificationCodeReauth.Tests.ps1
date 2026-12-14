@@ -32,6 +32,7 @@ Describe 'Test-MtCisaSpoVerificationCodeReauth' {
         Test-MtCisaSpoVerificationCodeReauth | Should -BeFalse
         $script:SkippedBecause | Should -BeNullOrEmpty
         $script:TestResultMarkdown | Should -Match 'not properly configured'
+        $script:TestResultMarkdown | Should -Match 'Data source:\*\* SharePoint Online tenant settings'
     }
 
     It 'marks organization-only sharing as not applicable' {

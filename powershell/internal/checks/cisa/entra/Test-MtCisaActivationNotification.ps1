@@ -77,9 +77,9 @@
     $resultPass = "✅ Pass"
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has notifications for [role activations]($link).`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Your tenant has notifications for [role activations]($link).`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "Your tenant does not have notifications on [role activations]($link).`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant does not have notifications on [role activations]($link).`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     }
 
     $result = "| Role Name | Result |`n"

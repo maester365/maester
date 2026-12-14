@@ -61,9 +61,9 @@
         }).setting.isApprovalRequired -eq $true
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant requires approval for the activation of the Global Administrator role."
+        $testResultMarkdown = "Well done. Your tenant requires approval for the activation of the Global Administrator role.`n`n**Data source:** Microsoft Graph PIM role-management policy data."
     } else {
-        $testResultMarkdown = "Your tenant does not require approval for the activation of the Global Administrator role"
+        $testResultMarkdown = "Your tenant does not require approval for the activation of the Global Administrator role.`n`n**Data source:** Microsoft Graph PIM role-management policy data."
     }
     Add-MtTestResultDetail -Result $testResultMarkdown
 

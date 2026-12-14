@@ -72,9 +72,9 @@
     $testResult = ($roleAssignments.principal | Measure-Object).Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has no unmanaged active role assignments."
+        $testResultMarkdown = "Well done. Your tenant has no unmanaged active role assignments.`n`n**Data source:** Microsoft Graph PIM role-management data."
     } else {
-        $testResultMarkdown = "Your tenant has active assignments without a start date:`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant has active assignments without a start date:`n`n**Data source:** Microsoft Graph PIM role-management data.`n`n%TestResult%"
     }
 
     if (-not $testResult) {

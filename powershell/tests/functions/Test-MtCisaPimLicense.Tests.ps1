@@ -35,6 +35,7 @@ Describe 'CISA PIM API licence rejection: <CheckName>' -ForEach @(
 ) {
     BeforeEach {
         $script:SkippedBecause = $null
+        $script:ResultMarkdown = $null
         $script:Compliant = $true
         Mock -ModuleName Maester Get-MtLicenseInformation { 'P2' }
         Mock -ModuleName Maester Get-MtRole {
@@ -44,7 +45,8 @@ Describe 'CISA PIM API licence rejection: <CheckName>' -ForEach @(
             )
         }
         Mock -ModuleName Maester Add-MtTestResultDetail {
-            param($SkippedBecause)
+            param($Result, $SkippedBecause)
+            $script:ResultMarkdown = $Result
             $script:SkippedBecause = $SkippedBecause
         }
         Mock -ModuleName Maester Invoke-MtGraphRequest {
@@ -122,6 +124,7 @@ Describe 'CISA PIM API licence rejection: <CheckName>' -ForEach @(
     It 'preserves a passing verdict for compliant PIM data' {
         & $CheckName | Should -BeTrue
         $script:SkippedBecause | Should -BeNullOrEmpty
+        $script:ResultMarkdown | Should -Match 'Data source:\*\* Microsoft Graph PIM role-management'
     }
 
     It 'preserves a failing verdict for noncompliant PIM data' {
