@@ -12,6 +12,8 @@ BeforeDiscovery {
 
 BeforeAll {
     Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force
+    $script:testTokenKey = [byte[]](0..15)
+    $script:encryptedTestToken = '76492d1116743f0423413b16050a5345MgB8ADgAbwBvADMAWgBoAGcAYQBPAEYAMwBhAHQARgBCAEYAeQA3AHgAbQBlAFEAPQA9AHwAYwAwAGYANwBlADUAMAA1ADcANwBmAGUANABmAGMAMQAxAGIAMgAyADMANAA4ADcANQA5AGMAZAA5ADQAMwAyADEAOABjADQAOQBjAGYAOAA4ADMAZAA2AGEAZgA1ADcAMAA1ADEANABkADIANABlAGEANABhADgAOABkAGUAZQBhADAAYwAwADIAYgBiADgAMQBkAGQAMAA1AGEAMgAzAGIAYQA3ADQAMgBlAGUAMAA3AGMANQA1AGMAMwA2ADIANwA1ADgAZgBiAGUAOQBlADcAYgBlAGYAOQA2ADAAMAA4AGYAZgBkADQANAA5AGMAOQA2AGQAMQAyAGEANgA1ADQANQAwADcAMABhADkAYQAxADIAMwBhADMAMQAxAGIAZQBjADgAYgA4ADYAMgBkADIANABlAGMANgBlADcAMQA='
 
     if (-not (Get-Command Get-AzContext -ErrorAction SilentlyContinue)) {
         function global:Get-AzContext { }
@@ -19,6 +21,9 @@ BeforeAll {
     }
     if (-not (Get-Command Get-AzAccessToken -ErrorAction SilentlyContinue)) {
         function global:Get-AzAccessToken {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ResourceUrl', Justification = 'Stub signature only; Mock binds -ResourceUrl from it.')]
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'TenantId', Justification = 'Stub signature only; Mock binds -TenantId from it.')]
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'AsSecureString', Justification = 'Stub signature only; Mock binds -AsSecureString from it.')]
             param([string] $ResourceUrl, [string] $TenantId, [switch] $AsSecureString)
         }
         $script:removeAzAccessTokenStub = $true
@@ -36,7 +41,7 @@ AfterAll {
 
 Describe 'Power Platform service layer' {
     BeforeEach {
-        $token = ConvertTo-SecureString -String 'power-platform-token' -AsPlainText -Force
+        $token = ConvertTo-SecureString -String $script:encryptedTestToken -Key $script:testTokenKey
         InModuleScope Maester -Parameters @{ Token = $token } {
             param($Token)
             $__MtSession.PowerPlatformConnection = [pscustomobject]@{

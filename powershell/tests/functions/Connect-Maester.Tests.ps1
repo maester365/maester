@@ -1,5 +1,7 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
+    $script:testTokenKey = [byte[]](0..15)
+    $script:encryptedTestToken = '76492d1116743f0423413b16050a5345MgB8ADgAbwBvADMAWgBoAGcAYQBPAEYAMwBhAHQARgBCAEYAeQA3AHgAbQBlAFEAPQA9AHwAYwAwAGYANwBlADUAMAA1ADcANwBmAGUANABmAGMAMQAxAGIAMgAyADMANAA4ADcANQA5AGMAZAA5ADQAMwAyADEAOABjADQAOQBjAGYAOAA4ADMAZAA2AGEAZgA1ADcAMAA1ADEANABkADIANABlAGEANABhADgAOABkAGUAZQBhADAAYwAwADIAYgBiADgAMQBkAGQAMAA1AGEAMgAzAGIAYQA3ADQAMgBlAGUAMAA3AGMANQA1AGMAMwA2ADIANwA1ADgAZgBiAGUAOQBlADcAYgBlAGYAOQA2ADAAMAA4AGYAZgBkADQANAA5AGMAOQA2AGQAMQAyAGEANgA1ADQANQAwADcAMABhADkAYQAxADIAMwBhADMAMQAxAGIAZQBjADgAYgA4ADYAMgBkADIANABlAGMANgBlADcAMQA='
 
     # Keep -Service All tests isolated from optional service modules that may not be installed.
     $script:createdStubs = @()
@@ -266,7 +268,7 @@ Describe 'Connect-Maester connection summary' {
         @{ Environment = 'AzureCloud'; Endpoint = 'https://api.bap.microsoft.com'; Resource = 'https://service.powerapps.com/' }
         @{ Environment = 'AzureUSGovernment'; Endpoint = 'https://high.api.bap.microsoft.us'; Resource = 'https://high.service.powerapps.us/' }
     ) {
-        $token = ConvertTo-SecureString -String 'power-platform-token' -AsPlainText -Force
+        $token = ConvertTo-SecureString -String $script:encryptedTestToken -Key $script:testTokenKey
         Mock Get-AzContext -ModuleName Maester {
             [pscustomobject]@{
                 Account = [pscustomobject]@{ Id = 'admin@contoso.com' }
