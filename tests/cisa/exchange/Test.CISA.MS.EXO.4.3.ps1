@@ -120,6 +120,12 @@
         $report.Add([pscustomobject]@{
                 DomainName      = $dmarcRecord.DomainName
                 PolicyDomain    = $dmarcRecord.PolicyDomain
+                DataSource      = if ($dmarcRecord.DataSource) {
+                    $dmarcRecord.DataSource
+                }
+                else {
+                    @($dmarcRecord.AttemptedDataSources) -join ', '
+                }
                 AggregateTarget = [string[]]$aggregateTargets
                 Passed          = $passed
                 Details         = $details
@@ -133,8 +139,8 @@
         $testResultMarkdown = "One or more accepted domains do not send aggregate DMARC reports to CISA.`n`n%TestResult%"
     }
 
-    $result = "| Domain | Result | Found at | Aggregate targets | Details |`n"
-    $result += "| --- | --- | --- | --- | --- |`n"
+    $result = "| Domain | Result | Data source | Found at | Aggregate targets | Details |`n"
+    $result += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($item in $report) {
         $itemResult = if ($item.Passed) { '✅ Pass' } else { '❌ Fail' }
         $foundAt = if ($item.PolicyDomain) {
@@ -146,7 +152,8 @@
         if (-not $targets) {
             $targets = '-'
         }
-        $result += "| $(Get-MtSafeMarkdown $item.DomainName) | $itemResult | $foundAt | $targets | $(Get-MtSafeMarkdown $item.Details) |`n"
+        $dataSource = if ($item.DataSource) { Get-MtSafeMarkdown $item.DataSource } else { '-' }
+        $result += "| $(Get-MtSafeMarkdown $item.DomainName) | $itemResult | $dataSource | $foundAt | $targets | $(Get-MtSafeMarkdown $item.Details) |`n"
     }
 
     $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $result)

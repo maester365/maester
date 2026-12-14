@@ -1,7 +1,7 @@
 ﻿BeforeAll {
     . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
     # Check functions that became native tests, and internal helpers, are not exported.
-    Use-MtModuleFunction -Name Test-MtCisaDmarcRecordExist, Find-MtDmarcRecord, Resolve-MtDnsTxtRecord
+    Use-MtModuleFunction -Name Test-MtCisaDmarcRecordExist, Find-MtDmarcRecord, Resolve-MtDnsTxtRecord, Resolve-MtDnsOverHttpsTxtRecord
 
     function New-TestLookup {
         [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only builds test data.')]
@@ -9,7 +9,9 @@
             [string]$Name,
             [string[]]$Answers = @(),
             [string]$Status = 'Success',
-            [string]$Message
+            [string]$Message,
+            [string]$DataSource = 'Traditional DNS',
+            [string[]]$AttemptedDataSources = @()
         )
 
         return [pscustomobject]@{
@@ -17,6 +19,13 @@
             Status  = $Status
             Answers = [string[]]$Answers
             Error   = $Message
+            DataSource = $DataSource
+            AttemptedDataSources = if ($AttemptedDataSources) {
+                [string[]]$AttemptedDataSources
+            }
+            else {
+                [string[]]@($DataSource)
+            }
         }
     }
 
@@ -33,6 +42,41 @@
             InitialDomain       = $InitialDomain
             IsCoexistenceDomain = $IsCoexistenceDomain
         }
+    }
+}
+
+Describe 'Resolve-MtDnsOverHttpsTxtRecord' {
+    It 'falls through the approved public endpoints and joins TXT chunks' {
+        Mock -ModuleName Maester Invoke-RestMethod {
+            if ($Uri -like 'https://cloudflare-dns.com/*') {
+                throw 'Primary DoH endpoint unavailable'
+            }
+            [pscustomobject]@{
+                Status = 0
+                Answer = @(
+                    [pscustomobject]@{ type = 16; data = '"v=DMARC1; p=reject; rua=mailto:reports@" "dmarc.cyber.dhs.gov;"' }
+                )
+            }
+        }
+
+        $result = Resolve-MtDnsOverHttpsTxtRecord -Name '_dmarc.agency.gov' -MaxTries 2
+
+        $result.Status | Should -Be 'Success'
+        $result.DataSource | Should -Be 'DNS over HTTPS'
+        $result.Answers | Should -Be @('v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;')
+        $result.Endpoint | Should -Be 'https://[2606:4700:4700::1111]/dns-query'
+        Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 3
+    }
+
+    It 'reports NotAvailable when no public DoH endpoint responds' {
+        Mock -ModuleName Maester Invoke-RestMethod { throw 'Network unavailable' }
+
+        $result = Resolve-MtDnsOverHttpsTxtRecord -Name '_dmarc.agency.gov' -MaxTries 1
+
+        $result.Status | Should -Be 'NotAvailable'
+        $result.Answers | Should -HaveCount 0
+        $result.Error | Should -Match 'DNS over HTTPS did not return a usable response'
+        Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 3
     }
 }
 
@@ -63,6 +107,8 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 
             $result.Record | Should -Be 'v=DMARC1; p=reject;'
             $result.PolicyDomain | Should -Be 'example.com'
+            $result.DataSource | Should -Be 'Traditional DNS'
+            $result.AttemptedDataSources | Should -Be @('Traditional DNS')
             $script:dnsQueries | Should -Be @('_dmarc.example.com')
         }
 
@@ -350,6 +396,9 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 Describe 'Resolve-MtDnsTxtRecord' {
     BeforeEach {
         Clear-MtDnsCache
+        Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+            New-TestLookup -Name $Name -Status 'NotAvailable' -Message 'DNS over HTTPS unavailable' -DataSource 'DNS over HTTPS'
+        }
     }
 
     Context 'with Resolve-Dns from DnsClient-PS' -Skip:$IsWindows {
@@ -396,6 +445,9 @@ Describe 'Resolve-MtDnsTxtRecord' {
             Mock -ModuleName Maester Resolve-Dns {
                 [pscustomobject]@{ HasError = $false; Header = [pscustomobject]@{ ResponseCode = 'NoError' }; Answers = @() }
             }
+            Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+                New-TestLookup -Name $Name -Answers @() -DataSource 'DNS over HTTPS'
+            }
 
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
@@ -406,6 +458,9 @@ Describe 'Resolve-MtDnsTxtRecord' {
         It 'reports NXDomain when the name does not exist' {
             Mock -ModuleName Maester Resolve-Dns {
                 [pscustomobject]@{ HasError = $true; ErrorMessage = 'Non-Existent Domain'; Header = [pscustomobject]@{ ResponseCode = 'NotExistentDomain' }; Answers = @() }
+            }
+            Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+                New-TestLookup -Name $Name -Status 'NXDomain' -DataSource 'DNS over HTTPS'
             }
 
             (Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com').Status | Should -Be 'NXDomain'
@@ -419,7 +474,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
             $result.Status | Should -Be 'Error'
-            $result.Error | Should -Be 'Server Failure'
+            $result.Error | Should -Match 'Server Failure'
         }
 
         It 'reports an error when the query throws' {
@@ -428,7 +483,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
             $result.Status | Should -Be 'Error'
-            $result.Error | Should -Be 'Connection timed out'
+            $result.Error | Should -Match 'Connection timed out'
         }
 
         It 'reports NotAvailable when DnsClient-PS is not installed' {
@@ -489,22 +544,60 @@ Describe 'Resolve-MtDnsTxtRecord' {
 
             $result.Status | Should -Be 'Success'
             $result.Answers | Should -Be @('v=DMARC1; p=reject; rua=mailto:reports@contoso.com', 'some unrelated TXT record')
+            $result.DataSource | Should -Be 'Traditional DNS'
+            $result.AttemptedDataSources | Should -Be @('Traditional DNS')
             Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 1 -ParameterFilter { $Name -eq '_dmarc.contoso.com' -and $Type -eq 'TXT' }
+            Should -Invoke Resolve-MtDnsOverHttpsTxtRecord -ModuleName Maester -Exactly -Times 0
         }
 
         It 'reports NXDomain when the name does not exist' {
             Mock -ModuleName Maester Resolve-DnsName { throw (New-TestDnsError -ErrorId 'DNS_ERROR_RCODE_NAME_ERROR') }
+            Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+                New-TestLookup -Name $Name -Status 'NXDomain' -DataSource 'DNS over HTTPS'
+            }
 
             (Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com').Status | Should -Be 'NXDomain'
         }
 
         It 'returns no answers when the name has no TXT records' {
             Mock -ModuleName Maester Resolve-DnsName { throw (New-TestDnsError -ErrorId 'DNS_INFO_NO_RECORDS') }
+            Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+                New-TestLookup -Name $Name -Answers @() -DataSource 'DNS over HTTPS'
+            }
 
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
             $result.Status | Should -Be 'Success'
             $result.Answers | Should -HaveCount 0
+        }
+
+        It 'falls back to DNS over HTTPS when traditional DNS returns no TXT answers' {
+            Mock -ModuleName Maester Resolve-DnsName { throw (New-TestDnsError -ErrorId 'DNS_INFO_NO_RECORDS') }
+            Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+                New-TestLookup -Name $Name -Answers @('v=DMARC1; p=reject;') -DataSource 'DNS over HTTPS'
+            }
+
+            $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
+
+            $result.Status | Should -Be 'Success'
+            $result.Answers | Should -Be @('v=DMARC1; p=reject;')
+            $result.DataSource | Should -Be 'DNS over HTTPS'
+            $result.AttemptedDataSources | Should -Be @('Traditional DNS', 'DNS over HTTPS')
+        }
+
+        It 'falls back to DNS over HTTPS when the traditional resolver is unavailable' {
+            Mock -ModuleName Maester Resolve-DnsName {
+                throw [System.Management.Automation.CommandNotFoundException]::new('Resolve-DnsName is unavailable.')
+            }
+            Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
+                New-TestLookup -Name $Name -Answers @('v=DMARC1; p=reject;') -DataSource 'DNS over HTTPS'
+            }
+
+            $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
+
+            $result.Status | Should -Be 'Success'
+            $result.Answers | Should -Be @('v=DMARC1; p=reject;')
+            $result.DataSource | Should -Be 'DNS over HTTPS'
         }
 
         It 'reports an error when the query fails' {
@@ -513,7 +606,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
             $result.Status | Should -Be 'Error'
-            $result.Error | Should -Be 'DNS query failed'
+            $result.Error | Should -Match 'DNS query failed'
         }
 
         It 'reuses one lookup for the raw resolver and legacy DMARC parser' {

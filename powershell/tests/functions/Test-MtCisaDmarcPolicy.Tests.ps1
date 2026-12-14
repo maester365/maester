@@ -8,7 +8,9 @@
             [string]$Name,
             [string[]]$Answers = @(),
             [string]$Status = 'Success',
-            [string]$Message
+            [string]$Message,
+            [string]$DataSource = 'Traditional DNS',
+            [string[]]$AttemptedDataSources = @()
         )
 
         return [pscustomobject]@{
@@ -16,6 +18,13 @@
             Status  = $Status
             Answers = [string[]]$Answers
             Error   = $Message
+            DataSource = $DataSource
+            AttemptedDataSources = if ($AttemptedDataSources) {
+                [string[]]$AttemptedDataSources
+            }
+            else {
+                [string[]]@($DataSource)
+            }
         }
     }
 
@@ -96,7 +105,21 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
 
             Test-MtCisaDmarcRecordReject | Should -BeTrue
 
-            $script:testResultMarkdown | Should -Match '\| mail\.contoso\.com \| ✅ Pass \| \\_dmarc\.contoso\.com \| reject \|'
+            $script:testResultMarkdown | Should -Match '\| mail\.contoso\.com \| ✅ Pass \| Traditional DNS \| \\_dmarc\.contoso\.com \| reject \|'
+            $script:testResultMarkdown | Should -Match 'Data source'
+        }
+
+        It 'identifies DNS over HTTPS as the evaluated source' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
+            $script:dnsAnswers['_dmarc.contoso.com'] = New-TestLookup `
+                -Name '_dmarc.contoso.com' `
+                -Answers @('v=DMARC1; p=reject;') `
+                -DataSource 'DNS over HTTPS' `
+                -AttemptedDataSources 'Traditional DNS', 'DNS over HTTPS'
+
+            Test-MtCisaDmarcRecordReject | Should -BeTrue
+
+            $script:testResultMarkdown | Should -Match '\| contoso\.com \| ✅ Pass \| DNS over HTTPS \| \\_dmarc\.contoso\.com \|'
         }
 
         It 'does not treat sp=reject as p=reject' {
@@ -105,7 +128,7 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
 
             Test-MtCisaDmarcRecordReject | Should -BeFalse
 
-            $script:testResultMarkdown | Should -Match '\| contoso\.com \| ❌ Fail \|[^|]*\| none \|'
+            $script:testResultMarkdown | Should -Match '\| contoso\.com \| ❌ Fail \| Traditional DNS \|[^|]*\| none \|'
         }
 
         It 'fails an ambiguous DMARC record when no parent record applies' {
@@ -211,7 +234,7 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
 
             Test-MtCisaDmarcAggregateCisa | Should -BeTrue
 
-            $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| \\_dmarc\.agency\.gov \|'
+            $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| Traditional DNS \| \\_dmarc\.agency\.gov \|'
         }
 
         It 'fails with AllDomains when no accepted domain is returned' {
@@ -255,7 +278,7 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
             Test-MtCisaDmarcAggregateCisa | Should -BeTrue
 
             $script:dnsQueries | Should -Not -Contain '_dmarc.agency.mail.onmicrosoft.com'
-            $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| \\_dmarc\.agency\.gov \|'
+            $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| Traditional DNS \| \\_dmarc\.agency\.gov \|'
         }
 
         It 'fails a domain with more than one DMARC record and no parent record' {
