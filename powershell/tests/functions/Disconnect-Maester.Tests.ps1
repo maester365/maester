@@ -2,6 +2,43 @@
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 }
 
+Describe 'Disconnect-Maester - Microsoft Fabric session lifecycle' {
+    BeforeEach {
+        Mock Get-Module -ModuleName Maester { $null } -ParameterFilter { $Name -eq 'ADOPS' }
+        Mock Disconnect-MgGraph -ModuleName Maester {}
+        InModuleScope Maester {
+            $__MtSession.Connections = @()
+            $__MtSession.FabricConnection = [pscustomobject]@{ Connected = $true }
+            $__MtSession.FabricCache = @{ TenantSettings = @('cached') }
+        }
+    }
+
+    AfterEach {
+        InModuleScope Maester {
+            $__MtSession.Connections = @()
+            $__MtSession.FabricConnection = $null
+            $__MtSession.FabricCache = @{}
+        }
+    }
+
+    It 'clears connection-held and cached Fabric state' {
+        Disconnect-Maester
+
+        InModuleScope Maester {
+            $__MtSession.FabricConnection | Should -BeNullOrEmpty
+            $__MtSession.FabricCache.Count | Should -Be 0
+        }
+    }
+
+    It 'preserves Fabric state when only Disconnect-MtGraph is requested' {
+        Disconnect-MtGraph
+
+        InModuleScope Maester {
+            $__MtSession.FabricConnection.Connected | Should -BeTrue
+        }
+    }
+}
+
 Describe 'Disconnect-Maester - Azure DevOps session lifecycle' {
     BeforeAll {
         $script:createdAdoStub = -not (Get-Command Disconnect-ADOPS -ErrorAction SilentlyContinue)

@@ -93,9 +93,9 @@
 
     $resultText = if ($testResult) { 'Pass' } else { 'Fail' }
     $enabledText = if ($isEnabled) { 'True' } else { 'False' }
-    $resultMd = "| Setting | Enabled | Scope | Additional condition | Result |`n"
-    $resultMd += "| --- | --- | --- | --- | --- |`n"
-    $resultMd += "| $SettingTitle | $enabledText | $scope | $additionalCondition | $resultText |`n"
+    $resultMd = "| Setting | Data source | Enabled | Scope | Additional condition | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
+    $resultMd += "| $SettingTitle | Microsoft Fabric admin API | $enabledText | $scope | $additionalCondition | $resultText |`n"
 
     if ($testResult) {
         $resultMessage = "Well done. $SettingTitle is $stateText."

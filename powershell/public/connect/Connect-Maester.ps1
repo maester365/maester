@@ -261,6 +261,9 @@
       'Az.Accounts' {
          if ($Service -contains 'Azure' -or $Service -contains 'Dataverse' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Azure'
+            if ($Service -contains 'Azure' -or $Service -contains 'All') {
+               $__MtSession.FabricConnection = $null
+            }
             $azureConnected = $false
             try {
                # Skip Connect-AzAccount if there is already an active Az context
@@ -298,6 +301,59 @@
             } catch {
                Write-Verbose "Failed to connect to Azure: $($_.Exception.Message)"
                Add-ConnectionResult -Name 'Azure' -Status 'Failed' -Details (Get-ErrorSummary $_)
+            }
+
+            if ($azureConnected -and ($Service -contains 'Azure' -or $Service -contains 'All')) {
+               $fabricEndpoints = @{
+                  AzureCloud        = 'https://api.fabric.microsoft.com'
+                  AzureUSGovernment = 'https://highapi.fabric.microsoft.us'
+               }
+               $fabricEnvironment = [string]$existingContext.Environment.Name
+               $fabricEndpoint = $fabricEndpoints[$fabricEnvironment]
+               try {
+                  if ([string]::IsNullOrWhiteSpace($fabricEndpoint)) {
+                     throw "Microsoft Fabric is not supported in Azure environment '$fabricEnvironment'."
+                  }
+
+                  $fabricTokenParams = @{
+                     ResourceUrl  = $fabricEndpoint
+                     AsSecureString = $true
+                     ErrorAction  = 'Stop'
+                  }
+                  $azureTenantId = [string]$existingContext.Tenant.Id
+                  if (-not [string]::IsNullOrWhiteSpace($azureTenantId)) {
+                     $fabricTokenParams.TenantId = $azureTenantId
+                  }
+                  $fabricToken = Get-AzAccessToken @fabricTokenParams
+                  if (-not $fabricToken.Token) {
+                     throw 'The connected Azure context did not return a Microsoft Fabric access token.'
+                  }
+
+                  $__MtSession.FabricConnection = [pscustomobject]@{
+                     Connected   = $true
+                     AccessToken = $fabricToken.Token
+                     ExpiresOn   = $fabricToken.ExpiresOn
+                     TenantId    = $azureTenantId
+                     Environment = $fabricEnvironment
+                     ApiEndpoint = $fabricEndpoint
+                     DataSource  = 'Microsoft Fabric admin API'
+                  }
+                  Add-ConnectionResult -Name 'Microsoft Fabric admin API' -Status 'Connected' -Details $fabricEndpoint
+               }
+               catch {
+                  $__MtSession.FabricConnection = [pscustomobject]@{
+                     Connected     = $false
+                     AccessToken   = $null
+                     ExpiresOn     = $null
+                     TenantId      = [string]$existingContext.Tenant.Id
+                     Environment   = $fabricEnvironment
+                     ApiEndpoint   = $fabricEndpoint
+                     DataSource    = 'Microsoft Fabric admin API'
+                     FailureReason = $_.Exception.Message
+                  }
+                  Write-Verbose "Failed to obtain a Microsoft Fabric access token: $($_.Exception.Message)"
+                  Add-ConnectionResult -Name 'Microsoft Fabric admin API' -Status 'Failed' -Details (Get-ErrorSummary $_)
+               }
             }
 
             # Resolve, parse, and validate the Dataverse environment at connect time.
