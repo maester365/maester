@@ -24,6 +24,9 @@ Describe 'Explicit LDAP protection opt-outs' {
                 $this.SealingAtBind = $this.SessionOptions.Sealing
             }
             $script:protectionClient | Add-Member ScriptMethod Dispose { $this.DisposeCount++ }
+            # Pester 6 has no fallback to the real command for an unmatched call, so every New-Object
+            # call New-MtLdapConnection makes before the bind needs a mock.
+            Mock New-Object { [PSCustomObject]@{} } -ParameterFilter { $TypeName -eq 'System.DirectoryServices.Protocols.LdapDirectoryIdentifier' }
             Mock New-Object { $script:protectionClient } -ParameterFilter { $TypeName -eq 'System.DirectoryServices.Protocols.LdapConnection' }
             Mock Write-Warning { }
         }
