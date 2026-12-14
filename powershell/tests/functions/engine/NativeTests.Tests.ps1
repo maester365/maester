@@ -554,6 +554,57 @@ Describe 'Invoke-MtTest, New-MtTest and Get-MtTest' {
         }
     }
 
+    It 'Reloads edited and newly added file-local helpers by path and ID' {
+        $folder = Join-Path $TestDrive 'builtin-helper-source'
+        $file = New-BuiltInNativeTestFile -Folder $folder -Id 'CONTOSO.9993' -Body "return ((Get-ContosoReloadHelper) -eq 'new')"
+        "function Get-ContosoReloadHelper { 'old' }" | Add-Content -LiteralPath $file
+        $catalogState = InModuleScope Maester {
+            $null = Get-MtTestCatalog
+            [pscustomobject]@{
+                Catalog          = $script:__MtTestCatalog
+                BuiltInFramework = $script:__MtBuiltInFramework
+            }
+        }
+        try {
+            Mock -ModuleName Maester Get-MtMaesterTestFolderPath { $folder }.GetNewClosure()
+            $oldTest = InModuleScope Maester -Parameters @{ File = $file; Root = $folder } {
+                Get-MtNativeTestInventory -Path $File -Root $Root -BuiltIn | Select-Object -First 1
+            }
+            InModuleScope Maester -Parameters @{ Test = $oldTest } {
+                $script:__MtTestCatalog = @($script:__MtTestCatalog | Where-Object Id -NE $Test.Id) + @($Test)
+            }
+            $module = Get-Module Maester
+            $loadOldTest = [scriptblock]::Create(
+                '. $args[0]; foreach ($name in @(''Test-CONTOSO9993'', ''Get-ContosoReloadHelper'')) { $function = Get-Item -LiteralPath "Function:\$name" -ErrorAction Stop; Set-Item -LiteralPath "Function:\script:$name" -Value $function.ScriptBlock }'
+            )
+            $null = $module.SessionState.InvokeCommand.InvokeScript($false, $loadOldTest, $null, @($file))
+
+            (Get-Content -LiteralPath $file -Raw).Replace("'old'", "'new'") | Set-Content -LiteralPath $file
+            $editedRow = Invoke-MtTest -Path $file -Config @{} -WarningAction SilentlyContinue
+
+            $updatedSource = (Get-Content -LiteralPath $file -Raw).Replace(
+                "(Get-ContosoReloadHelper) -eq 'new'",
+                "(Get-ContosoNewHelper) -eq 'added'"
+            )
+            "$updatedSource`nfunction Get-ContosoNewHelper { 'added' }" | Set-Content -LiteralPath $file
+            $newRow = Invoke-MtTest -Path $file -Config @{} -WarningAction SilentlyContinue
+            $idRow = Invoke-MtTest -Id 'CONTOSO.9993' -Config @{} -WarningAction SilentlyContinue
+
+            $editedRow.Result | Should -Be 'Passed' -Because "the updated helper should run: $($editedRow.ReasonDetail)"
+            $newRow.Result | Should -Be 'Passed' -Because "the newly added helper should run: $($newRow.ReasonDetail)"
+            $idRow.Result | Should -Be 'Passed' -Because "the refreshed helpers should remain available by ID: $($idRow.ReasonDetail)"
+        }
+        finally {
+            InModuleScope Maester -Parameters @{ Catalog = $catalogState.Catalog; Framework = $catalogState.BuiltInFramework } {
+                $script:__MtTestCatalog = $Catalog
+                $script:__MtBuiltInFramework = $Framework
+                Remove-Item Function:\Test-CONTOSO9993 -ErrorAction SilentlyContinue
+                Remove-Item Function:\Get-ContosoReloadHelper -ErrorAction SilentlyContinue
+                Remove-Item Function:\Get-ContosoNewHelper -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
     It 'Continues after a built-in source test fails to load and records LoadFailed' {
         $folder = Join-Path $TestDrive 'builtin-load-failure'
         $missingModule = "Maester.TestMissing.$([guid]::NewGuid().ToString('N'))"
@@ -623,11 +674,33 @@ Describe 'Invoke-MtTest, New-MtTest and Get-MtTest' {
     }
 
     It 'Rejects a cross-file <CollisionType> collision without replacing the cached test' -ForEach @(
-        @{ CollisionType = 'function'; Detail = '*function Test-CONTOSO9994*' }
-        @{ CollisionType = 'ID'; Detail = '*ID CONTOSO.9994*' }
+        @{ CollisionType = 'ID'; SecondId = 'CONTOSO.9994'; CandidateRole = ''; OwnerRole = ''; Detail = '*ID CONTOSO.9994*' }
+        @{ CollisionType = 'main/main'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Main'; OwnerRole = 'Main'; Detail = '*function Test-CONTOSO9994*' }
+        @{ CollisionType = 'main/source'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Main'; OwnerRole = 'Source'; Detail = '*function Get-Contoso9994Instances*' }
+        @{ CollisionType = 'source/main'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Source'; OwnerRole = 'Main'; Detail = '*function Test-CONTOSO9994*' }
+        @{ CollisionType = 'source/source'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Source'; OwnerRole = 'Source'; Detail = '*function Get-Contoso9994Instances*' }
+        @{ CollisionType = 'helper/main'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Helper'; OwnerRole = 'Main'; Detail = '*function Test-CONTOSO9994*' }
+        @{ CollisionType = 'main/helper'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Main'; OwnerRole = 'Helper'; Detail = '*function Get-Contoso9994Helper*' }
+        @{ CollisionType = 'helper/helper'; SecondId = 'CONTOSO.9995'; CandidateRole = 'Helper'; OwnerRole = 'Helper'; Detail = '*function Get-Contoso9994Helper*' }
     ) {
-        $folder = Join-Path $TestDrive "builtin-$CollisionType-collision"
-        $firstFile = New-BuiltInNativeTestFile -Folder $folder -Id 'CONTOSO.9994'
+        $folder = Join-Path $TestDrive "builtin-$($CollisionType -replace '[^A-Za-z0-9]', '')-collision"
+        $ownerNames = @{
+            Main   = 'Test-CONTOSO9994'
+            Source = 'Get-Contoso9994Instances'
+            Helper = 'Get-Contoso9994Helper'
+        }
+        $candidateNames = @{
+            Main   = 'Test-Contoso9994Candidate'
+            Source = 'Get-Contoso9995Instances'
+            Helper = 'Get-Contoso9995Helper'
+        }
+        if ($CandidateRole) { $candidateNames[$CandidateRole] = $ownerNames[$OwnerRole] }
+
+        $firstFile = New-BuiltInNativeTestFile -Folder $folder -Id 'CONTOSO.9994' -InstanceSource $ownerNames.Source -Param '$Instance'
+        @"
+function $($ownerNames.Source) { [pscustomobject]@{ Id = 'one' } }
+function $($ownerNames.Helper) { 'owner' }
+"@ | Add-Content -LiteralPath $firstFile
         $catalogState = InModuleScope Maester {
             $null = Get-MtTestCatalog
             [pscustomobject]@{
@@ -638,16 +711,15 @@ Describe 'Invoke-MtTest, New-MtTest and Get-MtTest' {
         try {
             Mock -ModuleName Maester Get-MtMaesterTestFolderPath { $folder }.GetNewClosure()
             (Invoke-MtTest -Path $firstFile -Config @{} -WarningAction SilentlyContinue).Result | Should -Be 'Passed'
-            $secondId = if ($CollisionType -eq 'ID') { 'CONTOSO.9994' } else { 'CONTOSO.9995' }
-            $secondFile = New-BuiltInNativeTestFile -Folder (Join-Path $folder 'other') -Id $secondId -Body 'return $false'
+
+            $secondFile = New-BuiltInNativeTestFile -Folder (Join-Path $folder 'other') -Id $SecondId -InstanceSource $candidateNames.Source -Param '$Instance'
             $source = Get-Content -LiteralPath $secondFile -Raw
-            $source = if ($CollisionType -eq 'ID') {
-                $source.Replace('Test-CONTOSO9994', 'Test-CONTOSO9995')
-            }
-            else {
-                $source.Replace('Test-CONTOSO9995', 'Test-CONTOSO9994')
-            }
-            $source | Set-Content -LiteralPath $secondFile
+            $generatedName = 'Test-' + ($SecondId -replace '[^A-Za-z0-9]', '')
+            $source.Replace("function $generatedName", "function $($candidateNames.Main)") | Set-Content -LiteralPath $secondFile
+            @"
+function $($candidateNames.Source) { [pscustomobject]@{ Id = 'two' } }
+function $($candidateNames.Helper) { 'candidate' }
+"@ | Add-Content -LiteralPath $secondFile
 
             $collisionRow = Invoke-MtTest -Path $secondFile -Config @{} -WarningAction SilentlyContinue
             $cachedRow = Invoke-MtTest -Id 'CONTOSO.9994' -Config @{} -WarningAction SilentlyContinue
@@ -656,16 +728,21 @@ Describe 'Invoke-MtTest, New-MtTest and Get-MtTest' {
             $collisionRow.ReasonCode | Should -Be 'DuplicateId'
             $collisionRow.ReasonDetail | Should -BeLike $Detail
             $cachedRow.Result | Should -Be 'Passed'
-            InModuleScope Maester {
-                @(Get-MtTestCatalog | Where-Object Id -EQ 'CONTOSO.9995') | Should -HaveCount 0
+            InModuleScope Maester -Parameters @{ FirstFile = $firstFile; SecondId = $SecondId } {
+                $owner = @(Get-MtTestCatalog | Where-Object Id -EQ 'CONTOSO.9994')
+                $owner | Should -HaveCount 1
+                $owner[0].File | Should -Be $FirstFile
+                if ($SecondId -ne 'CONTOSO.9994') {
+                    @(Get-MtTestCatalog | Where-Object Id -EQ $SecondId) | Should -HaveCount 0
+                }
             }
         }
         finally {
-            InModuleScope Maester -Parameters @{ Catalog = $catalogState.Catalog; Framework = $catalogState.BuiltInFramework } {
+            $functionNames = @($ownerNames.Values) + @($candidateNames.Values) | Select-Object -Unique
+            InModuleScope Maester -Parameters @{ Catalog = $catalogState.Catalog; Framework = $catalogState.BuiltInFramework; Names = $functionNames } {
                 $script:__MtTestCatalog = $Catalog
                 $script:__MtBuiltInFramework = $Framework
-                Remove-Item Function:\Test-CONTOSO9994 -ErrorAction SilentlyContinue
-                Remove-Item Function:\Test-CONTOSO9995 -ErrorAction SilentlyContinue
+                foreach ($name in $Names) { Remove-Item -LiteralPath "Function:\$name" -ErrorAction SilentlyContinue }
             }
         }
     }

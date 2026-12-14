@@ -127,22 +127,74 @@
 
     if ($reloadBuiltInSourceTests) {
         $maester = $ExecutionContext.SessionState.Module
-        $loadTestFile = [scriptblock]::Create('. $args[0]')
+        $loadTestFile = [scriptblock]::Create(@'
+. $args[0]
+foreach ($name in @($args[1])) {
+    $function = Get-Item -LiteralPath "Function:\$name" -ErrorAction Stop
+    [pscustomobject]@{ Name = $name; ScriptBlock = $function.ScriptBlock }
+}
+'@)
         $reloadedTests = [System.Collections.Generic.List[object]]::new()
         $catalog = @(Get-MtTestCatalog)
-        foreach ($test in @($tests | Where-Object { $_.BuiltIn -and $_.File -and $_.Errors.Count -eq 0 })) {
-            $collision = @($catalog | Where-Object {
-                    ($_.Id -eq $test.Id -or $_.FunctionName -eq $test.FunctionName) -and
-                    -not [string]::Equals($_.File, $test.File, $comparison)
+        $reloadTests = @($tests | Where-Object { $_.BuiltIn -and $_.File -and $_.Errors.Count -eq 0 })
+        $pathComparer = if ($IsWindows) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
+        $seenFunctionFiles = [System.Collections.Generic.HashSet[string]]::new($pathComparer)
+        $functionOwners = [System.Collections.Generic.List[object]]::new()
+        foreach ($owner in @($reloadTests) + @($catalog)) {
+            $file = [string]$owner.File
+            if (-not $file) { continue }
+            if (Test-Path -LiteralPath $file -PathType Leaf) { $file = (Resolve-Path -LiteralPath $file).Path }
+            if (-not $seenFunctionFiles.Add($file)) { continue }
+
+            $names = @($owner.FunctionName, $owner.InstanceSource) | Where-Object { $_ }
+            if (Test-Path -LiteralPath $file -PathType Leaf) {
+                $tokens = $null
+                $parseErrors = $null
+                $ast = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$parseErrors)
+                if (-not $parseErrors) {
+                    $names = @($ast.EndBlock.Statements |
+                            Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] } |
+                            ForEach-Object Name)
+                }
+            }
+            $uniqueNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $functionNames = [System.Collections.Generic.List[string]]::new()
+            foreach ($name in $names) {
+                if ($name -and $uniqueNames.Add([string]$name)) { $functionNames.Add([string]$name) }
+            }
+            $functionOwners.Add([pscustomobject]@{
+                    File  = $file
+                    Names = [string[]]$functionNames.ToArray()
                 })
-            if ($collision.Count -gt 0) {
+        }
+
+        foreach ($test in $reloadTests) {
+            $testFile = (Resolve-Path -LiteralPath $test.File).Path
+            $idCollision = @($catalog | Where-Object {
+                    $_.Id -eq $test.Id -and -not [string]::Equals($_.File, $testFile, $comparison)
+                })
+            $functionOwner = @($functionOwners | Where-Object {
+                    [string]::Equals($_.File, $testFile, $comparison)
+                } | Select-Object -First 1)
+            $testFunctionNames = if ($functionOwner) { @($functionOwner[0].Names) } else { @($test.FunctionName, $test.InstanceSource) | Where-Object { $_ } }
+            $functionCollisionName = $null
+            foreach ($name in $testFunctionNames) {
+                $functionCollision = @($functionOwners | Where-Object {
+                        $_.Names -contains $name -and -not [string]::Equals($_.File, $testFile, $comparison)
+                    } | Select-Object -First 1)
+                if ($functionCollision.Count -gt 0) {
+                    $functionCollisionName = $name
+                    break
+                }
+            }
+            if ($idCollision.Count -gt 0 -or $functionCollisionName) {
                 $test.Errors.Add([pscustomobject]@{
                         Code    = 'DuplicateId'
-                        Message = if ($collision.Id -contains $test.Id) {
+                        Message = if ($idCollision.Count -gt 0) {
                             "Another test file has the ID $($test.Id)."
                         }
                         else {
-                            "Another test file defines the function $($test.FunctionName)."
+                            "Another test file defines the function $functionCollisionName."
                         }
                         Line    = $test.Line
                     })
@@ -150,12 +202,12 @@
             }
 
             try {
-                $null = $maester.SessionState.InvokeCommand.InvokeScript($false, $loadTestFile, $null, @($test.File))
-                $function = Get-Item -LiteralPath "Function:\$($test.FunctionName)" -ErrorAction Stop
-                Set-Item -LiteralPath "Function:\script:$($test.FunctionName)" -Value $function.ScriptBlock -ErrorAction Stop
-                if ($test.InstanceSource) {
-                    $sourceFunction = Get-Item -LiteralPath "Function:\$($test.InstanceSource)" -ErrorAction Stop
-                    Set-Item -LiteralPath "Function:\script:$($test.InstanceSource)" -Value $sourceFunction.ScriptBlock -ErrorAction Stop
+                $loadArguments = [object[]]::new(2)
+                $loadArguments[0] = $test.File
+                $loadArguments[1] = [string[]]$testFunctionNames
+                $definitions = @($maester.SessionState.InvokeCommand.InvokeScript($false, $loadTestFile, $null, $loadArguments))
+                foreach ($definition in $definitions) {
+                    Set-Item -LiteralPath "Function:\script:$($definition.Name)" -Value $definition.ScriptBlock -ErrorAction Stop
                 }
                 $reloadedTests.Add($test)
             }
