@@ -11,7 +11,7 @@ BeforeDiscovery {
 }
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\Maester.psd1" -Force
+    Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', 'Maester.psd1') -Force
 
     if (-not (Get-Command Get-AzContext -ErrorAction SilentlyContinue)) {
         function global:Get-AzContext { }
