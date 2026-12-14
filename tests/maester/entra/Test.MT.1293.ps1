@@ -12,7 +12,7 @@
 
     The result is Failed when the permission has no authentication context, or when no such policy targets
     it. A policy that is off, in report-only mode or scoped to selected users or groups is listed but does
-    not count.
+    not count. Only Global Administrators are checked: other admin roles and excluded users or groups are not.
 
     .EXAMPLE
     Invoke-Maester -TestId MT.1293

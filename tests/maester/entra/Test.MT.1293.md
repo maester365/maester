@@ -6,6 +6,9 @@ one enabled Conditional Access policy that targets that authentication context a
 Administrator role. A policy that is off, in report-only mode, scoped to selected users or groups, or that
 excludes the Global Administrator role does not count, because an administrator outside it is not prompted.
 
+The test checks Global Administrators only. It does not check whether the policy also covers other admin roles that
+can permanently delete objects, or whether it excludes individual users or groups.
+
 A soft-deleted object can be restored for 30 days. Once it is permanently deleted, neither you nor Microsoft can
 restore it. An attacker who takes over an administrator account can permanently delete accounts, groups and
 applications to destroy them and hide their tracks (MITRE T1485 Data Destruction). With a protected action, the
