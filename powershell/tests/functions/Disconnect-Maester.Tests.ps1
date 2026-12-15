@@ -2,6 +2,43 @@
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 }
 
+Describe 'Disconnect-Maester - Power Platform session lifecycle' {
+    BeforeEach {
+        Mock Get-Module -ModuleName Maester { $null } -ParameterFilter { $Name -eq 'ADOPS' }
+        Mock Disconnect-MgGraph -ModuleName Maester {}
+        InModuleScope Maester {
+            $__MtSession.Connections = @()
+            $__MtSession.PowerPlatformConnection = [pscustomobject]@{ Connected = $true }
+            $__MtSession.PowerPlatformCache = @{ TenantSettings = 'cached' }
+        }
+    }
+
+    AfterEach {
+        InModuleScope Maester {
+            $__MtSession.Connections = @()
+            $__MtSession.PowerPlatformConnection = $null
+            $__MtSession.PowerPlatformCache = @{}
+        }
+    }
+
+    It 'clears connection-held and cached Power Platform state' {
+        Disconnect-Maester
+
+        InModuleScope Maester {
+            $__MtSession.PowerPlatformConnection | Should -BeNullOrEmpty
+            $__MtSession.PowerPlatformCache.Count | Should -Be 0
+        }
+    }
+
+    It 'preserves Power Platform state when only Disconnect-MtGraph is requested' {
+        Disconnect-MtGraph
+
+        InModuleScope Maester {
+            $__MtSession.PowerPlatformConnection.Connected | Should -BeTrue
+        }
+    }
+}
+
 Describe 'Disconnect-Maester - Azure DevOps session lifecycle' {
     BeforeAll {
         $script:createdAdoStub = -not (Get-Command Disconnect-ADOPS -ErrorAction SilentlyContinue)
