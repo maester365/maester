@@ -142,6 +142,7 @@ The following global settings are available for customization:
 | `DefenderEndpointComplianceLogic` | How the Defender for Endpoint checks combine policies: `EffectivePolicy` (default), `AllPolicies` or `AnyPolicy` | This page |
 | `DelegatedAdminTenants` | Allowlist the tenants that may administer your tenant through GDAP or Tenant Governance | [Delegated Admin Tenants](./delegated-admin-tenants.md) |
 | `XspmExternalDataUris` | Override the HTTPS sources used by XSPM Advanced Hunting queries | This page |
+| `HardDeletionProtectedObjects` | Define the critical users, groups, applications and service principals that must have Hard Deletion Protection enabled | [Hard Deletion Protection](./hard-deletion-protection.md) |
 
 The GitHub and Dataverse settings are listed in the [run configuration reference](./run-configuration.md#globalsettings).
 

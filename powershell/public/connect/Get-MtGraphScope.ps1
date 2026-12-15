@@ -101,8 +101,11 @@
         'Application.Read.All'
         'ConfigurationMonitoring.Read.All'
         'CrossTenantInformation.ReadBasic.All'
+        'IdentityRiskyAgent.Read.All'
+        'IdentityRiskyServicePrincipal.Read.All'
         'IdentityRiskyUser.Read.All'
         'RemoteTenantGroups.Read.All'
+        'SecurityEvents.Read.All'
         'TenantGovernance-RelatedTenant.Read.All'
         'TenantGovernance-Relationship.Read.All'
     )

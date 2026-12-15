@@ -55,11 +55,15 @@ Describe 'Get-EamClassificationData' {
 
 Describe 'Get-MtEamClassification' {
     It 'contains the generated classification for the current source snapshot' {
+        # The monthly refresh rewrites the generated file, so read the expected count from its header instead
+        # of hard-coding a snapshot. Global Administrator is checked because its tier does not change.
+        $generatedPath = "$PSScriptRoot/../../internal/services/entra/Get-MtEamClassification.ps1"
+        $sourceRows = [int](Select-String -Path $generatedPath -Pattern '^# Source rows: (\d+)$').Matches[0].Groups[1].Value
         $classification = Get-MtEamClassification
 
-        $classification.Count | Should -Be 145
+        $sourceRows | Should -BeGreaterThan 0
+        $classification.Count | Should -Be $sourceRows
         $classification['62e90394-69f5-4237-9190-012177145e10'] | Should -Be 'ControlPlane'
-        $classification['a0b1b346-4d3e-4e8b-98f8-753987be4970'] | Should -Be 'UserAccess'
         $classification.Values | Where-Object { $_ -notin 'ControlPlane', 'ManagementPlane', 'UserAccess', 'Unclassified' } | Should -BeNullOrEmpty
     }
 }

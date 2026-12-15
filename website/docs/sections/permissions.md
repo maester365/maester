@@ -37,7 +37,10 @@ To run preview tests, also grant these application permissions:
 - **AgentIdentityBlueprint.Read.All**
 - **AgentIdentityBlueprintPrincipal.Read.All**
 - **Application.Read.All**
+- **IdentityRiskyAgent.Read.All**
+- **IdentityRiskyServicePrincipal.Read.All**
 - **IdentityRiskyUser.Read.All**
+- **SecurityEvents.Read.All**
 
 To run the preview Tenant Configuration Management drift test (MT.1254), also grant this application permission:
 
