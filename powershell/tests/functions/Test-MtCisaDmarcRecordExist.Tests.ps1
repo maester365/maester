@@ -68,6 +68,27 @@ Describe 'Resolve-MtDnsOverHttpsTxtRecord' {
         Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 3
     }
 
+    It 'retries missing or malformed DNS statuses and accepts a no-error response without TXT answers' {
+        $script:dohResponse = 0
+        Mock -ModuleName Maester Invoke-RestMethod {
+            $script:dohResponse++
+            if ($script:dohResponse -eq 1) {
+                return [pscustomobject]@{}
+            }
+            if ($script:dohResponse -eq 2) {
+                return [pscustomobject]@{ Status = 'invalid' }
+            }
+            return [pscustomobject]@{ Status = 0 }
+        }
+
+        $result = Resolve-MtDnsOverHttpsTxtRecord -Name '_dmarc.agency.gov' -MaxTries 1
+
+        $result.Status | Should -Be 'Success'
+        $result.Answers | Should -HaveCount 0
+        $result.Endpoint | Should -Be 'https://1.1.1.1/dns-query'
+        Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 3
+    }
+
     It 'reports NotAvailable when no public DoH endpoint responds' {
         Mock -ModuleName Maester Invoke-RestMethod { throw 'Network unavailable' }
 
@@ -351,6 +372,7 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
             Test-MtCisaDmarcRecordExist | Should -BeTrue
 
             $script:testResultMarkdown | Should -Match '\| mail\.contoso\.com \| ✅ Pass \| \\_dmarc\.contoso\.com \|'
+            $script:testResultMarkdown | Should -Match 'The DNS lookup for \\_dmarc\.mail\.contoso\.com failed: Timed out'
         }
 
         It 'fails a domain with more than one DMARC record and none above it' {

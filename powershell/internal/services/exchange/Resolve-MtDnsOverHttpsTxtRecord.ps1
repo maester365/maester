@@ -33,7 +33,13 @@
                     -ErrorAction Stop
                 $receivedResponse = $true
 
-                if ([int]$response.Status -eq 0) {
+                $dnsStatus = 0
+                if ($null -eq $response.Status -or -not [int]::TryParse([string]$response.Status, [ref]$dnsStatus)) {
+                    $errors.Add("$endpoint returned an invalid DNS response status.")
+                    continue
+                }
+
+                if ($dnsStatus -eq 0) {
                     $answers = [string[]]@(
                         $response.Answer |
                             Where-Object { $null -eq $_.type -or [int]$_.type -eq 16 } |
@@ -53,7 +59,7 @@
                     }
                 }
 
-                if ([int]$response.Status -eq 3) {
+                if ($dnsStatus -eq 3) {
                     return [pscustomobject]@{
                         Name       = $Name
                         Status     = 'NXDomain'
@@ -64,7 +70,7 @@
                     }
                 }
 
-                $errors.Add("$endpoint returned DNS response code $($response.Status).")
+                $errors.Add("$endpoint returned DNS response code $dnsStatus.")
             } catch {
                 $errors.Add("$endpoint attempt $attempt failed: $($_.Exception.Message)")
             }

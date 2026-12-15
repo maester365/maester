@@ -79,15 +79,17 @@
         $passed = $false
         $aggregateTargets = [System.Collections.Generic.List[string]]::new()
         $details = $null
+        $failedLookupDetails = @(
+            $dmarcRecord.Lookups |
+                Where-Object { $_.Status -eq 'Error' } |
+                ForEach-Object { "The DNS lookup for $($_.Name) failed: $($_.Error)" }
+        )
         if ($null -eq $dmarcRecord.Record) {
-            $failedLookup = $dmarcRecord.Lookups | Where-Object { $_.Status -eq 'Error' } | Select-Object -First 1
             $ambiguousLookup = $dmarcRecord.Lookups |
                 Where-Object { @($_.Answers -match '^v=DMARC1').Count -gt 1 } |
                 Select-Object -First 1
             $details = 'No applicable DMARC record found.'
-            if ($failedLookup) {
-                $details += " The DNS lookup for $($failedLookup.Name) failed: $($failedLookup.Error)"
-            } elseif ($ambiguousLookup) {
+            if ($ambiguousLookup) {
                 $details += " $($ambiguousLookup.Name) has more than one DMARC record."
             }
         } elseif (-not $dmarcRecord.Record.StartsWith('v=DMARC1;', [System.StringComparison]::Ordinal)) {
@@ -115,6 +117,9 @@
             } else {
                 $details = 'The rua tag does not include mailto:reports@dmarc.cyber.dhs.gov.'
             }
+        }
+        if ($failedLookupDetails.Count -gt 0) {
+            $details += ' ' + ($failedLookupDetails -join ' ')
         }
 
         $report.Add([pscustomobject]@{

@@ -109,6 +109,24 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
             $script:testResultMarkdown | Should -Match 'Data source'
         }
 
+        It 'reports every failed lookup when a parent record applies' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'mail.sales.contoso.com')
+            $script:dnsAnswers['_dmarc.mail.sales.contoso.com'] = New-TestLookup `
+                -Name '_dmarc.mail.sales.contoso.com' `
+                -Status 'Error' `
+                -Message 'Author query timed out'
+            $script:dnsAnswers['_dmarc.sales.contoso.com'] = New-TestLookup `
+                -Name '_dmarc.sales.contoso.com' `
+                -Status 'Error' `
+                -Message 'Parent query failed'
+            $script:dnsAnswers['_dmarc.contoso.com'] = 'v=DMARC1; p=reject;'
+
+            Test-MtCisaDmarcRecordReject | Should -BeTrue
+
+            $script:testResultMarkdown | Should -Match 'The DNS lookup for \\_dmarc\.mail\.sales\.contoso\.com failed\\: Author query timed out'
+            $script:testResultMarkdown | Should -Match 'The DNS lookup for \\_dmarc\.sales\.contoso\.com failed\\: Parent query failed'
+        }
+
         It 'identifies DNS over HTTPS as the evaluated source' {
             $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'contoso.com')
             $script:dnsAnswers['_dmarc.contoso.com'] = New-TestLookup `
@@ -235,6 +253,7 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
             Test-MtCisaDmarcAggregateCisa | Should -BeTrue
 
             $script:testResultMarkdown | Should -Match '\| mail\.agency\.gov \| ✅ Pass \| Traditional DNS \| \\_dmarc\.agency\.gov \|'
+            $script:testResultMarkdown | Should -Match 'The DNS lookup for \\_dmarc\.mail\.agency\.gov failed\\: Timed out'
         }
 
         It 'fails with AllDomains when no accepted domain is returned' {
