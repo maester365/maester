@@ -82,15 +82,15 @@
         ServicePrincipalClientSecret {
           # Looking for Service Principals with App Registrations (Application type from the same tenant)
           $PrivilegedAppIds = ($DirectAssignments | Where-Object { $_.principal.servicePrincipalType -eq 'Application' -and $_.principal.appOwnerOrganizationId -eq $tenantId }).principal.appId
-          # Check if any Service Principal has a Client Secret
-          $PrincipalWithSpSecret = ($DirectAssignments.principal | Where-Object { $_.principal.servicePrincipalType -eq 'Application' -and $_.principal.passwordCredentials } ).appId
+          # Check if any Service Principal has a Client Secret. A password with the same keyId as a certificate is that certificate's private key password (for example, SAML signing).
+          $PrincipalWithSpSecret = ($DirectAssignments.principal | Where-Object { $sp = $_; $sp.servicePrincipalType -eq 'Application' -and ($sp.passwordCredentials | Where-Object { $_.keyId -notin $sp.keyCredentials.keyId }) }).appId
 
           # Check if any Service Principal with App Registration has a Client secret
           if ($PrivilegedAppIds) {
             $PrincipalWithAppSecret = ($PrivilegedAppIds | ForEach-Object { Invoke-MtGraphRequest "applications(appId='$($_)')" -ApiVersion beta } | Where-Object { $_.passwordCredentials }).appId
           }
           # Return results filters Privileged Assignments with Client Secret
-          $PrincipalWithSecrets = $PrincipalWithSpSecret + $PrincipalWithAppSecret
+          $PrincipalWithSecrets = @($PrincipalWithSpSecret) + @($PrincipalWithAppSecret) | Where-Object { $_ }
           if ($PrincipalWithSecrets) {
             $DirectAssignments | Where-Object { $_.Principal.AppId -in $PrincipalWithSecrets }
           }
