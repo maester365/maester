@@ -115,7 +115,7 @@ Describe 'What If plan-rule reporting' {
         Mock Write-Warning -ModuleName Maester {}
         $result = @(Test-MtConditionalAccessWhatIf -UserId $script:userId -IncludeApplications $script:appId)
         $result.Count | Should -BeGreaterThan 0
-        $result.planId | Should -BeNullOrEmpty
+        @($result | Where-Object planId) | Should -BeNullOrEmpty
         Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly
     }
 
