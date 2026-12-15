@@ -28,7 +28,8 @@
         Service = 'Graph',
         Lifecycle = 'Preview',
         LongRunning,
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -51,6 +52,12 @@
             "Evaluating sponsors for $($BlueprintPrincipals.Count) Blueprint Principals and " +
             "$($Blueprints.Count) Blueprints."
         )
+
+        if (@(@($BlueprintPrincipals) + @($Blueprints) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.id) }).Count -eq 0) {
+            # Nothing to evaluate: no sponsor is missing because there is no Blueprint or Blueprint Principal.
+            Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'No Agent Identity Blueprint or Blueprint Principal exists in this tenant.'
+            return $null
+        }
 
         $SponsorlessObjects = [System.Collections.Generic.List[pscustomobject]]::new()
 
@@ -125,9 +132,8 @@
         foreach ($Item in $SponsorlessObjects) {
             $DisplayName = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-            $DisplayName = [System.Net.WebUtility]::HtmlEncode($DisplayName) -replace '\|', '&#124;'
-            $DisplayName = $DisplayName -replace "`r?`n", ' '
-            $Reason = [System.Net.WebUtility]::HtmlEncode([string]$Item.Reason) -replace '\|', '&#124;'
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+            $Reason = Get-MtSafeMarkdown -Text ([string]$Item.Reason)
             $Result += "`n| $($Item.ObjectId) | $DisplayName | $($Item.ObjectType) | $Reason |"
         }
 

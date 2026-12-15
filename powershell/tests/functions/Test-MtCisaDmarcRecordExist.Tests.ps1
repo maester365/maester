@@ -321,7 +321,9 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 
             Test-MtCisaDmarcRecordExist | Should -BeTrue
 
-            $script:testResultMarkdown | Should -BeLike '*rua=mailto:a@contoso.com\!10m\|$1 |*'
+            # `mailto:` and the address are escaped now. A DMARC record is tenant-controlled text,
+            # and GFM autolinked both forms; escaped, it reads the same and no longer renders as a link.
+            $script:testResultMarkdown | Should -BeLike '*rua=mailto\:a\@contoso.com\!10m\|$1 |*'
         }
 
         It 'skips when no DNS resolver is available' {
@@ -345,6 +347,10 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 }
 
 Describe 'Resolve-MtDnsTxtRecord' {
+    BeforeEach {
+        Clear-MtDnsCache
+    }
+
     Context 'with Resolve-Dns from DnsClient-PS' -Skip:$IsWindows {
         BeforeAll {
             $script:createdStub = $false
@@ -425,7 +431,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
         }
 
         It 'reports NotAvailable when DnsClient-PS is not installed' {
-            Mock -ModuleName Maester Get-Command { } -ParameterFilter { $Name -eq 'Resolve-Dns' }
+            Mock -ModuleName Maester Test-MtDnsClientAvailable { $false }
 
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 

@@ -1,4 +1,4 @@
-function Get-MtServicePrincipalRiskDetectionInstance {
+﻿function Get-MtServicePrincipalRiskDetectionInstance {
     <#
     .SYNOPSIS
     Returns one MT.1274 instance per Entra ID Protection workload identity risk detection type.

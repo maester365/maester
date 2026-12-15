@@ -16,7 +16,9 @@
     .PARAMETER Path
     A Test.<ID>.ps1 file or a folder of them. Without -Id every native test in it runs. A path inside a
     Maester Pack (a folder with maester-pack.json, or under one) runs as that pack, with its helpers and
-    connectors, as while writing the pack.
+    connectors, as while writing the pack. In a source checkout, a path under the built-in tests folder
+    reloads the selected test source in Maester's module scope, so the test can use private helpers and a
+    later -Id run uses its updated definition.
 
     .PARAMETER Parameter
     Parameter values for the test. Allowed only when exactly one test is selected.
@@ -66,6 +68,7 @@
 
     Write-Verbose "Invoke-MtTest: Id=$($Id -join ', ') Path=$Path"
     $tests = [System.Collections.Generic.List[object]]::new()
+    $reloadBuiltInSourceTests = $false
     if ($Path) {
         if (-not (Test-Path -LiteralPath $Path)) { Write-Error "The path '$Path' does not exist."; return }
         $root = if (Test-Path -LiteralPath $Path -PathType Container) { (Resolve-Path -LiteralPath $Path).Path } else { Split-Path (Resolve-Path -LiteralPath $Path).Path -Parent }
@@ -83,7 +86,21 @@
                 if ($inPath) { $tests.Add($t) }
             }
         } else {
-            foreach ($t in @(Get-MtNativeTestInventory -Path $Path -Root $root)) { $tests.Add($t) }
+            # A built-in test in a source checkout needs Maester's module scope for private helpers. The
+            # module's catalog may still hold the definition from import, so reload the selected source below.
+            $testRoot = [System.IO.Path]::GetFullPath((Get-MtMaesterTestFolderPath))
+            $fullPath = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Path).Path)
+            $comparison = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+            $separator = [System.IO.Path]::DirectorySeparatorChar
+            $testRootPrefix = $testRoot.TrimEnd($separator, [System.IO.Path]::AltDirectorySeparatorChar) + $separator
+            $customRoot = Join-Path $testRoot 'custom'
+            $customRootPrefix = $customRoot.TrimEnd($separator, [System.IO.Path]::AltDirectorySeparatorChar) + $separator
+            $withinTestRoot = [string]::Equals($fullPath, $testRoot, $comparison) -or $fullPath.StartsWith($testRootPrefix, $comparison)
+            $withinCustomRoot = [string]::Equals($fullPath, $customRoot, [System.StringComparison]::OrdinalIgnoreCase) -or $fullPath.StartsWith($customRootPrefix, [System.StringComparison]::OrdinalIgnoreCase)
+            $isBuiltInPath = $withinTestRoot -and -not $withinCustomRoot
+            $reloadBuiltInSourceTests = $isBuiltInPath
+            $inventoryRoot = if ($isBuiltInPath) { $testRoot } else { $root }
+            foreach ($t in @(Get-MtNativeTestInventory -Path $Path -Root $inventoryRoot -BuiltIn:$isBuiltInPath)) { $tests.Add($t) }
         }
     }
     if ($Id) {
@@ -108,6 +125,126 @@
     if ($tests.Count -eq 0) { Write-Error 'No native tests to run.'; return }
     if ($Parameter -and $tests.Count -ne 1) { Write-Error "-Parameter can be used only when exactly one test is selected; $($tests.Count) are."; return }
 
+    if ($reloadBuiltInSourceTests) {
+        $maester = $ExecutionContext.SessionState.Module
+        $loadTestFile = [scriptblock]::Create(@'
+. $args[0]
+foreach ($name in @($args[1])) {
+    $function = Get-Item -LiteralPath "Function:\$name" -ErrorAction Stop
+    [pscustomobject]@{ Name = $name; ScriptBlock = $function.ScriptBlock }
+}
+'@)
+        $reloadedTests = [System.Collections.Generic.List[object]]::new()
+        $catalog = @(Get-MtTestCatalog)
+        $reloadTests = @($tests | Where-Object { $_.BuiltIn -and $_.File -and $_.Errors.Count -eq 0 })
+        $pathComparer = if ($IsWindows) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
+        $functionOwnersByFile = [System.Collections.Generic.Dictionary[string, object]]::new($pathComparer)
+        foreach ($owner in @($reloadTests) + @($catalog)) {
+            $file = [string]$owner.File
+            if (-not $file) { continue }
+            if (Test-Path -LiteralPath $file -PathType Leaf) { $file = (Resolve-Path -LiteralPath $file).Path }
+            if (-not $functionOwnersByFile.ContainsKey($file)) {
+                $currentNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $ownedNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $functionOwnersByFile.Add($file, [pscustomobject]@{
+                        File         = $file
+                        CurrentNames = $currentNames
+                        OwnedNames   = $ownedNames
+                    })
+            }
+            $functionOwner = $functionOwnersByFile[$file]
+            foreach ($name in @($owner.FunctionName, $owner.InstanceSource) | Where-Object { $_ }) {
+                $null = $functionOwner.OwnedNames.Add([string]$name)
+            }
+            if ($functionOwner.CurrentNames.Count -eq 0 -and (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $tokens = $null
+                $parseErrors = $null
+                $ast = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$parseErrors)
+                if (-not $parseErrors) {
+                    foreach ($name in @($ast.EndBlock.Statements |
+                                Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] } |
+                                ForEach-Object Name)) {
+                        $null = $functionOwner.CurrentNames.Add([string]$name)
+                        $null = $functionOwner.OwnedNames.Add([string]$name)
+                    }
+                }
+            }
+        }
+        $functionOwners = @($functionOwnersByFile.Values)
+
+        foreach ($test in $reloadTests) {
+            $testFile = (Resolve-Path -LiteralPath $test.File).Path
+            $idCollision = @($catalog | Where-Object {
+                    $_.Id -eq $test.Id -and -not [string]::Equals($_.File, $testFile, $comparison)
+                })
+            $functionOwner = @($functionOwners | Where-Object {
+                    [string]::Equals($_.File, $testFile, $comparison)
+                } | Select-Object -First 1)
+            $testFunctionNames = if ($functionOwner -and $functionOwner[0].CurrentNames.Count -gt 0) {
+                @($functionOwner[0].CurrentNames)
+            }
+            else {
+                @($test.FunctionName, $test.InstanceSource) | Where-Object { $_ }
+            }
+            $functionCollisionName = $null
+            foreach ($name in $testFunctionNames) {
+                $functionCollision = @($functionOwners | Where-Object {
+                        $_.OwnedNames -contains $name -and -not [string]::Equals($_.File, $testFile, $comparison)
+                    } | Select-Object -First 1)
+                if ($functionCollision.Count -gt 0) {
+                    $functionCollisionName = $name
+                    break
+                }
+            }
+            if ($idCollision.Count -gt 0 -or $functionCollisionName) {
+                $test.Errors.Add([pscustomobject]@{
+                        Code    = 'DuplicateId'
+                        Message = if ($idCollision.Count -gt 0) {
+                            "Another test file has the ID $($test.Id)."
+                        }
+                        else {
+                            "Another test file defines the function $functionCollisionName."
+                        }
+                        Line    = $test.Line
+                    })
+                continue
+            }
+
+            try {
+                $loadArguments = [object[]]::new(2)
+                $loadArguments[0] = $test.File
+                $loadArguments[1] = [string[]]$testFunctionNames
+                $definitions = @($maester.SessionState.InvokeCommand.InvokeScript($false, $loadTestFile, $null, $loadArguments))
+                foreach ($definition in $definitions) {
+                    Set-Item -LiteralPath "Function:\script:$($definition.Name)" -Value $definition.ScriptBlock -ErrorAction Stop
+                }
+                $reloadedTests.Add($test)
+            }
+            catch {
+                $test.Errors.Add([pscustomobject]@{
+                        Code    = 'LoadFailed'
+                        Message = "The file could not be loaded: $($_.Exception.Message)"
+                        Line    = 1
+                    })
+            }
+        }
+
+        if ($reloadedTests.Count -gt 0) {
+            # ID runs use the cached metadata as well as the reloaded module-scope functions.
+            foreach ($test in $reloadedTests) {
+                $index = 0
+                while ($index -lt $catalog.Count -and $catalog[$index].Id -ne $test.Id) { $index++ }
+                if ($index -lt $catalog.Count) {
+                    $catalog[$index] = $test
+                }
+                else {
+                    $catalog += $test
+                }
+            }
+            $script:__MtTestCatalog = $catalog
+        }
+    }
+
     # Called by a test during an Invoke-Maester run, the run's config is kept; otherwise it is resolved for
     # this call (the config a finished run leaves in the session must not apply to a later standalone call).
     $savedConfig = $__MtSession.MaesterConfig
@@ -131,6 +268,7 @@
             $__MtSession.MaesterConfig = Resolve-MtRunConfig -Path $searchPath -Config $Config -WarningAction SilentlyContinue
         }
         $runConfig = $__MtSession.MaesterConfig
+        if ($ownsConfig) { Assert-MtGlobalSetting -RunConfig $runConfig }
         $selection = Resolve-MtSelection -RunConfig $runConfig -TestId @($tests | ForEach-Object { $_.Id })
         # The caller named the tests: the allow-list and the selectors of the config do not apply.
         $selection.DefaultAction = 'Run'

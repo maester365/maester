@@ -1,4 +1,4 @@
-Describe 'Entra ID Protection open workload identity risk detections (MT.1274)' {
+﻿Describe 'Entra ID Protection open workload identity risk detections (MT.1274)' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"

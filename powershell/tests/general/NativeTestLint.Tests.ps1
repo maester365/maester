@@ -25,7 +25,7 @@ Describe 'Native built-in tests' {
             $byPath
         }
         $script:files = foreach ($p in $paths) {
-            [pscustomobject]@{ Name = Split-Path $p -Leaf; Function = Get-TestFunction -Path $p; Test = $tests[$p] }
+            [pscustomobject]@{ Name = Split-Path $p -Leaf; Path = $p; Function = Get-TestFunction -Path $p; Test = $tests[$p] }
         }
     }
 
@@ -99,6 +99,17 @@ Describe 'Native built-in tests' {
         @($problems) | Should -BeNullOrEmpty -Because 'tests can run in parallel; keep state in the session cache helpers'
     }
 
+    It 'Do not repeat the title as a heading in their documentation' {
+        # The report already shows the Title above the documentation, so a leading heading shows it twice.
+        $problems = foreach ($f in $script:files) {
+            $md = [System.IO.Path]::ChangeExtension($f.Path, '.md')
+            if (-not (Test-Path $md)) { continue }
+            $firstLine = Get-Content -Path $md | Where-Object { $_.Trim() } | Select-Object -First 1
+            if ($firstLine -match '^ {0,3}#\s') { "$(Split-Path $md -Leaf): $firstLine" }
+        }
+        @($problems) | Should -BeNullOrEmpty -Because 'the report shows the Title above the documentation'
+    }
+
     It 'Declare Platform when they use Windows-only commands' {
         $problems = foreach ($f in $script:files | Where-Object Function) {
             # The ActiveDirectory service probe already skips these tests where the module is missing.
@@ -137,7 +148,7 @@ Describe 'Product of the built-in tests' {
         $script:builtIn = @(Get-MtTest | Where-Object BuiltIn)
 
         # The product of every test in a folder that is named after a service or a suite of one product.
-        # tests/cis is one folder for many products, so it is only checked against the list.
+        # tests/cis and tests/disa are one folder for many products, so they are only checked against the list.
         $script:folderProduct = [ordered]@{
             'maester/azure'                = 'azure'
             'maester/azure-devops'         = 'azure-devops'
@@ -224,7 +235,7 @@ Describe 'Product of the built-in tests' {
 
     It 'Has a product in the folder map for every service folder' {
         $missing = $script:builtIn | ForEach-Object { Get-TestFolder -File $_.File } | Select-Object -Unique |
-            Where-Object { $_ -ne 'cis' -and -not $script:folderProduct.Contains($_) -and -not $script:folderProduct.Contains(($_ -split '/')[0]) }
+            Where-Object { $_ -notin 'cis', 'disa' -and -not $script:folderProduct.Contains($_) -and -not $script:folderProduct.Contains(($_ -split '/')[0]) }
         $missing | Should -BeNullOrEmpty -Because 'a new test folder needs its product in the folder map of this test'
     }
 }

@@ -1,4 +1,4 @@
-function Get-MtServicePrincipalRiskDetection {
+﻿function Get-MtServicePrincipalRiskDetection {
     <#
     .SYNOPSIS
     Returns the Entra ID Protection workload identity risk detections that are still open.
