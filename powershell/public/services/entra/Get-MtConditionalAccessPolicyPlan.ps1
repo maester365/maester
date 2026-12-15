@@ -52,7 +52,7 @@
         $planId = [uri]::EscapeDataString([string]$plan.id)
         $copy = $plan | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
         if (-not $MetadataOnly) {
-            $copy['rules'] = @(Invoke-MtGraphRequest -RelativeUri "identity/conditionalAccess/plans/$planId/rules" -ApiVersion beta -DisableCache:$DisableCache -ErrorAction Stop)
+            $copy['rules'] = @(Invoke-MtGraphRequest -RelativeUri "identity/conditionalAccess/plans/$planId/rules" -ApiVersion beta -IncludeUnknownEnumMembers -DisableCache:$DisableCache -ErrorAction Stop)
         }
         $inventory.Add([pscustomobject]$copy)
     }
