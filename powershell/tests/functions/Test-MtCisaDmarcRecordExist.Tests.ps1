@@ -490,7 +490,8 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
             $result.Status | Should -Be 'NotAvailable'
-            $result.Error | Should -BeLike '*not available'
+            $result.Error | Should -BeLike '*Missing dependency, Resolve-Dns not available*'
+            $result.Error | Should -BeLike '*DNS over HTTPS unavailable*'
         }
 
     }
