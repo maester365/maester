@@ -155,6 +155,7 @@ Maester knows these:
 | `ParkedDomains` | array | none | Email authentication checks: domains that never send email. |
 | `DefenderEndpointPolicyFiltering` | string | `OnlyAssigned` | Defender for Endpoint checks. |
 | `DefenderEndpointComplianceLogic` | string | `EffectivePolicy` | Defender for Endpoint checks. |
+| `DelegatedAdminTenants` | array | none | MT.1258. The tenants allowed to administer this tenant through GDAP or Tenant Governance. See [Delegated admin tenants](./delegated-admin-tenants.md). |
 | `DataverseEnvironmentUrl` | string | | Copilot Studio checks. |
 | `AzureDevOpsOrganization` | string | | Default organization for `Connect-Maester -Service AzureDevOps`. |
 | `HardDeletionProtectedObjects` | array | none | Critical objects (`Type` and `Id`) that must have Hard Deletion Protection enabled. See [Hard Deletion Protection](./hard-deletion-protection.md). |

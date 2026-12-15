@@ -38,7 +38,7 @@ Only list specific, fully qualified domain names. Do not use `*`: the Default re
 #### Related links
 
 * [Exchange admin center - Remote domains](https://admin.exchange.microsoft.com/#/remotedomains)
-* [Remote domains in Exchange Online | Microsoft Learn](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/remote-domains/remote-domains)
+* [Remote domains in Exchange Online | Microsoft Learn](https://learn.microsoft.com/exchange/mail-flow-best-practices/remote-domains/remote-domains)
 * [CISA 1 Automatic Forwarding to External Domains - MS.EXO.1.1v2](https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/exo.md#msexo11v2)
 * [CISA ScubaGear Rego Reference](https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/Rego/EXOConfig.rego#L28)
 
