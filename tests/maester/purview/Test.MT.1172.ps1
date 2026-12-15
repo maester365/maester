@@ -49,7 +49,7 @@
     try {
         $config = Get-MtExo -Request AdminAuditLogConfig
         if (-not $config) {
-            Add-MtTestResultDetail -SkippedBecause Error -SkippedError 'Get-AdminAuditLogConfig returned no data.'
+            Add-MtTestResultDetail -SkippedBecause Error -SkippedError 'Get-MtExo -Request AdminAuditLogConfig returned no data.'
             return $null
         }
 
