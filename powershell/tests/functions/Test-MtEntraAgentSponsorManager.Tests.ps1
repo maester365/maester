@@ -88,6 +88,45 @@ Describe 'MT.1286: Test-MtEntraAgentSponsorManager' -Tag 'Unit' {
         $script:TestResult | Should -Match 'Cannot confirm that manager Grace Contact is an enabled account\.'
     }
 
+    It 'escapes <Shape> in the object, sponsor and manager names once' -ForEach @(
+        @{
+            Shape   = 'formatting'
+            Text    = 'Contoso **admin** _app_ ~test~ \path `code` <owner> & Support'
+            Escaped = 'Contoso \*\*admin\*\* \_app\_ \~test\~ \\path \`code\` \<owner\> & Support'
+        }
+        @{
+            Shape   = 'literal HTML entities'
+            Text    = 'Contoso &copy; &#65; &#x41; &amp;'
+            Escaped = 'Contoso \&copy; \&#65; \&#x41; \&amp;'
+        }
+    ) {
+        $script:NameText = $Text
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            [pscustomobject]@{ id = 'agent-1'; displayName = "Object $script:NameText" }
+        } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/microsoft.graph.agentIdentity' }
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            [pscustomobject]@{
+                '@odata.type'     = '#microsoft.graph.user'
+                id                = 'sponsor-1'
+                displayName       = "Sponsor $script:NameText"
+                userPrincipalName = 'ada@contoso.com'
+                accountEnabled    = $true
+            }
+        } -ParameterFilter { $RelativeUri -like '*/sponsors' }
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            [pscustomobject]@{ id = 'manager-1'; displayName = "Grace $script:NameText"; accountEnabled = $false }
+        } -ParameterFilter { $RelativeUri -like 'users/*/manager' }
+
+        Test-MtEntraAgentSponsorManager | Should -BeFalse
+
+        $row = @($script:TestResult -split "`n" | Where-Object { $_.StartsWith('| Agent identity |') })
+        $row | Should -HaveCount 1
+        $cells = $row[0].Trim('|', ' ') -split ' \| '
+        $cells[1] | Should -BeExactly "Object $Escaped"
+        $cells[2] | Should -BeExactly "Sponsor $Escaped \(ada\@contoso.com\)"
+        $cells[3] | Should -BeExactly "Manager Grace $Escaped is a disabled account."
+    }
+
     It 'does not evaluate group sponsors, and skips as not applicable when no object has a user sponsor' {
         Mock -ModuleName Maester Invoke-MtGraphRequest {
             [pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = 'group-1'; displayName = 'Agent sponsors' }
