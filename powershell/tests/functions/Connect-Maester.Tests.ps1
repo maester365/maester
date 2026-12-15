@@ -1,5 +1,7 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
+    $script:testTokenKey = [byte[]](0..15)
+    $script:encryptedTestToken = '76492d1116743f0423413b16050a5345MgB8ADgAbwBvADMAWgBoAGcAYQBPAEYAMwBhAHQARgBCAEYAeQA3AHgAbQBlAFEAPQA9AHwAYwAwAGYANwBlADUAMAA1ADcANwBmAGUANABmAGMAMQAxAGIAMgAyADMANAA4ADcANQA5AGMAZAA5ADQAMwAyADEAOABjADQAOQBjAGYAOAA4ADMAZAA2AGEAZgA1ADcAMAA1ADEANABkADIANABlAGEANABhADgAOABkAGUAZQBhADAAYwAwADIAYgBiADgAMQBkAGQAMAA1AGEAMgAzAGIAYQA3ADQAMgBlAGUAMAA3AGMANQA1AGMAMwA2ADIANwA1ADgAZgBiAGUAOQBlADcAYgBlAGYAOQA2ADAAMAA4AGYAZgBkADQANAA5AGMAOQA2AGQAMQAyAGEANgA1ADQANQAwADcAMABhADkAYQAxADIAMwBhADMAMQAxAGIAZQBjADgAYgA4ADYAMgBkADIANABlAGMANgBlADcAMQA='
 
     # Keep -Service All tests isolated from optional service modules that may not be installed.
     $script:createdStubs = @()
@@ -227,6 +229,14 @@ Describe 'Connect-Maester' {
         Mock Connect-IPPSSession -ModuleName Maester {}
         Mock Get-ConnectionInformation -ModuleName Maester { @() }
         Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Application'
+            }
+        }
         Mock Connect-MicrosoftTeams -ModuleName Maester {}
         Mock Connect-MtGitHub -ModuleName Maester { throw 'Connect-MtGitHub should not be called for -Service All.' }
         Mock Connect-MtAdTarget -ModuleName Maester { throw 'Connect-MtAdTarget should not be called for -Service All.' }
@@ -262,6 +272,70 @@ Describe 'Connect-Maester connection summary' {
         Mock Connect-MicrosoftTeams -ModuleName Maester { [pscustomobject]@{ Account = [pscustomobject]@{ Id = 'admin@contoso.com' } } }
     }
 
+    It 'retains a secure Power Platform token acquired for <Environment>' -ForEach @(
+        @{ Environment = 'AzureCloud'; Endpoint = 'https://api.bap.microsoft.com'; ExpectedResourceUrl = 'https://service.powerapps.com/' }
+        @{ Environment = 'AzureUSGovernment'; Endpoint = 'https://high.api.bap.microsoft.us'; ExpectedResourceUrl = 'https://high.service.powerapps.us/' }
+    ) {
+        $token = ConvertTo-SecureString -String $script:encryptedTestToken -Key $script:testTokenKey
+        Mock Get-AzContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account = [pscustomobject]@{ Id = 'admin@contoso.com' }
+                Tenant = [pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111' }
+                Environment = [pscustomobject]@{ Name = $Environment }
+            }
+        }
+        Mock Get-AzAccessToken -ModuleName Maester {
+            [pscustomobject]@{ Token = $token; ExpiresOn = [datetimeoffset]::UtcNow.AddHours(1) }
+        }
+        InModuleScope Maester {
+            $__MtSession.PowerPlatformCache = @{ TenantSettings = 'tenant-a' }
+        }
+
+        Connect-Maester -Service Azure 6>$null
+
+        InModuleScope Maester -Parameters @{ Endpoint = $Endpoint } {
+            param($Endpoint)
+            $__MtSession.PowerPlatformConnection.Connected | Should -BeTrue
+            $__MtSession.PowerPlatformConnection.ApiBaseUri | Should -Be $Endpoint
+            $__MtSession.PowerPlatformConnection.AccessToken | Should -BeOfType [securestring]
+            $__MtSession.PowerPlatformCache.Count | Should -Be 0
+        }
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+            $ResourceUrl -eq $ExpectedResourceUrl -and $AsSecureString
+        }
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Power Platform admin API').Status | Should -Be 'Connected'
+    }
+
+    It 'retains a secure Microsoft Fabric token acquired for <Environment>' -ForEach @(
+        @{ Environment = 'AzureCloud'; Endpoint = 'https://api.fabric.microsoft.com' }
+        @{ Environment = 'AzureUSGovernment'; Endpoint = 'https://highapi.fabric.microsoft.us' }
+    ) {
+        $token = ConvertTo-SecureString -String $script:encryptedTestToken -Key $script:testTokenKey
+        Mock Get-AzContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account = [pscustomobject]@{ Id = 'admin@contoso.com' }
+                Tenant = [pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111' }
+                Environment = [pscustomobject]@{ Name = $Environment }
+            }
+        }
+        Mock Get-AzAccessToken -ModuleName Maester {
+            [pscustomobject]@{ Token = $token; ExpiresOn = [datetimeoffset]::UtcNow.AddHours(1) }
+        }
+
+        Connect-Maester -Service Azure 6>$null
+
+        InModuleScope Maester -Parameters @{ Endpoint = $Endpoint } {
+            param($Endpoint)
+            $__MtSession.FabricConnection.Connected | Should -BeTrue
+            $__MtSession.FabricConnection.ApiEndpoint | Should -Be $Endpoint
+            $__MtSession.FabricConnection.AccessToken | Should -BeOfType [securestring]
+        }
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+            $ResourceUrl -eq $Endpoint -and $AsSecureString
+        }
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Fabric admin API').Status | Should -Be 'Connected'
+    }
+
     It 'Reports every service tried by -Service All without extra warnings or host messages (#2302)' {
         $otherOutput = Connect-Maester -Service All -WarningVariable connectWarnings 6>&1 3>$null
 
@@ -271,6 +345,8 @@ Describe 'Connect-Maester connection summary' {
         $rows = $script:connectionSummaryRows
         ($rows | ForEach-Object { '{0}={1}' -f $_.Service, $_.Status }) | Should -Be @(
             'Azure=Connected'
+            'Power Platform admin API=Failed'
+            'Microsoft Fabric admin API=Failed'
             'Dataverse=Skipped'
             'Exchange Online=Connected'
             'Security & Compliance=Connected'
@@ -298,10 +374,73 @@ Describe 'Connect-Maester connection summary' {
     }
 
     It 'Passes the Teams environment together with -UseDeviceCode' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { 'unified-token' }
+
         Connect-Maester -Service Teams -UseDeviceCode -TeamsEnvironmentName TeamsGCCH 6>$null
 
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $UseDeviceAuthentication -and $TeamsEnvironmentName -eq 'TeamsGCCH'
+        }
+        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 0 -Exactly
+        InModuleScope Maester {
+            $__MtSession.TeamsEnvironmentName | Should -Be 'TeamsGCCH'
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Acquires the Teams unified settings token during a delegated connection' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { 'unified-token' }
+
+        Connect-Maester -Service Teams -UseDeviceCode 6>$null
+
+        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Context.TenantId -eq '00000000-0000-0000-0000-000000000001' -and $UseDeviceCode
+        }
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -Be 'unified-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -Be '00000000-0000-0000-0000-000000000001'
+        }
+    }
+
+    It 'Keeps Teams connected when unified settings sign-in fails' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { throw 'User canceled authentication.' }
+        Mock Write-Warning -ModuleName Maester {}
+
+        Connect-Maester -Service Teams 6>$null
+
+        $teams = $script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Teams'
+        $teams.Status | Should -Be 'Connected'
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -BeNullOrEmpty
+        }
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Message -like '*legacy app permission policies*User canceled authentication.*'
         }
     }
 

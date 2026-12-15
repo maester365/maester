@@ -182,6 +182,12 @@ export function parameterLines(state, data) {
   });
 }
 
+// Example items for the registered object[] settings. Any other object[] gets an empty item to fill in.
+const OBJECT_SAMPLES = {
+  EmergencyAccessAccounts: { Type: "User", UserPrincipalName: "BreakGlass1@contoso.com" },
+  HardDeletionProtectedObjects: { Type: "User", Id: "00000000-0000-0000-0000-000000000000" },
+};
+
 // How an administrator sets the parameters: the shared settings once, the rest on the test's row.
 export function buildConfigExample(state, data) {
   const parameters = (state.parameters || []).map((raw) => resolveParameter(raw, data)).filter((p) => p.name.trim());
@@ -191,7 +197,7 @@ export function buildConfigExample(state, data) {
     if (p.type === "int") return WHOLE.test(String(p.default).trim()) ? Number(p.default) : 0;
     if (p.type === "bool" || p.type === "switch") return true;
     if (p.type === "string") return first || p.default.trim() || "value";
-    if (p.type === "object[]") return p.registered && settingOf(p, data).name === "EmergencyAccessAccounts" ? [{ Type: "User", UserPrincipalName: "BreakGlass1@contoso.com" }] : [{}];
+    if (p.type === "object[]") return [(p.registered && OBJECT_SAMPLES[settingOf(p, data).name]) || {}];
     if (p.kind === "Entra.Domain" || (p.registered && settingOf(p, data).kind === "Entra.Domain")) return ["contoso-old.com"];
     return first ? [first] : splitList(p.default).length ? splitList(p.default) : ["value"];
   };
