@@ -10,7 +10,7 @@
                 [string] $Type = 'leakedCredentials',
                 [string] $Level = 'high',
                 [string] $State = 'atRisk',
-                [string] $Upn = 'alice@contoso.com',
+                [string] $AppId = 'alice-app',
                 [string] $Detected = '2026-10-01T00:00:00Z'
             )
             [pscustomobject]@{
@@ -24,7 +24,7 @@
                 detectedDateTime  = $Detected
                 servicePrincipalId = 'sp-1'
                 servicePrincipalDisplayName = 'Alice'
-                appId             = $Upn
+                appId             = $AppId
             }
         }
 
@@ -115,19 +115,19 @@
         It 'fails and lists the open detections of the type, high risk first' {
             Mock -ModuleName Maester Get-MtServicePrincipalRiskDetection {
                 return @(
-                    New-TestDetection -Level 'low' -Upn 'low@contoso.com'
-                    New-TestDetection -Level 'high' -Upn 'high@contoso.com'
-                    New-TestDetection -Level 'medium' -Upn 'medium@contoso.com' -State 'confirmedCompromised'
-                    New-TestDetection -Type 'suspiciousSignins' -Upn 'other@contoso.com'
+                    New-TestDetection -Level 'low' -AppId 'low-app'
+                    New-TestDetection -Level 'high' -AppId 'high-app'
+                    New-TestDetection -Level 'medium' -AppId 'medium-app' -State 'confirmedCompromised'
+                    New-TestDetection -Type 'suspiciousSignins' -AppId 'other-app'
                 )
             }
 
             Test-MtEntraServicePrincipalRiskDetection -Instance (Get-TestInstance 'leakedCredentials') | Should -BeFalse
             $script:TestResult | Should -Match 'Found 3 open'
             $script:TestResult | Should -Match '1 high, 1 medium, 1 low'
-            $script:TestResult | Should -Not -Match 'other@contoso\.com'
-            $script:TestResult.IndexOf('high@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('medium@contoso.com')
-            $script:TestResult.IndexOf('medium@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('low@contoso.com')
+            $script:TestResult | Should -Not -Match 'other-app'
+            $script:TestResult.IndexOf('high-app') | Should -BeLessThan $script:TestResult.IndexOf('medium-app')
+            $script:TestResult.IndexOf('medium-app') | Should -BeLessThan $script:TestResult.IndexOf('low-app')
         }
 
         It 'skips as not authorized when Graph returns 403' {
@@ -139,7 +139,7 @@
 
         It 'limits the table and says how many more there are' {
             Mock -ModuleName Maester Get-MtServicePrincipalRiskDetection {
-                return @(1..105 | ForEach-Object { New-TestDetection -Type 'suspiciousAPITraffic' -Level 'low' -Upn "user$_@contoso.com" })
+                return @(1..105 | ForEach-Object { New-TestDetection -Type 'suspiciousAPITraffic' -Level 'low' -AppId "user$_-app" })
             }
 
             Test-MtEntraServicePrincipalRiskDetection -Instance (Get-TestInstance 'suspiciousAPITraffic') | Should -BeFalse
