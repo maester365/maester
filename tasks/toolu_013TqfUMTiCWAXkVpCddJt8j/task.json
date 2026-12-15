@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_013TqfUMTiCWAXkVpCddJt8j",
+  "agent_id": "a66b7ca41f92812a7",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: engine, connect, packs, report",
+  "token_usage": {
+    "input_tokens": 134,
+    "cache_creation_tokens": 785446,
+    "cache_read_tokens": 16080486,
+    "output_tokens": 37335,
+    "api_call_count": 68
+  },
+  "started_at": "2026-12-14T20:41:07.760981+11:00",
+  "completed_at": "2026-12-15T03:23:16.938652+11:00"
+}

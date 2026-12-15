@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01U1dTp6eqcxyLtpiWK9yMkZ",
+  "agent_id": "a595c5719b47fb547",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: CISA/ASD/DISA/AzDO tests",
+  "token_usage": {
+    "input_tokens": 68,
+    "cache_creation_tokens": 527313,
+    "cache_read_tokens": 6810248,
+    "output_tokens": 33329,
+    "api_call_count": 34
+  },
+  "started_at": "2026-12-14T20:41:07.59069+11:00",
+  "completed_at": "2026-12-14T20:50:04.713663+11:00"
+}

@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01PMfKvGtn6w64TbZppYXavC",
+  "agent_id": "a5f5611554e159770",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: CIS tests",
+  "token_usage": {
+    "input_tokens": 32,
+    "cache_creation_tokens": 214403,
+    "cache_read_tokens": 2470326,
+    "output_tokens": 27881,
+    "api_call_count": 17
+  },
+  "started_at": "2026-12-14T20:41:07.591346+11:00",
+  "completed_at": "2026-12-15T03:23:16.803486+11:00"
+}

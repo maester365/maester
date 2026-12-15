@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01639wAdMk6wfqysvZsc4BaN",
+  "agent_id": "ae817e0f50783941c",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: Maester non-Entra tests",
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 335540,
+    "cache_read_tokens": 1934918,
+    "output_tokens": 22199,
+    "api_call_count": 14
+  },
+  "started_at": "2026-12-14T20:41:07.590655+11:00",
+  "completed_at": "2026-12-15T03:23:16.685353+11:00"
+}

@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01GYRYqoATDRcGWYvzgAonBq",
+  "agent_id": "af7afdb4552f966fe",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: EIDSCA/ORCA/ZTA pack",
+  "token_usage": {
+    "input_tokens": 98,
+    "cache_creation_tokens": 534617,
+    "cache_read_tokens": 10873905,
+    "output_tokens": 45933,
+    "api_call_count": 49
+  },
+  "started_at": "2026-12-14T20:41:07.591196+11:00",
+  "completed_at": "2026-12-14T20:50:27.822459+11:00"
+}

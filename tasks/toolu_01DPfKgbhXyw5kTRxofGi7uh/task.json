@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01DPfKgbhXyw5kTRxofGi7uh",
+  "agent_id": "a74952a281e63e71b",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: service and check helpers",
+  "token_usage": {
+    "input_tokens": 82,
+    "cache_creation_tokens": 611184,
+    "cache_read_tokens": 9521985,
+    "output_tokens": 56651,
+    "api_call_count": 41
+  },
+  "started_at": "2026-12-14T20:41:07.591771+11:00",
+  "completed_at": "2026-12-14T20:51:38.122276+11:00"
+}

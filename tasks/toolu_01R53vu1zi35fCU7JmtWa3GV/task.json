@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01R53vu1zi35fCU7JmtWa3GV",
+  "agent_id": "af3a75460c87ccdc3",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: Maester Entra tests",
+  "token_usage": {
+    "input_tokens": 58,
+    "cache_creation_tokens": 561159,
+    "cache_read_tokens": 5589764,
+    "output_tokens": 39926,
+    "api_call_count": 29
+  },
+  "started_at": "2026-12-14T20:41:07.588956+11:00",
+  "completed_at": "2026-12-14T20:48:40.581545+11:00"
+}

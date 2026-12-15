@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01X9H1yTi5d9aLs8BgZgTcUL",
+  "agent_id": "a1a5d93104df704f9",
+  "subagent_type": "general-purpose",
+  "task_description": "Security audit: AD tests",
+  "token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 417062,
+    "cache_read_tokens": 2777085,
+    "output_tokens": 24296,
+    "api_call_count": 15
+  },
+  "started_at": "2026-12-14T20:41:07.589456+11:00",
+  "completed_at": "2026-12-15T03:23:16.566916+11:00"
+}
