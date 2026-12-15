@@ -347,7 +347,7 @@ Describe 'AD-PKI-13 native engine outcomes' {
             $row = Invoke-MtTest -Id AD-PKI-13 -Config $script:pathRunConfig
             $row.Result.ToString() | Should -Be Passed
             $row.ResultDetail.TestResult | Should -Not -Match '<b>'
-            $escapedSubject = 'CA \[a\]\(ref\) \!\[b\]\(logo\) \_name\_ https\://ca.test &#124; &lt;b&gt;x&lt;/b&gt;'
+            $escapedSubject = 'CA \[a\]\(ref\) \!\[b\]\(logo\) \_name\_ https\://ca.test \| \<b\>x\</b\>'
             $row.ResultDetail.TestResult | Should -Match ([regex]::Escape($escapedSubject))
         } finally { $certificate.Dispose() }
     }
