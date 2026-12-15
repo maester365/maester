@@ -96,11 +96,13 @@
                 $result.Error = "$_"
             }
         }
-    } elseif (-not (Test-MtDnsClientAvailable)) {
+    }
+    elseif (-not (Test-MtDnsClientAvailable)) {
         Write-Verbose 'For non-Windows platforms, please install the DnsClient-PS module: Install-Module DnsClient-PS -Scope CurrentUser'
         $result.Status = 'NotAvailable'
         $result.Error = 'Missing dependency, Resolve-Dns not available'
-    } else {
+    }
+    else {
         $resolveSplat = @{
             Query       = $Name
             QueryType   = 'TXT'
@@ -115,7 +117,8 @@
             if ($response.HasError) {
                 if ("$($response.Header.ResponseCode)" -eq 'NotExistentDomain') {
                     $result.Status = 'NXDomain'
-                } else {
+                }
+                else {
                     $result.Status = 'Error'
                     $result.Error = $response.ErrorMessage
                 }

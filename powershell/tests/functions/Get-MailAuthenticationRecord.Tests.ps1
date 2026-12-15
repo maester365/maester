@@ -58,7 +58,12 @@
 
 Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     BeforeAll {
-        $script:DnsResolverCommand = if ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') { 'Resolve-DnsName' } else { 'Resolve-Dns' }
+        $script:DnsResolverCommand = if ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') {
+            'Resolve-DnsName'
+        }
+        else {
+            'Resolve-Dns'
+        }
         $script:CreatedDnsResolverStub = & (Get-Module Maester) {
             param($CommandName)
             if (-not (Get-Command $CommandName -ErrorAction SilentlyContinue)) {
