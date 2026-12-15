@@ -210,6 +210,7 @@ Describe 'MT.1253 Conditional Access request path' {
         Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'https://graph.microsoft.com/beta/identity/conditionalAccess/policies?$skiptoken=p2' } {
             [pscustomobject] @{ '@odata.context' = 'https://graph.microsoft.com/beta/$metadata#identity/conditionalAccess/policies'; value = @(& $script:MtRiskPolicyJson $Headers | ConvertFrom-Json) }
         }
+        Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'beta/identity/conditionalAccess/plans' } { [pscustomobject] @{ value = @() } }
         Mock Get-MtEmergencyAccessAccount -ModuleName Maester { @() }
         Mock Get-GraphObjectMarkdown -ModuleName Maester { 'Risk remediation policy' }
         Mock Add-MtTestResultDetail -ModuleName Maester { }
