@@ -90,32 +90,6 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     }
 
     Describe 'Resolve-MtDnsTxtRecord shared cache' {
-        BeforeAll {
-            $script:DnsResolverCommand = if ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') { 'Resolve-DnsName' } else { 'Resolve-Dns' }
-            $script:CreatedDnsResolverStub = & (Get-Module Maester) {
-                param($CommandName)
-                if (-not (Get-Command $CommandName -ErrorAction SilentlyContinue)) {
-                    Set-Item -Path "Function:script:$CommandName" -Value {
-                        [CmdletBinding()]
-                        param($Query, $QueryType, $NameServer)
-                    }
-                    $true
-                }
-                else {
-                    $false
-                }
-            } $script:DnsResolverCommand
-        }
-
-        AfterAll {
-            if ($script:CreatedDnsResolverStub) {
-                & (Get-Module Maester) {
-                    param($CommandName)
-                    Remove-Item -Path "Function:script:$CommandName"
-                } $script:DnsResolverCommand
-            }
-        }
-
         BeforeEach {
             Clear-MtDnsCache
             Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
@@ -142,6 +116,15 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
             }
 
             Should -Invoke -CommandName $script:DnsResolverCommand -ModuleName Maester -Exactly -Times 1
+        }
+
+        It 'uses separate cache entries for trailing-dot and dotless names' {
+            InModuleScope Maester {
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com.' | Out-Null
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
+            }
+
+            Should -Invoke -CommandName $script:DnsResolverCommand -ModuleName Maester -Exactly -Times 2
         }
 
         It 'does not cache lookups that specify a DNS server' {

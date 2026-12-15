@@ -45,7 +45,7 @@
     )
 
     $useSessionCache = $null -eq $DnsServerIpAddress -and -not $QuickTimeout -and -not $NoHostsFile
-    $cacheKey = $Name.TrimEnd('.').ToLowerInvariant()
+    $cacheKey = $Name.ToLowerInvariant()
     if ($useSessionCache) {
         if ($__MtSession.DnsTxtCache -isnot [System.Collections.IDictionary]) {
             $__MtSession.DnsTxtCache = @{}
