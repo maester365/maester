@@ -26,7 +26,8 @@
         Mitre = 'T1078.004',
         Service = 'Graph',
         Lifecycle = 'Preview',
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -101,7 +102,7 @@
             if ([string]::IsNullOrWhiteSpace($DisplayName)) {
                 $DisplayName = '(unnamed)'
             }
-            $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
             $Reason = [string]$OrphanedIdentity.Reason -replace '\|', '\|'
             $Result += "`n| $($OrphanedIdentity.AgentIdentityId) | $DisplayName | " +
                 "$($OrphanedIdentity.BlueprintAppId) | $Reason |"

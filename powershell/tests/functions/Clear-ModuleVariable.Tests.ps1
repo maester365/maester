@@ -9,6 +9,7 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
             $__MtSession.GitHubAuthHeader = @{ Authorization = 'Bearer testtoken' }
             $__MtSession.GitHubCache      = @{ somekey = 'cached-value' }
         }
+
     }
 
     AfterEach {
@@ -16,6 +17,54 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
             $__MtSession.GitHubConnection = $null
             $__MtSession.GitHubAuthHeader = $null
             $__MtSession.GitHubCache      = @{}
+        }
+    }
+
+    Describe 'Clear-ModuleVariable — Power Platform connection lifecycle' {
+        BeforeEach {
+            InModuleScope Maester {
+                $__MtSession.PowerPlatformConnection = [pscustomobject]@{ Connected = $true }
+                $__MtSession.PowerPlatformCache = @{ TenantSettings = [pscustomobject]@{ setting = $true } }
+            }
+        }
+
+        AfterEach {
+            InModuleScope Maester {
+                $__MtSession.PowerPlatformConnection = $null
+                $__MtSession.PowerPlatformCache = @{}
+            }
+        }
+
+        It 'preserves the connection-held state and clears only response data' {
+            InModuleScope Maester {
+                Clear-ModuleVariable
+                $__MtSession.PowerPlatformConnection.Connected | Should -BeTrue
+                $__MtSession.PowerPlatformCache.Count | Should -Be 0
+            }
+        }
+    }
+
+    Describe 'Clear-ModuleVariable — Microsoft Fabric connection lifecycle' {
+        BeforeEach {
+            InModuleScope Maester {
+                $__MtSession.FabricConnection = [pscustomobject]@{ Connected = $true }
+                $__MtSession.FabricCache = @{ TenantSettings = @([pscustomobject]@{ settingName = 'Test' }) }
+            }
+        }
+
+        AfterEach {
+            InModuleScope Maester {
+                $__MtSession.FabricConnection = $null
+                $__MtSession.FabricCache = @{}
+            }
+        }
+
+        It 'preserves the connection-held state and clears only response data' {
+            InModuleScope Maester {
+                Clear-ModuleVariable
+                $__MtSession.FabricConnection.Connected | Should -BeTrue
+                $__MtSession.FabricCache.Count | Should -Be 0
+            }
         }
     }
 
@@ -46,6 +95,21 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
         InModuleScope Maester {
             Clear-ModuleVariable
             Test-MtConnection -Service GitHub | Should -BeTrue
+        }
+    }
+}
+
+Describe 'Clear-ModuleVariable - Teams API cache lifecycle' {
+    It 'Clears per-run Teams settings but preserves the connected unified settings token and tenant' {
+        InModuleScope Maester {
+            $__MtSession.TeamsCache = @{ 'UnifiedAppSettings:tenant' = @('setting') }
+            $__MtSession.TeamsUnifiedSettingsAccessToken = 'connected-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId = '11111111-1111-1111-1111-111111111111'
+            Clear-ModuleVariable
+
+            $__MtSession.TeamsCache.Count | Should -Be 0
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -Be 'connected-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -Be '11111111-1111-1111-1111-111111111111'
         }
     }
 }
