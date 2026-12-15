@@ -2,11 +2,18 @@
     [CmdletBinding()]
     [OutputType([System.Delegate])]
     param(
-        [Parameter(Mandatory)]
+        # The MSAL device-code result type. Defaults to Microsoft.Identity.Client.DeviceCodeResult.
         [type]$DeviceCodeType,
         [Parameter(Mandatory)]
         [System.Threading.Tasks.TaskCompletionSource[string]]$MessageSource
     )
+
+    if (-not $DeviceCodeType) {
+        $DeviceCodeType = 'Microsoft.Identity.Client.DeviceCodeResult' -as [type]
+        if (-not $DeviceCodeType) {
+            throw 'Microsoft.Identity.Client.DeviceCodeResult is unavailable for Teams device-code authentication.'
+        }
+    }
 
     $callbackFactoryType = 'MaesterTeamsDeviceCodeCallbackFactory' -as [type]
     if (-not $callbackFactoryType) {

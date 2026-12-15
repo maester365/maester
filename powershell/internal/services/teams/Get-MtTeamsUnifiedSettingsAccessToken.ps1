@@ -56,13 +56,8 @@
     }
 
     if (-not $result -and $UseDeviceCode) {
-        $deviceCodeType = 'Microsoft.Identity.Client.DeviceCodeResult' -as [type]
-        if (-not $deviceCodeType) {
-            throw 'Microsoft.Identity.Client.DeviceCodeResult is unavailable for Teams device-code authentication.'
-        }
-
         $messageSource = [System.Threading.Tasks.TaskCompletionSource[string]]::new([System.Threading.Tasks.TaskCreationOptions]::RunContinuationsAsynchronously)
-        $deviceCodeCallback = Get-MtTeamsUnifiedSettingsDeviceCodeCallback -DeviceCodeType $deviceCodeType -MessageSource $messageSource
+        $deviceCodeCallback = Get-MtTeamsUnifiedSettingsDeviceCodeCallback -MessageSource $messageSource
         $tokenTask = $publicClientApplication.AcquireTokenWithDeviceCode($scope, $deviceCodeCallback).ExecuteAsync()
         $waitTask = [System.Threading.Tasks.Task]::WhenAny(
             [System.Threading.Tasks.Task[]]@($tokenTask, $messageSource.Task)
