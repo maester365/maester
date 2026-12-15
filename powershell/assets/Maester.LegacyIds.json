@@ -1,6 +1,7 @@
 {
   "SchemaVersion": "1.0",
-  "GeneratedFrom": "fc6a9078bcdd59b5b2f788682fdcd2be27e15b9c",
+  "GeneratedFrom": "eb13e7a116e4063bec204e901e4847ae67c1f6f6",
+  "CurrentTestsHash": "d7dbf0e51f2de45b68eb47e04382871fa7b6384cd272200928c280e6710defd2",
   "Entries": [
     {
       "LegacyId": "1.1.1 (L1) Ensure Administrative accounts are cloud-only",
@@ -1141,7 +1142,7 @@
     {
       "LegacyId": "Ensure MailTips are enabled for end users",
       "CurrentId": "MT.1039",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1189,7 +1190,7 @@
     {
       "LegacyId": "Ensure modern authentication for Exchange Online is enabled",
       "CurrentId": "MT.1044",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1205,7 +1206,7 @@
     {
       "LegacyId": "Ensure users installing Outlook add-ins is not allowed",
       "CurrentId": "MT.1041",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
