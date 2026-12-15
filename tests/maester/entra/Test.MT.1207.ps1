@@ -244,9 +244,9 @@
             $ObservationNote += "`n`n| Object ID | Display name | Object type | Directory role |"
             $ObservationNote += "`n| --- | --- | --- | --- |"
             foreach ($Item in $RoleObservations) {
-                $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.DisplayName))
+                $DisplayName = Get-MtSafeMarkdown -Text ([string]$Item.DisplayName)
                 if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-                $RoleName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.RoleName))
+                $RoleName = Get-MtSafeMarkdown -Text ([string]$Item.RoleName)
                 $ObservationNote += "`n| $($Item.ObjectId) | $DisplayName | " +
                     "$($Item.ObjectType) | $RoleName |"
             }
@@ -260,8 +260,8 @@
             foreach ($Item in $PermissionObservations) {
                 $DisplayName = [string]$Item.DisplayName
                 if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-                $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
-                $Resources = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Resources))
+                $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+                $Resources = Get-MtSafeMarkdown -Text ([string]$Item.Resources)
                 $ObservationNote += "`n| $($Item.ObjectId) | $DisplayName | " +
                     "$($Item.ForeignTenant) | $($Item.Count) | $Resources |"
             }
@@ -280,8 +280,8 @@
         foreach ($Item in $ForeignFindings) {
             $DisplayName = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-            $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
-            $PrivName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.PrivilegeName))
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+            $PrivName = Get-MtSafeMarkdown -Text ([string]$Item.PrivilegeName)
             $Result += "`n| $($Item.ObjectId) | $DisplayName | $($Item.ObjectType) | " +
                 "$($Item.ForeignTenant) | $($Item.PrivilegeType) | $PrivName |"
         }

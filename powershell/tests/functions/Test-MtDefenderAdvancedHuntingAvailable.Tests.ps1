@@ -36,7 +36,7 @@
     It 'reports unavailable on the message that names the table too' {
         # The same unavailability reaches the caller as either message depending on the table, which is
         # why the catch does not match on the text.
-        Mock -ModuleName Maester Invoke-MtGraphSecurityQuery { throw "Failed to resolve table or column expression named 'DeviceInfo'" }
+        Mock -ModuleName Maester Invoke-MtGraphSecurityQuery { throw "Failed to resolve table or column expression named 'DeviceTvmSoftwareInventory'" }
 
         Test-MtDefenderAdvancedHuntingAvailable | Should -BeFalse
     }
@@ -53,7 +53,7 @@
 
         Should -Invoke -ModuleName Maester Invoke-MtGraphSecurityQuery -Times 1 -Exactly
         Should -Invoke -ModuleName Maester Invoke-MtGraphSecurityQuery -ParameterFilter {
-            $Query -eq 'DeviceInfo | project DeviceId | take 1'
+            $Query -eq 'DeviceTvmSoftwareInventory | take 1'
         } -Times 1 -Exactly
     }
 

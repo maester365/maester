@@ -1,7 +1,7 @@
 ﻿function Test-MtAppManagementPolicyEnabled {
     <#
     .Synopsis
-    Checks if the default app management policy is enabled.
+    Checks if the default app management policy is enabled with a password or certificate restriction.
 
     .Description
     GET /policies/defaultAppManagementPolicy
@@ -33,12 +33,17 @@
 
   $defaultAppManagementPolicy = Invoke-MtGraphRequest -RelativeUri 'policies/defaultAppManagementPolicy'
   Write-Verbose -Message "Default App Management Policy: $($defaultAppManagementPolicy.isEnabled)"
-  $result = $defaultAppManagementPolicy.isEnabled -eq 'True'
+  $isEnabled = $defaultAppManagementPolicy.isEnabled -eq 'True'
+  # Only password and certificate restrictions count. Microsoft may turn on others by itself, such as identifier URI restrictions.
+  $restrictions = foreach ($scope in $defaultAppManagementPolicy.applicationRestrictions, $defaultAppManagementPolicy.servicePrincipalRestrictions) { $scope.passwordCredentials; $scope.keyCredentials }
+  $result = $isEnabled -and [bool]($restrictions | Where-Object { $_.state -eq 'enabled' })
 
   if ($result) {
-    $resultMarkdown = 'Well done. Your tenant has an app management policy enabled.'
+    $resultMarkdown = 'Well done. Your tenant has an app management policy enabled with password or certificate restrictions.'
+  } elseif ($isEnabled) {
+    $resultMarkdown = 'Your tenant has an app management policy enabled, but no password or certificate restriction (`passwordCredentials` or `keyCredentials`) in it is enabled.'
   } else {
-    $resultMarkdown = 'Your tenant does not have an app management policy defined.'
+    $resultMarkdown = 'Your tenant does not have an app management policy enabled.'
   }
 
   Add-MtTestResultDetail -Result $resultMarkdown
