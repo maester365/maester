@@ -596,6 +596,38 @@
       ]
     },
     {
+      "key": "power-platform",
+      "name": "Power Platform",
+      "aliases": [
+        "Power Platform",
+        "Power Apps",
+        "Power Automate",
+        "Power Pages"
+      ],
+      "features": [
+        {
+          "key": "environments",
+          "name": "Environments"
+        },
+        {
+          "key": "data-policies",
+          "name": "Data policies"
+        },
+        {
+          "key": "tenant-isolation",
+          "name": "Tenant isolation"
+        },
+        {
+          "key": "power-apps",
+          "name": "Power Apps"
+        },
+        {
+          "key": "power-pages",
+          "name": "Power Pages"
+        }
+      ]
+    },
+    {
       "key": "microsoft-365",
       "name": "Microsoft 365",
       "aliases": [
@@ -1257,7 +1289,10 @@
       "productFolders": [
         "entra",
         "exchange",
-        "sharepoint"
+        "fabric",
+        "power-platform",
+        "sharepoint",
+        "teams"
       ]
     },
     {
@@ -8809,6 +8844,331 @@
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:IA-11"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.1",
+          "tests": [
+            "CISA.MS.TEAMS.1.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-17a"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.2",
+          "tests": [
+            "CISA.MS.TEAMS.1.2"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SC-15a"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.3",
+          "tests": [
+            "CISA.MS.TEAMS.1.3"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SC-15a"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.4",
+          "tests": [
+            "CISA.MS.TEAMS.1.4"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-3"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.5",
+          "tests": [
+            "CISA.MS.TEAMS.1.5"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SC-15a"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.6",
+          "tests": [
+            "CISA.MS.TEAMS.1.6"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.1.7",
+          "tests": [
+            "CISA.MS.TEAMS.1.7"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-21a"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.2.1",
+          "tests": [
+            "CISA.MS.TEAMS.2.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AC-3"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.2.2",
+          "tests": [
+            "CISA.MS.TEAMS.2.2"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.2.3",
+          "tests": [
+            "CISA.MS.TEAMS.2.3"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:SC-7(10)(a)"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.4.1",
+          "tests": [
+            "CISA.MS.TEAMS.4.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-8",
+            "nist-800-53-r5:SC-7(10)(a)",
+            "nist-800-53-r5:AC-4"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.5.1",
+          "tests": [
+            "CISA.MS.TEAMS.5.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-11"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.5.2",
+          "tests": [
+            "CISA.MS.TEAMS.5.2"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-11"
+          ]
+        },
+        {
+          "id": "MS.TEAMS.5.3",
+          "tests": [
+            "CISA.MS.TEAMS.5.3"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-11"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.1.1",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.1.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AC-6(10)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.1.2",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.1.2"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AC-6(10)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.2.1",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.2.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SC-7(10)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.2.2",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.2.2"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SC-7(10)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.3.1",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.3.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AC-3",
+            "nist-800-53-r5:SC-7(5)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.3.2",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.3.2"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-3",
+            "nist-800-53-r5:SC-7(5)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.4.1",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.4.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-10"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.5.1",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.5.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-6(10)"
+          ]
+        },
+        {
+          "id": "MS.POWERPLATFORM.6.1",
+          "tests": [
+            "CISA.MS.POWERPLATFORM.6.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-6(5)",
+            "nist-800-53-r5:AC-6(10)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.1.1",
+          "tests": [
+            "CISA.MS.POWERBI.1.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:SC-7(10)(a)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.2.1",
+          "tests": [
+            "CISA.MS.POWERBI.2.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:AC-6"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.3.1",
+          "tests": [
+            "CISA.MS.POWERBI.3.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:AC-6"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.4.1",
+          "tests": [
+            "CISA.MS.POWERBI.4.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-4",
+            "nist-800-53-r5:AC-6(5)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.4.2",
+          "tests": [
+            "CISA.MS.POWERBI.4.2"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-4",
+            "nist-800-53-r5:AC-6(5)"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.5.1",
+          "tests": [
+            "CISA.MS.POWERBI.5.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:IA-5g"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.6.1",
+          "tests": [
+            "CISA.MS.POWERBI.6.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7",
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.POWERBI.7.1",
+          "tests": [
+            "CISA.MS.POWERBI.7.1"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-21b",
+            "nist-800-53-r5:SC-7(10)(a)"
           ]
         }
       ]
