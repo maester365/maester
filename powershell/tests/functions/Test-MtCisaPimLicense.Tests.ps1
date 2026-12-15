@@ -52,6 +52,8 @@ Describe 'CISA PIM API licence rejection: <CheckName>' -ForEach @(
         Mock -ModuleName Maester Invoke-MtGraphRequest {
             if ($RelativeUri -eq 'roleManagement/directory/roleAssignmentSchedules') {
                 return [pscustomobject]@{
+                    id = 'assignment-1'
+                    principalId = 'user-1'
                     createdUsing = if ($script:Compliant) { 'request-1' } else { $null }
                     scheduleInfo = @{
                         startDateTime = if ($script:Compliant) { '2026-01-01T00:00:00Z' } else { $null }
