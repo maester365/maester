@@ -108,3 +108,77 @@ Describe 'Test-MtPrivPermanentDirectoryRole' {
             Should -Throw '*classification unavailable*'
     }
 }
+
+Describe 'Test-MtPrivPermanentDirectoryRole -FilterPrincipal ServicePrincipalClientSecret' {
+    BeforeAll {
+        function Get-TestAssignment {
+            param([string]$Name, [string]$Type = '#microsoft.graph.servicePrincipal', [object[]]$Passwords = @(), [object[]]$Certificates = @())
+            [pscustomobject]@{
+                roleDefinitionId = 'control-plane-role'
+                principalId      = $Name
+                directoryScopeId = '/'
+                principal        = [pscustomobject]@{
+                    '@odata.type'          = $Type
+                    id                     = $Name
+                    displayName            = $Name
+                    appId                  = if ($Type -like '*servicePrincipal') { "$Name-app" }
+                    servicePrincipalType   = if ($Type -like '*servicePrincipal') { 'Application' }
+                    appOwnerOrganizationId = if ($Type -like '*servicePrincipal') { 'tenant-id' }
+                    passwordCredentials    = $Passwords
+                    keyCredentials         = $Certificates
+                }
+            }
+        }
+    }
+
+    BeforeEach {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'tenant-id' } }
+        Mock -ModuleName Maester Add-MtTestResultDetail
+        Mock -ModuleName Maester Get-MtEamClassification { @{ 'control-plane-role' = 'ControlPlane' } }
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            if ($RelativeUri -like 'roleManagement/directory/roleAssignments*') { return $script:assignments }
+            if ($RelativeUri -like 'applications*') { return $script:applications | Where-Object { $RelativeUri -eq "applications(appId='$($_.appId)')" } }
+            [pscustomobject]@{ templateId = 'control-plane-role'; displayName = 'Control Plane Role' }
+        }
+        $script:applications = @()
+    }
+
+    It 'Reports a service principal that has its own client secret' {
+        $script:assignments = @(Get-TestAssignment -Name 'sp-secret' -Passwords @{ keyId = 'secret' })
+        $script:applications = @([pscustomobject]@{ appId = 'sp-secret-app'; passwordCredentials = @() })
+
+        Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Result -match 'sp-secret' }
+    }
+
+    It 'Reports a service principal with client secrets on both itself and its app registration' {
+        $script:assignments = @(Get-TestAssignment -Name 'both' -Passwords @{ keyId = 'secret' })
+        $script:applications = @([pscustomobject]@{ appId = 'both-app'; passwordCredentials = @(@{ keyId = 'app-secret' }) })
+
+        Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeTrue
+    }
+
+    It 'Does not report a service principal whose only password opens its SAML signing certificate' {
+        # Entra adds this password with the certificate, under the same keyId.
+        $script:assignments = @(Get-TestAssignment -Name 'saml' -Passwords @{ keyId = 'cert' } -Certificates @(@{ keyId = 'cert'; usage = 'Sign' }, @{ keyId = 'cert-verify'; usage = 'Verify' }))
+
+        Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeExactly $false
+    }
+
+    It 'Reports only the service principals that have a client secret' {
+        $script:assignments = @(
+            Get-TestAssignment -Name 'privileged-user' -Type '#microsoft.graph.user'
+            Get-TestAssignment -Name 'no-secret'
+            Get-TestAssignment -Name 'app-secret'
+        )
+        $script:applications = @(
+            [pscustomobject]@{ appId = 'no-secret-app'; passwordCredentials = @() }
+            [pscustomobject]@{ appId = 'app-secret-app'; passwordCredentials = @(@{ keyId = 'app-secret' }) }
+        )
+
+        Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter {
+            $Result -match 'app-secret' -and $Result -notmatch 'no-secret' -and $Result -notmatch 'privileged-user'
+        }
+    }
+}
