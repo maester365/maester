@@ -84,7 +84,6 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
     # The DNS answers the mocked resolver returns, keyed by DNS name: a list of TXT records, or a whole lookup
     # result. A name that is not listed does not exist.
     BeforeEach {
-        Clear-MtDnsCache
         $script:dnsAnswers = @{}
         $script:dnsQueries = [System.Collections.Generic.List[string]]::new()
         Mock -ModuleName Maester Resolve-MtDnsTxtRecord {
@@ -395,7 +394,6 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 
 Describe 'Resolve-MtDnsTxtRecord' {
     BeforeEach {
-        Clear-MtDnsCache
         Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
             New-TestLookup -Name $Name -Status 'NotAvailable' -Message 'DNS over HTTPS unavailable' -DataSource 'DNS over HTTPS'
         }
@@ -495,25 +493,6 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result.Error | Should -BeLike '*not available'
         }
 
-        It 'reuses and clears session-cached TXT lookups' {
-            Mock -ModuleName Maester Resolve-Dns {
-                [pscustomobject]@{
-                    HasError = $false
-                    Header   = [pscustomobject]@{ ResponseCode = 'NoError' }
-                    Answers  = @(
-                        [pscustomobject]@{ RecordType = 'TXT'; Text = @('v=DMARC1; p=reject;') }
-                    )
-                }
-            }
-
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-            Should -Invoke -ModuleName Maester Resolve-Dns -Exactly 1
-
-            Clear-MtDnsCache
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-            Should -Invoke -ModuleName Maester Resolve-Dns -Exactly 2
-        }
     }
 
     Context 'with Resolve-DnsName on Windows' -Skip:(-not $IsWindows) {
@@ -609,52 +588,5 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result.Error | Should -Match 'DNS query failed'
         }
 
-        It 'reuses one lookup for the raw resolver and legacy DMARC parser' {
-            Mock -ModuleName Maester Resolve-DnsName {
-                [pscustomobject]@{
-                    Section = 'Answer'
-                    Type    = 'TXT'
-                    Strings = @('v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov;')
-                }
-            }
-
-            ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Out-Null
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-
-            Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 1
-        }
-
-        It 'reuses and clears session-cached TXT lookups' {
-            Mock -ModuleName Maester Resolve-DnsName {
-                [pscustomobject]@{
-                    Section = 'Answer'
-                    Type    = 'TXT'
-                    Strings = @('v=DMARC1; p=reject;')
-                }
-            }
-
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-            Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 1
-
-            Clear-MtDnsCache
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
-            Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 2
-        }
-
-        It 'does not cache lookups that specify a DNS server' {
-            Mock -ModuleName Maester Resolve-DnsName {
-                [pscustomobject]@{
-                    Section = 'Answer'
-                    Type    = 'TXT'
-                    Strings = @('v=DMARC1; p=reject;')
-                }
-            }
-
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' -DnsServerIpAddress '1.1.1.1' | Out-Null
-            Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' -DnsServerIpAddress '1.1.1.1' | Out-Null
-
-            Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 2
-        }
     }
 }

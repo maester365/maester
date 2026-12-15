@@ -113,15 +113,6 @@ function Resolve-MtDnsTxtRecord {
     .PARAMETER Name
     The DNS name to query, for example _dmarc.contoso.com.
 
-    .PARAMETER DnsServerIpAddress
-    The DNS server to query. Lookups that use a custom server are not read from or written to the session cache.
-
-    .PARAMETER QuickTimeout
-    Uses a shorter timeout for the lookup. Lookups that use this option are not session-cached.
-
-    .PARAMETER NoHostsFile
-    Ignores the hosts file. Lookups that use this option are not session-cached.
-
     .EXAMPLE
     Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
@@ -131,26 +122,8 @@ function Resolve-MtDnsTxtRecord {
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
-        [string]$Name,
-
-        [ipaddress]$DnsServerIpAddress,
-
-        [switch]$QuickTimeout,
-
-        [switch]$NoHostsFile
+        [string]$Name
     )
-
-    $useSessionCache = $null -eq $DnsServerIpAddress -and -not $QuickTimeout -and -not $NoHostsFile
-    $cacheKey = $Name.TrimEnd('.').ToLowerInvariant()
-    if ($useSessionCache) {
-        if ($__MtSession.DnsTxtCache -isnot [System.Collections.IDictionary]) {
-            $__MtSession.DnsTxtCache = @{}
-        }
-        if ($__MtSession.DnsTxtCache.Contains($cacheKey)) {
-            Write-Verbose "TXT lookup for $Name exists in the session cache."
-            return $__MtSession.DnsTxtCache[$cacheKey]
-        }
-    }
 
     $result = [pscustomobject]@{
         Name                 = $Name
@@ -163,25 +136,10 @@ function Resolve-MtDnsTxtRecord {
     }
 
     if ($IsWindows) {
-        $resolveSplat = @{
-            Name        = $Name
-            Type        = 'TXT'
-            ErrorAction = 'Stop'
-        }
-        if ($null -ne $DnsServerIpAddress) {
-            $resolveSplat.Server = $DnsServerIpAddress
-        }
-        if ($QuickTimeout) {
-            $resolveSplat.QuickTimeout = $true
-        }
-        if ($NoHostsFile) {
-            $resolveSplat.NoHostsFile = $true
-        }
-
         try {
-            $response = Resolve-DnsName @resolveSplat
+            $response = Resolve-DnsName -Name $Name -Type TXT -ErrorAction Stop
             $result.Answers = [string[]]@($response |
-                    Where-Object { (-not $_.Section -or $_.Section -eq 'Answer') -and $_.Type -eq 'TXT' } |
+                    Where-Object { $_.Section -eq 'Answer' -and $_.Type -eq 'TXT' } |
                     ForEach-Object { $_.Strings -join '' })
         } catch [System.Management.Automation.CommandNotFoundException] {
             $result.Status = 'NotAvailable'
@@ -204,17 +162,8 @@ function Resolve-MtDnsTxtRecord {
         $result.Error = 'Missing dependency, Resolve-Dns not available'
     }
     else {
-        $resolveSplat = @{
-            Query       = $Name
-            QueryType   = 'TXT'
-            ErrorAction = 'Stop'
-        }
-        if ($null -ne $DnsServerIpAddress) {
-            $resolveSplat.NameServer = $DnsServerIpAddress
-        }
-
         try {
-            $response = Resolve-Dns @resolveSplat
+            $response = Resolve-Dns -Query $Name -QueryType TXT -ErrorAction Stop
             if ($response.HasError) {
                 if ("$($response.Header.ResponseCode)" -eq 'NotExistentDomain') {
                     $result.Status = 'NXDomain'
@@ -274,10 +223,6 @@ function Resolve-MtDnsTxtRecord {
             $result.DataSource = 'Traditional DNS and DNS over HTTPS'
             $result.Endpoint = $null
         }
-    }
-
-    if ($useSessionCache) {
-        $__MtSession.DnsTxtCache[$cacheKey] = $result
     }
 
     return $result
