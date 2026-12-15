@@ -34,7 +34,11 @@
     # GitHubRateLimits belongs to the connection and survives per-run cache resets.
     $__MtSession.GitHubCache = @{}
     $__MtSession.SpoCache = @{}
+    # FabricConnection is connection-held state and is cleared by Disconnect-Maester, not by a per-run reset.
     $__MtSession.FabricCache = @{}
+    $__MtSession.TeamsCache = @{}
+    # PowerPlatformConnection is connection-held state and is cleared by Disconnect-Maester, not by a per-run reset.
+    $__MtSession.PowerPlatformCache = @{}
     $__MtSession.Console = $null
     $__MtSession.ReportAttachments = $null
     # $__MtSession.Connections = @() # Do not clear connections as they are used to track the connection state. This module variable should only be set by Connect-Maester and Disconnect-Maester.
