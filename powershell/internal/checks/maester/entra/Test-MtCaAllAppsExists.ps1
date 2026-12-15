@@ -32,7 +32,7 @@
     [switch] $SkipCheckAllUsers = $false
   )
 
-  $policies = Get-MtConditionalAccessPolicy | Where-Object { $_.state -eq 'enabled' } | Where-Object { $_.grantControls.builtInControls -notcontains 'passwordChange' }
+  $policies = Get-MtConditionalAccessPolicy | Where-Object { $_.state -eq 'enabled' } | Where-Object { $_.grantControls.builtInControls -notcontains 'passwordChange' -and $_.grantControls.builtInControls -notcontains 'riskRemediation' }
 
   $testDescription = '
   Microsoft recommends creating at least one Conditional Access policy targeting all cloud apps and ideally all users.

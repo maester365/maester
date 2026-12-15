@@ -45,7 +45,8 @@
     )
 
     Write-Verbose -Message 'Reading standalone Conditional Access policies and effective plan rules.'
-    $policies = @(Invoke-MtGraphRequest -RelativeUri 'identity/conditionalAccess/policies' -ApiVersion beta -DisableCache:$DisableCache -ErrorAction Stop)
+    # riskRemediation and other newer grant controls are only returned with -IncludeUnknownEnumMembers.
+    $policies = @(Invoke-MtGraphRequest -RelativeUri 'identity/conditionalAccess/policies' -ApiVersion beta -IncludeUnknownEnumMembers -DisableCache:$DisableCache -ErrorAction Stop)
     if ($StandaloneOnly) { return $policies }
 
     $effectiveRules = [System.Collections.Generic.List[object]]::new()

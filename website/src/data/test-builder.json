@@ -310,6 +310,10 @@
         {
           "key": "recommendations",
           "name": "Entra recommendations"
+        },
+        {
+          "key": "backup-and-recovery",
+          "name": "Backup and recovery"
         }
       ]
     },
@@ -18291,6 +18295,15 @@
       "connection": false
     },
     {
+      "name": "DelegatedAdminTenants",
+      "type": "string[]",
+      "kind": null,
+      "default": [],
+      "allowedValues": [],
+      "description": "Tenant IDs allowed to administer this tenant through Tenant Governance or GDAP (allowlist).",
+      "connection": false
+    },
+    {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
       "kind": null,
@@ -18325,6 +18338,15 @@
       "allowedValues": [],
       "description": "GitHub organization that the GitHub checks read.",
       "connection": true
+    },
+    {
+      "name": "HardDeletionProtectedObjects",
+      "type": "object[]",
+      "kind": null,
+      "default": [],
+      "allowedValues": [],
+      "description": "Critical users, groups, applications and service principals (Type and Id) that must have Hard Deletion Protection enabled.",
+      "connection": false
     },
     {
       "name": "ParkedDomains",
@@ -18375,6 +18397,11 @@
       "tests": 1
     },
     {
+      "name": "AllowedForwardingDomains",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "AllowedLicenseSkuPartNumbers",
       "type": "string[]",
       "tests": 1
@@ -18395,9 +18422,14 @@
       "tests": 24
     },
     {
+      "name": "DelegatedAdminTenants",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 8
+      "tests": 11
     },
     {
       "name": "EvaluationPeriodDays",
@@ -18405,9 +18437,29 @@
       "tests": 1
     },
     {
+      "name": "ExcludedResourceIds",
+      "type": "string[]",
+      "tests": 3
+    },
+    {
       "name": "ExpiringWithinDays",
       "type": "int",
       "tests": 2
+    },
+    {
+      "name": "HardDeletionProtectedObjects",
+      "type": "object[]",
+      "tests": 1
+    },
+    {
+      "name": "IncludeMissingAccess",
+      "type": "bool",
+      "tests": 3
+    },
+    {
+      "name": "IncludeTenantDiscovery",
+      "type": "bool",
+      "tests": 1
     },
     {
       "name": "MailboxServicePlanIds",
@@ -18421,6 +18473,11 @@
     },
     {
       "name": "MaximumDevicesPerUser",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumDriftsPerMonitor",
       "type": "int",
       "tests": 1
     },
@@ -18475,6 +18532,11 @@
       "tests": 4
     },
     {
+      "name": "MaximumModificationAgeYears",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumNonCompliantPercentage",
       "type": "int",
       "tests": 1
@@ -18495,7 +18557,22 @@
       "tests": 1
     },
     {
+      "name": "MaximumPropertiesPerResource",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumRecipientsPerDay",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumResources",
+      "type": "int",
+      "tests": 3
+    },
+    {
+      "name": "MaximumSignatureUpdateIntervalHours",
       "type": "int",
       "tests": 1
     },
@@ -18518,6 +18595,11 @@
       "name": "MaximumValidityDays",
       "type": "int",
       "tests": 2
+    },
+    {
+      "name": "MaximumValueLength",
+      "type": "int",
+      "tests": 1
     },
     {
       "name": "MinimumIPv4PrefixLength",
@@ -18547,6 +18629,16 @@
     {
       "name": "MinimumScorePercentage",
       "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumSignatureUpdateIntervalHours",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumUserRiskLevel",
+      "type": "string",
       "tests": 1
     },
     {
