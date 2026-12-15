@@ -18,13 +18,13 @@
     $names = @(
         @{ Shape = 'disguised link'; Text = '[Sign in](https://phish.example/login)'; Escaped = '\[Sign in\]\(https\://phish.example/login\)' }
         @{ Shape = 'image'; Text = '![beacon](https://phish.example/pixel.png)'; Escaped = '\!\[beacon\]\(https\://phish.example/pixel.png\)' }
-        @{ Shape = 'formatting'; Text = 'Contoso **admin** _app_ ~test~ \path `code` <owner> & Support'; Escaped = 'Contoso \*\*admin\*\* \_app\_ \~test\~ \\path \`code\` &lt;owner&gt; &amp; Support' }
+        @{ Shape = 'formatting'; Text = 'Contoso **admin** _app_ ~test~ \path `code` <owner> & Support'; Escaped = 'Contoso \*\*admin\*\* \_app\_ \~test\~ \\path \`code\` \<owner\> & Support' }
         @{ Shape = 'bare URL'; Text = 'https://phish.example/login'; Escaped = 'https\://phish.example/login' }
         @{ Shape = 'www URL'; Text = 'www.phish.example/login'; Escaped = 'www\.phish.example/login' }
         @{ Shape = 'email'; Text = 'admin@phish.example'; Escaped = 'admin\@phish.example' }
         @{ Shape = 'table and line breaks'; Text = "Contoso | Admin`r`nSecond row`rThird row`nFourth"; Escaped = 'Contoso \| Admin Second row Third row Fourth' }
-        # Keep the existing HTML encoding as well: Markdown decodes a raw &copy; or &#65;.
-        @{ Shape = 'literal HTML entities'; Text = 'Contoso &copy; &#65; &#x41; &amp;'; Escaped = 'Contoso &amp;copy; &amp;#65; &amp;#x41; &amp;amp;' }
+        # Get-MtSafeMarkdown escapes an ampersand that starts an entity: Markdown decodes a raw &copy; or &#65;.
+        @{ Shape = 'literal HTML entities'; Text = 'Contoso &copy; &#65; &#x41; &amp;'; Escaped = 'Contoso \&copy; \&#65; \&#x41; \&amp;' }
     )
     $findingCases = foreach ($check in $checks) {
         foreach ($name in $names) { $check + $name }
