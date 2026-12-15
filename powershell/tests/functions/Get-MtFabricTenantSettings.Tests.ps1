@@ -1,7 +1,7 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
-    $script:fabricTestTokenKey = [byte[]](0..15)
-    $script:encryptedFabricTestToken = '76492d1116743f0423413b16050a5345MgB8ADgAbwBvADMAWgBoAGcAYQBPAEYAMwBhAHQARgBCAEYAeQA3AHgAbQBlAFEAPQA9AHwAYwAwAGYANwBlADUAMAA1ADcANwBmAGUANABmAGMAMQAxAGIAMgAyADMANAA4ADcANQA5AGMAZAA5ADQAMwAyADEAOABjADQAOQBjAGYAOAA4ADMAZAA2AGEAZgA1ADcAMAA1ADEANABkADIANABlAGEANABhADgAOABkAGUAZQBhADAAYwAwADIAYgBiADgAMQBkAGQAMAA1AGEAMgAzAGIAYQA3ADQAMgBlAGUAMAA3AGMANQA1AGMAMwA2ADIANwA1ADgAZgBiAGUAOQBlADcAYgBlAGYAOQA2ADAAMAA4AGYAZgBkADQANAA5AGMAOQA2AGQAMQAyAGEANgA1ADQANQAwADcAMABhADkAYQAxADIAMwBhADMAMQAxAGIAZQBjADgAYgA4ADYAMgBkADIANABlAGMANgBlADcAMQA='
+    $script:testTokenKey = [byte[]](0..15)
+    $script:encryptedTestToken = '76492d1116743f0423413b16050a5345MgB8ADgAbwBvADMAWgBoAGcAYQBPAEYAMwBhAHQARgBCAEYAeQA3AHgAbQBlAFEAPQA9AHwAYwAwAGYANwBlADUAMAA1ADcANwBmAGUANABmAGMAMQAxAGIAMgAyADMANAA4ADcANQA5AGMAZAA5ADQAMwAyADEAOABjADQAOQBjAGYAOAA4ADMAZAA2AGEAZgA1ADcAMAA1ADEANABkADIANABlAGEANABhADgAOABkAGUAZQBhADAAYwAwADIAYgBiADgAMQBkAGQAMAA1AGEAMgAzAGIAYQA3ADQAMgBlAGUAMAA3AGMANQA1AGMAMwA2ADIANwA1ADgAZgBiAGUAOQBlADcAYgBlAGYAOQA2ADAAMAA4AGYAZgBkADQANAA5AGMAOQA2AGQAMQAyAGEANgA1ADQANQAwADcAMABhADkAYQAxADIAMwBhADMAMQAxAGIAZQBjADgAYgA4ADYAMgBkADIANABlAGMANgBlADcAMQA='
 
     if (-not (Get-Command Get-AzAccessToken -ErrorAction SilentlyContinue)) {
         function global:Get-AzAccessToken {
@@ -24,13 +24,24 @@ AfterAll {
 
 Describe 'Get-MtFabricTenantSettings' {
     BeforeEach {
-        InModuleScope Maester { $__MtSession.FabricCache = @{} }
+        $token = ConvertTo-SecureString -String $script:encryptedTestToken -Key $script:testTokenKey
+        InModuleScope Maester -Parameters @{ Token = $token } {
+            param($Token)
+            $__MtSession.FabricCache = @{}
+            $__MtSession.FabricConnection = [pscustomobject]@{
+                Connected = $true
+                AccessToken = $Token
+                ExpiresOn = [datetimeoffset]::UtcNow.AddMinutes(30)
+                TenantId = '11111111-1111-1111-1111-111111111111'
+                Environment = 'AzureCloud'
+                ApiEndpoint = 'https://api.fabric.microsoft.com'
+                DataSource = 'Microsoft Fabric admin API'
+            }
+        }
+        Mock -ModuleName Maester Get-AzAccessToken { throw 'Get-AzAccessToken must run only in Connect-Maester.' }
     }
 
-    It 'requests a secure Fabric token and returns the tenant settings' {
-        Mock -ModuleName Maester Get-AzAccessToken {
-            [pscustomobject]@{ Token = ConvertTo-SecureString -String $script:encryptedFabricTestToken -Key $script:fabricTestTokenKey }
-        }
+    It 'uses the connection-held Fabric token and returns the tenant settings' {
         Mock -ModuleName Maester Invoke-RestMethod {
             [pscustomobject]@{
                 value           = @(
@@ -45,9 +56,7 @@ Describe 'Get-MtFabricTenantSettings' {
 
         $settings | Should -HaveCount 2
         $settings[0].settingName | Should -Be 'FirstSetting'
-        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-            $ResourceUrl -eq 'https://api.fabric.microsoft.com' -and $AsSecureString
-        }
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
         Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
             $Method -eq 'Get' -and
             $Uri -eq 'https://api.fabric.microsoft.com/v1/admin/tenantsettings' -and
@@ -56,10 +65,37 @@ Describe 'Get-MtFabricTenantSettings' {
         }
     }
 
-    It 'follows continuationUri and combines settings from every page' {
-        Mock -ModuleName Maester Get-AzAccessToken {
-            [pscustomobject]@{ Token = ConvertTo-SecureString -String $script:encryptedFabricTestToken -Key $script:fabricTestTokenKey }
+    It 'uses the retained GCC High tenant settings endpoint' {
+        InModuleScope Maester {
+            $__MtSession.FabricConnection.Environment = 'AzureUSGovernment'
+            $__MtSession.FabricConnection.ApiEndpoint = 'https://highapi.fabric.microsoft.us'
         }
+        Mock -ModuleName Maester Invoke-RestMethod {
+            [pscustomobject]@{ value = @([pscustomobject]@{ settingName = 'FirstSetting' }); continuationUri = $null }
+        }
+
+        $settings = @(InModuleScope Maester { Get-MtFabricTenantSettings })
+
+        $settings | Should -HaveCount 1
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
+        Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+            $Uri -eq 'https://highapi.fabric.microsoft.us/v1/admin/tenantsettings'
+        }
+    }
+
+    It 'rejects a failed connection without acquiring a token during the test' {
+        InModuleScope Maester {
+            $__MtSession.FabricConnection = [pscustomobject]@{
+                Connected = $false
+                FailureReason = "Microsoft Fabric is not supported in Azure environment 'AzureChinaCloud'."
+            }
+        }
+
+        { InModuleScope Maester { Get-MtFabricTenantSettings } } | Should -Throw "*not supported in Azure environment 'AzureChinaCloud'*"
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
+    }
+
+    It 'follows continuationUri and combines settings from every page' {
         Mock -ModuleName Maester Invoke-RestMethod {
             if ($Uri -eq 'https://api.fabric.microsoft.com/v1/admin/tenantsettings') {
                 [pscustomobject]@{
@@ -89,18 +125,12 @@ Describe 'Get-MtFabricTenantSettings' {
     }
 
     It 'returns no settings when the response has no value property' {
-        Mock -ModuleName Maester Get-AzAccessToken {
-            [pscustomobject]@{ Token = ConvertTo-SecureString -String $script:encryptedFabricTestToken -Key $script:fabricTestTokenKey }
-        }
         Mock -ModuleName Maester Invoke-RestMethod { [pscustomobject]@{} }
 
         @(InModuleScope Maester { Get-MtFabricTenantSettings }) | Should -HaveCount 0
     }
 
     It 'caches tenant settings for the current Maester run' {
-        Mock -ModuleName Maester Get-AzAccessToken {
-            [pscustomobject]@{ Token = ConvertTo-SecureString -String $script:encryptedFabricTestToken -Key $script:fabricTestTokenKey }
-        }
         Mock -ModuleName Maester Invoke-RestMethod {
             [pscustomobject]@{ value = @([pscustomobject]@{ settingName = 'FirstSetting'; enabled = $true }); continuationUri = $null }
         }
@@ -111,16 +141,22 @@ Describe 'Get-MtFabricTenantSettings' {
         }
 
         Should -Invoke Invoke-RestMethod -ModuleName Maester -Exactly -Times 1
-        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 1
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
     }
 
     It 'propagates errors from the Fabric admin API' {
-        Mock -ModuleName Maester Get-AzAccessToken {
-            [pscustomobject]@{ Token = ConvertTo-SecureString -String $script:encryptedFabricTestToken -Key $script:fabricTestTokenKey }
-        }
         Mock -ModuleName Maester Invoke-RestMethod { throw 'Fabric settings request failed.' }
 
         { InModuleScope Maester { Get-MtFabricTenantSettings } } | Should -Throw '*Fabric settings request failed.*'
+    }
+
+    It 'rejects an expired connection-held token without refreshing it' {
+        InModuleScope Maester {
+            $__MtSession.FabricConnection.ExpiresOn = [datetimeoffset]::UtcNow.AddMinutes(-1)
+        }
+
+        { InModuleScope Maester { Get-MtFabricTenantSettings } } | Should -Throw '*has expired*'
+        Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 0
     }
 }
 
@@ -182,7 +218,7 @@ Describe 'Test-MtCisFabricTenantSetting' {
 
         $result | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-            $Result -like '*Disable it or restrict it to one or more security groups.*' -and $Result -like '*| Test setting | True | Entire organization | Not applicable | Fail |*'
+            $Result -like '*Disable it or restrict it to one or more security groups.*' -and $Result -like '*| Test setting | Microsoft Fabric admin API | True | Entire organization | Not applicable | Fail |*'
         }
     }
 
@@ -304,7 +340,7 @@ Describe 'Test-MtCisFabricTenantSetting' {
 
         $result | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-            $Result -like '*Well done. Publish to web is disabled.*' -and $Result -like '*| Publish to web | False | Not applicable | Not applicable | Pass |*' -and $Result -notlike '*only existing embed codes allowed*'
+            $Result -like '*Well done. Publish to web is disabled.*' -and $Result -like '*| Publish to web | Microsoft Fabric admin API | False | Not applicable | Not applicable | Pass |*' -and $Result -notlike '*only existing embed codes allowed*'
         }
     }
 

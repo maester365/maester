@@ -32,6 +32,7 @@ $__MtSession = @{
 	DataverseResourceUrl   = $null   # Dataverse resource URL for token acquisition (e.g. https://org123.crm.dynamics.com)
 	DataverseEnvironmentId = $null # Environment identifier for display (e.g. org123.crm.dynamics.com)
 	SpoCache               = @{}                 # Cache for SharePoint Online tenant settings retrieved via PnP
+	FabricConnection       = $null               # Connection-held Microsoft Fabric admin API token and endpoint
 	FabricCache            = @{}                 # Fabric admin API data cached for the current test run
 	PowerPlatformConnection = $null              # Connection-held Power Platform admin API token and endpoint
 	PowerPlatformCache     = @{}                 # Power Platform admin API data cached for the current test run

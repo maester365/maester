@@ -289,6 +289,7 @@
             if ($Service -contains 'Azure' -or $Service -contains 'All') {
                $__MtSession.PowerPlatformConnection = $null
                $__MtSession.PowerPlatformCache = @{}
+               $__MtSession.FabricConnection = $null
             }
             $azureConnected = $false
             try {
@@ -381,6 +382,56 @@
                   }
                   Write-Verbose "Failed to obtain a Power Platform access token: $($_.Exception.Message)"
                   Add-ConnectionResult -Name 'Power Platform admin API' -Status 'Failed' -Details (Get-ErrorSummary $_)
+               }
+               $fabricEndpoints = @{
+                  AzureCloud        = 'https://api.fabric.microsoft.com'
+                  AzureUSGovernment = 'https://highapi.fabric.microsoft.us'
+               }
+               $fabricEnvironment = [string]$existingContext.Environment.Name
+               $fabricEndpoint = $fabricEndpoints[$fabricEnvironment]
+               try {
+                  if ([string]::IsNullOrWhiteSpace($fabricEndpoint)) {
+                     throw "Microsoft Fabric is not supported in Azure environment '$fabricEnvironment'."
+                  }
+
+                  $fabricTokenParams = @{
+                     ResourceUrl  = $fabricEndpoint
+                     AsSecureString = $true
+                     ErrorAction  = 'Stop'
+                  }
+                  $azureTenantId = [string]$existingContext.Tenant.Id
+                  if (-not [string]::IsNullOrWhiteSpace($azureTenantId)) {
+                     $fabricTokenParams.TenantId = $azureTenantId
+                  }
+                  $fabricToken = Get-AzAccessToken @fabricTokenParams
+                  if (-not $fabricToken.Token) {
+                     throw 'The connected Azure context did not return a Microsoft Fabric access token.'
+                  }
+
+                  $__MtSession.FabricConnection = [pscustomobject]@{
+                     Connected   = $true
+                     AccessToken = $fabricToken.Token
+                     ExpiresOn   = $fabricToken.ExpiresOn
+                     TenantId    = $azureTenantId
+                     Environment = $fabricEnvironment
+                     ApiEndpoint = $fabricEndpoint
+                     DataSource  = 'Microsoft Fabric admin API'
+                  }
+                  Add-ConnectionResult -Name 'Microsoft Fabric admin API' -Status 'Connected' -Details $fabricEndpoint
+               }
+               catch {
+                  $__MtSession.FabricConnection = [pscustomobject]@{
+                     Connected     = $false
+                     AccessToken   = $null
+                     ExpiresOn     = $null
+                     TenantId      = [string]$existingContext.Tenant.Id
+                     Environment   = $fabricEnvironment
+                     ApiEndpoint   = $fabricEndpoint
+                     DataSource    = 'Microsoft Fabric admin API'
+                     FailureReason = $_.Exception.Message
+                  }
+                  Write-Verbose "Failed to obtain a Microsoft Fabric access token: $($_.Exception.Message)"
+                  Add-ConnectionResult -Name 'Microsoft Fabric admin API' -Status 'Failed' -Details (Get-ErrorSummary $_)
                }
             }
 

@@ -21,7 +21,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 610,
+      "SelectedCount": 618,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -306,6 +306,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",
@@ -799,7 +807,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 566,
+      "SelectedCount": 574,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -1084,6 +1092,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",
@@ -1386,7 +1402,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 626,
+      "SelectedCount": 634,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -1674,6 +1690,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",
@@ -2035,7 +2059,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 663,
+      "SelectedCount": 671,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -2321,6 +2345,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",
@@ -2719,7 +2751,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 694,
+      "SelectedCount": 702,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -3008,6 +3040,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",
@@ -3634,7 +3674,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 566,
+      "SelectedCount": 574,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -3919,6 +3959,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",
@@ -4227,7 +4275,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 650,
+      "SelectedCount": 658,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -4516,6 +4564,14 @@
         "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
         "CISA.MS.EXO.9.5",
+        "CISA.MS.POWERBI.1.1",
+        "CISA.MS.POWERBI.2.1",
+        "CISA.MS.POWERBI.3.1",
+        "CISA.MS.POWERBI.4.1",
+        "CISA.MS.POWERBI.4.2",
+        "CISA.MS.POWERBI.5.1",
+        "CISA.MS.POWERBI.6.1",
+        "CISA.MS.POWERBI.7.1",
         "CISA.MS.POWERPLATFORM.1.1",
         "CISA.MS.POWERPLATFORM.1.2",
         "CISA.MS.POWERPLATFORM.2.1",

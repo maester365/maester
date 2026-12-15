@@ -77,6 +77,8 @@
       $__MtSession.TeamsEnvironmentName = $null
       $__MtSession.PowerPlatformConnection = $null
       $__MtSession.PowerPlatformCache = @{}
+      $__MtSession.FabricConnection = $null
+      $__MtSession.FabricCache = @{}
 
       # The service list can be replaced by another Connect-Maester call. Clean up a loaded
       # ADOPS session too, without importing an optional module just to disconnect it.
