@@ -109,8 +109,8 @@
         foreach ($Item in $InheritanceFindings) {
             $Name = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-            $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
-            $Issue = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Issue))
+            $Name = Get-MtSafeMarkdown -Text $Name
+            $Issue = Get-MtSafeMarkdown -Text ([string]$Item.Issue)
             $Result += "`n| $($Item.BlueprintId) | $Name | $($Item.AppId) | " +
                 "$($Item.Resource) | $($Item.Kind) | $Issue |"
         }
