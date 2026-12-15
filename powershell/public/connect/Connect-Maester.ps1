@@ -288,6 +288,7 @@
             Write-Verbose 'Connecting to Microsoft Azure'
             if ($Service -contains 'Azure' -or $Service -contains 'All') {
                $__MtSession.PowerPlatformConnection = $null
+               $__MtSession.PowerPlatformCache = @{}
             }
             $azureConnected = $false
             try {

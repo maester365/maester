@@ -279,6 +279,9 @@ Describe 'Connect-Maester connection summary' {
         Mock Get-AzAccessToken -ModuleName Maester {
             [pscustomobject]@{ Token = $token; ExpiresOn = [datetimeoffset]::UtcNow.AddHours(1) }
         }
+        InModuleScope Maester {
+            $__MtSession.PowerPlatformCache = @{ TenantSettings = 'tenant-a' }
+        }
 
         Connect-Maester -Service Azure 6>$null
 
@@ -287,6 +290,7 @@ Describe 'Connect-Maester connection summary' {
             $__MtSession.PowerPlatformConnection.Connected | Should -BeTrue
             $__MtSession.PowerPlatformConnection.ApiBaseUri | Should -Be $Endpoint
             $__MtSession.PowerPlatformConnection.AccessToken | Should -BeOfType [securestring]
+            $__MtSession.PowerPlatformCache.Count | Should -Be 0
         }
         Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
             $ResourceUrl -eq $Resource -and $AsSecureString

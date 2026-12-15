@@ -220,6 +220,20 @@ Describe 'CISA Power Platform baseline: DLP policy scope' {
         }
     }
 
+    It 'passes the non-default check when a policy excludes only the default environment' {
+        Mock -ModuleName Maester Get-MtPowerPlatformDlpPolicy {
+            [pscustomobject]@{ DisplayName = 'P'; Scope = 'ExceptEnvironments'; Environments = @('Default-1') }
+        }
+
+        InModuleScope Maester {
+            Test-MtCisaPowerPlatformNonDefaultEnvironmentDlp | Should -BeTrue
+        }
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+            -not $Investigate -and $Result -like '*excluding only the default environment*'
+        }
+    }
+
     It 'investigates when no non-default environments are returned without an all-environments policy' {
         Mock -ModuleName Maester Get-MtPowerPlatformEnvironment {
             [pscustomobject]@{ Name = 'Default-1'; DisplayName = 'Default'; IsDefault = $true; EnvironmentType = 'Default' }

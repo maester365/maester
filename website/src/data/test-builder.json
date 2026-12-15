@@ -18514,6 +18514,11 @@
       "tests": 1
     },
     {
+      "name": "AllowedForwardingDomains",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "AllowedLicenseSkuPartNumbers",
       "type": "string[]",
       "tests": 1

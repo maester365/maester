@@ -24,10 +24,11 @@
         Severity           = 'Low',
         UserImpact         = 'Medium',
         ImplementationCost = 'Low',
-        Mitre              = 'T1078.004',
+        Mitre              = 'None',
         Control            = 'cisa-scuba:MS.POWERPLATFORM.6.1',
         Service            = 'Azure',
-        Author             = 'JeremyFinney-lgtm'
+        Author             = 'JeremyFinney-lgtm',
+        Contributor        = 'merill'
     )]
     [CmdletBinding()]
     [OutputType([bool])]

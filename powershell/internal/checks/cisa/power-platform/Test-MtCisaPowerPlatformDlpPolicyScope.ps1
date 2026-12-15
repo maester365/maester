@@ -8,8 +8,9 @@
     A policy covers an environment when its scope is all environments, when it names the environment in an
     OnlyEnvironments scope, or when it excludes other environments but not this one.
     DefaultEnvironment passes when at least one policy covers the default environment.
-    NonDefaultEnvironment passes when a policy applies to all environments. Otherwise, the returned inventory cannot
-    prove that every non-default environment is covered, so apparent complete coverage requires investigation.
+    NonDefaultEnvironment passes when a policy applies to all environments or excludes only the default environment.
+    Otherwise, the returned inventory cannot prove that every non-default environment is covered, so apparent complete
+    coverage requires investigation.
 
     .EXAMPLE
     Test-MtCisaPowerPlatformDlpPolicyScope -Scope DefaultEnvironment
@@ -67,17 +68,26 @@
     else {
         $nonDefaultEnvironments = @($environments | Where-Object { -not $_.IsDefault })
         $allEnvironmentPolicies = @($policies | Where-Object { $_.Scope -eq 'AllEnvironments' })
+        $exceptDefaultPolicies = @($policies | Where-Object {
+                $_.Scope -eq 'ExceptEnvironments' -and
+                @($_.Environments).Count -eq 1 -and
+                $_.Environments -contains $defaultName
+            })
         $uncovered = @($nonDefaultEnvironments | Where-Object {
                 $environment = $_
                 -not ($policies | Where-Object { & $covers $_ $environment.Name })
             })
         # The admin API does not indicate whether this inventory is complete for the tenant.
         $environmentInventoryComplete = $false
-        $checkResult = $allEnvironmentPolicies.Count -gt 0 -or ($environmentInventoryComplete -and $uncovered.Count -eq 0)
-        $investigate = -not $environmentInventoryComplete -and $allEnvironmentPolicies.Count -eq 0 -and $uncovered.Count -eq 0
+        $coverageProofExists = $allEnvironmentPolicies.Count -gt 0 -or $exceptDefaultPolicies.Count -gt 0
+        $checkResult = $coverageProofExists -or ($environmentInventoryComplete -and $uncovered.Count -eq 0)
+        $investigate = -not $environmentInventoryComplete -and -not $coverageProofExists -and $uncovered.Count -eq 0
 
         if ($allEnvironmentPolicies.Count -gt 0) {
             $message = 'Well done. At least one DLP policy applies to all Power Platform environments.'
+        }
+        elseif ($exceptDefaultPolicies.Count -gt 0) {
+            $message = 'Well done. At least one DLP policy applies to every non-default Power Platform environment by excluding only the default environment.'
         }
         elseif ($investigate) {
             $message = 'Unable to verify that the returned environment inventory is complete for the tenant. Confirm the full inventory with a tenant-wide Power Platform administrator.'
