@@ -4,7 +4,7 @@
     Ensure the Microsoft 365 unified audit log is enabled so tenant activity is captured for Microsoft Purview and downstream compliance controls.
 
     .DESCRIPTION
-    Checks the Microsoft 365 unified audit log ingestion state via Get-AdminAuditLogConfig.
+    Checks the Microsoft 365 unified audit log ingestion state via the cached Exchange Online AdminAuditLogConfig request.
 
     The Microsoft Purview unified audit log is the tenant-wide record of user, admin and service activity across Exchange,
     SharePoint, OneDrive, Teams, Entra ID, Microsoft 365 Copilot and many other workloads. It is the foundation for
@@ -47,7 +47,12 @@
     Write-Verbose "Test-MtPurviewAuditLogIngestion: Checking if the Microsoft 365 unified audit log is enabled."
 
     try {
-        $config = Get-AdminAuditLogConfig -ErrorAction Stop
+        $config = Get-MtExo -Request AdminAuditLogConfig
+        if (-not $config) {
+            Add-MtTestResultDetail -SkippedBecause Error -SkippedError 'Get-AdminAuditLogConfig returned no data.'
+            return $null
+        }
+
         $enabled = [bool]$config.UnifiedAuditLogIngestionEnabled
 
         $portalLink = "https://purview.microsoft.com/audit/auditsearch"
