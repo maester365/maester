@@ -416,6 +416,7 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 
 Describe 'Resolve-MtDnsTxtRecord' {
     BeforeEach {
+        Clear-MtDnsCache
         Mock -ModuleName Maester Resolve-MtDnsOverHttpsTxtRecord {
             New-TestLookup -Name $Name -Status 'NotAvailable' -Message 'DNS over HTTPS unavailable' -DataSource 'DNS over HTTPS'
         }
