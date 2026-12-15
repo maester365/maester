@@ -1,4 +1,4 @@
-Describe 'Test-MtCaEmergencyAccessExists' {
+﻿Describe 'Test-MtCaEmergencyAccessExists' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         Mock -ModuleName Maester Get-MtLicenseInformation { return "P1" }
