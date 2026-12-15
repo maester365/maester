@@ -5,6 +5,7 @@
 
     .Description
     GET /beta/roleManagement/directory/roleAssignments?$expand=principal
+    GET /beta/groups/{id}/members for each group in those assignments
 
     .Example
     Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel "ControlPlane" -FilterPrincipal "ExternalUser"
@@ -59,6 +60,27 @@
 
       if ($null -ne $FilteredAccessLevel) {
         $DirectAssignments = $DirectAssignments | Where-Object { $_.roleDefinitionId -in $FilteredClassification }
+      }
+
+      # Members of a role-assignable group hold its roles. These groups can't be nested.
+      # beta returns the user properties the filters below read. v1.0, which Get-MtGroupMember reads, does not.
+      foreach ($GroupAssignment in @($DirectAssignments | Where-Object { $FilterPrincipal -notlike 'ServicePrincipal*' -and $_.principal.'@odata.type' -eq '#microsoft.graph.group' })) {
+        try {
+          $GroupMembers = Invoke-MtGraphRequest -RelativeUri "groups/$($GroupAssignment.principal.id)/members" -ApiVersion beta
+        } catch {
+          # A partner group assigned through GDAP is not in this tenant.
+          if (Test-MtGraphNotFoundError -ErrorRecord $_) { continue }
+          throw
+        }
+        $DirectAssignments = @($DirectAssignments) + @(foreach ($GroupMember in @($GroupMembers | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' })) {
+            [pscustomobject]@{
+              principalId      = $GroupMember.id
+              roleDefinitionId = $GroupAssignment.roleDefinitionId
+              directoryScopeId = $GroupAssignment.directoryScopeId
+              principal        = $GroupMember
+              group            = $GroupAssignment.principal
+            }
+          })
       }
 
       $PermDirRoleAssignments = switch ( $FilterPrincipal ) {
@@ -146,7 +168,8 @@
           }
 
           $Role = $RoleDefinitions | Where-Object { $_.templateId -eq $PermDirRoleAssignment.roleDefinitionId }
-          $testResult += "  - [$(Get-MtSafeMarkdown $PermDirRoleAssignment.principal.displayName)]($($PortalDeepLink)$($PermDirRoleAssignment.principal.id)) with $($Role.displayName) on scope $($PermDirRoleAssignment.directoryScopeId)`n"
+          $viaGroup = if ($PermDirRoleAssignment.group) { " via group $(Get-MtSafeMarkdown $PermDirRoleAssignment.group.displayName)" }
+          $testResult += "  - [$(Get-MtSafeMarkdown $PermDirRoleAssignment.principal.displayName)]($($PortalDeepLink)$($PermDirRoleAssignment.principal.id)) with $($Role.displayName) on scope $($PermDirRoleAssignment.directoryScopeId)$viaGroup`n"
           Write-Verbose "Directory Role Assignment of $($FilterPrincipal) exists $($PermDirRoleAssignment.principal.displayName) is $($FilterPrincipal) as $($Role.displayName) on $($PermDirRoleAssignment.directoryScopeId)"
         }
       }
