@@ -380,7 +380,8 @@ foreach ($record in $history.Values) {
         $currentId = $ManualOverrides[$record.Id]; $rule = 'manual'
     } elseif ($prefixTarget) {
         $currentId = $prefixTarget; $rule = 'prefix'
-    } elseif ($priorMappings.ContainsKey($record.Id) -and $currentIds.ContainsKey($priorMappings[$record.Id].CurrentId)) {
+    }
+    elseif ($priorMappings.ContainsKey($record.Id) -and $currentIds.ContainsKey($priorMappings[$record.Id].CurrentId)) {
         $currentId = $priorMappings[$record.Id].CurrentId; $rule = $priorMappings[$record.Id].Rule
     } elseif ($titleCandidates.Count -eq 1) {
         $currentId = @($titleCandidates)[0]; $rule = 'title'
