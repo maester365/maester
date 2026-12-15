@@ -227,6 +227,14 @@ Describe 'Connect-Maester' {
         Mock Connect-IPPSSession -ModuleName Maester {}
         Mock Get-ConnectionInformation -ModuleName Maester { @() }
         Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Application'
+            }
+        }
         Mock Connect-MicrosoftTeams -ModuleName Maester {}
         Mock Connect-MtGitHub -ModuleName Maester { throw 'Connect-MtGitHub should not be called for -Service All.' }
         Mock Connect-MtAdTarget -ModuleName Maester { throw 'Connect-MtAdTarget should not be called for -Service All.' }
@@ -298,10 +306,73 @@ Describe 'Connect-Maester connection summary' {
     }
 
     It 'Passes the Teams environment together with -UseDeviceCode' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { 'unified-token' }
+
         Connect-Maester -Service Teams -UseDeviceCode -TeamsEnvironmentName TeamsGCCH 6>$null
 
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $UseDeviceAuthentication -and $TeamsEnvironmentName -eq 'TeamsGCCH'
+        }
+        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 0 -Exactly
+        InModuleScope Maester {
+            $__MtSession.TeamsEnvironmentName | Should -Be 'TeamsGCCH'
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Acquires the Teams unified settings token during a delegated connection' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { 'unified-token' }
+
+        Connect-Maester -Service Teams -UseDeviceCode 6>$null
+
+        Should -Invoke Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Context.TenantId -eq '00000000-0000-0000-0000-000000000001' -and $UseDeviceCode
+        }
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -Be 'unified-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -Be '00000000-0000-0000-0000-000000000001'
+        }
+    }
+
+    It 'Keeps Teams connected when unified settings sign-in fails' {
+        Mock Get-MgContext -ModuleName Maester {
+            [pscustomobject]@{
+                Account     = 'admin@contoso.com'
+                TenantId    = '00000000-0000-0000-0000-000000000001'
+                Environment = 'Global'
+                AuthType    = 'Delegated'
+            }
+        }
+        Mock Get-MtTeamsUnifiedSettingsAccessToken -ModuleName Maester { throw 'User canceled authentication.' }
+        Mock Write-Warning -ModuleName Maester {}
+
+        Connect-Maester -Service Teams 6>$null
+
+        $teams = $script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Teams'
+        $teams.Status | Should -Be 'Connected'
+        InModuleScope Maester {
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -BeNullOrEmpty
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -BeNullOrEmpty
+        }
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Message -like '*legacy app permission policies*User canceled authentication.*'
         }
     }
 

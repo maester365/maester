@@ -600,6 +600,13 @@
 
       'MicrosoftTeams' {
          if ($Service -contains 'Teams' -or $Service -contains 'All') {
+            $teamsEnvironment = if ($TeamsEnvironmentName) { $TeamsEnvironmentName } else {
+               @{ O365USGovGCCHigh = 'TeamsGCCH'; O365USGovDoD = 'TeamsDOD'; O365China = 'TeamsChina' }[$ExchangeEnvironmentName]
+            }
+            $__MtSession.TeamsCache = @{}
+            $__MtSession.TeamsUnifiedSettingsAccessToken = $null
+            $__MtSession.TeamsUnifiedSettingsTenantId = $null
+            $__MtSession.TeamsEnvironmentName = $teamsEnvironment
             Write-Verbose 'Connecting to Microsoft Teams'
             try {
                $teamsParams = @{ ErrorAction = 'Stop' }
@@ -608,15 +615,36 @@
                }
                # Without -TeamsEnvironmentName, sign in to Teams in the same cloud as Exchange Online, so a GCC High
                # or DoD tenant does not sign in to the commercial cloud.
-               $teamsEnvironment = if ($TeamsEnvironmentName) { $TeamsEnvironmentName } else {
-                  @{ O365USGovGCCHigh = 'TeamsGCCH'; O365USGovDoD = 'TeamsDOD'; O365China = 'TeamsChina' }[$ExchangeEnvironmentName]
-               }
                if ($teamsEnvironment) {
                   $teamsParams['TeamsEnvironmentName'] = $teamsEnvironment
                }
                $teamsConnection = Connect-MicrosoftTeams @teamsParams
                $teamsAccount = if ($teamsConnection.Account.Id) { $teamsConnection.Account.Id } elseif ($teamsConnection.Account) { "$($teamsConnection.Account)" }
                Add-ConnectionResult -Name 'Microsoft Teams' -Status 'Connected' -Details $teamsAccount
+
+               try {
+                  $graphContext = Get-MgContext -ErrorAction SilentlyContinue
+                  $unifiedSettingsSupported = (
+                     $graphContext -and
+                     [string]$graphContext.AuthType -eq 'Delegated' -and
+                     (-not $graphContext.Environment -or $graphContext.Environment -eq 'Global') -and
+                     $teamsEnvironment -notin @('TeamsChina', 'TeamsGCCH', 'TeamsDOD')
+                  )
+                  if ($unifiedSettingsSupported) {
+                     $tokenParams = @{ Context = $graphContext }
+                     if ($UseDeviceCode) {
+                        $tokenParams['UseDeviceCode'] = $true
+                     }
+                     $unifiedSettingsAccessToken = Get-MtTeamsUnifiedSettingsAccessToken @tokenParams
+                     if ([string]::IsNullOrWhiteSpace([string]$unifiedSettingsAccessToken)) {
+                        throw 'Microsoft identity platform returned no access token for Teams unified app settings.'
+                     }
+                     $__MtSession.TeamsUnifiedSettingsAccessToken = $unifiedSettingsAccessToken
+                     $__MtSession.TeamsUnifiedSettingsTenantId = [string]$graphContext.TenantId
+                  }
+               } catch {
+                  Write-Warning "Microsoft Teams connected, but unified app settings authentication failed. CISA Teams app checks will use legacy app permission policies. $($_.Exception.Message)"
+               }
             } catch [Management.Automation.CommandNotFoundException] {
                Write-Verbose 'The Teams PowerShell module is not installed. For more information see https://learn.microsoft.com/microsoftteams/teams-powershell-install'
                Add-ConnectionResult -Name 'Microsoft Teams' -Status 'Not installed' -Details 'Run: Install-Module MicrosoftTeams -Scope CurrentUser'

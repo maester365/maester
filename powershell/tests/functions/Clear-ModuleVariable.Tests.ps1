@@ -9,6 +9,7 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
             $__MtSession.GitHubAuthHeader = @{ Authorization = 'Bearer testtoken' }
             $__MtSession.GitHubCache      = @{ somekey = 'cached-value' }
         }
+
     }
 
     AfterEach {
@@ -46,6 +47,21 @@ Describe 'Clear-ModuleVariable — GitHub session lifecycle' {
         InModuleScope Maester {
             Clear-ModuleVariable
             Test-MtConnection -Service GitHub | Should -BeTrue
+        }
+    }
+}
+
+Describe 'Clear-ModuleVariable - Teams API cache lifecycle' {
+    It 'Clears per-run Teams settings but preserves the connected unified settings token and tenant' {
+        InModuleScope Maester {
+            $__MtSession.TeamsCache = @{ 'UnifiedAppSettings:tenant' = @('setting') }
+            $__MtSession.TeamsUnifiedSettingsAccessToken = 'connected-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId = '11111111-1111-1111-1111-111111111111'
+            Clear-ModuleVariable
+
+            $__MtSession.TeamsCache.Count | Should -Be 0
+            $__MtSession.TeamsUnifiedSettingsAccessToken | Should -Be 'connected-token'
+            $__MtSession.TeamsUnifiedSettingsTenantId | Should -Be '11111111-1111-1111-1111-111111111111'
         }
     }
 }
