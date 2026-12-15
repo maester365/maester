@@ -157,6 +157,23 @@ Describe 'Power Platform service layer' {
         }
     }
 
+    It 'builds the tenant isolation request from the retained connection tenant' {
+        Mock -ModuleName Maester Get-AzContext {
+            [pscustomobject]@{ Tenant = [pscustomobject]@{ Id = '22222222-2222-2222-2222-222222222222' } }
+        }
+        Mock -ModuleName Maester Invoke-MtPowerPlatformRequest { $null }
+
+        InModuleScope Maester {
+            $__MtSession.PowerPlatformCache = @{}
+            $null = Get-MtPowerPlatformTenantIsolation
+        }
+
+        Should -Invoke Get-AzContext -ModuleName Maester -Exactly -Times 0
+        Should -Invoke Invoke-MtPowerPlatformRequest -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
+            $RelativeUri -eq '/providers/PowerPlatform.Governance/v1/tenants/11111111-1111-1111-1111-111111111111/tenantIsolationPolicy?api-version=2020-06-01'
+        }
+    }
+
     It 'uses the connection-held token without acquiring one during the request' {
         Mock -ModuleName Maester Invoke-RestMethod {
             [pscustomobject]@{ value = @([pscustomobject]@{ name = 'setting' }) }

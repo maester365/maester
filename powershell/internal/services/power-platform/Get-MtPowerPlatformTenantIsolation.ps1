@@ -16,7 +16,7 @@
         return $__MtSession.PowerPlatformCache['TenantIsolation']
     }
 
-    $tenantId = (Get-AzContext -ErrorAction Stop).Tenant.Id
+    $tenantId = [string]$__MtSession.PowerPlatformConnection.TenantId
     $policy = Invoke-MtPowerPlatformRequest -RelativeUri "/providers/PowerPlatform.Governance/v1/tenants/$tenantId/tenantIsolationPolicy?api-version=2020-06-01"
     # Windows PowerShell keeps a null response body as the text "null".
     if ($policy -is [string]) {
