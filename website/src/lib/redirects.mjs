@@ -37,6 +37,11 @@ export function buildRedirects(dist) {
 			.filter((entry) => testIds.has(entry.CurrentId))
 			.map((entry) => [entry.LegacyId, entry.CurrentId]),
 	);
+	// Consolidated native checks retain their historical test URLs, including /docs/next
+	// through the preview-tree rule below. The replacement registry is exported with the catalog.
+	for (const [retired, replacement] of Object.entries(catalog.TestReplacements ?? {})) {
+		add(`/docs/tests/${retired}`, `/docs/tests/${replacement}`);
+	}
 	for (const name of Object.keys(versions.commands)) {
 		if (exists(`/docs/commands/${name}`)) continue;
 		const test = testByFunction.get(name);

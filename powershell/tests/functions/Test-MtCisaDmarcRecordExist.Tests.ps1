@@ -347,6 +347,10 @@ Describe 'CISA.MS.EXO.4.1 with DNS mocked' {
 }
 
 Describe 'Resolve-MtDnsTxtRecord' {
+    BeforeEach {
+        Clear-MtDnsCache
+    }
+
     Context 'with Resolve-Dns from DnsClient-PS' -Skip:$IsWindows {
         BeforeAll {
             $script:createdStub = $false
@@ -427,7 +431,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
         }
 
         It 'reports NotAvailable when DnsClient-PS is not installed' {
-            Mock -ModuleName Maester Get-Command { } -ParameterFilter { $Name -eq 'Resolve-Dns' }
+            Mock -ModuleName Maester Test-MtDnsClientAvailable { $false }
 
             $result = Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com'
 
