@@ -15,9 +15,14 @@
     Business experience until Support switches it, and advanced hunting belongs to Plan 2 only. Both
     DEFENDER_XDR and a gate on Plan 2 pass on such a tenant while the tables stay silent.
 
-    So this probes instead of inferring. The query is a constant and minimal one over DeviceInfo, the
-    table every Defender for Endpoint device reports into. It cannot fail because of anything a caller
-    composed, which is what makes its failure attributable to the tenant rather than to the query.
+    So this probes instead of inferring, and it probes the table the checks read. The query is a
+    constant and minimal one over DeviceTvmSoftwareInventory, one of the DeviceTvm* tables these checks
+    depend on. A probe over a different table does not answer the question: on a tenant that holds
+    Plan 2 but is still served the Defender for Business experience, DeviceInfo resolves while the
+    DeviceTvm* tables return an execution error, so a probe over DeviceInfo passes while the checks it
+    guards still end in Error. Reading the same table class the checks read is what ties the probe's
+    answer to theirs. The query cannot fail because of anything a caller composed, which is what makes
+    its failure attributable to the tenant rather than to the query.
 
     An empty result is availability, not absence: a table that resolves and returns no row has answered.
     The distinction matters, because a tenant with no onboarded device must still be skipped by the
@@ -45,7 +50,7 @@
     }
 
     try {
-        $null = Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | project DeviceId | take 1' -Timespan 'P1D'
+        $null = Invoke-MtGraphSecurityQuery -Query 'DeviceTvmSoftwareInventory | take 1' -Timespan 'P1D'
         $__MtSession.DefenderHuntingTables = $true
         return $true
     } catch {
