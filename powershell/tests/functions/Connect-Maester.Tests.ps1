@@ -273,8 +273,8 @@ Describe 'Connect-Maester connection summary' {
     }
 
     It 'retains a secure Power Platform token acquired for <Environment>' -ForEach @(
-        @{ Environment = 'AzureCloud'; Endpoint = 'https://api.bap.microsoft.com'; Resource = 'https://service.powerapps.com/' }
-        @{ Environment = 'AzureUSGovernment'; Endpoint = 'https://high.api.bap.microsoft.us'; Resource = 'https://high.service.powerapps.us/' }
+        @{ Environment = 'AzureCloud'; Endpoint = 'https://api.bap.microsoft.com'; ExpectedResourceUrl = 'https://service.powerapps.com/' }
+        @{ Environment = 'AzureUSGovernment'; Endpoint = 'https://high.api.bap.microsoft.us'; ExpectedResourceUrl = 'https://high.service.powerapps.us/' }
     ) {
         $token = ConvertTo-SecureString -String $script:encryptedTestToken -Key $script:testTokenKey
         Mock Get-AzContext -ModuleName Maester {
@@ -301,7 +301,7 @@ Describe 'Connect-Maester connection summary' {
             $__MtSession.PowerPlatformCache.Count | Should -Be 0
         }
         Should -Invoke Get-AzAccessToken -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-            $ResourceUrl -eq $Resource -and $AsSecureString
+            $ResourceUrl -eq $ExpectedResourceUrl -and $AsSecureString
         }
         ($script:connectionSummaryRows | Where-Object Service -eq 'Power Platform admin API').Status | Should -Be 'Connected'
     }

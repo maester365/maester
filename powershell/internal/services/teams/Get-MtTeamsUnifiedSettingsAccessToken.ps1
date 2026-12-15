@@ -27,7 +27,7 @@
             }
 
             $dependencyFolder = if ($PSVersionTable.PSEdition -eq 'Core') { 'Core' } else { 'Desktop' }
-            $msalPath = Join-Path $authenticationModule.ModuleBase 'Dependencies' $dependencyFolder 'Microsoft.Identity.Client.dll'
+            $msalPath = Join-Path -Path $authenticationModule.ModuleBase -ChildPath 'Dependencies' -AdditionalChildPath $dependencyFolder, 'Microsoft.Identity.Client.dll'
             if (-not (Test-Path -LiteralPath $msalPath)) {
                 throw "Microsoft.Identity.Client.dll was not found at '$msalPath'."
             }
