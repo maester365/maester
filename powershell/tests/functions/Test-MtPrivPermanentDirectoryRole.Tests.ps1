@@ -112,7 +112,7 @@ Describe 'Test-MtPrivPermanentDirectoryRole' {
 Describe 'Test-MtPrivPermanentDirectoryRole -FilterPrincipal ServicePrincipalClientSecret' {
     BeforeAll {
         function Get-TestAssignment {
-            param([string]$Name, [string]$Type = '#microsoft.graph.servicePrincipal', [object[]]$Passwords = @(), [object[]]$Certificates = @())
+            param([string]$Name, [string]$Type = '#microsoft.graph.servicePrincipal', [object[]]$Secrets = @(), [object[]]$Certificates = @())
             [pscustomobject]@{
                 roleDefinitionId = 'control-plane-role'
                 principalId      = $Name
@@ -124,7 +124,7 @@ Describe 'Test-MtPrivPermanentDirectoryRole -FilterPrincipal ServicePrincipalCli
                     appId                  = if ($Type -like '*servicePrincipal') { "$Name-app" }
                     servicePrincipalType   = if ($Type -like '*servicePrincipal') { 'Application' }
                     appOwnerOrganizationId = if ($Type -like '*servicePrincipal') { 'tenant-id' }
-                    passwordCredentials    = $Passwords
+                    passwordCredentials    = $Secrets
                     keyCredentials         = $Certificates
                 }
             }
@@ -144,7 +144,7 @@ Describe 'Test-MtPrivPermanentDirectoryRole -FilterPrincipal ServicePrincipalCli
     }
 
     It 'Reports a service principal that has its own client secret' {
-        $script:assignments = @(Get-TestAssignment -Name 'sp-secret' -Passwords @{ keyId = 'secret' })
+        $script:assignments = @(Get-TestAssignment -Name 'sp-secret' -Secrets @{ keyId = 'secret' })
         $script:applications = @([pscustomobject]@{ appId = 'sp-secret-app'; passwordCredentials = @() })
 
         Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeTrue
@@ -152,7 +152,7 @@ Describe 'Test-MtPrivPermanentDirectoryRole -FilterPrincipal ServicePrincipalCli
     }
 
     It 'Reports a service principal with client secrets on both itself and its app registration' {
-        $script:assignments = @(Get-TestAssignment -Name 'both' -Passwords @{ keyId = 'secret' })
+        $script:assignments = @(Get-TestAssignment -Name 'both' -Secrets @{ keyId = 'secret' })
         $script:applications = @([pscustomobject]@{ appId = 'both-app'; passwordCredentials = @(@{ keyId = 'app-secret' }) })
 
         Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeTrue
@@ -160,9 +160,17 @@ Describe 'Test-MtPrivPermanentDirectoryRole -FilterPrincipal ServicePrincipalCli
 
     It 'Does not report a service principal whose only password opens its SAML signing certificate' {
         # Entra adds this password with the certificate, under the same keyId.
-        $script:assignments = @(Get-TestAssignment -Name 'saml' -Passwords @{ keyId = 'cert' } -Certificates @(@{ keyId = 'cert'; usage = 'Sign' }, @{ keyId = 'cert-verify'; usage = 'Verify' }))
+        $script:assignments = @(Get-TestAssignment -Name 'saml' -Secrets @{ keyId = 'cert' } -Certificates @(@{ keyId = 'cert'; usage = 'Sign' }, @{ keyId = 'cert-verify'; usage = 'Verify' }))
 
         Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeExactly $false
+    }
+
+    It 'Reports a service principal that has a client secret besides its SAML signing certificate' {
+        $script:assignments = @(Get-TestAssignment -Name 'saml-secret' -Secrets @(@{ keyId = 'cert' }, @{ keyId = 'secret' }) -Certificates @(@{ keyId = 'cert'; usage = 'Sign' }, @{ keyId = 'cert-verify'; usage = 'Verify' }))
+        $script:applications = @([pscustomobject]@{ appId = 'saml-secret-app'; passwordCredentials = @() })
+
+        Test-MtPrivPermanentDirectoryRole -FilteredAccessLevel ControlPlane -FilterPrincipal ServicePrincipalClientSecret | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Result -match 'saml-secret' }
     }
 
     It 'Reports only the service principals that have a client secret' {
