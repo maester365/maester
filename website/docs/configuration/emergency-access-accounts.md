@@ -162,6 +162,7 @@ The following Maester tests use the Emergency Access Accounts configuration:
 | MT.1024 | Entra recommendations should be completed |
 | MT.1111 | High privileged user should be linked to an identity |
 | MT.1191 | Break-glass accounts should be excluded from the Compliant Network Conditional Access policy |
+| MT.1291 | Emergency access accounts should have Hard Deletion Protection enabled (Preview) |
 | CIS.M365.5.3.1 | Ensure privileged role assignments are activated and not assigned |
 | ASD.ISM-1175 | Privileged user accounts are prevented from accessing the internet, email and web services |
 | ASD.ISM-1648 | Privileged access to systems and their resources is disabled after 45 days of inactivity |

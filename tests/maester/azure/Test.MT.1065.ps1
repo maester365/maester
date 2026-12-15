@@ -50,6 +50,12 @@
         return $null
     }
 
+    if (-not $vaults) {
+        # No vault means nothing to evaluate. An empty list is not evidence that soft delete is on.
+        Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'No Recovery Services vault was found in the subscriptions Maester can read.'
+        return $null
+    }
+
     Write-Verbose "Found $($vaults.Count) Recovery Services Vaults to check"
 
     foreach ($vault in $vaults) {
@@ -83,11 +89,7 @@
         }
     }
 
-    if (!$vaults) {
-        $testResult = $true
-        $testResultMarkdown = "No Recovery Services Vaults found"
-    }
-    elseif ($unreadableVaults.Count -eq @($vaults).Count) {
+    if ($unreadableVaults.Count -eq @($vaults).Count) {
         Add-MtTestResultDetail -SkippedBecause "Custom" -SkippedCustomReason "Could not read the backup configuration of any Recovery Services Vault:`n`n$($unreadableVaults -join "`n")"
         return $null
     }

@@ -310,6 +310,10 @@
         {
           "key": "recommendations",
           "name": "Entra recommendations"
+        },
+        {
+          "key": "backup-and-recovery",
+          "name": "Backup and recovery"
         }
       ]
     },
@@ -18327,6 +18331,15 @@
       "connection": true
     },
     {
+      "name": "HardDeletionProtectedObjects",
+      "type": "object[]",
+      "kind": null,
+      "default": [],
+      "allowedValues": [],
+      "description": "Critical users, groups, applications and service principals (Type and Id) that must have Hard Deletion Protection enabled.",
+      "connection": false
+    },
+    {
       "name": "ParkedDomains",
       "type": "string[]",
       "kind": "Entra.Domain",
@@ -18397,7 +18410,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 10
+      "tests": 11
     },
     {
       "name": "EvaluationPeriodDays",
@@ -18408,6 +18421,11 @@
       "name": "ExpiringWithinDays",
       "type": "int",
       "tests": 2
+    },
+    {
+      "name": "HardDeletionProtectedObjects",
+      "type": "object[]",
+      "tests": 1
     },
     {
       "name": "MailboxServicePlanIds",
@@ -18500,6 +18518,11 @@
       "tests": 1
     },
     {
+      "name": "MaximumSignatureUpdateIntervalHours",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumSignInFrequencyDays",
       "type": "int",
       "tests": 1
@@ -18546,6 +18569,11 @@
     },
     {
       "name": "MinimumScorePercentage",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumSignatureUpdateIntervalHours",
       "type": "int",
       "tests": 1
     },
