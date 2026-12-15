@@ -24,4 +24,5 @@
 
     $__MtSession.DnsCache = @()
     $__MtSession.DnsRecordCache = @{}
+    $__MtSession.DnsTxtCache = @{}
 }

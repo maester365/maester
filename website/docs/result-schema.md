@@ -105,7 +105,20 @@ gives the names, so a report can show them without the Maester module:
   row has no test. A catalogue of more than 300 requirements (the ASD ISM) lists only the requirements the rows
   name, with `Complete` `false`.
 - `nist-800-53-r5` lists only the controls the rows name, each with `Title` and `Family`, and `Complete` `false`.
-- A framework that a custom suite declares has no entry yet.
+- A framework that a custom suite or a Maester Pack declares has an entry when the run read its framework file, after
+  the ones Maester ships and before `nist-800-53-r5`, in order of key. It cannot replace a framework that ships with
+  Maester or the NIST catalogue: a custom file with one of their keys is not listed. Within one process, separate
+  discovery calls that select two different valid files for the same key, for example two packs, list neither and
+  write a warning. Each inventory scan resolves every test against the first declaration that scan's index selected:
+  if suites A and B declare the same key and that scan selects A, B's tests also use A. A later scan that selects C
+  registers a conflict between A and C, while the earlier tests retain the `Benchmark` they resolved against A.
+  `-SameRun` does not detect conflicts between files loaded by different partitions. If the first partition's entry
+  is incomplete, the merge keeps its metadata, unions requirements from all entries for that key and remains
+  incomplete, even when a later partition carries a complete catalogue. Give colliding frameworks another key.
+- The report groups a framework's requirements by the `Section` fact its file gives a requirement, so a custom or pack
+  framework can name its own sections. For the ISM framework (`ism`), it uses the requirement's `Guideline` fact
+  instead, even when the requirement also has `Section`. Without a `Section`, `cis-m365` uses its Microsoft 365 section
+  names and other CIS keys the first part of the requirement ID.
 
 ### Packs
 
@@ -328,6 +341,10 @@ Merge-MtMaesterResult -Path ./parts/*.json -SameRun | Get-MtHtmlReport | Out-Fil
   on its parent ID is dropped when another part ran the family's instances. If two parts both ran a test, the
   first result is kept with a warning.
 - Recomputes the counters, `Blocks` and the top-level `Result`.
+- Rebuilds `Frameworks` from the merged rows. The frameworks of custom suites and packs come from the entries the
+  parts carry, which take precedence over any framework the merging session discovered with the same key. For an
+  incomplete first entry, the merge keeps that entry's metadata, unions the requirements by `Id` and leaves
+  `Complete` `false`, including when a later entry is complete.
 - Keeps each part's `TenantId`, `TenantContext`, `ExecutedAt`, `TotalDuration`, `Result`, `TotalCount` and
   `InvokeCommand` under `Partitions`.
 - Refuses to merge results with different `CatalogVersion` values, or different `RunMetadata.RunId` values when

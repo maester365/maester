@@ -5,12 +5,12 @@ Windows LAPS (Local Administrator Password Solution) automatically rotates and b
 Key settings this test evaluates:
 
 - **Backup Directory**: Must be set to **Azure AD only** (Entra ID) to store passwords in the cloud where they can be retrieved by authorized admins.
-- **Password Complexity**: Must be `Large + small + numbers + special` (`_4`) or improved (`_8`).
+- **Password Complexity**: Must be `Large + small + numbers + special` (`_4`) or the same with improved readability (`_5`). Passphrase values (`_6`, `_7`, `_8`) are shown by name but are not counted.
 - **Password Length**: Must be **>= 14** characters.
 - **Post-Authentication Actions**: Must be set to a defined action (`_1` reset password / `_3` reset password + logoff / `_5` reset password + reboot / `_11` reset password + logoff + terminate processes) so the password rotates after use.
 - **Automatic Account Management**: Whether LAPS auto-manages the local admin account lifecycle (informational).
 
-The test passes if **at least one LAPS policy** meets **all** of the criteria above (Entra backup AND complexity is `_4` or `_8` AND length >= 14 AND a defined post-auth action). The Intune Settings Catalog only exposes `_1`..`_4` plus the newer `_8` ("improved 4-class") choice for `PasswordComplexity`, so `_4` and `_8` are the only values that satisfy the 4-character-class requirement. A policy that only sets Backup Directory is no longer sufficient.
+The test passes if **at least one LAPS policy** meets **all** of the criteria above (Entra backup AND complexity is `_4` or `_5` AND length >= 14 AND a defined post-auth action). In Windows LAPS, `PasswordComplexity` `_4` is the default 4-character-class option and `_5` is the same with improved readability (excludes I, O, Q, l, o, 0, 1). `_6`, `_7` and `_8` are passphrase options, so only `_4` and `_5` satisfy the 4-character-class requirement. A policy that only sets Backup Directory is no longer sufficient.
 
 #### Remediation action
 
