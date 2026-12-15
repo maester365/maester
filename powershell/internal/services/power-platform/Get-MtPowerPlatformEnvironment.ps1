@@ -11,6 +11,7 @@
     [OutputType([object[]])]
     param()
 
+    Assert-MtPowerPlatformTenant
     if ($__MtSession.PowerPlatformCache.ContainsKey('Environments')) {
         return $__MtSession.PowerPlatformCache['Environments']
     }

@@ -31,11 +31,7 @@
         throw 'The Power Platform connection did not retain an API endpoint. Run Connect-Maester -Service Azure and retry.'
     }
 
-    $graphTenantId = try { [string](Get-MgContext).TenantId } catch { $null }
-    $azureTenantId = [string]$connection.TenantId
-    if ($graphTenantId -and $azureTenantId -and $graphTenantId -ne $azureTenantId) {
-        throw "The Azure context tenant ($azureTenantId) does not match the Microsoft Graph tenant ($graphTenantId). Reconnect both to the same tenant."
-    }
+    Assert-MtPowerPlatformTenant
 
     $requestUri = "$($connection.ApiBaseUri)$RelativeUri"
     $values = [System.Collections.Generic.List[object]]::new()

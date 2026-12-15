@@ -13,6 +13,7 @@
     [OutputType([object[]])]
     param()
 
+    Assert-MtPowerPlatformTenant
     if ($__MtSession.PowerPlatformCache.ContainsKey('DlpPolicies')) {
         return $__MtSession.PowerPlatformCache['DlpPolicies']
     }

@@ -109,6 +109,54 @@ Describe 'Power Platform service layer' {
         $message | Should -BeLike '*does not match the Microsoft Graph tenant*'
     }
 
+    It 'refuses to return cached Power Platform data after the Graph tenant changes' {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = '22222222-2222-2222-2222-222222222222' } }
+        $cacheEntries = @(
+            @{ Getter = 'Get-MtPowerPlatformTenantSetting'; Key = 'TenantSettings' }
+            @{ Getter = 'Get-MtPowerPlatformTenantIsolation'; Key = 'TenantIsolation' }
+            @{ Getter = 'Get-MtPowerPlatformEnvironment'; Key = 'Environments' }
+            @{ Getter = 'Get-MtPowerPlatformDlpPolicy'; Key = 'DlpPolicies' }
+        )
+
+        foreach ($cacheEntry in $cacheEntries) {
+            $message = InModuleScope Maester -Parameters @{ Getter = $cacheEntry.Getter; CacheKey = $cacheEntry.Key } {
+                param($Getter, $CacheKey)
+
+                $__MtSession.PowerPlatformCache = @{}
+                $__MtSession.PowerPlatformCache[$CacheKey] = [pscustomobject]@{ Tenant = 'tenant-a' }
+                try {
+                    & $Getter
+                    throw 'The cached response was returned.'
+                }
+                catch {
+                    $_.Exception.Message
+                }
+            }
+            $message | Should -BeLike '*does not match the Microsoft Graph tenant*'
+        }
+    }
+
+    It 'reuses cached Power Platform data while the Graph tenant is unchanged' {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = '11111111-1111-1111-1111-111111111111' } }
+        $cacheEntries = @(
+            @{ Getter = 'Get-MtPowerPlatformTenantSetting'; Key = 'TenantSettings' }
+            @{ Getter = 'Get-MtPowerPlatformTenantIsolation'; Key = 'TenantIsolation' }
+            @{ Getter = 'Get-MtPowerPlatformEnvironment'; Key = 'Environments' }
+            @{ Getter = 'Get-MtPowerPlatformDlpPolicy'; Key = 'DlpPolicies' }
+        )
+
+        foreach ($cacheEntry in $cacheEntries) {
+            $result = InModuleScope Maester -Parameters @{ Getter = $cacheEntry.Getter; CacheKey = $cacheEntry.Key } {
+                param($Getter, $CacheKey)
+
+                $__MtSession.PowerPlatformCache = @{}
+                $__MtSession.PowerPlatformCache[$CacheKey] = [pscustomobject]@{ Tenant = 'tenant-a' }
+                & $Getter
+            }
+            $result.Tenant | Should -Be 'tenant-a'
+        }
+    }
+
     It 'uses the connection-held token without acquiring one during the request' {
         Mock -ModuleName Maester Invoke-RestMethod {
             [pscustomobject]@{ value = @([pscustomobject]@{ name = 'setting' }) }
