@@ -103,8 +103,8 @@
             if ([string]::IsNullOrWhiteSpace($DisplayName)) {
                 $DisplayName = '(unnamed)'
             }
-            $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
-            $UserPrincipalName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$OrphanedUser.UserPrincipalName))
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+            $UserPrincipalName = Get-MtSafeMarkdown -Text ([string]$OrphanedUser.UserPrincipalName)
             $Reason = [string]$OrphanedUser.Reason -replace '\|', '\|'
             $Result += "`n| $($OrphanedUser.AgentUserId) | $DisplayName | " +
                 "$UserPrincipalName | $($OrphanedUser.ParentIdentityId) | $Reason |"

@@ -247,8 +247,8 @@
         foreach ($Item in $InactiveAgents) {
             $DisplayName = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-            $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
-            $Reason = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Reason))
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+            $Reason = Get-MtSafeMarkdown -Text ([string]$Item.Reason)
             $Result += "`n| $($Item.ObjectId) | $DisplayName | $($Item.AppId) | " +
                 "$($Item.LastSignIn) | $($Item.InactiveDays) | $Reason |"
         }
@@ -260,8 +260,8 @@
             foreach ($Item in $DormantFleetFindings) {
                 $Name = [string]$Item.DisplayName
                 if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-                $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
-                $Reason = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Reason))
+                $Name = Get-MtSafeMarkdown -Text $Name
+                $Reason = Get-MtSafeMarkdown -Text ([string]$Item.Reason)
                 $Result += "`n| $($Item.BlueprintId) | $Name | $($Item.AppId) | " +
                     "$($Item.AgentCount) | $Reason |"
             }
