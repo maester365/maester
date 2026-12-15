@@ -56,7 +56,7 @@ Describe 'AD GPO modification age and link inventories' {
     It 'does not fail an old creation date when modification is recent' {
         InModuleScope Maester { Test-MtAdGpoStale | Should -BeTrue }
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter {
-            $Result -match '2000-01-01' -and $Result -match '2026-01-01' -and $Result -match '&#124;'
+            $Result -match '2000-01-01' -and $Result -match '2026-01-01' -and $Result -match '\\\|'
         }
     }
 
@@ -121,7 +121,7 @@ Describe 'AD GPO modification age and link inventories' {
     It 'investigates a target without direct links without claiming missing effective policy' {
         InModuleScope Maester { Test-MtAdGpoUnlinkedTargetCount | Should -BeTrue }
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter {
-            $Investigate -and $Result -match 'OU=Pilot&#124;test' -and $Result -match 'OUs with direct links \| 0'
+            $Investigate -and $Result -match 'OU=Pilot\\\|test' -and $Result -match 'OUs with direct links \| 0'
         }
     }
 
