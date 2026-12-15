@@ -50,9 +50,26 @@ Describe 'Conditional Access plan inventory' {
         Should -Not -Invoke Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
     }
 
-    It 'Propagates forbidden plans access rather than silently returning standalone-only data' {
-        Mock Invoke-MtGraphRequest -ModuleName Maester { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
-        { Get-MtConditionalAccessPolicy } | Should -Throw '*403 Forbidden*'
+    It 'Returns standalone policies and warns once when plans return <Status>' -ForEach @(
+        @{ Status = '400 Bad Request' }
+        @{ Status = '401 Unauthorized' }
+        @{ Status = '403 Forbidden' }
+        @{ Status = '404 Not Found' }
+    ) {
+        InModuleScope Maester { $__MtSession.CaPlanReadWarning = $null }
+        Mock Invoke-MtGraphRequest -ModuleName Maester { throw $Status } -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
+        Mock Write-Warning -ModuleName Maester {}
+        $first = @(Get-MtConditionalAccessPolicy)
+        $second = @(Get-MtConditionalAccessPolicy)
+        $first.id | Should -Be @('standalone')
+        $second.id | Should -Be @('standalone')
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Message -like '*standalone policies only*' }
+        InModuleScope Maester { $__MtSession.CaPlanReadWarning } | Should -BeLike "*$Status*"
+    }
+
+    It 'Still propagates a throttled or failed plans read' {
+        Mock Invoke-MtGraphRequest -ModuleName Maester { throw '429 Too Many Requests' } -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
+        { Get-MtConditionalAccessPolicy } | Should -Throw '*429*'
     }
 
     It 'Propagates a failed rule read' {

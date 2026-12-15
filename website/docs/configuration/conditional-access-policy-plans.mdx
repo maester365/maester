@@ -29,7 +29,7 @@ The adapter preserves inherited targeting and accumulates inclusions and exclusi
 
 Some combinations cannot safely be flattened into a single condition set. Conflicting scalar/filter expressions, and guest scopes whose type/tenant unions would introduce a cross-product, terminate the inventory rather than inventing effective coverage. These errors identify the plan, rule, and condition to investigate with Entra's scenario evaluation. The adapter is configuration input for existing checks, not a replacement for Entra's sign-in engine or proof of full tenant coverage.
 
-No plans is a valid empty inventory: standalone policies continue to be evaluated. A permission error, unsupported preview API, throttled request, or malformed record must not be mistaken for no plans. Such failures propagate to the caller. `-StandaloneOnly` explicitly selects the original standalone inventory for diagnostic/export callers; security checks must not use it to hide unreadable plans.
+No plans is a valid empty inventory: standalone policies continue to be evaluated. When the plans endpoint can't be read (400, 401, 403 or 404: a missing role, or a cloud where the preview isn't available), the CA checks evaluate standalone policies only and Maester warns once per run that plan rules were left out. A throttled request, a server error or a malformed plan or rule still fails the read, so a transient failure is never mistaken for no plans. `-StandaloneOnly` explicitly selects the original standalone inventory for diagnostic/export callers; security checks must not use it to hide unreadable plans.
 
 ## Read permissions
 
@@ -37,7 +37,7 @@ This integration reads configuration only and does not request write permissions
 
 In a [tenant validation reported by julien-ly on 18 November 2026](https://github.com/maester365/maester/pull/2733#issuecomment-6979345045), an account assigned a single directory role, either **Global Reader** or **Security Reader**, successfully read standalone policies, listed plans, retrieved a plan with inline rules, and read the rules endpoint. The client used delegated `Policy.Read.All` only. These results describe the preview service behavior observed in that tenant; Microsoft's documented role requirements remain the support reference. Validate plan and rule access with the intended audit identity before relying on either reader role.
 
-This affects existing CA checks: the combined collector now requests plans as well as standalone policies. A delegated caller who previously could read standalone policies may receive a plan-read authorization error, even with `Policy.Read.All`. Such an error propagates to the check rather than silently returning standalone-only coverage. Preview availability can also prevent a plans request from succeeding.
+This affects existing CA checks: the combined collector now requests plans as well as standalone policies. A delegated caller who can read standalone policies but not plans, even with `Policy.Read.All`, gets results for standalone policies only, with a warning that plan rules were not evaluated. Preview availability can also prevent a plans request from succeeding. Check the warning before relying on CA results in a tenant that uses plans.
 
 Microsoft currently documents `Policy.Read.ConditionalAccess` for listing plans, but that scope alone returned 403 in the isolated tenant experiment behind this change. No general scope regression or new universal permission requirement is inferred from that one-tenant result.
 

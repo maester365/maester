@@ -10,7 +10,8 @@
     Evaluated plan rules are matched by rule ID to the cached plan inventory and annotated with planId,
     planDisplayName and sourceType for reporting. All evaluation fields and filtering are preserved.
     Reading plans requires a supported delegated Entra role (Conditional Access Administrator or an appropriate
-    custom role) in addition to the Graph read permission. A failed plan read terminates the operation.
+    custom role) in addition to the Graph read permission. When plans can't be read, results are returned
+    without plan annotations and the run warns once; other failed plan reads terminate the operation.
 
     Learn more:
     https://learn.microsoft.com/entra/identity/conditional-access/what-if-tool
@@ -224,7 +225,14 @@
             if ($ConditionalAccessWhatIfResult) {
                 # Match IDs, never names: evaluation results do not identify the parent plan.
                 $planByRuleId = @{}
-                foreach ($plan in @(Get-MtConditionalAccessPolicyPlan -ErrorAction Stop)) {
+                try {
+                    $plans = @(Get-MtConditionalAccessPolicyPlan -ErrorAction Stop)
+                } catch {
+                    # A missing role or a cloud without the preview: return the results without plan annotations.
+                    if (-not (Write-MtCaPlanReadWarning -ErrorRecord $_)) { throw }
+                    $plans = @()
+                }
+                foreach ($plan in $plans) {
                     foreach ($rule in @($plan.rules)) {
                         if ($rule.id) { $planByRuleId[[string]$rule.id] = $plan }
                     }

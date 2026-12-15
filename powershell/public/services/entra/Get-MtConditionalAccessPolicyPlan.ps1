@@ -13,8 +13,9 @@
     On 18 November 2026, julien-ly reported successful plan and rule reads in one tenant with either Global Reader
     or Security Reader and delegated Policy.Read.All. This describes observed preview behavior in that tenant;
     validate plan and rule access with the intended audit identity against Microsoft's documented requirements.
-    Existing CA checks read plans through the combined inventory, so callers who can read standalone policies
-    may still encounter a plan-read error.
+    This command reports a failed read as an error. The combined inventory that CA checks use
+    (Get-MtConditionalAccessPolicy) falls back to standalone policies, with a warning, when plans return 400, 401,
+    403 or 404.
 
     .PARAMETER MetadataOnly
     Reads only plan metadata and does not request child rules. Useful for accountability checks.

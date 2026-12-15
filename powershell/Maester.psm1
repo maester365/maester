@@ -43,6 +43,7 @@ $__MtSession = @{
 	Console                = $null               # Get-MtConsoleMode result for the current Invoke-Maester run
 	PackConnections        = @{}                 # Maester Packs: service -> connection state a pack connector set with Set-MtConnectionState
 	ReportAttachments      = $null               # Add-MtReportAttachment: reports of other tools embedded in the HTML report
+	CaPlanReadWarning      = $null               # Write-MtCaPlanReadWarning: why plan rules were left out of this run, warned once
 }
 New-Variable -Name __MtSession -Value $__MtSession -Scope Script -Force
 

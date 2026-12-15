@@ -9,12 +9,14 @@
     and nested grant/session controls are exposed at the policy level. The rule retains its own ID and state,
     with planId, planDisplayName, planOwners, sourceType, sharedConditions and ruleConditions identifying its source.
     Owners are metadata only. Disabled and report-only rules retain their states and are not promoted to enabled.
-    An empty plan inventory is valid. A failed read or an unsafe condition combination terminates the inventory
+    An empty plan inventory is valid. When the preview plans endpoint can't be read (400, 401, 403 or 404: a missing
+    role, or a cloud without the preview), the standalone policies are returned and the run warns once that plan rules
+    were not evaluated. Throttling, server errors and unsafe condition combinations still terminate the inventory
     instead of presenting partial data as complete. Reading requires CA read access, not write permissions.
     Delegated callers also need a supported Microsoft Entra role: Conditional Access Administrator is the least
     privileged built-in role supported for listing plans; an appropriate custom role is also supported.
     Policy.Read.All alone is not sufficient for every delegated caller. Existing CA checks read plans through
-    the combined inventory, so callers who can read standalone policies may now encounter a plan-read error.
+    the combined inventory; callers who can read standalone policies but not plans get standalone policies only.
     See https://learn.microsoft.com/graph/api/conditionalaccessroot-list-plans?view=graph-rest-beta
 
     .PARAMETER StandaloneOnly
@@ -49,8 +51,15 @@
     $policies = @(Invoke-MtGraphRequest -RelativeUri 'identity/conditionalAccess/policies' -ApiVersion beta -IncludeUnknownEnumMembers -DisableCache:$DisableCache -ErrorAction Stop)
     if ($StandaloneOnly) { return $policies }
 
+    try {
+        $plans = @(Get-MtConditionalAccessPolicyPlan -DisableCache:$DisableCache -ErrorAction Stop)
+    } catch {
+        # A missing role or a cloud without the preview: evaluate standalone policies and warn once.
+        if (-not (Write-MtCaPlanReadWarning -ErrorRecord $_)) { throw }
+        return $policies
+    }
     $effectiveRules = [System.Collections.Generic.List[object]]::new()
-    foreach ($plan in @(Get-MtConditionalAccessPolicyPlan -DisableCache:$DisableCache -ErrorAction Stop)) {
+    foreach ($plan in $plans) {
         foreach ($rule in @($plan.rules)) {
             $effectiveRules.Add((ConvertTo-MtConditionalAccessPolicy -Plan $plan -Rule $rule))
         }

@@ -109,9 +109,19 @@ Describe 'What If plan-rule reporting' {
         Should -Not -Invoke Get-MtConditionalAccessPolicyPlan -ModuleName Maester
     }
 
-    It 'Propagates an unreadable inventory instead of rendering plan rules as standalone policies' {
-        Mock Get-MtConditionalAccessPolicyPlan -ModuleName Maester { throw '403 plans access denied' }
-        { Test-MtConditionalAccessWhatIf -UserId $script:userId -IncludeApplications $script:appId } | Should -Throw '*403 plans access denied*'
+    It 'Returns the evaluation without plan annotations and warns when plans are forbidden' {
+        InModuleScope Maester { $__MtSession.CaPlanReadWarning = $null }
+        Mock Get-MtConditionalAccessPolicyPlan -ModuleName Maester { throw '403 Forbidden' }
+        Mock Write-Warning -ModuleName Maester {}
+        $result = @(Test-MtConditionalAccessWhatIf -UserId $script:userId -IncludeApplications $script:appId)
+        $result.Count | Should -BeGreaterThan 0
+        $result.planId | Should -BeNullOrEmpty
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'Propagates a failed inventory read instead of rendering plan rules as standalone policies' {
+        Mock Get-MtConditionalAccessPolicyPlan -ModuleName Maester { throw '503 Service Unavailable' }
+        { Test-MtConditionalAccessWhatIf -UserId $script:userId -IncludeApplications $script:appId } | Should -Throw '*503*'
     }
 
     It 'Keeps rule identity and plan links through the actual MT.1034 check and affected-object collector' {
