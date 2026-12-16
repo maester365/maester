@@ -146,44 +146,26 @@
         "AD-GMC-11",
         "AD-GPO-01",
         "AD-GPO-02",
-        "AD-GPO-03",
         "AD-GPO-04",
-        "AD-GPO-05",
         "AD-GPOL-01",
         "AD-GPOL-02",
         "AD-GPOL-03",
         "AD-GPOL-04",
         "AD-GPOL-05",
-        "AD-GPOL-06",
         "AD-GPOREP-01",
-        "AD-GPOREP-02",
         "AD-GPOREP-03",
-        "AD-GPOREP-04",
         "AD-GPOREP-05",
         "AD-GPOREP-06",
         "AD-GPOREP-07",
-        "AD-GPOREP-08",
         "AD-GPOREP-09",
         "AD-GPOREP-10",
-        "AD-GPOREP-11",
         "AD-GPOREP-12",
-        "AD-GPOREP-13",
         "AD-GPOREP-14",
         "AD-GPOREP-15",
-        "AD-GPOREP-16",
         "AD-GPOREP-17",
-        "AD-GPOREP-18",
-        "AD-GPOREP-19",
-        "AD-GPOREP-20",
-        "AD-GPOS-01",
         "AD-GPOS-02",
-        "AD-GPOS-03",
         "AD-GPOS-04",
-        "AD-GPOS-05",
-        "AD-GPOS-06",
-        "AD-GPOS-07",
         "AD-GPOS-08",
-        "AD-GPOS-09",
         "AD-GRP-01",
         "AD-GRP-02",
         "AD-GRP-03",
@@ -286,6 +268,114 @@
         "AD-USER-27",
         "AD-USER-28",
         "AD-USER-29"
+      ]
+    },
+    {
+      "Tag": "AD-GPO-03",
+      "Tests": [
+        "AD-GPO-02"
+      ]
+    },
+    {
+      "Tag": "AD-GPO-05",
+      "Tests": [
+        "AD-GPO-04"
+      ]
+    },
+    {
+      "Tag": "AD-GPOL-06",
+      "Tests": [
+        "AD-GPOL-03"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-02",
+      "Tests": [
+        "AD-GPOREP-01"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-04",
+      "Tests": [
+        "AD-GPOREP-03"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-08",
+      "Tests": [
+        "AD-GPOREP-07"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-11",
+      "Tests": [
+        "AD-GPOREP-10"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-13",
+      "Tests": [
+        "AD-GPOREP-12"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-16",
+      "Tests": [
+        "AD-GPOREP-15"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-18",
+      "Tests": [
+        "AD-GPOREP-17"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-19",
+      "Tests": [
+        "AD-GPOREP-17"
+      ]
+    },
+    {
+      "Tag": "AD-GPOREP-20",
+      "Tests": [
+        "AD-GPOREP-17"
+      ]
+    },
+    {
+      "Tag": "AD-GPOS-01",
+      "Tests": [
+        "AD-GPO-01"
+      ]
+    },
+    {
+      "Tag": "AD-GPOS-03",
+      "Tests": [
+        "AD-GPOS-02"
+      ]
+    },
+    {
+      "Tag": "AD-GPOS-05",
+      "Tests": [
+        "AD-GPOS-04"
+      ]
+    },
+    {
+      "Tag": "AD-GPOS-06",
+      "Tests": [
+        "AD-GPOS-04"
+      ]
+    },
+    {
+      "Tag": "AD-GPOS-07",
+      "Tests": [
+        "AD-GPOS-04"
+      ]
+    },
+    {
+      "Tag": "AD-GPOS-09",
+      "Tests": [
+        "AD-GPOS-08"
       ]
     },
     {
@@ -444,49 +534,32 @@
       "Tests": [
         "AD-GPO-01",
         "AD-GPO-02",
-        "AD-GPO-03",
         "AD-GPO-04",
-        "AD-GPO-05",
         "AD-GPOL-01",
         "AD-GPOL-02",
         "AD-GPOL-03",
         "AD-GPOL-04",
-        "AD-GPOL-05",
-        "AD-GPOL-06"
+        "AD-GPOL-05"
       ]
     },
     {
       "Tag": "AD.GPOState",
       "Tests": [
+        "AD-GPO-01",
         "AD-GPOREP-01",
-        "AD-GPOREP-02",
         "AD-GPOREP-03",
-        "AD-GPOREP-04",
         "AD-GPOREP-05",
         "AD-GPOREP-06",
         "AD-GPOREP-07",
-        "AD-GPOREP-08",
         "AD-GPOREP-09",
         "AD-GPOREP-10",
-        "AD-GPOREP-11",
         "AD-GPOREP-12",
-        "AD-GPOREP-13",
         "AD-GPOREP-14",
         "AD-GPOREP-15",
-        "AD-GPOREP-16",
         "AD-GPOREP-17",
-        "AD-GPOREP-18",
-        "AD-GPOREP-19",
-        "AD-GPOREP-20",
-        "AD-GPOS-01",
         "AD-GPOS-02",
-        "AD-GPOS-03",
         "AD-GPOS-04",
-        "AD-GPOS-05",
-        "AD-GPOS-06",
-        "AD-GPOS-07",
-        "AD-GPOS-08",
-        "AD-GPOS-09"
+        "AD-GPOS-08"
       ]
     },
     {
@@ -1161,11 +1234,6 @@
         "CISA.MS.AAD.8.2",
         "CISA.MS.AAD.8.3",
         "CISA.MS.EXO.1.1",
-        "CISA.MS.EXO.10.1",
-        "CISA.MS.EXO.10.2",
-        "CISA.MS.EXO.10.3",
-        "CISA.MS.EXO.11.1",
-        "CISA.MS.EXO.11.2",
         "CISA.MS.EXO.11.3",
         "CISA.MS.EXO.12.1",
         "CISA.MS.EXO.12.2",
@@ -1177,8 +1245,6 @@
         "CISA.MS.EXO.15.1",
         "CISA.MS.EXO.15.2",
         "CISA.MS.EXO.15.3",
-        "CISA.MS.EXO.16.1",
-        "CISA.MS.EXO.16.2",
         "CISA.MS.EXO.17.1",
         "CISA.MS.EXO.17.2",
         "CISA.MS.EXO.17.3",
@@ -1196,11 +1262,15 @@
         "CISA.MS.EXO.8.2",
         "CISA.MS.EXO.8.3",
         "CISA.MS.EXO.8.4",
-        "CISA.MS.EXO.9.1",
         "CISA.MS.EXO.9.2",
-        "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
-        "CISA.MS.EXO.9.5",
+        "CISA.MS.SECURITYSUITE.1.1",
+        "CISA.MS.SECURITYSUITE.1.2",
+        "CISA.MS.SECURITYSUITE.1.3",
+        "CISA.MS.SECURITYSUITE.2.1",
+        "CISA.MS.SECURITYSUITE.2.4",
+        "CISA.MS.SECURITYSUITE.4.1",
+        "CISA.MS.SECURITYSUITE.4.2",
         "CISA.MS.SHAREPOINT.1.1",
         "CISA.MS.SHAREPOINT.1.2",
         "CISA.MS.SHAREPOINT.1.3",
@@ -1209,6 +1279,66 @@
         "CISA.MS.SHAREPOINT.3.1",
         "CISA.MS.SHAREPOINT.3.2",
         "CISA.MS.SHAREPOINT.3.3"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.10.1",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.1.3"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.10.2",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.1.3"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.10.3",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.1.2"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.11.1",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.2.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.11.2",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.2.4"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.16.1",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.4.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.16.2",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.4.2"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.9.1",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.1.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.9.3",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.1.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.9.5",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.1.1"
       ]
     },
     {
@@ -2152,11 +2282,6 @@
       "Tag": "MS.EXO",
       "Tests": [
         "CISA.MS.EXO.1.1",
-        "CISA.MS.EXO.10.1",
-        "CISA.MS.EXO.10.2",
-        "CISA.MS.EXO.10.3",
-        "CISA.MS.EXO.11.1",
-        "CISA.MS.EXO.11.2",
         "CISA.MS.EXO.11.3",
         "CISA.MS.EXO.12.1",
         "CISA.MS.EXO.12.2",
@@ -2168,8 +2293,6 @@
         "CISA.MS.EXO.15.1",
         "CISA.MS.EXO.15.2",
         "CISA.MS.EXO.15.3",
-        "CISA.MS.EXO.16.1",
-        "CISA.MS.EXO.16.2",
         "CISA.MS.EXO.17.1",
         "CISA.MS.EXO.17.2",
         "CISA.MS.EXO.17.3",
@@ -2187,11 +2310,15 @@
         "CISA.MS.EXO.8.2",
         "CISA.MS.EXO.8.3",
         "CISA.MS.EXO.8.4",
-        "CISA.MS.EXO.9.1",
         "CISA.MS.EXO.9.2",
-        "CISA.MS.EXO.9.3",
         "CISA.MS.EXO.9.4",
-        "CISA.MS.EXO.9.5"
+        "CISA.MS.SECURITYSUITE.1.1",
+        "CISA.MS.SECURITYSUITE.1.2",
+        "CISA.MS.SECURITYSUITE.1.3",
+        "CISA.MS.SECURITYSUITE.2.1",
+        "CISA.MS.SECURITYSUITE.2.4",
+        "CISA.MS.SECURITYSUITE.4.1",
+        "CISA.MS.SECURITYSUITE.4.2"
       ]
     },
     {
@@ -2203,31 +2330,31 @@
     {
       "Tag": "MS.EXO.10.1",
       "Tests": [
-        "CISA.MS.EXO.10.1"
+        "CISA.MS.SECURITYSUITE.1.3"
       ]
     },
     {
       "Tag": "MS.EXO.10.2",
       "Tests": [
-        "CISA.MS.EXO.10.2"
+        "CISA.MS.SECURITYSUITE.1.3"
       ]
     },
     {
       "Tag": "MS.EXO.10.3",
       "Tests": [
-        "CISA.MS.EXO.10.3"
+        "CISA.MS.SECURITYSUITE.1.2"
       ]
     },
     {
       "Tag": "MS.EXO.11.1",
       "Tests": [
-        "CISA.MS.EXO.11.1"
+        "CISA.MS.SECURITYSUITE.2.1"
       ]
     },
     {
       "Tag": "MS.EXO.11.2",
       "Tests": [
-        "CISA.MS.EXO.11.2"
+        "CISA.MS.SECURITYSUITE.2.4"
       ]
     },
     {
@@ -2299,13 +2426,13 @@
     {
       "Tag": "MS.EXO.16.1",
       "Tests": [
-        "CISA.MS.EXO.16.1"
+        "CISA.MS.SECURITYSUITE.4.1"
       ]
     },
     {
       "Tag": "MS.EXO.16.2",
       "Tests": [
-        "CISA.MS.EXO.16.2"
+        "CISA.MS.SECURITYSUITE.4.2"
       ]
     },
     {
@@ -2413,7 +2540,7 @@
     {
       "Tag": "MS.EXO.9.1",
       "Tests": [
-        "CISA.MS.EXO.9.1"
+        "CISA.MS.SECURITYSUITE.1.1"
       ]
     },
     {
@@ -2425,7 +2552,7 @@
     {
       "Tag": "MS.EXO.9.3",
       "Tests": [
-        "CISA.MS.EXO.9.3"
+        "CISA.MS.SECURITYSUITE.1.1"
       ]
     },
     {
@@ -2437,7 +2564,7 @@
     {
       "Tag": "MS.EXO.9.5",
       "Tests": [
-        "CISA.MS.EXO.9.5"
+        "CISA.MS.SECURITYSUITE.1.1"
       ]
     },
     {

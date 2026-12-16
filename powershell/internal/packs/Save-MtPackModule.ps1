@@ -1,4 +1,4 @@
-function Save-MtPackModule {
+﻿function Save-MtPackModule {
     <#
     .SYNOPSIS
     Saves the PowerShell Gallery modules a pack declares, and returns the pinned module closure for the lock file (Maester Packs design, section 4.2).
@@ -49,6 +49,7 @@ function Save-MtPackModule {
             if ($external) {
                 $path = $external; $source = 'External'
             } elseif ($PSCmdlet.ShouldProcess("$($item.Name) $($item.Version)", "Save the module from $Repository")) {
+                Write-MtPackProgress "Saving the module $($item.Name) $($item.Version) from $(if ($Repository -eq 'PSGallery') { 'the PowerShell Gallery' } else { $Repository })"
                 Save-MtPackModuleFromGallery -Name $item.Name -Version $item.Version -Store $store -Repository $Repository
                 $path = Find-MtPackModuleFolder -Name $item.Name -Version $item.Version -Root $store
             }

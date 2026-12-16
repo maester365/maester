@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
     $script:fixture = (Resolve-Path "$PSScriptRoot/../fixtures/packs/sample").Path
 
@@ -70,11 +70,63 @@ Describe 'Maester Pack manifest' {
         @{ Case = 'a banner that is not an image'; Change = { param($m) $m | Add-Member Banner 'banner.svg' }; Code = 'InvalidManifest' }
         @{ Case = 'a Guide that is not a JSON file'; Change = { param($m) $m | Add-Member Guide 'guide.md' }; Code = 'InvalidManifest' }
         @{ Case = 'a Guide file that does not exist'; Change = { param($m) $m | Add-Member Guide 'maester-pack.guide.json' }; Code = 'InvalidManifest' }
+        @{ Case = 'a Report that is not an object'; Change = { param($m) $m | Add-Member Report 'menu' }; Code = 'InvalidManifest' }
+        @{ Case = 'a menu entry with neither a Title nor a Section'; Change = { param($m) $m | Add-Member Report @{ Navigation = @(@{ View = 'pack' }) } }; Code = 'InvalidManifest' }
+        @{ Case = 'a menu entry with both a Title and a Section'; Change = { param($m) $m | Add-Member Report @{ Navigation = @(@{ Title = 'A'; Section = 'B'; View = 'pack' }) } }; Code = 'InvalidManifest' }
+        @{ Case = 'a plan menu entry without its attachment'; Change = { param($m) $m | Add-Member Report @{ Navigation = @(@{ Title = 'Plan'; View = 'plan' }) } }; Code = 'InvalidManifest' }
+        @{ Case = 'a logo that is not a mark name'; Change = { param($m) $m | Add-Member Report @{ Logo = 'https://example.com/logo.png' } }; Code = 'InvalidManifest' }
+        @{ Case = 'a nested menu entry with GroupBy that is not a list of names'; Change = { param($m) $m | Add-Member Report @{ Navigation = @(@{ Section = 'Results'; Items = @(@{ Title = 'By pillar'; View = 'tests'; GroupBy = @(1) }) }) } }; Code = 'InvalidManifest' }
     ) {
         $pack = Copy-SamplePack -Destination (Join-Path $TestDrive "pack-$([guid]::NewGuid().ToString('n'))") -Edit { param($p) Set-Manifest -Pack $p -Change $Change }
         $result = Test-MtPack $pack
         $result.IsValid | Should -BeFalse
         $result.Errors.Code | Should -Contain $Code
+    }
+
+    It 'accepts a menu of any depth, and warns about a view it does not know and a menu over five levels deep' {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'menu')
+        # Two rows, then four levels the plan view expands to: six in all.
+        $deep = @{ Title = 'Plans'; Items = @(@{ Title = 'Plan'; View = 'plan'; Attachment = 'plan'; Expand = @('pillars', 'areas', 'lanes', 'tasks') }) }
+        Set-Manifest -Pack $pack -Change {
+            param($m)
+            $m | Add-Member Report @{ Navigation = @(
+                    @{ Title = 'Overview'; View = 'pack' }
+                    @{ Section = 'Results'; Items = @(@{ Title = 'By pillar'; Id = 'by-pillar'; View = 'tests'; GroupBy = @('Pillar', 'Category'); Filter = @{ Pillar = @('Identity') } }) }
+                    @{ Title = 'Timeline'; View = 'timeline' }
+                    $deep
+                ) }
+        }
+        $read = InModuleScope Maester -Parameters @{ Path = $pack } { param($Path) Read-MtPackManifest -Path $Path }
+        $read.Errors | Should -BeNullOrEmpty
+        @($read.Warnings) -match "view 'timeline'" | Should -Not -BeNullOrEmpty
+        @($read.Warnings) -match '6 levels deep' | Should -Not -BeNullOrEmpty
+    }
+
+    It 'reads the Settings a pack declares, and refuses <Case>' -ForEach @(
+        @{ Case = 'a name without a namespace'; Settings = @{ Regions = @{ Type = 'string[]' } }; Message = '*must be named Namespace.Key*' }
+        @{ Case = 'a setting without a type'; Settings = @{ 'Contoso.Regions' = @{ Default = @() } }; Message = '*needs a Type*' }
+        @{ Case = 'a type Maester does not know'; Settings = @{ 'Contoso.Regions' = @{ Type = 'datetime' } }; Message = '*needs a Type*' }
+        @{ Case = 'allowed values for a number'; Settings = @{ 'Contoso.Limit' = @{ Type = 'int'; AllowedValues = @('1') } }; Message = '*AllowedValues is a list of strings*' }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive "settings-$([guid]::NewGuid().ToString('n'))")
+        Set-Manifest -Pack $pack -Change { param($m) $m | Add-Member -NotePropertyName Settings -NotePropertyValue @{ 'Contoso.Regions' = @{ Type = 'string[]'; Default = @('eu'); Description = 'Regions to check.'; Colour = 'red' } } -Force }
+        $ok = InModuleScope Maester -Parameters @{ Path = $pack } { param($Path) Read-MtPackManifest -Path $Path }
+        $ok.Errors | Should -BeNullOrEmpty
+        $ok.Manifest.Settings.'Contoso.Regions'.Type | Should -Be 'string[]'
+        @($ok.Warnings) -match "unknown key 'Colour'" | Should -Not -BeNullOrEmpty
+
+        Set-Manifest -Pack $pack -Change { param($m) $m | Add-Member -NotePropertyName Settings -NotePropertyValue $Settings -Force }
+        $bad = InModuleScope Maester -Parameters @{ Path = $pack } { param($Path) Read-MtPackManifest -Path $Path }
+        @($bad.Errors.Message) -like $Message | Should -Not -BeNullOrEmpty
+        @($bad.Manifest.Settings.PSObject.Properties).Count | Should -Be 0
+    }
+
+    It 'accepts the menu of the Zero Trust Assessment pack without a warning' {
+        $read = InModuleScope Maester -Parameters @{ Path = (Join-Path $PSScriptRoot '../../../packs/zero-trust-assessment') } { param($Path) Read-MtPackManifest -Path $Path -Official }
+        $read.Errors | Should -BeNullOrEmpty
+        $read.Warnings | Should -BeNullOrEmpty
+        @($read.Manifest.Report.Navigation).Count | Should -BeGreaterThan 0
+        $read.Manifest.Report.Logo | Should -Be 'microsoft'
     }
 
     It 'accepts a user-installed module that runs in a child process, and says so' {
@@ -263,16 +315,23 @@ Describe 'Installing and loading a pack' {
         $out = Install-MtPack $script:fixture -NonInteractive 6>&1
         @($out | Where-Object { $_ -isnot [System.Management.Automation.InformationRecord] }) | Should -BeNullOrEmpty
         $text = ($out | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
-        $text | Should -Match 'Installed CNT  contoso\.sample v1\.0\.0'
-        $text | Should -Match 'Run only this pack: +Invoke-Maester -Pack CNT -SkipBuiltIn'
-        $text | Should -Match 'Connect its service: +Connect-Maester -Service CNT\.Sample'
+        $text | Should -Match 'Installed CNT v1\.0\.0 with 2 tests\.'
+        $text | Should -Match 'Run it with Invoke-Maester -Pack CNT'
+        $text | Should -Match 'Connect it with Connect-Maester -Service CNT\.Sample'
+        $text | Should -Not -Match 'packs\.maester\.cloud' -Because 'a pack from a local folder has no page there'
         $pack = Get-MtPack contoso.sample
         $pack.Code | Should -Be 'CNT'
         $pack.PSObject.TypeNames | Should -Contain 'Maester.Pack'
         ($pack | Format-Table | Out-String -Width 200) | Should -Match 'Code +Name'
     }
 
-    It 'asks for the pack code, shown in a box with the pack''s name and ID, before content younger than the cooldown' {
+    It 'links a public pack''s page on packs.maester.cloud after the install' {
+        $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT.GWS'; Version = '1.0.0'; Tests = @('MP.CNT.GWS.1001'); Services = @(); Public = $true }
+        $text = (InModuleScope Maester -Parameters @{ E = $entry } { Show-MtPackInstalled -Entry $E 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'See https://packs\.maester\.cloud/p/cnt\.gws for how to connect, run and configure it\.'
+    }
+
+    It 'asks for the pack code, shown with the pack''s name and publisher, before content younger than the cooldown' {
         $result = InModuleScope Maester {
             $candidate = [pscustomobject]@{
                 Kind = 'GitHub'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = $null; Commit = 'abcdef1234567'; Ref = 'main'
@@ -284,18 +343,60 @@ Describe 'Installing and loading a pack' {
             $script:prompts = [System.Collections.Generic.List[string]]::new()
             Mock Read-MtPackConfirmation { $script:prompts.Add($Prompt); 'contoso.sample' }
             $wrong = Show-MtPackApproval -Candidate $candidate 6>&1 | Select-Object -Last 1
+            Mock Read-MtPackConfirmation { $script:prompts.Add($Prompt); '' }
+            $cancelled = Show-MtPackApproval -Candidate $candidate 6>&1 | Select-Object -Last 1
             Mock Read-MtPackConfirmation { $script:prompts.Add($Prompt); 'CNT' }
             $screen = @(Show-MtPackApproval -Candidate $candidate 6>&1)
-            [pscustomobject]@{ Wrong = $wrong; Right = $screen[-1]; Screen = (@($screen | Select-Object -SkipLast 1 | ForEach-Object { "$_" }) -join "`n") -replace "`e\[[0-9;]*m", ''; Prompts = $script:prompts }
+            [pscustomobject]@{ Wrong = $wrong; Cancelled = $cancelled; Right = $screen[-1]; Screen = (@($screen | Select-Object -SkipLast 1 | ForEach-Object { "$_" }) -join "`n") -replace "`e\[[0-9;]*m", ''; Prompts = $script:prompts }
         }
         $result.Wrong.Approved | Should -BeFalse
+        $result.Wrong.Cancelled | Should -BeFalse
         $result.Wrong.Reason | Should -Match "its code, CNT, not 'contoso\.sample'"
+        $result.Cancelled.Approved | Should -BeFalse
+        $result.Cancelled.Cancelled | Should -BeTrue
         $result.Right.Approved | Should -BeTrue
-        $result.Prompts[0] -replace "`e\[[0-9;]*m", '' | Should -Match 'Type the pack code CNT to install it'
-        $result.Screen | Should -Match 'Install a Maester Pack'
+        $result.Prompts[0] -replace "`e\[[0-9;]*m", '' | Should -Match 'To install it, type CNT \(or press Enter to cancel\)'
         $result.Screen | Should -Match 'CNT +Contoso sample +v1\.0\.0'
-        $result.Screen | Should -Match 'contoso\.sample . by contoso'
-        $result.Screen | Should -Match 'Cooldown +NOT MET \(72 hours\)'
+        $result.Screen | Should -Match 'by contoso . github\.com/contoso/maester-sample \(main\)'
+        $result.Screen | Should -Match 'Adds 1 test\.'
+        $result.Screen | Should -Match 'This version is 0 hours old\. New versions usually wait 72 hours'
+        $result.Screen | Should -Not -Match 'Risk|LOW|MEDIUM|HIGH'
+    }
+
+    It 'asks a plain yes or no for a pack that uses Gallery modules, whether or not the module is already installed' {
+        $result = InModuleScope Maester {
+            $base = @{
+                Kind = 'GitHub'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = $null; Commit = 'abcdef1234567'; Ref = 'v1.0.0'
+                CooldownMet = $true; CooldownHours = 72; AgeHours = 100; AgeSource = 'ImmutableRelease'; Release = $null; Newer = $null; Archived = $false
+                Risk = 'Medium'; Binaries = @(); TestIds = @('MP.CNT.1001', 'MP.CNT.1002')
+                Findings = @([pscustomobject]@{ Severity = 'Medium'; Code = 'Dependencies'; Message = 'The pack uses 1 PowerShell Gallery module(s): Contoso.Api 1.0.0.'; File = $null; Line = $null })
+                Manifest = [pscustomobject]@{ Id = 'contoso.sample'; Name = 'Contoso sample'; Version = '1.0.0'; Code = 'CNT'; Publisher = 'contoso'
+                    Connectors = @(); Uses = [pscustomobject]@{ Services = @('Graph'); GraphScopes = @('User.Read.All'); Network = @(); TenantWrites = @() } }
+            }
+            Mock Read-MtPackConfirmation { $script:prompt = $Prompt; 'y' }
+            foreach ($source in 'PSGallery', 'External') {
+                $candidate = [pscustomobject]($base + @{ Modules = @([pscustomobject]@{ Name = 'Contoso.Api'; Version = '1.0.0'; Source = $source }) })
+                $screen = @(Show-MtPackApproval -Candidate $candidate 6>&1)
+                [pscustomobject]@{ Source = $source; Approval = $screen[-1]; Prompt = $script:prompt -replace "`e\[[0-9;]*m", ''; Screen = (@($screen | Select-Object -SkipLast 1 | ForEach-Object { "$_" }) -join "`n") -replace "`e\[[0-9;]*m", '' }
+            }
+        }
+        foreach ($r in $result) {
+            $r.Approval.Approved | Should -BeTrue -Because $r.Source
+            $r.Prompt | Should -Match 'Install CNT from contoso\? \[Y\] Yes  \[N\] No' -Because $r.Source
+            $r.Screen | Should -Match 'Reaches Microsoft Graph \(User\.Read\.All\)\.' -Because $r.Source
+            $r.Screen | Should -Not -Match 'Worth knowing' -Because 'the modules are listed once, not again as a finding'
+        }
+        $result[0].Screen | Should -Match 'Uses Contoso\.Api 1\.0\.0\.'
+        $result[1].Screen | Should -Match 'Uses Contoso\.Api 1\.0\.0 \(your installed copy\)\.'
+    }
+
+    It 'returns without an error when the person answers no' {
+        Mock -ModuleName Maester Read-MtPackConfirmation { 'n' }
+        Mock -ModuleName Maester Test-MtPackNonInteractive { $false }
+        $out = Install-MtPack $script:fixture 6>&1
+        $text = ($out | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Cancelled\. The pack CNT was not installed\.'
+        Test-Path 'maester-packs.lock.json' | Should -BeFalse
     }
 
     It 'does not install a pack above -AcceptRisk without a console' {
@@ -658,7 +759,7 @@ Describe 'Pack updates, config and policy' {
         $null = Install-MtPack $script:fixture -NonInteractive 6>$null
         $before = (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs[0].ApprovedAt
         Mock -ModuleName Maester Show-MtPackApproval { throw 'asked again' }
-        $result = Update-MtPack -NonInteractive 6>$null
+        $result = Update-MtPack -NonInteractive -PassThru 6>$null
         $result.Status | Should -Be 'UpToDate'
         Should -Invoke -ModuleName Maester Show-MtPackApproval -Times 0 -Exactly
         (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs[0].ApprovedAt | Should -Be $before

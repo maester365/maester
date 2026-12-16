@@ -1,8 +1,8 @@
-﻿Agent Identity Blueprints and Blueprint Principals should have assigned sponsors.
+Agent Identity Blueprints and Blueprint Principals should have assigned sponsors.
 
 Sponsors provide business ownership and ongoing accountability for AI agents. While technical owners maintain configuration and authentication settings, sponsors justify why the agent exists, approve access scopes, and ensure the agent's activities remain aligned with organizational security policies.
 
-This check audits all Agent Identity Blueprints and Blueprint Principals to verify that designated sponsors are assigned.
+This check audits all Agent Identity Blueprints and Blueprint Principals to verify that designated sponsors are assigned. When the tenant has no Agent Identity Blueprint or Blueprint Principal, the check is skipped as not applicable.
 
 ### Remediation action:
 

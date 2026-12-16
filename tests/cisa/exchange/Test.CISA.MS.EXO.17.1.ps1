@@ -26,8 +26,8 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1685.002',
-        Control = 'cisa-scuba:MS.EXO.17.1',
-        Service = ('ExchangeOnline', 'SecurityCompliance'),
+        Control = ('cisa-scuba:MS.EXO.17.1', 'secure-score:mip_search_auditlog'),
+        Service = 'ExchangeOnline',
         Author = 'soulemike'
     )]
     [CmdletBinding()]

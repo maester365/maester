@@ -166,6 +166,14 @@ deleugpn:
 
 DrPye:
 
+dustinscholl:
+  name: Dustin Scholl
+  title: Cyber Security Architect
+  company: glueckkanja AG
+  location: Germany
+  socials:
+    linkedin: dustin-scholl
+
 earbona23:
   name: Eduard Arbona
   title: Security engineer, Microsoft Entra ID and cloud identity
@@ -174,7 +182,7 @@ earbona23:
   url: https://consulting.arrankago.com
   socials:
     linkedin: eduard-arbona-99872b403
-    bluesky: arbona.bsky.social
+    bluesky: eduardarbona.bsky.social
 
 f-bader:
   name: Fabian Bader
@@ -198,6 +206,17 @@ fflaten:
     x: FrodeFlaten
     linkedin: frodeflaten
     bluesky: frodeflaten.com
+
+FiraSenax:
+  name: Sven Frank
+  title: Principal Cybersecurity Architect
+  company: SAP SE
+  location: Germany
+  url: https://frank.cloud
+  socials:
+    x: sven_frank
+    linkedin: svenfrank
+    bluesky: svenfrank.bsky.social
 
 GuidoBaijense:
 
@@ -225,6 +244,9 @@ JeanPhilippeGeorge:
   company: SodixCH
   url: https://www.sodix.ch
 
+JeremyFinney-lgtm:
+  name: Jeremy Finney
+
 jed-exotic:
   name: Jed
   title: Fair warning, it's the parrot doing most of the coding
@@ -246,6 +268,15 @@ Jhope188:
     linkedin: jhope188
 
 joshuafdo:
+
+julien-ly:
+  name: Julien Ly
+  title: Microsoft Identity & Security Architect
+  company: MADS
+  location: France
+  url: https://julienly.com
+  socials:
+    linkedin: julien-ly
 
 kayasax:
 

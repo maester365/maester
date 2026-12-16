@@ -6,7 +6,7 @@
 .DESCRIPTION
    Use this cmdlet to connect to Microsoft Graph and the Microsoft 365 services that Maester can assess. By default, it connects to Microsoft Graph. Use -Service All to connect to Microsoft 365 services, including Microsoft Graph, Azure, Exchange Online, Security & Compliance, Microsoft Teams, SharePoint Online, and Dataverse.
 
-   Non-Microsoft 365 services such as Active Directory and GitHub are not included in -Service All and must be explicitly specified.
+   Non-Microsoft 365 services such as Active Directory, Azure DevOps and GitHub are not included in -Service All and must be explicitly specified.
 
    When it finishes, Connect-Maester shows a summary table with the status of each service it tried (Connected, Skipped, Failed or Not installed) and a short detail. Use -Verbose to see the step-by-step messages for each connection.
 
@@ -35,6 +35,27 @@
    Connect-Maester -Service ActiveDirectory
 
    Validates connectivity to the current Active Directory domain. Active Directory must be explicitly selected and is not included in -Service All.
+
+.EXAMPLE
+   Connect-Maester -Service ActiveDirectory -ActiveDirectoryServer 'dc01.contoso.com' -ActiveDirectoryTlsMode None -ActiveDirectoryForceUnencrypted
+
+   Disables LDAP TLS and SASL sealing for an isolated test lab only, exposing directory queries and results. Both options are required; Auto never falls back to LDAP without TLS. Kerberos/NTLM exchange authentication tokens, not the plaintext password. Signing is left to platform policy and, if negotiated, protects integrity, not confidentiality. Unsupported protection opt-outs fail before a directory query.
+
+.EXAMPLE
+   Connect-Maester -Service ActiveDirectory -ActiveDirectoryServer 'dc01.contoso.com' -ActiveDirectoryTlsMode None -ActiveDirectoryForceUnencrypted -ActiveDirectoryForceUnsigned
+
+   Additionally disables SASL signing for an isolated test lab. Queries and results have neither confidentiality nor message integrity protection. The connection fails if client or DC policy prevents the requested opt-outs. Maester does not change host or DC policy. These settings affect LDAP, not SMB/SYSVOL or WinRM.
+
+.EXAMPLE
+   $credential = Get-Credential
+   Connect-Maester -Service ActiveDirectory -ActiveDirectoryServer 'dc01.contoso.com' -ActiveDirectoryCredential $credential -ActiveDirectoryAuthMode Basic -ActiveDirectoryTlsMode None -ActiveDirectoryForceUnencrypted -ActiveDirectoryAllowPlaintextPassword
+
+   Explicitly permits a Basic/simple bind that transmits the username and password in plaintext to a server this connection does not authenticate. Queries and results are also plaintext and unsigned. Use only in an isolated test lab. An explicit server is required, but does not authenticate that server. Every reconnect sends the password again and repeats the warning. Do not use ForceUnsigned with Basic; simple binds have no SASL signing.
+
+.EXAMPLE
+   Connect-Maester -Service Graph,AzureDevOps -AzureDevOpsOrganization 'contoso'
+
+   Connects to Microsoft Graph and the Azure DevOps organization 'contoso' for the Azure DevOps (AZDO) tests. The Azure DevOps connection needs the community ADOPS module (Install-Module ADOPS -Scope CurrentUser), which Maester does not install. When an Az context exists (for example after Connect-Maester -Service Azure), its access token is passed to Connect-ADOPS; otherwise Connect-ADOPS signs in interactively. The organization can also be set with AzureDevOpsOrganization in maester-config.json.
 
 .EXAMPLE
    Connect-Maester -Service Azure,Graph
@@ -146,11 +167,12 @@
       [ValidateSet('O365China', 'O365Default', 'O365GermanyCloud', 'O365USGovDoD', 'O365USGovGCCHigh')]
       [string]$ExchangeEnvironmentName = 'O365Default',
 
-      # The Teams environment to connect to. Default is O365Default.
+      # The Teams environment to connect to. When omitted, it follows -ExchangeEnvironmentName: O365USGovGCCHigh uses
+      # TeamsGCCH, O365USGovDoD uses TeamsDOD, O365China uses TeamsChina, and any other value uses the commercial cloud.
       [ValidateSet('TeamsChina', 'TeamsGCCH', 'TeamsDOD')]
       [string]$TeamsEnvironmentName = $null,
 
-      # The services to connect to such as Active Directory, Azure, Dataverse (for Copilot Studio tests), EXO, GitHub, and SharePoint Online. Default is Graph. Active Directory and GitHub are not included in All and must be explicitly specified.
+      # The services to connect to such as Active Directory, Azure, Azure DevOps, Dataverse (for Copilot Studio tests), EXO, GitHub, and SharePoint Online. Default is Graph. Active Directory, Azure DevOps and GitHub are not included in All and must be explicitly specified.
       # The service of an installed Maester Pack's connector, such as CNT.GoogleWorkspace, connects through that pack; pack services are never included in All.
       [string[]]$Service = 'Graph',
 
@@ -185,6 +207,10 @@
       # The GitHub organization login name to connect to when Service includes GitHub.
       [string]$GitHubOrganization,
 
+      # The Azure DevOps organization to connect to when Service includes AzureDevOps, as a name ('contoso') or URL ('https://dev.azure.com/contoso').
+      # Falls back to AzureDevOpsOrganization in maester-config.json.
+      [string]$AzureDevOpsOrganization,
+
       # The Active Directory forest DNS name to discover when Service includes ActiveDirectory.
       [object]$ActiveDirectoryForest,
 
@@ -202,17 +228,26 @@
       [ValidateSet('Negotiate', 'Kerberos', 'Ntlm', 'Basic')]
       [string]$ActiveDirectoryAuthMode = 'Negotiate',
 
-      # The TLS mode used for the Active Directory LDAP connection. Auto tries LDAPS before StartTLS.
+      # The TLS mode used for Active Directory LDAP. Auto tries LDAPS before StartTLS and never falls back to plaintext. None requires -ActiveDirectoryForceUnencrypted and disables TLS and SASL sealing for isolated test environments only.
       [Alias('TlsMode')]
-      [ValidateSet('Auto', 'Ldaps', 'StartTls')]
+      [ValidateSet('Auto', 'Ldaps', 'StartTls', 'None')]
       [string]$ActiveDirectoryTlsMode = 'Auto',
+
+      # Acknowledge disabling both LDAP TLS and SASL sealing with -ActiveDirectoryTlsMode None. Queries and results lose confidentiality; SASL signing remains platform-dependent unless -ActiveDirectoryForceUnsigned is also given. Unsupported opt-outs fail closed. Intended for isolated test environments only.
+      [switch]$ActiveDirectoryForceUnencrypted,
+
+      # Explicitly disable SASL signing (message integrity). Requires TLS mode None and ForceUnencrypted, and is not valid with Basic. Fails if the provider or policy re-enables signing; Maester never changes host policy. Intended for isolated test environments only.
+      [switch]$ActiveDirectoryForceUnsigned,
+
+      # Additionally acknowledge sending the actual Basic/simple-bind username and password in plaintext, with unsigned queries and results. Requires TLS mode None, ForceUnencrypted, Basic authentication, an explicit server and a credential. Repeated binds transmit the password again. Intended for isolated test environments only.
+      [switch]$ActiveDirectoryAllowPlaintextPassword,
 
       # Skip certificate validation for the Active Directory LDAP connection. Intended for test environments only.
       [switch]$ActiveDirectorySkipCertificateCheck
     )
 
    try {
-      $requestedServices = Resolve-MtRequestedService -Service $Service -BuiltIn 'ActiveDirectory', 'All', 'Azure', 'Dataverse', 'ExchangeOnline', 'GitHub', 'Graph', 'SecurityCompliance', 'Teams', 'SharePointOnline'
+      $requestedServices = Resolve-MtRequestedService -Service $Service -BuiltIn 'ActiveDirectory', 'All', 'Azure', 'AzureDevOps', 'Dataverse', 'ExchangeOnline', 'GitHub', 'Graph', 'SecurityCompliance', 'Teams', 'SharePointOnline'
    } catch {
       Write-Error -Message $_.Exception.Message -Category InvalidArgument
       return
@@ -228,6 +263,16 @@
    function Add-ConnectionResult ([string] $Name, [string] $Status, [string] $Details) {
       $connectionSummary.Add([PSCustomObject]@{ Service = $Name; Status = $Status; Details = $Details })
    }
+   # A connector may have discovered config before the tenant was known. Load or refresh that config
+   # for this tenant so settings in maester-config.json apply at connect time, while preserving any
+   # config supplied by a test run (Invoke-Maester -Config, Invoke-MtTest).
+   function Read-ConnectionConfig {
+      if ($null -eq $__MtSession.MaesterConfig -or
+         [object]::ReferenceEquals($__MtSession.MaesterConfig, $__MtSession.ConnectionConfig)) {
+         $__MtSession.MaesterConfig = Resolve-MtRunConfig -Path (Get-Location).Path -TenantId $TenantId -WarningAction SilentlyContinue
+         $__MtSession.ConnectionConfig = $__MtSession.MaesterConfig
+      }
+   }
    function Get-ErrorSummary ($ErrorRecord) {
       $message = if ($ErrorRecord.Exception) { $ErrorRecord.Exception.Message } else { "$ErrorRecord" }
       ("$message" -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)
@@ -241,6 +286,11 @@
       'Az.Accounts' {
          if ($Service -contains 'Azure' -or $Service -contains 'Dataverse' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Azure'
+            if ($Service -contains 'Azure' -or $Service -contains 'All') {
+               $__MtSession.PowerPlatformConnection = $null
+               $__MtSession.PowerPlatformCache = @{}
+               $__MtSession.FabricConnection = $null
+            }
             $azureConnected = $false
             try {
                # Skip Connect-AzAccount if there is already an active Az context
@@ -280,6 +330,111 @@
                Add-ConnectionResult -Name 'Azure' -Status 'Failed' -Details (Get-ErrorSummary $_)
             }
 
+            if ($azureConnected -and ($Service -contains 'Azure' -or $Service -contains 'All')) {
+               $powerPlatformEndpoints = @{
+                  AzureCloud        = @{ ApiBaseUri = 'https://api.bap.microsoft.com'; ResourceUrl = 'https://service.powerapps.com/' }
+                  AzureUSGovernment = @{ ApiBaseUri = 'https://high.api.bap.microsoft.us'; ResourceUrl = 'https://high.service.powerapps.us/' }
+               }
+               $powerPlatformEnvironment = [string]$existingContext.Environment.Name
+               $powerPlatformEndpoint = $powerPlatformEndpoints[$powerPlatformEnvironment]
+               try {
+                  if (-not $powerPlatformEndpoint) {
+                     throw "Power Platform is not supported in Azure environment '$powerPlatformEnvironment'."
+                  }
+
+                  $powerPlatformTokenParams = @{
+                     ResourceUrl    = $powerPlatformEndpoint.ResourceUrl
+                     AsSecureString = $true
+                     ErrorAction    = 'Stop'
+                  }
+                  $azureTenantId = [string]$existingContext.Tenant.Id
+                  if (-not [string]::IsNullOrWhiteSpace($azureTenantId)) {
+                     $powerPlatformTokenParams.TenantId = $azureTenantId
+                  }
+                  $powerPlatformToken = Get-AzAccessToken @powerPlatformTokenParams
+                  if (-not $powerPlatformToken.Token) {
+                     throw 'The connected Azure context did not return a Power Platform access token.'
+                  }
+
+                  $__MtSession.PowerPlatformConnection = [pscustomobject]@{
+                     Connected   = $true
+                     AccessToken = $powerPlatformToken.Token
+                     ExpiresOn   = $powerPlatformToken.ExpiresOn
+                     TenantId    = $azureTenantId
+                     Environment = $powerPlatformEnvironment
+                     ApiBaseUri  = $powerPlatformEndpoint.ApiBaseUri
+                     ResourceUrl = $powerPlatformEndpoint.ResourceUrl
+                     DataSource  = 'Power Platform admin API'
+                  }
+                  Add-ConnectionResult -Name 'Power Platform admin API' -Status 'Connected' -Details $powerPlatformEndpoint.ApiBaseUri
+               }
+               catch {
+                  $__MtSession.PowerPlatformConnection = [pscustomobject]@{
+                     Connected     = $false
+                     AccessToken   = $null
+                     ExpiresOn     = $null
+                     TenantId      = [string]$existingContext.Tenant.Id
+                     Environment   = $powerPlatformEnvironment
+                     ApiBaseUri    = if ($powerPlatformEndpoint) { $powerPlatformEndpoint.ApiBaseUri } else { $null }
+                     ResourceUrl   = if ($powerPlatformEndpoint) { $powerPlatformEndpoint.ResourceUrl } else { $null }
+                     DataSource    = 'Power Platform admin API'
+                     FailureReason = $_.Exception.Message
+                  }
+                  Write-Verbose "Failed to obtain a Power Platform access token: $($_.Exception.Message)"
+                  Add-ConnectionResult -Name 'Power Platform admin API' -Status 'Failed' -Details (Get-ErrorSummary $_)
+               }
+               $fabricEndpoints = @{
+                  AzureCloud        = 'https://api.fabric.microsoft.com'
+                  AzureUSGovernment = 'https://highapi.fabric.microsoft.us'
+               }
+               $fabricEnvironment = [string]$existingContext.Environment.Name
+               $fabricEndpoint = $fabricEndpoints[$fabricEnvironment]
+               try {
+                  if ([string]::IsNullOrWhiteSpace($fabricEndpoint)) {
+                     throw "Microsoft Fabric is not supported in Azure environment '$fabricEnvironment'."
+                  }
+
+                  $fabricTokenParams = @{
+                     ResourceUrl  = $fabricEndpoint
+                     AsSecureString = $true
+                     ErrorAction  = 'Stop'
+                  }
+                  $azureTenantId = [string]$existingContext.Tenant.Id
+                  if (-not [string]::IsNullOrWhiteSpace($azureTenantId)) {
+                     $fabricTokenParams.TenantId = $azureTenantId
+                  }
+                  $fabricToken = Get-AzAccessToken @fabricTokenParams
+                  if (-not $fabricToken.Token) {
+                     throw 'The connected Azure context did not return a Microsoft Fabric access token.'
+                  }
+
+                  $__MtSession.FabricConnection = [pscustomobject]@{
+                     Connected   = $true
+                     AccessToken = $fabricToken.Token
+                     ExpiresOn   = $fabricToken.ExpiresOn
+                     TenantId    = $azureTenantId
+                     Environment = $fabricEnvironment
+                     ApiEndpoint = $fabricEndpoint
+                     DataSource  = 'Microsoft Fabric admin API'
+                  }
+                  Add-ConnectionResult -Name 'Microsoft Fabric admin API' -Status 'Connected' -Details $fabricEndpoint
+               }
+               catch {
+                  $__MtSession.FabricConnection = [pscustomobject]@{
+                     Connected     = $false
+                     AccessToken   = $null
+                     ExpiresOn     = $null
+                     TenantId      = [string]$existingContext.Tenant.Id
+                     Environment   = $fabricEnvironment
+                     ApiEndpoint   = $fabricEndpoint
+                     DataSource    = 'Microsoft Fabric admin API'
+                     FailureReason = $_.Exception.Message
+                  }
+                  Write-Verbose "Failed to obtain a Microsoft Fabric access token: $($_.Exception.Message)"
+                  Add-ConnectionResult -Name 'Microsoft Fabric admin API' -Status 'Failed' -Details (Get-ErrorSummary $_)
+               }
+            }
+
             # Resolve, parse, and validate the Dataverse environment at connect time.
             # The resolved API base URL, resource URL, and environment ID are stored in
             # session variables for use by Get-MtAIAgentInfo at test time.
@@ -289,7 +444,9 @@
                } else {
                   $dataverseDiscoveryError = $null
                   try {
-                     # Step 1: Determine the Dataverse environment URL (explicit config or auto-discover)
+                     # Step 1: Determine the Dataverse environment URL (explicit config or auto-discover).
+                     # Load maester-config.json first: in a new session no config has been read yet.
+                     Read-ConnectionConfig
                      $dataverseUrl = Get-MtSetting -Name 'DataverseEnvironmentUrl'
                      if ([string]::IsNullOrEmpty($dataverseUrl)) {
                         Write-Verbose "No DataverseEnvironmentUrl configured. Auto-discovering via Global Discovery Service."
@@ -388,13 +545,15 @@
                   ConnectionUri    = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'
                   AuthZEndpointUri = 'https://login.microsoftonline.com/common'
                }
+               # Microsoft documents the organizations endpoint for the US Government clouds:
+               # https://learn.microsoft.com/powershell/exchange/connect-to-scc-powershell
                'O365USGovGCCHigh' = @{
                   ConnectionUri    = 'https://ps.compliance.protection.office365.us/powershell-liveid/'
-                  AuthZEndpointUri = 'https://login.microsoftonline.us/common'
+                  AuthZEndpointUri = 'https://login.microsoftonline.us/organizations'
                }
                'O365USGovDoD'     = @{
                   ConnectionUri    = 'https://l5.ps.compliance.protection.office365.us/powershell-liveid/'
-                  AuthZEndpointUri = 'https://login.microsoftonline.us/common'
+                  AuthZEndpointUri = 'https://login.microsoftonline.us/organizations'
                }
                Default            = @{
                   ConnectionUri    = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'
@@ -426,7 +585,13 @@
                Add-ConnectionResult -Name 'Security & Compliance' -Status 'Not installed' -Details 'Run: Install-Module ExchangeOnlineManagement -Scope CurrentUser'
             } else {
                try {
-                  Connect-IPPSSession -BypassMailboxAnchoring -ConnectionUri $Environments[$ExchangeEnvironmentName].ConnectionUri -AzureADAuthorizationEndpointUri $Environments[$ExchangeEnvironmentName].AuthZEndpointUri -ShowBanner:$false -ErrorAction Stop
+                  # Both attempts below use the endpoints of the chosen cloud, so a retry never falls back to Commercial.
+                  $securityComplianceEnvironment = if ($Environments.ContainsKey($ExchangeEnvironmentName)) { $Environments[$ExchangeEnvironmentName] } else { $Environments['Default'] }
+                  $securityComplianceEndpoint = @{
+                     ConnectionUri                   = $securityComplianceEnvironment.ConnectionUri
+                     AzureADAuthorizationEndpointUri = $securityComplianceEnvironment.AuthZEndpointUri
+                  }
+                  Connect-IPPSSession -BypassMailboxAnchoring @securityComplianceEndpoint -ShowBanner:$false -ErrorAction Stop
                   $securityComplianceConnected = $true
                   # The Exchange Online check above may have cached the session list before this connection existed.
                   $__MtSession.ExoCache.Remove('ConnectionInformation')
@@ -444,7 +609,7 @@
                   if ($ExoUPN) {
                      Write-Verbose "Attempting to connect to the Security & Compliance PowerShell using UPN '$ExoUPN' derived from the ExchangeOnline connection."
                      try {
-                        Connect-IPPSSession -BypassMailboxAnchoring -UserPrincipalName $ExoUPN -ShowBanner:$false -ErrorAction Stop
+                        Connect-IPPSSession -BypassMailboxAnchoring @securityComplianceEndpoint -UserPrincipalName $ExoUPN -ShowBanner:$false -ErrorAction Stop
                         $securityComplianceConnected = $true
                         $__MtSession.ExoCache.Remove('ConnectionInformation')
                         Add-ConnectionResult -Name 'Security & Compliance' -Status 'Connected' -Details "Using UPN $ExoUPN from Exchange Online"
@@ -545,18 +710,51 @@
 
       'MicrosoftTeams' {
          if ($Service -contains 'Teams' -or $Service -contains 'All') {
+            $teamsEnvironment = if ($TeamsEnvironmentName) { $TeamsEnvironmentName } else {
+               @{ O365USGovGCCHigh = 'TeamsGCCH'; O365USGovDoD = 'TeamsDOD'; O365China = 'TeamsChina' }[$ExchangeEnvironmentName]
+            }
+            $__MtSession.TeamsCache = @{}
+            $__MtSession.TeamsUnifiedSettingsAccessToken = $null
+            $__MtSession.TeamsUnifiedSettingsTenantId = $null
+            $__MtSession.TeamsEnvironmentName = $teamsEnvironment
             Write-Verbose 'Connecting to Microsoft Teams'
             try {
                $teamsParams = @{ ErrorAction = 'Stop' }
                if ($UseDeviceCode) {
                   $teamsParams['UseDeviceAuthentication'] = $true
                }
-               if ($TeamsEnvironmentName) {
-                  $teamsParams['TeamsEnvironmentName'] = $TeamsEnvironmentName
+               # Without -TeamsEnvironmentName, sign in to Teams in the same cloud as Exchange Online, so a GCC High
+               # or DoD tenant does not sign in to the commercial cloud.
+               if ($teamsEnvironment) {
+                  $teamsParams['TeamsEnvironmentName'] = $teamsEnvironment
                }
                $teamsConnection = Connect-MicrosoftTeams @teamsParams
                $teamsAccount = if ($teamsConnection.Account.Id) { $teamsConnection.Account.Id } elseif ($teamsConnection.Account) { "$($teamsConnection.Account)" }
                Add-ConnectionResult -Name 'Microsoft Teams' -Status 'Connected' -Details $teamsAccount
+
+               try {
+                  $graphContext = Get-MgContext -ErrorAction SilentlyContinue
+                  $unifiedSettingsSupported = (
+                     $graphContext -and
+                     [string]$graphContext.AuthType -eq 'Delegated' -and
+                     (-not $graphContext.Environment -or $graphContext.Environment -eq 'Global') -and
+                     $teamsEnvironment -notin @('TeamsChina', 'TeamsGCCH', 'TeamsDOD')
+                  )
+                  if ($unifiedSettingsSupported) {
+                     $tokenParams = @{ Context = $graphContext }
+                     if ($UseDeviceCode) {
+                        $tokenParams['UseDeviceCode'] = $true
+                     }
+                     $unifiedSettingsAccessToken = Get-MtTeamsUnifiedSettingsAccessToken @tokenParams
+                     if ([string]::IsNullOrWhiteSpace([string]$unifiedSettingsAccessToken)) {
+                        throw 'Microsoft identity platform returned no access token for Teams unified app settings.'
+                     }
+                     $__MtSession.TeamsUnifiedSettingsAccessToken = $unifiedSettingsAccessToken
+                     $__MtSession.TeamsUnifiedSettingsTenantId = [string]$graphContext.TenantId
+                  }
+               } catch {
+                  Write-Warning "Microsoft Teams connected, but unified app settings authentication failed. CISA Teams app checks will use legacy app permission policies. $($_.Exception.Message)"
+               }
             } catch [Management.Automation.CommandNotFoundException] {
                Write-Verbose 'The Teams PowerShell module is not installed. For more information see https://learn.microsoft.com/microsoftteams/teams-powershell-install'
                Add-ConnectionResult -Name 'Microsoft Teams' -Status 'Not installed' -Details 'Run: Install-Module MicrosoftTeams -Scope CurrentUser'
@@ -650,6 +848,81 @@
       }
    }
 
+   # Azure DevOps connects through the community ADOPS module, which Maester does not require. It runs after
+   # Az.Accounts so a context from -Service Azure in the same call can supply the token.
+   $azureDevOpsProblem = $null
+   if ($Service -contains 'AzureDevOps') {
+      Write-Verbose 'Connecting to Azure DevOps'
+      # A failed reconnect must not leave a previous successful probe visible.
+      $__MtSession.AzureDevOpsConnectionCache = 'NotConnected'
+      try {
+         $adoModule = Get-Module -Name ADOPS
+         $adoAvailable = $adoModule -or (Get-Module -Name ADOPS -ListAvailable)
+         if ($adoAvailable -and -not $adoModule) {
+            Import-Module -Name ADOPS -Global -ErrorAction Stop
+         }
+         if ($adoAvailable -and [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { Read-ConnectionConfig }
+         $organization = if (-not [string]::IsNullOrWhiteSpace($AzureDevOpsOrganization)) { $AzureDevOpsOrganization.Trim() } else { Get-MtSetting -Name 'AzureDevOpsOrganization' }
+         if (-not $adoAvailable) {
+            $azureDevOpsProblem = @{
+               Message  = 'The ADOPS PowerShell module is not installed, so Maester cannot connect to Azure DevOps. Run: Install-Module ADOPS -Scope CurrentUser'
+               Category = [System.Management.Automation.ErrorCategory]::NotInstalled
+            }
+            Add-ConnectionResult -Name 'Azure DevOps' -Status 'Not installed' -Details 'Run: Install-Module ADOPS -Scope CurrentUser'
+         } elseif ([string]::IsNullOrWhiteSpace($organization)) {
+            # Without an organization there is nothing to connect to, so an existing ADOPS session (for example
+            # from Connect-ADOPS) is kept rather than torn down. Test-MtConnection verifies it the way it does
+            # for every run, so the summary reports the organization the tests will actually read.
+            $__MtSession.AzureDevOpsConnectionCache = $null
+            $existingOrganization = if (Test-MtConnection -Service AzureDevOps) { $__MtSession.AzureDevOpsConnectionCache['Organization'] }
+            if ($existingOrganization) {
+               Write-Warning "No Azure DevOps organization specified. Using the existing ADOPS session to '$existingOrganization'. Provide -AzureDevOpsOrganization or set AzureDevOpsOrganization in maester-config.json to connect to a different organization."
+               Add-ConnectionResult -Name 'Azure DevOps' -Status 'Connected' -Details "$existingOrganization (existing ADOPS session; no organization specified)"
+            } else {
+               $azureDevOpsProblem = @{
+                  Message  = 'No Azure DevOps organization specified. Provide -AzureDevOpsOrganization or set AzureDevOpsOrganization in maester-config.json.'
+                  Category = [System.Management.Automation.ErrorCategory]::InvalidArgument
+               }
+               Add-ConnectionResult -Name 'Azure DevOps' -Status 'Skipped' -Details 'Provide -AzureDevOpsOrganization or set AzureDevOpsOrganization in maester-config.json'
+            }
+         } else {
+            # ADOPS persists the organization. A failed token request or sign-in must not revive
+            # the previous organization when Invoke-Maester resets its per-run connection probe.
+            Disconnect-ADOPS -ErrorAction Stop
+            $connectAdoParams = @{ Organization = $organization; ErrorAction = 'Stop' }
+            if ($TenantId) {
+               $connectAdoParams['TenantId'] = $TenantId
+            }
+            $azContext = if (Get-Command -Name Get-AzContext -ErrorAction SilentlyContinue) { Get-AzContext -ErrorAction SilentlyContinue }
+            if ($azContext) {
+               # ADOPS still verifies organization access when given an OAuth token.
+               Write-Verbose "Getting an Azure DevOps access token from the Az context of '$($azContext.Account.Id)'"
+               $tokenParams = @{ ResourceUrl = '499b84ac-1321-427f-aa17-267ca6975798'; ErrorAction = 'Stop' }
+               $tokenTenant = if ($TenantId) { $TenantId } elseif ($azContext.Tenant.Id) { $azContext.Tenant.Id }
+               if ($tokenTenant) {
+                  $tokenParams['TenantId'] = $tokenTenant
+               }
+               $accessToken = (Get-AzAccessToken @tokenParams).Token
+               if ($accessToken -is [securestring]) {
+                  $accessToken = ConvertFrom-SecureString -SecureString $accessToken -AsPlainText
+               }
+               $connectAdoParams['OAuthToken'] = $accessToken
+            } else {
+               Write-Verbose 'No Az context found. Connect-ADOPS signs in interactively.'
+            }
+
+            $adoConnection = Connect-ADOPS @connectAdoParams
+            # Test-MtConnection caches its Azure DevOps probe, so let it check the new connection.
+            $__MtSession.AzureDevOpsConnectionCache = $null
+            $adoIdentity = if ($adoConnection -is [System.Collections.IDictionary]) { $adoConnection['Identity'] }
+            Add-ConnectionResult -Name 'Azure DevOps' -Status 'Connected' -Details (@($organization, $adoIdentity | Where-Object { $_ }) -join ', ')
+         }
+      } catch {
+         Write-Verbose "Failed to connect to Azure DevOps: $($_.Exception.Message)"
+         Add-ConnectionResult -Name 'Azure DevOps' -Status 'Failed' -Details (Get-ErrorSummary $_)
+      }
+   }
+
     # Active Directory connection validation is separate from OrderedImport because it has no module conflicts.
     if ($Service -contains 'ActiveDirectory') {
        Write-Verbose 'Connecting to Active Directory through the protocol-aware LDAP path'
@@ -666,6 +939,16 @@
              }
           }
 
+          if ($ActiveDirectoryForceUnencrypted.IsPresent) {
+             $connectAdParameters['ForceUnencrypted'] = $true
+          }
+          if ($ActiveDirectoryForceUnsigned.IsPresent) {
+             $connectAdParameters['ForceUnsigned'] = $true
+          }
+          if ($ActiveDirectoryAllowPlaintextPassword.IsPresent) {
+             $connectAdParameters['AllowPlaintextPassword'] = $true
+          }
+
           if ($ActiveDirectorySkipCertificateCheck.IsPresent) {
              $connectAdParameters['SkipCertificateCheck'] = $true
           }
@@ -677,7 +960,17 @@
                 $__MtSession.ADConnection.ResolvedForest,
                 $__MtSession.ADConnection.AuthenticationMode,
                 $__MtSession.ADConnection.TlsMode)
-          Add-ConnectionResult -Name 'Active Directory' -Status 'Connected' -Details ("{0} ({1})" -f $__MtSession.ADConnection.ResolvedDomain, $__MtSession.ADConnection.ResolvedServer)
+          $adDetails = "{0} ({1})" -f $__MtSession.ADConnection.ResolvedDomain, $__MtSession.ADConnection.ResolvedServer
+          if ($__MtSession.ADConnection.TlsMode -eq 'None') {
+             $adDetails += ' - TLS/sealing disabled (test lab only)'
+             if ($__MtSession.ADConnection.ForceUnsigned -or $__MtSession.ADConnection.AuthenticationMode -eq 'Basic') {
+                $adDetails += ', unsigned'
+             }
+             if ($__MtSession.ADConnection.AllowPlaintextPassword) {
+                $adDetails += ', plaintext password'
+             }
+          }
+          Add-ConnectionResult -Name 'Active Directory' -Status 'Connected' -Details $adDetails
        } catch {
           Write-Verbose "Failed to connect to Active Directory: $($_.Exception.Message)"
           Add-ConnectionResult -Name 'Active Directory' -Status 'Failed' -Details (Get-ErrorSummary $_)
@@ -710,4 +1003,14 @@
 
    Write-MtConnectionSummary -Summary $connectionSummary
    $__MtSession.ConnectionSummary = $connectionSummary
+
+   # A missing ADOPS module or organization stops nothing else: it warns when other services were requested
+   # and is an error only when Azure DevOps was the one service asked for.
+   if ($azureDevOpsProblem) {
+      if (@($Service).Count -eq 1 -and $packServices.Count -eq 0) {
+         Write-Error -Message $azureDevOpsProblem.Message -Category $azureDevOpsProblem.Category
+      } else {
+         Write-Warning $azureDevOpsProblem.Message
+      }
+   }
 } # end function Connect-Maester

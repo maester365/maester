@@ -6,9 +6,13 @@
     .DESCRIPTION
     Establishes a GitHub Enterprise Cloud organization REST API session for Maester CIS
     benchmark tests. This is an organization-scoped session, not a full enterprise-admin
-    session: enterprise-admin endpoints under /enterprises/{enterprise} are not verified
-    by this command and would require a future enterprise-access probe if CIS controls
-    need them.
+    session. Connection success does not establish complete repository visibility or
+    enterprise access. New GitHub CIS assessments use explicit GitHubAccountModel,
+    GitHubEnterprise and GitHubCisRepositoryScope run settings where relevant. Enterprise
+    checks validate their own required readable evidence without changing this command's
+    authentication flow; notification results identify the independently selected enterprise.
+    New collectors explicitly request REST 2026-03-10 while this connection's default
+    remains 2022-11-28. See the GitHub CIS configuration guide on maester.dev.
 
     If no explicit token is provided, Maester signs in with the Maester CLI GitHub App
     using GitHub device flow. If the app is not installed or approved for the requested
@@ -127,6 +131,7 @@
             [string]::IsNullOrWhiteSpace($ApiBaseUri) -or
             [string]::IsNullOrWhiteSpace($ApiVersion))) {
         $__MtSession.MaesterConfig = Resolve-MtRunConfig -Path (Get-Location).Path -WarningAction SilentlyContinue
+        $__MtSession.ConnectionConfig = $__MtSession.MaesterConfig
     }
 
     # Resolve organization (param -> config -> error)
@@ -260,21 +265,10 @@
     # Bootstrap probes use the same guard as assessment requests. Carry this connection's cooldown
     # into the final session, including a non-blocking administration-probe limit.
     $rateLimitConnection = [pscustomobject]@{ ApiBaseUri = $ApiBaseUri }
-    function Invoke-ConnectionProbe ([string] $Uri) {
-        Invoke-MtGitHubRateLimitGuard -Api REST -Connection $rateLimitConnection
-        try {
-            $response = Invoke-WebRequest -Uri $Uri -Headers $authHeaders -Method GET -UseBasicParsing -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 30 -ErrorAction Stop
-            Invoke-MtGitHubRateLimitGuard -Api REST -Connection $rateLimitConnection -Headers $response.Headers
-            return $response
-        } catch {
-            Invoke-MtGitHubRateLimitGuard -Api REST -Connection $rateLimitConnection -ErrorRecord $_
-            throw
-        }
-    }
 
     # Probe 1: token identity
     try {
-        $userResponse = Invoke-ConnectionProbe -Uri "$ApiBaseUri/user"
+        $userResponse = Invoke-MtGitHubConnectionProbe -Uri "$ApiBaseUri/user" -Headers $authHeaders -Connection $rateLimitConnection
         $user = $userResponse.Content | ConvertFrom-Json
         Write-Verbose "GitHub token identity: $($user.login)"
     } catch {
@@ -342,7 +336,7 @@
         $roleWarning = $null
 
         try {
-            $orgResponse = Invoke-ConnectionProbe -Uri "$ApiBaseUri/orgs/$encodedOrg"
+            $orgResponse = Invoke-MtGitHubConnectionProbe -Uri "$ApiBaseUri/orgs/$encodedOrg" -Headers $authHeaders -Connection $rateLimitConnection
             try {
                 $orgData = $orgResponse.Content | ConvertFrom-Json -ErrorAction Stop
             } catch {
@@ -401,7 +395,7 @@
         # Use /user/memberships/orgs/{org} so the token only has to prove its own membership,
         # not read an arbitrary /orgs/{org}/memberships/{username} record.
         try {
-            $membershipResponse = Invoke-ConnectionProbe -Uri "$ApiBaseUri/user/memberships/orgs/$encodedOrg"
+            $membershipResponse = Invoke-MtGitHubConnectionProbe -Uri "$ApiBaseUri/user/memberships/orgs/$encodedOrg" -Headers $authHeaders -Connection $rateLimitConnection
 
             $membershipData = $null
             try {
@@ -486,7 +480,7 @@
     $adminAcceptedPermissions = $null
     $adminWarning            = $null
     try {
-        $adminResponse = Invoke-ConnectionProbe -Uri "$ApiBaseUri/orgs/$encodedOrg/actions/permissions"
+        $adminResponse = Invoke-MtGitHubConnectionProbe -Uri "$ApiBaseUri/orgs/$encodedOrg/actions/permissions" -Headers $authHeaders -Connection $rateLimitConnection
         $adminVerified   = $true
         $adminStatusCode = 200
         if ($adminResponse.PSObject.Properties.Name -contains 'StatusCode' -and $null -ne $adminResponse.StatusCode) {

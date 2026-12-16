@@ -1,4 +1,4 @@
-function Get-MtAffectedObjectFromMarkdown {
+﻿function Get-MtAffectedObjectFromMarkdown {
     <#
     .SYNOPSIS
     Extracts object records from test result markdown by matching known portal deep-link patterns.
@@ -12,6 +12,9 @@ function Get-MtAffectedObjectFromMarkdown {
     When the URL appears inside a markdown link `[name](url)` (optionally with a title,
     `[name](url "title")`), the display name is captured too, with markdown escapes such as
     `\(` and `\_` removed. The matched URL is kept as the record's PortalLink.
+
+    Plan-rule links can carry a ConditionalAccessPolicyRule:<rule-id> title. For those links the rule ID
+    identifies the affected object while the unchanged plan URL remains its PortalLink.
 
     Links with an empty target whose text is a user principal name (`[user@contoso.com]()`, as the
     Entra recommendation checks write them) are captured as users keyed by that UPN.
@@ -34,6 +37,7 @@ function Get-MtAffectedObjectFromMarkdown {
 
         # Ordered: more specific patterns first. Id = first capture group.
         $patterns = @(
+            @{ System = 'EntraID'; Type = 'ConditionalAccessPolicyPlan'; Regex = "Microsoft_AAD_ConditionalAccess/PolicyPlanView\.ReactView/planId/($guid)" }
             @{ System   = 'EntraID'; Type = 'ConditionalAccessPolicy'; Regex = "Microsoft_AAD_ConditionalAccess/PolicyBlade/policyId/($guid)" }
             # The appId suffix is optional: some checks link the enterprise app by object id only.
             @{ System = 'EntraID'; Type = 'ServicePrincipal'; Regex = "ManagedAppMenuBlade/~/\w+/objectId/($guid)(?:/appId/$guid)?" }
@@ -41,7 +45,13 @@ function Get-MtAffectedObjectFromMarkdown {
             @{ System = 'EntraID'; Type = 'User'; Regex = "UserProfileMenuBlade/~/\w+/userId/($guid)" }
             @{ System = 'EntraID'; Type = 'Group'; Regex = "GroupDetailsMenuBlade/~/\w+/groupId/($guid)" }
             @{ System = 'EntraID'; Type = 'Device'; Regex = "DeviceDetailsMenuBlade/~/\w+/objectId/($guid)" }
+            @{ System = 'EntraID'; Type = 'AgentIdentity'; Regex = "AgentIdentity\.MenuView/~/\w+/objectId/($guid)" }
+            # By appId the link opens the blueprint (an application); by objectId, its service principal.
+            @{ System = 'EntraID'; Type = 'AgentIdentityBlueprint'; Regex = "AgentBlueprintDetails\.MenuView/~/\w+/appId/($guid)" }
+            @{ System = 'EntraID'; Type = 'AgentIdentityBlueprintPrincipal'; Regex = "AgentBlueprintDetails\.MenuView/~/\w+/objectId/($guid)" }
+            @{ System = 'Intune'; Type = 'ConfigurationPolicy'; Regex = "Microsoft_Intune_Workflows/PolicySummaryBlade/policyId/($guid)" }
             @{ System = 'EntraID'; Type = 'AccessPackageCatalog'; Regex = "Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/($guid)" }
+            @{ System = 'EntraID'; Type = 'AccessPackageCatalogDrift'; Regex = "ReconReviewAccessDriftBlade\.ReactView/(?:[^/]+/[^/]+/)*?catalogIdentifier/($guid)" }
             @{ System = 'EntraID'; Type = 'AccessPackage'; Regex = "EntitlementMenuBlade/~/overview/entitlementId/($guid)" }
             @{ System = 'EntraID'; Type = 'PimAlert'; Regex = "Microsoft_Azure_PIMCommon/AlertDetail/providerId/aadroles/alertId/([^/)\s]+)" }
             @{ System = 'EntraID'; Type = 'EntraRecommendation'; Regex = "RecommendationDetails\.ReactView/recommendationId/([^/)\s]+)" }
@@ -59,11 +69,17 @@ function Get-MtAffectedObjectFromMarkdown {
         # different occurrence. .NET allows the repeated 'url' group name across the alternation.
         # https only: display names are not escaped in result markdown, so a crafted name can smuggle
         # a javascript: url into a link that would otherwise match a portal pattern.
-        # The name may contain one level of brackets ("[RaviK] - Policy") and the url may be followed
-        # by a link title (`[name](url "title")`).
-        $linkPattern = '\[(?<name>(?:[^\[\]]|\[[^\[\]]*\])+)\]\((?<url>https://[^)\s]+)(?:\s+"[^"]*")?\)|(?<url>https://[^\s)\]]+)'
+        # Consume backslash escapes before interpreting brackets. Generated names can contain escaped
+        # unmatched or nested brackets; legacy unescaped names may contain one bracketed group.
+        # The url may be followed by a link title (`[name](url "title")`).
+        $linkPattern = '\[(?<name>(?:\\.|[^\[\]\\]|\[(?:\\.|[^\[\]\\])*\])+)\]\((?<url>https://[^)\s]+)(?:\s+"(?<title>[^"]*)")?\)|(?<url>https://[^\s)\]]+)'
         # Markdown backslash escapes (\( \_ \* ...) that result markdown adds around display names.
-        $markdownEscape = '\\([\\`*_{}\[\]()#+\-.!|<>])'
+        # Must stay a superset of what Get-MtSafeMarkdown escapes, or a name keeps a literal
+        # backslash on the affected-objects page. `:` and `@` were added there for GFM autolink
+        # literals; `~` has been escaped by the helper for longer and was missing here too.
+        # `&` is escaped when it starts an HTML entity (`&copy;`), so `Ops \&copy;` is read back
+        # as `Ops &copy;`.
+        $markdownEscape = '\\([\\`*_{}\[\]()#+\-.!|<>~:@&])'
 
         foreach ($link in [regex]::Matches($Markdown, $linkPattern)) {
             $url = $link.Groups['url'].Value
@@ -78,11 +94,19 @@ function Get-MtAffectedObjectFromMarkdown {
                     $displayName = $link.Groups['name'].Value -replace $markdownEscape, '$1'
                 }
 
+                $type = $pattern.Type
+                $id = $match.Groups[1].Value
+                if ($type -eq 'ConditionalAccessPolicyPlan' -and
+                    $link.Groups['title'].Value -match "^ConditionalAccessPolicyRule:($guid)$") {
+                    $type = 'ConditionalAccessPolicyRule'
+                    $id = $Matches[1]
+                }
+
                 $records.Add([PSCustomObject]@{
                         System      = $pattern.System
                         AnchorKind  = 'Instance'
-                        Type        = $pattern.Type
-                        Id          = $match.Groups[1].Value
+                        Type        = $type
+                        Id          = $id
                         DisplayName = $displayName
                         PortalLink  = $url
                         TestId      = $TestId

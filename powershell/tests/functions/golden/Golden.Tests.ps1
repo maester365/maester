@@ -1,8 +1,8 @@
-BeforeDiscovery {
+﻿BeforeDiscovery {
     $script:GoldenRoot = (Resolve-Path "$PSScriptRoot/../../fixtures/golden").Path
     $script:GoldenFiles = @(
         Get-ChildItem -Path $script:GoldenRoot -Recurse -File -Filter '*.json' |
-            Where-Object { $_.Name -in 'selection.json', 'expected.json' } |
+            Where-Object { $_.Name -eq 'expected.json' } |
             ForEach-Object {
                 @{ RelativePath = $_.FullName.Substring($script:GoldenRoot.Length + 1) -replace '\\', '/' }
             } |
@@ -12,6 +12,9 @@ BeforeDiscovery {
 
 Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
     BeforeAll {
+        # The tag context below reaches into the module with InModuleScope, so this file needs the module
+        # loaded. Without this it passes only when another test file in the same run imported it first.
+        Import-Module $PSScriptRoot/../../../Maester.psd1 -Force
         $repoRoot = (Resolve-Path "$PSScriptRoot/../../../..").Path
         $goldenRoot = Join-Path $repoRoot 'powershell/tests/fixtures/golden'
         $exporter = Join-Path $repoRoot 'build/golden/Export-MtGoldenFixture.ps1'
@@ -52,14 +55,87 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
         }
     }
 
+    It 'selection.json matches what Invoke-Maester selects today, for the tests that still exist' {
+        # Compared case by case rather than as text, and without the IDs of tests that no longer exist, so a
+        # pull request that removes or renames a test does not have to edit the file either. The next
+        # regeneration drops those IDs. A test that still exists and is selected differently fails here.
+        $existing = [System.Collections.Generic.HashSet[string]]::new(
+            [string[]]@(InModuleScope Maester { Get-MtTestCatalog } | ForEach-Object Id), [System.StringComparer]::OrdinalIgnoreCase)
+        $describe = {
+            param($Case, [bool] $OnlyExisting)
+            $ids = @($Case.SelectedIds | Where-Object { -not $OnlyExisting -or $existing.Contains($_) })
+            '{0} | Tag: {1} | ExcludeTag: {2} | Families: {3} | Ids: {4}' -f $Case.Name, (@($Case.Filter.Tag) -join ','),
+            (@($Case.Filter.ExcludeTag) -join ','), (@($Case.SelectedFamilies) -join ','), ($ids -join ',')
+        }
+        $fresh = Get-Content -Path (Join-Path $freshRoot 'selection.json') -Raw | ConvertFrom-Json
+        $committed = @($script:selection.Cases | ForEach-Object { & $describe $_ $true })
+        $now = @($fresh.Cases | ForEach-Object { & $describe $_ $false })
+        $problems = @(Compare-Object -ReferenceObject $committed -DifferenceObject $now | ForEach-Object {
+                if ($_.SideIndicator -eq '<=') { "committed: $($_.InputObject)" } else { "now: $($_.InputObject)" }
+            })
+        $problems | Should -BeNullOrEmpty -Because 'if the change is intended, run ./build/golden/Export-MtGoldenFixture.ps1 and commit selection.json'
+    }
+
+    Context 'Selection of tests that selection.json does not list' {
+        BeforeAll {
+            # selection.json lists only the IDs it already held, so a pull request that adds a test does not
+            # change it. These rules cover every built-in test, the newer ones included, with what the
+            # exporter selected for each case (selection-all.json, written only to the fresh folder).
+            $script:allCases = @{}
+            foreach ($case in @((Get-Content -Path (Join-Path $freshRoot 'selection-all.json') -Raw | ConvertFrom-Json).Cases)) {
+                $script:allCases[$case.Name] = [System.Collections.Generic.HashSet[string]]::new([string[]]@($case.SelectedIds), [System.StringComparer]::OrdinalIgnoreCase)
+            }
+            # Families are recorded by prefix in SelectedFamilies, and Active Directory tests are left out of
+            # every case because no Active Directory connection is made.
+            $familyIds = @('MT.1024', 'MT.1033', 'MT.1034', 'MT.1059', 'MT.1060')
+            $script:catalog = @(InModuleScope Maester { Get-MtTestCatalog } | Where-Object {
+                    $_.BuiltIn -and $_.Suite -ne 'AD' -and $_.Id -notin $familyIds
+                })
+        }
+
+        It 'selects every built-in test with -IncludeLongRunning -IncludePreview' {
+            $script:catalog.Count | Should -BeGreaterThan 700
+            $everything = $script:allCases['IncludeLongRunning IncludePreview']
+            @($script:catalog | Where-Object { -not $everything.Contains($_.Id) } | ForEach-Object Id) | Should -BeNullOrEmpty
+        }
+
+        It 'selects by default every test that is neither Preview nor LongRunning, and no other' {
+            $default = $script:allCases['Default']
+            $problems = foreach ($test in $script:catalog) {
+                $expected = $test.Lifecycle -ne 'Preview' -and -not $test.LongRunning
+                if ($default.Contains($test.Id) -ne $expected) { "$($test.Id) (Lifecycle $($test.Lifecycle), LongRunning $($test.LongRunning)) is selected by default: $($default.Contains($test.Id))" }
+            }
+            @($problems) | Should -BeNullOrEmpty
+        }
+
+        It '<Narrow> selects no test that <Wide> leaves out' -ForEach @(
+            @{ Narrow = 'Default'; Wide = 'IncludePreview' }
+            @{ Narrow = 'Default'; Wide = 'IncludeLongRunning' }
+            @{ Narrow = 'IncludePreview'; Wide = 'IncludeLongRunning IncludePreview' }
+            @{ Narrow = 'IncludeLongRunning'; Wide = 'IncludeLongRunning IncludePreview' }
+            @{ Narrow = 'ExcludeTag EIDSCA'; Wide = 'Default' }
+            @{ Narrow = 'PesterConfiguration Filter.ExcludeTag EIDSCA'; Wide = 'Default' }
+        ) {
+            $wideSet = $script:allCases[$Wide]
+            @($script:allCases[$Narrow] | Where-Object { -not $wideSet.Contains($_) }) | Should -BeNullOrEmpty
+        }
+
+        It '-ExcludeTag EIDSCA leaves out of the default run only the EIDSCA tests' {
+            $suiteOf = @{}
+            foreach ($test in $script:catalog) { $suiteOf[$test.Id] = $test.Suite }
+            $left = @($script:allCases['Default'] | Where-Object { -not $script:allCases['ExcludeTag EIDSCA'].Contains($_) })
+            $left.Count | Should -BeGreaterThan 0
+            @($left | Where-Object { $suiteOf[$_] -ne 'EIDSCA' }) | Should -BeNullOrEmpty
+        }
+    }
+
     Context 'Maester 2.x tags (test attribute design, section 5.1)' {
         BeforeAll {
             # tags-and-blocks.json is the frozen 2.x snapshot. In 3.0 the built-in tests carry no taxonomy
             # tags, and Block and the tags on a result row changed on purpose, so neither is compared any
-            # more. What must hold is that every 2.x tag still selects exactly the tests it selected: not
-            # fewer, and not more, so a new test must not take a 2.x tag as one of its own tags.
-            # MT1060 (drift) became the native family MT.1060: its four 2.x Its are one test.
-            $script:renamedIds = @{ 'MT1060' = 'MT.1060' }
+            # more. Every 2.x tag selects the same tests, except for explicit native replacements.
+            # The registry preserves consolidation intent without hiding accidental deletions.
+            $script:renamedIds = Import-PowerShellDataFile -LiteralPath (Join-Path $repoRoot 'build/golden/native-test-replacements.psd1')
             $toSet = {
                 param($entries)
                 $byTag = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.SortedSet[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -125,6 +201,8 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
             $ids = [System.Collections.Generic.HashSet[string]]::new([string[]]@($script:fresh | ForEach-Object { $_.Id }), [System.StringComparer]::OrdinalIgnoreCase)
             $missing = @($table.Tags | ForEach-Object { $_.Tests } | Where-Object { -not $ids.Contains($_) } | Select-Object -Unique)
             $missing | Should -BeNullOrEmpty
+            @($script:renamedIds.Values | Where-Object { -not $ids.Contains($_) }) | Should -BeNullOrEmpty -Because 'each explicit replacement must have a surviving native test'
+            @($script:renamedIds.Keys | Where-Object { $ids.Contains($_) }) | Should -BeNullOrEmpty -Because 'a replaced ID must no longer have its own test'
             $replacement = @{}
             foreach ($entry in $table.Tags) { if ($entry.PSObject.Properties['Replacement']) { $replacement[$entry.Tag] = $entry.Replacement } }
             $replacement['CA'] | Should -Be '-Feature conditional-access'
@@ -154,6 +232,6 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
         $cases = @{}
         foreach ($c in $script:selection.Cases) { $cases[$c.Name] = $c }
         $cases['PesterConfiguration Filter.ExcludeTag EIDSCA'].Filter.ExcludeTag | Should -Contain 'EIDSCA'
-        $cases['PesterConfiguration Filter.ExcludeTag EIDSCA'].SelectedCount | Should -Be $cases['ExcludeTag EIDSCA'].SelectedCount
+        @($cases['PesterConfiguration Filter.ExcludeTag EIDSCA'].SelectedIds).Count | Should -Be @($cases['ExcludeTag EIDSCA'].SelectedIds).Count
     }
 }

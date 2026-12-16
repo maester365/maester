@@ -1,4 +1,4 @@
-function Test-MtCheckEidscaCR01 {
+﻿function Test-MtCheckEidscaCR01 {
     <#
     .SYNOPSIS
     Checks if Consent Framework - Admin Consent Request - Policy to enable or disable admin consent request feature is 'true'
@@ -22,7 +22,7 @@ function Test-MtCheckEidscaCR01 {
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1528', 'T1566.002'),
-        Control = 'nist-800-53-r5:CM-4',
+        Control = ('nist-800-53-r5:CM-4', 'secure-score:aad_admin_consent_workflow'),
         Service = 'Graph',
         Author = 'Cloud-Architekt'
     )]

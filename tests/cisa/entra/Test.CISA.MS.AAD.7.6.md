@@ -1,8 +1,10 @@
-﻿Activation of the Global Administrator role SHALL require approval.
+Activation of the Global Administrator role SHALL require approval.
 
 Rationale: Requiring approval for a user to activate Global Administrator, which provides unfettered access, makes it more challenging for an attacker to compromise the tenant with stolen credentials and it provides visibility of activities indicating a compromise is taking place.
 
 #### Remediation action:
+
+This assessment requires access to the Entra PIM API. If the API returns `AadPremiumLicenseRequired`, Maester skips the check with `NotLicensedEntraIDP2OrGovernance`, even if the tenant's service plans list a qualifying licence. A skip is not evidence that the requirement is satisfied; other API errors are not treated as licence skips.
 
 1. In **Entra admin center** select **Identity governance** and **Privileged Identity Management**.
 2. Under **Manage**, select **Microsoft Entra roles**.

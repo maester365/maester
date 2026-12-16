@@ -1,4 +1,4 @@
-Describe 'Get-MtGraphScope' {
+﻿Describe 'Get-MtGraphScope' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
     }
@@ -30,6 +30,9 @@ Describe 'Get-MtGraphScope' {
         $scopes | Should -Not -Contain 'AgentIdentityBlueprint.Read.All'
         $scopes | Should -Not -Contain 'AgentIdentityBlueprintPrincipal.Read.All'
         $scopes | Should -Not -Contain 'Application.Read.All'
+        $scopes | Should -Not -Contain 'IdentityRiskyAgent.Read.All'
+        $scopes | Should -Not -Contain 'SecurityEvents.Read.All'
+        $scopes | Should -Not -Contain 'IdentityRiskyServicePrincipal.Read.All'
         $scopes | Should -Not -Contain 'IdentityRiskyUser.Read.All'
         $scopes | Should -Contain 'Directory.Read.All'
         $scopes | Should -Not -Contain 'User.ReadBasic.All'
@@ -41,7 +44,10 @@ Describe 'Get-MtGraphScope' {
         $scopes | Should -Contain 'AgentIdentity.Read.All'
         $scopes | Should -Contain 'AgentIdentityBlueprint.Read.All'
         $scopes | Should -Contain 'AgentIdentityBlueprintPrincipal.Read.All'
+        $scopes | Should -Contain 'SecurityEvents.Read.All'
         $scopes | Should -Contain 'Application.Read.All'
+        $scopes | Should -Contain 'IdentityRiskyAgent.Read.All'
+        $scopes | Should -Contain 'IdentityRiskyServicePrincipal.Read.All'
         $scopes | Should -Contain 'IdentityRiskyUser.Read.All'
         $scopes | Should -Contain 'AuditLog.Read.All'
 
@@ -58,6 +64,33 @@ Describe 'Get-MtGraphScope' {
         $BlueprintIndex | Should -BeLessThan $blueprintPrincipalIndex
         $blueprintPrincipalIndex | Should -BeLessThan $applicationIndex
         $applicationIndex | Should -BeLessThan $auditLogIndex
+    }
+
+    It 'Includes Tenant Governance and configuration monitoring scopes only with IncludePreview' {
+        $tenantScopes = @(
+            'ConfigurationMonitoring.Read.All'
+            'CrossTenantInformation.ReadBasic.All'
+            'RemoteTenantGroups.Read.All'
+            'TenantGovernance-RelatedTenant.Read.All'
+            'TenantGovernance-Relationship.Read.All'
+        )
+        $default = Get-MtGraphScope
+        $preview = Get-MtGraphScope -IncludePreview
+
+        foreach ($scope in $tenantScopes) {
+            $default | Should -Not -Contain $scope
+            $preview | Should -Contain $scope
+        }
+    }
+
+    It 'Returns no scope twice with <Name>' -ForEach @(
+        @{ Name = 'no switches'; Parameters = @{} }
+        @{ Name = 'IncludePreview'; Parameters = @{ IncludePreview = $true } }
+        @{ Name = 'all switches'; Parameters = @{ IncludePreview = $true; Privileged = $true; SendMail = $true; SendTeamsMessage = $true } }
+    ) {
+        $scopes = @(Get-MtGraphScope @Parameters)
+
+        @($scopes | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name }) | Should -BeNullOrEmpty
     }
 
     It 'Keeps EntitlementManagement.Read.All in sorted position between DirectoryRecommendations and IdentityRiskEvent' {

@@ -12,13 +12,15 @@
     * Ability to skip cache and go directly to Graph
     * Specify consistency level as a parameter
 
-    :::note
-    Note: Batch requests don't support caching.
-    :::
+    Requests in a batch are cached one by one, like single requests. A request whose response is already in the
+    cache is answered from it and left out of the batch, and results are returned in the order they were asked for.
 
-    In a batch, a request that Graph throttles (429, 503 or 504) is sent again after the wait Graph asks for, up to
-    three times. A request for an object that does not exist (404) returns nothing. Any other failed request in the
-    batch throws an error.
+    A GET request that Graph answers with 404 (Not Found) is remembered for the session, alone or in a batch, so the
+    same missing object is not looked up again. Use Clear-MtGraphCache or -DisableCache to ask Graph again.
+
+    In a batch, a request that Graph throttles (429, 503 or 504) or leaves out of its answer is sent again, after
+    the wait Graph asks for, up to three times. A request for an object that does not exist (404) returns nothing.
+    Any other failed request in the batch, and a request Graph never answers, throws an error.
 
     .Example
     Invoke-MtGraph -RelativeUri "users" -Filter "displayName eq 'John Doe'" -Select "displayName"
@@ -59,6 +61,9 @@
         # Specifies consistency level.
         [Parameter(Mandatory = $false)]
         [string] $ConsistencyLevel = 'eventual',
+        # Sends "Prefer: include-unknown-enum-members" so Graph returns enum members added after unknownFutureValue.
+        [Parameter(Mandatory = $false)]
+        [switch] $IncludeUnknownEnumMembers,
         # Only return first page of results.
         [Parameter(Mandatory = $false)]
         [switch] $DisablePaging,
@@ -87,8 +92,11 @@
         # endpoint is read from the active Graph context on every invocation, so a context switch
         # inside a single session is picked up instead of reusing a stale session value.
         [bool] $IsEndpointOverride = -not [string]::IsNullOrEmpty($GraphBaseUri)
+        # Read once, for the endpoint below and for the tenant in the cache key. An endpoint override
+        # replaces the endpoint the context would give, not the tenant the connection is to, so the
+        # tenant is read on that path as well.
+        $MgContext = Get-MgContext
         if (!$IsEndpointOverride) {
-            $MgContext = Get-MgContext
             if (-not $MgContext -or [string]::IsNullOrEmpty($MgContext.Environment)) {
                 throw "No active Microsoft Graph context. Ensure you are connected via 'Connect-Maester', or pass -GraphBaseUri to target an endpoint explicitly."
             }
@@ -121,6 +129,21 @@
         # inventory, which strips "_[" and "_{" suffixes from cache keys, still reads the request URL.
         $cacheKeySuffix = if ($OutputType -and $OutputType -ne 'PSObject') { "_[$OutputType]" } else { '' }
 
+        $requestHeaders = @{ ConsistencyLevel = $ConsistencyLevel }
+        if ($IncludeUnknownEnumMembers) {
+            $requestHeaders['Prefer'] = 'include-unknown-enum-members'
+            # A response read without the header carries unknownFutureValue, so it must not answer this request.
+            $cacheKeySuffix += '_[IncludeUnknownEnumMembers]'
+        }
+
+        # The cache lives for the session, and a session can connect to a second tenant: the same request
+        # against two tenants in one cloud produces the same uri, so without the tenant in the key the
+        # second tenant is answered with the first tenant's data and nothing in the result says so. The
+        # tenant goes in a "_{...}" suffix, not a prefix, because the affected-object inventory recovers
+        # the request url by reading a cache key up to its first "_[" or "_{": a prefix would leave every
+        # Graph entry unmatched and silently drop it from the report's affected objects.
+        if ($MgContext.TenantId) { $cacheKeySuffix += "_{$($MgContext.TenantId)}" }
+
         # The endpoint itself can carry a path, for example a reverse proxy in front of Graph. A base
         # that does not end in a slash makes its last segment look like a document, which would put
         # that segment back into any uri made relative to it. Normalising the base once, here, is what
@@ -147,7 +170,17 @@
         # it is normalised exactly like the request uris it is compared against.
         [string] $VersionedBaseUri = (New-Object System.UriBuilder -ArgumentList ($TransportBaseUri.AbsoluteUri + $ApiVersion)).Uri.AbsoluteUri.TrimEnd('/') + '/'
 
+        # The requests that still have to be sent to Graph in a batch.
         $listRequests = New-Object 'System.Collections.Generic.List[psobject]'
+        # Every request of a batched call, in the order it was asked for: answered from the cache, known to be
+        # missing, or waiting for Graph. Results are written in this order, so a call that is partly answered
+        # from the cache returns its objects in the same order as one that is not. Each slot carries the cache
+        # key of its own request, so a paged response is cached under its own key once the request loop has ended.
+        $batchSlots = New-Object 'System.Collections.Generic.List[psobject]'
+        # Batch request id -> the slot of the request that id stands for.
+        $batchSlotById = @{}
+        # Only GET responses are cached, as for single requests.
+        [bool] $UseBatchCache = !$DisableCache -and $Method -eq 'GET'
 
         # Batched requests that Graph throttled are retried up to this many attempts in all, waiting for the
         # Retry-After header, capped so one request cannot hold up the run for long.
@@ -183,19 +216,23 @@
             } else { Write-Output $results }
         }
 
-        function Complete-Result ($results, $DisablePaging) {
+        # $CacheKey is the key of the request whose response this is. It is passed in rather than read
+        # from the enclosing scope because the batch path completes its responses after the loop that
+        # builds the requests has ended, so the last request's uri is the only one still in scope: every
+        # paged response in a batch would otherwise be cached under the key of the last request.
+        function Complete-Result ($Results, $DisablePaging, $CacheKey) {
             if (!$DisablePaging -and $results -and (Get-ObjectProperty $results '@odata.nextLink')) {
                 # The "skipToken" are in rare cases not unique, so when it is processed, we can end up in a caching loop. By updating the cache with the original uri with the final result, we workaround this issue and have a faster cache.
                 $resultList = New-Object -TypeName System.Collections.ArrayList
                 $resultList.AddRange(@($results.value))
                 do {
-                    $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri $results.'@odata.nextLink' -Headers @{ ConsistencyLevel = $ConsistencyLevel } -OutputType $OutputType -DisableCache # Do not use cache as "skipTokens" is not always unique in large datasets and we may end with a loop
+                    $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri $results.'@odata.nextLink' -Headers $requestHeaders -OutputType $OutputType -DisableCache # Do not use cache as "skipTokens" is not always unique in large datasets and we may end with a loop
                     $resultList.AddRange(@($results.value))
                 } while (Get-ObjectProperty $results '@odata.nextLink')
                 $results.value = $resultList
                 # Update the original request cache with the consolidated results
-                if (!$DisableCache) {
-                    $__MtSession.GraphCache[$uriQueryEndpointFinal.Uri.AbsoluteUri + $cacheKeySuffix] = $results
+                if (!$DisableCache -and $CacheKey) {
+                    $__MtSession.GraphCache[$CacheKey] = $results
                 }
             }
             Format-Result $results $DisablePaging
@@ -234,31 +271,72 @@
                 $uriQueryEndpointFinal = New-Object System.UriBuilder -ArgumentList $uriQueryEndpoint.Uri
                 $uriQueryEndpointFinal.Path = ([IO.Path]::Combine($uriQueryEndpointFinal.Path, $id))
 
+                # The cache key stays absolute, which is what keeps entries from one
+                # environment from being served to another.
+                $requestCacheKey = $uriQueryEndpointFinal.Uri.AbsoluteUri + $cacheKeySuffix
+
                 if (!$DisableBatching -and ($RelativeUri.Count -gt 1 -or $UniqueId.Count -gt 1)) {
-                    ## Create batch request entry
-                    $request = New-Object PSObject -Property @{
-                        id      = $listRequests.Count #(New-Guid).ToString()
-                        method  = $($Method)
-                        url     = $uriQueryEndpointFinal.Uri.AbsoluteUri -replace ('^{0}' -f [regex]::Escape($VersionedBaseUri)), ''
-                        headers = @{ ConsistencyLevel = $ConsistencyLevel }
+                    $batchUrl = $uriQueryEndpointFinal.Uri.AbsoluteUri -replace ('^{0}' -f [regex]::Escape($VersionedBaseUri)), ''
+                    # Kept beside the request rather than on it, so the key never reaches the batch body.
+                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; State = 'Pending'; Body = $null; Error = $null }
+                    if ($UseBatchCache) {
+                        if ((Get-MtGraphNotFoundCache).ContainsKey($requestCacheKey)) {
+                            Write-Verbose ("Using graph cache (not found): $requestCacheKey")
+                            $slot.State = 'NotFound'
+                        } elseif ($__MtSession.GraphCache[$requestCacheKey]) {
+                            Write-Verbose ("Using graph cache: $requestCacheKey")
+                            $slot.Body = $__MtSession.GraphCache[$requestCacheKey]
+                            $slot.State = 'Resolved'
+                        }
                     }
-                    $listRequests.Add($request)
+                    if ($slot.State -eq 'Pending') {
+                        ## Create batch request entry
+                        $request = New-Object PSObject -Property @{
+                            id      = $listRequests.Count #(New-Guid).ToString()
+                            method  = $($Method)
+                            url     = $batchUrl
+                            headers = $requestHeaders
+                        }
+                        $listRequests.Add($request)
+                        $batchSlotById[[string]$request.id] = $slot
+                    }
+                    $batchSlots.Add($slot)
                 } else {
-                    # The cache key stays absolute, which is what keeps entries from one
-                    # environment from being served to another.
-                    $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri (Resolve-TransportUri $uriQueryEndpointFinal.Uri) -CacheKey ($uriQueryEndpointFinal.Uri.AbsoluteUri + $cacheKeySuffix) -Headers @{ ConsistencyLevel = $ConsistencyLevel } -OutputType $OutputType -DisableCache:$DisableCache -Body $Body
-                    Complete-Result $results $DisablePaging
+                    $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri (Resolve-TransportUri $uriQueryEndpointFinal.Uri) -CacheKey $requestCacheKey -Headers $requestHeaders -OutputType $OutputType -DisableCache:$DisableCache -Body $Body
+                    Complete-Result -Results $results -DisablePaging $DisablePaging -CacheKey $requestCacheKey
                 }
             }
         }
     }
 
     end {
-        if ($listRequests.Count -gt 0) {
+        if ($batchSlots.Count -gt 0) {
+            # Writes the results of the requests that have an answer, in the order they were asked for, and stops
+            # at the first one that is still waiting for Graph. Dot-sourced, so $nextSlot moves in this scope.
+            $nextSlot = 0
+            $writeResolvedSlots = {
+                while ($nextSlot -lt $batchSlots.Count -and $batchSlots[$nextSlot].State -ne 'Pending') {
+                    $slot = $batchSlots[$nextSlot]
+                    $nextSlot++
+                    if ($slot.State -eq 'Failed') {
+                        # Any other failure stops the caller, so a check cannot report on the objects it did read
+                        # as if they were all of them.
+                        throw $slot.Error
+                    }
+                    if ($slot.State -eq 'Resolved') {
+                        Complete-Result -Results $slot.Body -DisablePaging $DisablePaging -CacheKey $slot.CacheKey
+                    }
+                    # NotFound: an object that does not exist, such as a deleted user, returns nothing, as it would on its own.
+                }
+            }
+            # The requests at the start that the cache answered need no call to Graph.
+            . $writeResolvedSlots
+
             $uriQueryEndpoint = New-Object System.UriBuilder -ArgumentList ([IO.Path]::Combine($GraphBaseUri.AbsoluteUri, $ApiVersion, '$batch'))
             for ($iRequest = 0; $iRequest -lt $listRequests.Count; $iRequest += $BatchSize) {
                 $indexEnd = [System.Math]::Min($iRequest + $BatchSize - 1, $listRequests.Count - 1)
-                $pendingRequests = @($listRequests[$iRequest..$indexEnd])
+                $sentRequests = @($listRequests[$iRequest..$indexEnd])
+                $pendingRequests = $sentRequests
                 $batchResponses = New-Object 'System.Collections.Generic.List[object]'
 
                 # Each request in a batch succeeds or fails on its own. Graph throttles them one by one, so the
@@ -271,7 +349,9 @@
 
                     $retryIds = @()
                     $retryAfter = 0
+                    $answeredIds = [System.Collections.Generic.HashSet[string]]::new()
                     foreach ($response in @($resultsBatch.responses)) {
+                        $null = $answeredIds.Add([string]$response.id)
                         if ([int]$response.status -in $BatchRetryStatusCodes -and $attempt -lt $BatchMaxAttempts) {
                             $retryIds += [string]$response.id
                             $retryAfterHeader = 0
@@ -283,28 +363,35 @@
                         }
                     }
 
+                    # A request that Graph left out of its answer is sent again as well. Returning nothing for it
+                    # would read as an object with no data, and a check would report on less than it asked for.
+                    if ($attempt -lt $BatchMaxAttempts) {
+                        $retryIds += @($pendingRequests | Where-Object { -not $answeredIds.Contains([string]$_.id) } | ForEach-Object { [string]$_.id })
+                    }
+
                     $pendingRequests = @($pendingRequests | Where-Object { [string]$_.id -in $retryIds })
                     if ($pendingRequests.Count -gt 0) {
                         # Without a Retry-After header, back off 2, 4, 8 seconds.
                         $waitSeconds = if ($retryAfter -gt 0) { [System.Math]::Min($retryAfter, $BatchMaxRetryAfterSeconds) } else { [System.Math]::Pow(2, $attempt) }
-                        Write-Verbose ("Graph throttled {0} request(s) in a batch. Retrying in {1} second(s) (attempt {2} of {3})." -f $pendingRequests.Count, $waitSeconds, ($attempt + 1), $BatchMaxAttempts)
+                        Write-Verbose ("Graph throttled or did not answer {0} request(s) in a batch. Retrying in {1} second(s) (attempt {2} of {3})." -f $pendingRequests.Count, $waitSeconds, ($attempt + 1), $BatchMaxAttempts)
                         Start-Sleep -Seconds $waitSeconds
                     }
                 }
 
-                foreach ($response in ($batchResponses | Sort-Object -Property { [int]$_.id })) {
+                foreach ($response in $batchResponses) {
+                    $slot = $batchSlotById[[string]$response.id]
+                    if (-not $slot) { continue }
                     $status = [int]$response.status
-                    $request = $listRequests | Where-Object { [string]$_.id -eq [string]$response.id } | Select-Object -First 1
+                    $graphError = if ($response.body) { Get-ObjectProperty $response.body 'error' }
                     if ($status -eq 404) {
-                        # An object that does not exist, such as a deleted user, returns nothing, as it would on its own.
-                        Write-Verbose "Graph returned 404 Not Found for '$($request.url)' in a batch. Skipping it."
-                        continue
-                    }
-                    if ($status -ge 400) {
-                        # Any other failure stops the caller, so a check cannot report on the objects it did read
-                        # as if they were all of them.
-                        $graphError = Get-ObjectProperty $response.body 'error'
-                        $message = "Graph batch request for '$($request.url)' failed with status $status"
+                        Write-Verbose "Graph returned 404 Not Found for '$($slot.Url)' in a batch. Skipping it."
+                        $slot.State = 'NotFound'
+                        if ($UseBatchCache) {
+                            # Remembered as the error a single request for this object would throw.
+                            (Get-MtGraphNotFoundCache)[$slot.CacheKey] = New-MtGraphNotFoundError -Uri $slot.Url -Body $response.body
+                        }
+                    } elseif ($status -ge 400) {
+                        $message = "Graph batch request for '$($slot.Url)' failed with status $status"
                         if ($graphError) { $message += " ($($graphError.code)): $($graphError.message)" }
                         $category = switch ($status) {
                             401 { [System.Management.Automation.ErrorCategory]::AuthenticationError }
@@ -312,10 +399,28 @@
                             429 { [System.Management.Automation.ErrorCategory]::LimitsExceeded }
                             default { [System.Management.Automation.ErrorCategory]::InvalidResult }
                         }
-                        throw [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestFailed', $category, $request.url)
+                        $slot.Error = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestFailed', $category, $slot.Url)
+                        $slot.State = 'Failed'
+                    } else {
+                        $slot.Body = $response.body
+                        $slot.State = 'Resolved'
+                        # Cached like the response of a single request, so the next call for this object, alone
+                        # or in a batch, does not go to Graph.
+                        if ($UseBatchCache -and $response.body) { $__MtSession.GraphCache[$slot.CacheKey] = $response.body }
                     }
-                    Complete-Result $response.body $DisablePaging
                 }
+
+                # A request Graph never answered fails like any other failed request, so a check cannot report on
+                # the objects it did read as if they were all of them.
+                foreach ($request in $sentRequests) {
+                    $slot = $batchSlotById[[string]$request.id]
+                    if ($slot.State -eq 'Pending') {
+                        $message = "Graph sent no response for '$($slot.Url)' in a batch, after $BatchMaxAttempts attempts."
+                        $slot.Error = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestNotAnswered', [System.Management.Automation.ErrorCategory]::InvalidResult, $slot.Url)
+                        $slot.State = 'Failed'
+                    }
+                }
+                . $writeResolvedSlots
             }
         }
     }

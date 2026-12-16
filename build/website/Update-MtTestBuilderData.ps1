@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Writes the data file of the test builder page on maester.dev.
 
@@ -15,7 +15,11 @@
       tests/*/suite.json                              suites and their ID patterns
       tests/*/frameworks/*.json                       frameworks and their requirements
       tests/**/Test.*.ps1                             which tests name each requirement in Control
+      build/secure-score/secure-score-crosswalk.json  the Secure Score actions a family instance names (MT.1024)
       powershell/assets/MaesterNistControls.json      the pinned NIST SP 800-53 control list
+      powershell/assets/MaesterSettings.psd1          the settings a parameter can be bound to
+      powershell/assets/MaesterParameterKinds.psd1    the kinds of value a parameter can hold
+      tests/**/Test.*.ps1                             the parameter names tests already use
       website/docs/writing-tests/attribute-rubric.md  the rubric, one section per attribute
 
     Run it after changing any of those files and commit the result. A unit test
@@ -87,14 +91,29 @@ $suites = foreach ($file in (Get-ChildItem (Join-Path $root 'tests') -Filter sui
 
 # Which tests name each framework requirement in their Control attribute.
 $testsByControl = @{}
+$testIds = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($file in (Get-ChildItem (Join-Path $root 'tests') -Filter 'Test.*.ps1' -Recurse | Sort-Object FullName)) {
     $text = Get-Content $file.FullName -Raw
     $id = [regex]::Match($text, "(?m)^\s*Id\s*=\s*'([^']+)'").Groups[1].Value
+    $null = $testIds.Add($id)
     $line = [regex]::Match($text, "(?m)^\s*Control\s*=\s*(.+?),?\s*$").Groups[1].Value
     foreach ($reference in [regex]::Matches($line, "'([^']+)'")) {
         $key = $reference.Groups[1].Value
         if (-not $testsByControl.ContainsKey($key)) { $testsByControl[$key] = [System.Collections.Generic.List[string]]::new() }
         $testsByControl[$key].Add($id)
+    }
+}
+# A family instance names its Secure Score action when the test runs (MT.1024), so no Control line shows it. The review
+# in build/secure-score/secure-score-crosswalk.json records each such instance as Same: its action is checked by the
+# instance's parent test.
+$crosswalk = Get-Content (Join-Path $root 'build/secure-score/secure-score-crosswalk.json') -Raw | ConvertFrom-Json
+foreach ($action in $crosswalk.Actions) {
+    foreach ($entry in @($action.Tests | Where-Object { $_.Relation -ceq 'Same' -and -not $testIds.Contains($_.Test) })) {
+        $parent = @($testIds | Where-Object { $entry.Test.StartsWith("$_.", [System.StringComparison]::Ordinal) } | Sort-Object Length -Descending) | Select-Object -First 1
+        if (-not $parent) { continue }
+        $key = "secure-score:$($action.Id)"
+        if (-not $testsByControl.ContainsKey($key)) { $testsByControl[$key] = [System.Collections.Generic.List[string]]::new() }
+        if (-not $testsByControl[$key].Contains($parent)) { $testsByControl[$key].Add($parent) }
     }
 }
 $nist = Get-Content (Join-Path $assets 'MaesterNistControls.json') -Raw | ConvertFrom-Json
@@ -118,6 +137,40 @@ $frameworks = foreach ($file in (Get-ChildItem (Join-Path $root 'tests') -Filter
                 if ($_.Related) { $r.related = @($_.Related) }
                 $r
             })
+    }
+}
+
+# Settings a parameter can be bound to, the kinds of value, and the parameter names the built-in tests use, so
+# the page can offer a setting, check a name against the naming rules and suggest a name that is already in use.
+$settingRegistry = Import-PowerShellDataFile (Join-Path $assets 'MaesterSettings.psd1')
+$kindRegistry = Import-PowerShellDataFile (Join-Path $assets 'MaesterParameterKinds.psd1')
+$settings = foreach ($name in ($settingRegistry.Settings.Keys | Sort-Object)) {
+    $entry = $settingRegistry.Settings[$name]
+    [ordered]@{
+        name          = $name
+        type          = $entry.Type
+        kind          = if ($entry.ContainsKey('Kind')) { $entry.Kind } else { $null }
+        default       = $entry.Default
+        allowedValues = @(if ($entry.ContainsKey('AllowedValues')) { $entry.AllowedValues })
+        description   = $entry.Description
+        connection    = [bool]($entry.ContainsKey('Role') -and $entry.Role -eq 'Connection')
+    }
+}
+$typeNames = @{ 'int' = 'int'; 'int32' = 'int'; 'bool' = 'bool'; 'boolean' = 'bool'; 'switch' = 'switch'; 'string' = 'string'; 'string[]' = 'string[]'; 'object[]' = 'object[]' }
+$parameterUse = @{}
+foreach ($file in (Get-ChildItem (Join-Path $root 'tests') -Filter 'Test.*.ps1' -Recurse | Sort-Object FullName)) {
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+    $functions = $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Body.ParamBlock -and ($node.Body.ParamBlock.Attributes.TypeName.Name -match '^MaesterTest(Attribute)?$') }, $false)
+    foreach ($function in $functions) {
+        foreach ($parameter in $function.Body.ParamBlock.Parameters) {
+            $name = $parameter.Name.VariablePath.UserPath
+            if ($name -eq 'Instance' -or $name -like 'Mt*') { continue }
+            $type = $parameter.Attributes | Where-Object { $_ -is [System.Management.Automation.Language.TypeConstraintAst] } | Select-Object -Last 1
+            $typeName = if ($type) { $type.TypeName.FullName.ToLowerInvariant() -replace '^system\.', '' } else { '' }
+            $typeName = if ($typeNames.ContainsKey($typeName)) { $typeNames[$typeName] } else { $typeName }
+            if (-not $parameterUse.ContainsKey($name)) { $parameterUse[$name] = [ordered]@{ name = $name; type = $typeName; tests = 0 } }
+            $parameterUse[$name].tests++
+        }
     }
 }
 
@@ -149,6 +202,9 @@ $data = [ordered]@{
         tactics    = @($attack.Tactics | ForEach-Object { [ordered]@{ id = $_.Id; name = $_.Name } })
         techniques = @($attack.Techniques | ForEach-Object { [ordered]@{ id = $_.Id; name = $_.Name; tactics = @($_.Tactics) } })
     }
+    settings         = @($settings)
+    parameterKinds   = @($kindRegistry.Kinds.Keys | Sort-Object)
+    parameterNames   = @($parameterUse.Keys | Sort-Object | ForEach-Object { $parameterUse[$_] })
     rubric           = $rubric
 }
 

@@ -1,0 +1,20 @@
+{
+  "note": "MT.1107 fails: the group of the access package and the catalog exists.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0030",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0030"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#groups/$entity",
+      "description": "Members of the finance team.",
+      "displayName": "Finance team",
+      "groupTypes": [],
+      "id": "fa4efa4e-0000-4000-8000-0000000e0030",
+      "mailEnabled": false,
+      "securityEnabled": true
+    }
+  }
+}

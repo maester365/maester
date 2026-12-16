@@ -53,7 +53,8 @@ export function postureGrid(model: Model) {
 
 // The feature icon that stands for an object type on the overview.
 const TYPE_ICON: Record<string, string> = {
-  ConditionalAccessPolicy: "conditional-access", User: "users", Group: "groups", ServicePrincipal: "enterprise-applications",
+  ConditionalAccessPolicy: "conditional-access", ConditionalAccessPolicyPlan: "conditional-access",
+  ConditionalAccessPolicyRule: "conditional-access", User: "users", Group: "groups", ServicePrincipal: "enterprise-applications",
   AppRegistration: "app-registrations", DirectoryRole: "entra-identity-roles-and-administrators", AccessPackage: "identity-governance",
   AccessPackageCatalog: "identity-governance", TransportRule: "mail-alert", SharingPolicy: "calendar-month",
 }

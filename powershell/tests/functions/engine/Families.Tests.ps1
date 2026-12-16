@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force -WarningAction SilentlyContinue
 
     # The five built-in families (design section 10) run offline: Graph is forced connected through the run
@@ -60,6 +60,17 @@ Describe 'Built-in families' {
             ($script:rows | Where-Object Id -EQ 'MT.1024.userRiskPolicy').Result | Should -Be 'Failed'
             ($script:rows | Where-Object Id -EQ 'MT.1024.mfaRegistrationV2').Result | Should -Be 'Passed'
             ($script:rows | Where-Object Id -EQ 'MT.1024.staleApps').Result | Should -Be 'Skipped'
+        }
+
+        It 'Names the Secure Score improvement action of a recommendation that checks the same thing' {
+            $mfa = $script:rows | Where-Object Id -EQ 'MT.1024.mfaRegistrationV2'
+            @($mfa.Control) | Should -Contain 'secure-score:MFARegistrationV2'
+            $mfa.Benchmark.Framework | Should -Be 'secure-score'
+            $mfa.Benchmark.Requirement | Should -BeExactly 'MFARegistrationV2'
+            # userRiskPolicy passes on break-glass accounts alone, which the action does not; staleApps has no action.
+            foreach ($id in 'MT.1024.userRiskPolicy', 'MT.1024.staleApps') {
+                @(($script:rows | Where-Object Id -EQ $id).Control) -like 'secure-score:*' | Should -BeNullOrEmpty -Because $id
+            }
         }
     }
 

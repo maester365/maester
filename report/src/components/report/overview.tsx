@@ -63,10 +63,10 @@ export function Kpis() {
     <div className="mt-kpis">
       <Kpi icon="finding" label="Failed" value={failing.length} note={model.previous ? `+${newly} new` : undefined} noteTone={newly ? "up" : undefined} onClick={() => explore({ filters: failedFilter })}
         chips={["Critical", "High", "Medium", "Low"].map((s) => ({ label: s, n: failing.filter((t) => t.Severity === s).length, colour: SEVERITY_DOT[s], onClick: () => explore({ filters: { Result: ["Failed"], Severity: [s] } }) })).filter((c) => c.n)} />
-      <Kpi icon="severity" label="Critical and high" value={severe.length} note={model.previous ? `${model.changes.newlyFailing.filter((t) => severe.includes(t)).length} new` : undefined} onClick={() => explore({ filters: { Result: ["Failed"], Severity: ["Critical", "High"] } })}
-        chips={[{ label: "Quick to fix", n: severe.filter(isQuickWin).length }, { label: "With ATT&CK", n: severe.filter((t) => t.Mitre.length).length }]} />
-      <Kpi icon="effort" label="Quick wins" value={quick.length} note="low effort, low impact" onClick={quick.length ? () => navigate("/plan") : undefined}
-        chips={[{ label: "Fixed since last run", n: model.changes.fixed.length }]} />
+      {model.rated.severity && <Kpi icon="severity" label="Critical and high" value={severe.length} note={model.previous ? `${model.changes.newlyFailing.filter((t) => severe.includes(t)).length} new` : undefined} onClick={() => explore({ filters: { Result: ["Failed"], Severity: ["Critical", "High"] } })}
+        chips={[...(model.rated.effort ? [{ label: "Quick to fix", n: severe.filter(isQuickWin).length }] : []), ...(model.rated.mitre ? [{ label: "With ATT&CK", n: severe.filter((t) => t.Mitre.length).length }] : [])]} />}
+      {model.rated.effort && <Kpi icon="effort" label="Quick wins" value={quick.length} note="low effort, low impact" onClick={quick.length ? () => navigate("/plan") : undefined}
+        chips={[{ label: "Fixed since last run", n: model.changes.fixed.length }]} />}
       <Kpi icon="service" label="Did not run" value={notRun.length} onClick={() => explore({ filters: { Result: [...new Set(notRun.map((t) => t.Result))] } })}
         chips={[...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([code, n]) => ({ label: (REASONS[code] || [code])[0].replace(/\.$/, ""), n }))} />
       {grid.length > 0 && (
@@ -224,17 +224,17 @@ export function Checked() {
   const total = types.reduce((s, t) => s + t.count, 0)
   return (
     <section className="mt-sec">
-      <div className="mt-sechead"><h2 className="mt-h2">What Maester checked</h2><Link to="/affected-objects">All {total} objects →</Link></div>
+      <div className="mt-sechead"><h2 className="mt-h2">What Maester checked</h2><Link to="/assets">All {total} assets →</Link></div>
       <div className="mt-checked">
         {types.map((t) => (
-          <Link key={t.type} to="/affected-objects" className="mt-card mt-obj">
+          <Link key={t.type} to="/assets" className="mt-card mt-obj">
             {t.icon ? <img className="mt-fm lg" src={`${ICON_BASE}/features/${t.icon}.svg`} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden" }} /> : <span className="mt-fm lg" />}
             <span className="t"><b className="mt-num">{t.count}</b><span>{t.count === 1 ? t.name : t.name.endsWith("y") ? `${t.name.slice(0, -1)}ies` : `${t.name}s`}</span></span>
             {t.failing > 0 && <span className="mt-badge bad">{t.failing} in failing tests</span>}
           </Link>
         ))}
       </div>
-      {reads > 0 && <p className="mt-note" style={{ margin: 0 }}>The run also read {plural(reads, "other tenant setting")}, listed under Affected objects.</p>}
+      {reads > 0 && <p className="mt-note" style={{ margin: 0 }}>The run also read {plural(reads, "other tenant setting")}, listed under Assets.</p>}
     </section>
   )
 }

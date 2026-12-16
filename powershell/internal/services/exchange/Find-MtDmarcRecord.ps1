@@ -1,4 +1,4 @@
-function Find-MtDmarcRecord {
+﻿function Find-MtDmarcRecord {
     <#
     .SYNOPSIS
     Finds the DMARC record that applies to a domain, walking up to its parent domains when needed.
@@ -34,7 +34,8 @@ function Find-MtDmarcRecord {
 
     .OUTPUTS
     A [pscustomobject] with DomainName, PolicyDomain (the domain whose record was used, or $null), Record (the
-    record, or $null) and Lookups (the Resolve-MtDnsTxtRecord results in the order they were made).
+    record, or $null), DataSource (the selected record's resolver transport), AttemptedDataSources (all resolver
+    transports evaluated), and Lookups (the Resolve-MtDnsTxtRecord results in the order they were made).
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -49,6 +50,8 @@ function Find-MtDmarcRecord {
         DomainName   = $DomainName
         PolicyDomain = $null
         Record       = $null
+        DataSource   = $null
+        AttemptedDataSources = [string[]]@()
         Lookups      = [System.Collections.Generic.List[object]]::new()
     }
 
@@ -59,7 +62,8 @@ function Find-MtDmarcRecord {
         if ($queries -gt 0) {
             if ($labels.Count -ge 8) {
                 $labels = @($labels[($labels.Count - 7)..($labels.Count - 1)])
-            } else {
+            }
+            else {
                 $labels = @($labels[1..($labels.Count - 1)])
             }
         }
@@ -90,16 +94,31 @@ function Find-MtDmarcRecord {
             if ($result.PolicyDomain -ne $organizationalDomain) {
                 $result.PolicyDomain = $policyDomain
                 $result.Record = $dmarcAnswers[0]
+                $result.DataSource = $lookup.DataSource
             }
             break
         }
 
         $result.PolicyDomain = $policyDomain
         $result.Record = $dmarcAnswers[0]
+        $result.DataSource = $lookup.DataSource
         if ($queries -eq 1 -or $dmarcAnswers[0] -match 'psd=n\b') {
             break
         }
     } while ($labels.Count -gt 1 -and $queries -lt 8)
+
+    $result.AttemptedDataSources = [string[]]@(
+        $result.Lookups |
+            ForEach-Object {
+                if ($_.PSObject.Properties['AttemptedDataSources'] -and $_.AttemptedDataSources) {
+                    $_.AttemptedDataSources
+                }
+                elseif ($_.DataSource) {
+                    $_.DataSource
+                }
+            } |
+            Select-Object -Unique
+    )
 
     return $result
 }

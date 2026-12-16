@@ -52,21 +52,16 @@
             role             = $role.displayName
             activationNotify = $false
         }
-        $policySplat = @{
-            ApiVersion      = "v1.0"
-            RelativeUri     = "policies/roleManagementPolicyAssignments"
-            Filter          = "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq '$($role.id)'"
-            QueryParameters = @{
-                expand = "policy(expand=rules)"
+        try {
+            $recipients = @(Get-MtRoleActivationNotificationRecipient -RoleDefinitionId $role.id -ErrorAction Stop)
+        } catch {
+            if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
+                Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
+                return $null
             }
+            throw
         }
-        $policy = Invoke-MtGraphRequest @policySplat
-
-        $activationNotify = $policy.policy.rules | Where-Object {`
-                $_.id -eq "Notification_Admin_EndUser_Assignment" -and `
-                $_.notificationRecipients
-        }
-        $rolePolicy.activationNotify = -not $null -eq $activationNotify
+        $rolePolicy.activationNotify = $recipients.Count -gt 0
 
         $rolePolicies += $rolePolicy
     }
@@ -82,9 +77,9 @@
     $resultPass = "✅ Pass"
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has notifications for [role activations]($link).`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Your tenant has notifications for [role activations]($link).`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "Your tenant does not have notifications on [role activations]($link).`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant does not have notifications on [role activations]($link).`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     }
 
     $result = "| Role Name | Result |`n"

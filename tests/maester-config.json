@@ -3,8 +3,10 @@
   "ConfigVersion": "",
   "GlobalSettings": {
     "EmergencyAccessAccounts": [],
+    "DelegatedAdminTenants": [],
     "DataverseEnvironmentUrl": "",
-    "GitHubOrganization": ""
+    "GitHubOrganization": "",
+    "AzureDevOpsOrganization": ""
   },
   "TestSettings": []
 }
