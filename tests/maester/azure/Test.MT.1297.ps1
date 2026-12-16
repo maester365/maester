@@ -8,7 +8,7 @@
     enabled analytics rules span at least MinimumMitreTactics distinct MITRE ATT&CK tactics.
     #>
     [MaesterTest(
-        Id                 = 'MT.1291',
+        Id                 = 'MT.1297',
         Title              = 'Microsoft Sentinel should have enabled analytics rules covering core MITRE ATT&CK tactics',
         Product            = 'azure',
         Feature            = 'sentinel',

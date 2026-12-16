@@ -21,7 +21,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 620,
+      "SelectedCount": 618,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -578,8 +578,6 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1291",
-        "MT.1292",
         "MT.1293",
         "ORCA.100",
         "ORCA.101",
@@ -666,7 +664,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 52,
+      "SelectedCount": 49,
       "SelectedFamilies": [],
       "SelectedIds": [
         "CIS.GH.1.2.2",
@@ -717,10 +715,7 @@
         "CIS.M365.8.2.3",
         "CIS.M365.8.4.1",
         "CIS.M365.8.5.3",
-        "CIS.M365.8.6.1",
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
+        "CIS.M365.8.6.1"
       ]
     },
     {
@@ -738,7 +733,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 31,
+      "SelectedCount": 28,
       "SelectedFamilies": [
         "MT.1033",
         "MT.1034"
@@ -771,10 +766,7 @@
         "MT.1209",
         "MT.1210",
         "MT.1211",
-        "MT.1223",
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
+        "MT.1223"
       ]
     },
     {
@@ -792,16 +784,12 @@
           "AD"
         ]
       },
-      "SelectedCount": 3,
+      "SelectedCount": 0,
       "SelectedFamilies": [
         "MT.1033",
         "MT.1034"
       ],
-      "SelectedIds": [
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
-      ]
+      "SelectedIds": []
     },
     {
       "Name": "ExcludeTag EIDSCA",
@@ -819,7 +807,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 576,
+      "SelectedCount": 574,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -1332,8 +1320,6 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1291",
-        "MT.1292",
         "MT.1293",
         "ORCA.100",
         "ORCA.101",
@@ -1416,7 +1402,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 636,
+      "SelectedCount": 634,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -1991,8 +1977,6 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1291",
-        "MT.1292",
         "MT.1293",
         "ORCA.100",
         "ORCA.101",
@@ -2075,7 +2059,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 676,
+      "SelectedCount": 679,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -2685,12 +2669,15 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1290",
         "MT.1291",
         "MT.1292",
         "MT.1293",
         "MT.1294",
         "MT.1295",
+        "MT.1296",
+        "MT.1297",
+        "MT.1298",
+        "MT.1299",
         "ORCA.100",
         "ORCA.101",
         "ORCA.102",
@@ -2772,7 +2759,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 707,
+      "SelectedCount": 710,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -3415,12 +3402,15 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1290",
         "MT.1291",
         "MT.1292",
         "MT.1293",
         "MT.1294",
         "MT.1295",
+        "MT.1296",
+        "MT.1297",
+        "MT.1298",
+        "MT.1299",
         "ORCA.100",
         "ORCA.101",
         "ORCA.102",
@@ -3506,7 +3496,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 30,
+      "SelectedCount": 27,
       "SelectedFamilies": [],
       "SelectedIds": [
         "CIS.M365.1.1.1",
@@ -3535,10 +3525,7 @@
         "CIS.M365.8.2.2",
         "CIS.M365.8.2.3",
         "CIS.M365.8.4.1",
-        "CIS.M365.8.5.3",
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
+        "CIS.M365.8.5.3"
       ]
     },
     {
@@ -3557,13 +3544,10 @@
           "AD"
         ]
       },
-      "SelectedCount": 4,
+      "SelectedCount": 1,
       "SelectedFamilies": [],
       "SelectedIds": [
-        "MT.1068",
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
+        "MT.1068"
       ]
     },
     {
@@ -3582,7 +3566,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 39,
+      "SelectedCount": 36,
       "SelectedFamilies": [
         "MT.1033",
         "MT.1034"
@@ -3623,10 +3607,7 @@
         "MT.1184",
         "MT.1188",
         "MT.1191",
-        "MT.1195",
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
+        "MT.1195"
       ]
     },
     {
@@ -3651,7 +3632,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 39,
+      "SelectedCount": 36,
       "SelectedFamilies": [],
       "SelectedIds": [
         "MT.1001",
@@ -3689,10 +3670,7 @@
         "MT.1184",
         "MT.1188",
         "MT.1191",
-        "MT.1195",
-        "MT.1291",
-        "MT.1292",
-        "MT.1293"
+        "MT.1195"
       ]
     },
     {
@@ -3712,7 +3690,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 576,
+      "SelectedCount": 574,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -4225,8 +4203,6 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1291",
-        "MT.1292",
         "MT.1293",
         "ORCA.100",
         "ORCA.101",
@@ -4315,7 +4291,7 @@
           "AD"
         ]
       },
-      "SelectedCount": 663,
+      "SelectedCount": 666,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -4914,12 +4890,15 @@
         "MT.1287",
         "MT.1288",
         "MT.1289",
-        "MT.1290",
         "MT.1291",
         "MT.1292",
         "MT.1293",
         "MT.1294",
         "MT.1295",
+        "MT.1296",
+        "MT.1297",
+        "MT.1298",
+        "MT.1299",
         "ORCA.100",
         "ORCA.101",
         "ORCA.102",

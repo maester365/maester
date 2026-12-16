@@ -9,7 +9,7 @@
     (accounting for table-specific overrides) meet the minimum retention period.
     #>
     [MaesterTest(
-        Id                 = 'MT.1290',
+        Id                 = 'MT.1296',
         Title              = 'Microsoft Sentinel workspaces and security tables should retain interactive logs for at least 90 days',
         Product            = 'azure',
         Feature            = 'sentinel',

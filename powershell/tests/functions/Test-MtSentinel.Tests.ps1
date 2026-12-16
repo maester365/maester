@@ -1,4 +1,4 @@
-﻿Describe 'Microsoft Sentinel built-in checks (MT.1290-MT.1295)' {
+﻿Describe 'Microsoft Sentinel built-in checks (MT.1294-MT.1299)' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force -WarningAction SilentlyContinue
 
@@ -34,10 +34,10 @@
 
     Context 'metadata discovery' {
         It 'registers <Id> as a valid built-in Preview test' -ForEach @(
-            @{ Id = 'MT.1290'; Product = 'azure'; Feature = 'sentinel' }
-            @{ Id = 'MT.1291'; Product = 'azure'; Feature = 'sentinel' }
-            @{ Id = 'MT.1292'; Product = 'azure'; Feature = 'sentinel' }
-            @{ Id = 'MT.1293'; Product = 'azure'; Feature = 'sentinel' }
+            @{ Id = 'MT.1296'; Product = 'azure'; Feature = 'sentinel' }
+            @{ Id = 'MT.1297'; Product = 'azure'; Feature = 'sentinel' }
+            @{ Id = 'MT.1298'; Product = 'azure'; Feature = 'sentinel' }
+            @{ Id = 'MT.1299'; Product = 'azure'; Feature = 'sentinel' }
             @{ Id = 'MT.1294'; Product = 'azure'; Feature = 'sentinel' }
             @{ Id = 'MT.1295'; Product = 'defender'; Feature = 'tenant-settings' }
         ) {
@@ -50,10 +50,10 @@
         }
     }
 
-    Context 'MT.1290 log retention (workspace default and table-level overrides)' {
+    Context 'MT.1296 log retention (workspace default and table-level overrides)' {
         It 'skips as NotApplicable when no Sentinel workspace exists' {
             Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { @() }
-            $row = Invoke-SentinelCheck -Id 'MT.1290'
+            $row = Invoke-SentinelCheck -Id 'MT.1296'
             $row.Result | Should -Be 'Skipped'
             $row.ReasonCode | Should -Be 'NotApplicable'
         }
@@ -67,7 +67,7 @@
                     )
                 }
             }
-            $row = Invoke-SentinelCheck -Id 'MT.1290'
+            $row = Invoke-SentinelCheck -Id 'MT.1296'
             $row.Result | Should -Be 'Passed'
         }
 
@@ -80,13 +80,13 @@
                     )
                 }
             }
-            $row = Invoke-SentinelCheck -Id 'MT.1290'
+            $row = Invoke-SentinelCheck -Id 'MT.1296'
             $row.Result | Should -Be 'Failed'
             $row.ResultDetail.TestResult | Should -Match 'AuditLogs \(30 days\)'
         }
     }
 
-    Context 'MT.1291 analytics rules and ARM nextLink pagination' {
+    Context 'MT.1297 analytics rules and ARM nextLink pagination' {
         It 'follows nextLink across pages and counts distinct MITRE tactics on enabled rules only' {
             Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { $script:WorkspaceRow }
             Mock Invoke-MtAzureRequest -ModuleName Maester {
@@ -107,7 +107,7 @@
                 [pscustomobject]@{ StatusCode = 200; Content = $body }
             }
 
-            $row = Invoke-SentinelCheck -Id 'MT.1291'
+            $row = Invoke-SentinelCheck -Id 'MT.1297'
             $row.Result | Should -Be 'Passed'
         }
 
@@ -120,12 +120,12 @@
                     )
                 }
             }
-            $row = Invoke-SentinelCheck -Id 'MT.1291'
+            $row = Invoke-SentinelCheck -Id 'MT.1297'
             $row.Result | Should -Be 'Failed'
         }
     }
 
-    Context 'MT.1292 automation rules' {
+    Context 'MT.1298 automation rules' {
         It 'passes when an enabled automation rule exists and fails on empty rule list' {
             Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { $script:WorkspaceRow }
             Mock Invoke-MtAzureRequest -ModuleName Maester {
@@ -140,14 +140,14 @@
                     )
                 }
             }
-            (Invoke-SentinelCheck -Id 'MT.1292').Result | Should -Be 'Passed'
+            (Invoke-SentinelCheck -Id 'MT.1298').Result | Should -Be 'Passed'
 
             Mock Invoke-MtAzureRequest -ModuleName Maester { [pscustomobject]@{ value = @() } }
-            (Invoke-SentinelCheck -Id 'MT.1292').Result | Should -Be 'Failed'
+            (Invoke-SentinelCheck -Id 'MT.1298').Result | Should -Be 'Failed'
         }
     }
 
-    Context 'MT.1293 UEBA and Threat Intelligence' {
+    Context 'MT.1299 UEBA and Threat Intelligence' {
         It 'passes when both UEBA and TI connectors are enabled and skips when either request is unauthorized' {
             Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { $script:WorkspaceRow }
             Mock Invoke-MtAzureRequest -ModuleName Maester {
@@ -157,14 +157,14 @@
                 }
                 return [pscustomobject]@{ value = @([pscustomobject]@{ kind = 'ThreatIntelligence'; properties = [pscustomobject]@{ dataTypes = [pscustomobject]@{ indicators = [pscustomobject]@{ state = 'Enabled' } } } }) }
             }
-            (Invoke-SentinelCheck -Id 'MT.1293').Result | Should -Be 'Passed'
+            (Invoke-SentinelCheck -Id 'MT.1299').Result | Should -Be 'Passed'
 
             Mock Invoke-MtAzureRequest -ModuleName Maester {
                 param($RelativeUri)
                 if ($RelativeUri -like '*/settings') { return [pscustomobject]@{ value = @() } }
                 return $null
             }
-            $skipRow = Invoke-SentinelCheck -Id 'MT.1293'
+            $skipRow = Invoke-SentinelCheck -Id 'MT.1299'
             $skipRow.Result | Should -Be 'Skipped'
             $skipRow.ReasonCode | Should -Be 'TestSkipped'
         }

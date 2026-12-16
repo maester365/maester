@@ -8,7 +8,7 @@
     discovered workspace, skipping with NotAuthorized if either endpoint is unauthorized.
     #>
     [MaesterTest(
-        Id                 = 'MT.1293',
+        Id                 = 'MT.1299',
         Title              = 'Microsoft Sentinel should have Entity Behavior Analytics (UEBA) and Threat Intelligence connectors enabled',
         Product            = 'azure',
         Feature            = 'sentinel',

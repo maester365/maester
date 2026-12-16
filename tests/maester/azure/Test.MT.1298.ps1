@@ -8,7 +8,7 @@
     that automated triage or SOAR playbook execution is enabled.
     #>
     [MaesterTest(
-        Id                 = 'MT.1292',
+        Id                 = 'MT.1298',
         Title              = 'Microsoft Sentinel should have at least one enabled automation rule',
         Product            = 'azure',
         Feature            = 'sentinel',
