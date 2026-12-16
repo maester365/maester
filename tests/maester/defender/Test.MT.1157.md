@@ -1,4 +1,4 @@
-Checks that the average CPU load factor is configured between 20-30% in the assigned Microsoft Defender Antivirus policies.
+Checks that the average CPU load factor is configured between 20-30% in the assigned Microsoft Defender Antivirus policies. The range can be changed with the `MinimumCpuLoadFactorPercent` and `MaximumCpuLoadFactorPercent` parameters (5 to 100 percent each).
 
 Inappropriate CPU load settings may impact system performance or reduce scan effectiveness, leaving endpoints vulnerable to threats.
 
@@ -6,7 +6,7 @@ Inappropriate CPU load settings may impact system performance or reduce scan eff
 
 1. Open [Microsoft Endpoint Manager](https://endpoint.microsoft.com) > **Endpoint Security** > **Antivirus**
 2. Edit the relevant Microsoft Defender Antivirus policy
-3. Set **Average CPU Load Factor** to 20-30%
+3. Set **Average CPU Load Factor** to a value within the range the test checks (20-30% by default)
 
 If your antivirus settings are split across several policies, this setting only needs to be set in one of them, as long as that policy is assigned to every device that needs it. No other assigned policy should set a different value: Intune does not merge this setting, so a device that receives both values may end up with either one, or none.
 

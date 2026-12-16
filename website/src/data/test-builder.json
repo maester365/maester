@@ -21087,6 +21087,16 @@
       "tests": 1
     },
     {
+      "name": "MaximumCloudExtendedTimeoutSeconds",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumCpuLoadFactorPercent",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumDevicesPerUser",
       "type": "int",
       "tests": 1
@@ -21218,6 +21228,16 @@
     },
     {
       "name": "MaximumValueLength",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumCloudExtendedTimeoutSeconds",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumCpuLoadFactorPercent",
       "type": "int",
       "tests": 1
     },
