@@ -2,7 +2,7 @@
     $script:GoldenRoot = (Resolve-Path "$PSScriptRoot/../../fixtures/golden").Path
     $script:GoldenFiles = @(
         Get-ChildItem -Path $script:GoldenRoot -Recurse -File -Filter '*.json' |
-            Where-Object { $_.Name -in 'selection.json', 'expected.json' } |
+            Where-Object { $_.Name -eq 'expected.json' } |
             ForEach-Object {
                 @{ RelativePath = $_.FullName.Substring($script:GoldenRoot.Length + 1) -replace '\\', '/' }
             } |
@@ -53,6 +53,27 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
             'If the change is intended, run ./build/golden/Export-MtGoldenFixture.ps1 and commit the result'
             $fresh | Should -Be $committed -Because $because
         }
+    }
+
+    It 'selection.json matches what Invoke-Maester selects today, for the tests that still exist' {
+        # Compared case by case rather than as text, and without the IDs of tests that no longer exist, so a
+        # pull request that removes or renames a test does not have to edit the file either. The next
+        # regeneration drops those IDs. A test that still exists and is selected differently fails here.
+        $existing = [System.Collections.Generic.HashSet[string]]::new(
+            [string[]]@(InModuleScope Maester { Get-MtTestCatalog } | ForEach-Object Id), [System.StringComparer]::OrdinalIgnoreCase)
+        $describe = {
+            param($Case, [bool] $OnlyExisting)
+            $ids = @($Case.SelectedIds | Where-Object { -not $OnlyExisting -or $existing.Contains($_) })
+            '{0} | Tag: {1} | ExcludeTag: {2} | Families: {3} | Ids: {4}' -f $Case.Name, (@($Case.Filter.Tag) -join ','),
+            (@($Case.Filter.ExcludeTag) -join ','), (@($Case.SelectedFamilies) -join ','), ($ids -join ',')
+        }
+        $fresh = Get-Content -Path (Join-Path $freshRoot 'selection.json') -Raw | ConvertFrom-Json
+        $committed = @($script:selection.Cases | ForEach-Object { & $describe $_ $true })
+        $now = @($fresh.Cases | ForEach-Object { & $describe $_ $false })
+        $problems = @(Compare-Object -ReferenceObject $committed -DifferenceObject $now | ForEach-Object {
+                if ($_.SideIndicator -eq '<=') { "committed: $($_.InputObject)" } else { "now: $($_.InputObject)" }
+            })
+        $problems | Should -BeNullOrEmpty -Because 'if the change is intended, run ./build/golden/Export-MtGoldenFixture.ps1 and commit selection.json'
     }
 
     Context 'Selection of tests that selection.json does not list' {
@@ -211,6 +232,6 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
         $cases = @{}
         foreach ($c in $script:selection.Cases) { $cases[$c.Name] = $c }
         $cases['PesterConfiguration Filter.ExcludeTag EIDSCA'].Filter.ExcludeTag | Should -Contain 'EIDSCA'
-        $cases['PesterConfiguration Filter.ExcludeTag EIDSCA'].SelectedCount | Should -Be $cases['ExcludeTag EIDSCA'].SelectedCount
+        @($cases['PesterConfiguration Filter.ExcludeTag EIDSCA'].SelectedIds).Count | Should -Be @($cases['ExcludeTag EIDSCA'].SelectedIds).Count
     }
 }

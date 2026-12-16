@@ -1,0 +1,28 @@
+{
+  "note": "MT.1107 fails: one access package.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackages",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/entitlementManagement/accessPackages",
+      "value": [
+        {
+          "catalogId": "fa4efa4e-0000-4000-8000-0000000e0010",
+          "createdBy": "admin@fabrikam.onmicrosoft.com",
+          "createdDateTime": "2026-03-02T08:30:00Z",
+          "description": "Access to the finance team resources.",
+          "displayName": "Finance team access",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0001",
+          "isHidden": false,
+          "isRoleScopesVisible": false,
+          "modifiedBy": "admin@fabrikam.onmicrosoft.com",
+          "modifiedDateTime": "2026-03-02T08:30:00Z"
+        }
+      ]
+    }
+  }
+}
