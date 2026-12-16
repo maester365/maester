@@ -8684,9 +8684,7 @@
         },
         {
           "id": "MS.EXO.11.1",
-          "tests": [
-            "CISA.MS.EXO.11.1"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8694,9 +8692,7 @@
         },
         {
           "id": "MS.EXO.11.2",
-          "tests": [
-            "CISA.MS.EXO.11.2"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AT-2b",
@@ -8804,9 +8800,7 @@
         },
         {
           "id": "MS.EXO.16.1",
-          "tests": [
-            "CISA.MS.EXO.16.1"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-4(5)"
@@ -8814,9 +8808,7 @@
         },
         {
           "id": "MS.EXO.16.2",
-          "tests": [
-            "CISA.MS.EXO.16.2"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-4(5)"
@@ -8887,7 +8879,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.2.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.2.1"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8895,7 +8889,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.2.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.2.2"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8903,7 +8899,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.2.3",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.2.3"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8911,7 +8909,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.2.4",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.2.4"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AT-2b",
@@ -8961,7 +8961,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.4.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.4.1"
+          ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-4(5)"
@@ -8969,7 +8971,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.4.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.4.2"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-4(5)"
@@ -21268,6 +21272,11 @@
       "tests": 4
     },
     {
+      "name": "PartnerDomains",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "PolicyFiltering",
       "type": "string",
       "tests": 24
@@ -21301,6 +21310,11 @@
       "name": "Selector",
       "type": "string",
       "tests": 2
+    },
+    {
+      "name": "SensitiveUsers",
+      "type": "string[]",
+      "tests": 1
     },
     {
       "name": "SkipHybridJoinCheck",
