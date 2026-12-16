@@ -20823,6 +20823,11 @@
       "tests": 1
     },
     {
+      "name": "ApprovedOwners",
+      "type": "string[]",
+      "tests": 2
+    },
+    {
       "name": "ApprovedProviders",
       "type": "string[]",
       "tests": 1
@@ -20951,6 +20956,11 @@
       "name": "MaximumNonCompliantPercentage",
       "type": "int",
       "tests": 1
+    },
+    {
+      "name": "MaximumOwners",
+      "type": "int",
+      "tests": 2
     },
     {
       "name": "MaximumPasswordAgeDays",
