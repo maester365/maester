@@ -49,7 +49,7 @@
     # existing assessed-device guard below never runs, because the throw happens first.
     # MT.1084 already guards the same way for DeviceInfo and IdentityLogonEvents.
     if (-not (Test-MtDefenderAdvancedHuntingAvailable)) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'Defender for Endpoint tables are not available in advanced hunting on this tenant. A tenant holding both Defender for Business and Defender for Endpoint Plan 2 keeps the Defender for Business experience, which has no advanced hunting, until Support switches it.'
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'The Defender Vulnerability Management tables (DeviceTvm*) are not available in advanced hunting on this tenant. One cause: a tenant holding both Defender for Business and Defender for Endpoint Plan 2 keeps the Defender for Business experience, which has no advanced hunting, until it is switched to Plan 2 in the Defender portal (Settings > Endpoints > Licenses).'
         return $null
     }
 
