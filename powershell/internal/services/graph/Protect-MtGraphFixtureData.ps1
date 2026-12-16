@@ -14,13 +14,18 @@
       - the tenant's domain names, wherever they appear in a string: fake<hash>.example, or
         fake<hash>.onmicrosoft.com (and .sharepoint.com and the other Microsoft suffixes) so the suffix a check
         looks for is kept
-      - the displayName of directory objects that have a tenant-specific id (users, groups, applications, policies),
-        but not of built-in objects such as directory roles: <type>-<hash>. The appDisplayName and
-        resourceDisplayName of such an object are replaced with it.
+      - the displayName of directory objects that have a tenant-specific id (users, groups, applications, policies,
+        custom roles), but not of built-in objects such as directory roles: <type>-<hash>. A role definition that
+        does not say whether it is built in keeps its name only when its id is well known. The appDisplayName and
+        resourceDisplayName of such an object are replaced with it. So is the displayName of a user, group or
+        device that was read on its own with $select and without its id.
       - the fields that repeat the display name of a user or another principal on a row of a report or an
         assignment (userDisplayName, principalDisplayName, assigneeDisplayName, servicePrincipalDisplayName): the
         same <type>-<hash> the object itself gets
-      - personal fields of users (given name, surname, phone numbers, address, on-premises names and SIDs): redacted-<hash>
+      - personal fields of users and of the organisation (given name, surname, phone numbers, address, on-premises
+        names and SIDs): redacted-<hash>
+      - the accountName of a licence (subscribedSkus), which is the label of the tenant's initial domain: the label
+        that domain gets, fake<hash>
 
     A display name is kept when a Microsoft service gave it to the object and checks select the object by it
     (Get-MtGraphFixtureWellKnownName), or when it was named with Enable-MtGraphFixture -PreserveValue.
@@ -208,8 +213,10 @@
     $principalNameFields = @{ userDisplayName = 'user'; principalDisplayName = 'principal'; assigneeDisplayName = 'principal'; servicePrincipalDisplayName = 'servicePrincipal' }
     $principalTypes = @{ User = 'user'; Group = 'group'; ServicePrincipal = 'servicePrincipal'; Device = 'device' }
 
-    $personalFields = 'givenName', 'surname', 'mailNickname', 'onPremisesSamAccountName', 'onPremisesDistinguishedName', 'onPremisesSecurityIdentifier', 'securityIdentifier', 'onPremisesImmutableId', 'employeeId', 'mobilePhone', 'businessPhones', 'faxNumber', 'streetAddress', 'postalCode', 'city', 'officeLocation', 'companyName'
-    $builtInMarkers = 'roleTemplateId', 'templateId'
+    $personalFields = 'givenName', 'surname', 'mailNickname', 'onPremisesSamAccountName', 'onPremisesDistinguishedName', 'onPremisesSecurityIdentifier', 'securityIdentifier', 'onPremisesImmutableId', 'employeeId', 'mobilePhone', 'businessPhones', 'faxNumber', 'phoneNumber', 'telephoneNumber', 'securityComplianceNotificationPhones', 'street', 'streetAddress', 'postalCode', 'city', 'officeLocation', 'companyName'
+    # A directory object that was read on its own with $select and without its id says what it is in its
+    # @odata.context: .../$metadata#users(displayName)/$entity. These three are always objects of the tenant.
+    $selectedEntityTypes = @{ users = 'user'; groups = 'group'; devices = 'device' }
 
     $typeOf = {
         param($object)
@@ -230,16 +237,36 @@
         if ($current -is [System.Text.Json.Nodes.JsonObject]) {
             $id = & $stringOf $current['id']
             $ownerTenant = & $stringOf $current['appOwnerOrganizationId']
-            $isBuiltIn = $current.ContainsKey('isBuiltIn') -and $current['isBuiltIn'] -is [System.Text.Json.Nodes.JsonValue] -and $current['isBuiltIn'].GetValueKind() -eq [System.Text.Json.JsonValueKind]::True
+            $builtInKind = if ($current['isBuiltIn'] -is [System.Text.Json.Nodes.JsonValue]) { $current['isBuiltIn'].GetValueKind() } else { $null }
+            $isBuiltIn = $builtInKind -eq [System.Text.Json.JsonValueKind]::True
+            $isCustom = $builtInKind -eq [System.Text.Json.JsonValueKind]::False
+            # An object made from a template that Microsoft defines keeps its name: a directory role (roleTemplateId),
+            # a role definition or a directory setting (templateId). The member has to hold a value, because Graph
+            # returns "templateId": null on every Conditional Access policy. A Conditional Access policy is named by
+            # the tenant even when it was created from a template, and so is a role that says it is not built in.
+            # The templateId of a role definition is its own id, built in or custom. One that was read with $select
+            # and without isBuiltIn does not say which it is, so it keeps its name only when its id is well known.
+            $templateId = & $stringOf $current['templateId']
+            $isRoleOfUnknownKind = $null -ne $templateId -and $templateId -eq $id -and $null -eq $builtInKind
+            $fromTemplate = $null -ne (& $stringOf $current['roleTemplateId']) -or
+                ($null -ne $templateId -and -not $current.ContainsKey('conditions') -and -not $isCustom -and -not $isRoleOfUnknownKind)
             $isTenantObject = $id -and $id -match "^$guidPattern$" -and -not ($wellKnown -and $wellKnown.Contains($id)) -and -not $isBuiltIn -and
-                -not ($builtInMarkers | Where-Object { $current.ContainsKey($_) }) -and -not ($ownerTenant -and $wellKnown -and $wellKnown.Contains($ownerTenant))
+                -not $fromTemplate -and -not ($ownerTenant -and $wellKnown -and $wellKnown.Contains($ownerTenant))
+            $selectedType = $null
+            if (-not $id) {
+                $context = & $stringOf $current['@odata.context']
+                if ($context -and $context -match '\$metadata#(?<set>[A-Za-z]+)(\([^)]*\))?/\$entity$' -and $selectedEntityTypes.ContainsKey($Matches['set'])) {
+                    $selectedType = $selectedEntityTypes[$Matches['set']]
+                    $isTenantObject = $true
+                }
+            }
 
             foreach ($name in @(foreach ($member in $current) { $member.Key })) {
                 $child = $current[$name]
                 $text = & $stringOf $child
                 if ($name -eq 'displayName' -and $null -ne $text -and $isTenantObject) {
                     if (-not (& $keepName $text)) {
-                        $fake = & $fakeName (& $typeOf $current) $text
+                        $fake = & $fakeName $(if ($selectedType) { $selectedType } else { & $typeOf $current }) $text
                         if ($State.DisplayNames) { $State.DisplayNames[$text] = $fake }
                         $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string]$fake)
                     }
@@ -255,6 +282,10 @@
                         elseif ($type -eq 'principal' -and $null -ne (& $stringOf $current[($name -replace 'DisplayName$', 'UserPrincipalName')])) { $type = 'user' }
                         $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string](& $fakeName $type $text))
                     }
+                } elseif ($name -eq 'accountName' -and $null -ne $text -and $current.ContainsKey('skuPartNumber')) {
+                    # The account name of a licence is the label of the tenant's initial domain (contoso for
+                    # contoso.onmicrosoft.com), so it gets the label that domain gets.
+                    if ($text -notmatch '^fake[0-9a-f]{6}$') { $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string]('fake{0}' -f (& $fakeHash 'domain' $text).Substring(0, 6))) }
                 } elseif ($name -in $personalFields -and $null -ne $child) {
                     if ($null -ne $text) {
                         $current[$name] = [System.Text.Json.Nodes.JsonValue]::Create([string]('redacted-{0}' -f (& $fakeHash 'personal' $text).Substring(0, 6)))
@@ -262,7 +293,11 @@
                         for ($i = 0; $i -lt $child.Count; $i++) {
                             $itemText = & $stringOf $child[$i]
                             if ($null -ne $itemText) { $child[$i] = [System.Text.Json.Nodes.JsonValue]::Create([string]('redacted-{0}' -f (& $fakeHash 'personal' $itemText).Substring(0, 6))) }
+                            elseif ($null -ne $child[$i]) { & $replace $child[$i] }
                         }
+                    } else {
+                        # An object under one of these names is not a personal field: it is sanitised like any other.
+                        & $replace $child
                     }
                 } elseif ($null -ne $text) {
                     $new = & $protectText $text $false
