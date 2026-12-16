@@ -7,7 +7,8 @@
       "Not connected to Active Directory, so Invoke-Maester appends AD to Filter.ExcludeTag.",
       "Run.Path \".\" is the installed tests folder (repo tests/ without Custom); \"./tests/<x>\" maps to repo tests/<x>.",
       "SelectedIds are unique IDs; an ID shared by several Its is listed once. Families are listed by prefix in SelectedFamilies.",
-      "Only the IDs this file already listed are recorded, so adding a test does not change it. Golden.Tests.ps1 checks newer tests with rules."
+      "Only the IDs this file already listed are recorded, so adding a test does not change it. Golden.Tests.ps1 checks newer tests with rules.",
+      "Golden.Tests.ps1 ignores the IDs of tests that no longer exist, so removing or renaming a test does not change it either; regenerating drops them."
     ]
   },
   "Cases": [
@@ -22,7 +23,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 630,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -677,7 +677,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 49,
       "SelectedFamilies": [],
       "SelectedIds": [
         "CIS.GH.1.2.2",
@@ -746,7 +745,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 28,
       "SelectedFamilies": [
         "MT.1033",
         "MT.1034"
@@ -797,7 +795,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 0,
       "SelectedFamilies": [
         "MT.1033",
         "MT.1034"
@@ -820,7 +817,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 586,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -1427,7 +1423,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 646,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -2096,7 +2091,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 694,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -2811,7 +2805,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 725,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",
@@ -3563,7 +3556,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 27,
       "SelectedFamilies": [],
       "SelectedIds": [
         "CIS.M365.1.1.1",
@@ -3611,7 +3603,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 1,
       "SelectedFamilies": [],
       "SelectedIds": [
         "MT.1068"
@@ -3633,7 +3624,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 36,
       "SelectedFamilies": [
         "MT.1033",
         "MT.1034"
@@ -3699,7 +3689,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 36,
       "SelectedFamilies": [],
       "SelectedIds": [
         "MT.1001",
@@ -3757,7 +3746,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 586,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1059",
@@ -4370,7 +4358,6 @@
           "AD"
         ]
       },
-      "SelectedCount": 681,
       "SelectedFamilies": [
         "MT.1024",
         "MT.1033",

@@ -1,0 +1,59 @@
+{
+  "note": "MT.1107 passes: the group whose members approve requests exists.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/entitlementManagement/accessPackageAssignmentPolicies",
+      "value": [
+        {
+          "accessPackageId": "fa4efa4e-0000-4000-8000-0000000e0001",
+          "accessReviewSettings": null,
+          "canExtend": false,
+          "createdBy": "admin@contoso.onmicrosoft.com",
+          "createdDateTime": "2026-03-02T08:35:00Z",
+          "description": "Employees request access and the finance approvers decide.",
+          "displayName": "Employees, with approval",
+          "durationInDays": 180,
+          "expirationDateTime": null,
+          "id": "fa4efa4e-0000-4000-8000-0000000e0020",
+          "modifiedBy": "admin@contoso.onmicrosoft.com",
+          "modifiedDateTime": "2026-03-02T08:35:00Z",
+          "questions": [],
+          "requestApprovalSettings": {
+            "approvalMode": "SingleStage",
+            "approvalStages": [
+              {
+                "approvalStageTimeOutInDays": 14,
+                "escalationApprovers": [],
+                "escalationTimeInMinutes": 0,
+                "isApproverJustificationRequired": true,
+                "isEscalationEnabled": false,
+                "primaryApprovers": [
+                  {
+                    "@odata.type": "#microsoft.graph.groupMembers",
+                    "description": "Finance approvers",
+                    "id": "fa4efa4e-0000-4000-8000-0000000e0040",
+                    "isBackup": false
+                  }
+                ]
+              }
+            ],
+            "isApprovalRequired": true,
+            "isApprovalRequiredForExtension": false,
+            "isRequestorJustificationRequired": true
+          },
+          "requestorSettings": {
+            "acceptRequests": true,
+            "allowedRequestors": [],
+            "scopeType": "AllExistingDirectoryMemberUsers"
+          }
+        }
+      ]
+    }
+  }
+}

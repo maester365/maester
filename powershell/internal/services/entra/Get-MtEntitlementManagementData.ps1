@@ -10,6 +10,10 @@
     of a batch like a single request and remembers a 404. Each object is then read on its own from the cache, which
     is how an answer is matched to its ID. A request that failed in its batch for another reason is sent again by
     itself, so a failure doesn't discard the other results.
+
+    An object that could not be read has no entry in the result. With -ThrowUnlessNotFound only an object Graph did
+    not find (404) is left out, and any other error is thrown. A caller that takes a missing entry for a deleted
+    object uses it, so that an object it was not allowed to read is not reported as deleted.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -22,7 +26,9 @@
         [ValidateSet('Policy', 'RoleScope', 'CatalogResource', 'Group', 'DeletedGroup')]
         [string] $Resource,
 
-        [switch] $UseLegacyPackageUri
+        [switch] $UseLegacyPackageUri,
+
+        [switch] $ThrowUnlessNotFound
     )
 
     $BasePath = 'identityGovernance/entitlementManagement'
@@ -81,6 +87,7 @@
         } catch {
             $FallbackUri = $FallbackTemplate -f $ObjectId
             if ($FallbackUri -eq $Uri) {
+                if ($ThrowUnlessNotFound -and !(Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
                 Write-Verbose ("Could not retrieve {0}: {1}" -f $Uri, $_)
                 continue
             }
@@ -88,6 +95,7 @@
             try {
                 $Items = @(Invoke-MtGraphRequest -RelativeUri $FallbackUri -ApiVersion beta -ErrorAction Stop)
             } catch {
+                if ($ThrowUnlessNotFound -and !(Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
                 Write-Verbose ("Could not retrieve {0}: {1}" -f $FallbackUri, $_)
                 continue
             }
