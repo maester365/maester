@@ -1,6 +1,6 @@
 // Display names, areas and icons for the object types in the AffectedObjects. The PowerShell side
 // keeps its canonical type names (ConditionalAccessPolicy, or a Graph path for cache reads); this
-// file only decides how they read on the Affected objects page.
+// file only decides how they read on the Assets page.
 
 export interface AffectedObjectTypeInfo {
   name: string

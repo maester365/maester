@@ -1,7 +1,7 @@
 ﻿function Add-MtAffectedObjectFact {
     <#
     .SYNOPSIS
-    Adds facts about an object, such as its last sign-in or its expired secrets, to the Affected objects page.
+    Adds facts about an object, such as its last sign-in or its expired secrets, to the report's Assets page.
 
     .DESCRIPTION
     Call this from a test, an instance source or a pack that knows more about an object than the checks that name
@@ -64,7 +64,7 @@
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        # The object type, as the Affected objects page records it: User, Group, ServicePrincipal, AppRegistration
+        # The object type, as the Assets page records it: User, Group, ServicePrincipal, AppRegistration
         # (keyed by its appId), Device, ConditionalAccessPolicy, AgentIdentity, AgentIdentityBlueprint, ConfigurationPolicy...
         [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
         [ValidateNotNullOrEmpty()]

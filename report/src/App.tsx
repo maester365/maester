@@ -19,7 +19,7 @@ import ZeroTrustPage from "@/pages/report/ZeroTrustPage"
 import ChangesPage from "@/pages/report/ChangesPage"
 import RunPage from "@/pages/report/RunPage"
 import TenantsPage from "@/pages/report/TenantsPage"
-import AffectedObjectsPage from "@/pages/AffectedObjectsPage"
+import AssetsPage from "@/pages/AssetsPage"
 import SystemPage from "@/pages/SystemPage"
 import ConfigPage from "@/pages/ConfigPage"
 import ExcelPage from "@/pages/ExcelPage"
@@ -45,6 +45,13 @@ function ZeroTrustRedirect({ pathname }: { pathname: string }) {
   return base ? null : <ZeroTrustPage base="/zero-trust" pillarId={decode(pillar)} areaId={mode === "table" ? "" : decode(mode)} />
 }
 
+// The Assets page was called Affected objects (#/affected-objects) before: old links open it.
+function AssetsRedirect() {
+  const navigate = useNavigate()
+  useEffect(() => { navigate("/assets", { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 // The page a route names. Any other path is the overview (an old #/<test id> link opens that test over it).
 function Page({ pathname }: { pathname: string }) {
   const [, first = "", second = ""] = pathname.split("/")
@@ -61,7 +68,8 @@ function Page({ pathname }: { pathname: string }) {
     case "run": case "settings": return <RunPage />
     case "system": return <div className="mt-wrap"><SystemPage /></div>
     case "config": return <div className="mt-wrap"><ConfigPage /></div>
-    case "affected-objects": return <div className="mt-wrap"><AffectedObjectsPage /></div>
+    case "assets": return <div className="mt-wrap"><AssetsPage /></div>
+    case "affected-objects": return <AssetsRedirect />
     case "view": return <div className="mt-wrap">{second === "excel" ? <ExcelPage /> : second === "markdown" ? <MarkdownPage /> : <PrintPage />}</div>
     default: return <OverviewPage />
   }

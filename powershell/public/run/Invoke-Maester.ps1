@@ -477,7 +477,7 @@
         $__MtSession.Console = $console
 
         # Redaction maps user identities onto their stable ids, so it needs the inventory even when
-        # the caller did not ask for the Affected objects page. Collect it in that case, but only surface it
+        # the caller did not ask for the Assets page. Collect it in that case, but only surface it
         # in the results and output files when -ExcludeAffectedObjects was not used.
         $collectAffectedObjects = $keepAffectedObjects -or $RedactUserIdentity -ne 'None'
 
@@ -1069,7 +1069,7 @@
             }
 
             # Drop the inventory again when it was only collected to drive redaction, so the reports
-            # stay the size the caller asked for and the Affected objects page is not silently turned on.
+            # stay the size the caller asked for and the Assets page is not silently turned on.
             if ($collectAffectedObjects -and -not $keepAffectedObjects) {
                 $maesterResults.PSObject.Properties.Remove('AffectedObjects')
             }
