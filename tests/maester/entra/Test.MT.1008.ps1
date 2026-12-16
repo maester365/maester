@@ -106,7 +106,7 @@ See [Require MFA for administrators - Microsoft Learn](https://learn.microsoft.c
 
         return $result
     } catch {
-        Add-MtTestResultDetail -Description $testDescription -Error $_.Exception.Message
+        Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_
         return $false
     }
 }

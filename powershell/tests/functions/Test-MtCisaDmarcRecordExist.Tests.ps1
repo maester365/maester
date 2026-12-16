@@ -459,7 +459,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
 
             $result.Status | Should -Be 'Success'
             $result.Answers | Should -Be @('v=DMARC1; p=reject; rua=mailto:reports@contoso.com', 'some unrelated TXT record')
-            Should -Invoke -ModuleName Maester Resolve-Dns -Exactly 1 -ParameterFilter { $Query -eq '_dmarc.contoso.com' -and $QueryType -eq 'TXT' }
+            Should -Invoke -ModuleName Maester Resolve-Dns -Exactly 1 -ParameterFilter { $Query -eq '_dmarc.contoso.com.' -and $QueryType -eq 'TXT' }
         }
 
         It 'returns no answers when the name has no TXT records' {
@@ -549,7 +549,7 @@ Describe 'Resolve-MtDnsTxtRecord' {
             $result.Answers | Should -Be @('v=DMARC1; p=reject; rua=mailto:reports@contoso.com', 'some unrelated TXT record')
             $result.DataSource | Should -Be 'Traditional DNS'
             $result.AttemptedDataSources | Should -Be @('Traditional DNS')
-            Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 1 -ParameterFilter { $Name -eq '_dmarc.contoso.com' -and $Type -eq 'TXT' }
+            Should -Invoke -ModuleName Maester Resolve-DnsName -Exactly 1 -ParameterFilter { $Name -eq '_dmarc.contoso.com.' -and $Type -eq 'TXT' }
             Should -Invoke Resolve-MtDnsOverHttpsTxtRecord -ModuleName Maester -Exactly -Times 0
         }
 
