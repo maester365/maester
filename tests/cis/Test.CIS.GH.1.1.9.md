@@ -1,0 +1,41 @@
+Branches require status checks to pass before changes can be merged.
+
+Required checks help prevent unsafe or malicious changes from entering the software supply chain. Developers must address failing checks before merging; repository owners need to agree on the required job names and keep those jobs reliable.
+
+CIS GitHub Benchmark v1.2.0 lists section 1.1.9 as a Manual assessment. This test checks the declared main branches using `GET /repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks` with REST version `2026-03-10`. The benchmark source is section 1.1.9, physical PDF pages 35–36; printed pages 34–35.
+
+The audit requires the status-check setting on the applicable classic rule. A valid required check in either REST list establishes that checks are required. When both lists are empty, Maester reports that no predefined checks were returned and reads the checkbox directly. CIS describes predefined checks as the protection these settings provide. Review an empty list even when the checkbox passes.
+
+GitHub accepts successful, skipped, or neutral conclusions for required checks. This test reads the configured requirements; it does not inspect historical check runs or choose required jobs for the organization.
+
+Configure the repositories and branch names in [GitHub CIS configuration](https://maester.dev/docs/next/configuration/github-cis). A pass requires complete coverage of the declared applicable repositories and branches. A confirmed violation can fail the check while other coverage remains incomplete; the report keeps those gaps visible. A complete declaration with justified exclusions and no applicable repositories produces **NotApplicable**. An empty API response alone does not establish that result.
+
+For a valid empty list or a status-check 404 on a confirmed protected branch, Maester reads the classic rule on the matching Git ref through GraphQL. `requiresStatusChecks` must be true. A known disabled setting fails even if a separate ruleset applies. An inaccessible rule, field access error, or unmatched target leaves the result **Skipped**. A confirmed unprotected branch fails. A required request or JSON parsing failure produces **Error**.
+
+The test reads the current configuration and reports the UTC interval of the reads it used. A 404 response carries no timestamps, so that interval can be empty, and when Maester falls back to reading the classic rule, the interval is that of the fallback read. Paginated reads can span concurrent changes. It checks the fields needed for this assessment, rather than the entire response schema, historical merges, or enforcement against every actor. It does not change repository settings.
+
+#### Permissions required
+
+Use a classic PAT with `repo` and an account with access to the repositories being assessed. Token scopes and enterprise ownership do not grant repository access. With fine-grained tokens, repository discovery uses **Metadata: read**, classic protection reads use **Administration: read**, and branch listing or diagnostics use **Contents: read**, and the connection's organization membership check uses the organization permission **Members: read**.
+
+The API operations support fine-grained PATs and GitHub App user or installation tokens. Maester's connection requires a user identity and active organization membership, so it does not support installation tokens. For GHE.com, use its dedicated API host and a token for that host. The same missing-data rules apply to GHEC, Enterprise Managed Users, and GHE.com.
+
+#### Remediation action
+
+1. Review the in-use repository inventory and required branch declarations. Account for public, internal, private, archived, and disabled repositories; archived status alone is not a reason to exclude one.
+2. On the connected GitHub web host (`github.com` or your enterprise's `SUBDOMAIN.ghe.com`), open the repository, then **Settings** > **Branches**.
+3. Edit the applicable classic branch protection rule, or add one covering the required branches. Select **Require status checks to pass before merging** and configure the checks the repository owners require.
+4. Save the rule, coordinate the change with affected contributors, and run the test again with the reviewed scope.
+
+#### Related links
+
+* [CIS GitHub Benchmark](https://www.cisecurity.org/benchmark/github)
+* [GitHub: Managing a branch protection rule](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)
+* [GitHub protection REST operations](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branch-protection?apiVersion=2026-03-10)
+* [GitHub protected branch behavior](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+* [GitHub branch enumeration](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches)
+* [GitHub GraphQL ref](https://docs.github.com/en/graphql/reference/git#ref)
+* [GitHub GraphQL branch protection settings](https://docs.github.com/en/graphql/reference/branches#branchprotectionrule)
+
+<!--- Results --->
+%TestResult%
