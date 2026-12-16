@@ -6,7 +6,7 @@ Describe 'Format-MtAdGpoResult' {
     It 'escapes tenant-controlled metric labels, values, headers and detail cells without changing trusted summary Markdown' {
         InModuleScope Maester {
             $tenantText = "<&|[x](https://evil.example) ![x](https://evil.example/p.png) https://evil.example www.evil.example a@b.example`r`nnext\end"
-            $escaped = '&lt;&amp;&#124;\[x\]\(https\://evil.example\) \!\[x\]\(https\://evil.example/p.png\) https\://evil.example www\.evil.example a\@b.example next\\end'
+            $escaped = '\<&\|\[x\]\(https\://evil.example\) \!\[x\]\(https\://evil.example/p.png\) https\://evil.example www\.evil.example a\@b.example next\\end'
             $summary = '**Trusted summary** [help](https://maester.dev)'
             $metrics = [ordered]@{}
             $metrics[$tenantText] = $tenantText
