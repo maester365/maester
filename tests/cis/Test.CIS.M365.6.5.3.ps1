@@ -29,7 +29,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1567.002', 'T1204.002'),
-        Control = ('cis-m365:6.5.3', 'nist-800-53-r5:AC-20', 'nist-800-53-r5:CM-7'),
+        Control = ('cis-m365:6.5.3', 'nist-800-53-r5:AC-20', 'nist-800-53-r5:CM-7', 'secure-score:exo_storageproviderrestricted'),
         Service = 'ExchangeOnline',
         Author = 'weyCC81',
         Contributor = ('bastienperez', 'Mynster9361')
@@ -53,8 +53,9 @@
     }
 
     $result = $owaMailboxPolicyDefault.AdditionalStorageProvidersAvailable
+    $testResult = $result -eq $false
 
-    if ($result -eq $false) {
+    if ($testResult) {
         $testResultMarkdown = "Well done. AdditionalStorageProvidersAvailable is ``$($result)```n`n"
     } else {
         $testResultMarkdown = "``AdditionalStorageProvidersAvailable`` should be ``False`` and is ``$($result)`` in [SecureScore]($portalLink_SecureScore)`n`n"
@@ -62,5 +63,5 @@
 
     Add-MtTestResultDetail -Result $testResultMarkdown
 
-return !$result
+    return $testResult
 }

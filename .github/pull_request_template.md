@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Code freeze for Maester 3.0:** from 7 November 2026 we will only merge bug fixes while we get ready to release Maester 3.0 next week. New features and new tests opened after that will be reviewed after the release.
+
 <!-- 
 Thank you; we really appreciate your contributions! 🤗 We will try to review your pull request as soon as possible. Please make sure that the pull request is limited to one type of change (docs, feature, fix, etc.) and keep it as focused as possible. You can always create multiple focused PRs instead of opening a huge one.
 -->
@@ -20,6 +23,8 @@ Closes # <!-- Issue # here -->
 - [ ] My code requires changes to the documentation.
 - [ ] I have updated the documentation as required.
 - [ ] The build and unit tests pass after running `/powershell/tests/pester.ps1` locally.
+- [ ] Every new test that reads Microsoft Graph ships with mock data: Graph fixtures in a scenario where it passes and one where it fails, listed in their `scenario.json` expectations ([Mock data and offline testing](https://maester.dev/docs/writing-tests/graph-fixtures)). Tests that read only other services are exempt for now.
+- [ ] For a bug fix: a regression fixture reproduces the bug and failed before the fix.
 
 ## ℹ️ Additional Information
 <!-- Any additional information like breaking changes, dependencies added, screenshots, comparisons between new and old behavior, etc.

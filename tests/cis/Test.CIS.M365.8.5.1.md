@@ -1,14 +1,13 @@
-﻿Anonymous users are people who join a meeting without signing in to Microsoft Teams. If anonymous users can join, anyone who has the meeting link, or who finds it forwarded or posted in public, can attend and listen to or take part in confidential discussions.
+Anonymous users are people who join a meeting without signing in to Microsoft Teams. If anonymous users can join, anyone who has the meeting link, or who finds it forwarded or posted in public, can attend and listen to or take part in confidential discussions.
 
 Turning off anonymous join keeps meetings limited to people who have signed in. Users who must attend without an account can still be invited through a supported path, such as a guest account.
 
 #### Remediation action
 
 1. Sign in to the [Microsoft Teams admin center](https://admin.teams.microsoft.com).
-2. Go to **Meetings** > **Meeting policies**.
-3. Open the **Global (Org-wide default)** policy.
-4. Under **Anonymous users can join a meeting**, select **Off**.
-5. Select **Save**.
+2. Go to **Settings & policies** > [**Global (Org-wide default) settings**](https://admin.teams.microsoft.com/one-policy/settings) and select **Meetings**.
+3. Under **Meeting join & lobby**, set **Anonymous users can join a meeting unverified** to **Off**.
+4. Select **Save**.
 
 ##### PowerShell
 

@@ -41,17 +41,8 @@
     )
 
     Write-Verbose 'Getting the activity-based timeout policy and Conditional Access policies...'
-    $timeoutPolicies = @(Invoke-MtGraphRequest -RelativeUri 'policies/activityBasedTimeoutPolicies' | Where-Object { $_ })
+    $timeoutSpan = (Get-MtActivityBasedTimeout).Timeout
     $policies = Get-MtConditionalAccessPolicy
-
-    $timeoutSpan = $null
-    if ($timeoutPolicies.Count -gt 0) {
-        $definition = @($timeoutPolicies[0].definition)[0] | ConvertFrom-Json
-        $timeout = $definition.ActivityBasedTimeoutPolicy.ApplicationPolicies[0].WebSessionIdleTimeout
-        if ($timeout) {
-            $timeoutSpan = [timespan]::Parse($timeout)
-        }
-    }
     $timeoutOk = $null -ne $timeoutSpan -and $timeoutSpan -le [timespan]::FromHours($MaximumIdleTimeoutHours)
 
     $candidates = @($policies | Where-Object { $_.sessionControls.applicationEnforcedRestrictions.isEnabled })
@@ -83,7 +74,7 @@
     $resultMd += "| Web session idle timeout | $timeoutText | $(if ($timeoutOk) { '✅ Pass' } else { '❌ Fail' }) |`n"
     $resultMd += "| Conditional Access policy with app enforced restrictions | $(if ($policyOk) { 'Found' } else { 'Not found' }) | $(if ($policyOk) { '✅ Pass' } else { '❌ Fail' }) |`n"
     foreach ($row in $report) {
-        $resultMd += "| $($row.Name) ($($row.State)) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) ($($row.State)) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
 
     if ($testResult) {
@@ -91,7 +82,7 @@
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
     Add-MtTestResultDetail -Result $testResultMarkdown
     return $testResult

@@ -1,4 +1,4 @@
-function Get-MtEntraRecommendationInstance {
+﻿function Get-MtEntraRecommendationInstance {
     <#
     .SYNOPSIS
     Returns one MT.1024 instance per Entra recommendation of the tenant.
@@ -7,22 +7,42 @@ function Get-MtEntraRecommendationInstance {
     Instance source of the MT.1024 family. The suffix is the recommendation ID without its tenant prefix
     (MT.1024.<recommendation>), the title is the recommendation's display name and the severity its
     priority in title case, as the Maester 2.x rows showed them.
+
+    A recommendation that checks the same thing as a Microsoft Secure Score improvement action (Identity Secure
+    Score is the identity part of Secure Score) names the action in its Control. adminMFAV2, signinRiskPolicy and
+    userRiskPolicy are left out: for those MT.1024 passes when only break-glass accounts are left, which the action
+    does not.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param()
 
-    $response = Invoke-MtGraphRequest -DisableCache -ApiVersion beta -RelativeUri 'directory/recommendations?$expand=impactedResources' -OutputType Hashtable
+    # recommendationType to the Secure Score improvement action ID, with the letter case used in tests/secure-score/frameworks/secure-score.json.
+    $secureScoreAction = @{
+        blockLegacyAuthentication = 'BlockLegacyAuthentication'
+        integratedApps            = 'IntegratedApps'
+        mfaRegistrationV2         = 'MFARegistrationV2'
+        oneAdmin                  = 'OneAdmin'
+        passwordHashSync          = 'PasswordHashSync'
+        pwagePolicyNew            = 'PWAgePolicyNew'
+        roleOverlap               = 'RoleOverlap'
+        selfServicePasswordReset  = 'SelfServicePasswordReset'
+    }
+
+    $response = Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'directory/recommendations?$expand=impactedResources' -OutputType Hashtable
     $textInfo = (Get-Culture).TextInfo
     foreach ($recommendation in @($response.value)) {
         if ($null -eq $recommendation) { continue }
-        [pscustomobject]@{
+        $instance = [ordered]@{
             Id       = $recommendation.id -replace '^[^_]+_', ''
             Title    = "$($recommendation.displayName)."
             Severity = $textInfo.ToTitleCase([string]$recommendation.priority)
             Tag      = @($recommendation.recommendationType | Where-Object { $_ })
             Data     = $recommendation
         }
+        $action = if ($recommendation.recommendationType) { $secureScoreAction[[string]$recommendation.recommendationType] }
+        if ($action) { $instance.Control = "secure-score:$action" }
+        [pscustomobject]$instance
     }
 }
 
@@ -61,7 +81,11 @@ function Test-MtEntraRecommendation {
     [OutputType([bool])]
     param(
         # The recommendation to check, supplied by the engine.
-        $Instance
+        $Instance,
+
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
     )
 
     $recommendation = $Instance.Data
@@ -132,7 +156,7 @@ function Test-MtEntraRecommendation {
     if ($recommendation.status -ne 'completedBySystem' -and $recommendation.recommendationType -in $breakGlassAwareRecommendationTypes) {
         try {
             # Pipe instead of using member access so that no configured accounts yields an empty list, not @($null).
-            $breakGlassObjectId = @(Get-MtEmergencyAccessAccount | ForEach-Object { $_.ObjectId } | Where-Object { $_ })
+            $breakGlassObjectId = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { $_.ObjectId } | Where-Object { $_ })
         } catch {
             # A break-glass account that cannot be resolved must not become a false pass. Leave the
             # list empty so the exclusion does not apply and the recommendation is evaluated as-is.

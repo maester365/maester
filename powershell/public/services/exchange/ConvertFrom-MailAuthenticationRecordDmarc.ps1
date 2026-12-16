@@ -31,7 +31,7 @@
     .EXAMPLE
     ConvertFrom-MailAuthenticationRecordDmarc -DomainName "microsoft.com"
 
-    Returns [DMARCRecord] or "Failure to obtain record"
+    Returns [DMARCRecord] for a valid record, "Failure to obtain record" when no matching record exists, "Invalid DMARC record" when a matching record fails validation, or "DNS lookup unavailable" when DNS resolution fails for another reason
 
     .LINK
     https://maester.dev/docs/commands/ConvertFrom-MailAuthenticationRecordDmarc
@@ -62,7 +62,7 @@
             [string]$reportSizeLimit
 
             hidden $option = [Text.RegularExpressions.RegexOptions]::IgnoreCase
-            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)))?)(?:,|$)"
+            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)?))?)(?:,|$)"
 
             DMARCRecordUri([string]$uri) {
                 $this.uri = $uri
@@ -99,7 +99,7 @@
             hidden $matchSp = "sp\s*=\s*(?'sp'none|quarantine|reject)(?:$|\s*;\s*)"
             hidden $matchRua = "rua\s*=\s*(?'rua'[^;]+)(?:$|\s*;\s*)"
             hidden $matchRuf = "ruf\s*=\s*(?'ruf'[^;]+)(?:$|\s*;\s*)"
-            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)))?)(?:,|$)"
+            hidden $matchUri = "(?'uri'mailto:(?'address'[^,!]*)(?:!(?'size'\d+(?:k|m|g|t)?))?)(?:,|$)"
             hidden $matchAdkim = "adkim\s*=\s*(?'adkim'r|s)(?:$|\s*;\s*)"
             hidden $matchAspf = "aspf\s*=\s*(?'aspf'r|s)(?:$|\s*;\s*)"
             hidden $matchRi = "ri\s*=\s*(?'ri'\d+)(?:$|\s*;\s*)"
@@ -118,6 +118,21 @@
                 }
                 $this.version = $Matches["v"]
                 $this.policy = $Matches["p"]
+
+                $seenTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $duplicateTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                foreach ($tag in ($record -split ';')) {
+                    if ($tag -match '^\s*(?<name>[A-Za-z][A-Za-z0-9_.-]*)\s*=') {
+                        $tagName = $Matches['name']
+                        if (-not $seenTags.Add($tagName)) {
+                            $null = $duplicateTags.Add($tagName)
+                        }
+                    }
+                }
+                if ($duplicateTags.Count -gt 0) {
+                    $this.valid = $false
+                    $this.warnings += "tags: Duplicate tag names are invalid: $($duplicateTags -join ', ')"
+                }
 
                 $sp = $record -match $this.matchSp
                 if (-not $sp) {
@@ -209,7 +224,13 @@
                 if (-not $pct) {
                     $this.warnings += "pct: No percentage of messages specified to apply policy to, defaults to 100"
                 } else {
-                    $this.percentage = $Matches["pct"]
+                    $parsedPercentage = [int]$Matches["pct"]
+                    if ($parsedPercentage -ge 0 -and $parsedPercentage -le 100) {
+                        $this.percentage = $parsedPercentage
+                    } else {
+                        $this.valid = $false
+                        $this.warnings += "pct: Value must be between 0 and 100"
+                    }
                 }
             }
         }
@@ -220,49 +241,44 @@
         $matchRecord  = "^v\s*=\s*(?'v'DMARC1)\s*;\s*p\s*=\s*(?'p'none|quarantine|reject)(?:$|\s*;\s*)"
         $regexOptions = [Text.RegularExpressions.RegexOptions]'IgnoreCase,Multiline'
 
-        $dmarcSplat = @{
-            Name         = "$dmarcPrefix$DomainName"
-            Type         = "TXT"
-            Server       = $DnsServerIpAddress
-            NoHostsFile  = $NoHostsFile
-            QuickTimeout = $QuickTimeout
-            ErrorAction  = "Stop"
+        $lookupSplat = @{
+            Name = "$dmarcPrefix$DomainName"
         }
+        if ($DnsServerIpAddress) {
+            $lookupSplat.DnsServerIpAddress = $DnsServerIpAddress
+        }
+        if ($QuickTimeout) {
+            $lookupSplat.QuickTimeout = $true
+        }
+        if ($NoHostsFile) {
+            $lookupSplat.NoHostsFile = $true
+        }
+
+        $lookup = Resolve-MtDnsTxtRecord @lookupSplat
+        if ($lookup.Status -eq 'NotAvailable') {
+            return $lookup.Error
+        }
+        if ($lookup.Status -eq 'Error') {
+            return 'DNS lookup unavailable'
+        }
+
+        $dmarcRecordText = @($lookup.Answers | Where-Object {
+                [regex]::Match($_, $matchRecord, $regexOptions).Success
+            })
+        if ($dmarcRecordText.Count -eq 0) {
+            return 'Failure to obtain record'
+        }
+        if ($dmarcRecordText.Count -gt 1) {
+            return 'Invalid DMARC record'
+        }
+
         try {
-            if ( $isWindows -or $PSVersionTable.PSEdition -eq "Desktop") {
-                $dmarcRecord = [DMARCRecord]::new((Resolve-DnsName @dmarcSplat | `
-                            Where-Object { $_.Type -eq "TXT" } | `
-                            Where-Object { [regex]::Match($_.Strings,$matchRecord,$regexOptions) }).Strings)
-            } else {
-                $cmdletCheck = Get-Command "Resolve-Dns" -ErrorAction SilentlyContinue
-                if ($cmdletCheck) {
-                    $dmarcSplatAlt = @{
-                        Query       = $dmarcSplat.Name
-                        QueryType   = $dmarcSplat.Type
-                        NameServer  = $dmarcSplat.Server
-                        ErrorAction = $dmarcSplat.ErrorAction
-                    }
-                    $record = ((Resolve-Dns @dmarcSplatAlt).Answers | `
-                            Where-Object { $_.RecordType -eq "TXT" } | `
-                            Where-Object { [regex]::Match($_.Text,$matchRecord,$regexOptions) }).Text
-                    if ($record) {
-                        $dmarcRecord = [DMARCRecord]::new($record)
-                    } else {
-                        return "Record does not exist"
-                    }
-                } else {
-                    Write-Verbose "`nFor non-Windows platforms, please install DnsClient-PS module."
-                    Write-Verbose "`n    Install-Module DnsClient-PS -Scope CurrentUser`n" -ForegroundColor Yellow
-                    return "Missing dependency, Resolve-Dns not available"
-                }
-            }
-        } catch [System.Management.Automation.CommandNotFoundException] {
-            Write-Verbose $_
-            return "Unsupported platform, Resolve-DnsName not available"
+            $dmarcRecord = [DMARCRecord]::new($dmarcRecordText[0])
         } catch {
             Write-Verbose $_
-            return "Failure to obtain record"
+            return "Invalid DMARC record"
         }
+        if (-not $dmarcRecord.valid) { return "Invalid DMARC record" }
 
         return $dmarcRecord
     }

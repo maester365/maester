@@ -56,7 +56,7 @@ Describe 'AD-CFG-22: KDS root key count' {
 
             $result = Test-MtAdKdsRootKeysCount
             $result | Should -Be $null
-            Assert-MockCalled Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Investigate -eq $true } -Exactly 1
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Investigate -eq $true } -Exactly 1
         }
     }
 
@@ -294,7 +294,7 @@ Describe 'AD-DACL tests: platform and availability checks' {
 
             $result = Test-MtAdDaclOuObjectCount
             $result | Should -Be $null
-            Assert-MockCalled Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'NotSupported' } -Exactly 1
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'NotSupported' } -Exactly 1
         }
     }
 
@@ -308,7 +308,7 @@ Describe 'AD-DACL tests: platform and availability checks' {
 
             $result = Test-MtAdDaclOuObjectCount
             $result | Should -Be $null
-            Assert-MockCalled Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -eq 'DACL data is unavailable.' } -Exactly 1
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -eq 'DACL data is unavailable.' } -Exactly 1
         }
     }
 }

@@ -1,4 +1,4 @@
-# Benchmarks and framework files (docs/proposals/maester-3.0-test-attributes.md, section 6): the Frameworks a
+﻿# Benchmarks and framework files (docs/proposals/maester-3.0-test-attributes.md, section 6): the Frameworks a
 # suite.json declares, the framework files beside it, the Control that maps a test to a requirement, Benchmark and
 # Control on a test, on its rows and in the catalog, what the catalog build rejects, and what a run does with a
 # custom suite whose framework file is wrong.
@@ -145,8 +145,8 @@ Describe 'Frameworks of a suite' {
             }
         }
         $keys.Own | Should -Be @('contoso-baseline', 'contoso-cloud') -Because 'the tests shipped with Maester refer to nothing outside their own folder'
-        $keys.Custom | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'contoso-baseline', 'contoso-cloud', 'essential-eight', 'ism') -Because 'a custom test can also refer to a framework shipped with Maester'
-        $keys.None | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'essential-eight', 'ism')
+        $keys.Custom | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'contoso-baseline', 'contoso-cloud', 'disa-stig-entra-id', 'disa-stig-intune-desktop', 'disa-stig-intune-mdm', 'essential-eight', 'ism', 'secure-score') -Because 'a custom test can also refer to a framework shipped with Maester'
+        $keys.None | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'disa-stig-entra-id', 'disa-stig-intune-desktop', 'disa-stig-intune-mdm', 'essential-eight', 'ism', 'secure-score')
     }
 
     It 'Reports a key that two suites declare, names both files and keeps the first' {
@@ -180,6 +180,10 @@ Describe 'Benchmark and Control of a test' {
     BeforeAll {
         $script:suite = Read-Suite $script:valid
         $script:tests = $script:suite.Tests
+    }
+
+    BeforeEach {
+        InModuleScope Maester { $__MtSession.DiscoveredFramework = $null }
     }
 
     It 'Reads the fixture suite without errors or warnings' {
@@ -310,7 +314,7 @@ Describe 'Benchmark of the tests shipped with Maester' {
         $script:frameworkFiles = @(Get-ChildItem -Path (Join-Path $script:repoRoot 'tests') -Recurse -File -Filter '*.json' | Where-Object { $_.Directory.Name -eq 'frameworks' })
     }
 
-    It 'Declares the benchmarks of the CIS, CISA and ASD suites in their suite.json' {
+    It 'Declares the benchmarks of the CIS, CISA, ASD and DISA suites, and the Secure Score catalogue, in their suite.json' {
         $cis = Get-Content (Join-Path $script:repoRoot 'tests/cis/suite.json') -Raw | ConvertFrom-Json
         @($cis.Frameworks | ForEach-Object { "$($_.Key) $($_.Version)" }) | Should -Be @('cis-m365 7.0.0', 'cis-github 1.2.0')
         $cisa = Get-Content (Join-Path $script:repoRoot 'tests/cisa/suite.json') -Raw | ConvertFrom-Json
@@ -323,19 +327,29 @@ Describe 'Benchmark of the tests shipped with Maester' {
         # Both come from one ISM OSCAL release, so they carry one version.
         @($asd.Frameworks.Version | Sort-Object -Unique).Count | Should -Be 1
         $asd.Frameworks[0].Version | Should -Not -BeNullOrEmpty
+        $disa = Get-Content (Join-Path $script:repoRoot 'tests/disa/suite.json') -Raw | ConvertFrom-Json
+        @($disa.Frameworks | ForEach-Object { "$($_.Key) $($_.Version)" }) | Should -Be @('disa-stig-entra-id V1R2', 'disa-stig-intune-mdm V1R2', 'disa-stig-intune-desktop V1R1')
+        # Written by build/secure-score/Update-SecureScoreFramework.ps1, with the version of the file it writes.
+        $secureScore = Get-Content (Join-Path $script:repoRoot 'tests/secure-score/suite.json') -Raw | ConvertFrom-Json
+        @($secureScore.Frameworks.Key) | Should -Be @('secure-score')
+        $secureScoreFile = Get-Content (Join-Path $script:repoRoot 'tests/secure-score/frameworks/secure-score.json') -Raw | ConvertFrom-Json
+        $secureScore.Frameworks[0].Version | Should -BeExactly $secureScoreFile.Version
+        @($secureScoreFile.Requirements | Where-Object { $_.Upstream.Status -cnotin 'Current', 'Deprecated' } | ForEach-Object Id) | Should -BeNullOrEmpty -Because 'the script writes Current, or Deprecated for an action Microsoft marks deprecated'
+        $secureScore.PSObject.Properties['IdPattern'] | Should -BeNullOrEmpty -Because 'the Secure Score suite holds no tests'
     }
 
     It 'Has a framework file for every declared framework and no problem in any of them' {
-        @($script:frameworkFiles.Name | Sort-Object) | Should -Be @('cis-github.json', 'cis-m365.json', 'cisa-scuba.json', 'essential-eight.json', 'ism.json')
+        @($script:frameworkFiles.Name | Sort-Object) | Should -Be @('cis-github.json', 'cis-m365.json', 'cisa-scuba.json', 'disa-stig-entra-id.json', 'disa-stig-intune-desktop.json', 'disa-stig-intune-mdm.json', 'essential-eight.json', 'ism.json', 'secure-score.json')
         $problems = @(InModuleScope Maester { Get-MtFrameworkProblem -Test @(Get-MtTestCatalog) -Root (Get-MtMaesterTestFolderPath) })
         $problems | Should -BeNullOrEmpty
     }
 
     It 'Gives every <Prefix> test a Benchmark of <Label>, from the first Control of the test' -ForEach @(
-        @{ Prefix = 'CIS.M365.'; Label = 'cis-m365'; Framework = 'cis-m365'; Version = '7.0.0'; Count = 120 }
-        @{ Prefix = 'CIS.GH.'; Label = 'cis-github'; Framework = 'cis-github'; Version = '1.2.0'; Count = 5 }
-        @{ Prefix = 'CISA.'; Label = 'cisa-scuba'; Framework = 'cisa-scuba'; Version = $null; Count = 79 }
+        @{ Prefix = 'CIS.M365.'; Label = 'cis-m365'; Framework = 'cis-m365'; Version = '7.0.0'; Count = 144 }
+        @{ Prefix = 'CIS.GH.'; Label = 'cis-github'; Framework = 'cis-github'; Version = '1.2.0'; Count = 19 }
+        @{ Prefix = 'CISA.'; Label = 'cisa-scuba'; Framework = 'cisa-scuba'; Version = $null; Count = 109 }
         @{ Prefix = 'ASD.'; Label = 'essential-eight or ism'; Framework = @('essential-eight', 'ism'); Version = $null; Count = 14 }
+        @{ Prefix = 'DISA.'; Label = 'a DISA STIG'; Framework = @('disa-stig-entra-id', 'disa-stig-intune-mdm', 'disa-stig-intune-desktop'); Version = $null; Count = 19 }
     ) {
         $tests = @($script:builtIn | Where-Object { $_.Id.StartsWith($Prefix) })
         $tests.Count | Should -Be $Count
@@ -348,10 +362,13 @@ Describe 'Benchmark of the tests shipped with Maester' {
         @($tests | Where-Object { @($_.Control)[0] -cne "$($_.Benchmark.Framework):$($_.Benchmark.Requirement)" } | ForEach-Object Id) | Should -BeNullOrEmpty
     }
 
-    It 'Carries Benchmark as null on every other test' {
-        $others = @($script:builtIn | Where-Object { $_.Id -notlike 'CIS.*' -and $_.Id -notlike 'CISA.*' -and $_.Id -notlike 'ASD.*' })
+    It 'Carries Benchmark as null on every other test, unless it names a Secure Score improvement action' {
+        $others = @($script:builtIn | Where-Object { $_.Id -notlike 'CIS.*' -and $_.Id -notlike 'CISA.*' -and $_.Id -notlike 'ASD.*' -and $_.Id -notlike 'DISA.*' })
         $others.Count | Should -BeGreaterThan 600
-        @($others | Where-Object { -not $_.PSObject.Properties['Benchmark'] -or $null -ne $_.Benchmark } | ForEach-Object Id) | Should -BeNullOrEmpty
+        # The Secure Score suite holds no tests: a test of another suite that checks exactly what an improvement
+        # action checks, no more and no less, names it, and when no other framework of the test resolves first,
+        # Secure Score is its Benchmark.
+        @($others | Where-Object { -not $_.PSObject.Properties['Benchmark'] -or ($null -ne $_.Benchmark -and $_.Benchmark.Framework -cne 'secure-score') } | ForEach-Object Id) | Should -BeNullOrEmpty
     }
 
     It 'Gives a CIS test its level and profiles' {
@@ -365,7 +382,7 @@ Describe 'Benchmark of the tests shipped with Maester' {
         @($cis | Where-Object { $_.Benchmark.Level -cnotin 'L1', 'L2' -or @($_.Benchmark.Profile).Count -eq 0 } | ForEach-Object Id) | Should -BeNullOrEmpty
     }
 
-    It 'Gives a CISA test its criticality, where the policy stands upstream, and the NIST SP 800-53 controls as Control' {
+    It 'Gives a CISA test its criticality, where the policy stands upstream, and the NIST SP 800-53 controls and any Secure Score action as Control' {
         $test = $script:byId['CISA.MS.AAD.1.1']
         $test.Benchmark.Requirement | Should -BeExactly 'MS.AAD.1.1'
         $test.Benchmark.Criticality | Should -Be 'SHALL'
@@ -377,10 +394,34 @@ Describe 'Benchmark of the tests shipped with Maester' {
 
         $cisa = @($script:builtIn | Where-Object { $_.Id -like 'CISA.*' })
         @($cisa | Where-Object { $_.Benchmark.Criticality -cnotin 'SHALL', 'SHOULD' -or $_.Benchmark.Upstream.Status -cnotin 'Current', 'Moved', 'Removed', 'NotFound' } | ForEach-Object Id) | Should -BeNullOrEmpty
-        @($cisa | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -Be 71
-        @($cisa | ForEach-Object { $_.Control } | Where-Object { $_ -cnotlike 'nist-800-53-r5:*' -and $_ -cnotlike 'cisa-scuba:*' }) | Should -BeNullOrEmpty
+        @($cisa | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -Be 101
+        # Besides its own policy and NIST, a CISA test may name a Secure Score improvement action it checks the same.
+        @($cisa | ForEach-Object { $_.Control } | Where-Object { $_ -cnotlike 'nist-800-53-r5:*' -and $_ -cnotlike 'cisa-scuba:*' -and $_ -cnotlike 'secure-score:*' }) | Should -BeNullOrEmpty
     }
 
+    It 'Pins the CISA framework to the SCuBA baselines that moved Exchange policies to the Security Suite' {
+        $cisaFramework = Get-Content (Join-Path -Path $script:repoRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'frameworks', 'cisa-scuba.json') -Raw | ConvertFrom-Json
+        $cisaSuite = Get-Content (Join-Path -Path $script:repoRoot -ChildPath 'tests' -AdditionalChildPath 'cisa', 'suite.json') -Raw | ConvertFrom-Json
+        $cisaFramework.Version | Should -BeExactly 'ScubaGear commit 92e5f2e, 2026-11-05'
+        $cisaSuite.Frameworks[0].Version | Should -BeExactly $cisaFramework.Version
+        $cisaFramework.Url | Should -Match '92e5f2e361e433554f72d38180d11210deb640dc'
+        $cisaSuite.Upstream.Url | Should -Match '92e5f2e361e433554f72d38180d11210deb640dc'
+
+        foreach ($id in 'MS.AAD.5.4', 'MS.EXO.2.1', 'MS.EXO.17.2') {
+            $requirement = $cisaFramework.Requirements | Where-Object Id -EQ $id
+            $requirement.Upstream.Status | Should -Be 'Removed'
+            $requirement.Upstream.From | Should -Not -BeNullOrEmpty
+            $requirement.Upstream.Reason | Should -Not -BeNullOrEmpty
+        }
+
+        @($cisaFramework.Requirements | Where-Object Id -Like 'MS.SECURITYSUITE.*').Count | Should -Be 24
+        # A moved policy is checked either by its legacy test or by the Security Suite test that replaces it.
+        foreach ($requirement in @($cisaFramework.Requirements | Where-Object { $_.Upstream.Status -eq 'Moved' })) {
+            $legacy = $script:byId["CISA.$($requirement.Id)"]
+            $target = $script:byId["CISA.$($requirement.Upstream.Id -replace 'v\d+$', '')"]
+            @($legacy, $target | Where-Object { $_ }).Count | Should -BeGreaterThan 0 -Because "$($requirement.Id) moved to $($requirement.Upstream.Id)"
+        }
+    }
     It 'Keeps what the Maester 2.x benchmark tags said about each CIS test' {
         # L1, L2, "CIS E3 Level 1" and "CIS M365 v7.0.0" were tags in 2.x. The framework files are their home now.
         $legacy = InModuleScope Maester { (Get-MtLegacyTagTable).ByTest }
@@ -404,7 +445,7 @@ Describe 'Benchmark of the tests shipped with Maester' {
             $content = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
             foreach ($requirement in $content.Requirements) {
                 foreach ($name in $requirement.PSObject.Properties.Name) {
-                    if ($name -cnotin 'Id', 'Related', 'Level', 'Profile', 'Criticality', 'Upstream', 'Strategy', 'Guideline', 'Section', 'Applicability') { "$($file.Name): requirement $($requirement.Id) has $name" }
+                    if ($name -cnotin 'Id', 'Related', 'Level', 'Profile', 'Criticality', 'Upstream', 'Strategy', 'Guideline', 'Section', 'Applicability', 'Category', 'RuleId', 'StigId', 'Service') { "$($file.Name): requirement $($requirement.Id) has $name" }
                 }
             }
         }
@@ -489,7 +530,7 @@ Describe 'Benchmark and Control on result rows' {
 
     It 'Gives the rows of the CIS suite their Benchmark without a tenant' {
         $rows = @((Get-Run 'Cis').Tests | Where-Object Suite -EQ 'CIS')
-        $rows.Count | Should -Be 125
+        $rows.Count | Should -Be 163
         @($rows | Where-Object { $_.Result -notin 'NotRun', 'Skipped' -or $_.ReasonCode -eq 'NotSelected' } | ForEach-Object Id) | Should -BeNullOrEmpty -Because 'the suite is selected and nothing runs'
         @($rows | Where-Object { $_.Benchmark.Framework -cnotin 'cis-m365', 'cis-github' -or $_.Benchmark.Level -cnotin 'L1', 'L2' -or -not $_.Benchmark.Requirement } | ForEach-Object Id) | Should -BeNullOrEmpty
         $row = $rows | Where-Object Id -EQ 'CIS.M365.1.1.1'
@@ -521,9 +562,9 @@ Describe 'Benchmark and Control on result rows' {
     It 'Gives the rows of the CISA suite their Benchmark and the NIST SP 800-53 controls without a tenant' {
         $run = Get-Run 'Cisa'
         $rows = @($run.Tests | Where-Object Suite -EQ 'CISA')
-        $rows.Count | Should -Be 79
+        $rows.Count | Should -Be 109
         @($rows | Where-Object { $_.Benchmark.Framework -cne 'cisa-scuba' -or -not $_.Benchmark.Criticality } | ForEach-Object Id) | Should -BeNullOrEmpty
-        @($rows | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -Be 71
+        @($rows | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -Be 101
         $row = $rows | Where-Object Id -EQ 'CISA.MS.AAD.3.1'
         $row.Benchmark.Requirement | Should -BeExactly 'MS.AAD.3.1'
         $row.Benchmark.Upstream.Id | Should -Be 'MS.AAD.3.1v1'
@@ -729,7 +770,7 @@ Describe 'Docs export' {
     }
 
     It 'Names every framework the tests use, with its version' {
-        @($script:export.Frameworks.Key) | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'essential-eight', 'ism')
+        @($script:export.Frameworks.Key) | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'disa-stig-entra-id', 'disa-stig-intune-desktop', 'disa-stig-intune-mdm', 'essential-eight', 'ism', 'secure-score')
         ($script:export.Frameworks | Where-Object Key -EQ 'cis-m365').Name | Should -Be 'CIS Microsoft 365 Foundations Benchmark'
         ($script:export.Frameworks | Where-Object Key -EQ 'cis-m365').Version | Should -BeExactly '7.0.0'
         @($script:export.Tests | Where-Object { $_.Benchmark -and $_.Benchmark.Framework -cnotin $script:export.Frameworks.Key } | ForEach-Object Id) | Should -BeNullOrEmpty
@@ -753,7 +794,7 @@ Describe 'Docs export' {
 
     It 'Gives the level of every CIS test, which the generated title shows as (L1) or (L2)' {
         $cis = @($script:export.Tests | Where-Object { $_.Id -like 'CIS.*' })
-        $cis.Count | Should -Be 125
+        $cis.Count | Should -Be 163
         @($cis | Where-Object { $_.Benchmark.Level -cnotmatch '^L[12]$' } | ForEach-Object Id) | Should -BeNullOrEmpty
         $generator = Get-Content -LiteralPath (Join-Path $script:repoRoot 'website/scripts/generate-test-docs.mjs') -Raw
         $generator | Should -Match 'test\.Benchmark\?\.Level' -Because 'the title prefix comes from Benchmark'

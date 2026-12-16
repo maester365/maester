@@ -1,7 +1,8 @@
 ---
 title: Result schema
-sidebar_label: 📄 Result schema
 description: Reference for the Maester 3.0 result JSON (schema 2.1), the NUnit and JUnit XML files, and merging the results of a run split across processes.
+sidebar:
+  label: Result schema
 ---
 
 # Result schema
@@ -34,6 +35,9 @@ Added in 2.1:
 | `Taxonomy` | object | The display names of the product, feature, area and resource type keys and of the ATT&CK techniques that the rows use (below). |
 | `RunMetadata` | object | The `Metadata` section of the run configuration, echoed as given (for example a run ID). An empty object when not set. |
 | `Selection` | object | How the run selected tests (below). |
+| `Frameworks` | array | The catalogue of each framework the rows map to, so a report can show the requirements no test checks (below). Empty when no row names a framework. |
+| `Packs` | array | The [Maester Packs](./packs/index.md) of the run, including packs that could not run (below). Only present when the run had packs. |
+| `Previous` | object | The results of the last run on the same tenant in the output folder, so a report can show what changed (below). Only present when `Invoke-Maester` found one. |
 | `Partitions` | array | Only in a result merged with `Merge-MtMaesterResult -SameRun` (see [Splitting a run](#splitting-a-run-across-processes)). |
 
 ### TenantContext
@@ -83,6 +87,66 @@ gives the names, so a report can show them without the Maester module:
 | `IncludeTag` | The effective include tags. |
 | `ExcludeTag` | The effective exclude tags, including the ones Maester adds by default (`Preview`, `LongRunning`, `AD`). |
 | `DryRun` | `true` for a `-DryRun` result. |
+
+### Frameworks
+
+```json
+"Frameworks": [
+  { "Key": "cis-m365", "Name": "CIS Microsoft 365 Foundations Benchmark", "Version": "7.0.0",
+    "Url": "https://www.cisecurity.org/benchmark/microsoft_365", "Complete": true,
+    "Requirements": [{ "Id": "1.1.1", "Level": "L1", "Profile": ["E3 Level 1"] }] }
+]
+```
+
+- There is one entry for each framework that a row's `Benchmark` or `Control` names, in the order Maester ships
+  them. `Requirements` holds each requirement's `Id` and the facts its framework file gives (the same facts as
+  [`Benchmark`](#benchmark)), never the text of the benchmark.
+- `Complete` is `true` when `Requirements` lists the whole catalogue, so a requirement that is missing from every
+  row has no test. A catalogue of more than 300 requirements (the ASD ISM) lists only the requirements the rows
+  name, with `Complete` `false`.
+- `nist-800-53-r5` lists only the controls the rows name, each with `Title` and `Family`, and `Complete` `false`.
+- A framework that a custom suite or a Maester Pack declares has an entry when the run read its framework file, after
+  the ones Maester ships and before `nist-800-53-r5`, in order of key. It cannot replace a framework that ships with
+  Maester or the NIST catalogue: a custom file with one of their keys is not listed. Within one process, separate
+  discovery calls that select two different valid files for the same key, for example two packs, list neither and
+  write a warning. Each inventory scan resolves every test against the first declaration that scan's index selected:
+  if suites A and B declare the same key and that scan selects A, B's tests also use A. A later scan that selects C
+  registers a conflict between A and C, while the earlier tests retain the `Benchmark` they resolved against A.
+  `-SameRun` does not detect conflicts between files loaded by different partitions. If the first partition's entry
+  is incomplete, the merge keeps its metadata, unions requirements from all entries for that key and remains
+  incomplete, even when a later partition carries a complete catalogue. Give colliding frameworks another key.
+- The report groups a framework's requirements by the `Section` fact its file gives a requirement, so a custom or pack
+  framework can name its own sections. For the ISM framework (`ism`), it uses the requirement's `Guideline` fact
+  instead, even when the requirement also has `Section`. Without a `Section`, `cis-m365` uses its Microsoft 365 section
+  names and other CIS keys the first part of the requirement ID.
+
+### Packs
+
+| Field | Content |
+| --- | --- |
+| `Id`, `Code`, `Name`, `Description`, `Version`, `Publisher`, `Homepage` | From the pack's manifest (`Version` and `Publisher` from the lock file when the manifest could not be read). |
+| `BuiltIn` | `true` for a pack that ships with Maester. |
+| `Risk` | The risk level you accepted when you installed the pack (`Low`, `Medium` or `High`). `null` for a pack that ships with Maester. |
+| `Status` | `Ready`, or why the pack did not run: `Failed`, `Blocked`, `NotAllowed` or `Unavailable`. |
+| `ReasonCode`, `Reason` | For a pack that did not run, the reason code its tests carry (such as `PackUnavailable`) and the reason in words. |
+
+A pack that the configuration turns off is not listed.
+
+### Previous
+
+```json
+"Previous": { "ExecutedAt": "2026-10-26T09:12:40.0000000+11:00", "File": "TestResults-2026-10-26-091240.json",
+              "Results": { "CIS.M365.1.1.1": "Passed", "MT.1001": "Failed" },
+              "History": [ { "ExecutedAt": "2026-10-26T09:12:40.0000000+11:00", "Total": 453, "Passed": 141, "Failed": 98,
+                             "Investigate": 18, "Error": 2, "Skipped": 175, "NotRun": 19 } ] }
+```
+
+`Invoke-Maester` reads the newest `TestResults-*.json` in the output folder that is for the same tenant, before
+it writes this run's files, and keeps only each test's ID and result. A test that is in this result and not in
+`Results` did not exist or did not run then. `History` holds the counts of up to ten earlier runs on the tenant,
+newest first, read from the start of each file, so the report can draw a trend. `Compare-MtTestResult` compares two whole results. A result merged with
+`Merge-MtMaesterResult -SameRun` has no `Previous`, because a part's previous file may be another part of an
+earlier run; its `Frameworks` and `Packs` cover every part.
 
 ### MaesterConfig
 
@@ -137,7 +201,7 @@ Added in 2.1:
 
 | Field | Type | Content |
 | --- | --- | --- |
-| `Source` | string | Where the test comes from: `Maester`, `CISA`, `CIS`, `ASD`, `EIDSCA`, `ORCA` or `Custom` (or the `Source` of a custom `suite.json`). |
+| `Source` | string | Where the test comes from: `Maester`, `CISA`, `CIS`, `ASD`, `DISA`, `EIDSCA`, `ORCA` or `Custom` (or the `Source` of a custom `suite.json`). |
 | `Suite` | string | The suite ID, for example `Maester`, `CISA`, `AD` or `Custom`. |
 | `Product` | string | The key of the product where the fix is made, for example `entra` or `exchange`. `Taxonomy.Products` gives the name. A custom test may use a name of its own. |
 | `RelatedProduct` | array of strings | Keys of other products the test also checks or depends on. |
@@ -159,9 +223,12 @@ Added in 2.1:
 | `ReasonDetail` | string | The reason in words. For `TestError`, the first line of the error. |
 | `ParentId` | string | For a family's rows, the family's ID. Also set on the single row that stands for a whole family that did not run. |
 | `InstanceId` | string | For an instance row, its full ID (the same as `Id`). |
-| `Parameters` | array | Native tests: the effective parameter values, each `{ Name, Value, Source, Kind }`, where `Source` is `Default`, `Config` or `Parameter`. Empty for Pester rows. |
+| `Parameters` | array | Native tests: the effective parameter values, each `{ Name, Value, Source, Kind, Setting }`, where `Source` is `Default`, `Config`, `Setting` (from the `GlobalSettings` entry the parameter is bound to, named in `Setting`) or `Parameter`. The `Value` of a parameter bound to a sensitive setting is `[redacted]`. Empty for Pester rows. |
+| `SettingsRead` | array | Native tests: the names of the settings the test read with `Get-MtSetting` while it ran, itself or through a helper, sorted. A setting the test receives as a bound parameter is in `Parameters` instead. Empty when it read none, and absent on Pester rows. |
 | `Diagnostics` | array of strings | Warnings (`WARNING: ...`) and non-terminating errors (`ERROR: ...`) the test wrote. |
 | `Package` | object | For a test from a [Maester Pack](./packs/index.md): `Id`, `Name`, `Version`, `Commit`, `Publisher`, `BuiltIn` and `Runtime` of the pack. `null` for every other test. A pack's rows always have `Source` `Custom`. |
+| `Fields` | object | For an instance row, the `Fields` its family's instance source gave, for example `{ "Pillar": ["Identity"], "Category": "Access control" }` for a Zero Trust Assessment result. Values are strings or arrays of strings. `null` for every other row. |
+| `ShimOf` | string | For a benchmark test whose body returns another built-in test (a shim), the ID of that test: both rows report the same setting. `null` for every other row. |
 
 The fields from `Product` to `Permission` are the test's attributes; see
 [the `[MaesterTest]` attribute](./writing-tests/index.mdx#the-maestertest-attribute). A native row always has
@@ -186,11 +253,12 @@ first `Control` value of the test that names a requirement in a framework file, 
 
 | Field | Content |
 | --- | --- |
-| `Framework` | The key of the framework. The framework files that ship with Maester are `cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight` and `ism`; a custom suite can declare its own. |
+| `Framework` | The key of the framework. The framework files that ship with Maester are `cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, `disa-stig-entra-id`, `disa-stig-intune-mdm`, `disa-stig-intune-desktop` and `secure-score`; a custom suite can declare its own. |
 | `Version` | The version of the framework that the framework file describes. |
 | `Requirement` | The ID of the requirement, for example `1.1.1` or `MS.AAD.3.5`: the part of the `Control` value after the colon. |
 | `Level`, `Profile` | CIS: the level of the recommendation (`L1` or `L2`) and the profiles it belongs to, such as `E3 Level 1`. |
 | `Criticality`, `Upstream` | CISA: `SHALL` or `SHOULD`, and where the policy stands in CISA ScubaGear today. `Upstream.Status` is `Current` (`Id` is the policy with its revision, such as `MS.AAD.3.2v2`), `Moved` (`Id` is the policy that took its place and `From` the one it was), `Removed` (with `From` and `Reason`) or `NotFound`. |
+| `Service`, `Category`, `Upstream` | Microsoft Secure Score: the service the improvement action belongs to (such as `AzureAD` or `EXO`), its category (such as `Identity` or `Apps`), and `Upstream.Status`: `Current`, or `Deprecated` when Microsoft has retired the action. |
 
 The fields after `Requirement` are the facts the framework file gives for that requirement, so a custom framework
 may have others. `Benchmark` is `null` on a native row when no `Control` value of the test names a requirement in
@@ -274,6 +342,10 @@ Merge-MtMaesterResult -Path ./parts/*.json -SameRun | Get-MtHtmlReport | Out-Fil
   on its parent ID is dropped when another part ran the family's instances. If two parts both ran a test, the
   first result is kept with a warning.
 - Recomputes the counters, `Blocks` and the top-level `Result`.
+- Rebuilds `Frameworks` from the merged rows. The frameworks of custom suites and packs come from the entries the
+  parts carry, which take precedence over any framework the merging session discovered with the same key. For an
+  incomplete first entry, the merge keeps that entry's metadata, unions the requirements by `Id` and leaves
+  `Complete` `false`, including when a later entry is complete.
 - Keeps each part's `TenantId`, `TenantContext`, `ExecutedAt`, `TotalDuration`, `Result`, `TotalCount` and
   `InvokeCommand` under `Partitions`.
 - Refuses to merge results with different `CatalogVersion` values, or different `RunMetadata.RunId` values when

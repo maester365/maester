@@ -48,16 +48,20 @@
     param(
         # Days without a sign-in after which privileged access must be disabled.
         [ValidateRange(1, 365)]
-        [int] $InactiveDays = 45
+        [int] $MaximumInactiveDays = 45,
+
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
     )
 
-    $rolesOf = Get-MtPrivilegedRoleUser -ExcludeEmergencyAccessAccount
+    $rolesOf = Get-MtPrivilegedRoleUser -EmergencyAccessAccounts $EmergencyAccessAccounts
     if ($rolesOf.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
-        return $false
+        return $null
     }
 
-    $cutoff = [datetime]::UtcNow.AddDays(-$InactiveDays)
+    $cutoff = [datetime]::UtcNow.AddDays(-$MaximumInactiveDays)
     $users = @(Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId @($rolesOf.Keys) -Select id, userPrincipalName, displayName, accountEnabled, createdDateTime, signInActivity)
     $unknown = [System.Collections.Generic.List[object]]::new()
     $inactive = foreach ($user in $users) {
@@ -82,11 +86,11 @@
     $testResult = $inactive.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "No enabled user with a privileged directory role is known to have been inactive for $InactiveDays days or more ($($rolesOf.Count) users checked)."
+        $testResultMarkdown = "No enabled user with a privileged directory role is known to have been inactive for $MaximumInactiveDays days or more ($($rolesOf.Count) users checked)."
     } else {
         $table = "| User | Last successful sign-in | Privileged roles |`n| --- | --- | --- |`n"
         foreach ($user in ($inactive | Sort-Object userPrincipalName)) { $table += "| $($user.userPrincipalName) | $($user.LastSignIn) | $($user.Roles) |`n" }
-        $testResultMarkdown = "$($inactive.Count) enabled user(s) with a privileged directory role have no successful sign-in recorded within $InactiveDays days. Disable the account or remove the role, and let an access review or a PIM alert catch the next one.`n`n$table"
+        $testResultMarkdown = "$($inactive.Count) enabled user(s) with a privileged directory role have no successful sign-in recorded within $MaximumInactiveDays days. Disable the account or remove the role, and let an access review or a PIM alert catch the next one.`n`n$table"
     }
     if ($unknown.Count -gt 0) {
         $testResultMarkdown += "`n`nThe inactivity of $($unknown.Count) user(s) cannot be determined because neither a successful sign-in nor an account creation date was returned:`n`n| User | Privileged roles |`n| --- | --- |`n"

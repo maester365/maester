@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1098.001', 'T1528'),
-        Control = ('cis-m365:5.1.2.2', 'nist-800-53-r5:AC-6(10)', 'nist-800-53-r5:CM-5'),
+        Control = ('cis-m365:5.1.2.2', 'nist-800-53-r5:AC-6(10)', 'nist-800-53-r5:CM-5', 'secure-score:aad_third_party_apps'),
         Service = 'Graph',
         Author = 'oed-metzb',
         Contributor = 'Mynster9361'
@@ -36,7 +36,7 @@
     param()
 
     Write-Verbose 'Getting settings...'
-    $settings = (Invoke-MtGraphRequest -RelativeUri "policies/authorizationPolicy" -DisableCache).defaultUserRolePermissions
+    $settings = (Invoke-MtGraphRequest -RelativeUri "policies/authorizationPolicy").defaultUserRolePermissions
 
     Write-Verbose 'Executing checks'
     $checkAllowedToCreateApps = $settings | Where-Object { $_.allowedToCreateApps -eq $false }

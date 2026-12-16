@@ -1,7 +1,8 @@
 ---
 title: Upgrading from 2.x
-sidebar_label: ⬆️ Upgrading from 2.x
 description: What changes when you move from Maester 2.x to 3.0, and what to do about each change.
+sidebar:
+  label: Upgrading from 2.x
 ---
 
 # Upgrading from Maester 2.x to 3.0
@@ -10,42 +11,94 @@ Maester 3.0 gives Maester its own test engine. The built-in tests are no longer 
 folder: they ship inside the module and run from there. Most runs need no change at all, but the way tests are
 installed, selected, configured and written has moved on. This page lists every change that can affect you.
 
+## Requirements
+
+- **PowerShell 7.4 or later** (the `Core` edition) on Linux, macOS, or Windows. The module no longer loads in Windows PowerShell 5.1.
+- **Pester is optional.** Maester no longer depends on Pester or installs it. You need Pester 5.7.1 or later only if you run
+  [Pester-format custom tests](./writing-tests/pester-format-tests.md), or if your scripts call `New-PesterConfiguration`. Without Pester,
+  a run with Pester-format tests reports them as `Error` rows with reason `PesterNotAvailable` and still runs everything else.
+
 ## Checklist
 
 1. Run Maester on **PowerShell 7.4 or later**. Windows PowerShell 5.1 is no longer supported.
-2. Update the module, and remove Maester 2.x from the machine:
+2. Remove the existing Maester versions before installing a 3.x version.
+
+   Close PowerShell sessions that have Maester loaded and open a fresh session for the removal.
+   Run the command for the package manager you used to install Maester, or use both if you are unsure:
 
    ```powershell
-   Update-Module Maester -Force
-   Uninstall-Module Maester -MaximumVersion 2.99.99 -AllVersions
+   # If Maester was installed with PSResourceGet (`Install-PSResource`)
+   Get-InstalledPSResource -Name 'Maester' -ErrorAction Continue | 
+       Uninstall-PSResource -Scope CurrentUser
+
+   # Also run this in an elevated session if installed for all users
+   Get-InstalledPSResource -Name 'Maester' -ErrorAction Continue |
+       Uninstall-PSResource -Scope AllUsers
+
+   # If Maester was installed with PowerShellGet (`Install-Module`). Run elevated if Maester was installed for all users
+   Get-InstalledModule -Name 'Maester' -AllVersions -AllowPrerelease -ErrorAction Continue |
+       Uninstall-Module
    ```
 
-   Start a new PowerShell session afterwards.
-3. Clean up your 2.x tests folder. Maester 3.0 doesn't need one: if it holds no custom tests and no config
-   changes, delete it. Otherwise run `Update-MaesterTests -Path <folder> -WhatIf`, then without `-WhatIf`.
-4. If you disabled built-in tests by deleting their files, disable them in `maester-config.json` instead.
-5. If you have Pester-format custom tests, install Pester 5.7.1 or later yourself, or convert the tests with
+   These commands remove all Maester versions found in the selected installation scope, including previews
+   and any 3.x version already installed. Removing an AllUsers installation requires an elevated session.
+
+   **Windows users:** Run the applicable removal commands in both PowerShell 7 and Windows PowerShell 5.1, if available,
+   to remove module installations from both environments.
+
+3. Install 3.x using the [preview installation instructions](./preview.md#install-the-preview)
+   while 3.x is in preview. Start a new PowerShell session before using it.
+4. Clean up your 2.x tests folder. Maester 3.0 doesn't need one. Before deleting it, preserve any generated
+   reports (such as `test-results`) and other files you need. If the folder holds no custom tests or config
+   changes, you can then delete it. Otherwise run `Update-MaesterTests -Path <folder> -WhatIf`, then again
+   without `-WhatIf` after you have reviewed the changes.
+
+---
+
+   **Steps 5–7 apply only if you have custom tests or if you previously disabled built-in tests.**
+
+5. If you disabled built-in tests by deleting their files in Maester 2.x, you must now disable them in
+   `maester-config.json` instead.
+6. If you have Pester-format custom tests, install Pester 5.7.1 or later yourself, or convert the tests with
    `Convert-MtTest`.
-6. If a custom test calls a built-in `Test-Mt*` function, replace the call with `Invoke-MtTest -Id <ID>`.
-7. If you select tests with `-Tag`, your tags still work. Move to `-Product`, `-Feature`, `-Area`, `-Severity`
+7. If a custom test calls a built-in `Test-Mt*` function, replace the call with `Invoke-MtTest -Id <ID>`.
+8. If you select tests with `-Tag`, your tags still work. Move to `-Product`, `-Feature`, `-Area`, `-Severity`
    and `-Suite` when you can; see [Tags](#tags).
-8. If you read the result JSON or XML, review the [result changes](#result-changes). `Block` and `Tag` of the
+9. If you read the result JSON or XML, review the [result changes](#result-changes). `Block` and `Tag` of the
    built-in tests changed.
-9. Try your usual command with `-DryRun -PassThru` first to see what would run.
+10. Try your usual command with `-DryRun -PassThru` first to see what would run.
 
-## Requirements
+:::caution
 
-- **PowerShell 7.4 or later** (the `Core` edition) on Windows, Linux or macOS. The module no longer loads in
-  Windows PowerShell 5.1.
-- **Pester is optional.** Maester no longer depends on Pester or installs it. You need Pester 5.7.1 or later only
-  if you run [Pester-format custom tests](./writing-tests/pester-format-tests.md), or if your scripts call
-  `New-PesterConfiguration`. Without Pester, a run with Pester-format tests reports them as `Error` rows with
-  reason `PesterNotAvailable` and still runs everything else.
-- **Remove Maester 2.x.** `Update-Module` keeps the old version installed. When a script calls a function that
-  only 2.x exports, PowerShell loads 2.x into the session and from then on `Invoke-Maester` is the 2.x one.
-  Maester 3.0 warns when 2.x is installed, and if 2.x gets loaded during a run it removes it again and marks the
-  affected row `Error` with reason `ForeignModuleLoaded`. After updating, start a new session: a loaded module
-  cannot be replaced in a running process.
+**Remove Maester 2.x before using 3.x.** Both `Update-Module` and `Update-PSResource` leave older versions
+  installed, so updating alone does not complete the migration. (The checklist above uses removal followed by
+  a fresh install.) When a script calls a function that only 2.x exports, PowerShell loads 2.x into the session
+  and from then on `Invoke-Maester` runs Maester 2.x instead of the 3.x one.
+  
+  Maester 3.0 warns when 2.x is still installed. If 2.x gets loaded during a run, it removes it again and marks
+  the affected row `Error` with reason `ForeignModuleLoaded`. This removes 2.x from the session, not from disk.
+  Start a new session after installing 3.x so it does not reuse the previously loaded module and engine.
+
+:::
+
+### Staying on Maester 2.x
+
+If you are not ready to migrate, keep 2.x installed. Choose the command for the package manager that installed
+it to update within the 2.99 upper bound. For an AllUsers installation, run in an elevated session and replace
+`-Scope CurrentUser` with `-Scope AllUsers`.
+
+```powershell
+# PowerShellGet: update within the specified 2.x upper bound
+Update-Module -Name 'Maester' -MaximumVersion 2.99 -Scope CurrentUser
+
+# PSResourceGet: use the same inclusive upper bound, excluding 3.0 previews
+Update-PSResource -Name 'Maester' -Version '(,2.99]' -Scope CurrentUser
+```
+
+This is an alternative to migrating, not a prerequisite for it. If you need 2.x for existing scripts while
+trying 3.x, use separate environments (for example, separate machines or containers) so 2.x is not discoverable
+by the PowerShell session running 3.x. Installing both versions side by side can trigger the loading conflict
+described above; updating 2.x does not prevent it.
 
 ## The built-in tests run from the module
 
@@ -110,6 +163,15 @@ The `maester-config.json` format is the same, with new sections. See the
   tenant file that relied on hiding a base value must set it explicitly. Maester warns once and names the
   inherited settings.
 - **`Custom/maester-config.json` works without a root file.**
+- **`GlobalSettings` is checked before the run.** A value of the wrong type for one of Maester's settings, or an
+  `EmergencyAccessAccounts` entry without an `Id` or `UserPrincipalName` or with a `Type` other than `User` or
+  `Group`, stops the run and names the setting. In 2.x such a value was passed to the tests as it was.
+- **Name your own settings `Namespace.Key`.** A `GlobalSettings` key without a dot that Maester does not know,
+  such as one your custom tests read, gives a warning on every run, because it may be a typo of a built-in
+  setting. Rename it, for example `SiteUrl` to `Contoso.SiteUrl`, in the config and in the test.
+- **Tests receive settings as parameters.** A built-in test no longer reads `EmergencyAccessAccounts` itself: it
+  has a parameter bound to the setting, so you can give one test a different value in its `TestSettings` row. See
+  [GlobalSettings](./configuration/run-configuration.md#globalsettings).
 - **New ways to supply config**: `-Config <path | object | array>` and the `MAESTER_CONFIG` environment variable.
   Both make the run hermetic: config files next to the tests are not read.
 
@@ -120,6 +182,7 @@ New `Invoke-Maester` parameters:
 | Parameter | Effect |
 | --- | --- |
 | `-Product` | Run only the tests of these products: keys such as `entra` or `exchange`, or an alias such as `Entra ID`. |
+| `-ExcludeProduct` | Do not run the tests of these products, matched like `-Product`. Wins over the other selectors. Pester-format tests, which have no product, still run. |
 | `-Feature` | Run only the tests about these features of a product, for example `conditional-access`. |
 | `-Area` | Run only the tests of these security areas, for example `authentication` or `privileged-access`. |
 | `-Severity` | Run only the tests with these severities. |
@@ -150,8 +213,8 @@ Every existing parameter stays. Changed behaviour:
   exact ID is in `-TestId`.
 - **Active Directory tests are chosen by their service.** A test that needs Active Directory runs only after
   `Connect-Maester -Service ActiveDirectory`. The `AD` tag no longer decides this.
-- **Deselected tests carry a reason.** `NotRun` rows say why: not selected, excluded by tag or ID, disabled,
-  preview, long-running, Active Directory not connected. See
+- **Deselected tests carry a reason.** `NotRun` rows say why: not selected, excluded by tag, ID or product,
+  disabled, preview, long-running, Active Directory not connected. See
   [Applicability and reason codes](./configuration/applicability.md).
 - **`-Verbosity Normal`** prints one line per finished test, and `Detailed` also a line when each test starts.
 
@@ -169,6 +232,7 @@ carry 2.x tags, so a tag no longer grows with the product; a selector does.
 | --- | --- |
 | `-Tag CISA`, `-Tag Maester` | `-Suite cisa`, `-Suite maester` |
 | `-Tag EXO`, `-Tag Entra` | `-Product exchange`, `-Product entra` |
+| `-ExcludeTag EXO`, `-ExcludeTag Entra` | `-ExcludeProduct exchange`, `-ExcludeProduct entra` |
 | `-Tag CA`, `-Tag Privileged` | `-Feature conditional-access`, `-Area privileged-access` |
 | `-Tag MS.AAD.3.5` | `-TestId CISA.MS.AAD.3.5` |
 | `-Tag Severity:High` | `-Severity High` |
@@ -268,3 +332,26 @@ the keys. These rows can come out differently from 2.x:
   the copies. Add `-SkipBuiltIn` only if you want your custom tests alone.
 - Use `-Config` or `MAESTER_CONFIG` to give a pipeline its own configuration without touching the repository's
   files.
+
+### GitHub Action
+
+Version 2 of the [Maester GitHub Action](https://github.com/maester365/maester-action) runs Maester 3 by default.
+What happens to your workflow depends on the version in its `uses:` line:
+
+| Your workflow uses | What it runs now | What to do |
+| --- | --- | --- |
+| `maester365/maester-action@v2` | Maester 3, and the newest 2.x release of the action | Nothing. |
+| `maester365/maester-action@main` | Maester 3 since v2.0.0 of the action | Change to `@v2`, so a future major version of the action does not reach you unannounced. |
+| `maester365/maester-action@v1.2.0` (or older, or a commit SHA from before v2) | Maester 3 when `maester_version` is `latest`, through v1 code that predates Maester 3 | Change to `@v2`. |
+
+To upgrade, change the `uses:` line to `maester365/maester-action@v2` and remove `include_public_tests`: the
+built-in tests ship in the module. Set `include_private_tests: false` if the repository holds only the workflow file.
+If you use [Dependabot version updates](https://docs.github.com/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot)
+for GitHub Actions, it opens this change as a pull request for you; remove `include_public_tests` in the same pull request
+if you are moving to Maester 3, or keep it and add `maester_major_version: "2"` if you are staying on Maester 2.
+
+To stay on Maester 2.x for now, use `@v2` with `maester_major_version: "2"`. Pinning the action to v1 does not keep
+you on Maester 2, because v1 installs the newest Maester release; on v1 only an exact `maester_version` such as
+`2.3.0` does. On v2, an exact 2.x `maester_version` also needs `maester_major_version: "2"`, and it keeps running that
+release; set `maester_version: latest` (or remove it) to get the newest 2.x. See the [action's upgrade notes](https://github.com/maester365/maester-action#upgrading-to-maester-30)
+for every input that changed.

@@ -1,11 +1,13 @@
-<#
+﻿<#
 .SYNOPSIS
     Generates the ORCA classes and the ORCA native tests from the upstream ORCA module.
 
 .DESCRIPTION
     Without -Offline, clones or updates https://github.com/cammurray/orca in build/orca/orca and
     regenerates powershell/internal/generated/orca (the ORCA classes, the prerequisite functions and one
-    check-ORCA*.ps1 per upstream check), then the native tests.
+    check-ORCA*.ps1 per upstream check), then the native tests. Corrections to upstream (a malformed link,
+    say) go in build/orca/orca-fixups.psd1, which is applied to the clone's files as they are read; the run
+    stops when an entry no longer matches upstream.
 
     With -Offline, only the native tests are regenerated, from the committed
     powershell/internal/generated/orca/check-ORCA*.ps1 files. The drift test in
@@ -16,7 +18,10 @@
     tests/orca/Test.ORCA.<n>.ps1 with one [MaesterTest] function, and tests/orca/Test.ORCA.<n>.md.
     Maester metadata that ORCA does not carry (severity, author, contributors and the classification
     attributes RelatedProduct, Feature, Area, ResourceType, UserImpact, ImplementationCost and Mitre) is
-    read from build/orca/orca-test-metadata.json. Edit that file, never the generated tests.
+    read from build/orca/orca-test-metadata.json, as is License for a check whose feature Defender for
+    Office 365 does not include. Edit that file, never the generated tests. Like upstream Invoke-ORCA, a test
+    whose check needs Defender for Office 365 does not run it when Get-ORCACollection did not detect it (when
+    Get-AtpPolicyForO365 is not available); the test is skipped instead.
 
 .PARAMETER Offline
     Regenerates only the native tests from the committed check files. Nothing is downloaded.
@@ -65,7 +70,9 @@ function Write-OrcaGeneratedContent {
     $cleanValue = $cleanValue -replace '(\r?\n)+$', ''
     # A CRLF checkout gives the templates CRLF while the generated lines are joined with LF: write one kind.
     if ($newLine -eq "`r`n") { $cleanValue = $cleanValue -replace '(?<!\r)\n', "`r`n" }
-    [System.IO.File]::WriteAllText($Path, "$cleanValue$newLine", [System.Text.UTF8Encoding]::new($false))
+    # PowerShell files are UTF-8 with a byte order mark (see the contributing guide); Markdown has none.
+    $bom = [System.IO.Path]::GetExtension($Path) -in '.ps1', '.psm1', '.psd1'
+    [System.IO.File]::WriteAllText($Path, "$cleanValue$newLine", [System.Text.UTF8Encoding]::new($bom))
 }
 
 # Upstream ORCA calls [ORCAConfigLevel]::Informational from SetResult and from checks such as
@@ -118,6 +125,29 @@ if (-not $Offline) {
         & git clone --depth 1 $orca $clone
     }
 
+    # Corrections to upstream, applied to each file as it is read. Every entry is checked before anything is
+    # written: one whose file or text upstream no longer has stops the run.
+    $fixups = @((Import-PowerShellDataFile (Join-Path $PSScriptRoot 'orca-fixups.psd1')).Fixups)
+    foreach ($fixup in $fixups) {
+        $fixup.File = $fixup.File -replace '\\', '/'  # 'Checks\check-ORCA180.ps1' matches as 'Checks/check-ORCA180.ps1'
+        $upstreamFile = Join-Path $clone $fixup.File
+        if (-not (Test-Path -LiteralPath $upstreamFile)) {
+            throw "orca-fixups.psd1: upstream has no $($fixup.File). Update or delete the entry."
+        }
+        if (-not (Get-Content -LiteralPath $upstreamFile -Raw).Contains($fixup.Find)) {
+            throw "orca-fixups.psd1: $($fixup.File) no longer contains $($fixup.Find). Upstream changed it; delete or update the entry."
+        }
+    }
+    function Read-OrcaUpstreamFile {
+        param ([Parameter(Mandatory)] [string] $Path)
+
+        $text = Get-Content (Join-Path $clone $Path) -Raw
+        foreach ($fixup in ($fixups | Where-Object { $_.File -eq $Path })) {
+            $text = $text.Replace($fixup.Find, $fixup.Replace)
+        }
+        return $text
+    }
+
     $prereqs = @(
         @{type = 'class'; name = 'ORCACheck' },
         @{type = 'class'; name = 'ORCACheckConfig' },
@@ -137,7 +167,7 @@ if (-not $Offline) {
         @{type = 'function'; name = 'Get-AnyPolicyState' }
     )
 
-    $module = Get-Content (Join-Path $clone 'orca.psm1') -Raw
+    $module = Read-OrcaUpstreamFile -Path 'orca.psm1'
     $parse = [System.Management.Automation.Language.Parser]::ParseInput($module, [ref]$null, [ref]$null)
 
     $codeBlocks = @()
@@ -222,7 +252,7 @@ if (-not $Offline) {
     # One check-ORCA*.ps1 per upstream check: the upstream class with the module import replaced.
     Get-ChildItem -Path $orcaInternal -Filter 'check-ORCA*.ps1' | Remove-Item
     foreach ($file in (Get-ChildItem (Join-Path $clone 'Checks') -Filter '*.ps1')) {
-        $checkContent = (Get-Content $file -Raw) -replace "using module `"..\\ORCA.psm1`"", ''
+        $checkContent = (Read-OrcaUpstreamFile -Path "Checks/$($file.Name)") -replace "using module `"..\\ORCA.psm1`"", ''
         Write-OrcaGeneratedContent -Path (Join-Path $orcaInternal $file.Name) -Value "$orcaPrereqContent`n`n$checkContent"
     }
 }
@@ -328,11 +358,27 @@ foreach ($check in $checks) {
     if ($meta.Mitre) { $attribute.Add("Mitre = $(Format-OrcaList @($meta.Mitre))") }
     if ($meta.Control) { $attribute.Add("Control = $(Format-OrcaList @($meta.Control))") }
     $attribute.Add("Service = $(Format-OrcaList $services)")
-    # Defender for Office 365 Plan 1 or 2. ORCA detects MDO itself and reports 'not completed' without it.
-    if ($check.Services -eq 'MDO') { $attribute.Add("License = 'ATP_ENTERPRISE'") }
+    # Defender for Office 365 Plan 1 or 2. The licence check reads the tenant's licences, not whether this session
+    # has the Defender for Office 365 cmdlets: the test below skips when it does not.
+    # A check of a feature that neither plan includes, such as Safe Documents, names its licence in the metadata.
+    if ($meta.License) { $attribute.Add("License = $(Format-OrcaList @($meta.License))") }
+    elseif ($check.Services -eq 'MDO') { $attribute.Add("License = 'ATP_ENTERPRISE'") }
     $attribute.Add("Author = $(Format-OrcaList @($meta.Author))")
     if ($meta.Contributor) { $attribute.Add("Contributor = $(Format-OrcaList @($meta.Contributor))") }
     $attributeText = ($attribute | ForEach-Object { "        $_" }) -join ",`n"
+
+    # Upstream Invoke-ORCA runs an MDO check only when Get-ORCACollection detected Defender for Office 365 (it
+    # collects those settings only when Get-AtpPolicyForO365 is available). The test calls Run() itself, which does
+    # not check, so it skips the check on the same condition instead of running it on settings it never read.
+    $servicesCheck = if ($check.Services -eq 'MDO') {
+        @"
+    if (-not (`$Collection['Services'] -band `$obj.Services)) {
+        Add-MtTestResultDetail -SkippedBecause 'Custom' -SkippedCustomReason 'Microsoft Defender for Office 365 was not detected in this Exchange Online session (Get-AtpPolicyForO365 is not available), so ORCA does not run this check. The tenant may not have Defender for Office 365, or the Exchange role of the connected account may not include its cmdlets.'
+        return `$null
+    }
+
+"@
+    } else { '' }
 
     $testScript = @"
 # Generated by ./build/orca/Update-OrcaTests.ps1 from powershell/internal/generated/orca/$($check.File). Do not edit.
@@ -357,7 +403,7 @@ $attributeText
 
     `$Collection = Get-MtOrcaCollection
     `$obj = New-Object -TypeName $func
-    try { # Handle "SkipInReport" which has a continue statement that makes this function exit unexpectedly
+$servicesCheck    try { # Handle "SkipInReport" which has a continue statement that makes this function exit unexpectedly
         `$obj.Run(`$Collection)
     } catch {
         Write-OrcaError -TestId "$func" -ErrorRecord `$_ -AdditionalContext "Running $func test"

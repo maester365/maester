@@ -1,4 +1,4 @@
-Describe 'Entra Agent ID security checks (MT.1204 - MT.1213)' {
+﻿Describe 'Entra Agent ID security checks (MT.1204 - MT.1213)' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
@@ -91,6 +91,14 @@ Describe 'Entra Agent ID security checks (MT.1204 - MT.1213)' {
             $script:TestResult | Should -Match 'disabled accounts'
         }
 
+        It 'is skipped as not applicable when the tenant has no Agent ID object' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @() }
+
+            Test-MtEntraAgentOwner | Should -BeNullOrEmpty
+            $script:SkippedBecause | Should -Be 'NotApplicable'
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 0 -Exactly -ParameterFilter { $RelativeUri -like '*/owners' }
+        }
+
         It 'is skipped by the engine when Graph is disconnected' {
             # The engine gates on the [MaesterTest] Service declaration; the check no longer guards itself.
             foreach ($id in @('MT.1204')) {
@@ -141,6 +149,14 @@ Describe 'Entra Agent ID security checks (MT.1204 - MT.1213)' {
             Test-MtEntraAgentSponsor | Should -BeFalse
             $script:TestResult | Should -Match 'principal-1'
             $script:TestResult | Should -Match 'No sponsors are assigned'
+        }
+
+        It 'is skipped as not applicable when the tenant has no Blueprint or Blueprint Principal' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @() }
+
+            Test-MtEntraAgentSponsor | Should -BeNullOrEmpty
+            $script:SkippedBecause | Should -Be 'NotApplicable'
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 0 -Exactly -ParameterFilter { $RelativeUri -like '*/sponsors' }
         }
     }
 
@@ -700,7 +716,7 @@ Describe 'Entra Agent ID security checks (MT.1204 - MT.1213)' {
             Test-MtEntraAgentUserExcessiveAccess | Should -BeTrue
             $script:TestResult | Should -Match 'Custom Agent Role'
             $script:TestResult | Should -Match 'Agent User 1'
-            $script:TestResult | Should -Match 'au1@ contoso.com'
+            $script:TestResult | Should -Match 'au1\\@ contoso.com'
             $script:TestResult | Should -Not -Match "Agent`nUser 1"
             $script:TestResult | Should -Not -Match "au1@`r`ncontoso.com"
             $script:TestResult | Should -Not -Match "Custom`r`nAgent Role"

@@ -1,4 +1,4 @@
-function Get-MtNativeTestInventory {
+﻿function Get-MtNativeTestInventory {
     <#
     .SYNOPSIS
     Discovers native tests (Test.<ID>.ps1) under a folder and resolves what their suite adds.
@@ -67,6 +67,12 @@ function Get-MtNativeTestInventory {
     $loaded = @($read | ForEach-Object { Get-MtLoadedFramework -Suite $_.Suite })
     $index = Get-MtFrameworkIndex -Root $frameworkRoots -Framework $loaded -Cache $suiteCache -BuiltIn:$BuiltIn
     foreach ($problem in $index.Problems) { Write-Warning $problem }
+    # The frameworks of custom and pack suites, so that a result lists them as it lists the shipped ones: the one the
+    # index selected for each key, which is the one the tests' Benchmark comes from.
+    if (-not $BuiltIn) {
+        $shipped = @(Get-MtBuiltInFramework | ForEach-Object { [string]$_.Key })
+        Register-MtDiscoveredFramework -Framework @($index.ByKey.Values | Where-Object { $_.Key -notin $shipped })
+    }
 
     $tests = @(foreach ($entry in $read) { Complete-MtNativeTest -Test $entry.Test -Suite $entry.Suite -Framework $index -BuiltIn:$BuiltIn })
 
@@ -74,6 +80,15 @@ function Get-MtNativeTestInventory {
     foreach ($group in ($index.Unresolved | Group-Object { $_.Framework.Key })) {
         $references = @($group.Group | ForEach-Object { "$($_.Id) ($($_.Reference))" }) -join ', '
         Write-Warning "These tests have a Control that names the framework '$($group.Name)' and a requirement that '$($group.Group[0].Framework.File)' does not have, so it gives them no Benchmark: $references."
+    }
+
+    # A shim returns another test's function: ShimOf names that test, so a report can show the two as one setting.
+    $byFunction = @{}
+    foreach ($t in $tests) { if ($t.FunctionName -and $t.Id -and -not $byFunction.ContainsKey($t.FunctionName)) { $byFunction[$t.FunctionName] = $t.Id } }
+    foreach ($t in $tests) {
+        $target = if ($t.PSObject.Properties['ShimCommand'] -and $t.ShimCommand -and $byFunction.ContainsKey($t.ShimCommand)) { $byFunction[$t.ShimCommand] } else { $null }
+        if ($target -eq $t.Id) { $target = $null }
+        $t | Add-Member -NotePropertyName ShimOf -NotePropertyValue $target -Force
     }
 
     # Duplicate IDs and function names. Neither runs.
@@ -154,6 +169,9 @@ function Complete-MtNativeTest {
         if ($resolved.Related.Count -gt 0) { $Test.Control = @(@($Test.Control) + @($resolved.Related) | Where-Object { $_ } | Select-Object -Unique) }
         foreach ($miss in $resolved.Unresolved) { $Framework.Unresolved.Add([pscustomobject]@{ Id = $Test.Id; Reference = $miss.Reference; Framework = $miss.Framework }) }
     }
+    # A family's instances can name requirements of their own, and they exist only at run time: keep the
+    # frameworks this test could name for them (Get-MtTestFrameworkIndex).
+    if ($Framework -and $Test.InstanceSource -and $Test.File) { Register-MtTestFrameworkIndex -File $Test.File -Index $Framework }
 
     $Test | Add-Member -NotePropertyMembers ([ordered]@{
             Source       = $source
@@ -307,7 +325,7 @@ function Get-MtTestCatalog {
         $arrayProperties = @((Get-MtTestSchema).Properties.GetEnumerator() | Where-Object { $_.Value.Type -eq 'string[]' } | ForEach-Object { $_.Key }) + 'SuiteTag'
         foreach ($t in $catalog.Tests) {
             foreach ($name in $arrayProperties) {
-                if ($t.PSObject.Properties[$name]) { $t.$name = [string[]]@($t.$name | Where-Object { $null -ne $_ -and $_ -ne '' }) }
+                if ($t.PSObject.Properties[$name]) { $t.$name = [string[]]@($t.$name).Where({ $null -ne $_ -and $_ -ne '' }) }
             }
             # The catalog stores repository-relative paths; Markdown is bundled by ID.
             $t | Add-Member -NotePropertyName Errors -NotePropertyValue ([System.Collections.Generic.List[pscustomobject]]::new()) -Force

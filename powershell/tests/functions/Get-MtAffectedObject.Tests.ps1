@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 }
 
@@ -107,6 +107,24 @@ Describe 'Affected objects' {
             $result.Kept | Should -Be 1
             $result.Warnings | Should -Be 0
         }
+
+        It 'Should give a <GraphObjectType> record its canonical type and portal link' -ForEach @(
+            @{ GraphObjectType = 'ServicePrincipals'; Expected = 'ServicePrincipal'; Blade = 'ManagedAppMenuBlade/~/Overview/objectId/' }
+            @{ GraphObjectType = 'AccessPackages'; Expected = 'AccessPackage'; Blade = 'EntitlementMenuBlade/~/overview/entitlementId/' }
+            @{ GraphObjectType = 'AccessPackageCatalogs'; Expected = 'AccessPackageCatalog'; Blade = 'CatalogBlade/catalogId/' }
+        ) {
+            $record = InModuleScope Maester -Parameters @{ GraphObjectType = $GraphObjectType } {
+                param($GraphObjectType)
+                ConvertTo-MtAffectedObjectRecord -GraphObjectType $GraphObjectType -GraphObjects ([PSCustomObject]@{
+                        id          = '44444444-4444-4444-4444-444444444444'
+                        displayName = 'Payroll'
+                    })
+            }
+
+            $record.Type | Should -Be $Expected
+            $record.AnchorKind | Should -Be 'Instance'
+            $record.PortalLink | Should -BeLike "*$($Blade)44444444-4444-4444-4444-444444444444"
+        }
     }
 
     Context 'Get-MtAffectedObjectFromMarkdown' {
@@ -185,6 +203,51 @@ Describe 'Affected objects' {
             $affectedObject.DisplayName | Should -Be 'AzMfa Test (Require MFA) test_21783'
         }
 
+        It 'Should remove every escape Get-MtSafeMarkdown adds, not a subset' {
+            # The parser's pattern has to stay a superset of the helper's, or a name keeps a
+            # literal backslash on the affected-objects page. This drives the whole set through
+            # both sides rather than naming a few characters, so adding one to the helper without
+            # adding it here fails this case instead of reaching the page.
+            $chars = @('\', '`', '*', '_', '[', ']', '(', ')', '!', '|', '<', '>', '~', ':', '@')
+            foreach ($c in $chars) {
+                $nombre = InModuleScope Maester -Parameters @{ C = $c } {
+                    param($C)
+                    Get-MtSafeMarkdown ("Contoso" + $C + "App")
+                }
+                $markdown = "- [$nombre](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/PolicyBlade/policyId/44444444-4444-4444-4444-444444444444)"
+                $affectedObject = InModuleScope Maester -Parameters @{ Markdown = $markdown } {
+                    param($Markdown)
+                    Get-MtAffectedObjectFromMarkdown -Markdown $Markdown
+                }
+                $affectedObject.DisplayName | Should -Be ("Contoso" + $C + "App") -Because "the escape of [$c] must round-trip"
+            }
+        }
+
+        It 'Should remove the escape Get-MtSafeMarkdown adds to an HTML entity: <Name>' -ForEach @(
+            @{ Name = 'Ops &copy;' }
+            @{ Name = '&#169; sign' }
+            @{ Name = '&#xA9; sign' }
+            @{ Name = 'Q &amp; A' }
+            @{ Name = 'R&D &amp; Q' }
+            @{ Name = 'R&D' }
+            @{ Name = 'Ops & Support' }
+        ) {
+            # '&' is not in the character loop above because "Contoso&App" is not an entity, so the
+            # helper leaves it alone and the case would pass without testing the new escape.
+            $Policy = 'Microsoft_AAD_ConditionalAccess/PolicyBlade/policyId'
+            $Link = "https://entra.microsoft.com/#view/$Policy/44444444-4444-4444-4444-444444444444"
+            $escaped = InModuleScope Maester -Parameters @{ Name = $Name } {
+                param($Name)
+                Get-MtSafeMarkdown $Name
+            }
+            $affectedObject = InModuleScope Maester -Parameters @{ Markdown = "- [$escaped]($Link)" } {
+                param($Markdown)
+                Get-MtAffectedObjectFromMarkdown -Markdown $Markdown
+            }
+
+            $affectedObject.DisplayName | Should -BeExactly $Name
+        }
+
         It 'Should capture an enterprise application linked by object id only' {
             $markdown = '- [Mailbox Migration Account](https://portal.azure.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Overview/objectId/55555555-5555-5555-5555-555555555555) with Global Administrator'
 
@@ -196,6 +259,20 @@ Describe 'Affected objects' {
             $affectedObject.Type | Should -Be 'ServicePrincipal'
             $affectedObject.Id | Should -Be '55555555-5555-5555-5555-555555555555'
             $affectedObject.DisplayName | Should -Be 'Mailbox Migration Account'
+        }
+
+        It 'Should capture the catalog of an access drift link' {
+            $markdown = '| 📚 [Contoso Catalog \| \(Sales\)](https://entra.microsoft.com/#view/Microsoft_Azure_ELMAdmin/ReconReviewAccessDriftBlade.ReactView/summaryId/v1_0000/resourceId/aaaaaaaa-1111-2222-3333-444444444444/catalogIdentifier/bbbbbbbb-1111-2222-3333-444444444444/catalogName/Contoso%20Catalog%20%7C%20%28Sales%29/resourceType/group/resourceName/Sales%20Team/driftTotal~/4/driftUnauthorized~/4/driftMissing~/0 "View access drift") |'
+
+            $affectedObject = InModuleScope Maester -Parameters @{ Markdown = $markdown } {
+                param($Markdown)
+                Get-MtAffectedObjectFromMarkdown -Markdown $Markdown -TestId 'MT.1255'
+            }
+
+            @($affectedObject).Count | Should -Be 1
+            $affectedObject.Type | Should -Be 'AccessPackageCatalogDrift'
+            $affectedObject.Id | Should -Be 'bbbbbbbb-1111-2222-3333-444444444444'
+            $affectedObject.DisplayName | Should -Be 'Contoso Catalog | (Sales)'
         }
 
         It 'Should capture users listed as empty links by their UPN' {
@@ -261,6 +338,24 @@ Describe 'Affected objects' {
             ($objects | Where-Object { $_.Type -eq 'User' }).Id | Should -Be '55555555-5555-5555-5555-555555555555'
             ($objects | Where-Object { $_.Type -eq 'policies/authorizationPolicy' }).AnchorKind | Should -Be 'Singleton'
             ($objects | Where-Object { $_.Type -eq 'servicePrincipals' }).AnchorKind | Should -Be 'Collection'
+        }
+
+        It 'Should read the url from a key that carries an output type suffix' {
+            $objects = InModuleScope Maester {
+                $__MtSession.GraphCache = @{
+                    'https://graph.microsoft.com/beta/security/identities/healthIssues_[Hashtable]'                    = 'x'
+                    'https://graph.microsoft.com/beta/directory/recommendations?$expand=impactedResources_[Hashtable]' = 'x'
+                }
+                try {
+                    Get-MtAffectedObjectFromCache
+                } finally {
+                    $__MtSession.GraphCache = @{}
+                }
+            }
+
+            $objects.Type | Should -Contain 'security/identities/healthIssues'
+            $objects.Type | Should -Contain 'directory/recommendations'
+            $objects.Type | Where-Object { $_ -like '*Hashtable*' } | Should -BeNullOrEmpty
         }
 
         It 'Should normalize a keyed directory read onto its canonical Entra type' {
@@ -598,6 +693,141 @@ Describe 'Affected objects' {
             }
 
             $ids[0] | Should -Be $ids[1]
+        }
+    }
+
+    Context 'Facts' {
+        BeforeAll {
+            # One result that links a user, an agent identity, a blueprint, its principal and an Intune policy.
+            $script:factResults = [PSCustomObject]@{
+                Tests = @(
+                    [PSCustomObject]@{
+                        Id           = 'ZTA.1'
+                        ResultDetail = [PSCustomObject]@{
+                            TestResult = @(
+                                '[Adele](https://entra.microsoft.com/#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/aaaaaaaa-0000-0000-0000-000000000001)'
+                                '[Agent](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/AgentIdentity.MenuView/~/overview/objectId/aaaaaaaa-0000-0000-0000-000000000002/menuId/overview)'
+                                '[Blueprint](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/AgentBlueprintDetails.MenuView/~/overview/appId/aaaaaaaa-0000-0000-0000-000000000003)'
+                                '[Blueprint](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/AgentBlueprintDetails.MenuView/~/overview/objectId/aaaaaaaa-0000-0000-0000-000000000005)'
+                                '[Policy](https://intune.microsoft.com/#view/Microsoft_Intune_Workflows/PolicySummaryBlade/policyId/aaaaaaaa-0000-0000-0000-000000000004/technology/mdm)'
+                            ) -join "`n"
+                        }
+                    }
+                )
+            }
+
+            # Runs the block with the session collecting affected objects and an empty fact store.
+            function Invoke-WithFactCollection {
+                param([scriptblock] $ScriptBlock)
+                InModuleScope Maester -Parameters @{ Block = $ScriptBlock; Results = $script:factResults } {
+                    param($Block, $Results)
+                    $previous = $__MtSession.IncludeAffectedObjects
+                    try {
+                        $__MtSession.IncludeAffectedObjects = $true
+                        $__MtSession.AffectedObjectFacts = $null
+                        # Recreated here so the block runs in module scope, where the internal functions are.
+                        & ([scriptblock]::Create($Block.ToString())) $Results
+                    } finally {
+                        $__MtSession.IncludeAffectedObjects = $previous
+                        $__MtSession.AffectedObjectFacts = $null
+                    }
+                }
+            }
+        }
+
+        It 'Should recognise agent identities, blueprints and Intune configuration policies in result links' {
+            $inventory = Invoke-WithFactCollection { param($Results) Get-MtAffectedObject -MaesterResults $Results -ExcludeSessionCache }
+
+            ($inventory | Where-Object Type -EQ 'AgentIdentity').Id | Should -Be 'aaaaaaaa-0000-0000-0000-000000000002'
+            # By appId the link names the blueprint; by objectId, the blueprint's service principal.
+            ($inventory | Where-Object Type -EQ 'AgentIdentityBlueprint').Id | Should -Be 'aaaaaaaa-0000-0000-0000-000000000003'
+            ($inventory | Where-Object Type -EQ 'AgentIdentityBlueprintPrincipal').Id | Should -Be 'aaaaaaaa-0000-0000-0000-000000000005'
+            $policy = $inventory | Where-Object Type -EQ 'ConfigurationPolicy'
+            $policy.System | Should -Be 'Intune'
+            $policy.Id | Should -Be 'aaaaaaaa-0000-0000-0000-000000000004'
+        }
+
+        It 'Should add facts to the object with the same System, Type and Id, and add no object of its own' {
+            $inventory = Invoke-WithFactCollection {
+                param($Results)
+                Add-MtAffectedObjectFact -Type User -Id 'AAAAAAAA-0000-0000-0000-000000000001' -Source 'Test' -AsOf ([datetime]'2026-10-23T12:30:00Z') -Fact @(
+                    @{ Name = 'MFA'; Value = 'Not registered'; Tone = 'Risk' }
+                    @{ Name = 'Account'; Value = 'Member' }
+                )
+                Add-MtAffectedObjectFact -Type User -Id 'bbbbbbbb-0000-0000-0000-000000000009' -Source 'Test' -Fact @{ Name = 'Account'; Value = 'Guest' }
+                Get-MtAffectedObject -MaesterResults $Results -ExcludeSessionCache
+            }
+
+            $user = $inventory | Where-Object Type -EQ 'User'
+            $user.Facts.Name | Should -Be @('MFA', 'Account')
+            $user.Facts[0].Tone | Should -Be 'Risk'
+            $user.Facts[1].Tone | Should -Be 'Info'
+            $user.Facts[0].Source | Should -Be 'Test'
+            $user.Facts[0].AsOf | Should -Be '2026-10-23T12:30:00Z'
+            $inventory.Id | Should -Not -Contain 'bbbbbbbb-0000-0000-0000-000000000009'
+            ($inventory | Where-Object Type -EQ 'ConfigurationPolicy').Facts | Should -BeNullOrEmpty
+        }
+
+        It 'Should take facts from the pipeline, replace a fact with the same name and source, and treat an unknown tone as Info' {
+            $inventory = Invoke-WithFactCollection {
+                param($Results)
+                @(
+                    [PSCustomObject]@{ System = 'Intune'; Type = 'ConfigurationPolicy'; Id = 'aaaaaaaa-0000-0000-0000-000000000004'; Fact = @(@{ Name = 'Assignments'; Value = 'Not assigned'; Tone = 'Warning' }) }
+                ) | Add-MtAffectedObjectFact -Source 'Test'
+                Add-MtAffectedObjectFact -System Intune -Type ConfigurationPolicy -Id 'aaaaaaaa-0000-0000-0000-000000000004' -Source 'Test' -Fact @{ Name = 'Assignments'; Value = '2'; Tone = 'Loud' } -WarningAction SilentlyContinue
+                Add-MtAffectedObjectFact -System Intune -Type ConfigurationPolicy -Id 'aaaaaaaa-0000-0000-0000-000000000004' -Source 'Other' -Fact @{ Name = 'Assignments'; Value = '3' }
+                Get-MtAffectedObject -MaesterResults $Results -ExcludeSessionCache
+            }
+
+            $facts = ($inventory | Where-Object Type -EQ 'ConfigurationPolicy').Facts
+            $facts.Count | Should -Be 2
+            $facts[0].Value | Should -Be '2'
+            $facts[0].Tone | Should -Be 'Info'
+            $facts[1].Source | Should -Be 'Other'
+        }
+
+        It 'Should keep a fact''s Key and Raw value, a list as a list and a date as ISO text, and replace by Key' {
+            $inventory = Invoke-WithFactCollection {
+                param($Results)
+                Add-MtAffectedObjectFact -Type User -Id 'aaaaaaaa-0000-0000-0000-000000000001' -Source 'Test' -Fact @(
+                    @{ Name = 'MFA'; Value = 'Not registered'; Key = 'user.mfaRegistered'; Raw = $false }
+                    @{ Name = 'Entra roles'; Value = 'Global Administrator (permanent)'; Key = 'user.privilegedRoles'; Raw = @('Global Administrator') }
+                    @{ Name = 'Seen'; Value = 'Yesterday'; Key = 'contoso.lastSeen'; Raw = [datetime]'2026-10-22T08:00:00Z' }
+                    @{ Name = 'Note'; Value = 'No key, so no raw'; Raw = 42 }
+                )
+                # Same key and source, new name: replaces the first fact.
+                Add-MtAffectedObjectFact -Type User -Id 'aaaaaaaa-0000-0000-0000-000000000001' -Source 'Test' -Fact @{ Name = 'Multifactor'; Value = 'Registered'; Key = 'user.mfaRegistered'; Raw = $true }
+                Add-MtAffectedObjectFact -Type User -Id 'aaaaaaaa-0000-0000-0000-000000000001' -Source 'Test' -Fact @{ Name = 'Bad'; Value = 'x'; Key = 'Not A Key'; Raw = 1 } -WarningAction SilentlyContinue
+                Get-MtAffectedObject -MaesterResults $Results -ExcludeSessionCache
+            }
+
+            $facts = ($inventory | Where-Object Type -EQ 'User').Facts
+            $mfa = @($facts | Where-Object Key -EQ 'user.mfaRegistered')
+            $mfa.Count | Should -Be 1
+            $mfa[0].Name | Should -Be 'Multifactor'
+            $mfa[0].Raw | Should -BeTrue
+            $roles = ($facts | Where-Object Key -EQ 'user.privilegedRoles').Raw
+            , $roles | Should -BeOfType [string[]]
+            $roles | Should -Be @('Global Administrator')
+            ($facts | Where-Object Key -EQ 'contoso.lastSeen').Raw | Should -Be '2026-10-22T08:00:00Z'
+            ($facts | Where-Object Name -EQ 'Note').Raw | Should -BeNullOrEmpty
+            ($facts | Where-Object Name -EQ 'Bad').Key | Should -BeNullOrEmpty
+        }
+
+        It 'Should keep no facts when the run does not collect affected objects' {
+            $kept = InModuleScope Maester {
+                $previous = $__MtSession.IncludeAffectedObjects
+                try {
+                    $__MtSession.IncludeAffectedObjects = $false
+                    $__MtSession.AffectedObjectFacts = $null
+                    Add-MtAffectedObjectFact -Type User -Id 'aaaaaaaa-0000-0000-0000-000000000001' -Source 'Test' -Fact @{ Name = 'Account'; Value = 'Member' }
+                    $__MtSession.AffectedObjectFacts
+                } finally {
+                    $__MtSession.IncludeAffectedObjects = $previous
+                }
+            }
+
+            $kept | Should -BeNullOrEmpty
         }
     }
 
@@ -1122,5 +1352,30 @@ Describe 'Affected objects' {
 
             $redacted | Should -Be 'object-b and object-a'
         }
+    }
+}
+
+Describe 'Conditional Access plan affected objects' {
+    It 'Keeps a rule identity while linking to its parent plan' {
+        $record = InModuleScope Maester {
+            ConvertTo-MtAffectedObjectRecord -GraphObjectType ConditionalAccess -GraphObjects ([pscustomobject]@{
+                id = '11111111-1111-1111-1111-111111111111'
+                displayName = 'Rule'
+                planId = '22222222-2222-2222-2222-222222222222'
+                sourceType = 'PolicyPlanRule'
+            })
+        }
+        $record.Type | Should -Be ConditionalAccessPolicyRule
+        $record.Id | Should -Be '11111111-1111-1111-1111-111111111111'
+        $record.AnchorKind | Should -Be Instance
+        $record.PortalLink | Should -BeLike '*PolicyPlanView.ReactView/planId/22222222-2222-2222-2222-222222222222'
+    }
+
+    It 'Recognizes a plan deep link in existing Markdown reports' {
+        $record = InModuleScope Maester {
+            Get-MtAffectedObjectFromMarkdown -Markdown '[Plan](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/PolicyPlanView.ReactView/planId/22222222-2222-2222-2222-222222222222)'
+        }
+        $record.Type | Should -Be ConditionalAccessPolicyPlan
+        $record.Id | Should -Be '22222222-2222-2222-2222-222222222222'
     }
 }

@@ -31,10 +31,16 @@
             EntraID        = @(
                 'AccessPackage'
                 'AccessPackageCatalog'
+                'AccessPackageCatalogDrift'
+                'AgentIdentity'
+                'AgentIdentityBlueprint'
+                'AgentIdentityBlueprintPrincipal'
                 'AppRegistration'
                 'AuthenticationMethod'
                 'AuthorizationPolicy'
                 'ConditionalAccessPolicy'
+                'ConditionalAccessPolicyPlan'
+                'ConditionalAccessPolicyRule'
                 'ConsentPolicy'
                 'Device'
                 'DirectoryRole'
@@ -49,6 +55,9 @@
             ExchangeOnline = @(
                 'SharingPolicy'
                 'TransportRule'
+            )
+            Intune         = @(
+                'ConfigurationPolicy'
             )
             GitHub         = @(
                 'GitHubOrganization'

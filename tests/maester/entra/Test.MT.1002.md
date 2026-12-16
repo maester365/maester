@@ -1,9 +1,11 @@
-﻿By default Microsoft Entra ID allows service principals and applications to be configured with weak credentials.
+By default Microsoft Entra ID allows service principals and applications to be configured with weak credentials.
 
 This can include
 
 - client secrets instead of certificates
 - secrets and certificates with long expiry (e.g. 10 year)
+
+This test passes when the default app management policy is enabled and at least one of its password or certificate restrictions (`passwordCredentials` or `keyCredentials`, for apps or service principals) is enabled. Only these count. Microsoft may turn on other restrictions by itself, such as identifier URI restrictions and the block on adding credentials to service principals of apps from other tenants.
 
 ## How to fix
 

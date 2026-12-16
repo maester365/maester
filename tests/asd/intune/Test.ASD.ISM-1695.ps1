@@ -43,7 +43,7 @@
     param(
         # The maximum configured total of the deferral, deadline and grace periods.
         [ValidateRange(1, 365)]
-        [int] $MaximumDays = 30
+        [int] $MaximumInstallDelayDays = 30
     )
 
     $rings = @(Invoke-MtGraphRequest -RelativeUri "deviceManagement/deviceConfigurations?`$filter=isof('microsoft.graph.windowsUpdateForBusinessConfiguration')&`$expand=assignments" -ApiVersion beta)
@@ -69,7 +69,7 @@
             Deadline   = $deadline
             Grace      = $grace
             TotalDays  = $total
-            Compliant  = $isAssigned -and $ring.qualityUpdatesPaused -ne $true -and $null -ne $total -and $total -le $MaximumDays
+            Compliant  = $isAssigned -and $ring.qualityUpdatesPaused -ne $true -and $null -ne $total -and $total -le $MaximumInstallDelayDays
         }
     }
     $testResult = @($report | Where-Object Compliant).Count -gt 0
@@ -79,9 +79,9 @@
         $table += "| $($r.Name) | $(if ($r.Assigned) { 'Yes' } else { 'No' }) | $(if ($r.Paused) { 'Yes' } else { 'No' }) | $($r.Deferral) | $(if ($null -ne $r.Deadline) { $r.Deadline } else { 'Not set' }) | $($r.Grace) | $(if ($null -ne $r.TotalDays) { $r.TotalDays } else { 'No deadline' }) |`n"
     }
     if ($testResult) {
-        $testResultMarkdown = "At least one update ring with an inclusion assignment has a configured deferral, deadline and grace period totalling $MaximumDays days or fewer.`n`n$table"
+        $testResultMarkdown = "At least one update ring with an inclusion assignment has a configured deferral, deadline and grace period totalling $MaximumInstallDelayDays days or fewer.`n`n$table"
     } else {
-        $testResultMarkdown = "No update ring with an inclusion assignment has a quality-update deadline with deferral, deadline and grace period totalling $MaximumDays days or fewer. Set a deadline for quality updates and assign the ring to your workstations.`n`n$table"
+        $testResultMarkdown = "No update ring with an inclusion assignment has a quality-update deadline with deferral, deadline and grace period totalling $MaximumInstallDelayDays days or fewer. Set a deadline for quality updates and assign the ring to your workstations.`n`n$table"
     }
     $testResultMarkdown += "`n`nThis checks policy configuration and inclusion assignments; it does not verify assignment coverage or exclusions, conflicts, device discovery, or actual installation times after release."
     Add-MtTestResultDetail -Result $testResultMarkdown

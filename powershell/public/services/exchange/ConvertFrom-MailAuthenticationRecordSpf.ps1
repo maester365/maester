@@ -20,7 +20,7 @@
     .EXAMPLE
     ConvertFrom-MailAuthenticationRecordSpf -DomainName "microsoft.com"
 
-    Returns [SPFRecord] object or "Failure to obtain record"
+    Returns [SPFRecord] object, "Failure to obtain record" when no SPF record exists, or "DNS lookup unavailable" when the lookup fails for another reason
 
     .LINK
     https://maester.dev/docs/commands/ConvertFrom-MailAuthenticationRecordSpf
@@ -132,9 +132,7 @@
         }
         try {
             if ( $isWindows -or $PSVersionTable.PSEdition -eq "Desktop" ) {
-                $spfRecord = [SPFRecord]::new((Resolve-DnsName @spfSplat | `
-                            Where-Object { $_.Type -eq "TXT" } | `
-                            Where-Object { $_.Strings -imatch $matchRecord }).Strings)
+                $spfAnswers = Resolve-DnsName @spfSplat
             } else {
                 $cmdletCheck = Get-Command "Resolve-Dns" -ErrorAction SilentlyContinue
                 if ($cmdletCheck) {
@@ -144,9 +142,7 @@
                         NameServer  = $spfSplat.Server
                         ErrorAction = $spfSplat.ErrorAction
                     }
-                    $spfRecord = [SPFRecord]::new(((Resolve-Dns @spfSplatAlt).Answers | `
-                                Where-Object { $_.RecordType -eq "TXT" } | `
-                                Where-Object { $_.Text -imatch $matchRecord }).Text)
+                    $spfAnswers = (Resolve-Dns @spfSplatAlt).Answers
                 } else {
                     Write-Verbose "`nFor non-Windows platforms, please install DnsClient-PS module."
                     Write-Verbose "`n    Install-Module DnsClient-PS -Scope CurrentUser`n" -ForegroundColor Yellow
@@ -158,8 +154,24 @@
             return "Unsupported platform, Resolve-DnsName not available"
         } catch {
             Write-Verbose $_
-            return "Failure to obtain record"
+            if ($_.FullyQualifiedErrorId -match 'DNS_(ERROR_RCODE_NAME_ERROR|INFO_NO_RECORDS)') { return "Failure to obtain record" }
+            return "DNS lookup unavailable"
         }
+
+        if ( $isWindows -or $PSVersionTable.PSEdition -eq "Desktop" ) {
+            $spfRecordText = @($spfAnswers |
+                    Where-Object { $_.Type -eq 'TXT' } |
+                    ForEach-Object { @($_.Strings) -join '' } |
+                    Where-Object { $_ -imatch $matchRecord })
+        } else {
+            $spfRecordText = @($spfAnswers |
+                    Where-Object { $_.RecordType -eq 'TXT' } |
+                    ForEach-Object { @($_.Text) -join '' } |
+                    Where-Object { $_ -imatch $matchRecord })
+        }
+        if ($spfRecordText.Count -eq 0) { return "Failure to obtain record" }
+        if ($spfRecordText.Count -gt 1) { return "Invalid SPF record" }
+        $spfRecord = [SPFRecord]::new($spfRecordText[0])
 
         return $spfRecord
     }
