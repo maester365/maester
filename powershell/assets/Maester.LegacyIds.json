@@ -1,6 +1,6 @@
 {
   "SchemaVersion": "1.0",
-  "GeneratedFrom": "fc6a9078bcdd59b5b2f788682fdcd2be27e15b9c",
+  "GeneratedFrom": "eb13e7a116e4063bec204e901e4847ae67c1f6f6",
   "Entries": [
     {
       "LegacyId": "1.1.1 (L1) Ensure Administrative accounts are cloud-only",
@@ -827,6 +827,150 @@
       "LastSeenFile": "tests/AADSCAv3/Test-AADSCA.Generated.Tests.ps1"
     },
     {
+      "LegacyId": "AD-GPO-03",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoChangedBefore2020Count.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPO-05",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoUnlinkedDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOL-06",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoLinkedOUCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-02",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoPermissionsDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-04",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoAuthenticatedUsersDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-08",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDenyAceDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-11",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoApplyGroupPolicyAceDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-13",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDisabledLinkDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-16",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoVersionMismatchDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-18",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoCpasswordFoundDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-19",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDefaultPasswordFoundCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-20",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDefaultPasswordFoundDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-01",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoStateTotalCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-03",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoWmiFilterDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-05",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoComputerSettingsDisabledDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-06",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoUserSettingsDisabledDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-07",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoAllSettingsDisabledDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-09",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoOwnerDetails.Tests.ps1"
+    },
+    {
       "LegacyId": "App management restrictions on applications and service principals is configured and enabled",
       "CurrentId": "MT.1002",
       "Rule": "title",
@@ -1141,7 +1285,7 @@
     {
       "LegacyId": "Ensure MailTips are enabled for end users",
       "CurrentId": "MT.1039",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1189,7 +1333,7 @@
     {
       "LegacyId": "Ensure modern authentication for Exchange Online is enabled",
       "CurrentId": "MT.1044",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1205,7 +1349,7 @@
     {
       "LegacyId": "Ensure users installing Outlook add-ins is not allowed",
       "CurrentId": "MT.1041",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
