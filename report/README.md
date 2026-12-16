@@ -81,7 +81,7 @@ Add one of these to the address of the development server to check other kinds o
 - `src/pages/report/` has one file per view; `src/components/report/` has the shell, the test detail
   (header and tabs) and the shared lists.
 - `src/styles/report.css` holds the design tokens (shared with maester.dev) and every `mt-` class. The
-  older pages (config, system, affected objects, exports) still use Tailwind.
+  older pages (config, system, assets, exports) still use Tailwind.
 - Microsoft's product and feature icons are not embedded: the report loads them from maester.dev, and the dev server
   serves them from `website/static/report-icons/v1` (see the README there for sources and terms; never change a file
   in `v1`, since generated reports keep asking for it). `src/lib/featureIcons.ts` maps features to icons.

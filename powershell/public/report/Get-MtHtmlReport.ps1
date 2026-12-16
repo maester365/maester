@@ -99,7 +99,7 @@
                         [PSCustomObject]$test
                     })
             }
-            # The Affected objects page only reads these fields, so the report leaves out the rest
+            # The Assets page only reads these fields, so the report leaves out the rest
             # (UniqueId, UserPrincipalName, AnchorKind and the Sources list). The JSON output and the
             # objects files keep the full records.
             if ($null -ne $copy.AffectedObjects) {

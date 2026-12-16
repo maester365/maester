@@ -219,7 +219,7 @@ function ToggleButton({ on, onClick, icon: Icon, children }: { on?: boolean; onC
     )
 }
 
-export default function AffectedObjectsPage() {
+export default function AssetsPage() {
     const { selectedTenant: testResults } = useTenant()
     const records: AffectedObjectRecord[] = useMemo(
         () => (Array.isArray(testResults.AffectedObjects) ? testResults.AffectedObjects : []),
@@ -452,13 +452,13 @@ export default function AffectedObjectsPage() {
     if (records.length === 0) {
         return (
             <div className="max-w-4xl">
-                <h1 className="mb-6 text-2xl font-semibold text-gray-900 dark:text-white">Affected objects</h1>
+                <h1 className="mb-6 text-2xl font-semibold text-gray-900 dark:text-white">Assets</h1>
                 <p className="text-gray-500 dark:text-gray-400">
-                    This report has no affected objects: no test recorded any, the run used{" "}
+                    This report has no assets: no test recorded any, the run used{" "}
                     <code className="rounded bg-gray-100 px-1 py-0.5 font-mono text-sm dark:bg-gray-800">
                         -ExcludeAffectedObjects
                     </code>
-                    , or an older version of Maester made it. Run Maester 3.0 without that switch to collect the objects
+                    , or an older version of Maester made it. Run Maester 3.0 without that switch to collect the assets
                     behind each result.
                 </p>
             </div>
@@ -628,10 +628,10 @@ export default function AffectedObjectsPage() {
 
     return (
         <div>
-            <h1 className="mb-1 text-2xl font-semibold text-gray-900 dark:text-white">Affected objects</h1>
+            <h1 className="mb-1 text-2xl font-semibold text-gray-900 dark:text-white">Assets</h1>
             <p className="mb-6 max-w-4xl text-sm text-gray-500 dark:text-gray-400">
-                The objects behind each result, so you can see what a failed check affects and fix the most severe first.
-                Select an object to open it in the admin portal.
+                The assets behind each result, so you can see what a failed check affects and fix the most severe first.
+                Select an asset to open it in the admin portal.
             </p>
 
             <div className="mb-4 flex gap-6 border-b border-gray-200 dark:border-zinc-700">
@@ -662,7 +662,7 @@ export default function AffectedObjectsPage() {
                 {[
                     {
                         key: null,
-                        name: "All objects",
+                        name: "All assets",
                         count: scoped.length,
                         failed: scoped.filter((o) => o.failed).length,
                         icon: <Layers className="h-7 w-7 shrink-0 text-orange-500" aria-hidden />,
@@ -682,7 +682,7 @@ export default function AffectedObjectsPage() {
                             type="button"
                             role="tab"
                             aria-selected={selected}
-                            title={key === null ? "Show all objects" : `Show only ${name}`}
+                            title={key === null ? "Show all assets" : `Show only ${name}`}
                             onClick={() => { setTypeTab(key); setOpen(new Set()) }}
                             className={cn(
                                 "flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
@@ -780,7 +780,7 @@ export default function AffectedObjectsPage() {
                         <tr>
                             <th />
                             {header("type", "Type")}
-                            {header("object", "Object")}
+                            {header("object", "Asset")}
                             {isReferencedTab ? (
                                 <>
                                     {header("severity", "Severity")}
@@ -795,7 +795,7 @@ export default function AffectedObjectsPage() {
                         {rows.length === 0 ? (
                             <tr>
                                 <td colSpan={columnCount} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                                    No objects match the current filters.
+                                    No assets match the current filters.
                                 </td>
                             </tr>
                         ) : (
