@@ -7,8 +7,8 @@
     CIS GitHub Benchmark v1.2.0 section 1.2.4 marks this recommendation as Manual.
     When members can delete issues, repository administrators hold the permission and
     the result is Investigate. When only organization owners can delete them, the test
-    checks the owners against GitHubApprovedOrganizationOwners and
-    GitHubMaximumOrganizationOwners, each only when it is set. With neither set, the
+    checks the owners against the ApprovedOwners and MaximumOwners parameters,
+    each only when it is set in the test's TestSettings row. With neither set, the
     result is Investigate.
 
     .PARAMETER ApprovedOwners
@@ -48,10 +48,11 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [MaesterParameter(Setting = 'GitHubApprovedOrganizationOwners')]
+        # Logins or numeric user IDs of the organization owners approved as trusted and qualified. Empty does not check the owners.
         [string[]] $ApprovedOwners = @(),
 
-        [MaesterParameter(Setting = 'GitHubMaximumOrganizationOwners')]
+        # The most organization owners allowed. 0 does not check the count.
+        [ValidateRange(0, 2147483647)]
         [int] $MaximumOwners = 0
     )
 

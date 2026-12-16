@@ -56,7 +56,7 @@ Manual review required - ``$field`` is true, so repository administrators can de
     if (-not $configured) {
         $resultMarkdown += @"
 
-Manual review required - ``$field`` is false. CIS GH $($id.Substring(7)) audit still requires verifying organization owners are trusted and qualified; document the review. To check the owners automatically, set ``GitHubApprovedOrganizationOwners``, ``GitHubMaximumOrganizationOwners`` or both in ``GlobalSettings``.
+Manual review required - ``$field`` is false. CIS GH $($id.Substring(7)) audit still requires verifying organization owners are trusted and qualified; document the review. To check the owners automatically, set the ``ApprovedOwners`` or ``MaximumOwners`` parameter, or both, in a ``TestSettings`` row for $id.
 "@
         Add-MtTestResultDetail -Result $resultMarkdown -Investigate
         return $null
@@ -82,7 +82,7 @@ Manual review required - ``$field`` is false. CIS GH $($id.Substring(7)) audit s
     $passed = $unapproved.Count -eq 0 -and -not $overMaximum
 
     $checks = @()
-    if ($approved.Count -gt 0) { $checks += "every owner is in ``GitHubApprovedOrganizationOwners`` ($($unapproved.Count) not approved)" }
+    if ($approved.Count -gt 0) { $checks += "every owner is in ``ApprovedOwners`` ($($unapproved.Count) not approved)" }
     if ($maximum -gt 0) { $checks += "there are at most $maximum owners ($($owners.Count) found)" }
     $summary = if ($passed) {
         "Well done. Only organization owners can delete $noun, and $($checks -join ', and ')."

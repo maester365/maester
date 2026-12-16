@@ -17,9 +17,9 @@ Members without the required repository or organization role will not be able to
 CIS marks this recommendation as Manual. Maester reads the organization setting that maps to CIS GH 1.2.3:
 
 - When `members_can_delete_repositories` is `true`, repository administrators can delete repositories. CIS requires verifying that they are trusted and qualified, so the test reports **Investigate**.
-- When it is `false`, only organization owners can delete repositories. CIS still requires verifying that the owners are trusted and qualified. Set either or both of these `GlobalSettings` to have Maester check the owners:
-  - `GitHubApprovedOrganizationOwners`: the logins or numeric user IDs of the owners you have approved. The test fails if any other user is an owner.
-  - `GitHubMaximumOrganizationOwners`: the most owners you allow. The test fails if there are more. CIS gives no number, so there is no default.
+- When it is `false`, only organization owners can delete repositories. CIS still requires verifying that the owners are trusted and qualified. Set either or both of these test parameters, in a `TestSettings` row for `CIS.GH.1.2.3`, to have Maester check the owners:
+  - `ApprovedOwners`: the logins or numeric user IDs of the owners you have approved. The test fails if any other user is an owner.
+  - `MaximumOwners`: the most owners you allow. The test fails if there are more. CIS gives no number, so there is no default.
 
   The test passes when every setting you configured is met. With neither set, it reports **Investigate**, as it does when members can delete repositories.
 

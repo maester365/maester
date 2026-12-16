@@ -18810,15 +18810,6 @@
       "connection": true
     },
     {
-      "name": "GitHubApprovedOrganizationOwners",
-      "type": "string[]",
-      "kind": null,
-      "default": [],
-      "allowedValues": [],
-      "description": "Logins or user IDs of the GitHub organization owners approved as trusted and qualified. CIS GitHub repository and issue deletion checks fail on any other owner.",
-      "connection": false
-    },
-    {
       "name": "GitHubCisRepositoryScope",
       "type": "object",
       "kind": null,
@@ -18834,15 +18825,6 @@
       "default": "",
       "allowedValues": [],
       "description": "Explicit enterprise slug for GitHub CIS enterprise-dependent assessments.",
-      "connection": false
-    },
-    {
-      "name": "GitHubMaximumOrganizationOwners",
-      "type": "int",
-      "kind": null,
-      "default": 0,
-      "allowedValues": [],
-      "description": "Most GitHub organization owners allowed by the CIS GitHub repository and issue deletion checks. 0 does not check the count.",
       "connection": false
     },
     {

@@ -284,7 +284,7 @@ Describe 'CIS GitHub organization setting tests' {
 
         It '<Function> returns Investigate and reads no owners when nothing is configured' -ForEach $deletionCases {
             & $Function | Should -BeNullOrEmpty
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'GitHubApprovedOrganizationOwners' }
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'ApprovedOwners' }
             Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
         }
 
@@ -333,11 +333,11 @@ Describe 'CIS GitHub organization setting tests' {
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Result -notmatch '\[x\]\(https' }
         }
 
-        It 'Binds the settings from GlobalSettings for <Id>' -ForEach @(
+        It 'Binds the parameters from the TestSettings row for <Id>' -ForEach @(
             @{ Id = 'CIS.GH.1.2.3' }
             @{ Id = 'CIS.GH.1.2.4' }
         ) {
-            $row = Invoke-MtTest -Id $Id -Config @{ GlobalSettings = @{ GitHubApprovedOrganizationOwners = @('owner-one'); GitHubMaximumOrganizationOwners = 5 } }
+            $row = Invoke-MtTest -Id $Id -Config @{ TestSettings = @(@{ Id = $Id; Parameters = @{ ApprovedOwners = @('owner-one'); MaximumOwners = 5 } }) }
             $row.Result | Should -Be 'Failed'
         }
     }

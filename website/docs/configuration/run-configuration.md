@@ -164,8 +164,6 @@ Maester knows these:
 | `GitHubApiVersion` | string | `2022-11-28` | GitHub checks. |
 | `GitHubAccountModel` | string | `Unknown` | GitHub CIS organization MFA checks. |
 | `GitHubEnterprise` | string | | GitHub CIS organization verification and enterprise notification checks. |
-| `GitHubApprovedOrganizationOwners` | array | none | GitHub CIS repository and issue deletion checks: the approved organization owners. |
-| `GitHubMaximumOrganizationOwners` | int | `0` (not checked) | GitHub CIS repository and issue deletion checks: the most organization owners allowed. |
 | `GitHubCisRepositoryScope` | object | empty | GitHub CIS repository inventory and branch declarations. See [GitHub CIS configuration](./github-cis.md). |
 | `XspmExternalDataUris` | object | built-in sources | XSPM checks. See the [overview](./overview.md#xspm-external-data-sources). |
 

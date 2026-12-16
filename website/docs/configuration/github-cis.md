@@ -17,8 +17,6 @@ Add these values to `GlobalSettings` in your [run configuration](./run-configura
 | --- | --- | --- |
 | `GitHubAccountModel` | `Unknown` | Use `PersonalAccounts` or `EnterpriseManagedUsers` for the organization's account model. The two organization MFA checks use this value. |
 | `GitHubEnterprise` | empty string | The enterprise slug used to establish organization verification scope and to select the enterprise notification setting. |
-| `GitHubApprovedOrganizationOwners` | empty list | Logins or numeric user IDs of the organization owners you have approved as trusted and qualified. Used by the repository and issue deletion checks, `CIS.GH.1.2.3` and `CIS.GH.1.2.4`, when only owners can delete. |
-| `GitHubMaximumOrganizationOwners` | `0` (not checked) | The most organization owners those two checks allow. |
 | `GitHubCisRepositoryScope` | empty object | The organization repository inventory, whether each repository is in use, and the branch names each check needs. |
 
 The example uses synthetic IDs and branch classifications. Replace them with the organization's reviewed inventory. A branch name alone does not establish that it is a main, production, or long-standing branch.
@@ -29,8 +27,6 @@ The example uses synthetic IDs and branch classifications. Replace them with the
     "GitHubOrganization": "example-organization",
     "GitHubAccountModel": "PersonalAccounts",
     "GitHubEnterprise": "example-enterprise",
-    "GitHubApprovedOrganizationOwners": ["example-owner-1", "example-owner-2"],
-    "GitHubMaximumOrganizationOwners": 3,
     "GitHubCisRepositoryScope": {
       "Organization": "example-organization",
       "Complete": true,
@@ -84,6 +80,24 @@ Missing settings and incomplete declarations produce an indeterminate result. Su
 EMU, including GHE.com, uses the external identity provider for MFA. These GitHub-only checks remain **Skipped** for that account model, even when GitHub returns its organization 2FA setting. Provisioning, SSO, individual enrollment, and a successful connection do not establish the IdP's MFA policy. One organization's result does not assess every organization in an enterprise.
 
 Use an organization owner with a classic PAT or OAuth token carrying `admin:org` to read full organization settings. Support for other token types at the endpoint does not guarantee access to every owner-only field.
+
+## Repository and issue deletion
+
+`CIS.GH.1.2.3` and `CIS.GH.1.2.4` read whether members can delete repositories and issues. When only organization owners can, CIS asks that the owners be trusted and qualified. To have Maester check them, set either or both parameters in a `TestSettings` row for each check. They apply only to these checks, so they are not `GlobalSettings`:
+
+- `ApprovedOwners`: the logins or numeric user IDs of the owners you have approved. Any other owner fails the check.
+- `MaximumOwners`: the most owners you allow. CIS gives no number, so `0` (the default) does not check the count.
+
+```json
+{
+  "TestSettings": [
+    { "Id": "CIS.GH.1.2.3", "Parameters": { "ApprovedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } },
+    { "Id": "CIS.GH.1.2.4", "Parameters": { "ApprovedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } }
+  ]
+}
+```
+
+With neither set, or when members can delete, the checks report **Investigate** for a manual review.
 
 ## Organization verification and enterprise notifications
 
