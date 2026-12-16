@@ -12,7 +12,7 @@
 
       powershell/tests/fixtures/golden/tags-and-blocks.json    the tags of every built-in test in 2.x
       powershell/tests/fixtures/golden/tags-3.0-preview.json   tags the 3.0 previews added (for example AI)
-      build/golden/native-test-replacements.psd1             intentional renames and consolidations
+      build/golden/native-test-replacements/<old ID>.txt     intentional renames and consolidations
 
     Rules:
       - A tag is matched case-insensitively; the table keeps the first spelling of the snapshot.
@@ -52,7 +52,7 @@ $RepoRoot = (Resolve-Path -Path $RepoRoot).Path
 $fixtures = Join-Path $RepoRoot 'powershell/tests/fixtures/golden'
 
 # Explicit replacements, never a dynamic filter that could hide an accidental test deletion.
-$RenamedIds = Import-PowerShellDataFile -LiteralPath (Join-Path $RepoRoot 'build/golden/native-test-replacements.psd1')
+$RenamedIds = & (Join-Path $RepoRoot 'build/golden/Get-MtNativeTestReplacement.ps1') -RepoRoot $RepoRoot
 
 # The typed selector that takes the place of a tag. Only tags with an obvious one are listed.
 $Replacements = [ordered]@{

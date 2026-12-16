@@ -828,144 +828,144 @@
     },
     {
       "LegacyId": "AD-GPO-03",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPO-02",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoChangedBefore2020Count.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPO-05",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPO-04",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoUnlinkedDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOL-06",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOL-03",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoLinkedOUCount.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-02",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-01",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoPermissionsDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-04",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-03",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoAuthenticatedUsersDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-08",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-07",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDenyAceDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-11",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-10",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoApplyGroupPolicyAceDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-13",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-12",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDisabledLinkDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-16",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-15",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoVersionMismatchDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-18",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-17",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoCpasswordFoundDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-19",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-17",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDefaultPasswordFoundCount.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOREP-20",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOREP-17",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDefaultPasswordFoundDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOS-01",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPO-01",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoStateTotalCount.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOS-03",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOS-02",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoWmiFilterDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOS-05",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOS-04",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoComputerSettingsDisabledDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOS-06",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOS-04",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoUserSettingsDisabledDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOS-07",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOS-04",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoAllSettingsDisabledDetails.Tests.ps1"
     },
     {
       "LegacyId": "AD-GPOS-09",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "AD-GPOS-08",
+      "Rule": "manual",
       "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoOwnerDetails.Tests.ps1"
@@ -1260,8 +1260,8 @@
     },
     {
       "LegacyId": "CISA.MS.EXO.09.3",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "5810a0dc37538fe0c4884f55938f23f5c7d1d6cc",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockFileType.Tests.ps1"
@@ -1316,8 +1316,8 @@
     },
     {
       "LegacyId": "CISA.MS.EXO.14.1",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamFilter.Tests.ps1"
@@ -1325,7 +1325,7 @@
     {
       "LegacyId": "CISA.MS.EXO.14.2",
       "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
-      "Rule": "function",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamAction.Tests.ps1"
@@ -1333,7 +1333,7 @@
     {
       "LegacyId": "CISA.MS.EXO.14.3",
       "CurrentId": "CISA.MS.SECURITYSUITE.6.2",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamBypass.Tests.ps1"
@@ -1357,7 +1357,7 @@
     {
       "LegacyId": "CISA.MS.EXO.17.1",
       "CurrentId": "CISA.MS.SECURITYSUITE.5.1",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLog.Tests.ps1"
@@ -1365,7 +1365,7 @@
     {
       "LegacyId": "CISA.MS.EXO.17.3",
       "CurrentId": "CISA.MS.SECURITYSUITE.5.2",
-      "Rule": "function",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"
@@ -2060,8 +2060,8 @@
     },
     {
       "LegacyId": "MS.EXO.09.1",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAttachmentFilter.Tests.ps1"
@@ -2076,8 +2076,8 @@
     },
     {
       "LegacyId": "MS.EXO.09.3",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockFileType.Tests.ps1"
@@ -2180,8 +2180,8 @@
     },
     {
       "LegacyId": "MS.EXO.14.1",
-      "CurrentId": "retired",
-      "Rule": "retired",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "manual",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamFilter.Tests.ps1"
@@ -2189,7 +2189,7 @@
     {
       "LegacyId": "MS.EXO.14.2",
       "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
-      "Rule": "function",
+      "Rule": "manual",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamAction.Tests.ps1"
@@ -2197,7 +2197,7 @@
     {
       "LegacyId": "MS.EXO.14.3",
       "CurrentId": "CISA.MS.SECURITYSUITE.6.2",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamBypass.Tests.ps1"
@@ -2253,7 +2253,7 @@
     {
       "LegacyId": "MS.EXO.17.1",
       "CurrentId": "CISA.MS.SECURITYSUITE.5.1",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLog.Tests.ps1"
@@ -2269,7 +2269,7 @@
     {
       "LegacyId": "MS.EXO.17.3",
       "CurrentId": "CISA.MS.SECURITYSUITE.5.2",
-      "Rule": "function",
+      "Rule": "manual",
       "FirstSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"

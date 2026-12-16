@@ -16,6 +16,17 @@ BeforeAll {
     $script:invalid = Join-Path $script:fixtures 'invalid'
     $script:pwsh = (Get-Process -Id $PID).Path
 
+    # Whether a CISA test or row should carry more than its own policy as Control: the engine adds the NIST SP 800-53
+    # controls its policy lists as Related, and the test may name a Secure Score improvement action.
+    $script:cisaRelated = @{}
+    foreach ($requirement in (Get-Content (Join-Path $script:repoRoot 'tests/cisa/frameworks/cisa-scuba.json') -Raw | ConvertFrom-Json).Requirements) {
+        $script:cisaRelated[$requirement.Id] = @($requirement.Related | Where-Object { $_ }).Count -gt 0
+    }
+    function Test-MtCisaHasMoreControl {
+        param([object] $Test)
+        [bool]$script:cisaRelated[$Test.Benchmark.Requirement] -or [bool](@($Test.Control) -clike 'secure-score:*')
+    }
+
     # The frameworks of the suite.json in a folder, as the inventory loads them.
     function Get-Framework {
         param([string] $Folder)
@@ -345,14 +356,18 @@ Describe 'Benchmark of the tests shipped with Maester' {
     }
 
     It 'Gives every <Prefix> test a Benchmark of <Label>, from the first Control of the test' -ForEach @(
-        @{ Prefix = 'CIS.M365.'; Label = 'cis-m365'; Framework = 'cis-m365'; Version = '7.0.0'; Count = 144 }
-        @{ Prefix = 'CIS.GH.'; Label = 'cis-github'; Framework = 'cis-github'; Version = '1.2.0'; Count = 19 }
-        @{ Prefix = 'CISA.'; Label = 'cisa-scuba'; Framework = 'cisa-scuba'; Version = $null; Count = 109 }
-        @{ Prefix = 'ASD.'; Label = 'essential-eight or ism'; Framework = @('essential-eight', 'ism'); Version = $null; Count = 14 }
-        @{ Prefix = 'DISA.'; Label = 'a DISA STIG'; Framework = @('disa-stig-entra-id', 'disa-stig-intune-mdm', 'disa-stig-intune-desktop'); Version = $null; Count = 19 }
+        @{ Prefix = 'CIS.M365.'; Label = 'cis-m365'; Framework = 'cis-m365'; Version = '7.0.0' }
+        @{ Prefix = 'CIS.GH.'; Label = 'cis-github'; Framework = 'cis-github'; Version = '1.2.0' }
+        @{ Prefix = 'CISA.'; Label = 'cisa-scuba'; Framework = 'cisa-scuba'; Version = $null }
+        @{ Prefix = 'ASD.'; Label = 'essential-eight or ism'; Framework = @('essential-eight', 'ism'); Version = $null }
+        @{ Prefix = 'DISA.'; Label = 'a DISA STIG'; Framework = @('disa-stig-entra-id', 'disa-stig-intune-mdm', 'disa-stig-intune-desktop'); Version = $null }
     ) {
         $tests = @($script:builtIn | Where-Object { $_.Id.StartsWith($Prefix) })
-        $tests.Count | Should -Be $Count
+        # Every test file of the suite is in the catalog, counted from the files rather than a number kept here, so
+        # pull requests that add or retire different tests don't edit the same line.
+        $files = @(Get-ChildItem -Path (Join-Path $script:repoRoot 'tests') -Recurse -File -Filter "Test.$Prefix*.ps1")
+        $files.Count | Should -BeGreaterThan 0
+        $tests.Count | Should -Be $files.Count
         # An ASD test implements an Essential Eight requirement, or an ISM control outside the maturity model.
         @($tests | Where-Object { -not $_.Benchmark -or $_.Benchmark.Framework -cnotin @($Framework) } | ForEach-Object Id) | Should -BeNullOrEmpty
         if ($Version) { @($tests | Where-Object { $_.Benchmark.Version -cne $Version } | ForEach-Object Id) | Should -BeNullOrEmpty }
@@ -394,7 +409,10 @@ Describe 'Benchmark of the tests shipped with Maester' {
 
         $cisa = @($script:builtIn | Where-Object { $_.Id -like 'CISA.*' })
         @($cisa | Where-Object { $_.Benchmark.Criticality -cnotin 'SHALL', 'SHOULD' -or $_.Benchmark.Upstream.Status -cnotin 'Current', 'Moved', 'Removed', 'NotFound' } | ForEach-Object Id) | Should -BeNullOrEmpty
-        @($cisa | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -Be 101
+        # The engine adds the NIST SP 800-53 controls a policy lists as Related, so a test has more than one Control
+        # exactly when its policy lists some, or when it names a Secure Score action.
+        @($cisa | Where-Object { (@($_.Control).Count -gt 1) -ne (Test-MtCisaHasMoreControl $_) } | ForEach-Object Id) | Should -BeNullOrEmpty
+        @($cisa | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -BeGreaterThan 90
         # Besides its own policy and NIST, a CISA test may name a Secure Score improvement action it checks the same.
         @($cisa | ForEach-Object { $_.Control } | Where-Object { $_ -cnotlike 'nist-800-53-r5:*' -and $_ -cnotlike 'cisa-scuba:*' -and $_ -cnotlike 'secure-score:*' }) | Should -BeNullOrEmpty
     }
@@ -562,9 +580,9 @@ Describe 'Benchmark and Control on result rows' {
     It 'Gives the rows of the CISA suite their Benchmark and the NIST SP 800-53 controls without a tenant' {
         $run = Get-Run 'Cisa'
         $rows = @($run.Tests | Where-Object Suite -EQ 'CISA')
-        $rows.Count | Should -Be 109
+        $rows.Count | Should -Be @(Get-ChildItem -Path (Join-Path $script:repoRoot 'tests') -Recurse -File -Filter 'Test.CISA.*.ps1').Count
         @($rows | Where-Object { $_.Benchmark.Framework -cne 'cisa-scuba' -or -not $_.Benchmark.Criticality } | ForEach-Object Id) | Should -BeNullOrEmpty
-        @($rows | Where-Object { @($_.Control).Count -gt 1 }).Count | Should -Be 101
+        @($rows | Where-Object { (@($_.Control).Count -gt 1) -ne (Test-MtCisaHasMoreControl $_) } | ForEach-Object Id) | Should -BeNullOrEmpty
         $row = $rows | Where-Object Id -EQ 'CISA.MS.AAD.3.1'
         $row.Benchmark.Requirement | Should -BeExactly 'MS.AAD.3.1'
         $row.Benchmark.Upstream.Id | Should -Be 'MS.AAD.3.1v1'
