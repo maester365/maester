@@ -81,6 +81,24 @@ EMU, including GHE.com, uses the external identity provider for MFA. These GitHu
 
 Use an organization owner with a classic PAT or OAuth token carrying `admin:org` to read full organization settings. Support for other token types at the endpoint does not guarantee access to every owner-only field.
 
+## Repository and issue deletion
+
+`CIS.GH.1.2.3` and `CIS.GH.1.2.4` read whether members can delete repositories and issues. When only organization owners can, CIS asks that the owners be trusted and qualified. To have Maester check them, set either or both parameters in a `TestSettings` row for each check. They apply only to these checks, so they are not `GlobalSettings`:
+
+- `ApprovedOwners`: the logins or numeric user IDs of the owners you have approved. Any other owner fails the check.
+- `MaximumOwners`: the most owners you allow. CIS gives no number, so `0` (the default) does not check the count.
+
+```json
+{
+  "TestSettings": [
+    { "Id": "CIS.GH.1.2.3", "Parameters": { "ApprovedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } },
+    { "Id": "CIS.GH.1.2.4", "Parameters": { "ApprovedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } }
+  ]
+}
+```
+
+With neither set, or when members can delete, the checks report **Investigate** for a manual review.
+
 ## Organization verification and enterprise notifications
 
 `CIS.GH.1.3.9` reads the connected organization's `isVerified` profile value through GraphQL. Before assessing it, Maester confirms that the same organization node ID appears in the enterprise selected by `GitHubEnterprise`. It reads later pages as needed and can stop at a valid match. A missing or inaccessible match produces **Skipped**; it does not establish that the organization has no enterprise relationship.
