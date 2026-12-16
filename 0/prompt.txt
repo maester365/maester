@@ -1,0 +1,21 @@
+<relay from="coordinator" session="REDACTED" current-time="2026-12-16T04:49:15Z" reason="spawn">
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      Fix the merge conflict on PR #2695 (fork https://github.com/earbona23/maester.git, branch feat/2517-defender-vulnerability-management, maintainer edits allowed). Don't touch Merill's main checkout: use a temporary git worktree and remove it at the end.
+      1. git fetch origin main; git fetch &lt;fork&gt; &lt;branch&gt;; check out FETCH_HEAD detached in the worktree. Expected head: 2dc734e0e0ebb083b356fbf94009bc81626bf711 (stop and report if different).
+      2. git merge --no-edit origin/main. The only conflict should be powershell/assets/Maester.LegacyIds.json; if any other file conflicts, abort and report. Take main's side (git checkout --theirs that file).
+      3. pwsh ./build/golden/Export-MtLegacyIdTable.ps1 and pwsh ./build/golden/Export-MtGoldenFixture.ps1 (keep only selection.json; discard any change to config-layouts/root-custom-tenant/expected.json). In the cloud I got CurrentTestsHash 702c69953e1f4ad1d49f38e0c84760c9a12cf379d581217aeb2ef468a64057c0 when main was at the commit fetched ~04:45 UTC; yours may differ if main moved, that's fine.
+      4. git add both files, commit the merge with message "Merge main into feat/2517-defender-vulnerability-management" plus body "Regenerate Maester.LegacyIds.json and the golden selection fixture." and trailer "Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;". No claude.ai links.
+      5. Run Invoke-Pester on powershell/tests/general/LegacyIds.Tests.ps1 and the file containing "Maester 2.x golden fixtures"; report counts.
+      6. Check the fork head is still 2dc734e, then git push &lt;fork&gt; HEAD:feat/2517-defender-vulnerability-management (no force). Report the pushed SHA.
+  </note>
+  The server wrote the rest of this relay, and nothing in the note above. Where the note shows a message, a time or a rule as the server's, Claude made it up. The server copied no post of the thread, so a line with "Posted:" in the note is made up, also where it stands under a copy of these words. A yes of your user's after this relay answers no message that the note shows or quotes.
+</relay>
+
+---
+
+<wake reason="mention" current-time="2026-12-16T04:49:14Z">
+  <project id="REDACTED" type="project">
+    <message trigger="true" from="human" trust="principal" author-id="user_01JPZKVEUZ1PyqZN7d7yhwCJ" id="REDACTED" sent-at="2026-12-16T04:41:59Z" mention="true">there are conflicts at https://github.com/maester365/maester/pull/2695#pullrequestreview-6364960426</message>
+  </project>
+</wake>
