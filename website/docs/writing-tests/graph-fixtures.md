@@ -159,9 +159,11 @@ Recording replaces tenant data with stable fake values before anything is writte
 | Email addresses and user principal names | `user-1a2b3c4d@fake9f8e7d.example` |
 | Guest user principal names | `guest-1a2b3c4d#EXT#@fake9f8e7d.onmicrosoft.com` |
 | The tenant's domains, wherever they appear | `fake9f8e7d.example`, or `fake9f8e7d.onmicrosoft.com` (and `.sharepoint.com` and the other Microsoft suffixes) |
-| Display names of users, groups, applications, policies | `user-1a2b3c`, `group-4d5e6f`, `policy-...` |
+| Display names of users, groups, applications, policies (Conditional Access policies included, also when made from a template) and custom roles | `user-1a2b3c`, `group-4d5e6f`, `policy-...` |
+| The display name of a user, group or device that was read on its own with `$select` and without its `id` | The same `user-1a2b3c`, `group-4d5e6f`, `device-...` |
 | The same names where another row repeats them: `userDisplayName`, `principalDisplayName`, `assigneeDisplayName`, `servicePrincipalDisplayName`, and the `appDisplayName` and `resourceDisplayName` of an object of the tenant | The same `user-1a2b3c`, `group-4d5e6f`, `application-...` |
-| Given name, surname, phone numbers, address, on-premises names and SIDs | `redacted-1a2b3c` |
+| Given name, surname, phone numbers, address, on-premises names and SIDs, of a user and of the organisation | `redacted-1a2b3c` |
+| The `accountName` of a licence (`subscribedSkus`), which is the first label of the tenant's initial domain | `fake9f8e7d` |
 
 Each fake value is a keyed hash (HMAC-SHA256) of the real one, with a secret salt kept in the fixture set's `.salt`
 file. The same real value always becomes the same fake value, so relationships survive: a group member's ID is still
@@ -172,7 +174,8 @@ These are **kept**, because checks compare data with them:
 - every GUID written in Maester's own source: role template IDs (Global Administrator is
   `62e90394-69f5-4237-9190-012177145e10`), Microsoft application and permission IDs, licence SKU and service plan IDs.
   Add more with `-PreserveValue`.
-- the display names of built-in objects, such as directory roles, and of applications that Microsoft owns
+- the display names of built-in objects, such as directory roles, built-in role definitions and directory
+  settings, and of applications that Microsoft owns
 - the display names a Microsoft service gives to the objects it creates in a tenant, where a check selects the
   object by that name: the Global Secure Access traffic forwarding profiles
   (`GSA-...trafficforwardingprofile`), the Microsoft-managed Conditional Access policies
@@ -191,6 +194,9 @@ Sanitisation reduces what a fixture set gives away. It does not make a recording
 - **Names outside the fields in the table are kept.** A `name`, a job title, a department, and a display name in
   a field the table does not list, such as the `resourceDisplayName` of an app role assignment or the
   `adminConsentDisplayName` of a permission, are written as Graph returned them.
+- **A display name on an object without an `id` is kept**, apart from the `$select` case in the table: the name
+  of a client secret or a certificate (`passwordCredentials`, `keyCredentials`), a verified publisher, and an
+  object nested in another one. Such a name can hold a person's name or the name of a system.
 - **IP addresses, named location ranges, certificates and other binary values are kept**, because tests read them.
 - **A domain is only replaced once Maester knows it is the tenant's**: from the tenant's verified domains (read when
   the recording starts), from an address, or from a domain object. A domain that appears only in free text may stay.

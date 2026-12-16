@@ -710,4 +710,99 @@ Describe 'Graph fixture sanitisation' {
             ($report.ToJsonString() + $rows.ToJsonString()) | Should -Not -Match 'Alice|Jones|Bob|Smith|Sales|Contoso|contoso'
         }
     }
+
+    It 'replaces the name of a Conditional Access policy as Graph returns it, with a templateId that is null or set' {
+        InModuleScope Maester -Parameters @{ State = $script:State } {
+            param($State)
+            # Graph returns "templateId": null on every policy, and the id of the template on a policy made from one.
+            $node = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"value":[
+  {"id":"0b7c6e8e-1111-4222-8333-944445555631","templateId":null,"displayName":"CA004 - Contoso - exclude svc-backup from MFA","state":"enabled","conditions":{},"grantControls":{}},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555632","templateId":"0b7c6e8e-7777-4222-8333-944445555600","displayName":"Require MFA for Contoso admins","state":"enabled","conditions":{},"grantControls":{}},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555633","templateId":"0b7c6e8e-7777-4222-8333-944445555601","displayName":"Microsoft-managed: Multifactor authentication for admins","state":"enabled","conditions":{},"grantControls":{}}
+]}
+'@)
+            Protect-MtGraphFixtureData -Node $node -State $State
+            $node['value'][0]['displayName'].GetValue[string]() | Should -Match '^policy-[0-9a-f]{6}$'
+            $node['value'][1]['displayName'].GetValue[string]() | Should -Match '^policy-[0-9a-f]{6}$'
+            $node['value'][2]['displayName'].GetValue[string]() | Should -Be 'Microsoft-managed: Multifactor authentication for admins' -Because 'checks select these policies by the name the service gives them'
+            $node['value'][0]['state'].GetValue[string]() | Should -Be 'enabled'
+            $node.ToJsonString() | Should -Not -Match 'Contoso|svc-backup'
+        }
+    }
+
+    It 'replaces the name of a custom role, and keeps the names of built-in roles and of directory settings' {
+        InModuleScope Maester -Parameters @{ State = $script:State } {
+            param($State)
+            # The templateId of a role definition is its own id, built in or custom. The third one was read with
+            # $select and has no isBuiltIn. The fourth is a directory setting, named after its template.
+            $node = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"value":[
+  {"id":"0b7c6e8e-1111-4222-8333-944445555641","templateId":"0b7c6e8e-1111-4222-8333-944445555641","displayName":"Contoso helpdesk tier 2","isBuiltIn":false,"rolePermissions":[]},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555642","templateId":"0b7c6e8e-1111-4222-8333-944445555642","displayName":"Attribute Log Reader","isBuiltIn":true,"rolePermissions":[]},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555643","templateId":"0b7c6e8e-1111-4222-8333-944445555643","displayName":"Attribute Log Administrator"},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555644","templateId":"0b7c6e8e-2222-4222-8333-944445555600","displayName":"Group.Unified","values":[]},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555645","roleTemplateId":"0b7c6e8e-3333-4222-8333-944445555600","displayName":"Helpdesk Administrator"},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555646","roleTemplateId":null,"displayName":"Contoso finance team","groupTypes":[]}
+]}
+'@)
+            Protect-MtGraphFixtureData -Node $node -State $State
+            $node['value'][0]['displayName'].GetValue[string]() | Should -Match '^[A-Za-z]+-[0-9a-f]{6}$'
+            $node['value'][1]['displayName'].GetValue[string]() | Should -Be 'Attribute Log Reader'
+            $node['value'][2]['displayName'].GetValue[string]() | Should -Be 'Attribute Log Administrator'
+            $node['value'][3]['displayName'].GetValue[string]() | Should -Be 'Group.Unified'
+            $node['value'][4]['displayName'].GetValue[string]() | Should -Be 'Helpdesk Administrator'
+            $node['value'][5]['displayName'].GetValue[string]() | Should -Match '^group-[0-9a-f]{6}$' -Because 'a marker that is null marks nothing'
+            $node.ToJsonString() | Should -Not -Match 'Contoso'
+        }
+    }
+
+    It 'replaces the street and the phone numbers of the organisation, and the account name of a licence' {
+        InModuleScope Maester -Parameters @{ State = $script:State } {
+            param($State)
+            $organization = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"value":[{"id":"0b7c6e8e-1111-4222-8333-944445555651","displayName":"Contoso Ltd","street":"1 Contoso Way","city":"Redmond","postalCode":"98052",
+  "securityComplianceNotificationPhones":["+1 425 555 0100"],"verifiedDomains":[{"name":"contoso.onmicrosoft.com","isInitial":true,"isDefault":true}]}]}
+'@)
+            Protect-MtGraphFixtureData -Node $organization -State $State
+            $organization['value'][0]['street'].GetValue[string]() | Should -Match '^redacted-[0-9a-f]{6}$'
+            $organization['value'][0]['securityComplianceNotificationPhones'][0].GetValue[string]() | Should -Match '^redacted-[0-9a-f]{6}$'
+            $fakeDomain = $organization['value'][0]['verifiedDomains'][0]['name'].GetValue[string]()
+            $fakeDomain | Should -Match '^fake[0-9a-f]{6}\.onmicrosoft\.com$'
+
+            $licences = [System.Text.Json.Nodes.JsonNode]::Parse('{"value":[{"accountName":"Contoso","accountId":"0b7c6e8e-1111-4222-8333-944445555651","skuPartNumber":"SPE_E5","capabilityStatus":"Enabled"}]}')
+            Protect-MtGraphFixtureData -Node $licences -State $State
+            $fakeLabel = ($fakeDomain -split '\.')[0]
+            $licences['value'][0]['accountName'].GetValue[string]() | Should -Be $fakeLabel -Because 'it is the label of the initial domain'
+            $licences['value'][0]['skuPartNumber'].GetValue[string]() | Should -Be 'SPE_E5'
+            Protect-MtGraphFixtureData -Node $licences -State $State
+            $licences['value'][0]['accountName'].GetValue[string]() | Should -Be $fakeLabel -Because 'a fake value is never replaced twice'
+            ($organization.ToJsonString() + $licences.ToJsonString()) | Should -Not -Match 'Contoso|contoso|Redmond|98052|425'
+        }
+    }
+
+    It 'replaces the name of a user or a group that was read with $select and without its id' {
+        InModuleScope Maester -Parameters @{ State = $script:State } {
+            param($State)
+            $withId = [System.Text.Json.Nodes.JsonNode]::Parse('{"id":"0b7c6e8e-1111-4222-8333-944445555661","displayName":"Break Glass 01","userPrincipalName":"bg01@contoso.com"}')
+            $user = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"@odata.context":"https://graph.microsoft.com/v1.0/$metadata#users(displayName)/$entity","displayName":"Break Glass 01"}
+'@)
+            $group = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"@odata.context":"https://graph.microsoft.com/beta/$metadata#groups(displayName)/$entity","displayName":"Emergency access accounts"}
+'@)
+            # What it is cannot be told for these two: an application may be Microsoft's, and a nested object has no context.
+            $servicePrincipal = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"@odata.context":"https://graph.microsoft.com/v1.0/$metadata#servicePrincipals(displayName)/$entity","displayName":"Microsoft Graph"}
+'@)
+            $nested = [System.Text.Json.Nodes.JsonNode]::Parse('{"id":"0b7c6e8e-1111-4222-8333-944445555662","signInAudience":"AzureADMyOrg","verifiedPublisher":{"displayName":"Microsoft Corporation"}}')
+            foreach ($node in $withId, $user, $group, $servicePrincipal, $nested) { Protect-MtGraphFixtureData -Node $node -State $State }
+
+            $user['displayName'].GetValue[string]() | Should -Match '^user-[0-9a-f]{6}$'
+            $user['displayName'].GetValue[string]() | Should -Be ($withId['displayName'].GetValue[string]()) -Because 'it is the name the user gets where it is returned with its id'
+            $group['displayName'].GetValue[string]() | Should -Match '^group-[0-9a-f]{6}$'
+            $servicePrincipal['displayName'].GetValue[string]() | Should -Be 'Microsoft Graph'
+            $nested['verifiedPublisher']['displayName'].GetValue[string]() | Should -Be 'Microsoft Corporation'
+        }
+    }
 }
