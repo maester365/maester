@@ -1,7 +1,7 @@
 {
   "SchemaVersion": "1.0",
   "GeneratedFrom": "eb13e7a116e4063bec204e901e4847ae67c1f6f6",
-  "CurrentTestsHash": "fb7c5c0ff93baeca5759caba7ca06fbca3fbe046ded3fb1f277cd88ebb936a5e",
+  "CurrentTestsHash": "b870ae4f55a2eb517558d19fec7730e713556951d2c52fbe190a34eea9fa9c6b",
   "Entries": [
     {
       "LegacyId": "1.1.1 (L1) Ensure Administrative accounts are cloud-only",
