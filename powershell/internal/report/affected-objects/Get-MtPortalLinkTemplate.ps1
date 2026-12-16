@@ -23,6 +23,7 @@
             AccessPackages        = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/{0}"
             AuthenticationMethod  = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_AAD_IAM/AuthenticationMethodsMenuBlade/~/AdminAuthMethods"
             AuthorizationPolicy   = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/~/UserSettings/menuId/UserSettings"
+            ConditionalAccessPlan = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_AAD_ConditionalAccess/PolicyPlanView.ReactView/planId/{0}"
             ConditionalAccess     = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_AAD_ConditionalAccess/PolicyBlade/policyId/{0}"
             ConsentPolicy         = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_AAD_IAM/ConsentPoliciesMenuBlade/~/UserSettings"
             Devices               = "$($__MtSession.AdminPortalUrl.Entra)#view/Microsoft_AAD_Devices/DeviceDetailsMenuBlade/~/Properties/objectId/{0}"
@@ -35,15 +36,17 @@
         }
         # @odata.type → GraphObjectType (auto-detection when no explicit type is passed)
         OdataTypeMapping = @{
-            '#microsoft.graph.accessPackage'        = 'AccessPackages'
-            '#microsoft.graph.accessPackageCatalog' = 'AccessPackageCatalogs'
-            '#microsoft.graph.device'               = 'Devices'
-            '#microsoft.graph.group'                = 'Groups'
-            '#microsoft.graph.servicePrincipal'     = 'ServicePrincipals'
-            '#microsoft.graph.user'                 = 'Users'
+            '#microsoft.graph.accessPackage'                = 'AccessPackages'
+            '#microsoft.graph.accessPackageCatalog'         = 'AccessPackageCatalogs'
+            '#microsoft.graph.conditionalAccessPolicyPlan'  = 'ConditionalAccessPlan'
+            '#microsoft.graph.conditionalAccessPolicyRule'  = 'ConditionalAccess'
+            '#microsoft.graph.device'                       = 'Devices'
+            '#microsoft.graph.group'                        = 'Groups'
+            '#microsoft.graph.servicePrincipal'             = 'ServicePrincipals'
+            '#microsoft.graph.user'                         = 'Users'
         }
         # GraphObjectType → whether the deep link addresses a single object instance
         # (types not listed here resolve to a tenant-level settings surface)
-        InstanceTypes    = @('AccessPackageCatalogs', 'AccessPackages', 'ConditionalAccess', 'Devices', 'Groups', 'ServicePrincipals', 'Users', 'UserRole')
+        InstanceTypes    = @('AccessPackageCatalogs', 'AccessPackages', 'ConditionalAccess', 'ConditionalAccessPlan', 'Devices', 'Groups', 'ServicePrincipals', 'Users', 'UserRole')
     }
 }

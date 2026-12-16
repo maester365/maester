@@ -24,7 +24,9 @@
 
     $escapeCell = {
         param([AllowNull()][string] $Text)
-        Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Text).Replace('|', '&#124;') -replace '[\r\n]+', ' ')
+        # Get-MtSafeMarkdown escapes '|', '<', '>' and entity ampersands itself. Encoding HTML first
+        # made it escape the entities, so the report showed '&#124;' and '&lt;' literally.
+        Get-MtSafeMarkdown -Text ($Text -replace '[\r\n]+', ' ')
     }
 
     $result = [System.Text.StringBuilder]::new()
