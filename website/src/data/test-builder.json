@@ -19009,7 +19009,7 @@
     {
       "name": "ParkedDomains",
       "type": "string[]",
-      "tests": 1
+      "tests": 4
     },
     {
       "name": "PolicyFiltering",
