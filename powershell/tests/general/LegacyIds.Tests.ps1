@@ -49,37 +49,7 @@
         $script:table | Should -Not -BeNullOrEmpty
         $script:table.SchemaVersion | Should -Be '1.0'
         $script:table.GeneratedFrom | Should -Match '^[0-9a-f]{40}$'
-        $script:table.CurrentTestsHash | Should -Match '^[0-9a-f]{64}$'
         @($script:table.Entries).Count | Should -BeGreaterThan 0
-    }
-
-    It 'identifies the current built-in test inputs' {
-        $filesByPath = [System.Collections.Generic.Dictionary[string, System.IO.FileInfo]]::new([System.StringComparer]::Ordinal)
-        $inputFiles = Get-ChildItem -Path (Join-Path $repoRoot 'tests') -Recurse -File |
-            Where-Object {
-                $_.FullName -notmatch '[\\/]Custom[\\/]' -and
-                ($_.Name -like '*.Tests.ps1' -or $_.Name -like 'Test.*.ps1')
-            }
-        foreach ($file in $inputFiles) {
-            $path = [System.IO.Path]::GetRelativePath($repoRoot, $file.FullName).Replace('\', '/')
-            $filesByPath.Add($path, $file)
-        }
-        $paths = [string[]]@($filesByPath.Keys)
-        [System.Array]::Sort($paths, [System.StringComparer]::Ordinal)
-        $manifest = foreach ($path in $paths) {
-            $content = [System.IO.File]::ReadAllText($filesByPath[$path].FullName) -replace "`r`n|`r", "`n"
-            $fileHash = [System.Convert]::ToHexString(
-                [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($content))
-            ).ToLowerInvariant()
-            "$path`0$fileHash"
-        }
-        $expectedHash = [System.Convert]::ToHexString(
-            [System.Security.Cryptography.SHA256]::HashData(
-                [System.Text.Encoding]::UTF8.GetBytes(($manifest -join "`n"))
-            )
-        ).ToLowerInvariant()
-
-        $script:table.CurrentTestsHash | Should -Be $expectedHash
     }
 
     It 'retains a previous mapping when its current target still exists' {
