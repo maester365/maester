@@ -15,7 +15,7 @@
     https://maester.dev/docs/commands/Test-MtCisaAntiSpamAllowList
     #>
     [MaesterTest(
-        Id = 'CISA.MS.SECURITYSUITE.8.1',
+        Id = 'CISA.MS.EXO.12.1',
         Title = 'IP allow lists SHOULD NOT be created.',
         Product = 'exchange',
         RelatedProduct = 'defender',
@@ -26,29 +26,27 @@
         UserImpact = 'Low',
         ImplementationCost = 'Medium',
         Mitre = ('T1566', 'T1684.002'),
-        Control = ('cisa-scuba:MS.SECURITYSUITE.8.1', 'secure-score:mdo_connectionfilter'),
+        Control = ('cisa-scuba:MS.EXO.12.1', 'secure-score:mdo_connectionfilter'),
         Service = 'ExchangeOnline',
         Author = 'soulemike',
-        Contributor = ('merill', 'JeremyFinney-lgtm', 'earbona23')
+        Contributor = 'merill'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    $policies = @(Get-MtExo -Request HostedConnectionFilterPolicy)
+    $policy = Get-MtExo -Request HostedConnectionFilterPolicy
 
-    $resultPolicy = @($policies | Where-Object {`
+    $resultPolicy = $policy | Where-Object {`
         ($_.IPAllowList | Measure-Object).Count -gt 0
-    })
+    }
 
-    $testResult = $policies.Count -gt 0 -and $resultPolicy.Count -eq 0
+    $testResult = ($resultPolicy | Measure-Object).Count -eq 0
 
     $portalLink = "https://security.microsoft.com/antispam"
 
     if ($testResult) {
         $testResultMarkdown = "Well done. Your tenant does not have any [Anti-spam IP allow lists]($portalLink)."
-    } elseif ($policies.Count -eq 0) {
-        $testResultMarkdown = "No connection filter policy was returned. Verify the connection to Exchange Online and confirm that the policy data is available."
     } else {
         $testResultMarkdown = "Your tenant has [Anti-spam IP allow lists]($portalLink).`n`n%TestResult%"
         $resultPolicy | ForEach-Object {

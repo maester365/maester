@@ -8708,7 +8708,9 @@
         },
         {
           "id": "MS.EXO.12.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.EXO.12.1"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-4"
@@ -8716,7 +8718,9 @@
         },
         {
           "id": "MS.EXO.12.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.EXO.12.2"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-4"
@@ -8765,7 +8769,9 @@
         },
         {
           "id": "MS.EXO.15.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.EXO.15.1"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-3"
@@ -8773,7 +8779,9 @@
         },
         {
           "id": "MS.EXO.15.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.EXO.15.2"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-3"
@@ -8781,7 +8789,9 @@
         },
         {
           "id": "MS.EXO.15.3",
-          "tests": [],
+          "tests": [
+            "CISA.MS.EXO.15.3"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-3",
@@ -9011,9 +9021,7 @@
         },
         {
           "id": "MS.SECURITYSUITE.7.1",
-          "tests": [
-            "CISA.MS.SECURITYSUITE.7.1"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-3"
@@ -9021,9 +9029,7 @@
         },
         {
           "id": "MS.SECURITYSUITE.7.2",
-          "tests": [
-            "CISA.MS.SECURITYSUITE.7.2"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-3"
@@ -9031,9 +9037,7 @@
         },
         {
           "id": "MS.SECURITYSUITE.7.3",
-          "tests": [
-            "CISA.MS.SECURITYSUITE.7.3"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-3",
@@ -9042,9 +9046,7 @@
         },
         {
           "id": "MS.SECURITYSUITE.8.1",
-          "tests": [
-            "CISA.MS.SECURITYSUITE.8.1"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-4"
@@ -9052,9 +9054,7 @@
         },
         {
           "id": "MS.SECURITYSUITE.8.2",
-          "tests": [
-            "CISA.MS.SECURITYSUITE.8.2"
-          ],
+          "tests": [],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-4"
@@ -10647,7 +10647,7 @@
           "id": "mdo_connectionfilter",
           "tests": [
             "CIS.M365.2.1.12",
-            "CISA.MS.SECURITYSUITE.8.1"
+            "CISA.MS.EXO.12.1"
           ]
         },
         {
