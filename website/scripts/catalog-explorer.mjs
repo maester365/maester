@@ -48,6 +48,9 @@ export const frameworkConfig = {
   "cisa-scuba": { code: "CISA", label: "CISA SCuBA", suite: "cisa", complete: true, section: (r) => sectionName(CISA_SERVICES, r.Id.split(".").slice(0, 2).join(".")) },
   "essential-eight": { code: "E8", label: "Essential Eight", suite: "asd", complete: true, section: (r) => [r.Strategy].flat().filter(Boolean) },
   ism: { code: "ISM", label: "ASD ISM", suite: "asd", complete: false, section: (r) => r.Guideline || "Other" },
+  "disa-stig-entra-id": { code: "STIG", label: "DISA STIG Entra ID", suite: "disa", complete: true, section: (r) => r.Category || "Other" },
+  "disa-stig-intune-mdm": { code: "STIG", label: "DISA STIG Intune MDM", suite: "disa", complete: true, section: (r) => r.Category || "Other" },
+  "disa-stig-intune-desktop": { code: "STIG", label: "DISA STIG Intune Desktop", suite: "disa", complete: true, section: (r) => r.Category || "Other" },
 };
 
 // A GitHub avatar at the size the nav shows it (github.com/<handle>.png serves the full image otherwise).
@@ -101,6 +104,14 @@ export function writeExplorerData(catalog, releasedTests, contributors = { attri
   const productNames = new Map(taxonomy.Products.map((p) => [p.Key, p.Name]));
   const featureNames = new Map(taxonomy.Features.map((f) => [`${f.Product}/${f.Key}`, f.Name]));
   const areaNames = new Map(taxonomy.Areas.map((a) => [a.Key, a.Name]));
+  // A community pack's test may name its feature or area by the key or by the display name, in any case; both map
+  // to the key, so the test is grouped with Maester's own. A value the taxonomy doesn't know is kept as written.
+  const featureKeys = new Map();
+  for (const f of taxonomy.Features) for (const v of [f.Key, f.Name]) if (v && !featureKeys.has(`${f.Product}/${v.toLowerCase()}`)) featureKeys.set(`${f.Product}/${v.toLowerCase()}`, f.Key);
+  const areaKeys = new Map();
+  for (const a of taxonomy.Areas) for (const v of [a.Key, a.Name]) if (v && !areaKeys.has(v.toLowerCase())) areaKeys.set(v.toLowerCase(), a.Key);
+  const featureKey = (product, value) => (value ? featureKeys.get(`${product}/${value.toLowerCase()}`) ?? value : "");
+  const areaKey = (value) => (value ? areaKeys.get(value.toLowerCase()) ?? value : "");
   const attack = taxonomy.Attack ?? { Version: "", Tactics: [], Techniques: [] };
 
   const builtIn = catalog.Tests.filter((t) => t.Lifecycle !== "Deprecated").map((t) => ({
@@ -173,7 +184,7 @@ export function writeExplorerData(catalog, releasedTests, contributors = { attri
   const communityTests = [];
   for (const pack of community.packs ?? []) {
     const packTests = Array.isArray(pack.tests) ? pack.tests : [];
-    communityPacks.push({ id: pack.id, code: pack.code, name: pack.name, description: pack.description, publisher: pack.publisher, url: pack.url, count: pack.count, listed: packTests.length });
+    communityPacks.push({ id: pack.id, code: pack.code, name: pack.name, description: pack.description, publisher: pack.publisher, url: pack.url, banner: pack.banner ?? '', count: pack.count, listed: packTests.length });
     for (const t of packTests) {
       communityTests.push({
         id: t.id,
@@ -183,8 +194,8 @@ export function writeExplorerData(catalog, releasedTests, contributors = { attri
         community: true,
         url: t.url,
         product: t.product,
-        feature: "",
-        area: "",
+        feature: featureKey(t.product, t.feature),
+        area: areaKey(t.area),
         severity: severityOrder.includes(t.severity) ? t.severity : "Info",
         impact: "",
         cost: "",

@@ -42,6 +42,7 @@
                 @{ Key = 'agent-identities'; Name = 'Agent identities' }
                 @{ Key = 'monitoring'; Name = 'Logs and monitoring' }
                 @{ Key = 'recommendations'; Name = 'Entra recommendations' }
+                @{ Key = 'backup-and-recovery'; Name = 'Backup and recovery' }
             )
         }
         @{
@@ -142,6 +143,18 @@
                 @{ Key = 'developer-settings'; Name = 'Developer settings' }
                 @{ Key = 'information-protection'; Name = 'Information protection' }
                 @{ Key = 'tenant-settings'; Name = 'Tenant settings' }
+            )
+        }
+        @{
+            Key      = 'power-platform'
+            Name     = 'Power Platform'
+            Aliases  = @('Power Platform', 'Power Apps', 'Power Automate', 'Power Pages')
+            Features = @(
+                @{ Key = 'environments'; Name = 'Environments' }
+                @{ Key = 'data-policies'; Name = 'Data policies' }
+                @{ Key = 'tenant-isolation'; Name = 'Tenant isolation' }
+                @{ Key = 'power-apps'; Name = 'Power Apps' }
+                @{ Key = 'power-pages'; Name = 'Power Pages' }
             )
         }
         @{
@@ -248,6 +261,7 @@
         @{ Key = 'Group'; Description = 'Security, Microsoft 365 and distribution groups.' }
         @{ Key = 'Application'; Description = 'App registrations.' }
         @{ Key = 'ServicePrincipal'; Description = 'Enterprise applications, managed identities and other service principals.' }
+        @{ Key = 'UserFlow'; Description = 'Entra External ID (CIAM) user flows.' }
         @{ Key = 'Agent'; Description = 'AI agents and agent identities.' }
         @{ Key = 'Device'; Description = 'Managed or registered devices.' }
         @{ Key = 'DirectoryRole'; Description = 'Directory roles and role assignments.' }

@@ -24,9 +24,33 @@ maester.dev), `report/` (React app that builds the HTML report template).
   duplicates" below).
 - `powershell/tests/` — **unit tests for the module itself**.
 
+## Mock data for every test, and bugs reproduced first
+
+Maester can record Microsoft Graph responses to JSON fixtures and replay them with no network
+(`Enable-MtGraphFixture`; guide: `website/docs/writing-tests/graph-fixtures.md`). Two rules follow:
+
+- **Every new test that reads Microsoft Graph ships with mock data**: fixtures in a scenario
+  under `powershell/tests/fixtures/graph-replay` in which it passes and one in which it fails, with both
+  results in the scenarios' `scenario.json` `expectations`. `GraphFixtureCoverage.Tests.ps1` enforces it;
+  the tests that predate the rule are in `coverage-baseline.txt`, which only shrinks (remove a test's line
+  when you give it mock data; never add one). A change to a test in that list does not have to add mock
+  data. Hand-written fixtures use fake IDs starting `fa4efa4e` and fake domains; never commit real tenant
+  data or a `.salt` file.
+- **Fix a bug by reproducing it first**: capture (sanitised recording) or hand-write the Graph responses that
+  trigger it, add them as a regression scenario (`issue-<number>-<what>`) with the result the check should
+  give, run `./powershell/tests/pester.ps1 -Include 'GraphFixtureScenarios*'` and see it fail, then fix the
+  check until it passes. Commit the scenario with the fix.
+
+Work offline with `Enable-MtGraphFixture -Mode Replay -Path ./powershell/tests/fixtures/graph-replay -Scenario
+well-configured` and `Invoke-MtTest -Path <file>`; `(Get-MtGraphFixtureStatus).Missing` lists the requests that
+still need a fixture, and `New-MtGraphFixture` writes one.
+
 ## Commands
 
-- Unit tests: `./powershell/tests/pester.ps1` — run before pushing. These enforce
+- New built-in test: `git add` its files, then `./build/golden/Export-MtGoldenFixture.ps1` and commit
+  `powershell/tests/fixtures/golden/selection.json` (the selection counts change); the unit tests fail otherwise.
+- Unit tests: `./powershell/tests/pester.ps1` — run before pushing. Some checks (file encoding) only see files
+  git tracks, so `git add` new files first. These enforce
   naming, exports, help, and PSScriptAnalyzer conventions; fix what they flag.
 - Build module: `./build/Build-MaesterModule.ps1`; validate: `./build/Test-MaesterModuleOutput.ps1`
 - Website: `cd website && npm ci && npm start` · Report: `cd report && npm ci && npm run build`
@@ -51,17 +75,20 @@ maester.dev), `report/` (React app that builds the HTML report template).
 - A test is mapped to a framework in one place: the `Control` attribute, `<framework-key>:<requirement-id>`. A
   CIS test carries `Control = 'cis-m365:5.1.5.1'`, a CISA test `Control = 'cisa-scuba:MS.AAD.3.1'`, and any other
   test may name the same requirements. An ASD test carries `Control = 'essential-eight:ISM-1504'` (or `ism:<id>` for a
-  control outside the maturity model). Every test in `tests/cis`, `tests/cisa` and `tests/asd` must name a requirement of its
+  control outside the maturity model). A DISA test carries the STIG rule it checks, `Control = 'disa-stig-entra-id:V-270233'`.
+  Every test in `tests/cis`, `tests/cisa`, `tests/asd` and `tests/disa` must name a requirement of its
   suite's framework. The engine builds `Benchmark` from the first `Control` that a framework file knows and adds
   that requirement's `Related` references to `Control`; do not repeat those, and do not add benchmark tags.
 - A framework file is a catalogue, not a list of tests: `tests/<suite>/frameworks/<key>.json`
   (`tests/cis/frameworks/cis-m365.json`, `tests/cis/frameworks/cis-github.json`,
   `tests/cisa/frameworks/cisa-scuba.json`, and the generated `tests/asd/frameworks/essential-eight.json` and
-  `tests/asd/frameworks/ism.json`, written by `build/asd/Update-AsdFramework.ps1` from the ISM OSCAL release),
+  `tests/asd/frameworks/ism.json`, written by `build/asd/Update-AsdFramework.ps1` from the ISM OSCAL release, and
+  the DISA STIG files `tests/disa/frameworks/disa-stig-entra-id.json`, `disa-stig-intune-mdm.json` and
+  `disa-stig-intune-desktop.json`),
   declared in the suite's `suite.json` (`Frameworks`: `Key`,
   `Version`). It holds the framework's name and version and each requirement's `Id` and facts (CIS `Level` and
   `Profile`; CISA `Criticality`, `Upstream` and `Related` NIST references; Essential Eight `Level` and `Strategy`;
-  ISM `Guideline`, `Section` and `Applicability`), never the text of a benchmark and
+  ISM `Guideline`, `Section` and `Applicability`; DISA STIG `Category`, `RuleId` and `StigId`), never the text of a benchmark and
   never a `Tests` list. When a new test implements a requirement the file does not have, add the requirement in
   the same commit, or `./build/Build-MaesterModule.ps1` and the unit tests fail.
 - Checks read through the session cache. A run reports on one snapshot of the tenant, so no check, pack or helper
@@ -79,7 +106,7 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   (`global-secure-access`, not `GlobalSecureAccess`). No two paths may differ only in case.
 - One name per service, the same everywhere: `ad`, `azure`, `azure-devops`, `copilot`,
   `copilot-studio`, `defender`, `entra`, `exchange`, `fabric`, `foundry`, `github`,
-  `global-secure-access`, `graph`, `intune`, `purview`, `sharepoint`, `teams`, `xspm`.
+  `global-secure-access`, `graph`, `intune`, `power-platform`, `purview`, `sharepoint`, `teams`, `xspm`.
   Folders name the product whose settings a check reads, never a theme: an AI check goes in
   the folder of its product (an Entra agent identity check in `entra/`) and declares
   `Area = 'ai'`. A new service must be added to the guide and the test.
@@ -87,7 +114,7 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   framework files, `frameworks/<key>.json` beside its `suite.json` (lowercase key; nothing else goes in a
   `frameworks/` folder).
   Suites: `maester/<service>/` (plus `drift/`; `maester/xspm/` has its own suite.json),
-  `cis/`, `cisa/<service>/`, `asd/<service>/`, `ad/<area>/`, generated `eidsca/` and `orca/`, and `custom/`
+  `cis/`, `cisa/<service>/`, `asd/<service>/`, `disa/`, `ad/<area>/`, generated `eidsca/` and `orca/`, and `custom/`
   (reserved for users; never commit tests there).
 - `powershell/public/` (exported) is grouped by job: `run/`, `connect/`, `report/`, `app/`,
   `packs/`, `services/<service>/`. `powershell/internal/` uses `engine/`, `session/`, `connect/`,

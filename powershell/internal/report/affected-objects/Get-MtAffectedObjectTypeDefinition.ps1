@@ -31,6 +31,7 @@
             EntraID        = @(
                 'AccessPackage'
                 'AccessPackageCatalog'
+                'AccessPackageCatalogDrift'
                 'AgentIdentity'
                 'AgentIdentityBlueprint'
                 'AgentIdentityBlueprintPrincipal'
@@ -38,6 +39,8 @@
                 'AuthenticationMethod'
                 'AuthorizationPolicy'
                 'ConditionalAccessPolicy'
+                'ConditionalAccessPolicyPlan'
+                'ConditionalAccessPolicyRule'
                 'ConsentPolicy'
                 'Device'
                 'DirectoryRole'

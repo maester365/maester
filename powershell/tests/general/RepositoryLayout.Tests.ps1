@@ -18,11 +18,11 @@ BeforeAll {
     $script:ServiceNames = @(
         'ad', 'azure', 'azure-devops', 'copilot', 'copilot-studio', 'defender', 'entra', 'exchange', 'fabric', 'foundry', 'github',
         'global-secure-access',
-        'graph', 'intune', 'purview', 'sharepoint', 'teams', 'xspm'
+        'graph', 'intune', 'power-platform', 'purview', 'sharepoint', 'teams', 'xspm'
     )
     # Areas of the maester suite that are not a service.
     $script:MaesterAreas = @('drift')
-    $script:Suites = @('ad', 'asd', 'cis', 'cisa', 'custom', 'eidsca', 'maester', 'orca')
+    $script:Suites = @('ad', 'asd', 'cis', 'cisa', 'custom', 'disa', 'eidsca', 'maester', 'orca')
     $script:PublicGroups = @('app', 'connect', 'packs', 'report', 'run', 'services')
     $script:InternalGroups = @('app', 'checks', 'connect', 'engine', 'generated', 'packs', 'report', 'services', 'session', 'utility')
     $script:KebabCase = '^[a-z0-9]+(-[a-z0-9]+)*$'

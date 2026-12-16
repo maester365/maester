@@ -7,6 +7,11 @@
     This function tests a Conditional Access evaluation with What If for a given scenario.
 
     The function uses the Microsoft Graph API to evaluate the Conditional Access policies.
+    Evaluated plan rules are matched by rule ID to the cached plan inventory and annotated with planId,
+    planDisplayName and sourceType for reporting. All evaluation fields and filtering are preserved.
+    Reading plans requires a supported delegated Entra role (Conditional Access Administrator or an appropriate
+    custom role) in addition to the Graph read permission. When plans can't be read, results are returned
+    without plan annotations and the run warns once; other failed plan reads terminate the operation.
 
     Learn more:
     https://learn.microsoft.com/entra/identity/conditional-access/what-if-tool
@@ -212,10 +217,41 @@
         Write-Verbose ( $ConditionalAccessWhatIfBodyParameter | ConvertTo-Json -Depth 99 -Compress )
 
         try {
-            $ConditionalAccessWhatIfResult = Invoke-MgGraphRequest -Method POST -Uri '/beta/identity/conditionalAccess/evaluate' -OutputType PSObject -Body ( $ConditionalAccessWhatIfBodyParameter | ConvertTo-Json -Depth 99 -Compress ) | Select-Object -ExpandProperty value
+            $ConditionalAccessWhatIfResult = Invoke-MtGraphTransport -Method POST -Uri '/beta/identity/conditionalAccess/evaluate' -OutputType PSObject -Body ( $ConditionalAccessWhatIfBodyParameter | ConvertTo-Json -Depth 99 -Compress ) | Select-Object -ExpandProperty value
             # Filter out policies that do not apply
             if (!$AllResults) {
                 $ConditionalAccessWhatIfResult = $ConditionalAccessWhatIfResult | Where-Object { $_.policyApplies -eq $true }
+            }
+            if ($ConditionalAccessWhatIfResult) {
+                # Match IDs, never names: evaluation results do not identify the parent plan.
+                $planByRuleId = @{}
+                try {
+                    $plans = @(Get-MtConditionalAccessPolicyPlan -ErrorAction Stop)
+                } catch {
+                    # A missing role or a cloud without the preview: return the results without plan annotations.
+                    if (-not (Write-MtCaPlanReadWarning -ErrorRecord $_)) { throw }
+                    $plans = @()
+                }
+                foreach ($plan in $plans) {
+                    foreach ($rule in @($plan.rules)) {
+                        if ($rule.id) { $planByRuleId[[string]$rule.id] = $plan }
+                    }
+                }
+                $ConditionalAccessWhatIfResult = foreach ($policy in $ConditionalAccessWhatIfResult) {
+                    $plan = $planByRuleId[[string]$policy.id]
+                    if ($plan) {
+                        # Annotate a copy so the original evaluation response is not changed.
+                        $copy = $policy | Select-Object *
+                        $copy | Add-Member -NotePropertyMembers @{
+                            planId = $plan.id
+                            planDisplayName = $plan.displayName
+                            sourceType = 'PolicyPlanRule'
+                        } -Force
+                        $copy
+                    } else {
+                        $policy
+                    }
+                }
             }
             return $ConditionalAccessWhatIfResult
         } catch {

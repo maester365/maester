@@ -54,8 +54,10 @@ Invoke-Maester -IncludeLongRunning          # everything, including the assessme
 The pack itself stays enabled, so naming it is enough; it is the long-running flag that keeps it out of a plain
 `Invoke-Maester`. To remove it entirely, set `Packs: [{ "Id": "maester.zero-trust-assessment", "Enabled": false }]`.
 
-To run it on every run, add it to `Selection.TestId` in `maester-config.json`, or set
-`Selection.IncludeLongRunning` to `true`. Give it time with `Execution.LongRunningTimeoutSeconds`: the assessment
+To run it on every run, add it to `Selection.Pack` in `maester-config.json`, which works like `-Pack`: Maester's own
+tests still run, and packs you do not name there do not. Don't use `Selection.TestId` for this: it limits the run to
+the IDs it lists, so `["ZTA"]` runs only the assessment. You can also set `Selection.IncludeLongRunning` to `true`,
+which runs every other long-running test too. Give it time with `Execution.LongRunningTimeoutSeconds`: the assessment
 can take an hour or more on a large tenant.
 
 The pack gets the assessment's results one of two ways.
@@ -271,11 +273,11 @@ workshop site and the assessment's repository:
 [`build/zero-trust-workshop/README.md`](https://github.com/maester365/maester/blob/main/build/zero-trust-workshop/README.md)
 has the file formats and the rules the unit tests check.
 
-## Facts on the Affected objects page
+## Facts on the Assets page
 
 The assessment exports the tenant's apps, service principals, users, devices, directory roles, agent identities
 and Intune configuration policies into a `zt-export` folder next to its report. Maester reads that export and adds
-what it says about each object to the **Affected objects** page, so an app, user or device shows more than the
+what it says about each object to the **Assets** page, so an app, user or device shows more than the
 checks that named it. Expand an object to see its facts. A red **risk** or amber **to review** badge says how many
 need attention.
 
@@ -307,7 +309,7 @@ All settings go in `GlobalSettings` of `maester-config.json`.
 | `ZeroTrustAssessment.MaxReportAgeDays` | `7` | Refuse a report older than this. `0` turns the check off. |
 | `ZeroTrustAssessment.EmbedReport` | `true` | Embed the assessment's own HTML report in the Maester report. |
 | `ZeroTrustAssessment.WorkshopPlan` | `true` | Add the Zero Trust Workshop plan, with the status of each task, to the Maester report. |
-| `ZeroTrustAssessment.ObjectFacts` | `true` | Add what the assessment's export says about each app, user, device and policy to the Affected objects page. |
+| `ZeroTrustAssessment.ObjectFacts` | `true` | Add what the assessment's export says about each app, user, device and policy to the Assets page. |
 | `ZeroTrustAssessment.OutputPath` | temporary | Where the assessment writes its report and export. Kept when set. |
 | `ZeroTrustAssessment.Pillar` | `All` | Run one pillar only: `Identity`, `Devices`, `Network`, `Data`, `Infrastructure`, `SecOps` or `AI`. |
 | `ZeroTrustAssessment.Tests` | all | Run only these assessment test IDs, for example `["21770", "21771"]`. |
