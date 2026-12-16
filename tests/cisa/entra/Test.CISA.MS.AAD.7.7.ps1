@@ -29,7 +29,7 @@
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Author = 'soulemike',
-        Contributor = ('michaelmsonne', 'JeanPhilippeGeorge')
+        Contributor = ('michaelmsonne', 'JeanPhilippeGeorge', 'JeremyFinney-lgtm')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -52,7 +52,15 @@
                 expand = "policy(expand=rules)"
             }
         }
-        $policy = Invoke-MtGraphRequest @policySplat
+        try {
+            $policy = Invoke-MtGraphRequest @policySplat -ErrorAction Stop
+        } catch {
+            if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
+                Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
+                return $null
+            }
+            throw
+        }
 
         $eligibleNotify = $policy.policy.rules | Where-Object {`
                 $_.id -eq "Notification_Admin_Admin_Eligibility" -and `
@@ -78,9 +86,9 @@
     $resultPass = "✅ Pass"
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has notifications for any highly privileged role assignments:`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Your tenant has notifications for any highly privileged role assignments.`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "Your tenant has highly privileged roles without notifications.`n`n"
+        $testResultMarkdown = "Your tenant has highly privileged roles without notifications.`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n"
         $testResultMarkdown += "| Role | Eligible Notification | Active Notification |`n"
         $testResultMarkdown += "| --- | --- | --- |`n"
         $misconfigured | ForEach-Object {

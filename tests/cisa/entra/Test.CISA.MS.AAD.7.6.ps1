@@ -29,7 +29,7 @@
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Author = 'soulemike',
-        Contributor = ('ThorNicolai', 'JeanPhilippeGeorge')
+        Contributor = ('ThorNicolai', 'JeanPhilippeGeorge', 'JeremyFinney-lgtm')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -46,16 +46,24 @@
             expand = "policy(expand=rules)"
         }
     }
-    $policy = Invoke-MtGraphRequest @policySplat
+    try {
+        $policy = Invoke-MtGraphRequest @policySplat -ErrorAction Stop
+    } catch {
+        if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
+            Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
+            return $null
+        }
+        throw
+    }
 
     $testResult = ($policy.policy.rules | Where-Object {`
                 $_.'@odata.type' -eq "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule"
         }).setting.isApprovalRequired -eq $true
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant requires approval for the activation of the Global Administrator role."
+        $testResultMarkdown = "Well done. Your tenant requires approval for the activation of the Global Administrator role.`n`n**Data source:** Microsoft Graph PIM role-management policy data."
     } else {
-        $testResultMarkdown = "Your tenant does not require approval for the activation of the Global Administrator role"
+        $testResultMarkdown = "Your tenant does not require approval for the activation of the Global Administrator role.`n`n**Data source:** Microsoft Graph PIM role-management policy data."
     }
     Add-MtTestResultDetail -Result $testResultMarkdown
 

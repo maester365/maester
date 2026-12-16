@@ -1269,12 +1269,12 @@
       "Id": "mdo_commonattachmentsfilter",
       "Tests": [
         {
-          "Test": "CISA.MS.EXO.10.1",
+          "Test": "CISA.MS.SECURITYSUITE.1.3",
           "Relation": "Broader",
           "Reason": "Near-Same: same helper as 9.1; also scores the default and rule-less custom policies."
         },
         {
-          "Test": "CISA.MS.EXO.9.1",
+          "Test": "CISA.MS.SECURITYSUITE.1.1",
           "Relation": "Broader",
           "Reason": "Near-Same: also fails when the default (or a rule-less custom policy) lacks the filter although no user gets it."
         },
@@ -1569,7 +1569,7 @@
       "Id": "mdo_zapmalware",
       "Tests": [
         {
-          "Test": "CISA.MS.EXO.10.3",
+          "Test": "CISA.MS.SECURITYSUITE.1.2",
           "Relation": "Broader",
           "Reason": "Near-Same: also fails when the default (or a rule-less custom policy) lacks ZAP although no user gets it."
         },
