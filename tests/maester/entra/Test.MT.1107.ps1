@@ -72,9 +72,12 @@
         return $true
     }
 
-    $deletedGroupsFound = @()
+    $packageIds = @($packages.id | Where-Object { $_ })
+    $policiesByPackage = Get-MtEntitlementManagementData -Resource Policy -Id $packageIds -UseLegacyPackageUri
+    $scopesByPackage = Get-MtEntitlementManagementData -Resource RoleScope -Id $packageIds
+    $groupReferences = [System.Collections.Generic.List[object]]::new()
 
-    # Check each access package for deleted groups
+    # Keep the original order of references for the report, including repeated references.
     foreach ($package in $packages) {
         $packageId = if ($package.id) { $package.id } else { $package.PSObject.Properties['id'].Value }
 
@@ -86,50 +89,18 @@
         $packageName = if ($package.displayName) { $package.displayName } else { $package.PSObject.Properties['displayName'].Value }
         Write-Verbose "Checking access package: $packageName (ID: $packageId)"
 
-        # Get access package assignment policies
         try {
-            $policies = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackages/$packageId/assignmentPolicies" -ApiVersion beta
-
-            $policyArray = @()
-            if ($policies -is [Array]) {
-                $policyArray = $policies
-            } elseif ($null -ne $policies.value) {
-                $policyArray = $policies.value
-            } elseif ($null -ne $policies) {
-                $policyArray = @($policies)
-            }
-
-            foreach ($policy in $policyArray) {
-                if ($policy.requestApprovalSettings) {
-                    foreach ($stage in $policy.requestApprovalSettings.approvalStages) {
-                        if ($stage.primaryApprovers) {
-                            foreach ($approver in $stage.primaryApprovers) {
-                                if ($approver.'@odata.type' -eq '#microsoft.graph.groupMembers') {
-                                    $groupId = $approver.groupId
-
-                                    # Try to get the group
-                                    try {
-                                        $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
-                                        if ($null -eq $group -or $null -eq $group.id) {
-                                            $deletedGroupsFound += [PSCustomObject]@{
-                                                Type           = "Access Package"
-                                                Name           = $packageName
-                                                Id             = $packageId
-                                                DeletedGroupId = $groupId
-                                                Context        = "Approval Stage Primary Approver"
-                                            }
-                                        }
-                                    } catch {
-                                        $deletedGroupsFound += [PSCustomObject]@{
-                                            Type           = "Access Package"
-                                            Name           = $packageName
-                                            Id             = $packageId
-                                            DeletedGroupId = $groupId
-                                            Context        = "Approval Stage Primary Approver"
-                                        }
-                                    }
-                                }
-                            }
+            foreach ($policy in $policiesByPackage[$packageId]) {
+                foreach ($stage in $policy.requestApprovalSettings.approvalStages) {
+                    foreach ($approver in $stage.primaryApprovers) {
+                        if ($approver.'@odata.type' -eq '#microsoft.graph.groupMembers') {
+                            $groupReferences.Add([PSCustomObject]@{
+                                    Type           = "Access Package"
+                                    Name           = $packageName
+                                    Id             = $packageId
+                                    DeletedGroupId = $approver.groupId
+                                    Context        = "Approval Stage Primary Approver"
+                                })
                         }
                     }
                 }
@@ -138,56 +109,22 @@
             Write-Verbose "Could not retrieve assignment policies for access package: $packageName"
         }
 
-        # Get access package resources (groups assigned through the package)
         try {
-            $resources = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackages/$packageId/accessPackageResourceRoleScopes?`$expand=accessPackageResourceScope" -ApiVersion beta
-
-            $resourceArray = @()
-            if ($resources -is [Array]) {
-                $resourceArray = $resources
-            } elseif ($null -ne $resources.value) {
-                $resourceArray = $resources.value
-            } elseif ($null -ne $resources) {
-                $resourceArray = @($resources)
-            }
-
-            foreach ($resource in $resourceArray) {
+            foreach ($resource in $scopesByPackage[$packageId]) {
                 $resourceScope = $resource.accessPackageResourceScope
                 $resourceType = if ($resourceScope.originSystem) { $resourceScope.originSystem } else { $resourceScope.PSObject.Properties['originSystem'].Value }
                 $groupId = if ($resourceScope.originId) { $resourceScope.originId } else { $resourceScope.PSObject.Properties['originId'].Value }
                 $resourceDisplayName = if ($resourceScope.displayName) { $resourceScope.displayName } else { $resourceScope.PSObject.Properties['displayName'].Value }
 
                 if ($resourceType -eq 'AadGroup' -and $groupId) {
-                    $groupStillExists = $false
-                    $actualGroupName = $resourceDisplayName
-
-                    try {
-                        $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
-                        if ($group -and $group.id) {
-                            $groupStillExists = $true
-                        }
-                    } catch {
-                        # Try to get from deleted items
-                        try {
-                            $deletedGroup = Invoke-MtGraphRequest -RelativeUri "directory/deletedItems/$groupId" -ApiVersion beta -ErrorAction Stop
-                            if ($deletedGroup -and $deletedGroup.displayName) {
-                                $actualGroupName = $deletedGroup.displayName
-                            }
-                        } catch {
-                            Write-Verbose "Could not retrieve deleted group name for $groupId"
-                        }
-                    }
-
-                    if (-not $groupStillExists) {
-                        $deletedGroupsFound += [PSCustomObject]@{
+                    $groupReferences.Add([PSCustomObject]@{
                             Type                = "Access Package"
                             Name                = $packageName
                             Id                  = $packageId
                             DeletedGroupId      = $groupId
                             Context             = "Resource Assignment"
-                            ResourceDisplayName = $actualGroupName
-                        }
-                    }
+                            ResourceDisplayName = $resourceDisplayName
+                        })
                 }
             }
         } catch {
@@ -195,7 +132,6 @@
         }
     }
 
-    # Check access package catalogs for deleted groups
     try {
         $catalogs = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageCatalogs" -ApiVersion beta
 
@@ -208,61 +144,54 @@
             $catalogArray = @($catalogs)
         }
 
+        $catalogIds = @(foreach ($catalog in $catalogArray) { [string]$catalog.id })
+        $resourcesByCatalog = Get-MtEntitlementManagementData -Resource CatalogResource -Id $catalogIds
         foreach ($catalog in $catalogArray) {
             Write-Verbose "Checking catalog: $($catalog.displayName)"
 
-            try {
-                $resources = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageCatalogs/$($catalog.id)/accessPackageResources" -ApiVersion beta
-
-                $resourceArray = @()
-                if ($resources -is [Array]) {
-                    $resourceArray = $resources
-                } elseif ($null -ne $resources.value) {
-                    $resourceArray = $resources.value
-                } elseif ($null -ne $resources) {
-                    $resourceArray = @($resources)
+            foreach ($resource in $resourcesByCatalog[[string]$catalog.id]) {
+                if ($resource.resourceType -eq 'AadGroup' -or $resource.originSystem -eq 'AadGroup') {
+                    $groupReferences.Add([PSCustomObject]@{
+                            Type                = "Catalog"
+                            Name                = $catalog.displayName
+                            Id                  = $catalog.id
+                            DeletedGroupId      = $resource.originId
+                            Context             = "Catalog Resource"
+                            ResourceDisplayName = $resource.displayName
+                        })
                 }
-
-                foreach ($resource in $resourceArray) {
-                    if ($resource.resourceType -eq 'AadGroup' -or $resource.originSystem -eq 'AadGroup') {
-                        $groupId = $resource.originId
-                        $actualGroupName = $resource.displayName
-
-                        $groupStillExists = $false
-                        try {
-                            $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
-                            if ($group -and $group.id) {
-                                $groupStillExists = $true
-                            }
-                        } catch {
-                            try {
-                                $deletedGroup = Invoke-MtGraphRequest -RelativeUri "directory/deletedItems/$groupId" -ApiVersion beta -ErrorAction Stop
-                                if ($deletedGroup -and $deletedGroup.displayName) {
-                                    $actualGroupName = $deletedGroup.displayName
-                                }
-                            } catch {
-                                Write-Verbose "Could not retrieve deleted group name for $groupId in catalog"
-                            }
-                        }
-
-                        if (-not $groupStillExists) {
-                            $deletedGroupsFound += [PSCustomObject]@{
-                                Type                = "Catalog"
-                                Name                = $catalog.displayName
-                                Id                  = $catalog.id
-                                DeletedGroupId      = $groupId
-                                Context             = "Catalog Resource"
-                                ResourceDisplayName = $actualGroupName
-                            }
-                        }
-                    }
-                }
-            } catch {
-                Write-Verbose "Could not retrieve resources for catalog: $($catalog.displayName)"
             }
         }
     } catch {
         Write-Verbose "Could not retrieve access package catalogs: $_"
+    }
+
+    $groupIds = @(foreach ($reference in $groupReferences) { [string]$reference.DeletedGroupId })
+    $groupsById = Get-MtEntitlementManagementData -Resource Group -Id $groupIds
+
+    # Only failed group GETs triggered a recycle-bin lookup in the original check.
+    # Approver references keep their original name handling, even for recoverable groups.
+    $deletedItemIds = [System.Collections.Generic.List[string]]::new()
+    $deletedGroupsFound = @(foreach ($reference in $groupReferences) {
+            $groupId = [string]$reference.DeletedGroupId
+            $group = $groupsById[$groupId]
+            if ($reference.Context -eq 'Approval Stage Primary Approver') {
+                if ($null -ne $group.id) { continue }
+            } else {
+                if ($group -and $group.id) { continue }
+                if (!$groupsById.ContainsKey($groupId)) { $deletedItemIds.Add($groupId) }
+            }
+            $reference
+        })
+
+    $deletedItemsById = Get-MtEntitlementManagementData -Resource DeletedGroup -Id $deletedItemIds.ToArray()
+    foreach ($reference in $deletedGroupsFound) {
+        if ($reference.Context -eq 'Approval Stage Primary Approver') { continue }
+        $groupId = [string]$reference.DeletedGroupId
+        $deletedGroupName = $deletedItemsById[$groupId].displayName
+        if (!$groupsById.ContainsKey($groupId) -and $deletedGroupName) {
+            $reference.ResourceDisplayName = $deletedGroupName
+        }
     }
 
     # Evaluate results
