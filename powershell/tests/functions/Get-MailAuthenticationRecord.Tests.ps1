@@ -167,6 +167,16 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     }
 
     It 'classifies DNS_INFO_NO_RECORDS as a missing DMARC record' {
+        Mock Resolve-MtDnsOverHttpsTxtRecord -ModuleName Maester {
+            [pscustomobject]@{
+                Status     = 'NXDomain'
+                Answers    = [string[]]@()
+                Error      = $null
+                DataSource = 'DNS over HTTPS'
+                Endpoint   = 'https://cloudflare-dns.com/dns-query'
+            }
+        }
+
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'Failure to obtain record'
     }
 
@@ -204,6 +214,15 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
                 [System.Management.Automation.ErrorCategory]::ResourceUnavailable,
                 $null
             )
+        }
+        Mock Resolve-MtDnsOverHttpsTxtRecord -ModuleName Maester {
+            [pscustomobject]@{
+                Status     = 'Error'
+                Answers    = [string[]]@()
+                Error      = 'DNS over HTTPS failed'
+                DataSource = 'DNS over HTTPS'
+                Endpoint   = $null
+            }
         }
 
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'DNS lookup unavailable'

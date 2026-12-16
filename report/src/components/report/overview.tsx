@@ -224,17 +224,17 @@ export function Checked() {
   const total = types.reduce((s, t) => s + t.count, 0)
   return (
     <section className="mt-sec">
-      <div className="mt-sechead"><h2 className="mt-h2">What Maester checked</h2><Link to="/affected-objects">All {total} objects →</Link></div>
+      <div className="mt-sechead"><h2 className="mt-h2">What Maester checked</h2><Link to="/assets">All {total} assets →</Link></div>
       <div className="mt-checked">
         {types.map((t) => (
-          <Link key={t.type} to="/affected-objects" className="mt-card mt-obj">
+          <Link key={t.type} to="/assets" className="mt-card mt-obj">
             {t.icon ? <img className="mt-fm lg" src={`${ICON_BASE}/features/${t.icon}.svg`} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden" }} /> : <span className="mt-fm lg" />}
             <span className="t"><b className="mt-num">{t.count}</b><span>{t.count === 1 ? t.name : t.name.endsWith("y") ? `${t.name.slice(0, -1)}ies` : `${t.name}s`}</span></span>
             {t.failing > 0 && <span className="mt-badge bad">{t.failing} in failing tests</span>}
           </Link>
         ))}
       </div>
-      {reads > 0 && <p className="mt-note" style={{ margin: 0 }}>The run also read {plural(reads, "other tenant setting")}, listed under Affected objects.</p>}
+      {reads > 0 && <p className="mt-note" style={{ margin: 0 }}>The run also read {plural(reads, "other tenant setting")}, listed under Assets.</p>}
     </section>
   )
 }

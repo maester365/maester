@@ -36,7 +36,7 @@ Describe 'Merged AD Group Policy checks' {
         $script:report | Add-Member -NotePropertyName Password -NotePropertyValue 'SECRET-MUST-NOT-PRINT'
         InModuleScope Maester { Test-MtAdGpoCpasswordFoundCount | Should -BeFalse }
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter {
-            $Result -match 'Example &#124; GPO' -and $Result -notmatch 'SECRET-MUST-NOT-PRINT'
+            $Result -match 'Example \\\| GPO' -and $Result -notmatch 'SECRET-MUST-NOT-PRINT'
         }
     }
 
@@ -51,7 +51,7 @@ Describe 'Merged AD Group Policy checks' {
         InModuleScope Maester { Test-MtAdGpoCpasswordFoundCount | Should -BeFalse }
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter {
             $Result -match '1 of 1 GPOs expose passwords' -and
-            [regex]::Matches($Result, '(?m)^\| Example &#124; GPO \|').Count -eq 1
+            [regex]::Matches($Result, '(?m)^\| Example \\\| GPO \|').Count -eq 1
         }
     }
 
@@ -105,7 +105,7 @@ Describe 'Merged AD Group Policy checks' {
     It 'fails when application rights are absent and lists affected policies' {
         $script:report.HasApplyGroupPolicyAce = $false
         InModuleScope Maester { Test-MtAdGpoNoApplyGroupPolicyAceCount | Should -BeFalse }
-        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Result -match 'Example &#124; GPO' -and -not $Investigate }
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Result -match 'Example \\\| GPO' -and -not $Investigate }
     }
 
     It 'errors rather than passing when application rights are unreadable' {
@@ -116,7 +116,7 @@ Describe 'Merged AD Group Policy checks' {
     It 'fails on deny ACEs and lists affected policies' {
         $script:report.HasDenyAce = $true
         InModuleScope Maester { Test-MtAdGpoDenyAceCount | Should -BeFalse }
-        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Result -match 'Example &#124; GPO' -and -not $Investigate }
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Result -match 'Example \\\| GPO' -and -not $Investigate }
     }
 
     It 'does not pass unreadable deny ACEs' {
