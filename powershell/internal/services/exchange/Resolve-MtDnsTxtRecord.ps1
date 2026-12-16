@@ -49,6 +49,7 @@
 
     $useSessionCache = $null -eq $DnsServerIpAddress -and -not $QuickTimeout -and -not $NoHostsFile
     $cacheKey = $Name.ToLowerInvariant()
+    $queryName = "$($Name.TrimEnd('.'))."
     if ($useSessionCache) {
         if ($__MtSession.DnsTxtCache -isnot [System.Collections.IDictionary]) {
             $__MtSession.DnsTxtCache = @{}
@@ -71,7 +72,7 @@
 
     if ($IsWindows) {
         $resolveSplat = @{
-            Name        = $Name
+            Name        = $queryName
             Type        = 'TXT'
             ErrorAction = 'Stop'
         }
@@ -112,7 +113,7 @@
     }
     else {
         $resolveSplat = @{
-            Query       = $Name
+            Query       = $queryName
             QueryType   = 'TXT'
             ErrorAction = 'Stop'
         }
