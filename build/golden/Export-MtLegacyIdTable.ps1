@@ -13,7 +13,9 @@
     are matched by prefix (FamilyPrefixes) at runtime.
 
     Every historical ID that is not a current ID is mapped to its current ID, or to 'retired':
-      manual   - the ID is listed in $ManualOverrides below
+      manual   - the ID is listed in $ManualOverrides below, or in build/golden/native-test-replacements/
+                 (one <old ID>.txt per replaced test; its 2.x spelling without the CISA. prefix and any
+                 zero-padded spelling such as MS.EXO.09.5 map the same way)
       prefix   - a known prefix rename (for example 'MS.' -> 'CISA.MS.') yields a current ID
       title    - a historical title (text after the colon, normalised) equals the title of exactly one current test
       function - the single check function called in the It body is called by exactly one current test
@@ -47,6 +49,14 @@ param (
 $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path -Path $RepoRoot).Path
 
+function Get-ReplacementKey {
+    # The spelling of a test ID used to look it up in the native test replacements: the 2.x 'MS.' prefix of a
+    # CISA check becomes 'CISA.MS.', and leading zeros of dotted numbers go ('MS.EXO.09.5' -> 'CISA.MS.EXO.9.5').
+    param([string] $Id)
+    if ($Id.StartsWith('MS.', [System.StringComparison]::Ordinal)) { $Id = 'CISA.' + $Id }
+    ($Id -replace '(?<=\.)0+(?=\d)', '').ToUpperInvariant()
+}
+
 #region Manual overrides
 # Reviewed by hand. Value is a current ID or 'retired'. Applied before every automatic rule.
 $ManualOverrides = [ordered]@{
@@ -66,42 +76,16 @@ $ManualOverrides = [ordered]@{
     'MFA for Guests should pass'                                                                                                   = 'retired'
     'MFA for Guests that excludes any guest type should fail'                                                                      = 'retired'
     'Policy without non persistent browser session should fail'                                                                    = 'retired'
-    'CISA.MS.EXO.11.1'                                                                                                            = 'CISA.MS.SECURITYSUITE.2.1'
-    'CISA.MS.EXO.11.2'                                                                                                            = 'CISA.MS.SECURITYSUITE.2.4'
-    'CISA.MS.EXO.16.1'                                                                                                            = 'CISA.MS.SECURITYSUITE.4.1'
-    'CISA.MS.EXO.16.2'                                                                                                            = 'CISA.MS.SECURITYSUITE.4.2'
-    'MS.EXO.11.1'                                                                                                                 = 'CISA.MS.SECURITYSUITE.2.1'
-    'MS.EXO.11.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.2.4'
-    'MS.EXO.16.1'                                                                                                                 = 'CISA.MS.SECURITYSUITE.4.1'
-    'MS.EXO.16.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.4.2'
-    # Exchange DLP requirements consolidated into the Security Suite sensitive-information requirement.
-    'CISA.MS.EXO.08.1' = 'CISA.MS.SECURITYSUITE.3.1'
-    'CISA.MS.EXO.8.1' = 'CISA.MS.SECURITYSUITE.3.1'
-    'CISA.MS.EXO.8.2' = 'CISA.MS.SECURITYSUITE.3.1'
-    'CISA.MS.EXO.8.4' = 'CISA.MS.SECURITYSUITE.3.1'
-    'MS.EXO.08.1' = 'CISA.MS.SECURITYSUITE.3.1'
-    'MS.EXO.08.2' = 'CISA.MS.SECURITYSUITE.3.1'
-    'MS.EXO.08.4' = 'CISA.MS.SECURITYSUITE.3.1'
-    'MS.EXO.8.1' = 'CISA.MS.SECURITYSUITE.3.1'
-    'MS.EXO.8.2' = 'CISA.MS.SECURITYSUITE.3.1'
-    'MS.EXO.8.4' = 'CISA.MS.SECURITYSUITE.3.1'
-    # CISA moved the email malware checks to the Security Suite baseline.
-    'CISA.MS.EXO.09.5'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.1'
-    'CISA.MS.EXO.9.5'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
-    'CISA.MS.EXO.10.3'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.2'
-    'CISA.MS.EXO.9.1'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
-    'CISA.MS.EXO.9.3'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
-    'CISA.MS.EXO.10.1'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.3'
-    'CISA.MS.EXO.10.2'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.3'
-    'MS.EXO.09.5'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.1'
-    'MS.EXO.9.5'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
-    'MS.EXO.10.3'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.2'
-    'MS.EXO.9.1'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
-    'MS.EXO.9.3'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
-    'MS.EXO.10.1'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.3'
-    'MS.EXO.10.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.3'
 }
 #endregion Manual overrides
+
+# Tests replaced by another built-in test, one file per old ID (build/golden/native-test-replacements/), so pull
+# requests that retire different tests don't edit the same lines here. Keyed by Get-ReplacementKey.
+$NativeTestReplacements = @{}
+$replacementSource = & (Join-Path $PSScriptRoot 'Get-MtNativeTestReplacement.ps1') -RepoRoot $RepoRoot
+foreach ($oldId in $replacementSource.Keys) {
+    $NativeTestReplacements[(Get-ReplacementKey $oldId)] = $replacementSource[$oldId]
+}
 
 # Historical IDs too generic to identify a Maester test: a user's own test could use them ('EIDSCA: ...'),
 # and a listed ID makes Maester skip, and Update-MaesterTests delete, such a test. Left out of the table.
@@ -399,6 +383,8 @@ foreach ($record in $history.Values) {
     $currentId = 'retired'; $rule = 'retired'
     if ($ManualOverrides.Contains($record.Id)) {
         $currentId = $ManualOverrides[$record.Id]; $rule = 'manual'
+    } elseif ($NativeTestReplacements.ContainsKey((Get-ReplacementKey $record.Id))) {
+        $currentId = $NativeTestReplacements[(Get-ReplacementKey $record.Id)]; $rule = 'manual'
     } elseif ($prefixTarget) {
         $currentId = $prefixTarget; $rule = 'prefix'
     }

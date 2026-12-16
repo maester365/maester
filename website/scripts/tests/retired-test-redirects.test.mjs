@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,8 +8,12 @@ test('retired native tests redirect to their surviving checks without removing U
 	const previous = process.cwd();
 	const fixture = mkdtempSync(join(tmpdir(), 'maester-redirects-'));
 	const source = new URL('../../src/lib/redirects.mjs', import.meta.url);
-	const registry = readFileSync(new URL('../../../build/golden/native-test-replacements.psd1', import.meta.url), 'utf8');
-	const replacements = Object.fromEntries([...registry.matchAll(/'([^']+)'\s*=\s*'([^']+)'/g)].map((match) => [match[1], match[2]]));
+	const registry = new URL('../../../build/golden/native-test-replacements/', import.meta.url);
+	const replacements = Object.fromEntries(
+		readdirSync(registry)
+			.filter((name) => name.endsWith('.txt'))
+			.map((name) => [name.slice(0, -4), readFileSync(new URL(name, registry), 'utf8').trim()])
+	);
 	const contract = readFileSync(new URL('../../src/data/url-contract.txt', import.meta.url), 'utf8');
 	try {
 		mkdirSync(join(fixture, 'src/data'), { recursive: true });
