@@ -151,7 +151,8 @@
             Write-Verbose "Checking catalog: $($catalog.displayName)"
 
             foreach ($resource in $resourcesByCatalog[[string]$catalog.id]) {
-                if ($resource.resourceType -eq 'AadGroup' -or $resource.originSystem -eq 'AadGroup') {
+                # A resource without an originId names no group to look up.
+                if (($resource.resourceType -eq 'AadGroup' -or $resource.originSystem -eq 'AadGroup') -and $resource.originId) {
                     $groupReferences.Add([PSCustomObject]@{
                             Type                = "Catalog"
                             Name                = $catalog.displayName

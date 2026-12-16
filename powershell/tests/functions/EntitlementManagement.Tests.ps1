@@ -274,12 +274,14 @@ Describe 'Entitlement management check parity' {
         $script:UnexpectedRequests | Should -BeNullOrEmpty
     }
 
-    It 'does not look up a group for an approver that has no groupId' {
+    It 'does not look up or report a group reference that has no group ID' {
         # Graph's beta policies name the group of a groupMembers approver in id, not in groupId. A lookup built
-        # from the missing groupId would be groups/ with no ID, which is every group in the tenant.
+        # from the missing groupId would be groups/ with no ID, which is every group in the tenant. The same goes
+        # for a group resource of a catalog that has no originId.
         $script:Tenant = New-MtEntitlementFixture -PackageCount 3 -CatalogCount 2 -GroupCount 6 -DeletedCount 3 -DeletedReferences 8 -InactiveCount 2
         $Approvers = $script:Tenant.Policies['package-1'][0].requestApprovalSettings.approvalStages[0].primaryApprovers
         $Approvers.Add(@{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'group-000'; description = 'Approvers'; isBackup = $false })
+        $script:Tenant.CatalogResources['catalog-1'].Add(@{ originSystem = 'AadGroup'; displayName = 'Group without an origin' })
         $Expected = (Get-Content $script:BaselinePath -Raw | ConvertFrom-Json -AsHashtable).small[0]
 
         Test-MtEntitlementManagementDeletedGroups | Should -Be $Expected.result
