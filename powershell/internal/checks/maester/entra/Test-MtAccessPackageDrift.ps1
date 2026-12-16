@@ -256,7 +256,7 @@
         $testResultMarkdown += "`n`n❔ The resources of the entitlement management catalogs could not be read ($($catalogError -replace '\|', '\|')), so only the resources with drift are counted."
     }
 
-    # Link every object to its admin portal page: the Affected objects page of the report picks them up
+    # Link every object to its admin portal page: the Assets page of the report picks them up
     # from these deep links (see powershell/internal/report/affected-objects).
     $entraPortal = $__MtSession.AdminPortalUrl.Entra
     # The kinds of object in the drift report, mapped to the shared portal link templates.
