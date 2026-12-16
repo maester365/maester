@@ -327,6 +327,13 @@ Describe 'CIS GitHub organization setting tests' {
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $SkippedBecause -eq 'Custom' }
         }
 
+        It '<Function> is skipped when the deletion setting is null' -ForEach $deletionCases {
+            $script:orgResponse.$Field = $null
+            & $Function -MaximumOwners 5 | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -match $Field }
+            Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
+        }
+
         It '<Function> escapes owner logins in the result' -ForEach $deletionCases {
             $script:owners = @([pscustomobject]@{ login = '[x](https://example.invalid)'; id = 13 })
             & $Function -MaximumOwners 3 | Should -BeTrue

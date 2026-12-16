@@ -28,6 +28,10 @@
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "GitHub organization response did not include required field '$field'. This field is required to evaluate $id and may be missing because of permissions, plan, API version, or organization type."
         return $null
     }
+    if ($org.$field -isnot [bool]) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "GitHub organization field '$field' is not true or false, so $id cannot tell who can delete $noun."
+        return $null
+    }
 
     $approved = @($ApprovedOwners | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
     $maximum = [Math]::Max(0, $MaximumOwners)
