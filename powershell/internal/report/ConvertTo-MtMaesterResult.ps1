@@ -710,33 +710,40 @@ function New-MtResultConfig {
     )
 
     if ($null -eq $RunConfig) { return $null }
-    # Configuration is JSON-shaped, as normalized by Resolve-MtRunConfig. Detach every nested value
-    # before redaction so reporting cannot change caller input or settings still used by checks.
-    $detached = $RunConfig | ConvertTo-Json -Depth 100 | ConvertFrom-Json -NoEnumerate
-    if (-not $script:__MtSettingsRegistry) {
-        $script:__MtSettingsRegistry = Import-PowerShellDataFile -Path (Join-Path $ExecutionContext.SessionState.Module.ModuleBase 'assets/MaesterSettings.psd1')
-    }
-    if ($detached.PSObject.Properties['GlobalSettings'] -and $null -ne $detached.GlobalSettings) {
-        foreach ($key in $script:__MtSettingsRegistry.Settings.Keys) {
-            if ($script:__MtSettingsRegistry.Settings[$key].Sensitive -and $detached.GlobalSettings.PSObject.Properties[$key]) {
-                $detached.GlobalSettings.$key = '<redacted>'
-            }
-        }
-    }
-    if ($NativeRows.Count -eq 0) { return $detached }
 
-    $copy = [pscustomobject]@{}
-    foreach ($p in $detached.PSObject.Properties) {
-        if ($p.Name -in 'TestSettings', 'TestSettingsHash') { continue }
-        $copy | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value
+    # The result records the config, so the value of a sensitive setting is replaced before it is copied.
+    $registry = (Get-MtSettingRegistry).Settings
+    $globalSettings = if ($RunConfig.PSObject.Properties['GlobalSettings']) { $RunConfig.GlobalSettings } else { $null }
+    if ($globalSettings -and @($globalSettings.PSObject.Properties | Where-Object { $null -ne $_.Value -and $registry.ContainsKey($_.Name) -and $registry[$_.Name].Sensitive }).Count -gt 0) {
+        $redacted = [pscustomobject]@{}
+        foreach ($p in $globalSettings.PSObject.Properties) {
+            $isSensitive = $null -ne $p.Value -and $registry.ContainsKey($p.Name) -and $registry[$p.Name].Sensitive
+            $redacted | Add-Member -NotePropertyName $p.Name -NotePropertyValue $(if ($isSensitive) { '[redacted]' } else { $p.Value })
+        }
+        $globalSettings = $redacted
     }
+    $withSettings = {
+        param($skip)
+        $object = [pscustomobject]@{}
+        foreach ($p in $RunConfig.PSObject.Properties) {
+            if ($p.Name -in $skip) { continue }
+            $object | Add-Member -NotePropertyName $p.Name -NotePropertyValue $(if ($p.Name -eq 'GlobalSettings') { $globalSettings } else { $p.Value })
+        }
+        $object
+    }
+    if ($NativeRows.Count -eq 0) {
+        if ([object]::ReferenceEquals($globalSettings, $RunConfig.GlobalSettings)) { return $RunConfig }
+        return & $withSettings @()
+    }
+
+    $copy = & $withSettings @('TestSettings', 'TestSettingsHash')
     $catalog = @{}
     foreach ($t in @(Get-MtTestCatalog)) { if ($t.Id) { $catalog[$t.Id] = $t } }
     $settings = foreach ($row in $Rows) {
         $entry = [ordered]@{ Id = $row.Id; Title = $row.Title; Severity = $row.Severity }
         $default = if ($row.ParentId -and $catalog.ContainsKey($row.ParentId)) { $catalog[$row.ParentId].Severity } elseif ($catalog.ContainsKey($row.Id)) { $catalog[$row.Id].Severity } else { $null }
         if ($default) { $entry.DefaultSeverity = $default }
-        $user = if ($detached.TestSettingsHash) { $detached.TestSettingsHash.PSObject.Properties[$row.Id].Value } else { $null }
+        $user = if ($RunConfig.TestSettingsHash -and $RunConfig.TestSettingsHash.ContainsKey($row.Id)) { $RunConfig.TestSettingsHash[$row.Id] } else { $null }
         if ($user) {
             foreach ($p in $user.PSObject.Properties) { if ($p.Name -notin 'Id', 'Title', 'Severity') { $entry[$p.Name] = $p.Value } }
         }

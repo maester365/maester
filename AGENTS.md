@@ -24,9 +24,33 @@ maester.dev), `report/` (React app that builds the HTML report template).
   duplicates" below).
 - `powershell/tests/` — **unit tests for the module itself**.
 
+## Mock data for every test, and bugs reproduced first
+
+Maester can record Microsoft Graph responses to JSON fixtures and replay them with no network
+(`Enable-MtGraphFixture`; guide: `website/docs/writing-tests/graph-fixtures.md`). Two rules follow:
+
+- **Every new test that reads Microsoft Graph ships with mock data**: fixtures in a scenario
+  under `powershell/tests/fixtures/graph-replay` in which it passes and one in which it fails, with both
+  results in the scenarios' `scenario.json` `expectations`. `GraphFixtureCoverage.Tests.ps1` enforces it;
+  the tests that predate the rule are in `coverage-baseline.txt`, which only shrinks (remove a test's line
+  when you give it mock data; never add one). A change to a test in that list does not have to add mock
+  data. Hand-written fixtures use fake IDs starting `fa4efa4e` and fake domains; never commit real tenant
+  data or a `.salt` file.
+- **Fix a bug by reproducing it first**: capture (sanitised recording) or hand-write the Graph responses that
+  trigger it, add them as a regression scenario (`issue-<number>-<what>`) with the result the check should
+  give, run `./powershell/tests/pester.ps1 -Include 'GraphFixtureScenarios*'` and see it fail, then fix the
+  check until it passes. Commit the scenario with the fix.
+
+Work offline with `Enable-MtGraphFixture -Mode Replay -Path ./powershell/tests/fixtures/graph-replay -Scenario
+well-configured` and `Invoke-MtTest -Path <file>`; `(Get-MtGraphFixtureStatus).Missing` lists the requests that
+still need a fixture, and `New-MtGraphFixture` writes one.
+
 ## Commands
 
-- Unit tests: `./powershell/tests/pester.ps1` — run before pushing. These enforce
+- New built-in test: `git add` its files, then `./build/golden/Export-MtGoldenFixture.ps1` and commit
+  `powershell/tests/fixtures/golden/selection.json` (the selection counts change); the unit tests fail otherwise.
+- Unit tests: `./powershell/tests/pester.ps1` — run before pushing. Some checks (file encoding) only see files
+  git tracks, so `git add` new files first. These enforce
   naming, exports, help, and PSScriptAnalyzer conventions; fix what they flag.
 - Build module: `./build/Build-MaesterModule.ps1`; validate: `./build/Test-MaesterModuleOutput.ps1`
 - Website: `cd website && npm ci && npm start` · Report: `cd report && npm ci && npm run build`
@@ -82,7 +106,7 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   (`global-secure-access`, not `GlobalSecureAccess`). No two paths may differ only in case.
 - One name per service, the same everywhere: `ad`, `azure`, `azure-devops`, `copilot`,
   `copilot-studio`, `defender`, `entra`, `exchange`, `fabric`, `foundry`, `github`,
-  `global-secure-access`, `graph`, `intune`, `purview`, `sharepoint`, `teams`, `xspm`.
+  `global-secure-access`, `graph`, `intune`, `power-platform`, `purview`, `sharepoint`, `teams`, `xspm`.
   Folders name the product whose settings a check reads, never a theme: an AI check goes in
   the folder of its product (an Entra agent identity check in `entra/`) and declares
   `Area = 'ai'`. A new service must be added to the guide and the test.

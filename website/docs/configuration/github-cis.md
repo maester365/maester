@@ -50,7 +50,7 @@ The example uses synthetic IDs and branch classifications. Replace them with the
 
 ### Repositories and completeness
 
-`Organization` must exactly match the connected organization. Each repository needs a positive numeric `Id` and Boolean `InUse`. Use REST database IDs, not names or GraphQL node IDs. These numeric IDs differ from the string IDs used by [GitHub deletion approvals](./github-deletion-policy.md).
+`Organization` must exactly match the connected organization. Each repository needs a positive numeric `Id` and Boolean `InUse`. Use REST database IDs, not names or GraphQL node IDs.
 
 Set `Complete` to `true` only after comparing the declaration with an authoritative organization inventory. It is your confirmation of scope; it does not establish that the token can see every repository. Maester reads every page of the organization's repository list and compares its IDs with the declaration.
 

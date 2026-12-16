@@ -2,7 +2,7 @@
 title: Run configuration reference
 description: Every section and key of maester-config.json in Maester 3.0, how config files are found and layered, and how to pass a configuration with -Config.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 # Run configuration reference
@@ -80,6 +80,10 @@ Keys Maester does not know are kept and passed through, so they do no harm. The 
     "EmergencyAccessAccounts": [
       { "Type": "User", "UserPrincipalName": "BreakGlass1@contoso.com" },
       { "Type": "Group", "Id": "00000000-0000-0000-0000-000000000000" }
+    ],
+    "HardDeletionProtectedObjects": [
+      { "Type": "User", "Id": "00000000-0000-0000-0000-000000000001" },
+      { "Type": "ServicePrincipal", "Id": "00000000-0000-0000-0000-000000000002" }
     ]
   },
   "Selection": {
@@ -129,20 +133,38 @@ Free-form values about the run, echoed in the result as `RunMetadata`. Use it to
 
 ## GlobalSettings
 
-Tenant-wide settings that tests read with `Get-MtSetting`. Maester knows these:
+Tenant-wide settings. A test receives one as a parameter bound to the setting, so a test's `TestSettings` row
+can override it (see [Values set once for many tests](../writing-tests/index.mdx#values-set-once-for-many-tests));
+connection commands read theirs with `Get-MtSetting`.
+
+Maester checks this section once, before the run:
+
+- A value of the wrong type, or one the setting does not allow, stops the run and names the setting, for example
+  `GlobalSettings.DefenderEndpointPolicyFiltering: 'Some' is not one of All, IncludeUnassigned, OnlyAssigned.`
+- A key without a dot that Maester does not know gives a warning that names the closest setting, so a typo such
+  as `ParkedDomain` is not silently ignored.
+- A setting of your own custom tests is named `Namespace.Key`, such as `Contoso.Regions`, and passes through. A
+  pack declares its settings, and they are checked in the same way while the pack runs.
+- A setting marked sensitive is recorded in the results as `[redacted]`.
+
+Maester knows these:
 
 | Setting | Type | Default | Used by |
 | --- | --- | --- | --- |
-| `EmergencyAccessAccounts` | array | none | Conditional Access checks. See [Emergency access accounts](./emergency-access-accounts.md). |
+| `EmergencyAccessAccounts` | array | none | Conditional Access and privileged role checks. See [Emergency access accounts](./emergency-access-accounts.md). |
+| `ParkedDomains` | array | none | Email authentication checks: domains that never send email. |
+| `DefenderEndpointPolicyFiltering` | string | `OnlyAssigned` | Defender for Endpoint checks. |
+| `DefenderEndpointComplianceLogic` | string | `EffectivePolicy` | Defender for Endpoint checks. |
+| `DelegatedAdminTenants` | array | none | MT.1258. The tenants allowed to administer this tenant through GDAP or Tenant Governance. See [Delegated admin tenants](./delegated-admin-tenants.md). |
 | `DataverseEnvironmentUrl` | string | | Copilot Studio checks. |
 | `AzureDevOpsOrganization` | string | | Default organization for `Connect-Maester -Service AzureDevOps`. |
+| `HardDeletionProtectedObjects` | array | none | Critical objects (`Type` and `Id`) that must have Hard Deletion Protection enabled. See [Hard Deletion Protection](./hard-deletion-protection.md). |
 | `GitHubOrganization` | string | | GitHub checks. |
 | `GitHubApiBaseUri` | string | `https://api.github.com` | GitHub checks. |
 | `GitHubApiVersion` | string | `2022-11-28` | GitHub checks. |
 | `GitHubAccountModel` | string | `Unknown` | GitHub CIS organization MFA checks. |
 | `GitHubEnterprise` | string | | GitHub CIS organization verification and enterprise notification checks. |
 | `GitHubCisRepositoryScope` | object | empty | GitHub CIS repository inventory and branch declarations. See [GitHub CIS configuration](./github-cis.md). |
-| `GitHubDeletionPolicy` | object | `{}` (approvals not configured) | `CIS.GH.1.2.3` and `CIS.GH.1.2.4`. See [GitHub deletion approvals](./github-deletion-policy.md). |
 | `XspmExternalDataUris` | object | built-in sources | XSPM checks. See the [overview](./overview.md#xspm-external-data-sources). |
 
 Any other key is passed through. Custom tests and test packs should use a `Namespace.Key` name, for example

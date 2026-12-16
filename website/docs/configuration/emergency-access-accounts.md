@@ -1,14 +1,14 @@
 ---
 title: Emergency Access Accounts
 sidebar:
-  order: 2
+  order: 3
 ---
 
 # Configuring Emergency Access Accounts
 
 Emergency access accounts (also known as "break glass" accounts) are highly privileged accounts that should be excluded from all Conditional Access policies to ensure you can always access your tenant in case of a lockout scenario.
 
-Maester includes tests that verify your emergency access accounts are properly excluded from all Conditional Access policies. By configuring your emergency access accounts in the Maester configuration, these tests can validate that your specific accounts are correctly excluded.
+Maester includes tests that check how your Conditional Access policies treat your emergency access accounts. MT.1005 accepts a policy that excludes them, or a dedicated policy that targets only them and requires only MFA or an authentication strength, with no token protection, such as a policy that requires phishing-resistant MFA for those accounts. By configuring your emergency access accounts in the Maester configuration, these tests can validate your specific accounts.
 
 ## Why Configure Emergency Access Accounts?
 
@@ -121,7 +121,7 @@ Microsoft recommends having at least two emergency access accounts. You can conf
 ```
 
 :::tip
-When you configure both users and groups, Maester will verify that **all** configured accounts and groups are excluded from every Conditional Access policy.
+When you configure both users and groups, Maester will verify that every Conditional Access policy covers **all** configured accounts and groups: each one must be excluded, or explicitly included in a dedicated policy that targets only the emergency access accounts and groups and requires only MFA or an authentication strength, with no token protection.
 :::
 
 ## Finding Object IDs
@@ -158,7 +158,22 @@ The following Maester tests use the Emergency Access Accounts configuration:
 
 | Test ID | Description |
 |---------|-------------|
-| MT.1005 | All Conditional Access policies are configured to exclude at least one emergency/break glass account or group |
+| MT.1005 | All Conditional Access policies exclude or explicitly include at least one emergency/break glass account or group |
+| MT.1024 | Entra recommendations should be completed |
+| MT.1111 | High privileged user should be linked to an identity |
+| MT.1191 | Break-glass accounts should be excluded from the Compliant Network Conditional Access policy |
+| MT.1291 | Emergency access accounts should have Hard Deletion Protection enabled (Preview) |
+| CIS.M365.5.3.1 | Ensure privileged role assignments are activated and not assigned |
+| ASD.ISM-1175 | Privileged user accounts are prevented from accessing the internet, email and web services |
+| ASD.ISM-1648 | Privileged access to systems and their resources is disabled after 45 days of inactivity |
+| ASD.ISM-1649 | Just-in-time administration is used for the administration of systems and their resources |
+
+Each of these tests receives the accounts as its `EmergencyAccessAccounts` parameter, so you can give one test a
+different list in its `TestSettings` row. To list them yourself:
+
+```powershell
+Get-MtTest | Where-Object { $_.Parameters.Setting -contains 'EmergencyAccessAccounts' }
+```
 
 ## Best Practices
 
