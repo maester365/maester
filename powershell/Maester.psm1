@@ -15,6 +15,7 @@
 ## Update Clear-ModuleVariable function in internal/session/Clear-ModuleVariable.ps1 if you add new variables here
 $__MtSession = @{
 	GraphCache             = @{}
+	GraphNotFoundCache     = $null               # Graph GET requests answered with 404 in this session; see Get-MtGraphNotFoundCache
 	GraphBaseUri           = $null
 	TestResultDetail       = @{}
 	NativeTestInfo         = @{}                 # Native tests of the current run: ID -> function name and Markdown
@@ -24,16 +25,19 @@ $__MtSession = @{
 	Connections            = @()
 	ConnectionConfig       = $null             # Reference to config discovered by a connector, not an explicit run config.
 	DnsCache               = @()
+	DnsRecordCache         = @{}
 	DnsTxtCache            = @{}                 # Raw TXT lookups shared by DNS consumers for the current run
 	ExoCache               = @{}
 	OrcaCache              = @{}
 	AIAgentInfo            = $null       # Get-MtAIAgentInfo cache: @{ Agents; Error }, Error is why no agent data is available
+	DefenderHuntingTables  = $null       # Test-MtDefenderAdvancedHuntingAvailable cache: $true when the Defender for Endpoint tables answer
 	AzureDevOpsConnectionCache = $null
 	DataverseApiBase       = $null       # Resolved Dataverse OData API base URL (e.g. https://org123.api.crm.dynamics.com/api/data/v9.2)
 	DataverseResourceUrl   = $null   # Dataverse resource URL for token acquisition (e.g. https://org123.crm.dynamics.com)
 	DataverseEnvironmentId = $null # Environment identifier for display (e.g. org123.crm.dynamics.com)
 	SpoCache               = @{}                 # Cache for SharePoint Online tenant settings retrieved via PnP
 	FabricConnection       = $null               # Connection-held Microsoft Fabric admin API token and endpoint
+	GitHubRateLimits       = $null               # Connection/host cooldowns; preserved across Invoke-Maester runs
 	FabricCache            = @{}                 # Fabric admin API data cached for the current test run
 	PowerPlatformConnection = $null              # Connection-held Power Platform admin API token and endpoint
 	PowerPlatformCache     = @{}                 # Power Platform admin API data cached for the current test run

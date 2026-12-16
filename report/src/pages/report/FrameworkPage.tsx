@@ -14,7 +14,7 @@ const CISA_SERVICES = new Map<string, string>([["MS.AAD", "Entra ID"], ["MS.DEFE
 
 // The framework's own structure: ISM guidelines, then the Section a framework file gives a requirement (a custom suite
 // or a Maester Pack, such as a CIS benchmark for another product), CIS Microsoft 365 sections, CISA services, Essential
-// Eight strategies, DISA STIG categories, NIST families.
+// Eight strategies, DISA STIG categories, Secure Score categories, NIST families.
 function sectionOf(key: string, r: Record<string, unknown>): string {
   const id = String(r.Id)
   if (key === "ism") return (r.Guideline as string) || "Other"
@@ -24,6 +24,7 @@ function sectionOf(key: string, r: Record<string, unknown>): string {
   if (key === "cisa-scuba") { const s = id.split(".").slice(0, 2).join("."); const name = CISA_SERVICES.get(s); return name ? `${s} · ${name}` : s }
   if (key === "essential-eight") return (Array.isArray(r.Strategy) ? r.Strategy[0] : r.Strategy) as string || "Other"
   if (key.startsWith("disa-stig-")) return (r.Category as string) || "Other"
+  if (key === "secure-score") return (r.Category as string) || "Other"
   if (key.startsWith("nist")) return (r.Family as string) || id.split("-")[0]
   return "Requirements"
 }
