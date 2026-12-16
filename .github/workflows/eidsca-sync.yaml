@@ -83,8 +83,8 @@ jobs:
           $delimiter = "EIDSCA_NOTES_$([guid]::NewGuid().ToString('N'))"
           "notes<<$delimiter`n$notes`n$delimiter" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      # selection.json lists only the tests it already held, so a check added upstream leaves it unchanged, but a
-      # check removed upstream drops out of it. Only selection.json is refreshed; the other golden files are the
+      # selection.json lists only the tests it already held, so a check added upstream leaves it unchanged; a
+      # check removed upstream drops out of it here, which the golden test would also accept unchanged. Only selection.json is refreshed; the other golden files are the
       # frozen 2.x snapshot.
       - name: Update the golden selection fixture
         shell: pwsh
