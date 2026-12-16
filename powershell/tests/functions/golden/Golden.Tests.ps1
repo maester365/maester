@@ -135,7 +135,7 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
             # tags, and Block and the tags on a result row changed on purpose, so neither is compared any
             # more. Every 2.x tag selects the same tests, except for explicit native replacements.
             # The registry preserves consolidation intent without hiding accidental deletions.
-            $script:renamedIds = Import-PowerShellDataFile -LiteralPath (Join-Path $repoRoot 'build/golden/native-test-replacements.psd1')
+            $script:renamedIds = & (Join-Path $repoRoot 'build/golden/Get-MtNativeTestReplacement.ps1') -RepoRoot $repoRoot
             $toSet = {
                 param($entries)
                 $byTag = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.SortedSet[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)

@@ -1236,13 +1236,8 @@
         "CISA.MS.EXO.1.1",
         "CISA.MS.EXO.11.3",
         "CISA.MS.EXO.13.1",
-        "CISA.MS.EXO.14.1",
-        "CISA.MS.EXO.14.2",
-        "CISA.MS.EXO.14.3",
         "CISA.MS.EXO.14.4",
-        "CISA.MS.EXO.17.1",
         "CISA.MS.EXO.17.2",
-        "CISA.MS.EXO.17.3",
         "CISA.MS.EXO.2.1",
         "CISA.MS.EXO.2.2",
         "CISA.MS.EXO.3.1",
@@ -1266,6 +1261,10 @@
         "CISA.MS.SECURITYSUITE.2.4",
         "CISA.MS.SECURITYSUITE.4.1",
         "CISA.MS.SECURITYSUITE.4.2",
+        "CISA.MS.SECURITYSUITE.5.1",
+        "CISA.MS.SECURITYSUITE.5.2",
+        "CISA.MS.SECURITYSUITE.6.1",
+        "CISA.MS.SECURITYSUITE.6.2",
         "CISA.MS.SECURITYSUITE.7.1",
         "CISA.MS.SECURITYSUITE.7.2",
         "CISA.MS.SECURITYSUITE.7.3",
@@ -1324,6 +1323,24 @@
       ]
     },
     {
+      "Tag": "CISA.MS.EXO.14.1",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.6.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.14.2",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.6.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.14.3",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.6.2"
+      ]
+    },
+    {
       "Tag": "CISA.MS.EXO.15.1",
       "Tests": [
         "CISA.MS.SECURITYSUITE.7.1"
@@ -1351,6 +1368,18 @@
       "Tag": "CISA.MS.EXO.16.2",
       "Tests": [
         "CISA.MS.SECURITYSUITE.4.2"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.17.1",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.5.1"
+      ]
+    },
+    {
+      "Tag": "CISA.MS.EXO.17.3",
+      "Tests": [
+        "CISA.MS.SECURITYSUITE.5.2"
       ]
     },
     {
@@ -2314,13 +2343,8 @@
         "CISA.MS.EXO.1.1",
         "CISA.MS.EXO.11.3",
         "CISA.MS.EXO.13.1",
-        "CISA.MS.EXO.14.1",
-        "CISA.MS.EXO.14.2",
-        "CISA.MS.EXO.14.3",
         "CISA.MS.EXO.14.4",
-        "CISA.MS.EXO.17.1",
         "CISA.MS.EXO.17.2",
-        "CISA.MS.EXO.17.3",
         "CISA.MS.EXO.2.1",
         "CISA.MS.EXO.2.2",
         "CISA.MS.EXO.3.1",
@@ -2344,6 +2368,10 @@
         "CISA.MS.SECURITYSUITE.2.4",
         "CISA.MS.SECURITYSUITE.4.1",
         "CISA.MS.SECURITYSUITE.4.2",
+        "CISA.MS.SECURITYSUITE.5.1",
+        "CISA.MS.SECURITYSUITE.5.2",
+        "CISA.MS.SECURITYSUITE.6.1",
+        "CISA.MS.SECURITYSUITE.6.2",
         "CISA.MS.SECURITYSUITE.7.1",
         "CISA.MS.SECURITYSUITE.7.2",
         "CISA.MS.SECURITYSUITE.7.3",
@@ -2414,19 +2442,19 @@
     {
       "Tag": "MS.EXO.14.1",
       "Tests": [
-        "CISA.MS.EXO.14.1"
+        "CISA.MS.SECURITYSUITE.6.1"
       ]
     },
     {
       "Tag": "MS.EXO.14.2",
       "Tests": [
-        "CISA.MS.EXO.14.2"
+        "CISA.MS.SECURITYSUITE.6.1"
       ]
     },
     {
       "Tag": "MS.EXO.14.3",
       "Tests": [
-        "CISA.MS.EXO.14.3"
+        "CISA.MS.SECURITYSUITE.6.2"
       ]
     },
     {
@@ -2468,7 +2496,7 @@
     {
       "Tag": "MS.EXO.17.1",
       "Tests": [
-        "CISA.MS.EXO.17.1"
+        "CISA.MS.SECURITYSUITE.5.1"
       ]
     },
     {
@@ -2480,7 +2508,7 @@
     {
       "Tag": "MS.EXO.17.3",
       "Tests": [
-        "CISA.MS.EXO.17.3"
+        "CISA.MS.SECURITYSUITE.5.2"
       ]
     },
     {
