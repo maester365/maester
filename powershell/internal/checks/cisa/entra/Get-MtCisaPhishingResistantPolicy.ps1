@@ -1,4 +1,4 @@
-function Get-MtCisaPhishingResistantPolicy {
+﻿function Get-MtCisaPhishingResistantPolicy {
     <#
     .SYNOPSIS
     Returns Conditional Access policies that enforce phishing-resistant MFA for all users and applications.
