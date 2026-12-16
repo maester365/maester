@@ -6,7 +6,8 @@
     "Assumptions": [
       "Not connected to Active Directory, so Invoke-Maester appends AD to Filter.ExcludeTag.",
       "Run.Path \".\" is the installed tests folder (repo tests/ without Custom); \"./tests/<x>\" maps to repo tests/<x>.",
-      "SelectedIds are unique IDs; an ID shared by several Its is listed once. Families are listed by prefix in SelectedFamilies."
+      "SelectedIds are unique IDs; an ID shared by several Its is listed once. Families are listed by prefix in SelectedFamilies.",
+      "Only the IDs this file already listed are recorded, so adding a test does not change it. Golden.Tests.ps1 checks newer tests with rules."
     ]
   },
   "Cases": [

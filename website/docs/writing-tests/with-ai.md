@@ -96,7 +96,7 @@ them as well, for an assistant that does not, and asks it to:
 1. Look for an existing test of the same setting, and stop if there is one.
 2. Create the two files from the values you picked, and say which attribute values it would change.
 3. Write the check and the remediation text.
-4. Validate with `Get-MtTest`, regenerate the golden fixture, and run `./powershell/tests/pester.ps1`.
+4. Validate with `Get-MtTest` and run `./powershell/tests/pester.ps1`.
 5. Leave the commit and the pull request to you.
 
 Reserve the test's `MT.` number on [issue 697](https://github.com/maester365/maester/issues/697) before you open
