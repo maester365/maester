@@ -15,7 +15,8 @@
         fake<hash>.onmicrosoft.com (and .sharepoint.com and the other Microsoft suffixes) so the suffix a check
         looks for is kept
       - the displayName of directory objects that have a tenant-specific id (users, groups, applications, policies,
-        custom roles), but not of built-in objects such as directory roles: <type>-<hash>. The appDisplayName and
+        custom roles), but not of built-in objects such as directory roles: <type>-<hash>. A role definition that
+        does not say whether it is built in keeps its name only when its id is well known. The appDisplayName and
         resourceDisplayName of such an object are replaced with it. So is the displayName of a user, group or
         device that was read on its own with $select and without its id.
       - the fields that repeat the display name of a user or another principal on a row of a report or an
@@ -243,8 +244,12 @@
             # a role definition or a directory setting (templateId). The member has to hold a value, because Graph
             # returns "templateId": null on every Conditional Access policy. A Conditional Access policy is named by
             # the tenant even when it was created from a template, and so is a role that says it is not built in.
+            # The templateId of a role definition is its own id, built in or custom. One that was read with $select
+            # and without isBuiltIn does not say which it is, so it keeps its name only when its id is well known.
+            $templateId = & $stringOf $current['templateId']
+            $isRoleOfUnknownKind = $null -ne $templateId -and $templateId -eq $id -and $null -eq $builtInKind
             $fromTemplate = $null -ne (& $stringOf $current['roleTemplateId']) -or
-                ($null -ne (& $stringOf $current['templateId']) -and -not $current.ContainsKey('conditions') -and -not $isCustom)
+                ($null -ne $templateId -and -not $current.ContainsKey('conditions') -and -not $isCustom -and -not $isRoleOfUnknownKind)
             $isTenantObject = $id -and $id -match "^$guidPattern$" -and -not ($wellKnown -and $wellKnown.Contains($id)) -and -not $isBuiltIn -and
                 -not $fromTemplate -and -not ($ownerTenant -and $wellKnown -and $wellKnown.Contains($ownerTenant))
             $selectedType = $null
@@ -288,7 +293,11 @@
                         for ($i = 0; $i -lt $child.Count; $i++) {
                             $itemText = & $stringOf $child[$i]
                             if ($null -ne $itemText) { $child[$i] = [System.Text.Json.Nodes.JsonValue]::Create([string]('redacted-{0}' -f (& $fakeHash 'personal' $itemText).Substring(0, 6))) }
+                            elseif ($null -ne $child[$i]) { & $replace $child[$i] }
                         }
+                    } else {
+                        # An object under one of these names is not a personal field: it is sanitised like any other.
+                        & $replace $child
                     }
                 } elseif ($null -ne $text) {
                     $new = & $protectText $text $false

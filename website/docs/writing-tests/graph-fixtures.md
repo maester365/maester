@@ -175,7 +175,9 @@ These are **kept**, because checks compare data with them:
   `62e90394-69f5-4237-9190-012177145e10`), Microsoft application and permission IDs, licence SKU and service plan IDs.
   Add more with `-PreserveValue`.
 - the display names of built-in objects, such as directory roles, built-in role definitions and directory
-  settings, and of applications that Microsoft owns
+  settings, and of applications that Microsoft owns. A role definition that was read with `$select` and without
+  `isBuiltIn` does not say whether it is built in: it keeps its name when its ID is one of the well-known IDs, and
+  gets a fake name otherwise.
 - the display names a Microsoft service gives to the objects it creates in a tenant, where a check selects the
   object by that name: the Global Secure Access traffic forwarding profiles
   (`GSA-...trafficforwardingprofile`), the Microsoft-managed Conditional Access policies

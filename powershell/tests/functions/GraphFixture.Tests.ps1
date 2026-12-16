@@ -734,25 +734,28 @@ Describe 'Graph fixture sanitisation' {
     It 'replaces the name of a custom role, and keeps the names of built-in roles and of directory settings' {
         InModuleScope Maester -Parameters @{ State = $script:State } {
             param($State)
-            # The templateId of a role definition is its own id, built in or custom. The third one was read with
-            # $select and has no isBuiltIn. The fourth is a directory setting, named after its template.
+            # The templateId of a role definition is its own id, built in or custom. The third and the seventh were
+            # read with $select and have no isBuiltIn: the id of the third is well known (Global Administrator), the
+            # id of the seventh is not. The fourth is a directory setting, named after its template.
             $node = [System.Text.Json.Nodes.JsonNode]::Parse(@'
 {"value":[
   {"id":"0b7c6e8e-1111-4222-8333-944445555641","templateId":"0b7c6e8e-1111-4222-8333-944445555641","displayName":"Contoso helpdesk tier 2","isBuiltIn":false,"rolePermissions":[]},
   {"id":"0b7c6e8e-1111-4222-8333-944445555642","templateId":"0b7c6e8e-1111-4222-8333-944445555642","displayName":"Attribute Log Reader","isBuiltIn":true,"rolePermissions":[]},
-  {"id":"0b7c6e8e-1111-4222-8333-944445555643","templateId":"0b7c6e8e-1111-4222-8333-944445555643","displayName":"Attribute Log Administrator"},
+  {"id":"62e90394-69f5-4237-9190-012177145e10","templateId":"62e90394-69f5-4237-9190-012177145e10","displayName":"Global Administrator","isPrivileged":true},
   {"id":"0b7c6e8e-1111-4222-8333-944445555644","templateId":"0b7c6e8e-2222-4222-8333-944445555600","displayName":"Group.Unified","values":[]},
   {"id":"0b7c6e8e-1111-4222-8333-944445555645","roleTemplateId":"0b7c6e8e-3333-4222-8333-944445555600","displayName":"Helpdesk Administrator"},
-  {"id":"0b7c6e8e-1111-4222-8333-944445555646","roleTemplateId":null,"displayName":"Contoso finance team","groupTypes":[]}
+  {"id":"0b7c6e8e-1111-4222-8333-944445555646","roleTemplateId":null,"displayName":"Contoso finance team","groupTypes":[]},
+  {"id":"0b7c6e8e-1111-4222-8333-944445555647","templateId":"0b7c6e8e-1111-4222-8333-944445555647","displayName":"Contoso helpdesk tier 1","isPrivileged":false}
 ]}
 '@)
             Protect-MtGraphFixtureData -Node $node -State $State
             $node['value'][0]['displayName'].GetValue[string]() | Should -Match '^[A-Za-z]+-[0-9a-f]{6}$'
             $node['value'][1]['displayName'].GetValue[string]() | Should -Be 'Attribute Log Reader'
-            $node['value'][2]['displayName'].GetValue[string]() | Should -Be 'Attribute Log Administrator'
+            $node['value'][2]['displayName'].GetValue[string]() | Should -Be 'Global Administrator'
             $node['value'][3]['displayName'].GetValue[string]() | Should -Be 'Group.Unified'
             $node['value'][4]['displayName'].GetValue[string]() | Should -Be 'Helpdesk Administrator'
             $node['value'][5]['displayName'].GetValue[string]() | Should -Match '^group-[0-9a-f]{6}$' -Because 'a marker that is null marks nothing'
+            $node['value'][6]['displayName'].GetValue[string]() | Should -Match '^[A-Za-z]+-[0-9a-f]{6}$' -Because 'a role that does not say it is built in keeps its name only when its id is well known'
             $node.ToJsonString() | Should -Not -Match 'Contoso'
         }
     }
@@ -778,6 +781,22 @@ Describe 'Graph fixture sanitisation' {
             Protect-MtGraphFixtureData -Node $licences -State $State
             $licences['value'][0]['accountName'].GetValue[string]() | Should -Be $fakeLabel -Because 'a fake value is never replaced twice'
             ($organization.ToJsonString() + $licences.ToJsonString()) | Should -Not -Match 'Contoso|contoso|Redmond|98052|425'
+        }
+    }
+
+    It 'sanitises an object or a list of objects that is stored under the name of a personal field' {
+        InModuleScope Maester -Parameters @{ State = $script:State } {
+            param($State)
+            $node = [System.Text.Json.Nodes.JsonNode]::Parse(@'
+{"id":"0b7c6e8e-1111-4222-8333-944445555671",
+  "phoneNumber":{"owner":"alice.jones@contoso.com","value":"+1 425 555 0101"},
+  "businessPhones":[{"owner":"bob.smith@contoso.com"},"+1 425 555 0102"]}
+'@)
+            Protect-MtGraphFixtureData -Node $node -State $State
+            $node['phoneNumber']['owner'].GetValue[string]() | Should -Match '^user-[0-9a-f]{8}@fake[0-9a-f]{6}\.example$'
+            $node['businessPhones'][0]['owner'].GetValue[string]() | Should -Match '^user-[0-9a-f]{8}@fake[0-9a-f]{6}\.example$'
+            $node['businessPhones'][1].GetValue[string]() | Should -Match '^redacted-[0-9a-f]{6}$'
+            $node.ToJsonString() | Should -Not -Match 'alice|bob|contoso'
         }
     }
 
