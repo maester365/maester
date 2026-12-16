@@ -386,36 +386,61 @@
     Write-Verbose 'Test-MtHighRiskAppPermissions: Checking applications for high-risk permissions'
     $allApiAssignments = [System.Collections.Generic.List[PSCustomObject]]::new()
 
-    $allServicePrincipals = Invoke-MtGraphRequest -RelativeUri 'servicePrincipals'
-    foreach ($sp in $allServicePrincipals) {
-        if (([string]::IsNullOrEmpty($sp.Id))) {
-            continue
+    $allServicePrincipals = @(Invoke-MtGraphRequest -RelativeUri 'servicePrincipals' | Where-Object { -not [string]::IsNullOrEmpty($_.Id) })
+
+    # Two requests for each service principal. Invoke-MtGraphRequest sends them to Microsoft Graph twenty to a batch,
+    # so a tenant with 1,000 service principals costs 100 round trips, not 2,000. The responses come back as one
+    # list, so each is matched to its service principal by the id it carries: principalId on an app role assignment,
+    # clientId on a delegated permission grant.
+    $appRoleAssignmentsByPrincipal = @{}
+    $permissionGrantsByClient = @{}
+    if ($allServicePrincipals.Count -gt 0) {
+        $appRoleAssignmentUris = @($allServicePrincipals | ForEach-Object { "servicePrincipals/$($_.Id)/appRoleAssignments" })
+        foreach ($appRoleAssignment in (Invoke-MtGraphRequest -RelativeUri $appRoleAssignmentUris)) {
+            $principalId = [string]$appRoleAssignment.principalId
+            if (-not $appRoleAssignmentsByPrincipal.ContainsKey($principalId)) {
+                $appRoleAssignmentsByPrincipal[$principalId] = [System.Collections.Generic.List[object]]::new()
+            }
+            $appRoleAssignmentsByPrincipal[$principalId].Add($appRoleAssignment)
         }
+
+        $permissionGrantUris = @($allServicePrincipals | ForEach-Object { "servicePrincipals/$($_.Id)/oauth2PermissionGrants" })
+        foreach ($permissionGrant in (Invoke-MtGraphRequest -RelativeUri $permissionGrantUris)) {
+            $clientId = [string]$permissionGrant.clientId
+            if (-not $permissionGrantsByClient.ContainsKey($clientId)) {
+                $permissionGrantsByClient[$clientId] = [System.Collections.Generic.List[object]]::new()
+            }
+            $permissionGrantsByClient[$clientId].Add($permissionGrant)
+        }
+    }
+
+    foreach ($sp in $allServicePrincipals) {
+        $spId = [string]$sp.Id
         $spUrl = "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Overview/objectId/$($sp.id)/appId/$($sp.appId)"
 
-        $spAppRoleAssignments = Invoke-MgGraphRequest -Uri "/v1.0/servicePrincipals/$($sp.Id)/appRoleAssignments" -Method GET
-        $spAppRoleAssignments.value | ForEach-Object {
+        foreach ($appRoleAssignment in @($appRoleAssignmentsByPrincipal[$spId])) {
+            if ($null -eq $appRoleAssignment) { continue }
             $allApiAssignments.Add([PSCustomObject]@{
                     appDisplayName = $sp.appDisplayName
                     objectId       = $sp.Id
                     appId          = $sp.appId
                     appUrl         = $spUrl
-                    permissionId   = $_.appRoleId
+                    permissionId   = $appRoleAssignment.appRoleId
                     permissionName = $null
                     type           = 'Application'
                 })
         }
 
-        $spOauth2PermissionGrants = Invoke-MgGraphRequest -Uri "/v1.0/servicePrincipals/$($sp.Id)/oauth2PermissionGrants" -Method GET
-        $spOauth2PermissionGrants.value | ForEach-Object {
-            $_.scope.Split(' ') | ForEach-Object {
+        foreach ($permissionGrant in @($permissionGrantsByClient[$spId])) {
+            if ($null -eq $permissionGrant -or [string]::IsNullOrWhiteSpace($permissionGrant.scope)) { continue }
+            foreach ($scope in $permissionGrant.scope.Split(' ')) {
                 $allApiAssignments.Add([PSCustomObject]@{
                         appDisplayName = $sp.appDisplayName
                         objectId       = $sp.Id
                         appId          = $sp.appId
                         appUrl         = $spUrl
                         permissionId   = $null
-                        permissionName = $_.Trim()
+                        permissionName = $scope.Trim()
                         type           = 'Delegated'
                     })
             }

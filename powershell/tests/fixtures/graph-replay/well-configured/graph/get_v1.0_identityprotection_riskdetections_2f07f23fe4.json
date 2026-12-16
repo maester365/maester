@@ -1,0 +1,15 @@
+{
+  "note": "MT.1273: no open atRisk risk detections.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/identityprotection/riskdetections?$filter=riskState eq 'atRisk'&$select=id,riskEventType,riskLevel,riskState,riskDetail,activity,detectionTimingType,ipAddress,location,activityDateTime,detectedDateTime,lastUpdatedDateTime,userId,userDisplayName,userPrincipalName",
+    "key": "GET v1.0/identityprotection/riskdetections?$filter=riskState eq 'atRisk'&$select=id,riskEventType,riskLevel,riskState,riskDetail,activity,detectionTimingType,ipAddress,location,activityDateTime,detectedDateTime,lastUpdatedDateTime,userId,userDisplayName,userPrincipalName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#identityProtection/riskDetections",
+      "value": []
+    }
+  }
+}
