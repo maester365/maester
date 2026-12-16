@@ -2,6 +2,41 @@
   "scenario": "well-configured",
   "fixtures": [
     {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0030",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0030_e105c7e49a.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_0a6e2834a8.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackagecatalogs_abb0648881.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-0000000e0010/accesspackageresources",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackagecatalogs_fa4efa4e-000_58bb13c88d.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackages_d70a64dd03.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-0000000e0001/accesspackageresourcerolescopes?$expand=accessPackageResourceScope",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackages_fa4efa4e-0000-4000_e8e145a095.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/directory/onpremisessynchronization",
       "file": "graph/get_v1.0_directory_onpremisessynchronization_8a773353e2.json",
       "status": 200

@@ -93,16 +93,22 @@
             foreach ($policy in $policiesByPackage[$packageId]) {
                 foreach ($stage in $policy.requestApprovalSettings.approvalStages) {
                     foreach ($approver in $stage.primaryApprovers) {
-                        # An approver without a groupId names no group to look up.
-                        if ($approver.'@odata.type' -eq '#microsoft.graph.groupMembers' -and $approver.groupId) {
-                            $groupReferences.Add([PSCustomObject]@{
-                                    Type           = "Access Package"
-                                    Name           = $packageName
-                                    Id             = $packageId
-                                    DeletedGroupId = $approver.groupId
-                                    Context        = "Approval Stage Primary Approver"
-                                })
-                        }
+                        if ($approver.'@odata.type' -ne '#microsoft.graph.groupMembers') { continue }
+
+                        # The beta API, which this check reads, names the group in id. v1.0 names it groupId.
+                        $approverGroupId = if ($approver.id) { $approver.id } else { $approver.groupId }
+                        # An approver that names no group has no group to look up.
+                        if (!$approverGroupId) { continue }
+
+                        $groupReferences.Add([PSCustomObject]@{
+                                Type                = "Access Package"
+                                Name                = $packageName
+                                Id                  = $packageId
+                                DeletedGroupId      = $approverGroupId
+                                Context             = "Approval Stage Primary Approver"
+                                # The policy keeps the name of the group in description.
+                                ResourceDisplayName = $approver.description
+                            })
                     }
                 }
             }
@@ -171,24 +177,19 @@
     $groupIds = @(foreach ($reference in $groupReferences) { [string]$reference.DeletedGroupId })
     $groupsById = Get-MtEntitlementManagementData -Resource Group -Id $groupIds
 
-    # Only failed group GETs triggered a recycle-bin lookup in the original check.
-    # Approver references keep their original name handling, even for recoverable groups.
+    # A group that could not be read is looked up in the recycle bin, which gives the name of a deleted group
+    # that can still be restored.
     $deletedItemIds = [System.Collections.Generic.List[string]]::new()
     $deletedGroupsFound = @(foreach ($reference in $groupReferences) {
             $groupId = [string]$reference.DeletedGroupId
             $group = $groupsById[$groupId]
-            if ($reference.Context -eq 'Approval Stage Primary Approver') {
-                if ($null -ne $group.id) { continue }
-            } else {
-                if ($group -and $group.id) { continue }
-                if (!$groupsById.ContainsKey($groupId)) { $deletedItemIds.Add($groupId) }
-            }
+            if ($group -and $group.id) { continue }
+            if (!$groupsById.ContainsKey($groupId)) { $deletedItemIds.Add($groupId) }
             $reference
         })
 
     $deletedItemsById = Get-MtEntitlementManagementData -Resource DeletedGroup -Id $deletedItemIds.ToArray()
     foreach ($reference in $deletedGroupsFound) {
-        if ($reference.Context -eq 'Approval Stage Primary Approver') { continue }
         $groupId = [string]$reference.DeletedGroupId
         $deletedGroupName = $deletedItemsById[$groupId].displayName
         if (!$groupsById.ContainsKey($groupId) -and $deletedGroupName) {
