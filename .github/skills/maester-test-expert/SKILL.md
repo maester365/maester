@@ -587,10 +587,12 @@ the rubric. When you review a check yourself, follow "Reviewing a test's attribu
    with `New-MtGraphFixture`, using fake IDs that start with `fa4efa4e`. If the test is in
    `coverage-baseline.txt` there, remove its line. See
    [Mock data and offline testing](../../../website/docs/writing-tests/graph-fixtures.md).
-11. **Update the golden fixture.** A new built-in test changes the number of tests each selection returns, so
-   `powershell/tests/general/Golden.Tests.ps1` fails until you run `./build/golden/Export-MtGoldenFixture.ps1` and
-   commit `powershell/tests/fixtures/golden/selection.json`. Commit only that file: on macOS and Windows the
-   script can also rewrite the case of a path in `config-layouts/`, which you revert.
+11. **Leave the golden fixture alone.** `powershell/tests/fixtures/golden/selection.json` lists only the tests it
+   already held, so a new test does not change it, and `powershell/tests/functions/golden/Golden.Tests.ps1` checks
+   newer tests with rules (selected with `-IncludeLongRunning -IncludePreview`, and by default unless it is Preview
+   or LongRunning). Regenerate it with `./build/golden/Export-MtGoldenFixture.ps1` only when that test says it
+   drifted, which a removed or renamed test does. Commit only that file: on macOS and Windows the script can also
+   rewrite the case of a path in `config-layouts/`, which you revert.
 12. **Update the pages that list the tests of a setting.** If the check binds `EmergencyAccessAccounts`, add it to
    "Related Tests" in `website/docs/configuration/emergency-access-accounts.md`.
 13. **Run the unit tests**: `./powershell/tests/pester.ps1`. `powershell/tests/general/NativeTestLint.Tests.ps1`
