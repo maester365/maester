@@ -29,7 +29,8 @@
 
     selection.json
         For a list of Invoke-Maester command lines, the Pester filter Invoke-Maester builds and the IDs
-        it selects. The filter is captured from the real Invoke-Maester code path: Invoke-Pester is
+        it selects, limited to the IDs the committed file already lists, so that adding a test leaves the
+        file unchanged. With -OutputPath, selection-all.json (never committed) also lists the newer IDs. The filter is captured from the real Invoke-Maester code path: Invoke-Pester is
         shadowed inside the Maester module scope so the configuration is captured instead of run.
         The captured filter is then applied by a real Pester discovery of the built-in tests. Family
         entries (invisible to discovery without a tenant) are selected with a replica of Pester's tag
@@ -516,7 +517,21 @@ $selectionCases = @(
     }
 )
 
+# The IDs selection.json records: those the committed file lists today. A test added later is left out, so
+# a pull request that adds a test does not change the file (and two such pull requests do not conflict on
+# it). Golden.Tests.ps1 checks the tests outside this set with rules instead (selection-all.json below).
+# A test that stops being selected, or is removed, drops out of the set when the file is regenerated.
+$committedSelectionPath = Join-Path $RepoRoot 'powershell/tests/fixtures/golden/selection.json'
+$frozenIds = $null
+if (Test-Path -LiteralPath $committedSelectionPath) {
+    $frozenIds = [System.Collections.Generic.HashSet[string]]::new($IgnoreCase)
+    foreach ($committedCase in @((Get-Content -LiteralPath $committedSelectionPath -Raw | ConvertFrom-Json).Cases)) {
+        foreach ($committedId in @($committedCase.SelectedIds)) { if ($committedId) { $null = $frozenIds.Add([string]$committedId) } }
+    }
+}
+
 $selectionResults = [System.Collections.Generic.List[object]]::new()
+$allSelectionResults = [System.Collections.Generic.List[object]]::new()
 $familyAlias = @{ 'MT.1024' = 'MT.1024'; 'MT.1033' = 'MT.1033'; 'MT.1034' = 'MT.1034'; 'MT.1059' = 'MT.1059'; 'MT.1060' = 'MT1060' }
 $familyIds = @($familyAlias.Keys)
 try {
@@ -553,7 +568,9 @@ try {
             Tag        = $filterTag
             ExcludeTag = $filterExcludeTag
         }
-        $selectedIdSet = @(Get-UniqueTagSet $selectedIds)
+        $allIdSet = @(Get-UniqueTagSet $selectedIds)
+        $allSelectionResults.Add([ordered]@{ Name = $case.Name; SelectedIds = $allIdSet })
+        $selectedIdSet = @(if ($null -eq $frozenIds) { $allIdSet } else { $allIdSet | Where-Object { $frozenIds.Contains($_) } })
         $result.SelectedCount = $selectedIdSet.Count
         $result.SelectedFamilies = @(Get-UniqueTagSet $selectedFamilies)
         $result.SelectedIds = $selectedIdSet
@@ -571,12 +588,18 @@ $selectionDocument = [ordered]@{
         Assumptions     = @(
             'Not connected to Active Directory, so Invoke-Maester appends AD to Filter.ExcludeTag.',
             'Run.Path "." is the installed tests folder (repo tests/ without Custom); "./tests/<x>" maps to repo tests/<x>.',
-            'SelectedIds are unique IDs; an ID shared by several Its is listed once. Families are listed by prefix in SelectedFamilies.'
+            'SelectedIds are unique IDs; an ID shared by several Its is listed once. Families are listed by prefix in SelectedFamilies.',
+            'Only the IDs this file already listed are recorded, so adding a test does not change it. Golden.Tests.ps1 checks newer tests with rules.'
         )
     }
     Cases = $selectionResults.ToArray()
 }
 Write-GoldenFile -Path (Join-Path $OutputPath 'selection.json') -Content (ConvertTo-GoldenJson $selectionDocument)
+# Every selected ID, newer tests included. Never committed: it is written only to an explicit -OutputPath,
+# where Golden.Tests.ps1 reads it to check the tests that selection.json leaves out.
+if ($PSBoundParameters.ContainsKey('OutputPath')) {
+    Write-GoldenFile -Path (Join-Path $OutputPath 'selection-all.json') -Content (ConvertTo-GoldenJson ([ordered]@{ Cases = $allSelectionResults.ToArray() }))
+}
 #endregion Selection
 
 #region Config layouts
