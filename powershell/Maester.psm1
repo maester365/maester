@@ -24,6 +24,7 @@ $__MtSession = @{
 	Connections            = @()
 	ConnectionConfig       = $null             # Reference to config discovered by a connector, not an explicit run config.
 	DnsCache               = @()
+	DnsRecordCache         = @{}
 	DnsTxtCache            = @{}                 # Raw TXT lookups shared by DNS consumers for the current run
 	ExoCache               = @{}
 	OrcaCache              = @{}
