@@ -2,7 +2,7 @@
 [
   {
     "result": false,
-    "markdown": "❌ Found 8 reference(s) to deleted groups:\n\n### Deleted Group: **Unknown Group**\nGroup ID: `group-000`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0)\n\n**Referenced in Access Package(s):**\n- [Package \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)\n- [Package \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)\n\n### Deleted Group: **Recycle bin group 1**\nGroup ID: `group-001`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-1)\n\n**Referenced in Access Package(s):**\n- [Package \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1)\n- [Package \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1)\n\n### Deleted Group: **Package group 2**\nGroup ID: `group-002`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0)\n\n**Referenced in Access Package(s):**\n- [Package \\[2\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-2)\n\n---\n**Remediation:** Review and update access packages and catalogs to remove references to deleted groups, or restore the groups if needed.\n",
+    "markdown": "❌ Found 8 reference(s) to deleted groups:\n\n### Deleted Group: **Recycle bin group 0**\nGroup ID: `group-000`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0)\n\n**Referenced in Access Package(s):**\n- [Package \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)\n- [Package \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)\n\n### Deleted Group: **Recycle bin group 1**\nGroup ID: `group-001`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-1)\n\n**Referenced in Access Package(s):**\n- [Package \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1)\n- [Package \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1)\n\n### Deleted Group: **Package group 2**\nGroup ID: `group-002`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0)\n\n**Referenced in Access Package(s):**\n- [Package \\[2\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-2)\n\n---\n**Remediation:** Review and update access packages and catalogs to remove references to deleted groups, or restore the groups if needed.\n",
     "calls": 25
   },
   {
@@ -19,7 +19,7 @@
 [
   {
     "result": false,
-    "markdown": "A712F3EBADCFBD0D4FD6374EAE94105D14F005CCE9E0210707443FCE20747373",
+    "markdown": "17D5B8E50233A5FE84F099E999475B3F4062F7A0B91BE258F1EA4806A78A4165",
     "calls": 1236
   },
   {

@@ -74,7 +74,13 @@
             $GroupId = 'group-{0:D3}' -f $GroupIndex
             $PackageId = $Packages[$Index % $PackageCount].id
             if ($GroupIndex % 3 -eq 0) {
-                $Approvers[$PackageId].Add(@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = $GroupId })
+                # The shape of Graph's beta API, which the checks read: the group is named in id, not in groupId.
+                $Approvers[$PackageId].Add(@{
+                        '@odata.type' = '#microsoft.graph.groupMembers'
+                        id            = $GroupId
+                        description   = "Approver group $GroupIndex"
+                        isBackup      = $false
+                    })
             } else {
                 $Scopes[$PackageId].Add(@{
                         accessPackageResourceScope = @{
@@ -88,8 +94,19 @@
 
         $FirstPackageId = $Packages[0].id
         $ActiveGroupId = 'group-{0:D3}' -f $DeletedCount
-        $Approvers[$FirstPackageId].Add(@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = $ActiveGroupId })
-        $Approvers[$FirstPackageId].Add(@{ '@odata.type' = '#microsoft.graph.singleUser'; userId = 'ignored-user' })
+        $Approvers[$FirstPackageId].Add(@{
+                '@odata.type' = '#microsoft.graph.groupMembers'
+                id            = $ActiveGroupId
+                description   = "Active group $DeletedCount"
+                isBackup      = $false
+            })
+        # A user who approves also has an id. It is not a group, so it must not be looked up as one.
+        $Approvers[$FirstPackageId].Add(@{
+                '@odata.type' = '#microsoft.graph.singleUser'
+                id            = 'ignored-user'
+                description   = 'Ignored user'
+                isBackup      = $false
+            })
         foreach ($Resource in @(
                 @{ originId = $ActiveGroupId; originSystem = 'AadGroup'; displayName = 'Also an approver' }
                 @{ originId = 'application-1'; originSystem = 'Application'; displayName = 'Assigned app' }
@@ -156,6 +173,7 @@ Describe 'Entitlement management check parity' {
         $script:Details = [System.Collections.Generic.List[string]]::new()
         $script:UnexpectedRequests = [System.Collections.Generic.List[string]]::new()
         $script:FailedBatchUri = $null
+        $script:DeniedUri = $null
 
         Mock -ModuleName Maester Add-MtTestResultDetail { $script:Details.Add($Result) }
         Mock -ModuleName Maester Get-MgContext { @{ Environment = 'Global'; TenantId = 'mock-tenant' } }
@@ -173,7 +191,7 @@ Describe 'Entitlement management check parity' {
                     if ($Batch.requests.Count -gt 20) { throw 'Batch exceeds the limit of 20 requests.' }
                     $Responses = foreach ($Item in $Batch.requests) {
                         $Url = [uri]::UnescapeDataString($Item.url.TrimStart('/')).Replace('+', ' ')
-                        $Response = if ($Url -eq $script:FailedBatchUri) {
+                        $Response = if ($Url -in $script:FailedBatchUri, $script:DeniedUri) {
                             @{ status = 403 }
                         } else {
                             Get-MtEntitlementFixtureResponse $Url
@@ -188,12 +206,16 @@ Describe 'Entitlement management check parity' {
                 $script:UnexpectedRequests.Add($_.Exception.Message)
                 throw
             }
+            if ($Request -eq $script:DeniedUri) { throw "403 Forbidden: $Request" }
             if ($Response.status -eq 404) { throw "404 Not Found: $Request" }
             return $Response.body
         }
     }
 
-    It 'matches 3.0.0 on the <Name> fixture' -ForEach @(
+    # The baseline is what Maester 3.0.0 reported for these tenants, with one difference: a deleted group that is
+    # first named as an approver now gets its name, where 3.0.0 called it "Unknown Group". 3.0.0 read the approver
+    # group from groupId, which Graph's beta API does not return, so against Graph it never checked approvers.
+    It 'matches the baseline on the <Name> fixture' -ForEach @(
         @{
             Name = 'small'
             BatchedCalls = @(7, 0, 0)
@@ -275,12 +297,11 @@ Describe 'Entitlement management check parity' {
     }
 
     It 'does not look up or report a group reference that has no group ID' {
-        # Graph's beta policies name the group of a groupMembers approver in id, not in groupId. A lookup built
-        # from the missing groupId would be groups/ with no ID, which is every group in the tenant. The same goes
-        # for a group resource of a catalog that has no originId.
+        # A lookup built from a missing ID would be groups/ with no ID, which is every group in the tenant. That
+        # goes for an approver that names no group and for a group resource of a catalog that has no originId.
         $script:Tenant = New-MtEntitlementFixture -PackageCount 3 -CatalogCount 2 -GroupCount 6 -DeletedCount 3 -DeletedReferences 8 -InactiveCount 2
         $Approvers = $script:Tenant.Policies['package-1'][0].requestApprovalSettings.approvalStages[0].primaryApprovers
-        $Approvers.Add(@{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'group-000'; description = 'Approvers'; isBackup = $false })
+        $Approvers.Add(@{ '@odata.type' = '#microsoft.graph.groupMembers'; description = 'Approvers'; isBackup = $false })
         $script:Tenant.CatalogResources['catalog-1'].Add(@{ originSystem = 'AadGroup'; displayName = 'Group without an origin' })
         $Expected = (Get-Content $script:BaselinePath -Raw | ConvertFrom-Json -AsHashtable).small[0]
 
@@ -288,6 +309,64 @@ Describe 'Entitlement management check parity' {
         $script:Details[0] | Should -BeExactly $Expected.markdown
         $script:Requests | Should -Not -Contain 'groups/'
         $script:Requests.Count | Should -Be 7
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'passes when the group whose members approve requests exists' {
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 2 -CatalogCount 2 -GroupCount 2 -DeletedCount 0 -DeletedReferences 0 -InactiveCount 0
+
+        Test-MtEntitlementManagementDeletedGroups | Should -BeTrue
+        $script:Details[0] | Should -BeExactly '✅ All access packages and catalogs reference only active groups.'
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'reports a deleted group whose members approve requests, <Case>' -ForEach @(
+        @{
+            Case = 'named in id as the beta API does'
+            Approver = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'approvers-deleted'; description = 'Name in the policy'; isBackup = $false }
+            InRecycleBin = $true
+            ExpectedName = 'Name in the recycle bin'
+        }
+        @{
+            Case = 'with the name the policy kept once the recycle bin no longer has the group'
+            Approver = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'approvers-deleted'; description = 'Name in the policy'; isBackup = $false }
+            InRecycleBin = $false
+            ExpectedName = 'Name in the policy'
+        }
+        @{
+            Case = 'named in groupId as the v1.0 API does'
+            Approver = @{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = 'approvers-deleted'; description = 'Name in the policy' }
+            InRecycleBin = $false
+            ExpectedName = 'Name in the policy'
+        }
+        @{
+            Case = 'with Markdown in its name escaped'
+            Approver = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'approvers-deleted'; description = '[Sign in again](https://phish.example)'; isBackup = $false }
+            InRecycleBin = $false
+            ExpectedName = '\[Sign in again\]\(https\://phish.example\)'
+        }
+    ) {
+        # Only the policy names the deleted group: no access package or catalog holds it as a resource.
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 2 -CatalogCount 2 -GroupCount 2 -DeletedCount 0 -DeletedReferences 0 -InactiveCount 0
+        $script:Tenant.Policies['package-0'][0].requestApprovalSettings.approvalStages[0].primaryApprovers.Add($Approver)
+        if ($InRecycleBin) {
+            $script:Tenant.DeletedGroups['approvers-deleted'] = @{ id = 'approvers-deleted'; displayName = 'Name in the recycle bin' }
+        }
+
+        Test-MtEntitlementManagementDeletedGroups | Should -BeFalse
+        $script:Details[0] | Should -BeExactly (@(
+                '❌ Found 1 reference(s) to deleted groups:'
+                ''
+                "### Deleted Group: **$ExpectedName**"
+                'Group ID: `approvers-deleted`'
+                ''
+                '**Referenced in Access Package(s):**'
+                '- [Package \[0\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)'
+                ''
+                '---'
+                '**Remediation:** Review and update access packages and catalogs to remove references to deleted groups, or restore the groups if needed.'
+                ''
+            ) -join "`n")
         $script:UnexpectedRequests | Should -BeNullOrEmpty
     }
 
@@ -300,6 +379,23 @@ Describe 'Entitlement management check parity' {
         $script:Details[0] | Should -BeExactly $Expected.markdown
         $script:Requests.Count | Should -Be 8
         $script:Requests | Should -Contain $script:FailedBatchUri
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'ends in an error when <Reference> could not be read, and does not report it as deleted' -ForEach @(
+        @{ Reference = 'an approver group'; DeniedUri = 'groups/approvers' }
+        @{ Reference = 'a group of an access package and a catalog'; DeniedUri = 'groups/group-000' }
+    ) {
+        # Graph refuses the lookup in the batch and again on its own. The group exists.
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 2 -CatalogCount 2 -GroupCount 2 -DeletedCount 0 -DeletedReferences 0 -InactiveCount 0
+        $script:Tenant.Groups['approvers'] = @{ id = 'approvers'; displayName = 'Approvers' }
+        $script:Tenant.Policies['package-1'][0].requestApprovalSettings.approvalStages[0].primaryApprovers.Add(
+            @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'approvers'; description = 'Approvers'; isBackup = $false })
+        $script:DeniedUri = $DeniedUri
+
+        { Test-MtEntitlementManagementDeletedGroups } | Should -Throw '*403 Forbidden*'
+        $script:Details | Should -BeNullOrEmpty
+        $script:Requests | Should -Contain $DeniedUri
         $script:UnexpectedRequests | Should -BeNullOrEmpty
     }
 }

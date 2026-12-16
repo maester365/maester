@@ -591,7 +591,7 @@ the rubric. When you review a check yourself, follow "Reviewing a test's attribu
    already held, so a new test does not change it, and `powershell/tests/functions/golden/Golden.Tests.ps1` checks
    newer tests with rules (selected with `-IncludeLongRunning -IncludePreview`, and by default unless it is Preview
    or LongRunning). Regenerate it with `./build/golden/Export-MtGoldenFixture.ps1` only when that test says it
-   drifted, which a removed or renamed test does. Commit only that file: on macOS and Windows the script can also
+   drifted, which only a change to selection does (a removed or renamed test does not). Commit only that file: on macOS and Windows the script can also
    rewrite the case of a path in `config-layouts/`, which you revert.
 12. **Update the pages that list the tests of a setting.** If the check binds `EmergencyAccessAccounts`, add it to
    "Related Tests" in `website/docs/configuration/emergency-access-accounts.md`.
