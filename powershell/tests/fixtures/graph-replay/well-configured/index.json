@@ -7,6 +7,16 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/identityprotection/riskdetections?$filter=riskState eq 'atRisk'&$select=id,riskEventType,riskLevel,riskState,riskDetail,activity,detectionTimingType,ipAddress,location,activityDateTime,detectedDateTime,lastUpdatedDateTime,userId,userDisplayName,userPrincipalName",
+      "file": "graph/get_v1.0_identityprotection_riskdetections_2f07f23fe4.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identityprotection/riskdetections?$filter=riskState eq 'confirmedCompromised'&$select=id,riskEventType,riskLevel,riskState,riskDetail,activity,detectionTimingType,ipAddress,location,activityDateTime,detectedDateTime,lastUpdatedDateTime,userId,userDisplayName,userPrincipalName",
+      "file": "graph/get_v1.0_identityprotection_riskdetections_5741123dc1.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/organization",
       "file": "graph/get_v1.0_organization_3137e0e0cd.json",
       "status": 200

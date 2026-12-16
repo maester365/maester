@@ -126,9 +126,9 @@
             Test-MtEntraUserRiskDetection -Instance (Get-TestInstance 'passwordSpray') | Should -BeFalse
             $script:TestResult | Should -Match 'Found 3 open'
             $script:TestResult | Should -Match '1 high, 1 medium, 1 low'
-            $script:TestResult | Should -Not -Match 'other@contoso\.com'
-            $script:TestResult.IndexOf('high@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('medium@contoso.com')
-            $script:TestResult.IndexOf('medium@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('low@contoso.com')
+            $script:TestResult | Should -Not -Match 'other\\?@contoso\.com'
+            $script:TestResult.IndexOf('high\@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('medium\@contoso.com')
+            $script:TestResult.IndexOf('medium\@contoso.com') | Should -BeLessThan $script:TestResult.IndexOf('low\@contoso.com')
         }
 
         It 'skips a premium detection type without Entra ID P2' {

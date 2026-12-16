@@ -10,6 +10,7 @@
   },
   "expectations": {
     "CIS.M365.1.1.3": "Failed",
-    "MT.1073": "Failed"
+    "MT.1073": "Failed",
+    "MT.1273.leakedCredentials": "Failed"
   }
 }

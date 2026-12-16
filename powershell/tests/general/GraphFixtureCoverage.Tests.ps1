@@ -39,7 +39,11 @@ BeforeAll {
 
     function script:Test-Covered {
         param([string] $Id)
-        $results = $script:Expected[$Id]
+        $results = @($script:Expected[$Id])
+        # A family test is covered by the expectations of its instances (MT.1273.leakedCredentials for MT.1273).
+        foreach ($key in @($script:Expected.Keys | Where-Object { $_.StartsWith("$Id.", [System.StringComparison]::OrdinalIgnoreCase) })) {
+            $results += @($script:Expected[$key])
+        }
         if ($results -and $results -contains 'Passed' -and $results -contains 'Failed') { return $true }
         # A shim returns the result of the test it calls, so that test's mock data covers it.
         $test = $script:CatalogById[$Id]
@@ -73,7 +77,9 @@ Describe 'Graph fixture sets' {
     It 'every expectation names a test that exists and a result a test can have' {
         $problems = foreach ($scenario in $script:Scenarios) {
             foreach ($expectation in @($scenario.Data.expectations.PSObject.Properties)) {
-                if (-not $script:CatalogById.ContainsKey($expectation.Name)) { "$($scenario.Name): $($expectation.Name) is not a test" }
+                # An instance of a family test (MT.1273.leakedCredentials) is named after the family.
+                $family = @($script:Catalog | Where-Object { $_.InstanceSource -and $expectation.Name.StartsWith("$($_.Id).", [System.StringComparison]::OrdinalIgnoreCase) })
+                if (-not $script:CatalogById.ContainsKey($expectation.Name) -and -not $family) { "$($scenario.Name): $($expectation.Name) is not a test" }
                 if ([string]$expectation.Value -notin 'Passed', 'Failed', 'Skipped', 'Investigate', 'Error') { "$($scenario.Name): $($expectation.Name) expects '$($expectation.Value)'" }
             }
         }
