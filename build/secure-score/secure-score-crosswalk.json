@@ -1710,7 +1710,7 @@
           "Reason": "Same tenant-wide setting and pass value."
         },
         {
-          "Test": "CISA.MS.EXO.17.1",
+          "Test": "CISA.MS.SECURITYSUITE.5.1",
           "Relation": "Same",
           "Reason": "Same setting and pass value."
         },

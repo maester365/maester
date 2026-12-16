@@ -8733,9 +8733,7 @@
         },
         {
           "id": "MS.EXO.14.1",
-          "tests": [
-            "CISA.MS.EXO.14.1"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8743,9 +8741,7 @@
         },
         {
           "id": "MS.EXO.14.2",
-          "tests": [
-            "CISA.MS.EXO.14.2"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8753,9 +8749,7 @@
         },
         {
           "id": "MS.EXO.14.3",
-          "tests": [
-            "CISA.MS.EXO.14.3"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8817,9 +8811,7 @@
         },
         {
           "id": "MS.EXO.17.1",
-          "tests": [
-            "CISA.MS.EXO.17.1"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:AU-12"
@@ -8834,9 +8826,7 @@
         },
         {
           "id": "MS.EXO.17.3",
-          "tests": [
-            "CISA.MS.EXO.17.3"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:AU-11"
@@ -8996,7 +8986,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.5.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.5.1"
+          ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:AU-12"
@@ -9004,7 +8996,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.5.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.5.2"
+          ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:AU-11"
@@ -9012,7 +9006,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.6.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.6.1"
+          ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -9020,7 +9016,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.6.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.6.2"
+          ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -10823,7 +10821,7 @@
           "id": "mip_search_auditlog",
           "tests": [
             "CIS.M365.3.1.1",
-            "CISA.MS.EXO.17.1",
+            "CISA.MS.SECURITYSUITE.5.1",
             "MT.1172"
           ]
         },

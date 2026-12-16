@@ -1315,6 +1315,30 @@
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaImpersonationTip.Tests.ps1"
     },
     {
+      "LegacyId": "CISA.MS.EXO.14.1",
+      "CurrentId": "retired",
+      "Rule": "retired",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamFilter.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.14.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "function",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamAction.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.14.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.2",
+      "Rule": "title",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamBypass.Tests.ps1"
+    },
+    {
       "LegacyId": "CISA.MS.EXO.16.1",
       "CurrentId": "CISA.MS.SECURITYSUITE.4.1",
       "Rule": "manual",
@@ -1329,6 +1353,22 @@
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaExoAlertSiem.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.17.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.1",
+      "Rule": "title",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLog.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.17.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.2",
+      "Rule": "function",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"
     },
     {
       "LegacyId": "CISA.MS.EXO.8.1",
@@ -2164,24 +2204,24 @@
     },
     {
       "LegacyId": "MS.EXO.14.1",
-      "CurrentId": "CISA.MS.EXO.14.1",
-      "Rule": "prefix",
+      "CurrentId": "retired",
+      "Rule": "retired",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamFilter.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.14.2",
-      "CurrentId": "CISA.MS.EXO.14.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "function",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamAction.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.14.3",
-      "CurrentId": "CISA.MS.EXO.14.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.2",
+      "Rule": "title",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamBypass.Tests.ps1"
@@ -2236,8 +2276,8 @@
     },
     {
       "LegacyId": "MS.EXO.17.1",
-      "CurrentId": "CISA.MS.EXO.17.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.1",
+      "Rule": "title",
       "FirstSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLog.Tests.ps1"
@@ -2252,8 +2292,8 @@
     },
     {
       "LegacyId": "MS.EXO.17.3",
-      "CurrentId": "CISA.MS.EXO.17.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.2",
+      "Rule": "function",
       "FirstSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"
