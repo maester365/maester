@@ -234,13 +234,20 @@ it: one shipped with Maester or one of your own.
   requirement the test is written for first, and any other requirement it supports after it.
 - Use the same attribute for a test that exists for its own reasons and also supports a requirement: a Maester
   test that checks the setting a CISA policy asks for, or a CIS test that also supports a NIST control.
-- When the key is a framework shipped with Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`), the requirement must
-  exist in that framework's file. If it is new, add it to the file with its facts. The module build and the unit
-  tests fail otherwise.
+- When the key is a framework shipped with Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, the DISA STIGs and `secure-score`), the requirement must
+  exist in that framework's file. If it is new, add it to the file with its facts; a new Secure Score action comes
+  from refreshing `secure-score.json` with its generator instead, as
+  [`tests/secure-score/README.md`](https://github.com/maester365/maester/blob/main/tests/secure-score/README.md#updating-the-catalogue)
+  describes. The module build and the unit tests fail otherwise.
 - Do not repeat the `Related` controls of a requirement. The framework file lists them and Maester adds them to
   the result.
 - List a requirement only when a passing result is evidence for it. A test that checks one part of a requirement
   may list it; a test that is merely on the same topic may not.
+- A Microsoft Secure Score improvement action (`secure-score:<id>`, the IDs in
+  `tests/secure-score/frameworks/secure-score.json`) is stricter: list it only when the test checks everything the
+  action checks, no more and no less, and record the review in `build/secure-score/secure-score-crosswalk.json`. A
+  framework view shows a requirement as met when its tests pass, so a test that checks part of an action would make
+  a gap in Microsoft's own score look closed.
 
 A reference says the test supports the requirement. It never says the organization complies with it.
 

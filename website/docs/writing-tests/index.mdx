@@ -830,6 +830,7 @@ The frameworks that ship with Maester, with the key to use in `Control`:
 | `disa-stig-entra-id` | DISA Microsoft Entra ID STIG (`Category` CAT I to CAT III, `RuleId`, `StigId`) | [tests/disa/frameworks/disa-stig-entra-id.json](https://github.com/maester365/maester/blob/main/tests/disa/frameworks/disa-stig-entra-id.json) | [tests/disa/suite.json](https://github.com/maester365/maester/blob/main/tests/disa/suite.json) |
 | `disa-stig-intune-mdm` | DISA Microsoft Intune MDM Service Desktop and Mobile STIG | [tests/disa/frameworks/disa-stig-intune-mdm.json](https://github.com/maester365/maester/blob/main/tests/disa/frameworks/disa-stig-intune-mdm.json) | [tests/disa/suite.json](https://github.com/maester365/maester/blob/main/tests/disa/suite.json) |
 | `disa-stig-intune-desktop` | DISA Microsoft Intune MDM Service Desktop STIG | [tests/disa/frameworks/disa-stig-intune-desktop.json](https://github.com/maester365/maester/blob/main/tests/disa/frameworks/disa-stig-intune-desktop.json) | [tests/disa/suite.json](https://github.com/maester365/maester/blob/main/tests/disa/suite.json) |
+| `secure-score` | Microsoft Secure Score improvement actions (`Service`, `Category`, `Upstream`); a test names an action only when it checks everything the action checks, no more and no less, as recorded in `build/secure-score/secure-score-crosswalk.json` | [tests/secure-score/frameworks/secure-score.json](https://github.com/maester365/maester/blob/main/tests/secure-score/frameworks/secure-score.json) | [tests/secure-score/suite.json](https://github.com/maester365/maester/blob/main/tests/secure-score/suite.json) |
 
 Open a file to see the requirement IDs you can reference and the version Maester implements. NIST SP 800-53 has
 no framework file; its control IDs are in
@@ -898,7 +899,7 @@ family can name. A report lists every row that names a requirement under it, so 
 Maester test name the same requirement, both are shown.
 
 A framework is found by its key, whatever suite declares it. A custom test can name a framework that ships with
-Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`) or one that a suite in your own test folder declares. Two suites
+Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, the DISA STIGs and `secure-score`) or one that a suite in your own test folder declares. Two suites
 must not declare the same key: Maester warns, names both `suite.json` files and uses the first, and a framework
 that ships with Maester comes before one of yours.
 

@@ -7,22 +7,42 @@
     Instance source of the MT.1024 family. The suffix is the recommendation ID without its tenant prefix
     (MT.1024.<recommendation>), the title is the recommendation's display name and the severity its
     priority in title case, as the Maester 2.x rows showed them.
+
+    A recommendation that checks the same thing as a Microsoft Secure Score improvement action (Identity Secure
+    Score is the identity part of Secure Score) names the action in its Control. adminMFAV2, signinRiskPolicy and
+    userRiskPolicy are left out: for those MT.1024 passes when only break-glass accounts are left, which the action
+    does not.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param()
 
+    # recommendationType to the Secure Score improvement action ID, with the letter case used in tests/secure-score/frameworks/secure-score.json.
+    $secureScoreAction = @{
+        blockLegacyAuthentication = 'BlockLegacyAuthentication'
+        integratedApps            = 'IntegratedApps'
+        mfaRegistrationV2         = 'MFARegistrationV2'
+        oneAdmin                  = 'OneAdmin'
+        passwordHashSync          = 'PasswordHashSync'
+        pwagePolicyNew            = 'PWAgePolicyNew'
+        roleOverlap               = 'RoleOverlap'
+        selfServicePasswordReset  = 'SelfServicePasswordReset'
+    }
+
     $response = Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'directory/recommendations?$expand=impactedResources' -OutputType Hashtable
     $textInfo = (Get-Culture).TextInfo
     foreach ($recommendation in @($response.value)) {
         if ($null -eq $recommendation) { continue }
-        [pscustomobject]@{
+        $instance = [ordered]@{
             Id       = $recommendation.id -replace '^[^_]+_', ''
             Title    = "$($recommendation.displayName)."
             Severity = $textInfo.ToTitleCase([string]$recommendation.priority)
             Tag      = @($recommendation.recommendationType | Where-Object { $_ })
             Data     = $recommendation
         }
+        $action = if ($recommendation.recommendationType) { $secureScoreAction[[string]$recommendation.recommendationType] }
+        if ($action) { $instance.Control = "secure-score:$action" }
+        [pscustomobject]$instance
     }
 }
 

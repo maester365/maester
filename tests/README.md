@@ -22,6 +22,9 @@ are lowercase kebab-case; see the [repository layout](../website/docs/contributi
   `build/orca/Update-OrcaTests.ps1`.
 - **ad**: Active Directory tests. They run only after `Connect-Maester -Service ActiveDirectory`.
 - **maester/xspm**: Exposure management tests (MT IDs, with their own `XSPM` suite).
+- **secure-score**: No tests. The catalogue of Microsoft Secure Score improvement actions, which a test names with
+  `Control = 'secure-score:<id>'` when it checks everything the action checks, no more and no less; see
+  [secure-score/README.md](./secure-score/README.md).
 - **custom**: Not shipped. In a user's folder this is where their own tests go; see
   [custom/README.md](./custom/README.md).
 

@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1685.002',
-        Control = 'cisa-scuba:MS.SECURITYSUITE.5.1',
+        Control = ('cisa-scuba:MS.SECURITYSUITE.5.1', 'secure-score:mip_search_auditlog'),
         Service = 'ExchangeOnline',
         Author = 'soulemike',
         Contributor = 'JeremyFinney-lgtm'
