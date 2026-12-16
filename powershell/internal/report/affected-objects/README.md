@@ -133,7 +133,7 @@ whose text is a UPN (`[user@contoso.com]()`, as the Entra recommendation checks 
 users) become `User` records keyed by that UPN; `Get-MtAffectedObject` re-keys them to the
 user's object id when the run saw it, so each user is one object. Only `https://` URLs are considered:
 display names are not escaped in result markdown, so a crafted name could otherwise smuggle a
-`javascript:` URL into the Affected objects page.
+`javascript:` URL into the Assets page.
 This source catches the ~55 checks that build `$portalLink` strings by hand (XSPM, CISA
 Exchange, PIM, entitlement management, ...) without going through `Get-GraphObjectMarkdown`,
 and it works post-hoc on any previously collected report JSON.

@@ -6,7 +6,7 @@
     .DESCRIPTION
     Call this from a test, an instance source or a pack that knows more about an object than the checks that name
     it: when the object was last used, which permissions it holds, whether its credentials have expired. The facts
-    are shown with the object on the Affected objects page of the HTML report and kept in the AffectedObjects of the
+    are shown with the object on the Assets page of the HTML report and kept in the AffectedObjects of the
     results, the JSON output and the objects files.
 
     Add-MtTestResultDetail -GraphObjects says which objects a result is about, and adds them to the page with the check

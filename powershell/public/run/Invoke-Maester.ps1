@@ -243,7 +243,7 @@
         [switch] $IncludeAffectedObjects,
 
         # Do not collect the affected objects: the consolidated list of objects the run touched.
-        # By default the results carry the AffectedObjects property, the html report has an Affected objects page
+        # By default the results carry the AffectedObjects property, the html report has an Assets page
         # when any test recorded an object and, with -OutputFolder, the <name>-affected-objects.json file is written
         # (plus -affected-objects.csv with -ExportCsv). Use this switch to keep the report smaller. The objects are
         # still collected when -RedactUserIdentity is used, since redaction is driven by them, but left out of the outputs.

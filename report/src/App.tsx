@@ -48,7 +48,9 @@ function ZeroTrustRedirect({ pathname }: { pathname: string }) {
 // The Assets page was called Affected objects (#/affected-objects) before: old links open it.
 function AssetsRedirect() {
   const navigate = useNavigate()
-  useEffect(() => { navigate("/assets", { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const { hash } = useLocation()
+  // Keep a test opened over the page (#/affected-objects#MT.1001).
+  useEffect(() => { navigate({ pathname: "/assets", hash }, { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
