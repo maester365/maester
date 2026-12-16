@@ -1,6 +1,10 @@
 ﻿@{
     # Explicit replacements preserve historical selection without hiding accidental deletions.
     'MT1060' = 'MT.1060'
+    'CISA.MS.EXO.11.1' = 'CISA.MS.SECURITYSUITE.2.1'
+    'CISA.MS.EXO.11.2' = 'CISA.MS.SECURITYSUITE.2.4'
+    'CISA.MS.EXO.16.1' = 'CISA.MS.SECURITYSUITE.4.1'
+    'CISA.MS.EXO.16.2' = 'CISA.MS.SECURITYSUITE.4.2'
     'CISA.MS.EXO.12.1' = 'CISA.MS.SECURITYSUITE.8.1'
     'CISA.MS.EXO.12.2' = 'CISA.MS.SECURITYSUITE.8.2'
     'CISA.MS.EXO.15.1' = 'CISA.MS.SECURITYSUITE.7.1'
