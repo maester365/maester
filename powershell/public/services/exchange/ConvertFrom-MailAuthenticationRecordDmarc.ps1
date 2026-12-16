@@ -119,6 +119,21 @@
                 $this.version = $Matches["v"]
                 $this.policy = $Matches["p"]
 
+                $seenTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $duplicateTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                foreach ($tag in ($record -split ';')) {
+                    if ($tag -match '^\s*(?<name>[A-Za-z][A-Za-z0-9_.-]*)\s*=') {
+                        $tagName = $Matches['name']
+                        if (-not $seenTags.Add($tagName)) {
+                            $null = $duplicateTags.Add($tagName)
+                        }
+                    }
+                }
+                if ($duplicateTags.Count -gt 0) {
+                    $this.valid = $false
+                    $this.warnings += "tags: Duplicate tag names are invalid: $($duplicateTags -join ', ')"
+                }
+
                 $sp = $record -match $this.matchSp
                 if (-not $sp) {
                     $this.warnings += "sp: No subdomain policy set"
