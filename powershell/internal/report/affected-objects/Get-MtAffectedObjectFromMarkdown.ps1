@@ -13,6 +13,9 @@
     `[name](url "title")`), the display name is captured too, with markdown escapes such as
     `\(` and `\_` removed. The matched URL is kept as the record's PortalLink.
 
+    Plan-rule links can carry a ConditionalAccessPolicyRule:<rule-id> title. For those links the rule ID
+    identifies the affected object while the unchanged plan URL remains its PortalLink.
+
     Links with an empty target whose text is a user principal name (`[user@contoso.com]()`, as the
     Entra recommendation checks write them) are captured as users keyed by that UPN.
     #>
@@ -34,6 +37,7 @@
 
         # Ordered: more specific patterns first. Id = first capture group.
         $patterns = @(
+            @{ System = 'EntraID'; Type = 'ConditionalAccessPolicyPlan'; Regex = "Microsoft_AAD_ConditionalAccess/PolicyPlanView\.ReactView/planId/($guid)" }
             @{ System   = 'EntraID'; Type = 'ConditionalAccessPolicy'; Regex = "Microsoft_AAD_ConditionalAccess/PolicyBlade/policyId/($guid)" }
             # The appId suffix is optional: some checks link the enterprise app by object id only.
             @{ System = 'EntraID'; Type = 'ServicePrincipal'; Regex = "ManagedAppMenuBlade/~/\w+/objectId/($guid)(?:/appId/$guid)?" }
@@ -90,11 +94,19 @@
                     $displayName = $link.Groups['name'].Value -replace $markdownEscape, '$1'
                 }
 
+                $type = $pattern.Type
+                $id = $match.Groups[1].Value
+                if ($type -eq 'ConditionalAccessPolicyPlan' -and
+                    $link.Groups['title'].Value -match "^ConditionalAccessPolicyRule:($guid)$") {
+                    $type = 'ConditionalAccessPolicyRule'
+                    $id = $Matches[1]
+                }
+
                 $records.Add([PSCustomObject]@{
                         System      = $pattern.System
                         AnchorKind  = 'Instance'
-                        Type        = $pattern.Type
-                        Id          = $match.Groups[1].Value
+                        Type        = $type
+                        Id          = $id
                         DisplayName = $displayName
                         PortalLink  = $url
                         TestId      = $TestId
