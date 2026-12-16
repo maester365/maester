@@ -26,7 +26,7 @@ export const views = [
 	{ name: 'changes', hash: '/changes' },
 	{ name: 'tests', hash: '/tests' },
 	{ name: 'product', hash: '/product/entra' },
-	{ name: 'affected-objects', hash: '/affected-objects' },
+	{ name: 'assets', hash: '/assets' },
 	{ name: 'run', hash: '/run' },
 	{ name: 'zt-plan', hash: '/pack/zta/plan/identity' },
 	{ name: 'zt-task', hash: '/pack/zta/plan/identity', scroll: '.mt-zt-boardsec', click: '.mt-zt-card.s-partial' },

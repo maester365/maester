@@ -24,6 +24,7 @@ $__MtSession = @{
 	Connections            = @()
 	ConnectionConfig       = $null             # Reference to config discovered by a connector, not an explicit run config.
 	DnsCache               = @()
+	DnsTxtCache            = @{}                 # Raw TXT lookups shared by DNS consumers for the current run
 	ExoCache               = @{}
 	OrcaCache              = @{}
 	AIAgentInfo            = $null       # Get-MtAIAgentInfo cache: @{ Agents; Error }, Error is why no agent data is available
@@ -32,8 +33,15 @@ $__MtSession = @{
 	DataverseResourceUrl   = $null   # Dataverse resource URL for token acquisition (e.g. https://org123.crm.dynamics.com)
 	DataverseEnvironmentId = $null # Environment identifier for display (e.g. org123.crm.dynamics.com)
 	SpoCache               = @{}                 # Cache for SharePoint Online tenant settings retrieved via PnP
+	FabricConnection       = $null               # Connection-held Microsoft Fabric admin API token and endpoint
 	FabricCache            = @{}                 # Fabric admin API data cached for the current test run
+	PowerPlatformConnection = $null              # Connection-held Power Platform admin API token and endpoint
+	PowerPlatformCache     = @{}                 # Power Platform admin API data cached for the current test run
 	GitHubCache            = @{}                 # Per-session REST response cache; cleared each Invoke-Maester run
+	TeamsCache             = @{}                 # Teams admin API data cached for the current test run
+	TeamsUnifiedSettingsAccessToken = $null      # Teams unified settings token acquired during Connect-Maester
+	TeamsUnifiedSettingsTenantId = $null         # Tenant for the retained Teams unified settings token
+	TeamsEnvironmentName   = $null                # Effective Teams PowerShell environment for the connection
 	ADCache                = @{}                 # Active Directory data cache
 	ADConnection           = $null               # Active Directory connection state
 	ADCredential           = $null               # Active Directory credential retained only for the connected session
@@ -43,6 +51,7 @@ $__MtSession = @{
 	Console                = $null               # Get-MtConsoleMode result for the current Invoke-Maester run
 	PackConnections        = @{}                 # Maester Packs: service -> connection state a pack connector set with Set-MtConnectionState
 	ReportAttachments      = $null               # Add-MtReportAttachment: reports of other tools embedded in the HTML report
+	CaPlanReadWarning      = $null               # Write-MtCaPlanReadWarning: why plan rules were left out of this run, warned once
 }
 New-Variable -Name __MtSession -Value $__MtSession -Scope Script -Force
 
