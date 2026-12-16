@@ -819,6 +819,78 @@ function $($candidateNames.Helper) { 'candidate' }
         $row.ReasonCode | Should -Be 'InvalidConfiguration'
     }
 
+    It 'Validates canonical and malformed GUID values for <Kind>' -ForEach @(
+        @{
+            Kind = 'Entra.User'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Entra.Group'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Entra.ServicePrincipal'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Entra.Application'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Entra.ConditionalAccessPolicy'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Entra.NamedLocation'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Entra.DirectoryRole'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Azure.Subscription'
+            ValidValue = '11111111-2222-3333-4444-555555555555'
+            InvalidValues = @('------------------------------------', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+        }
+        @{
+            Kind = 'Azure.ResourceGroup'
+            ValidValue = '/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/test'
+            InvalidValues = @(
+                '/subscriptions/------------------------------------/resourceGroups/test',
+                '/subscriptions/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/resourceGroups/test'
+            )
+        }
+        @{
+            Kind = 'Azure.Resource'
+            ValidValue = '/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/test/providers/Microsoft.Compute/virtualMachines/vm1'
+            InvalidValues = @(
+                '/subscriptions/------------------------------------/resourceGroups/test/providers/Microsoft.Compute/virtualMachines/vm1',
+                '/subscriptions/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/resourceGroups/test/providers/Microsoft.Compute/virtualMachines/vm1'
+            )
+        }
+    ) {
+        $folder = Join-Path $TestDrive ("guid-" + ($Kind -replace '[^A-Za-z0-9]', '-'))
+        $id = 'GUID.' + ($Kind -replace '[^A-Za-z0-9]', '')
+        $file = New-NativeTestFile -Folder $folder -Id $id -Attribute "Service = 'None'" -Param "[MaesterParameter(Kind = '$Kind')] [string] `$ResourceId"
+
+        $validRow = Invoke-MtTest -Path $file -Parameter @{ ResourceId = $ValidValue } -Config @{}
+        $validRow.Result | Should -Be 'Passed'
+
+        foreach ($invalidValue in $InvalidValues) {
+            $row = Invoke-MtTest -Path $file -Parameter @{ ResourceId = $invalidValue } -Config @{}
+            $row.Result | Should -Be 'Error'
+            $row.ReasonCode | Should -Be 'InvalidConfiguration'
+        }
+    }
+
     Context 'Admin portal URLs' {
         BeforeAll {
             $script:savedPortalUrl = InModuleScope Maester { $__MtSession.AdminPortalUrl }
