@@ -577,7 +577,7 @@ the rubric. When you review a check yourself, follow "Reviewing a test's attribu
 9. **Run against a tenant**: `Connect-Maester; Invoke-MtTest -Path <file>` (or `Invoke-MtTest -Id <ID>`). Try
    `-Parameter @{...}` for each parameter. Check the row's `Result`, `ReasonCode`, `ResultDetail.TestResult`.
    Without a tenant, use Graph replay (step 10).
-10. **Write the mock data** (required for a test that reads Microsoft Graph, new or changed): fixtures in a
+10. **Write the mock data** (required for a new test that reads Microsoft Graph): fixtures in a
    scenario under `powershell/tests/fixtures/graph-replay` in which the test passes (usually `well-configured`) and
    one in which it fails (usually `badly-configured`), and the test's result in each scenario's `scenario.json`
    `expectations`. Turn on replay with `Enable-MtGraphFixture -Mode Replay -Path ./powershell/tests/fixtures/graph-replay
@@ -676,7 +676,7 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 - [ ] UTF-8 with BOM for `.ps1` files.
 
 ### Mock data
-- [ ] A test that reads Microsoft Graph, new or changed, has fixtures in a scenario in which it passes and one in
+- [ ] A new test that reads Microsoft Graph has fixtures in a scenario in which it passes and one in
       which it fails, and both results are in the scenarios' `expectations`.
 - [ ] Fixtures use fake IDs (`fa4efa4e-...`) and fake domains, or were recorded with sanitisation on and reviewed.
 - [ ] The test's line is removed from `powershell/tests/fixtures/graph-replay/coverage-baseline.txt` if it was there.

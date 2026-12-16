@@ -29,12 +29,13 @@ maester.dev), `report/` (React app that builds the HTML report template).
 Maester can record Microsoft Graph responses to JSON fixtures and replay them with no network
 (`Enable-MtGraphFixture`; guide: `website/docs/writing-tests/graph-fixtures.md`). Two rules follow:
 
-- **Every new or changed test that reads Microsoft Graph ships with mock data**: fixtures in a scenario
+- **Every new test that reads Microsoft Graph ships with mock data**: fixtures in a scenario
   under `powershell/tests/fixtures/graph-replay` in which it passes and one in which it fails, with both
   results in the scenarios' `scenario.json` `expectations`. `GraphFixtureCoverage.Tests.ps1` enforces it;
   the tests that predate the rule are in `coverage-baseline.txt`, which only shrinks (remove a test's line
-  when you give it mock data or change it; never add one). Hand-written fixtures use fake IDs starting
-  `fa4efa4e` and fake domains; never commit real tenant data or a `.salt` file.
+  when you give it mock data; never add one). A change to a test in that list does not have to add mock
+  data. Hand-written fixtures use fake IDs starting `fa4efa4e` and fake domains; never commit real tenant
+  data or a `.salt` file.
 - **Fix a bug by reproducing it first**: capture (sanitised recording) or hand-write the Graph responses that
   trigger it, add them as a regression scenario (`issue-<number>-<what>`) with the result the check should
   give, run `./powershell/tests/pester.ps1 -Include 'GraphFixtureScenarios*'` and see it fail, then fix the

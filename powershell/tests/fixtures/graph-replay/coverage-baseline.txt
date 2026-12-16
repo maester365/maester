@@ -1,6 +1,6 @@
 # Graph tests that had no mock data when mock data became a requirement (see GraphFixtureCoverage.Tests.ps1 and
 # website/docs/writing-tests/graph-fixtures.md). This list only shrinks: when you add the passing and failing fixtures
-# of a test, or change a test, remove its line. Never add a line.
+# of a test, remove its line. Never add a line.
 ASD.ISM-1175
 ASD.ISM-1403
 ASD.ISM-1488

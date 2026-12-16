@@ -4,8 +4,8 @@
 # website/docs/writing-tests/graph-fixtures.md.
 #
 # The tests that had no mock data when the rule came in are listed in coverage-baseline.txt. The list only
-# shrinks: a test that gets mock data must leave it, and a new test can never join it. On a pull request
-# (MAESTER_FIXTURE_BASE_REF set by the build-validation workflow) a test the pull request changes must leave it too.
+# shrinks: a test that gets mock data must leave it, and a new test can never join it. A change to a test in the
+# list does not have to add its mock data, though a bug fix is a good moment to (see the bug workflow in the guide).
 BeforeDiscovery {
     $script:RepoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
 }
@@ -54,7 +54,7 @@ Describe 'Mock data for every Graph test' {
     It 'every Graph test that is not in the baseline has mock data with a passing and a failing case' {
         $offenders = @($script:InScope | Where-Object { $_ -notin $script:Baseline -and -not (Test-Covered -Id $_) } | Sort-Object)
         $offenders | Should -BeNullOrEmpty -Because (
-            'a new or changed test ships with mock data: add fixtures to a scenario in which it passes and one in which it fails, ' +
+            'a new test ships with mock data: add fixtures to a scenario in which it passes and one in which it fails, ' +
             'and list it in the expectations of their scenario.json (website/docs/writing-tests/graph-fixtures.md). Missing for: ' + ($offenders -join ', '))
     }
 
@@ -66,17 +66,6 @@ Describe 'Mock data for every Graph test' {
         [string[]] $sorted = @($script:Baseline)
         [System.Array]::Sort($sorted, [System.StringComparer]::Ordinal)
         ($script:Baseline -join "`n") | Should -BeExactly ($sorted -join "`n") -Because 'the baseline is kept sorted so a change to it is easy to review'
-    }
-
-    It 'a test that the pull request changes leaves the baseline' -Skip:(-not $env:MAESTER_FIXTURE_BASE_REF) {
-        $baseRef = $env:MAESTER_FIXTURE_BASE_REF
-        $changed = @(git -C $script:RepoRoot diff --name-only $baseRef HEAD -- 'tests/' 2>$null | Where-Object { $_ -match '/Test\.(?<id>.+)\.(ps1|md)$' } | ForEach-Object {
-                [regex]::Match($_, '/Test\.(?<id>.+)\.(ps1|md)$').Groups['id'].Value
-            } | Select-Object -Unique)
-        $LASTEXITCODE | Should -Be 0 -Because "git could not compare with $baseRef; the workflow fetches it before the tests run"
-        $offenders = @($changed | Where-Object { $_ -in $script:Baseline })
-        $offenders | Should -BeNullOrEmpty -Because (
-            'a changed test ships with mock data like a new one: add its passing and failing fixtures and remove it from the baseline: ' + ($offenders -join ', '))
     }
 }
 

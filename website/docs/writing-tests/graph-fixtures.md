@@ -241,7 +241,7 @@ Most scenarios need the two requests every run makes for the tenant context, `v1
 
 ## Mock data for every test
 
-Every new or changed test that reads Microsoft Graph ships with mock data: fixtures in at least one scenario in which
+Every new test that reads Microsoft Graph ships with mock data: fixtures in at least one scenario in which
 it **passes** and one in which it **fails**, with both results in the scenarios' `expectations`.
 
 1. Write the test. Then turn on replay against the scenario you want it to pass in, and run it:
@@ -280,7 +280,8 @@ another service, and the generated EIDSCA and ORCA tests, are not covered by the
 
 The tests that had no mock data when the rule came in are listed in
 `powershell/tests/fixtures/graph-replay/coverage-baseline.txt`. The list only shrinks: when you give one of them mock
-data, or change it in a pull request, remove its line. A new test can never be added to it.
+data, remove its line. A new test can never be added to it. A change to a test in the list does not have to add its
+mock data, though a bug fix is a good moment to: see [Reproduce a bug first](#reproduce-a-bug-first).
 
 MT.1073 (a tenant setting, with a skip and a 403) and CIS.M365.1.1.3 (directory objects over two pages) are worked
 examples to copy.

@@ -280,7 +280,7 @@ When contributing tests, please ensure the following:
   - [x] If there are multiple objects (e.g. list of CA policies, Users, etc) then use the `GraphObjects` and `GraphObjectType` parameters in [Add-MtTestResultDetail](https://github.com/maester365/maester/blob/main/powershell/public/Add-MtTestResultDetail.ps1). These include deep links to the admin portal. If the object type you wish is not available you can add it to [Get-GraphObjectMarkdown.ps1](https://github.com/maester365/maester/blob/main/powershell/internal/Get-GraphObjectMarkdown.ps1). Feel free to ask on Discord if you need help with this.
 - [x] The test's page under `website/docs/tests/` is generated from the test files; do not write it by hand.
 - [x] Check the test with `Get-MtTest <ID>` after `Import-Module ./powershell/Maester.psd1 -Force`, and run it with `Invoke-MtTest -Path <file>` against a tenant. `Get-MtTest -Path <file>` applies the rules of a custom test, so it does not report a missing attribute or a key that is not in the taxonomy.
-- [x] A test that reads Microsoft Graph, new or changed, ships with **mock data**: fixtures in a scenario under `powershell/tests/fixtures/graph-replay` in which it passes and one in which it fails, with both results in the scenarios' `scenario.json` `expectations`. You can write and run it with no tenant. See [Mock data for every test](#mock-data-for-every-test).
+- [x] A new test that reads Microsoft Graph ships with **mock data**: fixtures in a scenario under `powershell/tests/fixtures/graph-replay` in which it passes and one in which it fails, with both results in the scenarios' `scenario.json` `expectations`. You can write and run it with no tenant. See [Mock data for every test](#mock-data-for-every-test).
 
 When in doubt always check the existing tests for the conventions used, feel free to discuss on [Discord](https://discord.entra.news) or [GitHub Issues](https://github.com/maester365/maester/issues).
 
@@ -296,7 +296,7 @@ When in doubt always check the existing tests for the conventions used, feel fre
 
 ### Mock data for every test
 
-Every new or changed test that reads Microsoft Graph comes with Graph fixtures for at least one passing case and
+Every new test that reads Microsoft Graph comes with Graph fixtures for at least one passing case and
 one failing case. [Mock data and offline testing](./writing-tests/graph-fixtures.md) shows how to write them by hand
 or record them from a test tenant, and how to run a test offline with `Enable-MtGraphFixture -Mode Replay`.
 
