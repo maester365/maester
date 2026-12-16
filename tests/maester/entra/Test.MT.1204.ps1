@@ -58,6 +58,12 @@
             "$($BlueprintPrincipals.Count) Blueprint Principals, and $($Blueprints.Count) Blueprints."
         )
 
+        if (@(@($AgentIdentities) + @($BlueprintPrincipals) + @($Blueprints) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.id) }).Count -eq 0) {
+            # Nothing to evaluate: no owner is missing because there is no Agent ID object.
+            Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'No Agent Identity, Blueprint Principal or Blueprint exists in this tenant.'
+            return $null
+        }
+
         $OwnerlessObjects = [System.Collections.Generic.List[pscustomobject]]::new()
 
         # Check Agent Identities
@@ -160,8 +166,8 @@
         foreach ($Item in $OwnerlessObjects) {
             $DisplayName = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($DisplayName)) { $DisplayName = '(unnamed)' }
-            $DisplayName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($DisplayName))
-            $Reason = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Reason))
+            $DisplayName = Get-MtSafeMarkdown -Text $DisplayName
+            $Reason = Get-MtSafeMarkdown -Text ([string]$Item.Reason)
             $Result += "`n| $($Item.ObjectId) | $DisplayName | $($Item.ObjectType) | $Reason |"
         }
 

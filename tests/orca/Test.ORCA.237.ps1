@@ -34,6 +34,10 @@ function Test-ORCA237 {
 
     $Collection = Get-MtOrcaCollection
     $obj = New-Object -TypeName ORCA237
+    if (-not ($Collection['Services'] -band $obj.Services)) {
+        Add-MtTestResultDetail -SkippedBecause 'Custom' -SkippedCustomReason 'Microsoft Defender for Office 365 was not detected in this Exchange Online session (Get-AtpPolicyForO365 is not available), so ORCA does not run this check. The tenant may not have Defender for Office 365, or the Exchange role of the connected account may not include its cmdlets.'
+        return $null
+    }
     try { # Handle "SkipInReport" which has a continue statement that makes this function exit unexpectedly
         $obj.Run($Collection)
     } catch {
