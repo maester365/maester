@@ -4,16 +4,28 @@
     CIS.GH.1.2.4: Ensure issue deletion is limited to specific users.
 
     .DESCRIPTION
-    CIS GitHub Benchmark v1.2.0 section 1.2.4 marks this recommendation as
-    Manual. This test collects organization setting evidence from
-    GET /orgs/{org} and marks the result as Investigate because CIS GH 1.2.4
-    still requires a manual trust review for either repository administrators
-    or organization owners.
+    CIS GitHub Benchmark v1.2.0 section 1.2.4 marks this recommendation as Manual.
+    When members can delete issues, repository administrators hold the permission and
+    the result is Investigate. When only organization owners can delete them, the test
+    checks the owners against the ApprovedOwners and MaximumOwners parameters,
+    each only when it is set in the test's TestSettings row. With neither set, the
+    result is Investigate.
+
+    .PARAMETER ApprovedOwners
+    Logins or numeric user IDs of the organization owners approved as trusted and qualified.
+
+    .PARAMETER MaximumOwners
+    The most organization owners allowed. 0 does not check the count.
 
     .EXAMPLE
     Test-MtCisGitHubIssueDeletionLimited
 
-    Returns Investigate when the GitHub organization setting is available.
+    Returns Investigate when no approved owners or maximum are configured.
+
+    .EXAMPLE
+    Test-MtCisGitHubIssueDeletionLimited -ApprovedOwners 'octocat', 'hubot' -MaximumOwners 3
+
+    Fails when an owner is not in the list or there are more than three owners.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisGitHubIssueDeletionLimited
@@ -35,36 +47,14 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Logins or numeric user IDs of the organization owners approved as trusted and qualified. Empty does not check the owners.
+        [string[]] $ApprovedOwners = @(),
 
-    Write-Verbose 'Retrieving GitHub organization settings for CIS.GH.1.2.4.'
-    $org = Get-MtGitHubOrganization
-    $field = 'members_can_delete_issues'
-    if (-not (Test-MtGitHubObjectProperty -InputObject $org -PropertyName $field)) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "GitHub organization response did not include required field '$field'. This field is required to evaluate CIS.GH.1.2.4 and may be missing because of permissions, plan, API version, or organization type."
-        return $null
-    }
+        # The most organization owners allowed. 0 does not check the count.
+        [ValidateRange(0, 2147483647)]
+        [int] $MaximumOwners = 0
+    )
 
-    $resultMarkdown = @"
-CIS.GH.1.2.4 automated evidence from ``GET /orgs/{org}``.
-
-| Field | Actual | Expected |
-| --- | --- | --- |
-| ``$field`` | ``$($org.$field)`` | ``False`` |
-"@
-
-    if ($org.$field -eq $true) {
-        $resultMarkdown += @"
-
-Manual review required - ``members_can_delete_issues`` is true. CIS GH 1.2.4 audit requires verifying repository admin members are trusted and qualified; document the review.
-"@
-    } else {
-        $resultMarkdown += @"
-
-Manual review required - ``members_can_delete_issues`` is false. CIS GH 1.2.4 audit still requires verifying organization owners are trusted and qualified; document the review.
-"@
-    }
-
-    Add-MtTestResultDetail -Result $resultMarkdown -Investigate
-    return $null
+    return Test-MtCisGitHubDeletionAccess -Kind Issue -ApprovedOwners $ApprovedOwners -MaximumOwners $MaximumOwners
 }
