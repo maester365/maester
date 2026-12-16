@@ -29,14 +29,7 @@ export function buildRedirects(dist) {
 	// Maester 2.x documented each test's function as a command. In 3.0 those are tests: send each to its test.
 	const catalog = JSON.parse(readFileSync(join(websiteRoot, 'src/data/test-catalog.json'), 'utf8'));
 	const versions = JSON.parse(readFileSync(join(websiteRoot, 'src/data/versions.json'), 'utf8'));
-	const legacyIds = JSON.parse(readFileSync(join(websiteRoot, '../powershell/assets/Maester.LegacyIds.json'), 'utf8'));
 	const testByFunction = new Map(catalog.Tests.filter((t) => t.FunctionName).map((t) => [t.FunctionName, t.Id]));
-	const testIds = new Set(catalog.Tests.map((test) => test.Id));
-	const testByLegacyId = new Map(
-		legacyIds.Entries
-			.filter((entry) => testIds.has(entry.CurrentId))
-			.map((entry) => [entry.LegacyId, entry.CurrentId]),
-	);
 	// Consolidated native checks retain their historical test URLs, including /docs/next
 	// through the preview-tree rule below. The replacement registry is exported with the catalog.
 	for (const [retired, replacement] of Object.entries(catalog.TestReplacements ?? {})) {
@@ -67,14 +60,7 @@ export function buildRedirects(dist) {
 	}
 
 	for (const path of contract) {
-		if (path.startsWith('/docs/tests/')) {
-			if (exists(path)) continue;
-			const legacyId = path.slice('/docs/tests/'.length);
-			const currentId = testByLegacyId.get(legacyId);
-			if (currentId) add(path, `/docs/tests/${currentId}`);
-			continue;
-		}
-		if (!path.startsWith('/docs/') || path.startsWith('/docs/next/') || path.startsWith('/docs/commands/')) continue;
+		if (!path.startsWith('/docs/') || path.startsWith('/docs/next/') || path.startsWith('/docs/commands/') || path.startsWith('/docs/tests/')) continue;
 		if (exists(path)) continue;
 		const archived = path.replace(/^\/docs\//, '/docs/2.x/');
 		if (exists(archived)) add(path, archived);
