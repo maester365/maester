@@ -18772,6 +18772,11 @@
       "tests": 1
     },
     {
+      "name": "ApprovedGroups",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "ApprovedProviders",
       "type": "string[]",
       "tests": 1
