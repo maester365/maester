@@ -404,7 +404,8 @@ Describe 'Benchmark of the tests shipped with Maester' {
         $test.Benchmark.Upstream.Status | Should -Be 'Current'
         $test.Benchmark.Upstream.Id | Should -Be 'MS.AAD.1.1v1'
         $test.Control | Should -Be @('cisa-scuba:MS.AAD.1.1', 'nist-800-53-r5:CM-7')
-        $script:byId['CISA.MS.EXO.8.1'].Benchmark.Upstream.Status | Should -Be 'Moved'
+        $script:byId['CISA.MS.SECURITYSUITE.3.1'].Benchmark.Upstream.Status | Should -Be 'Current'
+        $script:byId['CISA.MS.EXO.8.1'] | Should -BeNullOrEmpty
         $script:byId['CISA.MS.EXO.8.3'].Benchmark.Upstream.Status | Should -Be 'Removed'
 
         $cisa = @($script:builtIn | Where-Object { $_.Id -like 'CISA.*' })
@@ -799,10 +800,10 @@ Describe 'Docs export' {
         $cis.Benchmark.Requirement | Should -BeExactly '1.1.1'
         $cis.Benchmark.Level | Should -Be 'L1'
         $cis.Benchmark.Profile | Should -Be @('E3 Level 1')
-        $cisa = $script:exported['CISA.MS.EXO.8.1']
+        $cisa = $script:exported['CISA.MS.SECURITYSUITE.3.1']
         $cisa.Benchmark.Criticality | Should -Be 'SHALL'
         $cisa.Benchmark.Upstream.Id | Should -Be 'MS.SECURITYSUITE.3.1v1'
-        $cisa.Control | Should -Be @('cisa-scuba:MS.EXO.8.1', 'nist-800-53-r5:SC-7(10)')
+        $cisa.Control | Should -Be @('cisa-scuba:MS.SECURITYSUITE.3.1', 'nist-800-53-r5:SC-7(10)')
         $script:exported['MT.1001'].PSObject.Properties['Benchmark'] | Should -Not -BeNullOrEmpty
         $script:exported['MT.1001'].Benchmark | Should -BeNullOrEmpty
         # A reference to a framework without a file, such as NIST SP 800-53, stays in Control and gives no Benchmark.

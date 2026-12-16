@@ -167,6 +167,7 @@ Describe 'Product of the built-in tests' {
             'cisa/defender'                = 'defender'
             'cisa/exchange'                = 'exchange'
             'cisa/fabric'                  = 'fabric'
+            'cisa/purview'                 = 'purview'
             'cisa/power-platform'          = 'power-platform'
             'cisa/sharepoint'              = 'sharepoint'
             'cisa/teams'                   = 'teams'

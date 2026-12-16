@@ -1252,8 +1252,8 @@
     },
     {
       "LegacyId": "CISA.MS.EXO.08.1",
-      "CurrentId": "CISA.MS.EXO.8.1",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "5810a0dc37538fe0c4884f55938f23f5c7d1d6cc",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
@@ -1369,6 +1369,30 @@
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.8.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "b2513b049671c82eede6415f708bb3560e6a8d06",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.8.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpPii.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.8.4",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpBaselineRule.Tests.ps1"
     },
     {
       "LegacyId": "CISA.MS.EXO.9.1",
@@ -2028,16 +2052,16 @@
     },
     {
       "LegacyId": "MS.EXO.08.1",
-      "CurrentId": "CISA.MS.EXO.8.1",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.08.2",
-      "CurrentId": "CISA.MS.EXO.8.2",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpPii.Tests.ps1"
@@ -2052,8 +2076,8 @@
     },
     {
       "LegacyId": "MS.EXO.08.4",
-      "CurrentId": "CISA.MS.EXO.8.4",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpBaselineRule.Tests.ps1"
@@ -2356,16 +2380,16 @@
     },
     {
       "LegacyId": "MS.EXO.8.1",
-      "CurrentId": "CISA.MS.EXO.8.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "bc80f82ffe04bf0223eef9fce6513b5e037268dc",
       "LastSeenCommit": "726b9fd3bc414db3c41db8c6ec9a825c0713b34e",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.8.2",
-      "CurrentId": "CISA.MS.EXO.8.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "b9e70bfde94c09265882356710b8317955e009bb",
       "LastSeenCommit": "b9e70bfde94c09265882356710b8317955e009bb",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpPii.Tests.ps1"
@@ -2380,8 +2404,8 @@
     },
     {
       "LegacyId": "MS.EXO.8.4",
-      "CurrentId": "CISA.MS.EXO.8.4",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "833400f78d84f3666605959b2da53c78c0f1893f",
       "LastSeenCommit": "833400f78d84f3666605959b2da53c78c0f1893f",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpBaselineRule.Tests.ps1"

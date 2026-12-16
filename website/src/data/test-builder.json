@@ -1300,6 +1300,7 @@
         "exchange",
         "fabric",
         "power-platform",
+        "purview",
         "sharepoint",
         "teams"
       ]
@@ -8585,9 +8586,7 @@
         },
         {
           "id": "MS.EXO.8.1",
-          "tests": [
-            "CISA.MS.EXO.8.1"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SC-7(10)"
@@ -8595,9 +8594,7 @@
         },
         {
           "id": "MS.EXO.8.2",
-          "tests": [
-            "CISA.MS.EXO.8.2"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SC-7(10)"
@@ -8612,9 +8609,7 @@
         },
         {
           "id": "MS.EXO.8.4",
-          "tests": [
-            "CISA.MS.EXO.8.4"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SC-7(10)"
@@ -8920,7 +8915,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.3.1",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.3.1"
+          ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SC-7(10)"
@@ -8928,7 +8925,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.3.2",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.3.2"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SC-7(10)"
@@ -8936,7 +8935,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.3.3",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.3.3"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-3",
@@ -8945,7 +8946,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.3.4",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.3.4"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AT-2b"
@@ -8953,7 +8956,9 @@
         },
         {
           "id": "MS.SECURITYSUITE.3.5",
-          "tests": [],
+          "tests": [
+            "CISA.MS.SECURITYSUITE.3.5"
+          ],
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-19a"

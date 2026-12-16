@@ -583,19 +583,9 @@
           "Reason": "Copilot-specific: a pass implies a DLP policy exists, but it fails for every non-Copilot DLP policy the action accepts."
         },
         {
-          "Test": "CISA.MS.EXO.8.1",
+          "Test": "CISA.MS.SECURITYSUITE.3.1",
           "Relation": "Broader",
-          "Reason": "Exchange-specific: a pass implies a DLP policy exists, but it fails when DLP policies exist only for other workloads or Exchange is not All."
-        },
-        {
-          "Test": "CISA.MS.EXO.8.2",
-          "Relation": "Broader",
-          "Reason": "Adds workload and rule-content requirements on top of a DLP policy existing."
-        },
-        {
-          "Test": "CISA.MS.EXO.8.4",
-          "Relation": "Broader",
-          "Reason": "Adds workload and rule-content requirements on top of a DLP policy existing."
+          "Reason": "Exchange-specific, with workload and rule-content requirements: a pass implies a DLP policy exists, but it fails when DLP policies exist only for other workloads or Exchange is not All."
         },
         {
           "Test": "MT.1175",
