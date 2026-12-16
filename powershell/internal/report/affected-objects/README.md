@@ -4,12 +4,12 @@ Builds a consolidated inventory of all objects ("affected objects") involved in 
 Microsoft Entra ID objects, tenant-level configuration surfaces, Microsoft Graph resources,
 and external systems such as GitHub. The result is attached to the Maester results object as
 the top-level `AffectedObjects` property, written to `<name>-affected-objects.json` (and
-`<name>-affected-objects.csv` with `-ExportCsv`), and rendered on the **Affected objects** page of the HTML report.
+`<name>-affected-objects.csv` with `-ExportCsv`), and rendered on the **Assets** page of the HTML report.
 
 ## Opting in
 
 Collection is off by default: `Invoke-Maester -IncludeAffectedObjects` turns it on and the html
-report then offers the **Affected objects** page. The switch sets
+report then offers the **Assets** page. The switch sets
 `$__MtSession.IncludeAffectedObjects`, which gates the per-test `RelatedObjects` capture in
 `Add-MtTestResultDetail`, and is passed to `ConvertTo-MtMaesterResult`, which gates the merge
 and the `AffectedObjects` property. A report generated without it carries none of this data (no
@@ -27,7 +27,7 @@ only the request cache), and no `RelatedObjects` on the tests. The JSON output a
 files keep the full records.
 
 The page also needs a report template built from current `/report/src`. If
-`<name>-affected-objects.json` was written but the sidebar has no Affected objects entry, the check-in
+`<name>-affected-objects.json` was written but the sidebar has no Assets entry, the check-in
 artifact `powershell/assets/ReportTemplate.html` is stale — see the stale template
 troubleshooting section in [report/README.md](../../../report/README.md).
 
