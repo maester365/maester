@@ -220,7 +220,8 @@
                 $groupDisplayName = "Unknown Group"
             }
 
-            $testResult += "### Deleted Group: **$groupDisplayName**`n"
+            # The name comes from the tenant, so it is escaped like the names of the packages and catalogs below.
+            $testResult += "### Deleted Group: **$(Get-MtSafeMarkdown $groupDisplayName)**`n"
             $testResult += "Group ID: ``$deletedGroupId```n`n"
 
             $catalogsForGroup = $grouping.Group | Where-Object { $_.Type -eq "Catalog" }

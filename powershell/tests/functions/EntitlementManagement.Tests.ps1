@@ -337,6 +337,12 @@ Describe 'Entitlement management check parity' {
             InRecycleBin = $false
             ExpectedName = 'Name in the policy'
         }
+        @{
+            Case = 'with Markdown in its name escaped'
+            Approver = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'approvers-deleted'; description = '[Sign in again](https://phish.example)'; isBackup = $false }
+            InRecycleBin = $false
+            ExpectedName = '\[Sign in again\]\(https\://phish.example\)'
+        }
     ) {
         # Only the policy names the deleted group: no access package or catalog holds it as a resource.
         $script:Tenant = New-MtEntitlementFixture -PackageCount 2 -CatalogCount 2 -GroupCount 2 -DeletedCount 0 -DeletedReferences 0 -InactiveCount 0
