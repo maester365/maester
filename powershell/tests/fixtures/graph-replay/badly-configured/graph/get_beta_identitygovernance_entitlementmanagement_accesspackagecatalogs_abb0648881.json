@@ -1,0 +1,28 @@
+{
+  "note": "MT.1107 fails: one catalog.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackagecatalogs",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/entitlementManagement/accessPackageCatalogs",
+      "value": [
+        {
+          "catalogStatus": "Published",
+          "catalogType": "UserManaged",
+          "createdBy": "admin@fabrikam.onmicrosoft.com",
+          "createdDateTime": "2026-03-02T08:25:00Z",
+          "description": "Resources of the finance team.",
+          "displayName": "Finance",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0010",
+          "isExternallyVisible": false,
+          "modifiedBy": "admin@fabrikam.onmicrosoft.com",
+          "modifiedDateTime": "2026-03-02T08:25:00Z"
+        }
+      ]
+    }
+  }
+}

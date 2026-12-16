@@ -1,0 +1,28 @@
+{
+  "note": "MT.1107 fails: the catalog holds a group that exists.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-0000000e0010/accesspackageresources",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-0000000e0010/accesspackageresources"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/entitlementManagement/accessPackageCatalogs('fa4efa4e-0000-4000-8000-0000000e0010')/accessPackageResources",
+      "value": [
+        {
+          "addedBy": "admin@fabrikam.onmicrosoft.com",
+          "addedOn": "2026-03-02T08:27:00Z",
+          "description": "Members of the finance team.",
+          "displayName": "Finance team",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0060",
+          "isPendingOnboarding": false,
+          "originId": "fa4efa4e-0000-4000-8000-0000000e0030",
+          "originSystem": "AadGroup",
+          "resourceType": "Security Group",
+          "url": "https://account.activedirectory.windowsazure.com/r?tenantId=fa4efa4e-0000-4000-8000-000000000000#/manageMembership?objectType=Group&objectId=fa4efa4e-0000-4000-8000-0000000e0030"
+        }
+      ]
+    }
+  }
+}
