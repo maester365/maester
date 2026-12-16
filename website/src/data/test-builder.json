@@ -21225,6 +21225,11 @@
       "tests": 4
     },
     {
+      "name": "MinimumMitreTactics",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MinimumOsVersion",
       "type": "string",
       "tests": 1
@@ -21236,6 +21241,11 @@
     },
     {
       "name": "MinimumPasswordLength",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumRetentionDays",
       "type": "int",
       "tests": 1
     },
@@ -21281,6 +21291,11 @@
     },
     {
       "name": "RequiredRecipients",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
+      "name": "SecurityTables",
       "type": "string[]",
       "tests": 1
     },
