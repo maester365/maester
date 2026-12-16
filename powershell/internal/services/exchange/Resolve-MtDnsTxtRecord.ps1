@@ -4,15 +4,18 @@
     Returns the TXT records published at a DNS name, without filtering them.
 
     .DESCRIPTION
-    Uses Resolve-DnsName on Windows and Resolve-Dns from the DnsClient-PS module on macOS and Linux. Each TXT
-    record is returned as one string: a record that DNS splits into several character strings is joined back
-    together with no separator, as ScubaGear's Invoke-RobustDnsTxt does.
+    Uses Resolve-DnsName on Windows and Resolve-Dns from the DnsClient-PS module on macOS and Linux. When the
+    traditional query does not return TXT records, or when the traditional resolver is unavailable, it retries
+    through DNS over HTTPS as ScubaGear's Invoke-RobustDnsTxt does. Each TXT record is returned as one string:
+    a record that DNS splits into several character strings is joined back together with no separator.
 
     Status is one of:
     - Success: the query was answered. Answers holds the TXT records, and is empty when the name has none.
     - NXDomain: the name does not exist.
     - Error: the query failed. Error holds the message.
     - NotAvailable: no DNS resolver command is available on this platform. Error says which one is missing.
+
+    DataSource names the transport that returned the final answer. AttemptedDataSources lists every transport used.
 
     .PARAMETER Name
     The DNS name to query, for example _dmarc.contoso.com.
@@ -58,10 +61,13 @@
     }
 
     $result = [pscustomobject]@{
-        Name    = $Name
-        Status  = 'Success'
-        Answers = [string[]]@()
-        Error   = $null
+        Name                 = $Name
+        Status               = 'Success'
+        Answers              = [string[]]@()
+        Error                = $null
+        DataSource           = 'Traditional DNS'
+        AttemptedDataSources = [string[]]@('Traditional DNS')
+        Endpoint             = $null
     }
 
     if ($IsWindows) {
@@ -88,11 +94,13 @@
         } catch [System.Management.Automation.CommandNotFoundException] {
             $result.Status = 'NotAvailable'
             $result.Error = 'Unsupported platform, Resolve-DnsName not available'
-        } catch {
+        }
+        catch {
             Write-Verbose "TXT lookup for $($Name) failed: $_"
             if ($_.FullyQualifiedErrorId -like 'DNS_ERROR_RCODE_NAME_ERROR*') {
                 $result.Status = 'NXDomain'
-            } elseif ($_.FullyQualifiedErrorId -notlike 'DNS_INFO_NO_RECORDS*') {
+            }
+            elseif ($_.FullyQualifiedErrorId -notlike 'DNS_INFO_NO_RECORDS*') {
                 $result.Status = 'Error'
                 $result.Error = "$_"
             }
@@ -132,6 +140,46 @@
                 $result.Status = 'Error'
                 $result.Error = "$_"
             }
+        }
+    }
+
+    if ($result.Answers.Count -eq 0) {
+        $traditionalStatus = $result.Status
+        $traditionalError = $result.Error
+        $dohResult = Resolve-MtDnsOverHttpsTxtRecord -Name $Name
+        $result.AttemptedDataSources = [string[]]@('Traditional DNS', 'DNS over HTTPS')
+
+        if ($dohResult -and $dohResult.Status -in @('Success', 'NXDomain')) {
+            $result.Status = $dohResult.Status
+            $result.Answers = [string[]]@($dohResult.Answers)
+            $result.Error = $dohResult.Error
+            $result.DataSource = $dohResult.DataSource
+            $result.Endpoint = $dohResult.Endpoint
+        }
+        else {
+            $failureDetails = [System.Collections.Generic.List[string]]::new()
+            if ($traditionalError) {
+                $failureDetails.Add("Traditional DNS failed: $traditionalError")
+            }
+            elseif ($traditionalStatus -eq 'NXDomain') {
+                $failureDetails.Add('Traditional DNS returned NXDomain.')
+            }
+            elseif ($traditionalStatus -eq 'Success') {
+                $failureDetails.Add('Traditional DNS returned no TXT answers.')
+            }
+            if ($dohResult -and $dohResult.Error) {
+                $failureDetails.Add($dohResult.Error)
+            }
+
+            $result.Status = if ($traditionalStatus -eq 'NotAvailable' -and $dohResult -and $dohResult.Status -eq 'NotAvailable') {
+                'NotAvailable'
+            }
+            else {
+                'Error'
+            }
+            $result.Error = $failureDetails -join ' '
+            $result.DataSource = 'Traditional DNS and DNS over HTTPS'
+            $result.Endpoint = $null
         }
     }
 
