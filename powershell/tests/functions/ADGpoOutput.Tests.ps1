@@ -167,7 +167,7 @@ Describe 'Native Group Policy results' {
         InModuleScope Maester { Test-MtAdGpoWmiFilterCount | Should -BeTrue }
         $script:detail.Investigate | Should -BeTrue
         $script:detail.Result | Should -Match 'GPOs with WMI filters \| 1'
-        $script:detail.Result | Should -Match 'Filter &#124; &lt;reference&gt;'
+        $script:detail.Result | Should -Match 'Filter \\\| \\<reference\\>'
     }
 
     It 'counts all disabled categories once and lists readable status labels' {
@@ -196,7 +196,7 @@ Describe 'Native Group Policy results' {
         InModuleScope Maester { Test-MtAdGpoOwnerDistinctCount | Should -BeTrue }
         $script:detail.Result | Should -Match 'Distinct known owners \| 1'
         $script:detail.Result | Should -Match 'GPOs with unknown owners \| 1'
-        $script:detail.Result | Should -Match 'Unknown \| 1 \| Unreadable &#124; GPO'
+        $script:detail.Result | Should -Match 'Unknown \| 1 \| Unreadable \\\| GPO'
     }
 
     It 'does not treat an unknown alternative computer-access principal as clean' -ForEach @(
@@ -209,7 +209,7 @@ Describe 'Native Group Policy results' {
         InModuleScope Maester -Parameters @{ Expected = $Expected } { param($Expected) Test-MtAdGpoNoDomainComputersCount | Should -Be $Expected }
         $script:detail.Investigate | Should -Be $Investigate
         ($script:detail.Result -match '#### Details') | Should -Be $Details
-        if ($Investigate) { $script:detail.Result | Should -Match 'Alternative &#124; GPO \| Unknown' }
+        if ($Investigate) { $script:detail.Result | Should -Match 'Alternative \\\| GPO \| Unknown' }
     }
 
     It 'fails enforced links and lists the affected container' {
@@ -217,7 +217,7 @@ Describe 'Native Group Policy results' {
         $script:state.GPOLinks[0] | Add-Member -NotePropertyName DistinguishedName -NotePropertyValue 'OU=Pilot|test,DC=example,DC=com'
         InModuleScope Maester { Test-MtAdGpoEnforcedCount | Should -BeFalse }
         $script:detail.Result | Should -Match 'Enforced GPO links \| 1'
-        $script:detail.Result | Should -Match 'OU=Pilot&#124;test'
+        $script:detail.Result | Should -Match 'OU=Pilot\\\|test'
     }
 
     It 'does not count disabled links as enabled links' {
@@ -241,7 +241,7 @@ Describe 'Native Group Policy results' {
         InModuleScope Maester { Test-MtAdGpoEnforcementCount | Should -BeTrue }
         $script:detail.Investigate | Should -BeTrue
         $script:detail.Result | Should -Match 'GPOs with unknown enforcement \| 1'
-        $script:detail.Result | Should -Match 'Policy &#124; &lt;pilot&gt; \| Unknown'
+        $script:detail.Result | Should -Match 'Policy \\\| \\<pilot\\> \| Unknown'
         $script:detail.Result | Should -Not -Match 'No collected GPO has an enforced link'
     }
 
@@ -326,7 +326,7 @@ Describe 'Native Group Policy results' {
     It 'fails blocked inheritance and errors on missing containers' {
         $script:state.LinkContainers[0].GpOptions = 1
         InModuleScope Maester { Test-MtAdGpoBlockedInheritanceCount | Should -BeFalse }
-        $script:detail.Result | Should -Match 'OU=Pilot&#124;test'
+        $script:detail.Result | Should -Match 'OU=Pilot\\\|test'
         $script:state.LinkContainers = $null
         InModuleScope Maester { { Test-MtAdGpoBlockedInheritanceCount } | Should -Throw '*cannot be assessed*' }
     }
@@ -371,7 +371,7 @@ Describe 'Group Policy result layout' {
             $result = Format-MtAdGpoResult -Summary 'Review one policy.' -Metrics ([ordered]@{ 'Total GPOs' = 1 }) -Details @([pscustomobject]@{ Name = "Policy | <test>`nsecond line"; Flag = $false }) -Properties Name, Flag -Headers GPO, Finding
             $result | Should -Match '#### Details'
             $result | Should -Match '\| GPO \| Finding \|'
-            $result | Should -Match 'Policy &#124; &lt;test&gt; second line \| False'
+            $result | Should -Match 'Policy \\\| \\<test\\> second line \| False'
         }
     }
 

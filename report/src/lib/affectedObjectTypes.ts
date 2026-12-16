@@ -1,6 +1,6 @@
 // Display names, areas and icons for the object types in the AffectedObjects. The PowerShell side
 // keeps its canonical type names (ConditionalAccessPolicy, or a Graph path for cache reads); this
-// file only decides how they read on the Affected objects page.
+// file only decides how they read on the Assets page.
 
 export interface AffectedObjectTypeInfo {
   name: string
@@ -10,6 +10,9 @@ export interface AffectedObjectTypeInfo {
 
 const knownTypes: Record<string, [name: string, icon: string]> = {
   ConditionalAccessPolicy: ["Conditional Access policy", "conditional-access"],
+  // Policy plans (preview) have no icon of their own in Microsoft's set, so they use the Conditional Access one.
+  ConditionalAccessPolicyPlan: ["Conditional Access policy plan", "conditional-access"],
+  ConditionalAccessPolicyRule: ["Conditional Access policy plan rule", "conditional-access"],
   User: ["User", "user"],
   Group: ["Group", "group"],
   ServicePrincipal: ["Enterprise application", "enterprise-app"],
@@ -108,8 +111,10 @@ export function getAffectedObjectTypeInfo(system: string, type: string): Affecte
   }
 }
 
-// Conditional Access policies and users are what most reviews start with, so they lead the default order.
+// Conditional Access policies (and policy plan rules) and users are what most reviews start with, so they lead the default order.
 export const affectedObjectTypePriority: Record<string, number> = {
   "Conditional Access policy": 0,
+  "Conditional Access policy plan rule": 0.1,
+  "Conditional Access policy plan": 0.2,
   User: 1,
 }
