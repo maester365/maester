@@ -18884,6 +18884,11 @@
       "tests": 1
     },
     {
+      "name": "AccountModel",
+      "type": "string",
+      "tests": 2
+    },
+    {
       "name": "AllDevices",
       "type": "switch",
       "tests": 2

@@ -33,17 +33,14 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # The organization's GitHub identity model, from the GitHubAccountModel setting.
+        [MaesterParameter(Setting = 'GitHubAccountModel')]
+        [ValidateSet('Unknown', 'PersonalAccounts', 'EnterpriseManagedUsers')]
+        [string] $AccountModel = 'Unknown'
+    )
 
-    # Inspect supplied values before Get-MtSetting's pipeline can unwrap a singleton array.
-    $providedModel = if ($__MtSession.MaesterConfig.GlobalSettings) { $__MtSession.MaesterConfig.GlobalSettings.PSObject.Properties['GitHubAccountModel'] } else { $null }
-    if ($null -ne $providedModel -and $providedModel.Value -isnot [string]) {
-        throw 'GitHubAccountModel must be a string, not an array or another supplied value type.'
-    }
-    $accountModel = Get-MtSetting -Name GitHubAccountModel -Verbose:$false
-    if ($accountModel -isnot [string] -or $accountModel -notin 'Unknown', 'PersonalAccounts', 'EnterpriseManagedUsers') {
-        throw 'GitHubAccountModel must be Unknown, PersonalAccounts, or EnterpriseManagedUsers.'
-    }
+    $accountModel = $AccountModel
 
     $apiHost = ([uri]$__MtSession.GitHubConnection.ApiBaseUri).Host
     if ($accountModel -eq 'EnterpriseManagedUsers' -or $apiHost -like 'api.*.ghe.com') {
@@ -54,17 +51,7 @@
     }
 
     $organization = $__MtSession.GitHubConnection.Organization
-    $providedOrganization = if ($__MtSession.MaesterConfig.GlobalSettings) { $__MtSession.MaesterConfig.GlobalSettings.PSObject.Properties['GitHubOrganization'] } else { $null }
-    if ($null -ne $providedOrganization -and $providedOrganization.Value -isnot [string]) {
-        throw 'GitHubOrganization must be a string, not an array or another supplied value type.'
-    }
-    $configuredOrganization = Get-MtSetting -Name GitHubOrganization -Verbose:$false
-    if ($configuredOrganization -isnot [string]) {
-        throw 'GitHubOrganization must be a string.'
-    }
-    if (-not [string]::IsNullOrWhiteSpace($configuredOrganization) -and $configuredOrganization -ne $organization) {
-        throw 'GitHubOrganization does not match the connected organization. Reconnect to the intended target.'
-    }
+    Assert-MtGitHubConfiguredOrganization
 
     $evidence = Get-MtGitHubOrganization -ApiVersion '2026-03-10' -IncludeMetadata
     $org = $evidence.Data

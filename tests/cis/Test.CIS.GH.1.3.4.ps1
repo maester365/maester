@@ -33,7 +33,12 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # The organization's GitHub identity model, from the GitHubAccountModel setting.
+        [MaesterParameter(Setting = 'GitHubAccountModel')]
+        [ValidateSet('Unknown', 'PersonalAccounts', 'EnterpriseManagedUsers')]
+        [string] $AccountModel = 'Unknown'
+    )
 
-    return Test-MtCisGitHubMemberMfaRequired
+    return Test-MtCisGitHubMemberMfaRequired -AccountModel $AccountModel
 }

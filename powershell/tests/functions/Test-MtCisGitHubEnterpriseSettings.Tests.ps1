@@ -75,7 +75,7 @@ Describe 'CIS GitHub enterprise-dependent native assessments' {
         @{ Value = 'ENABLED'; Expected = 'Passed' }, @{ Value = 'DISABLED'; Expected = 'Failed' }
     ) {
         $script:notificationBody = $script:notificationBody.Replace('ENABLED',$Value)
-        $row = Invoke-MtTest -Id CIS.GH.1.3.10 -Config @{ GlobalSettings = @{ GitHubEnterprise = 'fixture-enterprise'; GitHubCisRepositoryScope = $false } }
+        $row = Invoke-MtTest -Id CIS.GH.1.3.10 -Config @{ GlobalSettings = @{ GitHubEnterprise = 'fixture-enterprise' } }
         $row.Result | Should -Be $Expected
         $row.ResultDetail.TestResult | Should -Match 'independently targeted enterprise-setting audit'
         $row.ResultDetail.TestResult | Should -Match 'fixture-enterprise'

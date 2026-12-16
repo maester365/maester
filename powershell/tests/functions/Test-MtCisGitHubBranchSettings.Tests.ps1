@@ -358,7 +358,8 @@ Describe 'CIS GitHub branch audits through production evidence and native result
     It 'Rejects a singleton array supplied as the scope object' {
         $config=Get-CisBranchFixtureConfig
         $config.GlobalSettings.GitHubCisRepositoryScope=@($config.GlobalSettings.GitHubCisRepositoryScope)
-        (Invoke-MtTest -Id CIS.GH.1.1.4 -Config $config).Result | Should -Be 'Error'
+        # The settings registry checks GitHubCisRepositoryScope before the run starts.
+        { Invoke-MtTest -Id CIS.GH.1.1.4 -Config $config } | Should -Throw '*GitHubCisRepositoryScope: expected an object*'
     }
     It 'Rejects unavailable and defensive invalid signature fields <Body>' -ForEach @(
         @{Body='{}'},@{Body='{"enabled":null}'},@{Body='{"enabled":"true"}'},@{Body='[{"enabled":true}]'}

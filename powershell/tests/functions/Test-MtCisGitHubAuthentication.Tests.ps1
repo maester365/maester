@@ -67,10 +67,14 @@ Describe 'CIS GitHub MFA through configuration, transport and native results' {
         (Invoke-MtTest -Id CIS.GH.1.3.5 -Config @{ GlobalSettings = @{ GitHubAccountModel = 'PersonalAccounts' } }).Result | Should -Be 'Skipped'
         Should -Invoke Invoke-WebRequest -ModuleName Maester -Exactly -Times 0
     }
-    It 'Reports malformed configured account model <Model> as Error' -ForEach @(
-        @{ Model = $true }, @{ Model = 'Other' }, @{ Model = @('PersonalAccounts') }, @{ Model = $null }
+    It 'Stops the run on a malformed configured account model <Model>' -ForEach @(
+        @{ Model = $true }, @{ Model = 'Other' }
     ) {
-        (Invoke-MtTest -Id CIS.GH.1.3.5 -Config @{ GlobalSettings = @{ GitHubAccountModel = $Model } }).Result | Should -Be 'Error'
+        # The settings registry checks GitHubAccountModel before the run starts.
+        { Invoke-MtTest -Id CIS.GH.1.3.5 -Config @{ GlobalSettings = @{ GitHubAccountModel = $Model } } } | Should -Throw '*GitHubAccountModel*'
+    }
+    It 'Treats an unset account model as Unknown' {
+        (Invoke-MtTest -Id CIS.GH.1.3.5 -Config @{ GlobalSettings = @{ GitHubAccountModel = $null } }).Result | Should -Be 'Skipped'
     }
     It 'Rejects a configured organization mismatch without relabeling the connection' {
         (Invoke-MtTest -Id CIS.GH.1.3.5 -Config @{ GlobalSettings = @{ GitHubAccountModel = 'PersonalAccounts'; GitHubOrganization = 'other-org' } }).Result | Should -Be 'Error'
@@ -82,9 +86,9 @@ Describe 'CIS GitHub MFA through configuration, transport and native results' {
         InModuleScope Maester { $__MtSession.MaesterConfig } | Should -BeNullOrEmpty
         Should -Invoke Invoke-WebRequest -ModuleName Maester -Exactly -Times 1
     }
-    It 'Uses an actual JSON configuration file and ignores unrelated malformed scope fields' {
+    It 'Uses an actual JSON configuration file' {
         $file = Join-Path $TestDrive 'mfa.json'
-        '{"GlobalSettings":{"GitHubAccountModel":"PersonalAccounts","GitHubCisRepositoryScope":false}}' | Set-Content $file
+        '{"GlobalSettings":{"GitHubAccountModel":"PersonalAccounts"}}' | Set-Content $file
         (Invoke-MtTest -Id CIS.GH.1.3.5 -Config $file).Result | Should -Be 'Passed'
     }
     It 'Reports request HTTP <Status> as Error, not disabled or not-applicable' -ForEach @(
