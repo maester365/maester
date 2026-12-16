@@ -22,8 +22,7 @@ Regenerate it after a change to `tests/` that renames or removes a check:
 - `-Verbose` prints counts by rule and a `REVIEW` line for each ambiguous, conflicting
   or title-only match. Resolve ambiguous ones by adding them to `$ManualOverrides`.
 - `GeneratedFrom` is the last commit that touched the historical Pester test files.
-  Current built-in Pester and native test files are read from the working tree;
-  `CurrentTestsHash` is a SHA-256 fingerprint of their relative paths and contents.
+  Current built-in Pester and native test files are read from the working tree.
 - Existing mappings are retained when their targets still exist, so moving a check
   from a Pester wrapper to a native test does not discard its legacy IDs.
 - `powershell/tests/general/LegacyIds.Tests.ps1` checks that no legacy ID is a current ID

@@ -20,7 +20,7 @@
       retired  - nothing matched
 
     GeneratedFrom is the last commit that touched the scanned Pester test files. Current test IDs, titles and
-    function names are read from the working tree. CurrentTestsHash identifies the built-in test files used.
+    function names are read from the working tree.
     Existing mappings are retained when their target still exists, so moving a check from a Pester wrapper
     to a native test does not discard its legacy IDs.
 
@@ -265,19 +265,6 @@ foreach ($file in $testFiles) {
     $testPaths.Add($path)
 }
 $testPaths.Sort([System.StringComparer]::Ordinal)
-$testFileManifest = [System.Collections.Generic.List[string]]::new()
-foreach ($path in $testPaths) {
-    $content = [System.IO.File]::ReadAllText($testFilesByPath[$path].FullName) -replace "`r`n|`r", "`n"
-    $fileHash = [System.Convert]::ToHexString(
-        [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($content))
-    ).ToLowerInvariant()
-    $testFileManifest.Add("$path`0$fileHash")
-}
-$currentTestsHash = [System.Convert]::ToHexString(
-    [System.Security.Cryptography.SHA256]::HashData(
-        [System.Text.Encoding]::UTF8.GetBytes(($testFileManifest -join "`n"))
-    )
-).ToLowerInvariant()
 
 foreach ($path in $testPaths) {
     $file = $testFilesByPath[$path]
@@ -435,7 +422,6 @@ $familyPrefixes.UnionWith($historicalFamilies)
 $document = [ordered]@{
     SchemaVersion  = '1.0'
     GeneratedFrom  = $generatedFrom
-    CurrentTestsHash = $currentTestsHash
     Entries        = $sortedEntries
     FamilyPrefixes = @($familyPrefixes)
 }
