@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Medium',
         Mitre = ('T1566', 'T1684.002'),
-        Control = 'cisa-scuba:MS.SECURITYSUITE.8.1',
+        Control = ('cisa-scuba:MS.SECURITYSUITE.8.1', 'secure-score:mdo_connectionfilter'),
         Service = 'ExchangeOnline',
         Author = 'soulemike',
         Contributor = ('merill', 'JeremyFinney-lgtm', 'earbona23')
