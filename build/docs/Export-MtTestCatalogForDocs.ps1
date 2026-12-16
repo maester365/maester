@@ -166,7 +166,7 @@ $frameworks = @([System.Linq.Enumerable]::OrderBy([object[]]$declared, [Func[obj
         [ordered]@{ Key = $_.Key; Name = $_.Name; Version = $_.Version; Url = $_.Url }
     })
 
-$replacements = Import-PowerShellDataFile -LiteralPath (Join-Path $repoRoot 'build/golden/native-test-replacements.psd1')
+$replacements = & (Join-Path $repoRoot 'build/golden/Get-MtNativeTestReplacement.ps1') -RepoRoot $repoRoot
 $orderedReplacements = [ordered]@{}
 foreach ($id in ($replacements.Keys | Sort-Object)) { $orderedReplacements[$id] = $replacements[$id] }
 $json = ConvertTo-Json -InputObject ([ordered]@{ Taxonomy = $taxonomy; Frameworks = $frameworks; Packs = @($packs); Tests = @($catalog); TestReplacements = $orderedReplacements }) -Depth 6

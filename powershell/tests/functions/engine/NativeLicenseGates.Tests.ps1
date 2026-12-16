@@ -12,23 +12,67 @@
     $safeDocs = @{ License = @('SAFEDOCS'); Legacy = 'Custom' }
     $exoDlp = @{ License = @('EXCHANGE_DLP'); Legacy = 'NotLicensedExoDlp' }
     $intune = @{ License = @('INTUNE_A'); Legacy = 'NotLicensedIntune' }
+    # One test per line, so pull requests that add or retire different tests don't edit the same line. A test that
+    # was replaced by another (build/golden/native-test-replacements/) is checked as its replacement, so retiring
+    # it needs no change here unless the replacement is gated differently.
     $converted = [ordered]@{
-        'CISA.MS.AAD.1.1'  = $p1; 'CISA.MS.AAD.3.1' = $p1; 'CISA.MS.AAD.3.2' = $p1; 'CISA.MS.AAD.3.3' = $p1; 'CISA.MS.AAD.3.4' = $p1
-        'CISA.MS.AAD.3.5'  = $p1; 'CISA.MS.AAD.3.6' = $p1; 'CISA.MS.AAD.3.7' = $p1; 'CISA.MS.AAD.3.8' = $p1; 'CISA.MS.AAD.4.1' = $p1
-        'CISA.MS.AAD.2.1'  = $p2; 'CISA.MS.AAD.2.2' = $p2; 'CISA.MS.AAD.2.3' = $p2
-        'CISA.MS.AAD.7.4'  = $p2OrGovernance; 'CISA.MS.AAD.7.5' = $p2OrGovernance; 'CISA.MS.AAD.7.6' = $p2OrGovernance; 'CISA.MS.AAD.7.7' = $p2OrGovernance
-        'CISA.MS.SECURITYSUITE.2.1' = $mdoP1; 'CISA.MS.SECURITYSUITE.2.4' = $mdoP1; 'CISA.MS.EXO.15.1' = $mdoP1
-        'CISA.MS.EXO.15.2' = $mdoP1; 'CISA.MS.EXO.15.3' = $mdoP1
-        'CISA.MS.EXO.8.1'  = $exoDlp; 'CISA.MS.EXO.8.2' = $exoDlp; 'CISA.MS.EXO.8.4' = $exoDlp
-        'CIS.M365.1.3.6'   = @{ License = @('LOCKBOX_ENTERPRISE'); Legacy = 'NotLicensedCustomerLockbox' }
-        'CIS.M365.2.1.1'   = $mdoP1; 'CIS.M365.2.1.4' = $mdoP1; 'CIS.M365.2.1.5' = $safeDocs; 'CIS.M365.2.1.7' = $mdoP1
-        'MT.1053'          = $intune; 'MT.1096' = $intune; 'MT.1102' = $intune; 'MT.1105' = $intune
-        'MT.1106'          = $p2OrGovernance; 'MT.1107' = $p2OrGovernance; 'MT.1108' = $p2OrGovernance; 'MT.1109' = $p2OrGovernance; 'MT.1110' = $p2OrGovernance
-        'MT.1175'          = $exoDlp
-        'MT.1181'          = $p2AndAgent365
-        'MT.1187'          = $p1; 'MT.1188' = $p1; 'MT.1189' = $p1; 'MT.1190' = $p1; 'MT.1191' = $p1; 'MT.1192' = $p1; 'MT.1193' = $p1; 'MT.1194' = $p1; 'MT.1195' = $p1
+        'CISA.MS.AAD.1.1'           = $p1
+        'CISA.MS.AAD.3.1'           = $p1
+        'CISA.MS.AAD.3.2'           = $p1
+        'CISA.MS.AAD.3.3'           = $p1
+        'CISA.MS.AAD.3.4'           = $p1
+        'CISA.MS.AAD.3.5'           = $p1
+        'CISA.MS.AAD.3.6'           = $p1
+        'CISA.MS.AAD.3.7'           = $p1
+        'CISA.MS.AAD.3.8'           = $p1
+        'CISA.MS.AAD.4.1'           = $p1
+        'CISA.MS.AAD.2.1'           = $p2
+        'CISA.MS.AAD.2.2'           = $p2
+        'CISA.MS.AAD.2.3'           = $p2
+        'CISA.MS.AAD.7.4'           = $p2OrGovernance
+        'CISA.MS.AAD.7.5'           = $p2OrGovernance
+        'CISA.MS.AAD.7.6'           = $p2OrGovernance
+        'CISA.MS.AAD.7.7'           = $p2OrGovernance
+        'CISA.MS.SECURITYSUITE.2.1' = $mdoP1
+        'CISA.MS.SECURITYSUITE.2.4' = $mdoP1
+        'CISA.MS.EXO.15.1'          = $mdoP1
+        'CISA.MS.EXO.15.2'          = $mdoP1
+        'CISA.MS.EXO.15.3'          = $mdoP1
+        'CISA.MS.EXO.8.1'           = $exoDlp
+        'CISA.MS.EXO.8.2'           = $exoDlp
+        'CISA.MS.EXO.8.4'           = $exoDlp
+        'CIS.M365.1.3.6'            = @{ License = @('LOCKBOX_ENTERPRISE'); Legacy = 'NotLicensedCustomerLockbox' }
+        'CIS.M365.2.1.1'            = $mdoP1
+        'CIS.M365.2.1.4'            = $mdoP1
+        'CIS.M365.2.1.5'            = $safeDocs
+        'CIS.M365.2.1.7'            = $mdoP1
+        'MT.1053'                   = $intune
+        'MT.1096'                   = $intune
+        'MT.1102'                   = $intune
+        'MT.1105'                   = $intune
+        'MT.1106'                   = $p2OrGovernance
+        'MT.1107'                   = $p2OrGovernance
+        'MT.1108'                   = $p2OrGovernance
+        'MT.1109'                   = $p2OrGovernance
+        'MT.1110'                   = $p2OrGovernance
+        'MT.1175'                   = $exoDlp
+        'MT.1181'                   = $p2AndAgent365
+        'MT.1187'                   = $p1
+        'MT.1188'                   = $p1
+        'MT.1189'                   = $p1
+        'MT.1190'                   = $p1
+        'MT.1191'                   = $p1
+        'MT.1192'                   = $p1
+        'MT.1193'                   = $p1
+        'MT.1194'                   = $p1
+        'MT.1195'                   = $p1
     }
-    $script:Cases = foreach ($id in $converted.Keys) { @{ Id = $id; License = $converted[$id].License; Legacy = $converted[$id].Legacy } }
+    $replacements = & "$PSScriptRoot/../../../../build/golden/Get-MtNativeTestReplacement.ps1"
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $script:Cases = foreach ($id in $converted.Keys) {
+        $testId = if ($replacements.ContainsKey($id)) { $replacements[$id] } else { $id }
+        if ($seen.Add($testId)) { @{ Id = $testId; License = $converted[$id].License; Legacy = $converted[$id].Legacy } }
+    }
 }
 
 BeforeAll {

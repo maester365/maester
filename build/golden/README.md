@@ -15,7 +15,7 @@ Regenerate it after a change to `tests/` that renames or removes a check:
 - The script walks `git log` over `tests/**/*.Tests.ps1` (about 90 seconds) and
   needs full history (no shallow clone).
 - Mapping rules, in order: `manual` (the `$ManualOverrides` table at the top of the
-  script), `prefix` (known prefix renames such as `MS.` to `CISA.MS.`), `title`
+  script, or a file in `native-test-replacements/`), `prefix` (known prefix renames such as `MS.` to `CISA.MS.`), `title`
   (same normalised title), `function` (same single `Test-*` function called),
   otherwise `retired`.
 - Current native IDs, titles and function names are read from the working tree.
@@ -28,6 +28,14 @@ Regenerate it after a change to `tests/` that renames or removes a check:
 - `powershell/tests/general/LegacyIds.Tests.ps1` checks that no legacy ID is a current ID
   and that every target ID still exists. If it fails after you rename or remove a
   check, regenerate the table.
+
+## Replaced tests (`native-test-replacements/`)
+
+When a pull request retires a built-in test because another test now checks the same thing (a rename, a merge,
+or a benchmark that moved the requirement), add one file to `build/golden/native-test-replacements/`: the old ID
+with `.txt` added, holding the ID of the test that took its place. One file per ID, so pull requests that retire
+different tests don't conflict. The legacy ID and tag tables, the website's redirects, the golden tests and the
+licence gate test all read them through `Get-MtNativeTestReplacement.ps1`. See the folder's README.
 
 ## 2.x tag table (`Maester.LegacyTags.json`)
 
