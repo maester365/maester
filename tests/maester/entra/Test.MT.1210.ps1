@@ -28,7 +28,8 @@
         Service = 'Graph',
         Lifecycle = 'Preview',
         LongRunning,
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -172,10 +173,10 @@
                 'User principal name | Directory role |'
             $ObservationNote += "`n| --- | --- | --- | --- |"
             foreach ($Item in $RoleObservations) {
-                $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.DisplayName))
+                $Name = Get-MtSafeMarkdown -Text ([string]$Item.DisplayName)
                 if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-                $UPN = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.UserPrincipalName))
-                $RoleName = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.RoleName))
+                $UPN = Get-MtSafeMarkdown -Text ([string]$Item.UserPrincipalName)
+                $RoleName = Get-MtSafeMarkdown -Text ([string]$Item.RoleName)
                 $ObservationNote += "`n| $($Item.UserId) | $Name | $UPN | $RoleName |"
             }
         }
@@ -194,10 +195,10 @@
         foreach ($Item in $ExcessiveAccessFindings) {
             $Name = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-            $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
-            $UPN = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.UserPrincipalName))
-            $PrivItem = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.PrivilegedItem))
-            $Reason = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Reason))
+            $Name = Get-MtSafeMarkdown -Text $Name
+            $UPN = Get-MtSafeMarkdown -Text ([string]$Item.UserPrincipalName)
+            $PrivItem = Get-MtSafeMarkdown -Text ([string]$Item.PrivilegedItem)
+            $Reason = Get-MtSafeMarkdown -Text ([string]$Item.Reason)
             $Result += "`n| $($Item.UserId) | $Name | $UPN | $($Item.AccessType) | " +
                 "$PrivItem | $Reason |"
         }

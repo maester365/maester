@@ -12,18 +12,21 @@
     against malware, ransomware, and unauthorized software.
 
     Key settings evaluated:
-    - BuildOptions: Whether built-in controls are selected or a custom XML policy is uploaded
-    - PolicyXml: For uploaded policies, whether an XML policy payload is actually present
-    - AuditMode: Whether the policy is in audit mode (logging only) or enforce mode
+    - BuildOptions: Whether built-in controls are selected or a policy XML is uploaded
+    - PolicyXml: For uploaded policies, whether the XML is present and is an App Control base policy
+    - AuditMode: Whether the policy is in audit mode (logging only) or enforce mode. For an uploaded XML,
+      read from the Enabled:Audit Mode rule option of the XML
     - TrustAppsFromManagedInstaller: Whether apps deployed via Intune/SCCM are automatically trusted
+      (the Enabled:Managed Installer rule option for an uploaded XML)
     - TrustAppsWithGoodReputation: Whether ISG (Intelligent Security Graph) reputation is used
+      (the Enabled:Intelligent Security Graph Authorization rule option for an uploaded XML)
 
     Pass criteria:
     The test passes if at least one App Control for Business policy is **enforcing** (not audit-only) AND
-    has either built-in controls selected or an uploaded XML policy with a non-empty payload.
+    has either built-in controls selected or an uploaded XML base policy.
 
-    Audit-only policies and upload-mode policies with no XML payload are reported but do not satisfy the pass
-    criterion, because they do not block untrusted executables.
+    Audit-only policies, and uploaded XML that is empty, unreadable or a supplemental policy, are reported but
+    do not satisfy the pass criterion, because they do not block untrusted executables.
 
     .EXAMPLE
     Test-MtIntuneAppControl
@@ -72,8 +75,9 @@
         $auditModeId = 'device_vendor_msft_policy_config_applicationcontrolv2_auditmode'
         $managedInstallerId = 'device_vendor_msft_policy_config_applicationcontrolv2_trustappsfrommanagedinstaller'
         $goodReputationId = 'device_vendor_msft_policy_config_applicationcontrolv2_trustappswithgoodreputation'
-        # When 'Custom policy upload' is selected, the XML payload is delivered in a simpleSettingValue child setting.
-        $policyXmlId = 'device_vendor_msft_policy_config_applicationcontrolv2_policy'
+        # When 'XML upload' is selected, the policy XML is delivered in a simpleSettingValue child setting, and audit
+        # mode, managed installer and ISG are rule options of that XML rather than Intune settings.
+        $policyXmlId = 'device_vendor_msft_policy_config_applicationcontrolv2_xmlupload'
 
         $policyResults = [System.Collections.Generic.List[hashtable]]::new()
 
@@ -99,13 +103,13 @@
                 if ($defId -eq $buildOptionsId) {
                     $val = $setting.settingInstance.choiceSettingValue.value
                     $isBuiltIn = $val -like '*built_in_controls_selected'
-                    $isUpload = $val -like '*upload_policy_selected'
+                    $isUpload = $val -like '*upload_xml_selected'
                     if ($isBuiltIn) {
                         $policyDetail.BuildOptions = 'Built-in controls'
                         $policyDetail.HasActiveControl = $true
                     } elseif ($isUpload) {
-                        $policyDetail.BuildOptions = 'Custom policy upload'
-                        # HasActiveControl is set later only if a non-empty XML payload is present.
+                        $policyDetail.BuildOptions = 'XML upload'
+                        # HasActiveControl is set later only if the XML is a readable base policy.
                     }
                     Write-Verbose "  BuildOptions: $($policyDetail.BuildOptions)"
 
@@ -134,13 +138,26 @@
                                 Write-Verbose "  GoodReputation: $($policyDetail.GoodReputation)"
                             }
                             $policyXmlId {
-                                # Custom-uploaded code-integrity XML payload
-                                $xmlVal = $child.simpleSettingValue.value
-                                if (-not [string]::IsNullOrWhiteSpace($xmlVal)) {
-                                    $policyDetail.PolicyXml = "Present ($($xmlVal.Length) chars)"
-                                    if ($isUpload) { $policyDetail.HasActiveControl = $true }
-                                } else {
+                                # Uploaded App Control policy XML
+                                $xmlVal = [string]$child.simpleSettingValue.value
+                                if ([string]::IsNullOrWhiteSpace($xmlVal)) {
                                     $policyDetail.PolicyXml = 'Empty'
+                                } else {
+                                    $xmlPolicy = ConvertFrom-MtAppControlPolicyXml -Xml $xmlVal
+                                    if (-not $xmlPolicy.IsValid) {
+                                        $policyDetail.PolicyXml = 'Unreadable'
+                                    } elseif ($xmlPolicy.PolicyType -eq 'Supplemental Policy') {
+                                        $policyDetail.PolicyXml = 'Supplemental policy'
+                                    } else {
+                                        $policyDetail.PolicyXml = 'Base policy'
+                                        if ($isUpload) { $policyDetail.HasActiveControl = $true }
+                                    }
+                                    if ($xmlPolicy.IsValid) {
+                                        $policyDetail.AuditMode = if ($xmlPolicy.AuditMode) { 'Enabled (audit only)' } else { 'Disabled (enforcing)' }
+                                        $policyDetail.Enforcing = -not $xmlPolicy.AuditMode
+                                        $policyDetail.ManagedInstaller = if ($xmlPolicy.ManagedInstaller) { 'Enabled' } else { 'Disabled' }
+                                        $policyDetail.GoodReputation = if ($xmlPolicy.IntelligentSecurityGraph) { 'Enabled' } else { 'Disabled' }
+                                    }
                                 }
                                 Write-Verbose "  PolicyXml: $($policyDetail.PolicyXml)"
                             }
@@ -158,7 +175,7 @@
 
         # Build result markdown
         $testResultMarkdown = "Found $($appControlPolicies.Count) App Control for Business policy/policies in Intune.`n`n"
-        $testResultMarkdown += "**Pass criteria:** At least one App Control policy must be **enforcing** (audit mode disabled) AND have either built-in controls selected or an uploaded XML policy with a non-empty payload.`n`n"
+        $testResultMarkdown += "**Pass criteria:** At least one App Control policy must be **enforcing** (audit mode disabled) AND have either built-in controls selected or an uploaded XML base policy.`n`n"
         $testResultMarkdown += "| Policy | Build Options | Policy XML | Audit Mode | Managed Installer | ISG Reputation |`n"
         $testResultMarkdown += "| --- | --- | --- | --- | --- | --- |`n"
         foreach ($p in $policyResults) {
@@ -174,16 +191,16 @@
                 $testResultMarkdown += "Audit-only policies log untrusted executables but do not block them."
             }
 
-            $emptyUpload = @($policyResults | Where-Object { $_.BuildOptions -eq 'Custom policy upload' -and $_.PolicyXml -eq 'Empty' })
-            if ($emptyUpload.Count -gt 0) {
-                $testResultMarkdown += "`n`n> **Note:** $($emptyUpload.Count) policy/policies are set to **Custom policy upload** but contain no XML payload."
+            $inactiveUpload = @($policyResults | Where-Object { $_.BuildOptions -eq 'XML upload' -and -not $_.HasActiveControl })
+            if ($inactiveUpload.Count -gt 0) {
+                $testResultMarkdown += "`n`n> **Note:** $($inactiveUpload.Count) policy/policies are set to **XML upload** with an XML that is empty, unreadable or a supplemental policy."
             }
 
             Add-MtTestResultDetail -Result $testResultMarkdown
             return $true
         } else {
             $testResultMarkdown += "`n**Result:** No App Control for Business policy is enforcing with an active control.`n`n"
-            $testResultMarkdown += "> **Risk:** Audit-only policies and upload-mode policies with no XML payload do not block untrusted executables. "
+            $testResultMarkdown += "> **Risk:** Audit-only policies, and uploaded XML that is empty, unreadable or a supplemental policy, do not block untrusted executables. "
             $testResultMarkdown += "Without an enforcing App Control policy, any executable can run on managed devices, leaving them vulnerable to malware, ransomware, and unauthorized software."
             Add-MtTestResultDetail -Result $testResultMarkdown
             return $false

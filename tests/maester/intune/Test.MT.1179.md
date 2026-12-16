@@ -4,13 +4,13 @@ App Control for Business restricts which applications and drivers are allowed to
 
 Key settings this test evaluates:
 
-- **Build Options**: Whether the policy uses built-in controls (`built_in_controls_selected`) or a custom uploaded policy (`upload_policy_selected`)
-- **Policy XML**: For uploaded policies, whether an XML code-integrity payload is actually present (not empty)
-- **Audit Mode**: Whether the policy is in audit mode (logging only) or enforce mode (blocking)
+- **Build Options**: Whether the policy uses built-in controls (`built_in_controls_selected`) or an uploaded policy XML (`upload_xml_selected`)
+- **Policy XML**: For uploaded policies, whether the XML is present and is an App Control base policy (an empty or unreadable XML, or a supplemental policy, is not an active control)
+- **Audit Mode**: Whether the policy is in audit mode (logging only) or enforce mode (blocking). For an uploaded XML, audit mode, managed installer and ISG are read from its `Enabled:Audit Mode`, `Enabled:Managed Installer` and `Enabled:Intelligent Security Graph Authorization` rule options
 - **Managed Installer**: Whether apps deployed via Intune/SCCM are automatically trusted
 - **Intelligent Security Graph (ISG) Reputation**: Whether apps with good reputation scores are trusted
 
-The test passes if **at least one App Control for Business policy is enforcing** (audit mode disabled) **AND** has either built-in controls selected or an uploaded XML policy with a non-empty payload. Audit-only policies and upload-mode policies with no XML payload are reported but do not satisfy the pass criterion, because they do not block untrusted executables.
+The test passes if **at least one App Control for Business policy is enforcing** (audit mode disabled) **AND** has either built-in controls selected or an uploaded XML base policy. Audit-only policies, and uploaded XML that is empty, unreadable or a supplemental policy, are reported but do not satisfy the pass criterion, because they do not block untrusted executables.
 
 #### Remediation action
 

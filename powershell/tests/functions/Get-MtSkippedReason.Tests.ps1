@@ -41,7 +41,7 @@ Describe 'Skipped reason metadata' {
         }
 
         $reason | Should -Match 'federal, executive branch, departments and agencies'
-        $reason | Should -Match '"Id": "CISA\.MS\.EXO\.4\.3", "Parameters": \{ "Force": true \}'
+        $reason | Should -Match '"Id": "CISA\.MS\.EXO\.4\.3", "Parameters": \{ "AllDomains": true \}'
         $reason | Should -Not -Match 'Test-MtCisaDmarcAggregateCisa'
     }
 
