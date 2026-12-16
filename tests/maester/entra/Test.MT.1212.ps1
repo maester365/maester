@@ -83,7 +83,7 @@
         foreach ($Item in $OpenAccessFindings) {
             $Name = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-            $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
+            $Name = Get-MtSafeMarkdown -Text $Name
             $Result += "`n| $($Item.ObjectId) | $Name | $($Item.AppId) | $($Item.RoleCount) |"
         }
 

@@ -58,7 +58,12 @@
 
 Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     BeforeAll {
-        $script:DnsResolverCommand = if ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') { 'Resolve-DnsName' } else { 'Resolve-Dns' }
+        $script:DnsResolverCommand = if ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') {
+            'Resolve-DnsName'
+        }
+        else {
+            'Resolve-Dns'
+        }
         $script:CreatedDnsResolverStub = & (Get-Module Maester) {
             param($CommandName)
             if (-not (Get-Command $CommandName -ErrorAction SilentlyContinue)) {
@@ -84,7 +89,65 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
         }
     }
 
+    Describe 'Resolve-MtDnsTxtRecord shared cache' {
+        BeforeEach {
+            Clear-MtDnsCache
+            Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
+                [pscustomobject]@{
+                    Section = 'Answer'
+                    Type = 'TXT'
+                    Strings = @('v=DMARC1; p=reject; rua=mailto:reports@contoso.com;')
+                    HasError = $false
+                    Header = [pscustomobject]@{ ResponseCode = 'NoError' }
+                    Answers = @(
+                        [pscustomobject]@{
+                            RecordType = 'TXT'
+                            Text = @('v=DMARC1; p=reject; rua=mailto:reports@contoso.com;')
+                        }
+                    )
+                }
+            }
+        }
+
+        It 'reuses the cached lookup' {
+            InModuleScope Maester {
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
+            }
+
+            Should -Invoke -CommandName $script:DnsResolverCommand -ModuleName Maester -Exactly -Times 1
+        }
+
+        It 'uses separate cache entries for trailing-dot and dotless names' {
+            InModuleScope Maester {
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com.' | Out-Null
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
+            }
+
+            Should -Invoke -CommandName $script:DnsResolverCommand -ModuleName Maester -Exactly -Times 2
+        }
+
+        It 'does not cache lookups that specify a DNS server' {
+            InModuleScope Maester {
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' -DnsServerIpAddress '1.1.1.1' | Out-Null
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' -DnsServerIpAddress '1.1.1.1' | Out-Null
+            }
+
+            Should -Invoke -CommandName $script:DnsResolverCommand -ModuleName Maester -Exactly -Times 2
+        }
+
+        It 'shares the same TXT lookup with the public DMARC parser' {
+            InModuleScope Maester {
+                ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Out-Null
+                Resolve-MtDnsTxtRecord -Name '_dmarc.contoso.com' | Out-Null
+            }
+
+            Should -Invoke -CommandName $script:DnsResolverCommand -ModuleName Maester -Exactly -Times 1
+        }
+    }
+
     BeforeEach {
+        Clear-MtDnsCache
         Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
             throw [System.Management.Automation.ErrorRecord]::new(
                 [System.Exception]::new('No DNS records were returned.'),
@@ -104,6 +167,16 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
     }
 
     It 'classifies DNS_INFO_NO_RECORDS as a missing DMARC record' {
+        Mock Resolve-MtDnsOverHttpsTxtRecord -ModuleName Maester {
+            [pscustomobject]@{
+                Status     = 'NXDomain'
+                Answers    = [string[]]@()
+                Error      = $null
+                DataSource = 'DNS over HTTPS'
+                Endpoint   = 'https://cloudflare-dns.com/dns-query'
+            }
+        }
+
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'Failure to obtain record'
     }
 
@@ -142,6 +215,15 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
                 $null
             )
         }
+        Mock Resolve-MtDnsOverHttpsTxtRecord -ModuleName Maester {
+            [pscustomobject]@{
+                Status     = 'Error'
+                Answers    = [string[]]@()
+                Error      = 'DNS over HTTPS failed'
+                DataSource = 'DNS over HTTPS'
+                Endpoint   = $null
+            }
+        }
 
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'DNS lookup unavailable'
     }
@@ -171,6 +253,21 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
         }
 
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'Invalid DMARC record'
+    }
+
+    It 'parses a DMARC aggregate URI with a unitless report-size suffix' {
+        Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
+            [pscustomobject]@{
+                Type = 'TXT'
+                Strings = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov!100'
+                Answers = @([pscustomobject]@{ RecordType = 'TXT'; Text = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov!100' })
+            }
+        }
+
+        $record = ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com'
+
+        $record.reportAggregate[0].mailAddress | Should -Be 'reports@dmarc.cyber.dhs.gov'
+        $record.reportAggregate[0].reportSizeLimit | Should -Be '100'
     }
 
     It 'returns a malformed DMARC URI as an invalid record' {

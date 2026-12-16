@@ -55,12 +55,15 @@
         }
     }
 
-    It 'passes without reading vault configuration when there are no vaults' {
+    It 'is skipped as not applicable without reading vault configuration when there are no vaults' {
         $script:Vaults = @()
 
-        Test-MtVaultSoftDelete | Should -BeTrue
+        Test-MtVaultSoftDelete | Should -BeNullOrEmpty
 
         Should -Invoke Invoke-MtAzureRequest -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $SkippedBecause -eq 'NotApplicable'
+        }
     }
 
     It 'fails when one vault has soft delete disabled' {

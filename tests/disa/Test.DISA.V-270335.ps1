@@ -30,11 +30,16 @@
         Control = 'disa-stig-entra-id:V-270335',
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
-        Author = 'merill'
+        Author = 'merill',
+        Contributor = 'raidoo9'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
-    return Test-MtCisaPermanentRoleAssignment
+    return Test-MtCisaPermanentRoleAssignment -EmergencyAccessAccounts $EmergencyAccessAccounts
 }
