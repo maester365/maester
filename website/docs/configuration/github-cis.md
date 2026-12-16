@@ -17,6 +17,8 @@ Add these values to `GlobalSettings` in your [run configuration](./run-configura
 | --- | --- | --- |
 | `GitHubAccountModel` | `Unknown` | Use `PersonalAccounts` or `EnterpriseManagedUsers` for the organization's account model. The two organization MFA checks use this value. |
 | `GitHubEnterprise` | empty string | The enterprise slug used to establish organization verification scope and to select the enterprise notification setting. |
+| `GitHubApprovedOrganizationOwners` | empty list | Logins or numeric user IDs of the organization owners you have approved as trusted and qualified. Used by the repository and issue deletion checks, `CIS.GH.1.2.3` and `CIS.GH.1.2.4`, when only owners can delete. |
+| `GitHubMaximumOrganizationOwners` | `0` (not checked) | The most organization owners those two checks allow. |
 | `GitHubCisRepositoryScope` | empty object | The organization repository inventory, whether each repository is in use, and the branch names each check needs. |
 
 The example uses synthetic IDs and branch classifications. Replace them with the organization's reviewed inventory. A branch name alone does not establish that it is a main, production, or long-standing branch.
@@ -27,6 +29,8 @@ The example uses synthetic IDs and branch classifications. Replace them with the
     "GitHubOrganization": "example-organization",
     "GitHubAccountModel": "PersonalAccounts",
     "GitHubEnterprise": "example-enterprise",
+    "GitHubApprovedOrganizationOwners": ["example-owner-1", "example-owner-2"],
+    "GitHubMaximumOrganizationOwners": 3,
     "GitHubCisRepositoryScope": {
       "Organization": "example-organization",
       "Complete": true,

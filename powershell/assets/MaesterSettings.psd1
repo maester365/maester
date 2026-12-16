@@ -41,6 +41,8 @@
         GitHubApiVersion                  = @{ Type = 'string'; Role = 'Connection'; Default = '2022-11-28'; Sensitive = $false; Description = 'GitHub REST API version.' }
         GitHubAccountModel                = @{ Type = 'string'; AllowedValues = @('Unknown', 'PersonalAccounts', 'EnterpriseManagedUsers'); Default = 'Unknown'; Sensitive = $false; Description = 'GitHub identity model: Unknown, PersonalAccounts, or EnterpriseManagedUsers.' }
         GitHubEnterprise                  = @{ Type = 'string'; Default = ''; Sensitive = $true; Description = 'Explicit enterprise slug for GitHub CIS enterprise-dependent assessments.' }
+        GitHubApprovedOrganizationOwners  = @{ Type = 'string[]'; Default = @(); Sensitive = $false; Description = 'Logins or user IDs of the GitHub organization owners approved as trusted and qualified. CIS GitHub repository and issue deletion checks fail on any other owner.' }
+        GitHubMaximumOrganizationOwners   = @{ Type = 'int'; Default = 0; Sensitive = $false; Description = 'Most GitHub organization owners allowed by the CIS GitHub repository and issue deletion checks. 0 does not check the count.' }
         GitHubCisRepositoryScope          = @{ Type = 'object'; Default = @{}; Sensitive = $true; Description = 'Complete organization repository applicability inventory and control-specific branch declarations for GitHub CIS checks.' }
         DelegatedAdminTenants             = @{ Type = 'string[]'; Default = @(); Sensitive = $false; Description = 'Tenant IDs allowed to administer this tenant through Tenant Governance or GDAP (allowlist).' }
     }
