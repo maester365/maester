@@ -5,8 +5,7 @@
     .DESCRIPTION
     Walks every commit that touched a *.Tests.ps1 file under tests/ (tests/Custom excluded), parses the
     It names of every changed file version with the PowerShell AST (regex fallback for files that do
-    not parse) and records every static test ID that ever shipped. Current native test IDs, titles and
-    check functions are read from the current tests/ tree.
+    not parse) and records every static test ID that ever shipped.
 
     The ID of an It name is the text before the first colon when that text has no spaces
     (for example 'MT.1001' or 'MS.AAD.7.1'). Early wrappers had no ID; for those the whole It name is
@@ -20,11 +19,10 @@
       function - the single check function called in the It body is called by exactly one current test
       retired  - nothing matched
 
-    A previous mapping is retained with its original rule when no new match is found and its target is
-    still a current ID.
-
-    Historical IDs are derived from git history. Current native test IDs and functions come from the
-    working tree, so the output is deterministic for the same history and current test files.
+    GeneratedFrom is the last commit that touched the scanned Pester test files. Current test IDs, titles and
+    function names are read from the working tree.
+    Existing mappings are retained when their target still exists, so moving a check from a Pester wrapper
+    to a native test does not discard its legacy IDs.
 
     .EXAMPLE
     ./build/golden/Export-MtLegacyIdTable.ps1
@@ -52,14 +50,16 @@ $RepoRoot = (Resolve-Path -Path $RepoRoot).Path
 #region Manual overrides
 # Reviewed by hand. Value is a current ID or 'retired'. Applied before every automatic rule.
 $ManualOverrides = [ordered]@{
+    # Preserve the existing targets when a native CIS check shares the historical title.
+    'Ensure MailTips are enabled for end users' = 'MT.1039'
+    'Ensure modern authentication for Exchange Online is enabled' = 'MT.1044'
+    'Ensure users installing Outlook add-ins is not allowed' = 'MT.1041'
     # The original combined high-risk app permission check, later split into MT.1050 (direct) and MT.1051 (indirect).
     'Ensure no graph application has permissions with a risk of having a direct or indirect path to Global Admin and full tenant takeover.' = 'MT.1050'
     'MT.1050 Apps with high-risk permissions having a direct or indirect path to Global Admin'                                    = 'MT.1050'
     # Pre-colon names of the split checks; the current titles say 'Global Administrator' and both call one function.
     'MT.1050 Apps with high-risk permissions having a direct path to Global Admin'                                                = 'MT.1050'
     'MT.1051 Apps with high-risk permissions having an indirect path to Global Admin'                                             = 'MT.1051'
-    # This title matches both the CIS and Maester checks; preserve the historical Maester mapping.
-    'Ensure modern authentication for Exchange Online is enabled'                                                                  = 'MT.1044'
     # Mock-based unit tests that briefly lived under tests/; they were never security checks.
     'MFA for All users should pass even if not targeting guests'                                                                   = 'retired'
     'MFA for All users that excludes any guest type should fail'                                                                   = 'retired'
@@ -252,79 +252,68 @@ foreach ($commit in $commits) {
 #region Current IDs
 $currentIds = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $familyPrefixes = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
-$treeLines = Invoke-Git ls-tree -r $generatedFrom -- tests
-foreach ($line in $treeLines) {
-    if ($line -notmatch '^\d+ blob ([0-9a-f]{40})\t(tests/.+\.tests\.ps1)$') { continue }
-    if ($Matches[2] -like 'tests/Custom/*') { continue }
-    $path = $Matches[2]
-    foreach ($it in (Get-BlobItInfo -Blob $Matches[1])) {
-        $split = Get-StaticSplit -Name $it.Name
-        if (-not $split) {
-            if ($it.Name -match '^([A-Za-z]+\.?\d+)\.(<|\$\()') { $null = $familyPrefixes.Add("$($Matches[1]).") }
-            continue
-        }
-        $currentIds[$split.Id] = [pscustomobject]@{ Id = $split.Id; Title = (Get-NormalizedTitle $split.Title); Functions = $it.Functions; Path = $path }
+$testFiles = Get-ChildItem -Path (Join-Path $RepoRoot 'tests') -Recurse -File |
+    Where-Object {
+        $_.FullName -notmatch '[\\/]Custom[\\/]' -and
+        ($_.Name -like '*.Tests.ps1' -or $_.Name -like 'Test.*.ps1')
     }
+$testFilesByPath = [System.Collections.Generic.Dictionary[string, System.IO.FileInfo]]::new([System.StringComparer]::Ordinal)
+$testPaths = [System.Collections.Generic.List[string]]::new()
+foreach ($file in $testFiles) {
+    $path = [System.IO.Path]::GetRelativePath($RepoRoot, $file.FullName).Replace('\', '/')
+    $testFilesByPath.Add($path, $file)
+    $testPaths.Add($path)
 }
+$testPaths.Sort([System.StringComparer]::Ordinal)
 
-$testsRoot = Join-Path $RepoRoot 'tests'
-$customRoot = Join-Path $testsRoot 'Custom'
-$nativeTestFiles = Get-ChildItem -Path $testsRoot -Filter 'Test.*.ps1' -File -Recurse |
-    Where-Object { -not $_.FullName.StartsWith($customRoot, [System.StringComparison]::OrdinalIgnoreCase) }
-foreach ($nativeTestFile in $nativeTestFiles) {
-    $id = [System.IO.Path]::GetFileNameWithoutExtension($nativeTestFile.Name).Substring(5)
+foreach ($path in $testPaths) {
+    $file = $testFilesByPath[$path]
+    if ($file.Name -like '*.Tests.ps1') {
+        foreach ($it in (Get-ItInfo -Content ([System.IO.File]::ReadAllText($file.FullName)))) {
+            $split = Get-StaticSplit -Name $it.Name
+            if (-not $split) {
+                if ($it.Name -match '^([A-Za-z]+\.?\d+)\.(<|\$\()') { $null = $familyPrefixes.Add("$($Matches[1]).") }
+                continue
+            }
+            $currentIds[$split.Id] = [pscustomobject]@{
+                Id = $split.Id; Title = (Get-NormalizedTitle $split.Title); Functions = $it.Functions; Path = $path
+            }
+        }
+        continue
+    }
+
     $tokens = $null
     $parseErrors = $null
-    $ast = [System.Management.Automation.Language.Parser]::ParseFile($nativeTestFile.FullName, [ref] $tokens, [ref] $parseErrors)
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
     if ($parseErrors.Count -gt 0) {
-        throw "Failed to parse native test '$($nativeTestFile.FullName)': $($parseErrors[0].Message)"
-    }
-    $functionAsts = @($ast.FindAll({
-                param($node)
-                $node -is [System.Management.Automation.Language.FunctionDefinitionAst]
-            }, $false))
-    $functions = @($functionAsts | ForEach-Object { $_.Name } |
-            Where-Object { $_ -like 'Test-*' -and $_ -notin $IgnoredFunctions } | Sort-Object -Unique)
-    $testFunctions = @($functionAsts | Where-Object {
-            $_.Body.ParamBlock -and ($_.Body.ParamBlock.Attributes | Where-Object { $_.TypeName.Name -in 'MaesterTest', 'MaesterTestAttribute' })
-        })
-    if ($testFunctions.Count -ne 1) {
-        throw "Expected one function with a [MaesterTest] attribute in '$($nativeTestFile.FullName)'."
+        throw "Cannot parse native test '$($file.FullName)': $($parseErrors[0].Message)"
     }
 
-    $attribute = $testFunctions[0].Body.ParamBlock.Attributes |
-        Where-Object { $_.TypeName.Name -in 'MaesterTest', 'MaesterTestAttribute' } |
-        Select-Object -First 1
-    $titleArgument = $attribute.NamedArguments |
-        Where-Object { $_.ArgumentName -eq 'Title' } |
-        Select-Object -First 1
-    if (-not $titleArgument) {
-        throw "Missing Title in the [MaesterTest] attribute in '$($nativeTestFile.FullName)'."
+    $function = $ast.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $node.Body.ParamBlock -and
+            ($node.Body.ParamBlock.Attributes | Where-Object { $_.TypeName.Name -in 'MaesterTest', 'MaesterTestAttribute' })
+        }, $true) | Select-Object -First 1
+    if (-not $function) {
+        throw "Native test '$($file.FullName)' has no MaesterTest attribute."
     }
-    $titleExpression = $titleArgument.Argument
-    $title = if ($titleExpression -is [System.Management.Automation.Language.StringConstantExpressionAst]) {
-        $titleExpression.Value
-    } elseif (
-        $titleExpression -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -and
-        $titleExpression.NestedExpressions.Count -eq 0
-    ) {
-        $titleExpression.Value
-    } else {
-        throw "Title must be a constant string in the [MaesterTest] attribute in '$($nativeTestFile.FullName)'."
+
+    $attribute = $function.Body.ParamBlock.Attributes | Where-Object { $_.TypeName.Name -in 'MaesterTest', 'MaesterTestAttribute' } | Select-Object -First 1
+    $id = $file.BaseName.Substring('Test.'.Length)
+    $title = $attribute.NamedArguments | Where-Object { $_.ArgumentName -eq 'Title' } | Select-Object -First 1
+    if (-not $title -or $title.Argument -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) {
+        throw "Native test '$($file.FullName)' has no static title."
     }
+
     $currentIds[$id] = [pscustomobject]@{
-        Id = $id; Title = (Get-NormalizedTitle $title); Functions = $functions; Path = $nativeTestFile.FullName
+        Id        = $id
+        Title     = Get-NormalizedTitle $title.Argument.Value
+        Functions = @($function.Name)
+        Path      = $path
     }
 }
 Write-Verbose "Current static IDs: $($currentIds.Count); family prefixes: $($familyPrefixes -join ', ')"
-
-$previousEntries = @{}
-if (Test-Path -Path $OutputPath) {
-    $previousTable = [System.IO.File]::ReadAllText($OutputPath) | ConvertFrom-Json
-    foreach ($entry in $previousTable.Entries) {
-        $previousEntries[$entry.LegacyId] = $entry
-    }
-}
 
 $titleIndex = @{}
 $functionIndex = @{}
@@ -338,6 +327,18 @@ foreach ($c in $currentIds.Values) {
     }
 }
 #endregion Current IDs
+
+#region Existing mappings
+$priorMappings = @{}
+if (Test-Path -LiteralPath $OutputPath) {
+    $priorTable = Get-Content -LiteralPath $OutputPath -Raw | ConvertFrom-Json
+    foreach ($entry in $priorTable.Entries) {
+        if ($entry.CurrentId -and $entry.CurrentId -ne 'retired') {
+            $priorMappings[$entry.LegacyId] = $entry
+        }
+    }
+}
+#endregion Existing mappings
 
 #region Map
 $entries = [System.Collections.Generic.List[object]]::new()
@@ -366,6 +367,9 @@ foreach ($record in $history.Values) {
         $currentId = $ManualOverrides[$record.Id]; $rule = 'manual'
     } elseif ($prefixTarget) {
         $currentId = $prefixTarget; $rule = 'prefix'
+    }
+    elseif ($priorMappings.ContainsKey($record.Id) -and $currentIds.ContainsKey($priorMappings[$record.Id].CurrentId)) {
+        $currentId = $priorMappings[$record.Id].CurrentId; $rule = $priorMappings[$record.Id].Rule
     } elseif ($titleCandidates.Count -eq 1) {
         $currentId = @($titleCandidates)[0]; $rule = 'title'
         if ($functionCandidates.Count -gt 0 -and -not $functionCandidates.Contains($currentId)) {
@@ -384,16 +388,6 @@ foreach ($record in $history.Values) {
         $currentId = @($functionCandidates)[0]; $rule = 'function'
     } elseif ($functionCandidates.Count -gt 1) {
         $review.Add("AMBIGUOUS $($record.Id): function -> $($functionCandidates -join '|')")
-    }
-
-    if ($previousEntries.ContainsKey($record.Id)) {
-        $previous = $previousEntries[$record.Id]
-        if ($currentId -eq 'retired' -and $previous.CurrentId -ne 'retired' -and $currentIds.ContainsKey($previous.CurrentId)) {
-            $currentId = $currentIds[$previous.CurrentId].Id
-            $rule = $previous.Rule
-        } elseif ($currentId -eq $previous.CurrentId) {
-            $rule = $previous.Rule
-        }
     }
 
     if ($currentId -ne 'retired' -and -not $currentIds.ContainsKey($currentId)) {
@@ -422,6 +416,7 @@ $sortedEntries | Group-Object { $_.Rule } | Sort-Object Name | ForEach-Object { 
 $retiredFamilies = @($historicalFamilies | Where-Object { -not $familyPrefixes.Contains($_) })
 if ($retiredFamilies) { Write-Warning "Historical family prefixes no longer at HEAD: $($retiredFamilies -join ', ')" }
 foreach ($line in ($review | Sort-Object)) { Write-Verbose "REVIEW $line" }
+$familyPrefixes.UnionWith($historicalFamilies)
 #endregion Report
 
 $document = [ordered]@{

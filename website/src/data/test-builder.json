@@ -735,6 +735,14 @@
         {
           "key": "organization-settings",
           "name": "Organization settings"
+        },
+        {
+          "key": "branch-protection",
+          "name": "Branch protection"
+        },
+        {
+          "key": "enterprise-settings",
+          "name": "Enterprise settings"
         }
       ]
     },
@@ -6988,6 +6996,76 @@
       "file": "tests/cis/frameworks/cis-github.json",
       "requirements": [
         {
+          "id": "1.1.4",
+          "tests": [
+            "CIS.GH.1.1.4"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.7",
+          "tests": [
+            "CIS.GH.1.1.7"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.9",
+          "tests": [
+            "CIS.GH.1.1.9"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.10",
+          "tests": [
+            "CIS.GH.1.1.10"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.11",
+          "tests": [
+            "CIS.GH.1.1.11"
+          ],
+          "level": "L2"
+        },
+        {
+          "id": "1.1.12",
+          "tests": [
+            "CIS.GH.1.1.12"
+          ],
+          "level": "L2"
+        },
+        {
+          "id": "1.1.14",
+          "tests": [
+            "CIS.GH.1.1.14"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.16",
+          "tests": [
+            "CIS.GH.1.1.16"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.17",
+          "tests": [
+            "CIS.GH.1.1.17"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "1.1.20",
+          "tests": [
+            "CIS.GH.1.1.20"
+          ],
+          "level": "L1"
+        },
+        {
           "id": "1.2.2",
           "tests": [
             "CIS.GH.1.2.2"
@@ -7016,11 +7094,39 @@
           "level": "L1"
         },
         {
+          "id": "1.3.4",
+          "tests": [
+            "CIS.GH.1.3.4"
+          ],
+          "level": "L2"
+        },
+        {
+          "id": "1.3.5",
+          "tests": [
+            "CIS.GH.1.3.5"
+          ],
+          "level": "L2"
+        },
+        {
           "id": "1.3.8",
           "tests": [
             "CIS.GH.1.3.8"
           ],
           "level": "L1"
+        },
+        {
+          "id": "1.3.9",
+          "tests": [
+            "CIS.GH.1.3.9"
+          ],
+          "level": "L2"
+        },
+        {
+          "id": "1.3.10",
+          "tests": [
+            "CIS.GH.1.3.10"
+          ],
+          "level": "L2"
         }
       ]
     },
@@ -8647,9 +8753,7 @@
         },
         {
           "id": "MS.EXO.14.1",
-          "tests": [
-            "CISA.MS.EXO.14.1"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8657,9 +8761,7 @@
         },
         {
           "id": "MS.EXO.14.2",
-          "tests": [
-            "CISA.MS.EXO.14.2"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8667,9 +8769,7 @@
         },
         {
           "id": "MS.EXO.14.3",
-          "tests": [
-            "CISA.MS.EXO.14.3"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:SI-8"
@@ -8735,9 +8835,7 @@
         },
         {
           "id": "MS.EXO.17.1",
-          "tests": [
-            "CISA.MS.EXO.17.1"
-          ],
+          "tests": [],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:AU-12"
@@ -8752,12 +8850,213 @@
         },
         {
           "id": "MS.EXO.17.3",
+          "tests": [],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AU-11"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.1.1",
+          "tests": [],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.1.2",
+          "tests": [],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.1.3",
+          "tests": [],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.1.4",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.2.1",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.2.2",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.2.3",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.2.4",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AT-2b",
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.3.1",
+          "tests": [],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SC-7(10)"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.3.2",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SC-7(10)"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.3.3",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-3",
+            "nist-800-53-r5:SC-7(10)"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.3.4",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AT-2b"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.3.5",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-19a"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.4.1",
+          "tests": [],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-4(5)"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.4.2",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-4(5)"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.5.1",
           "tests": [
-            "CISA.MS.EXO.17.3"
+            "CISA.MS.SECURITYSUITE.5.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AU-12"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.5.2",
+          "tests": [
+            "CISA.MS.SECURITYSUITE.5.2"
           ],
           "criticality": "SHALL",
           "related": [
             "nist-800-53-r5:AU-11"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.6.1",
+          "tests": [
+            "CISA.MS.SECURITYSUITE.6.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.6.2",
+          "tests": [
+            "CISA.MS.SECURITYSUITE.6.2"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-8"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.7.1",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.7.2",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-3"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.7.3",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-3",
+            "nist-800-53-r5:AU-12c"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.8.1",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-4"
+          ]
+        },
+        {
+          "id": "MS.SECURITYSUITE.8.2",
+          "tests": [],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:AC-4"
           ]
         },
         {
@@ -18673,6 +18972,19 @@
       "connection": false
     },
     {
+      "name": "GitHubAccountModel",
+      "type": "string",
+      "kind": null,
+      "default": "Unknown",
+      "allowedValues": [
+        "Unknown",
+        "PersonalAccounts",
+        "EnterpriseManagedUsers"
+      ],
+      "description": "GitHub identity model: Unknown, PersonalAccounts, or EnterpriseManagedUsers.",
+      "connection": false
+    },
+    {
       "name": "GitHubApiBaseUri",
       "type": "string",
       "kind": null,
@@ -18689,6 +19001,24 @@
       "allowedValues": [],
       "description": "GitHub REST API version.",
       "connection": true
+    },
+    {
+      "name": "GitHubCisRepositoryScope",
+      "type": "object",
+      "kind": null,
+      "default": {},
+      "allowedValues": [],
+      "description": "Complete organization repository applicability inventory and control-specific branch declarations for GitHub CIS checks.",
+      "connection": false
+    },
+    {
+      "name": "GitHubEnterprise",
+      "type": "string",
+      "kind": null,
+      "default": "",
+      "allowedValues": [],
+      "description": "Explicit enterprise slug for GitHub CIS enterprise-dependent assessments.",
+      "connection": false
     },
     {
       "name": "GitHubOrganization",
@@ -18747,6 +19077,11 @@
       "tests": 1
     },
     {
+      "name": "AccountModel",
+      "type": "string",
+      "tests": 2
+    },
+    {
       "name": "AllDevices",
       "type": "switch",
       "tests": 2
@@ -18768,6 +19103,11 @@
     },
     {
       "name": "AllowedPolicies",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
+      "name": "ApprovedGroups",
       "type": "string[]",
       "tests": 1
     },
@@ -19004,7 +19344,7 @@
     {
       "name": "ParkedDomains",
       "type": "string[]",
-      "tests": 1
+      "tests": 4
     },
     {
       "name": "PolicyFiltering",
