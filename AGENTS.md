@@ -47,8 +47,10 @@ still need a fixture, and `New-MtGraphFixture` writes one.
 
 ## Commands
 
-- New built-in test: `git add` its files, then `./build/golden/Export-MtGoldenFixture.ps1` and commit
-  `powershell/tests/fixtures/golden/selection.json` (the selection counts change); the unit tests fail otherwise.
+- New built-in test: no golden fixture to regenerate. `powershell/tests/fixtures/golden/selection.json` lists only
+  the tests it already held, so a new test leaves it unchanged; `Golden.Tests.ps1` checks newer tests with rules.
+  Run `./build/golden/Export-MtGoldenFixture.ps1` and commit `selection.json` only when that test says it drifted
+  (a change to selection, or a test removed or renamed).
 - Unit tests: `./powershell/tests/pester.ps1` — run before pushing. Some checks (file encoding) only see files
   git tracks, so `git add` new files first. These enforce
   naming, exports, help, and PSScriptAnalyzer conventions; fix what they flag.
