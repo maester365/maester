@@ -326,11 +326,6 @@
           "Test": "AD-GPOREP-17",
           "Relation": "Narrower",
           "Reason": "Same cpassword condition, but a GPO whose SYSVOL content cannot be read (error, missing smbclient, size cap) counts as clean, so it can pass where the action fails; it would be Same if such GPOs made it skip."
-        },
-        {
-          "Test": "AD-GPOREP-18",
-          "Relation": "Narrower",
-          "Reason": "Same cpassword condition as AD-GPOREP-17 with the same silent pass when SYSVOL content cannot be read."
         }
       ]
     },
