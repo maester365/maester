@@ -199,6 +199,10 @@ Sanitisation reduces what a fixture set gives away. It does not make a recording
 - **A display name on an object without an `id` is kept**, apart from the `$select` case in the table: the name
   of a client secret or a certificate (`passwordCredentials`, `keyCredentials`), a verified publisher, and an
   object nested in another one. Such a name can hold a person's name or the name of a system.
+- **An object that carries a `templateId` keeps its display name**, unless it is a Conditional Access policy or a
+  role definition: it is taken for an object that Microsoft defines, such as a directory setting. An Intune intent
+  is named by the tenant and carries one. So does a Conditional Access policy made from a template when it is read
+  with `$select` and without its `conditions`.
 - **IP addresses, named location ranges, certificates and other binary values are kept**, because tests read them.
 - **A domain is only replaced once Maester knows it is the tenant's**: from the tenant's verified domains (read when
   the recording starts), from an address, or from a domain object. A domain that appears only in free text may stay.
