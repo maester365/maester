@@ -173,6 +173,7 @@ Describe 'Entitlement management check parity' {
         $script:Details = [System.Collections.Generic.List[string]]::new()
         $script:UnexpectedRequests = [System.Collections.Generic.List[string]]::new()
         $script:FailedBatchUri = $null
+        $script:DeniedUri = $null
 
         Mock -ModuleName Maester Add-MtTestResultDetail { $script:Details.Add($Result) }
         Mock -ModuleName Maester Get-MgContext { @{ Environment = 'Global'; TenantId = 'mock-tenant' } }
@@ -190,7 +191,7 @@ Describe 'Entitlement management check parity' {
                     if ($Batch.requests.Count -gt 20) { throw 'Batch exceeds the limit of 20 requests.' }
                     $Responses = foreach ($Item in $Batch.requests) {
                         $Url = [uri]::UnescapeDataString($Item.url.TrimStart('/')).Replace('+', ' ')
-                        $Response = if ($Url -eq $script:FailedBatchUri) {
+                        $Response = if ($Url -in $script:FailedBatchUri, $script:DeniedUri) {
                             @{ status = 403 }
                         } else {
                             Get-MtEntitlementFixtureResponse $Url
@@ -205,6 +206,7 @@ Describe 'Entitlement management check parity' {
                 $script:UnexpectedRequests.Add($_.Exception.Message)
                 throw
             }
+            if ($Request -eq $script:DeniedUri) { throw "403 Forbidden: $Request" }
             if ($Response.status -eq 404) { throw "404 Not Found: $Request" }
             return $Response.body
         }
@@ -377,6 +379,23 @@ Describe 'Entitlement management check parity' {
         $script:Details[0] | Should -BeExactly $Expected.markdown
         $script:Requests.Count | Should -Be 8
         $script:Requests | Should -Contain $script:FailedBatchUri
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'ends in an error when <Reference> could not be read, and does not report it as deleted' -ForEach @(
+        @{ Reference = 'an approver group'; DeniedUri = 'groups/approvers' }
+        @{ Reference = 'a group of an access package and a catalog'; DeniedUri = 'groups/group-000' }
+    ) {
+        # Graph refuses the lookup in the batch and again on its own. The group exists.
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 2 -CatalogCount 2 -GroupCount 2 -DeletedCount 0 -DeletedReferences 0 -InactiveCount 0
+        $script:Tenant.Groups['approvers'] = @{ id = 'approvers'; displayName = 'Approvers' }
+        $script:Tenant.Policies['package-1'][0].requestApprovalSettings.approvalStages[0].primaryApprovers.Add(
+            @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'approvers'; description = 'Approvers'; isBackup = $false })
+        $script:DeniedUri = $DeniedUri
+
+        { Test-MtEntitlementManagementDeletedGroups } | Should -Throw '*403 Forbidden*'
+        $script:Details | Should -BeNullOrEmpty
+        $script:Requests | Should -Contain $DeniedUri
         $script:UnexpectedRequests | Should -BeNullOrEmpty
     }
 }

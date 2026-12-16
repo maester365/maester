@@ -175,10 +175,11 @@
     }
 
     $groupIds = @(foreach ($reference in $groupReferences) { [string]$reference.DeletedGroupId })
-    $groupsById = Get-MtEntitlementManagementData -Resource Group -Id $groupIds
+    # A group Graph does not find is a deleted group. Any other failure, such as a 403, ends the check in an error:
+    # a group that could not be read is not known to be deleted.
+    $groupsById = Get-MtEntitlementManagementData -Resource Group -Id $groupIds -ThrowUnlessNotFound
 
-    # A group that could not be read is looked up in the recycle bin, which gives the name of a deleted group
-    # that can still be restored.
+    # A deleted group is looked up in the recycle bin, which gives the name of a group that can still be restored.
     $deletedItemIds = [System.Collections.Generic.List[string]]::new()
     $deletedGroupsFound = @(foreach ($reference in $groupReferences) {
             $groupId = [string]$reference.DeletedGroupId
