@@ -1,7 +1,7 @@
 ﻿function Add-MtZtaObjectFact {
     <#
     .SYNOPSIS
-    Adds facts from the Zero Trust Assessment's tenant export to the objects on Maester's Affected objects page.
+    Adds facts from the Zero Trust Assessment's tenant export to the objects on Maester's Assets page.
 
     .DESCRIPTION
     The assessment exports the tenant's applications, service principals, users, devices, directory roles, agent
@@ -55,7 +55,7 @@
         $records | Add-MtAffectedObjectFact @parameters
         Write-Verbose "The Zero Trust Assessment export added facts about $($records.Count) object(s)."
     } catch {
-        Write-Warning "The Zero Trust Assessment export could not be read, so its facts are not on the Affected objects page: $($_.Exception.Message)"
+        Write-Warning "The Zero Trust Assessment export could not be read, so its facts are not on the Assets page: $($_.Exception.Message)"
     }
 }
 
