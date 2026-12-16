@@ -1,4 +1,4 @@
-Branches require configured status checks before changes can be merged.
+Branches require status checks to pass before changes can be merged.
 
 Required checks help prevent unsafe or malicious changes from entering the software supply chain. Developers must address failing checks before merging; repository owners need to agree on the required job names and keep those jobs reliable.
 
@@ -12,11 +12,11 @@ Configure the repositories and branch names in [GitHub CIS configuration](https:
 
 For a valid empty list or a status-check 404 on a confirmed protected branch, Maester reads the classic rule on the matching Git ref through GraphQL. `requiresStatusChecks` must be true. A known disabled setting fails even if a separate ruleset applies. An inaccessible rule, field access error, or unmatched target leaves the result **Skipped**. A confirmed unprotected branch fails. A required request or JSON parsing failure produces **Error**.
 
-The test reads the current configuration and keeps its original UTC collection interval. Paginated reads can span concurrent changes. It checks the fields needed for this assessment, rather than the entire response schema, historical merges, or enforcement against every actor. It does not change repository settings.
+The test reads the current configuration and reports the UTC interval of the reads it used. A 404 response carries no timestamps, so that interval can be empty, and when Maester falls back to reading the classic rule, the interval is that of the fallback read. Paginated reads can span concurrent changes. It checks the fields needed for this assessment, rather than the entire response schema, historical merges, or enforcement against every actor. It does not change repository settings.
 
 #### Permissions required
 
-Use a classic PAT with `repo` and an account with access to the repositories being assessed. Token scopes and enterprise ownership do not grant repository access. With fine-grained tokens, repository discovery uses **Metadata: read**, classic protection reads use **Administration: read**, and branch listing or diagnostics use **Contents: read**.
+Use a classic PAT with `repo` and an account with access to the repositories being assessed. Token scopes and enterprise ownership do not grant repository access. With fine-grained tokens, repository discovery uses **Metadata: read**, classic protection reads use **Administration: read**, and branch listing or diagnostics use **Contents: read**, and the connection's organization membership check uses the organization permission **Members: read**.
 
 The API operations support fine-grained PATs and GitHub App user or installation tokens. Maester's connection requires a user identity and active organization membership, so it does not support installation tokens. For GHE.com, use its dedicated API host and a token for that host. The same missing-data rules apply to GHEC, Enterprise Managed Users, and GHE.com.
 

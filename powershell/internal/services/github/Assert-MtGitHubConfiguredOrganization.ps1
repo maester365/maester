@@ -15,7 +15,7 @@
     if ($null -ne $configured -and $configured -isnot [string]) {
         throw 'GitHubOrganization must be a string.'
     }
-    if (-not [string]::IsNullOrWhiteSpace($configured) -and $configured -ne $__MtSession.GitHubConnection.Organization) {
+    if (-not [string]::IsNullOrWhiteSpace($configured) -and $configured.Trim() -ne $__MtSession.GitHubConnection.Organization) {
         throw 'GitHubOrganization does not match the connected organization. Reconnect to the intended target.'
     }
 }

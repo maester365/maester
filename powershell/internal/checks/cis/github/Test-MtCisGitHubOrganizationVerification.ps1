@@ -6,10 +6,7 @@
     [CmdletBinding()]
     param()
     $login = $__MtSession.GitHubConnection.Organization
-    $provided = $__MtSession.MaesterConfig.GlobalSettings.PSObject.Properties['GitHubOrganization']
-    if ($provided -and $provided.Value -isnot [string]) { throw 'GitHubOrganization must be a string.' }
-    $configured = Get-MtSetting -Name GitHubOrganization -Verbose:$false
-    if ($configured -isnot [string] -or (-not [string]::IsNullOrWhiteSpace($configured) -and $configured -ne $login)) { throw 'GitHubOrganization must match the connected organization.' }
+    Assert-MtGitHubConfiguredOrganization
     $enterpriseSetting = $__MtSession.MaesterConfig.GlobalSettings.PSObject.Properties['GitHubEnterprise']
     if ($enterpriseSetting -and $null -ne $enterpriseSetting.Value -and $enterpriseSetting.Value -isnot [string]) { throw 'GitHubEnterprise must be an enterprise slug string.' }
     if ([string]::IsNullOrWhiteSpace((Get-MtSetting -Name GitHubEnterprise -Verbose:$false))) { return [pscustomobject]@{ Verdict = 'Indeterminate'; Detail = 'Indeterminate: configure the explicit GitHubEnterprise applicability context.' } }

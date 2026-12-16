@@ -19,7 +19,7 @@ Use supported GraphQL user authentication with access to the organization and th
 1. An organization owner should open **Settings** > **Verified & approved domains** for the organization. An enterprise owner can instead verify domains in the enterprise's settings so its organizations inherit them.
 2. Work with the domain administrators to verify the domains used by the organization's profile email and website. Follow GitHub's DNS verification instructions and coordinate with an enterprise owner when using inherited domains.
 3. Confirm that the profile displays its **Verified** badge. If the email and website use different domains or variants, verify each required domain.
-4. Run the test again.
+4. Start a new `Invoke-Maester` run. A rerun of the test in the same session reuses the cached response.
 
 #### Related links
 
