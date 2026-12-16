@@ -1,4 +1,4 @@
-function Get-MtUserRiskDetection {
+﻿function Get-MtUserRiskDetection {
     <#
     .SYNOPSIS
     Returns the Entra ID Protection user risk detections that are still open.

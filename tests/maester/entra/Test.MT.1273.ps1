@@ -1,4 +1,4 @@
-function Get-MtUserRiskDetectionInstance {
+﻿function Get-MtUserRiskDetectionInstance {
     <#
     .SYNOPSIS
     Returns one MT.1273 instance per Entra ID Protection user risk detection type.
