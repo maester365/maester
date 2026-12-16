@@ -30,7 +30,8 @@
     selection.json
         For a list of Invoke-Maester command lines, the Pester filter Invoke-Maester builds and the IDs
         it selects, limited to the IDs the committed file already lists, so that adding a test leaves the
-        file unchanged. With -OutputPath, selection-all.json (never committed) also lists the newer IDs. The filter is captured from the real Invoke-Maester code path: Invoke-Pester is
+        file unchanged. The drift test also ignores IDs of tests that no longer exist, so removing or
+        renaming a test leaves it unchanged too. With -OutputPath, selection-all.json (never committed) also lists the newer IDs. The filter is captured from the real Invoke-Maester code path: Invoke-Pester is
         shadowed inside the Maester module scope so the configuration is captured instead of run.
         The captured filter is then applied by a real Pester discovery of the built-in tests. Family
         entries (invisible to discovery without a tenant) are selected with a replica of Pester's tag
@@ -571,7 +572,6 @@ try {
         $allIdSet = @(Get-UniqueTagSet $selectedIds)
         $allSelectionResults.Add([ordered]@{ Name = $case.Name; SelectedIds = $allIdSet })
         $selectedIdSet = @(if ($null -eq $frozenIds) { $allIdSet } else { $allIdSet | Where-Object { $frozenIds.Contains($_) } })
-        $result.SelectedCount = $selectedIdSet.Count
         $result.SelectedFamilies = @(Get-UniqueTagSet $selectedFamilies)
         $result.SelectedIds = $selectedIdSet
         $selectionResults.Add($result)
@@ -589,7 +589,8 @@ $selectionDocument = [ordered]@{
             'Not connected to Active Directory, so Invoke-Maester appends AD to Filter.ExcludeTag.',
             'Run.Path "." is the installed tests folder (repo tests/ without Custom); "./tests/<x>" maps to repo tests/<x>.',
             'SelectedIds are unique IDs; an ID shared by several Its is listed once. Families are listed by prefix in SelectedFamilies.',
-            'Only the IDs this file already listed are recorded, so adding a test does not change it. Golden.Tests.ps1 checks newer tests with rules.'
+            'Only the IDs this file already listed are recorded, so adding a test does not change it. Golden.Tests.ps1 checks newer tests with rules.',
+            'Golden.Tests.ps1 ignores the IDs of tests that no longer exist, so removing or renaming a test does not change it either; regenerating drops them.'
         )
     }
     Cases = $selectionResults.ToArray()
