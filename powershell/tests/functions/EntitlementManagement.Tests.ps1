@@ -162,7 +162,7 @@ Describe 'Entitlement management check parity' {
         Mock -ModuleName Maester Get-MgEnvironment { @{ GraphEndpoint = 'https://graph.microsoft.com/' } }
         # Pass through the real request and cache code so assertions count Graph HTTP exchanges.
         Mock -ModuleName Maester Invoke-MtGraphRequest {
-            & $script:GraphRequest -RelativeUri $RelativeUri -ApiVersion $ApiVersion -AsBatchMap:$AsBatchMap -ErrorAction Stop
+            & $script:GraphRequest -RelativeUri $RelativeUri -ApiVersion $ApiVersion -ErrorAction Stop
         }
         Mock -ModuleName Maester Invoke-MgGraphRequest {
             $Request = [uri]::UnescapeDataString(([string]$Uri -replace '^/?beta/', '')).Replace('+', ' ')
@@ -271,6 +271,21 @@ Describe 'Entitlement management check parity' {
         $script:Details[0] | Should -BeExactly $Expected[1].markdown
         $script:Details[1] | Should -BeExactly $Expected[2].markdown
         $script:Details[2] | Should -BeExactly $Expected[0].markdown
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'does not look up a group for an approver that has no groupId' {
+        # Graph's beta policies name the group of a groupMembers approver in id, not in groupId. A lookup built
+        # from the missing groupId would be groups/ with no ID, which is every group in the tenant.
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 3 -CatalogCount 2 -GroupCount 6 -DeletedCount 3 -DeletedReferences 8 -InactiveCount 2
+        $Approvers = $script:Tenant.Policies['package-1'][0].requestApprovalSettings.approvalStages[0].primaryApprovers
+        $Approvers.Add(@{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'group-000'; description = 'Approvers'; isBackup = $false })
+        $Expected = (Get-Content $script:BaselinePath -Raw | ConvertFrom-Json -AsHashtable).small[0]
+
+        Test-MtEntitlementManagementDeletedGroups | Should -Be $Expected.result
+        $script:Details[0] | Should -BeExactly $Expected.markdown
+        $script:Requests | Should -Not -Contain 'groups/'
+        $script:Requests.Count | Should -Be 7
         $script:UnexpectedRequests | Should -BeNullOrEmpty
     }
 

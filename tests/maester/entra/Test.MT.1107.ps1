@@ -93,7 +93,8 @@
             foreach ($policy in $policiesByPackage[$packageId]) {
                 foreach ($stage in $policy.requestApprovalSettings.approvalStages) {
                     foreach ($approver in $stage.primaryApprovers) {
-                        if ($approver.'@odata.type' -eq '#microsoft.graph.groupMembers') {
+                        # An approver without a groupId names no group to look up.
+                        if ($approver.'@odata.type' -eq '#microsoft.graph.groupMembers' -and $approver.groupId) {
                             $groupReferences.Add([PSCustomObject]@{
                                     Type           = "Access Package"
                                     Name           = $packageName
