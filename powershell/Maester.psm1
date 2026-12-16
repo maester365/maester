@@ -37,6 +37,7 @@ $__MtSession = @{
 	DataverseEnvironmentId = $null # Environment identifier for display (e.g. org123.crm.dynamics.com)
 	SpoCache               = @{}                 # Cache for SharePoint Online tenant settings retrieved via PnP
 	FabricConnection       = $null               # Connection-held Microsoft Fabric admin API token and endpoint
+	GitHubRateLimits       = $null               # Connection/host cooldowns; preserved across Invoke-Maester runs
 	FabricCache            = @{}                 # Fabric admin API data cached for the current test run
 	PowerPlatformConnection = $null              # Connection-held Power Platform admin API token and endpoint
 	PowerPlatformCache     = @{}                 # Power Platform admin API data cached for the current test run
