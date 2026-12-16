@@ -164,6 +164,7 @@ Describe 'Product of the built-in tests' {
             'maester/teams'                = 'teams'
             'maester/xspm'                 = 'defender'
             'cisa/entra'                   = 'entra'
+            'cisa/defender'                = 'defender'
             'cisa/exchange'                = 'exchange'
             'cisa/fabric'                  = 'fabric'
             'cisa/power-platform'          = 'power-platform'
