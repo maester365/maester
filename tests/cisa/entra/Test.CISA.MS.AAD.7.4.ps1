@@ -29,7 +29,7 @@
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Author = 'soulemike',
-        Contributor = ('michaelmsonne', 'JeanPhilippeGeorge', 'raidoo9')
+        Contributor = ('michaelmsonne', 'JeanPhilippeGeorge', 'JeremyFinney-lgtm', 'raidoo9')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -51,7 +51,16 @@
                     expand = "principal"
                 }
             }
-            $assignments = @(Invoke-MtGraphRequest @assignmentsSplat)
+            try {
+                $assignments = @(Invoke-MtGraphRequest @assignmentsSplat -ErrorAction Stop)
+            }
+            catch {
+                if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
+                    Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
+                    return $null
+                }
+                throw
+            }
 
             foreach ($assignment in $assignments) {
                 $expirationType = [string]$assignment.scheduleInfo.expiration.type
@@ -96,10 +105,10 @@
     $testResult = $failedAssignments.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = 'Well done. Your tenant has no non-excluded active assignments without expiration to highly privileged roles.'
+        $testResultMarkdown = "Well done. Your tenant has no non-excluded active assignments without expiration to highly privileged roles.`n`n**Data source:** Microsoft Graph PIM role-management data."
     }
     else {
-        $testResultMarkdown = 'Your tenant has active assignments without expiration to highly privileged roles that are not listed in EmergencyAccessAccounts.'
+        $testResultMarkdown = "Your tenant has active assignments without expiration to highly privileged roles that are not listed in EmergencyAccessAccounts.`n`n**Data source:** Microsoft Graph PIM role-management data."
     }
 
     if ($roleAssignments.Count -gt 0) {

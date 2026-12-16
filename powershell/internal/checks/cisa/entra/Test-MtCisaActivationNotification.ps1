@@ -52,7 +52,15 @@
             role             = $role.displayName
             activationNotify = $false
         }
-        $recipients = @(Get-MtRoleActivationNotificationRecipient -RoleDefinitionId $role.id)
+        try {
+            $recipients = @(Get-MtRoleActivationNotificationRecipient -RoleDefinitionId $role.id -ErrorAction Stop)
+        } catch {
+            if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
+                Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
+                return $null
+            }
+            throw
+        }
         $rolePolicy.activationNotify = $recipients.Count -gt 0
 
         $rolePolicies += $rolePolicy
@@ -69,9 +77,9 @@
     $resultPass = "✅ Pass"
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has notifications for [role activations]($link).`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Your tenant has notifications for [role activations]($link).`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "Your tenant does not have notifications on [role activations]($link).`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant does not have notifications on [role activations]($link).`n`n**Data source:** Microsoft Graph PIM role-management policy data.`n`n%TestResult%"
     }
 
     $result = "| Role Name | Result |`n"

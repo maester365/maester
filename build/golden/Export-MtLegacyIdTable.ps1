@@ -74,6 +74,21 @@ $ManualOverrides = [ordered]@{
     'MS.EXO.11.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.2.4'
     'MS.EXO.16.1'                                                                                                                 = 'CISA.MS.SECURITYSUITE.4.1'
     'MS.EXO.16.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.4.2'
+    # CISA moved the email malware checks to the Security Suite baseline.
+    'CISA.MS.EXO.09.5'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.1'
+    'CISA.MS.EXO.9.5'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
+    'CISA.MS.EXO.10.3'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.2'
+    'CISA.MS.EXO.9.1'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
+    'CISA.MS.EXO.9.3'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
+    'CISA.MS.EXO.10.1'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.3'
+    'CISA.MS.EXO.10.2'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.3'
+    'MS.EXO.09.5'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.1'
+    'MS.EXO.9.5'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
+    'MS.EXO.10.3'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.2'
+    'MS.EXO.9.1'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
+    'MS.EXO.9.3'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
+    'MS.EXO.10.1'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.3'
+    'MS.EXO.10.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.3'
 }
 #endregion Manual overrides
 

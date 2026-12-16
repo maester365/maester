@@ -1,0 +1,36 @@
+{"small":
+[
+  {
+    "result": false,
+    "markdown": "❌ Found 8 reference(s) to deleted groups:\n\n### Deleted Group: **Unknown Group**\nGroup ID: `group-000`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0)\n\n**Referenced in Access Package(s):**\n- [Package \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)\n- [Package \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0)\n\n### Deleted Group: **Recycle bin group 1**\nGroup ID: `group-001`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-1)\n\n**Referenced in Access Package(s):**\n- [Package \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1)\n- [Package \\[1\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1)\n\n### Deleted Group: **Package group 2**\nGroup ID: `group-002`\n\n**Referenced in Catalog(s):**\n- [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0)\n\n**Referenced in Access Package(s):**\n- [Package \\[2\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-2)\n\n---\n**Remediation:** Review and update access packages and catalogs to remove references to deleted groups, or restore the groups if needed.\n",
+    "calls": 25
+  },
+  {
+    "result": false,
+    "markdown": "❌ Found 2 inactive policy/policies across 2 access package(s):\n\n| Access Package | Policy Name | Issue |\n|---|---|---|\n| [Package [0]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-0) | Policy 0 | No one can request |\n| [Package [1]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/package-1) | Policy 1 | Not accepting requests |\n\n**Remediation:** Update or remove these policies in the [Entra portal](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin).\n",
+    "calls": 3
+  },
+  {
+    "result": false,
+    "markdown": "❌ Found 3 unused resource(s) across 3 catalog(s):\n\n| Catalog | Resource Name | Type |\n|---|---|---|\n| [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0) | Catalog group 0 | Group |\n| [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0) | Catalog group 4 | Group |\n| [Catalog \\[0\\]](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/catalog-0) | Unused app | Application |\n\n**Remediation:** Review unused resources and either add them to an access package or remove them from the catalog.\n",
+    "calls": 3
+  }
+],"large tenant":
+[
+  {
+    "result": false,
+    "markdown": "A712F3EBADCFBD0D4FD6374EAE94105D14F005CCE9E0210707443FCE20747373",
+    "calls": 1236
+  },
+  {
+    "result": false,
+    "markdown": "045BB9AB7E9F4C5548EBD06D73ED6E5DFDB1A07D06E2ECD1DEDDE2D4EA4548C4",
+    "calls": 60
+  },
+  {
+    "result": false,
+    "markdown": "1EB139149D33E7BC20AB2E9E1C0B69F0E9A827CD0433DD6AAA716667B6A78839",
+    "calls": 60
+  }
+]
+}
