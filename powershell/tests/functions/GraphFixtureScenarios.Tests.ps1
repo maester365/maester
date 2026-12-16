@@ -33,7 +33,9 @@ Describe 'Mock data of the tests' {
 
     It '<Id> is <Expected> in the <Scenario> fixture set' -ForEach $script:Cases {
         $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario $Scenario
-        $rows = @(Invoke-MtTest -Id $Id -Config @{} -WarningAction SilentlyContinue)
+        # A family test reports a row for each of its instances and lists those it did not run as NotRun, so keep the
+        # row of the ID the expectation names: the test, or one instance of a family (MT.1273.leakedCredentials).
+        $rows = @(Invoke-MtTest -Id $Id -Config @{} -WarningAction SilentlyContinue | Where-Object { $_.Id -eq $Id })
         $status = Get-MtGraphFixtureStatus
 
         $missing = @($status.Missing | ForEach-Object { "$($_.Key) ($($_.File))" }) -join '; '

@@ -279,7 +279,8 @@ it **passes** and one in which it **fails**, with both results in the scenarios'
 
 3. Repeat in `badly-configured` (or a scenario of your own) with data that makes the test fail. Use fake IDs that
    start with `fa4efa4e`, and domains such as `contoso.onmicrosoft.com`.
-4. Add the test to the `expectations` of both `scenario.json` files.
+4. Add the test to the `expectations` of both `scenario.json` files. For a family test, name one of its instances,
+   such as `MT.1273.leakedCredentials`: the instances' expectations cover the family.
 5. Run the unit tests for mock data:
 
    ```powershell
