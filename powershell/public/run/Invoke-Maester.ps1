@@ -243,7 +243,7 @@
         [switch] $IncludeAffectedObjects,
 
         # Do not collect the affected objects: the consolidated list of objects the run touched.
-        # By default the results carry the AffectedObjects property, the html report has an Affected objects page
+        # By default the results carry the AffectedObjects property, the html report has an Assets page
         # when any test recorded an object and, with -OutputFolder, the <name>-affected-objects.json file is written
         # (plus -affected-objects.csv with -ExportCsv). Use this switch to keep the report smaller. The objects are
         # still collected when -RedactUserIdentity is used, since redaction is driven by them, but left out of the outputs.
@@ -480,7 +480,7 @@
         $graphReplay = $__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -eq 'Replay'
 
         # Redaction maps user identities onto their stable ids, so it needs the inventory even when
-        # the caller did not ask for the Affected objects page. Collect it in that case, but only surface it
+        # the caller did not ask for the Assets page. Collect it in that case, but only surface it
         # in the results and output files when -ExcludeAffectedObjects was not used.
         $collectAffectedObjects = $keepAffectedObjects -or $RedactUserIdentity -ne 'None'
 
@@ -1073,7 +1073,7 @@
             }
 
             # Drop the inventory again when it was only collected to drive redaction, so the reports
-            # stay the size the caller asked for and the Affected objects page is not silently turned on.
+            # stay the size the caller asked for and the Assets page is not silently turned on.
             if ($collectAffectedObjects -and -not $keepAffectedObjects) {
                 $maesterResults.PSObject.Properties.Remove('AffectedObjects')
             }

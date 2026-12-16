@@ -65,13 +65,17 @@
     foreach ($item in $dmarcRecords) {
         $passed = $false
         $foundAt = if ($item.PolicyDomain) { Get-MtSafeMarkdown "_dmarc.$($item.PolicyDomain)" }
+        $failedLookupDetails = @(
+            $item.Lookups |
+                Where-Object { $_.Status -eq 'Error' } |
+                ForEach-Object {
+                    "The DNS lookup for $(Get-MtSafeMarkdown $_.Name) failed: $(Get-MtSafeMarkdown $_.Error)"
+                }
+        )
         if ($null -eq $item.Record) {
-            $failedLookup = $item.Lookups | Where-Object { $_.Status -eq 'Error' } | Select-Object -First 1
             $ambiguousLookup = $item.Lookups | Where-Object { @($_.Answers -match '^v=DMARC1').Count -gt 1 } | Select-Object -First 1
             $details = 'No DMARC record found.'
-            if ($failedLookup) {
-                $details += " The DNS lookup for $(Get-MtSafeMarkdown $failedLookup.Name) failed: $(Get-MtSafeMarkdown $failedLookup.Error)"
-            } elseif ($ambiguousLookup) {
+            if ($ambiguousLookup) {
                 $details += " $(Get-MtSafeMarkdown $ambiguousLookup.Name) has more than one DMARC record."
             }
         } elseif (-not $item.Record.StartsWith('v=DMARC1;', [System.StringComparison]::Ordinal)) {
@@ -79,6 +83,9 @@
         } else {
             $passed = $true
             $details = Get-MtSafeMarkdown $item.Record
+        }
+        if ($failedLookupDetails.Count -gt 0) {
+            $details += ' ' + ($failedLookupDetails -join ' ')
         }
         if (-not $passed) {
             $testResult = $false
