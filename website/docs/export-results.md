@@ -51,9 +51,10 @@ $results = Invoke-Maester -PassThru
 Convert-MtResultsToFlatObject -InputObject $results -PassThru
 ```
 
-## Affected objects
+## Assets
 
-Maester can list the **affected objects**: the consolidated list of objects that the run
+Maester can list the **assets** (called affected objects in the results and the PowerShell
+parameters): the consolidated list of objects that the run
 touched — Entra ID objects such as Conditional Access policies, users, groups and service
 principals, tenant-level configuration surfaces, the Microsoft Graph resources that were read,
 and external systems such as GitHub.
@@ -65,7 +66,7 @@ $results = Invoke-Maester -PassThru
 $results.AffectedObjects | Where-Object Type -eq 'ConditionalAccessPolicy'
 ```
 
-When a test recorded an object, the HTML report has an **Affected objects** page, with the checks that
+When a test recorded an object, the HTML report has an **Assets** page, with the checks that
 passed or failed for each object and a link to open it in the admin portal. A run whose tests recorded
 no objects has no such page.
 

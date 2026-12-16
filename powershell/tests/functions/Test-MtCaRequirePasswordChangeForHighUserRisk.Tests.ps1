@@ -89,6 +89,7 @@ Describe 'MT.1013 skip through the Conditional Access request path' {
             $control = if ($Headers -and $Headers['Prefer'] -eq 'include-unknown-enum-members') { 'riskRemediation' } else { 'unknownFutureValue' }
             '{"value":[{"id":"policy-rr","displayName":"Risk remediation","state":"enabled","grantControls":{"operator":"OR","builtInControls":["' + $control + '"]},"conditions":{"userRiskLevels":["high"],"users":{"includeUsers":["All"],"excludeUsers":[],"excludeGroups":[],"excludeRoles":[]},"applications":{"includeApplications":["All"],"excludeApplications":[]}}}]}' | ConvertFrom-Json
         }
+        Mock Invoke-MgGraphRequest -ModuleName Maester -ParameterFilter { $Uri -eq 'beta/identity/conditionalAccess/plans' } { [pscustomobject] @{ value = @() } }
         Mock Get-MtEmergencyAccessAccount -ModuleName Maester { @() }
         Mock Add-MtTestResultDetail -ModuleName Maester { }
     }

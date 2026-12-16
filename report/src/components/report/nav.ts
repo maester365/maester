@@ -112,7 +112,7 @@ export function buildNav(model: Model, extra: NavExtras): NavModel {
     summary.push({ key: "/changes", title: "Changes since last run", path: "/changes", icon: "history", count: model.changes.newlyFailing.length, bad: true })
   }
   if (!focused) summary.push({ key: "/tests", title: "All tests", path: "/tests", icon: "result", count: model.rows.length })
-  if (extra.affectedObjects) summary.push({ key: "/affected-objects", title: "Affected objects", path: "/affected-objects", icon: "resource" })
+  if (extra.affectedObjects) summary.push({ key: "/assets", title: "Assets", path: "/assets", icon: "resource" })
   home.push({ key: "summary", items: summary })
 
   if (!focused) {
