@@ -19,8 +19,10 @@
       function - the single check function called in the It body is called by exactly one current test
       retired  - nothing matched
 
-    GeneratedFrom is the last commit that touched the scanned Pester test files. Current native test IDs,
-    titles and function names are read from the working tree so legacy checks can map to their native replacements.
+    GeneratedFrom is the last commit that touched the scanned Pester test files. Current test IDs, titles and
+    function names are read from the working tree.
+    Existing mappings are retained when their target still exists, so moving a check from a Pester wrapper
+    to a native test does not discard its legacy IDs.
 
     .EXAMPLE
     ./build/golden/Export-MtLegacyIdTable.ps1
@@ -48,12 +50,22 @@ $RepoRoot = (Resolve-Path -Path $RepoRoot).Path
 #region Manual overrides
 # Reviewed by hand. Value is a current ID or 'retired'. Applied before every automatic rule.
 $ManualOverrides = [ordered]@{
+    # Preserve the existing targets when a native CIS check shares the historical title.
+    'Ensure MailTips are enabled for end users' = 'MT.1039'
+    'Ensure modern authentication for Exchange Online is enabled' = 'MT.1044'
+    'Ensure users installing Outlook add-ins is not allowed' = 'MT.1041'
     # The original combined high-risk app permission check, later split into MT.1050 (direct) and MT.1051 (indirect).
     'Ensure no graph application has permissions with a risk of having a direct or indirect path to Global Admin and full tenant takeover.' = 'MT.1050'
     'MT.1050 Apps with high-risk permissions having a direct or indirect path to Global Admin'                                    = 'MT.1050'
     # Pre-colon names of the split checks; the current titles say 'Global Administrator' and both call one function.
     'MT.1050 Apps with high-risk permissions having a direct path to Global Admin'                                                = 'MT.1050'
     'MT.1051 Apps with high-risk permissions having an indirect path to Global Admin'                                             = 'MT.1051'
+    # Mock-based unit tests that briefly lived under tests/; they were never security checks.
+    'MFA for All users should pass even if not targeting guests'                                                                   = 'retired'
+    'MFA for All users that excludes any guest type should fail'                                                                   = 'retired'
+    'MFA for Guests should pass'                                                                                                   = 'retired'
+    'MFA for Guests that excludes any guest type should fail'                                                                      = 'retired'
+    'Policy without non persistent browser session should fail'                                                                    = 'retired'
     # CISA moved the email malware checks to the Security Suite baseline.
     'CISA.MS.EXO.09.5'                                                                                                            = 'CISA.MS.SECURITYSUITE.1.1'
     'CISA.MS.EXO.9.5'                                                                                                             = 'CISA.MS.SECURITYSUITE.1.1'
@@ -69,12 +81,6 @@ $ManualOverrides = [ordered]@{
     'MS.EXO.9.3'                                                                                                                  = 'CISA.MS.SECURITYSUITE.1.1'
     'MS.EXO.10.1'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.3'
     'MS.EXO.10.2'                                                                                                                 = 'CISA.MS.SECURITYSUITE.1.3'
-    # Mock-based unit tests that briefly lived under tests/; they were never security checks.
-    'MFA for All users should pass even if not targeting guests'                                                                   = 'retired'
-    'MFA for All users that excludes any guest type should fail'                                                                   = 'retired'
-    'MFA for Guests should pass'                                                                                                   = 'retired'
-    'MFA for Guests that excludes any guest type should fail'                                                                      = 'retired'
-    'Policy without non persistent browser session should fail'                                                                    = 'retired'
 }
 #endregion Manual overrides
 
@@ -258,29 +264,39 @@ foreach ($commit in $commits) {
 }
 #endregion Scan history
 
-#region Current IDs (from the tree of $generatedFrom)
+#region Current IDs
 $currentIds = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $familyPrefixes = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
-$treeLines = Invoke-Git ls-tree -r $generatedFrom -- tests
-foreach ($line in $treeLines) {
-    if ($line -notmatch '^\d+ blob ([0-9a-f]{40})\t(tests/.+\.tests\.ps1)$') { continue }
-    if ($Matches[2] -like 'tests/Custom/*') { continue }
-    $path = $Matches[2]
-    foreach ($it in (Get-BlobItInfo -Blob $Matches[1])) {
-        $split = Get-StaticSplit -Name $it.Name
-        if (-not $split) {
-            if ($it.Name -match '^([A-Za-z]+\.?\d+)\.(<|\$\()') { $null = $familyPrefixes.Add("$($Matches[1]).") }
-            continue
-        }
-        $currentIds[$split.Id] = [pscustomobject]@{ Id = $split.Id; Title = (Get-NormalizedTitle $split.Title); Functions = $it.Functions; Path = $path }
+$testFiles = Get-ChildItem -Path (Join-Path $RepoRoot 'tests') -Recurse -File |
+    Where-Object {
+        $_.FullName -notmatch '[\\/]Custom[\\/]' -and
+        ($_.Name -like '*.Tests.ps1' -or $_.Name -like 'Test.*.ps1')
     }
+$testFilesByPath = [System.Collections.Generic.Dictionary[string, System.IO.FileInfo]]::new([System.StringComparer]::Ordinal)
+$testPaths = [System.Collections.Generic.List[string]]::new()
+foreach ($file in $testFiles) {
+    $path = [System.IO.Path]::GetRelativePath($RepoRoot, $file.FullName).Replace('\', '/')
+    $testFilesByPath.Add($path, $file)
+    $testPaths.Add($path)
 }
-Write-Verbose "Current static IDs: $($currentIds.Count); family prefixes: $($familyPrefixes -join ', ')"
+$testPaths.Sort([System.StringComparer]::Ordinal)
 
-# Native tests are current checks after migration from the Pester format.
-$nativeTestFiles = Get-ChildItem -Path (Join-Path $RepoRoot 'tests') -Recurse -File -Filter 'Test.*.ps1' |
-    Where-Object { $_.FullName -notmatch '[\\/]Custom[\\/]' }
-foreach ($file in $nativeTestFiles) {
+foreach ($path in $testPaths) {
+    $file = $testFilesByPath[$path]
+    if ($file.Name -like '*.Tests.ps1') {
+        foreach ($it in (Get-ItInfo -Content ([System.IO.File]::ReadAllText($file.FullName)))) {
+            $split = Get-StaticSplit -Name $it.Name
+            if (-not $split) {
+                if ($it.Name -match '^([A-Za-z]+\.?\d+)\.(<|\$\()') { $null = $familyPrefixes.Add("$($Matches[1]).") }
+                continue
+            }
+            $currentIds[$split.Id] = [pscustomobject]@{
+                Id = $split.Id; Title = (Get-NormalizedTitle $split.Title); Functions = $it.Functions; Path = $path
+            }
+        }
+        continue
+    }
+
     $tokens = $null
     $parseErrors = $null
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
@@ -309,9 +325,10 @@ foreach ($file in $nativeTestFiles) {
         Id        = $id
         Title     = Get-NormalizedTitle $title.Argument.Value
         Functions = @($function.Name)
-        Path      = $file.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/')
+        Path      = $path
     }
 }
+Write-Verbose "Current static IDs: $($currentIds.Count); family prefixes: $($familyPrefixes -join ', ')"
 
 $titleIndex = @{}
 $functionIndex = @{}
@@ -325,6 +342,18 @@ foreach ($c in $currentIds.Values) {
     }
 }
 #endregion Current IDs
+
+#region Existing mappings
+$priorMappings = @{}
+if (Test-Path -LiteralPath $OutputPath) {
+    $priorTable = Get-Content -LiteralPath $OutputPath -Raw | ConvertFrom-Json
+    foreach ($entry in $priorTable.Entries) {
+        if ($entry.CurrentId -and $entry.CurrentId -ne 'retired') {
+            $priorMappings[$entry.LegacyId] = $entry
+        }
+    }
+}
+#endregion Existing mappings
 
 #region Map
 $entries = [System.Collections.Generic.List[object]]::new()
@@ -353,6 +382,9 @@ foreach ($record in $history.Values) {
         $currentId = $ManualOverrides[$record.Id]; $rule = 'manual'
     } elseif ($prefixTarget) {
         $currentId = $prefixTarget; $rule = 'prefix'
+    }
+    elseif ($priorMappings.ContainsKey($record.Id) -and $currentIds.ContainsKey($priorMappings[$record.Id].CurrentId)) {
+        $currentId = $priorMappings[$record.Id].CurrentId; $rule = $priorMappings[$record.Id].Rule
     } elseif ($titleCandidates.Count -eq 1) {
         $currentId = @($titleCandidates)[0]; $rule = 'title'
         if ($functionCandidates.Count -gt 0 -and -not $functionCandidates.Contains($currentId)) {
@@ -399,6 +431,7 @@ $sortedEntries | Group-Object { $_.Rule } | Sort-Object Name | ForEach-Object { 
 $retiredFamilies = @($historicalFamilies | Where-Object { -not $familyPrefixes.Contains($_) })
 if ($retiredFamilies) { Write-Warning "Historical family prefixes no longer at HEAD: $($retiredFamilies -join ', ')" }
 foreach ($line in ($review | Sort-Object)) { Write-Verbose "REVIEW $line" }
+$familyPrefixes.UnionWith($historicalFamilies)
 #endregion Report
 
 $document = [ordered]@{

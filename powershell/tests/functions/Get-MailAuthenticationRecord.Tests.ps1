@@ -255,6 +255,35 @@ Describe 'ConvertFrom-MailAuthenticationRecord DNS error classification' {
         ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'Invalid DMARC record'
     }
 
+    It 'returns a DMARC record with duplicate tag names as invalid' {
+        Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
+            [pscustomobject]@{
+                Type = 'TXT'
+                Strings = 'v=DMARC1; p=reject; P=none'
+                Answers = @([pscustomobject]@{ RecordType = 'TXT'; Text = 'v=DMARC1; p=reject; P=none' })
+            }
+        }
+
+        ConvertFrom-MailAuthenticationRecordDmarc -DomainName 'contoso.com' | Should -Be 'Invalid DMARC record'
+    }
+
+    It 'joins character strings within one SPF TXT record before parsing' {
+        Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
+            [pscustomobject]@{
+                Type = 'TXT'
+                Strings = @('v=spf1 exp=explain.', 'example.com -all')
+                Answers = @(
+                    [pscustomobject]@{ RecordType = 'TXT'; Text = @('v=spf1 exp=explain.', 'example.com -all') }
+                    [pscustomobject]@{ RecordType = 'TXT'; Text = 'unrelated TXT record' }
+                )
+            }
+        }
+
+        $record = ConvertFrom-MailAuthenticationRecordSpf -DomainName 'contoso.com'
+
+        $record.record | Should -Be 'v=spf1 exp=explain.example.com -all'
+    }
+
     It 'parses a DMARC aggregate URI with a unitless report-size suffix' {
         Mock -CommandName $script:DnsResolverCommand -ModuleName Maester {
             [pscustomobject]@{
