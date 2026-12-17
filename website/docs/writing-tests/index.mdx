@@ -306,6 +306,35 @@ Watch for stray output. A command whose output you do not capture (`$list.Add($x
 example) adds a second value to the function's output and turns the result into `InvalidReturn`. Assign such
 calls to `$null` or pipe them to `Out-Null`.
 
+### Comparing a collection with a value
+
+Many Graph properties are arrays even when they usually hold one value, such as
+`conditions.users.includeUsers` on a Conditional Access policy. On an array, `-eq` and `-ne` do not return
+`$true` or `$false`: they return the elements that match. So the test can pass or fail for the wrong reason:
+
+```powershell
+$includeUsers = @('All', 'fa4efa4e-0000-4000-8000-000000000001')
+
+$includeUsers -eq 'All'      # 'All'. Truthy, but only because one element matched.
+$includeUsers -ne 'All'      # 'fa4efa4e-...'. Also truthy, so "not All" looks true as well.
+@('None') -eq 'All'          # An empty array. Falsy, but returning it from the test is InvalidReturn.
+```
+
+To ask whether a collection holds a value, use `-contains` and `-notcontains` (collection on the left), or
+`-in` and `-notin` (collection on the right). They always return a boolean:
+
+```powershell
+# Before: wrong when the policy lists more than one user
+$policies | Where-Object { $_.conditions.users.includeUsers -eq 'All' }
+
+# After
+$policies | Where-Object { $_.conditions.users.includeUsers -contains 'All' }
+$policies | Where-Object { 'All' -in $_.conditions.users.includeUsers }
+```
+
+Keep `-eq` for single values such as `state` or `displayName`. When you are not sure whether a property is an
+array, wrap it, `@($value) -contains 'All'`, which works for one value and for many.
+
 ### Add-MtTestResultDetail
 
 [`Add-MtTestResultDetail`](../commands/Add-MtTestResultDetail.mdx) works as in 2.x. The parameters you use in a
