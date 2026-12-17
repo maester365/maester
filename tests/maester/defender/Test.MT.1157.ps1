@@ -15,10 +15,11 @@
         Determines which Defender Antivirus policies are evaluated. 'OnlyAssigned' (default) checks only assigned policies; 'IncludeUnassigned' includes unassigned policies; 'All' includes every policy.
 
     .PARAMETER MinimumCpuLoadFactorPercent
-        The lowest average CPU load factor, in percent, that passes. 20 by default; 5 to 100.
+        The lowest average CPU load factor, in percent, that passes. 20 by default; 5 to 99.
 
     .PARAMETER MaximumCpuLoadFactorPercent
-        The highest average CPU load factor, in percent, that passes. 30 by default; 5 to 100.
+        The highest average CPU load factor, in percent, that passes. 30 by default; 5 to 99.
+        A value of 0 or 100 is the same as turning CPU throttling off, so neither can be part of the range.
 
     .EXAMPLE
         Test-MtMdeCpuLoadFactor
@@ -56,11 +57,11 @@
         [string]$PolicyFiltering = 'OnlyAssigned',
 
         # Lowest average CPU load factor, in percent, that passes.
-        [ValidateRange(5, 100)]
+        [ValidateRange(5, 99)]
         [int]$MinimumCpuLoadFactorPercent = 20,
 
         # Highest average CPU load factor, in percent, that passes.
-        [ValidateRange(5, 100)]
+        [ValidateRange(5, 99)]
         [int]$MaximumCpuLoadFactorPercent = 30
     )
 

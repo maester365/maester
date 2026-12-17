@@ -49,8 +49,10 @@
         }
     }
 
-    It 'rejects <Name> = <Value>, outside 5 to 100 percent' -ForEach @(
+    It 'rejects <Name> = <Value>, outside 5 to 99 percent' -ForEach @(
         @{ Name = 'MinimumCpuLoadFactorPercent'; Value = 4 }
+        @{ Name = 'MinimumCpuLoadFactorPercent'; Value = 0 }
+        @{ Name = 'MaximumCpuLoadFactorPercent'; Value = 100 }
         @{ Name = 'MaximumCpuLoadFactorPercent'; Value = 101 }
     ) {
         $arguments = @{ $Name = $Value }
