@@ -31,8 +31,10 @@
         $page = "https://packs.maester.cloud/p/$($code.ToLowerInvariant())"
         Write-Host "    See $(& $style $page 'Accent') for how to connect, run and configure it."
     }
-    # The lock file and the config are what a team commits, so say where they are, quietly.
-    $recorded = @(& $shown $ConfigPath; & $shown $LockPath) | Where-Object { $_ }
+    # The lock file and the config are what a team commits, so say where they are, quietly. A pack that ships with
+    # Maester is only pinned in the lock file: Install-MtPack adds no Packs entry to the config for it.
+    $builtIn = $Entry.PSObject.Properties['Source'] -and $Entry.Source -eq 'builtin'
+    $recorded = @($(if (-not $builtIn) { & $shown $ConfigPath }); & $shown $LockPath) | Where-Object { $_ }
     if ($recorded) { Write-Host (& $style "    Saved in $($recorded -join ' and ')" 'Dim') }
     Write-Host ''
 }

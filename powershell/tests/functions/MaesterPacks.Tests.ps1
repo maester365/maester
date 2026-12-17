@@ -331,6 +331,23 @@ Describe 'Installing and loading a pack' {
         $text | Should -Match 'See https://packs\.maester\.cloud/p/cnt\.gws for how to connect, run and configure it\.'
     }
 
+    It 'names only the lock file after installing a pack that ships with Maester, which the config does not list' {
+        $entry = [pscustomobject]@{ Id = 'maester.zero-trust-assessment'; Code = 'ZTA'; Version = '0.1.0'; Tests = @(); Services = @(); Source = 'builtin'; Public = $true }
+        $lock = Join-Path (Get-Location) 'maester-packs.lock.json'
+        $config = Join-Path (Get-Location) 'maester-config.json'
+        $text = (InModuleScope Maester -Parameters @{ E = $entry; L = $lock; C = $config } { param($E, $L, $C) Show-MtPackInstalled -Entry $E -LockPath $L -ConfigPath $C 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Saved in \./maester-packs\.lock\.json'
+        $text | Should -Not -Match 'maester-config\.json'
+    }
+
+    It 'names the config and the lock file after installing a pack from GitHub' {
+        $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT'; Version = '1.0.0'; Tests = @(); Services = @(); Source = 'github.com/contoso/maester-sample'; Public = $true }
+        $lock = Join-Path (Get-Location) 'maester-packs.lock.json'
+        $config = Join-Path (Get-Location) 'maester-config.json'
+        $text = (InModuleScope Maester -Parameters @{ E = $entry; L = $lock; C = $config } { param($E, $L, $C) Show-MtPackInstalled -Entry $E -LockPath $L -ConfigPath $C 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Saved in \./maester-config\.json and \./maester-packs\.lock\.json'
+    }
+
     It 'asks for the pack code, shown with the pack''s name and publisher, before content younger than the cooldown' {
         $result = InModuleScope Maester {
             $candidate = [pscustomobject]@{
