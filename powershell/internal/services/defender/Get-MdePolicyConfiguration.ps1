@@ -79,7 +79,10 @@
                 ErrorAction = 'Stop'
             }
             $settings = @(Invoke-MtGraphRequest @settingsParams)
-            @($settings | Where-Object { "$($_.settingInstance.settingDefinitionId)" -like 'device_vendor_msft_policy_config_defender_*' }).Count -gt 0
+            @($settings | Where-Object {
+                    $definitionId = "$($_.settingInstance.settingDefinitionId)"
+                    $definitionId -like 'device_vendor_msft_policy_config_defender_*' -or $definitionId -like 'device_vendor_msft_defender_configuration_*'
+                }).Count -gt 0
         })
 
     return @{

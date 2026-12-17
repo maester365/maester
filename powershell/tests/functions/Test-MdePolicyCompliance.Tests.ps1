@@ -298,6 +298,17 @@ Describe 'Test-MdePolicyCompliance' {
             }
         }
 
+        It 'passes an optional setting (MT.1159) when the only policy is a baseline that leaves it out' {
+            InModuleScope Maester {
+                $config = & $script:NewPolicyConfiguration ([ordered]@{})
+                $config = & $script:AddSupplemental $config ([ordered]@{ 'Baseline' = @('baseline', @(& $script:NewSetting $script:NetworkId '_1')) })
+                foreach ($logic in 'EffectivePolicy', 'AllPolicies', 'AnyPolicy') {
+                    $result = Test-MdePolicyCompliance -PolicyConfiguration $config -SettingId 'device_vendor_msft_policy_config_defender_schedulequickscantime' -ComplianceCheck NotRequired -ComplianceLogic $logic
+                    $result.IsCompliant | Should -BeTrue -Because "$logic should treat an optional setting left out of a baseline as compliant"
+                }
+            }
+        }
+
         It 'still fails when no policy of either kind sets the setting' {
             InModuleScope Maester {
                 $config = & $script:NewPolicyConfiguration ([ordered]@{ 'AV - Core' = @() })
@@ -343,20 +354,23 @@ Describe 'Get-MdePolicyConfiguration' {
                 (& $other 'b2' 'Unassigned baseline' 'baseline' 'windows10'),
                 (& $other 's1' 'Defender settings catalog' 'none' 'windows10'),
                 (& $other 's2' 'Windows Hello for Business' 'none' 'windows10'),
+                (& $other 's3' 'Local admin merge' 'none' 'windows10'),
                 (& $other 'f1' 'Windows Firewall' 'endpointSecurityFirewall' 'windows10'),
                 (& $other 'm1' 'macOS settings catalog' 'none' 'macOS')
             )
             Mock Invoke-MtGraphRequest {
                 if ($RelativeUri -like '*/p3/assignments' -or $RelativeUri -like '*/b2/assignments') { return @() }
                 if ($RelativeUri -like '*/settings') {
-                    $definition = if ($RelativeUri -like '*/s2/settings') { 'device_vendor_msft_passportforwork_usepassportforwork' } else { 'device_vendor_msft_policy_config_defender_enablenetworkprotection' }
+                    $definition = if ($RelativeUri -like '*/s2/settings') { 'device_vendor_msft_passportforwork_usepassportforwork' }
+                    elseif ($RelativeUri -like '*/s3/settings') { 'device_vendor_msft_defender_configuration_disablelocaladminmerge' }
+                    else { 'device_vendor_msft_policy_config_defender_enablenetworkprotection' }
                     return @([pscustomobject]@{ settingInstance = [pscustomobject]@{ settingDefinitionId = $definition } })
                 }
                 @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } })
             }
             $config = Get-MdePolicyConfiguration
-            $config.SupplementalPolicies.name | Should -Be @('Security Baseline for Windows 10 and later', 'Defender settings catalog') -Because 'a policy without Defender settings, an unassigned baseline, a firewall policy and a macOS policy are left out'
-            $config.TotalCount | Should -Be 4 -Because 'a baseline with Defender settings counts, so a tenant that manages Defender only through a baseline is evaluated instead of skipped'
+            $config.SupplementalPolicies.name | Should -Be @('Security Baseline for Windows 10 and later', 'Defender settings catalog', 'Local admin merge') -Because 'a policy without Defender settings, an unassigned baseline, a firewall policy and a macOS policy are left out'
+            $config.TotalCount | Should -Be 5 -Because 'a baseline with Defender settings counts, so a tenant that manages Defender only through a baseline is evaluated instead of skipped'
         }
     }
 

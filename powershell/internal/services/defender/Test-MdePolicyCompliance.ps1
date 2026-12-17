@@ -139,7 +139,9 @@
         }
 
         if ($entry.Supplemental) {
-            if (-not $specificSetting) { continue }
+            # A setting a check does not require (NotRequired, Manual) is compliant when a policy leaves it out,
+            # as it is for Antivirus policies; otherwise a supplemental policy without the setting is ignored.
+            if (-not $specificSetting -and $ComplianceCheck -notin 'NotRequired', 'Manual') { continue }
             $supplementalCount++
             $kind = if ($policy.templateReference.templateFamily -eq 'baseline') { 'security baseline' } else { 'settings catalog' }
             $policyName = "$($policy.name) ($kind)"
