@@ -217,6 +217,7 @@
         ComplianceCheck       = $ComplianceCheck
         TotalCount            = $evaluatedCount
         SupplementalCount     = $supplementalCount
+        AntivirusCount        = @($PolicyConfiguration.ConfigurationPolicies | Where-Object { $_ }).Count
         PolicyFiltering       = $PolicyConfiguration.PolicyFiltering
     }
 }

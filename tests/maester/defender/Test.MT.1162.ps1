@@ -82,7 +82,7 @@ if ($deviceCount -eq 0) {
     }
 
     if ($policyConfig.TotalCount -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "No assigned Microsoft Defender Antivirus policies found"
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "No assigned policy configures Microsoft Defender Antivirus"
         return $null
     }
 

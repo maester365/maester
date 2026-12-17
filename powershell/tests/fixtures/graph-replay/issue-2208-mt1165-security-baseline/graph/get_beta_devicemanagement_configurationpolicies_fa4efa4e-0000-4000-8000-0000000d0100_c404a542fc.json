@@ -8,6 +8,7 @@
   "response": {
     "status": 200,
     "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/configurationPolicies('fa4efa4e-0000-4000-8000-0000000d0100')/settings",
       "value": [
         {
           "id": "0",

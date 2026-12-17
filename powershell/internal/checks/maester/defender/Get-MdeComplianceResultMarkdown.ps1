@@ -11,8 +11,8 @@
         Policies are called "assigned" when only assigned policies were evaluated (the default
         PolicyFiltering of OnlyAssigned) and "evaluated" otherwise, because PolicyFiltering All and
         IncludeUnassigned also read policies that reach no device. When a security baseline or settings
-        catalog policy sets the setting, the text says "Defender policies" instead of "Defender Antivirus
-        policies", because not every policy it counts is an Antivirus policy.
+        catalog policy sets the setting, or no Antivirus policy was read, the text says "Defender policies"
+        instead of "Defender Antivirus policies", because not every policy it counts is an Antivirus policy.
 
     .PARAMETER Compliance
         The hashtable returned by Test-MdePolicyCompliance.
@@ -46,11 +46,12 @@
     $compliantCount = @($Compliance.CompliantPolicies).Count
     $nonCompliantCount = @($Compliance.NonCompliantPolicies).Count
     $scope = if ($Compliance.PolicyFiltering -in 'All', 'IncludeUnassigned') { 'evaluated' } else { 'assigned' }
-    $kind = if ($Compliance.SupplementalCount -gt 0) { 'Defender' } else { 'Defender Antivirus' }
+    $antivirusOnly = -not ($Compliance.SupplementalCount -gt 0) -and -not ($Compliance.ContainsKey('AntivirusCount') -and $Compliance.AntivirusCount -eq 0)
+    $kind = if ($antivirusOnly) { 'Defender Antivirus' } else { 'Defender' }
 
     # "the assigned Defender Antivirus policy" / "all 3 assigned Defender Antivirus policies", and so on.
     $thePolicies = if ($total -eq 1) { "the $scope $kind policy" } else { "all $total $scope $kind policies" }
-    $anyPolicy = if ($total -eq 1) { "the $scope $kind policy" } else { "any of the $total $scope $kind policies" }
+    $anyPolicy = if ($total -eq 1) { "the $scope $kind policy" } elseif ($total -eq 0) { "any $scope $kind policy" } else { "any of the $total $scope $kind policies" }
 
     if ($Compliance.IsCompliant -and $Compliance.ComplianceCheck -eq 'NotRequired') {
         $areCompliant = if ($total -eq 1) { 'is compliant' } else { 'are compliant' }

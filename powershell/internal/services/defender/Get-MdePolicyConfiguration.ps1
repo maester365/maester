@@ -10,16 +10,17 @@
 
         Defender settings can also be set outside an Antivirus policy: Windows security baselines and
         settings catalog policies use the same setting definition IDs. These Windows policies are
-        returned as SupplementalPolicies. Test-MdePolicyCompliance counts a supplemental policy only when
-        it sets the setting being checked, so a baseline that leaves a setting alone changes nothing.
+        returned as SupplementalPolicies when they set at least one Defender setting. Test-MdePolicyCompliance
+        counts a supplemental policy only when it sets the setting being checked, so a baseline that leaves a
+        setting alone changes nothing.
         Older template-based security baselines (deviceManagement/intents) are not read.
 
     .EXAMPLE
         Get-MdePolicyConfiguration
 
         Returns a hashtable with the ConfigurationPolicies (Defender Antivirus) and SupplementalPolicies
-        (security baselines and settings catalog) arrays. TotalCount is the number of Antivirus policies, which
-        the checks use to skip a tenant that has none.
+        (security baselines and settings catalog policies with Defender settings) arrays, and TotalCount, the number
+        of both, which the checks use to skip a tenant where no policy configures Defender Antivirus.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -67,10 +68,24 @@
         Write-Verbose "Found $($configPolicies.Count) assigned Antivirus and $($supplementalPolicies.Count) assigned supplemental policies"
     }
 
+    # Keep only the supplemental policies that set at least one Defender Antivirus setting: a tenant can manage
+    # Defender through a security baseline alone, and the checks should evaluate it rather than skip. The settings
+    # are read through the session cache, so Test-MdePolicyCompliance reads them again at no cost. Errors are not
+    # caught, for the same reason as above.
+    $supplementalPolicies = @($supplementalPolicies | Where-Object {
+            $settingsParams = @{
+                RelativeUri = "deviceManagement/configurationPolicies/$($_.id)/settings"
+                ApiVersion  = 'beta'
+                ErrorAction = 'Stop'
+            }
+            $settings = @(Invoke-MtGraphRequest @settingsParams)
+            @($settings | Where-Object { "$($_.settingInstance.settingDefinitionId)" -like 'device_vendor_msft_policy_config_defender_*' }).Count -gt 0
+        })
+
     return @{
         ConfigurationPolicies = $configPolicies
         SupplementalPolicies  = $supplementalPolicies
-        TotalCount            = $configPolicies.Count
+        TotalCount            = $configPolicies.Count + $supplementalPolicies.Count
         PolicyFiltering       = $PolicyFiltering
     }
 }
