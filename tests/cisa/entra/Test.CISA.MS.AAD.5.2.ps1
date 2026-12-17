@@ -36,15 +36,20 @@
 
     $result = Invoke-MtGraphRequest -RelativeUri "policies/authorizationPolicy" -ApiVersion v1.0
 
-    $permissions = $result.defaultUserRolePermissions.permissionGrantPoliciesAssigned | Where-Object {`
-        $_ -like "ManagePermissionGrantsForSelf.*" }
+    # Only "Do not allow user consent" leaves no ManagePermissionGrantsForSelf policy assigned. The others, including
+    # microsoft-user-default-recommended, still let users consent. ManagePermissionGrantsForOwnedResource policies
+    # govern what owners can consent to for their own resources, not user consent, so they are left out.
+    $permissions = @($result.defaultUserRolePermissions.permissionGrantPoliciesAssigned | Where-Object {
+            "$_" -like "ManagePermissionGrantsForSelf.*" })
 
-    $testResult = ($permissions|Measure-Object).Count -eq 0
+    $testResult = $permissions.Count -eq 0
 
     if ($testResult) {
         $testResultMarkdown = "Well done. **[User consent for applications](https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ConsentPoliciesMenuBlade/~/UserSettings)** is set to **Do not allow user consent** in your tenant."
     } else {
+        $policyNames = @($permissions | ForEach-Object { Get-MtSafeMarkdown -Text ("$_".Substring('ManagePermissionGrantsForSelf.'.Length)) }) -join ', '
         $testResultMarkdown = "Your tenant [allows users to consent for applications](https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ConsentPoliciesMenuBlade/~/UserSettings). The recommended setting is **Do not allow user consent**."
+        $testResultMarkdown += "`n`n| Setting | Value |`n| --- | --- |`n| User consent policies assigned | $policyNames |"
     }
     Add-MtTestResultDetail -Result $testResultMarkdown
     return $testResult

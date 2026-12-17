@@ -2,6 +2,8 @@
 
 Control when end users and group owners are allowed to grant consent to applications, and when they will be required to request administrator review and approval. Allowing users to grant apps access to data helps them acquire useful applications and be productive but can represent a risk in some situations if it's not monitored and controlled carefully.
 
+This test runs the same check as [CISA.MS.AAD.5.2](https://maester.dev/docs/tests/CISA.MS.AAD.5.2). The remediation below, **Do not allow user consent**, leaves no `ManagePermissionGrantsForSelf.*` consent policy assigned, which is what CISA.MS.AAD.5.2 checks.
+
 #### Rationale
 
 Attackers commonly use custom applications to trick users into granting them access to company data. Restricting user consent mitigates this risk and helps to reduce the threat-surface.

@@ -18,41 +18,32 @@
         }
     }
 
-    It 'passes when no user consent policy is assigned' {
+    It 'returns the result of CISA.MS.AAD.5.2 (<Expected>)' -ForEach @(
+        @{ Expected = $true }
+        @{ Expected = $false }
+    ) {
+        $script:Expected = $Expected
+        Mock -ModuleName Maester Test-MtCisaAppUserConsent { $script:Expected }
+
+        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -Be $Expected
+        Should -Invoke Test-MtCisaAppUserConsent -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'fails with microsoft-user-default-recommended, the policy behind Let Microsoft manage your consent settings, and names it' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            Get-Policy @('ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team', 'ManagePermissionGrantsForSelf.microsoft-user-default-recommended')
+        }
+
+        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeFalse
+        $script:Result | Should -BeLike '*| User consent policies assigned | microsoft-user-default-recommended |*'
+    }
+
+    It 'passes when only owner consent policies are assigned' {
         Mock -ModuleName Maester Invoke-MtGraphRequest {
             Get-Policy @('ManagePermissionGrantsForOwnedResource.DeveloperConsent', 'ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team')
         }
 
         Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeTrue
         $script:Result | Should -Match 'Well done'
-        $script:Result | Should -Not -Match 'User consent policies assigned'
-    }
-
-    It 'passes when no permission grant policy is assigned at all' {
-        Mock -ModuleName Maester Invoke-MtGraphRequest { Get-Policy @() }
-
-        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeTrue
-    }
-
-    It 'fails with <Policy> and names it' -ForEach @(
-        @{ Policy = 'microsoft-user-default-legacy' }
-        @{ Policy = 'microsoft-user-default-low' }
-        @{ Policy = 'microsoft-user-default-recommended' }
-        @{ Policy = 'contoso-custom-consent' }
-    ) {
-        $script:Assigned = @('ManagePermissionGrantsForOwnedResource.DeveloperConsent', "ManagePermissionGrantsForSelf.$Policy")
-        Mock -ModuleName Maester Invoke-MtGraphRequest { Get-Policy $script:Assigned }
-
-        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeFalse
-        $script:Result | Should -BeLike "*| User consent policies assigned | $(Get-MtSafeMarkdown -Text $Policy) |*"
-    }
-
-    It 'names every user consent policy that is assigned' {
-        Mock -ModuleName Maester Invoke-MtGraphRequest {
-            Get-Policy @('ManagePermissionGrantsForSelf.microsoft-user-default-recommended', 'ManagePermissionGrantsForSelf.microsoft-user-default-allow-consent-apps')
-        }
-
-        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeFalse
-        $script:Result | Should -BeLike '*microsoft-user-default-recommended, microsoft-user-default-allow-consent-apps |*'
     }
 }
