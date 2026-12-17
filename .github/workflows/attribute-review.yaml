@@ -12,8 +12,17 @@
 #   2. The pull request's test files are downloaded through the API into a temp folder and handled as data.
 #      build/review/Invoke-MtAttributeReview.ps1 parses them without running them and sends them to the model
 #      inside delimited blocks, with the rubric and the prompt taken from the base branch.
+#   3. Permissions stay as they are: contents: read at the top, and only pull-requests: write added on the job. Do
+#      not add write scopes (contents, actions, packages, id-token and so on), new secrets, or `${{ }}` expressions
+#      that put pull request text (title, body, branch name, file names) into a run: step; pass values through env.
 # The reviewer model reads untrusted text, so its verdict is a rubric check, not a security control. Maintainers
 # still review every pull request.
+#
+# GitHub blocks pull_request_target in public repositories by default. This file is allowed by an Actions policy
+# (Settings > Actions > Policies) that names it by path, because it follows the rules above. A pull_request_target
+# job gets secrets and a write token even for pull requests from forks, so breaking any of these rules would let a
+# fork run code with them. If a change needs to break one, move that work to a pull_request or workflow_run
+# workflow instead, and remove this file from the policy.
 #
 # Setup: add the repository secret ANTHROPIC_API_KEY. Without it the job reports that the review was skipped.
 name: attribute-review
