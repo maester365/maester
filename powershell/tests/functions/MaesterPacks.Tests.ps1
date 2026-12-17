@@ -683,6 +683,114 @@ Describe 'Pack blocklist' {
     }
 }
 
+Describe 'Installing a pack by its code' {
+    BeforeEach {
+        $script:root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        Reset-PackState -Root $script:root
+        Push-Location (Join-Path $script:root 'project')
+        InModuleScope Maester {
+            $script:__MtPackTrust = [pscustomobject]@{ Index = [pscustomobject]@{ Url = 'https://packs.example/index.json' }; Blocklist = [pscustomobject]@{ Url = 'https://packs.example/blocklist.json'; Keys = @() } }
+        }
+        $script:index = [pscustomobject]@{
+            Packs = @(
+                [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT'; Source = 'contoso/maester-sample'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = '' }
+                [pscustomobject]@{ Id = 'soulemike.vbr'; Code = 'VBR'; Source = 'soulemike/maester-pack-veeam-backup-replication/pack'; Owner = 'soulemike'; Repo = 'maester-pack-veeam-backup-replication'; Folder = 'pack' }
+            )
+        }
+    }
+    AfterEach { Pop-Location }
+
+    It 'finds a listed pack''s repository and folder on packs.maester.cloud, in any case' {
+        InModuleScope Maester -Parameters @{ Index = $script:index } {
+            param($Index)
+            Mock Invoke-RestMethod { $Index }
+            $found = Resolve-MtPackCode -Source 'vbr'
+            $found.Code | Should -Be 'VBR'
+            $found.Source | Should -Be 'soulemike/maester-pack-veeam-backup-replication/pack'
+            $found.From | Should -Be 'Index'
+            Should -Invoke Invoke-RestMethod -Exactly 1 -ParameterFilter { $Uri -eq 'https://packs.example/index.json' -and "$Uri" -notmatch 'VBR' }
+        }
+    }
+
+    It 'leaves <Case> to the other kinds of source' -ForEach @(
+        @{ Case = 'a repository'; Source = 'soulemike/maester-pack-veeam-backup-replication' }
+        @{ Case = 'a github.com URL'; Source = 'https://github.com/contoso/maester-sample' }
+        @{ Case = 'the ID of a built-in pack'; Source = 'maester.zero-trust-assessment' }
+        @{ Case = 'a name that is not a code'; Source = 'V' }
+    ) {
+        InModuleScope Maester -Parameters @{ Source = $Source } {
+            param($Source)
+            Mock Invoke-RestMethod { throw 'not called' }
+            Resolve-MtPackCode -Source $Source | Should -BeNullOrEmpty
+            Should -Invoke Invoke-RestMethod -Exactly 0
+        }
+    }
+
+    It 'leaves a folder of that name in the current folder to the local reading' {
+        $null = New-Item -Path 'VBR' -ItemType Directory
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'not called' }
+            Resolve-MtPackCode -Source 'VBR' | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'names a built-in pack by its code without the index' {
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'not called' }
+            $found = Resolve-MtPackCode -Source 'zta'
+            $found.Source | Should -Be 'maester.zero-trust-assessment'
+            $found.From | Should -Be 'BuiltIn'
+        }
+    }
+
+    It 'says so when <Case>' -ForEach @(
+        @{ Case = 'no listed pack has the code'; Source = 'NOPE'; Index = @{ Packs = @() }; Message = "*No pack with the code 'NOPE' is listed on https://packs.example*Install-MtPack owner/repo*" }
+        @{ Case = 'the index names something other than a GitHub repository'; Source = 'BAD'; Index = @{ Packs = @(@{ Code = 'BAD'; Source = '../../etc' }) }; Message = "*does not name a GitHub repository*" }
+        @{ Case = 'the index names a URL of another site'; Source = 'BAD'; Index = @{ Packs = @(@{ Code = 'BAD'; Source = 'https://evil.example/x/y' }) }; Message = "*does not name a GitHub repository*" }
+        @{ Case = 'two listed packs have the code'; Source = 'TWO'; Index = @{ Packs = @(@{ Code = 'TWO'; Source = 'a/b' }, @{ Code = 'two'; Source = 'c/d' }) }; Message = "*More than one pack*" }
+    ) {
+        InModuleScope Maester -Parameters @{ Source = $Source; Index = ([pscustomobject]$Index | ConvertTo-Json -Depth 5 | ConvertFrom-Json); Message = $Message } {
+            param($Source, $Index, $Message)
+            Mock Invoke-RestMethod { $Index }
+            { Resolve-MtPackCode -Source $Source } | Should -Throw $Message
+        }
+    }
+
+    It 'says to use the repository when the index cannot be reached' {
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'No such host is known.' }
+            { Resolve-MtPackCode -Source 'VBR' } | Should -Throw "*Could not look up the pack code 'VBR' on packs.example*Install-MtPack owner/repo*"
+        }
+    }
+
+    It 'installs the pack from the repository the index names, and checks its code' {
+        Mock -ModuleName Maester Invoke-RestMethod { $script:index }
+        Mock -ModuleName Maester Invoke-MtPackInstall { $null }
+        Install-MtPack VBR -NonInteractive 6>$null
+        Should -Invoke -ModuleName Maester Invoke-MtPackInstall -Exactly 1 -ParameterFilter { $Source -eq 'soulemike/maester-pack-veeam-backup-replication/pack' -and $ExpectedCode -eq 'VBR' }
+    }
+
+    It 'installs an installed pack again from where it came from, without the index' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        Mock -ModuleName Maester Invoke-RestMethod { throw 'not called' }
+        $entry = Install-MtPack cnt -NonInteractive -PassThru 6>$null
+        $entry.Id | Should -Be 'contoso.sample'
+        $entry.Source | Should -Be $script:fixture
+        Should -Invoke -ModuleName Maester Invoke-RestMethod -Exactly 0
+    }
+
+    It 'refuses a pack whose code is not the one asked for, before anything is saved' {
+        $lock = InModuleScope Maester { Read-MtPackLock -Path (Join-Path (Get-Location) 'maester-packs.lock.json') }
+        $policy = InModuleScope Maester { Get-MtPackPolicy -RunConfig $null }
+        InModuleScope Maester -Parameters @{ Pack = $script:fixture; Lock = $lock; Policy = $policy } {
+            param($Pack, $Lock, $Policy)
+            { Invoke-MtPackInstall -Source $Pack -Lock $Lock -Policy $Policy -NonInteractive -ExpectedCode 'VBR' 6>$null } | Should -Throw '*has the code CNT, not VBR*'
+        }
+        Test-Path 'maester-packs.lock.json' | Should -BeFalse
+        Test-Path (Join-Path $env:MAESTER_PACK_HOME 'store') | Should -BeFalse
+    }
+}
+
 Describe 'New-MtPack' {
     It 'creates a pack that Test-MtPack accepts' {
         $path = Join-Path $TestDrive 'new-pack'

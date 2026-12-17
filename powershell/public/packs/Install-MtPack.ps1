@@ -5,7 +5,8 @@
 
     .DESCRIPTION
     A pack comes from a GitHub repository (owner/repo, owner/repo/folder, owner/repo@ref or a github.com
-    URL), a local folder, or, by its ID, from the packs that ship with Maester. Before anything is saved:
+    URL), a local folder, or, by its ID, from the packs that ship with Maester. A pack can also be named by its
+    code, such as VBR: Maester finds the repository on packs.maester.cloud (see -Source). Before anything is saved:
 
     - the pack is fetched and read without running any of its code: its manifest, every file and what its
       scripts call;
@@ -35,7 +36,14 @@
 
     .PARAMETER Source
     Where the pack comes from: owner/repo, owner/repo/folder, owner/repo@ref, a github.com URL, a local
-    folder, or the ID of a pack that ships with Maester.
+    folder, the ID of a pack that ships with Maester, or the pack's code, such as VBR or CNT.GWS.
+
+    A code is looked up in this order: the packs that ship with Maester (ZTA), the packs already installed
+    (which are installed again from where they came from), then the packs listed on packs.maester.cloud, which
+    gives each code to one publisher. Maester downloads the site's whole list of packs, so the code is not sent,
+    and installs the pack from the GitHub repository the list names, with the same checks as any other pack. The
+    pack must have the code you typed. A folder of that name in the current folder wins over the code.
+    A pack that is not listed on the site, such as a private pack, is installed by its repository.
 
     .PARAMETER Version
     The release to install, such as 1.2.0. By default the newest release that has met the cooldown.
@@ -84,6 +92,11 @@
     Install-MtPack contoso/maester-google-workspace -Version 1.2.0 -AcceptRisk Medium -NonInteractive
 
     Installs a given release in a pipeline.
+
+    .EXAMPLE
+    Install-MtPack VBR
+
+    Installs the pack with the code VBR from the GitHub repository that packs.maester.cloud lists for it.
 
     .EXAMPLE
     Install-MtPack maester.zero-trust-assessment
@@ -149,7 +162,15 @@
     $before = @($lock.Packs | ForEach-Object { $_.Id })
     $script:__MtPackActivity = "Installing the Maester Pack $(ConvertTo-MtPackSafeText -Text $Source -MaxLength 80)"
     try {
-        $entry = Invoke-MtPackInstall -Token $Token -Source $Source -Version $Version -Lock $lock -Policy $policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$quiet -Previous ($lock.Packs | Where-Object { $_.Id -eq $Source -or $_.Source -eq $Source } | Select-Object -First 1)
+        # A code (VBR) names the pack's source: a built-in pack, an installed pack, or one on packs.maester.cloud.
+        $byCode = Resolve-MtPackCode -Source $Source -Lock $lock
+        $expected = @{}
+        if ($byCode) {
+            Write-Verbose "The pack code $($byCode.Code) is $($byCode.Source) ($($byCode.From))."
+            $Source = $byCode.Source
+            if ($byCode.From -ne 'BuiltIn') { $expected.ExpectedCode = $byCode.Code }
+        }
+        $entry = Invoke-MtPackInstall @expected -Token $Token -Source $Source -Version $Version -Lock $lock -Policy $policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$quiet -Previous ($lock.Packs | Where-Object { $_.Id -eq $Source -or $_.Source -eq $Source } | Select-Object -First 1)
     } finally {
         Write-MtPackProgress -Completed
     }

@@ -111,7 +111,7 @@ writing or one you keep outside GitHub. It is treated like a private pack: Maest
 ## Installing a pack
 
 `Install-MtPack` takes the pack's GitHub repository (`owner/repo`, `owner/repo/folder`, `owner/repo@ref` or a
-github.com URL) or a local folder. Before anything is saved, Maester:
+github.com URL), a local folder, or the pack's code. Before anything is saved, Maester:
 
 1. downloads the pack and reads it without running any of its code: its manifest, every file and what its
    scripts call;
@@ -141,12 +141,36 @@ Commit both. Without a project config, packs are installed for your user, in `~/
 
 | Command | What it does |
 | --- | --- |
-| `Install-MtPack <source>` | Installs a pack, after the checks above. `-Version` picks a release, `-IncludeRecent` one newer than the cooldown. |
+| `Install-MtPack <source>` | Installs a pack from its repository, a folder or its code, after the checks above. `-Version` picks a release, `-IncludeRecent` one newer than the cooldown. |
 | `Get-MtPack` | Lists the packs this folder runs and whether each can run (`Status`, `Reason`). |
 | `Update-MtPack [<id>]` | Installs each pack's newest release that has met the cooldown, showing what changed since you approved it. |
 | `Restore-MtPack` | Installs exactly what the lock file records, on another computer or in a pipeline. Nothing is asked: the lock file is the approval. |
 | `Uninstall-MtPack <id>` | Removes the pack from the lock file and the config. |
 | `Get-MtConnector` | Lists the services that installed packs connect to, and whether each is connected. |
+
+### Installing a pack by its code
+
+A pack listed on [packs.maester.cloud](https://packs.maester.cloud/) can be installed by its code, the start of its
+test IDs, without typing its repository:
+
+```powershell
+Install-MtPack VBR
+```
+
+Maester downloads the site's list of packs (the whole list, so the code you typed is not sent), finds the GitHub
+repository and folder listed for that code, and installs the pack from there with the same checks as any other
+install. The site gives each code to one publisher when the pack is published, so a code names one pack. The pack
+must have the code you typed, or nothing is installed. The lock file and `maester-config.json` record the
+repository, so `Restore-MtPack` and `Update-MtPack` do not need the site.
+
+A code is looked up in this order:
+
+1. the packs that ship with Maester (`Install-MtPack ZTA`);
+2. the packs already installed, which are installed again from where they came from;
+3. the packs listed on packs.maester.cloud.
+
+A folder with the same name in the current folder wins over the code. A pack that is not listed on the site, such as
+a private pack, is installed by its repository.
 
 ### In a pipeline
 

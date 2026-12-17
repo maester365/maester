@@ -1,5 +1,8 @@
 {
-  "Comment": "Where Maester Packs publishes the signed pack blocklist, and the ECDSA P-256 public keys (SubjectPublicKeyInfo, base64) that may sign it. See docs/proposals/maester-packs-design.md, section 9.8. No key is configured until the signing keys exist; until then there is no blocklist to check.",
+  "Comment": "Where Maester Packs publishes the signed pack blocklist, and the ECDSA P-256 public keys (SubjectPublicKeyInfo, base64) that may sign it. See docs/proposals/maester-packs-design.md, section 9.8. No key is configured until the signing keys exist; until then there is no blocklist to check. Index is the list of packs on packs.maester.cloud, which Install-MtPack reads to install a pack by its code.",
+  "Index": {
+    "Url": "https://packs.maester.cloud/index.json"
+  },
   "Blocklist": {
     "Url": "https://packs.maester.cloud/blocklist.json",
     "Keys": []
