@@ -321,7 +321,11 @@
                   $existingContext = Get-AzContext -ErrorAction SilentlyContinue
                }
                $azureConnected = $true
-               Add-ConnectionResult -Name 'Azure' -Status 'Connected' -Details $existingContext.Account.Id
+               $azureDetails = $existingContext.Account.Id
+               if ($existingContext.Tenant.Id) {
+                  $azureDetails += " (Tenant ID: $($existingContext.Tenant.Id))"
+               }
+               Add-ConnectionResult -Name 'Azure' -Status 'Connected' -Details $azureDetails
             } catch [Management.Automation.CommandNotFoundException] {
                Write-Verbose 'The Azure PowerShell module is not installed. For more information see https://learn.microsoft.com/powershell/azure/install-azure-powershell'
                Add-ConnectionResult -Name 'Azure' -Status 'Not installed' -Details 'Run: Install-Module Az.Accounts -Scope CurrentUser'
