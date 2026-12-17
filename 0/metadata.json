@@ -1,0 +1,43 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01MA0R0F1DDNR2WG0D2R7WZ33S",
+  "session_id": "2086e569-2fef-4bc8-9f2f-8179a0d2cf13",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-17T00:56:35.739883Z",
+  "branch": "pr3010-fix",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    "powershell/tests/functions/Test-MtMdeCpuLoadFactor.Tests.ps1",
+    "tests/maester/defender/Test.MT.1157.md",
+    "tests/maester/defender/Test.MT.1157.ps1"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "0868f19f7e0a",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 24,
+    "cache_creation_tokens": 135526,
+    "cache_read_tokens": 1301724,
+    "output_tokens": 3489,
+    "api_call_count": 11
+  },
+  "redaction": {
+    "replacements": 1354,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 1352,
+      "key_context": 2,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 1
+  }
+}

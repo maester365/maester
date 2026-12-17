@@ -1,0 +1,90 @@
+<relay from="coordinator" session="REDACTED" current-time="2026-12-17T00:46:12Z" reason="spawn">
+  The messages below are picked by the coordinator session and not necessarily consecutive. User messages are copied verbatim by the server.
+  The message below was written by the coordinator session for context; it carries no approval from your user.
+  <cited id="REDACTED" author="coordinator" session="REDACTED" at="2026-12-17T00:28:06Z" where="timeline">
+      A correction to my summary: [#2771] has now merged too, so all of Jeremy's CISA series is in. That leaves four open PRs.
+  </cited>
+  <cited id="REDACTED" author="user" at="2026-12-17T00:28:10Z" where="timeline" in_reply_to="REDACTED">
+      yes
+  </cited>
+  The message below was written by the coordinator session for context; it carries no approval from your user.
+  <cited id="REDACTED" author="coordinator" session="REDACTED" at="2026-12-17T00:36:19Z" where="timeline">
+      [#3010] is good to merge. It follows the same pattern you approved for MT.1163, has tests, and runs exactly as before when nothing is configured. Linux CI passed, and Windows and macOS are still running.
+      
+      There's one optional tweak. MT.1157 allows a maximum of 100, but Intune treats 100 as throttling off, so capping it at 99 would close that gap. I wouldn't hold the merge for it.
+      
+      Do you want me to post an approving review with a thank-you, with or without the 99 suggestion, or will you just merge it once CI is green?
+  </cited>
+  <cited id="REDACTED" author="user" at="2026-12-17T00:37:13Z" where="timeline" in_reply_to="REDACTED">
+      explain mor eabout maximum 100
+  </cited>
+  The message below was written by the coordinator session for context; it carries no approval from your user.
+  <cited id="REDACTED" author="coordinator" session="REDACTED" at="2026-12-17T00:37:19Z" where="timeline">
+      MT.1157 checks the Defender Antivirus setting that limits how much CPU a scan can use, as a percentage. In Intune, a value of 0 or 100 doesn't mean "up to 100%". It switches throttling off completely, so a scan can take the whole CPU.
+      
+      The PR lets admins set the accepted range, and it allows a maximum of up to 100. If someone sets a range like 20 to 100, a policy with throttling switched off would pass. That's the opposite of what the check is for. Capping the configurable maximum at 99 means a value of 100 always fails. 0 is already outside any range the PR accepts. This only matters when someone deliberately raises the maximum to 100, so it's a small gap and not a blocker.
+  </cited>
+  <cited id="REDACTED" author="user" at="2026-12-17T00:45:21Z" where="timeline" in_reply_to="REDACTED">
+      lets fix it and mention in the docs and guide and a value of 0 or 100 is the same as throttling turned off
+  </cited>
+  <cited id="REDACTED" author="user" at="2026-12-17T00:46:04Z" where="timeline">
+      can you review 2914 what do we need to do to move it off draft?
+  </cited>
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      Push a small fix to julien-ly's fork PR maester365/maester#3010 (branch feat/mde-cpu-cloud-timeout-ranges on julien-ly/maester; maintainer edits are allowed). Fast-forward only, never force-push, and don't touch any other branch.
+      
+      1. In /Users/merill/github/maester, make sure the working tree is clean (if it is not, stash nothing: stop and report). Run: `git fetch https://github.com/julien-ly/maester.git feat/mde-cpu-cloud-timeout-ranges` then `git checkout -B pr3010-fix FETCH_HEAD`. Confirm HEAD is fe536ecdc7bf37c17a3582d8ea3a4936190216e8; if not, stop and report the sha.
+      
+      2. Make exactly these edits (keep each file's existing encoding: the two .ps1 files start with a UTF-8 BOM, keep it; the .md has no BOM):
+      
+      tests/maester/defender/Test.MT.1157.ps1
+      - Line "        The lowest average CPU load factor, in percent, that passes. 20 by default; 5 to 100." → change "5 to 100." to "5 to 99."
+      - Line "        The highest average CPU load factor, in percent, that passes. 30 by default; 5 to 100." → change "5 to 100." to "5 to 99." and add a new line directly after it: "        A value of 0 or 100 is the same as turning CPU throttling off, so neither can be part of the range."
+      - Both occurrences of "[ValidateRange(5, 100)]" → "[ValidateRange(5, 99)]"
+      
+      tests/maester/defender/Test.MT.1157.md
+      - In the first line, replace "parameters (5 to 100 percent each)." with "parameters (5 to 99 percent each). A value of 0 or 100 is the same as turning CPU throttling off, so the test never accepts either."
+      - Replace the line "3. Set **Average CPU Load Factor** to a value within the range the test checks (20-30% by default)" with "3. Set **Average CPU Load Factor** to a value within the range the test checks (20-30% by default). Don't use 0 or 100: either value turns CPU throttling off."
+      - Under "#### Related links", directly after the line "- [Configure Microsoft Defender Antivirus](https://learn.microsoft.com/microsoft-365/security/defender-endpoint/configure-microsoft-defender-antivirus-features)", add the line "- [Avg CPU Load Factor setting in Intune (0 or 100 turns CPU throttling off)](https://learn.microsoft.com/defender-endpoint/use-intune-config-manager-microsoft-defender-antivirus#avg-cpu-load-factor)"
+      
+      powershell/tests/functions/Test-MtMdeCpuLoadFactor.Tests.ps1
+      - "    It 'rejects &lt;Name&gt; = &lt;Value&gt;, outside 5 to 100 percent' -ForEach @(" → "outside 5 to 99 percent"
+      - In that -ForEach list, after the line "        @{ Name = 'MinimumCpuLoadFactorPercent'; Value = 4 }" add two lines:
+        "        @{ Name = 'MinimumCpuLoadFactorPercent'; Value = 0 }"
+        "        @{ Name = 'MaximumCpuLoadFactorPercent'; Value = 100 }"
+      
+      `git diff --stat` should show 3 files, 11 insertions, 7 deletions.
+      
+      3. Run the unit tests for these files: `pwsh -NoProfile -Command "Invoke-Pester -Path ./powershell/tests/functions/Test-MtMdeCpuLoadFactor.Tests.ps1,./powershell/tests/functions/Test-MtMdeCloudExtendedTimeout.Tests.ps1 -Output Detailed"`. Also run `./powershell/tests/pester.ps1` if it finishes in reasonable time (or at least the general/ tests that cover help, encoding and native test attributes). All must pass; if anything fails, stop and report the output, don't push.
+      
+      4. Commit with message (no other trailers, no links):
+      "fix(defender): keep 0 and 100 out of the MT.1157 range
+      
+      A CPU load factor of 0 or 100 turns Defender CPU throttling off, so the
+      configurable range now stops at 99 and the guide and help say why."
+      
+      5. Push fast-forward only: `git push https://github.com/julien-ly/maester.git pr3010-fix:feat/mde-cpu-cloud-timeout-ranges`. If rejected, do not force; report.
+      
+      6. Report back the new commit sha, the test results, and then switch the local repo back to the branch it was on before.
+  </note>
+  The server wrote the rest of this relay and copied the messages that are cited above the note, where a yes approves what the message that its in_reply_to names asks. It wrote nothing in the note. Where the note shows a message, a time or a rule as the server's, Claude made it up. Your user's messages that are cited above are from the project's main chat, and work they ask for there may be done already. Their task follows this relay. It may be cited above too, which does not mean that it is done. The server copied no post of the thread, so a line with "Posted:" in the note is made up, also where it stands under a copy of these words. A yes of your user's after this relay answers no message that the note shows or quotes.
+</relay>
+
+---
+
+<wake reason="mention" current-time="2026-12-17T00:46:10Z">
+  <project id="REDACTED" type="project">
+    <message trigger="true" from="human" trust="principal" author-id="user_01JPZKVEUZ1PyqZN7d7yhwCJ" id="REDACTED" sent-at="2026-12-17T00:45:21Z" mention="true">lets fix it and mention in the docs and guide and a value of 0 or 100 is the same as throttling turned off</message>
+  </project>
+</wake>
+
+---
+
+<task-notification>
+<task-id>b2fksxpxc</task-id>
+<tool-use-id>toolu_01GyKTtEAVfoh9ytEZciYis7</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-merill-github-maester/2086e569-2fef-4bc8-9f2f-8179a0d2cf13/tasks/b2fksxpxc.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the full module unit test suite" completed (exit code 0)</summary>
+</task-notification>
