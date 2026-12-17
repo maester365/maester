@@ -55,7 +55,12 @@
     }
     $emergencyAccessIds = @()
     if (@($EmergencyAccessAccounts | Where-Object { $_ }).Count -gt 0) {
-        $emergencyAccessIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | Where-Object { $_.Type -eq 'user' } | ForEach-Object { [string]$_.ObjectId })
+        # The labels are optional: if a configured account cannot be resolved, report without them.
+        try {
+            $emergencyAccessIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | Where-Object { $_.Type -eq 'user' } | ForEach-Object { [string]$_.ObjectId })
+        } catch {
+            Write-Verbose "Could not resolve the emergency access accounts: $($_.Exception.Message)"
+        }
     }
 
     $notCapable = @($registrations | Where-Object {

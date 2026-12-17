@@ -70,7 +70,8 @@ include most of the CISA Exchange tests and all of ORCA, are skipped. To run the
 things:
 
 - The `Exchange.ManageAsApp` application permission of **Office 365 Exchange Online**, which lets it sign in to
-  Exchange Online PowerShell.
+  Exchange Online PowerShell, and the same permission of **Microsoft Exchange Online Protection**, which lets it sign
+  in to Security & Compliance PowerShell.
 - A Microsoft Entra role that says what it may read. **Security Reader** (or **Global Reader**) is read-only and
   covers both Exchange Online and Security & Compliance PowerShell.
 
@@ -84,6 +85,12 @@ $exchange = Get-MgServicePrincipal -Filter "AppId eq '00000002-0000-0ff1-ce00-00
 $manageAsApp = $exchange.AppRoles | Where-Object { $_.Value -eq 'Exchange.ManageAsApp' }
 New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $managedIdentityId `
     -PrincipalId $managedIdentityId -ResourceId $exchange.Id -AppRoleId $manageAsApp.Id
+
+# Exchange.ManageAsApp on Microsoft Exchange Online Protection, for Security & Compliance PowerShell
+$eop = Get-MgServicePrincipal -Filter "AppId eq '00000007-0000-0ff1-ce00-000000000000'"
+$eopManageAsApp = $eop.AppRoles | Where-Object { $_.Value -eq 'Exchange.ManageAsApp' }
+New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $managedIdentityId `
+    -PrincipalId $managedIdentityId -ResourceId $eop.Id -AppRoleId $eopManageAsApp.Id
 
 # Security Reader, read-only, for Exchange Online and Security & Compliance PowerShell
 $securityReader = Get-MgRoleManagementDirectoryRoleDefinition -Filter "DisplayName eq 'Security Reader'"
@@ -168,8 +175,11 @@ $token = Get-AzAccessToken -ResourceUrl 'https://ps.compliance.protection.outloo
 Connect-IPPSSession -AccessToken (ConvertFrom-SecureString -SecureString $token.Token -AsPlainText) -Organization $Organization -ShowBanner:$false
 ```
 
-Keep the rest of the runbook (the output folder and `Invoke-Maester`) as it is. The URL above is for the commercial
-cloud; for other clouds, use the Security & Compliance endpoint of your environment.
+Keep the rest of the runbook (the output folder and `Invoke-Maester`) as it is. This runbook is for the commercial
+cloud. In other clouds, changing the token URL is not enough: `Connect-ExchangeOnline` needs
+`-ExchangeEnvironmentName`, and `Connect-IPPSSession` needs `-ConnectionUri` and `-AzureADAuthorizationEndpointUri`
+for your environment, as [Microsoft's app-only guide](https://learn.microsoft.com/powershell/exchange/app-only-auth-powershell-v2)
+lists.
 
 - Click **Save**, then **Publish**.
 

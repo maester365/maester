@@ -317,19 +317,20 @@ $includeUsers = @('All', 'fa4efa4e-0000-4000-8000-000000000001')
 
 $includeUsers -eq 'All'      # 'All'. Truthy, but only because one element matched.
 $includeUsers -ne 'All'      # 'fa4efa4e-...'. Also truthy, so "not All" looks true as well.
-@('None') -eq 'All'          # An empty array. Falsy, but returning it from the test is InvalidReturn.
+@('None') -eq 'All'          # An empty array. Falsy, and returning it from the test gives no output: Skipped, NoResult.
 ```
 
 To ask whether a collection holds a value, use `-contains` and `-notcontains` (collection on the left), or
 `-in` and `-notin` (collection on the right). They always return a boolean:
 
 ```powershell
-# Before: wrong when the policy lists more than one user
-$policies | Where-Object { $_.conditions.users.includeUsers -eq 'All' }
+# Before: meant "policies that don't target all users", but keeps a policy that includes 'All'
+# as soon as it lists another user as well
+$policies | Where-Object { $_.conditions.users.includeUsers -ne 'All' }
 
 # After
-$policies | Where-Object { $_.conditions.users.includeUsers -contains 'All' }
-$policies | Where-Object { 'All' -in $_.conditions.users.includeUsers }
+$policies | Where-Object { $_.conditions.users.includeUsers -notcontains 'All' }
+$policies | Where-Object { 'All' -notin $_.conditions.users.includeUsers }
 ```
 
 Keep `-eq` for single values such as `state` or `displayName`. When you are not sure whether a property is an
