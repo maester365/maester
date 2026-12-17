@@ -224,8 +224,14 @@ function Test-MtCaGap {
 
     # Emergency access accounts and groups are meant to be excluded without a fallback (issue 3024).
     $emergencyAccessIds = @()
+    $emergencyAccessError = $null
     if (@($EmergencyAccessAccounts | Where-Object { $_ }).Count -gt 0) {
-        $emergencyAccessIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { [string]$_.ObjectId })
+        # If a configured account cannot be resolved, nothing is waived: every gap is still reported, with a note.
+        try {
+            $emergencyAccessIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { [string]$_.ObjectId })
+        } catch {
+            $emergencyAccessError = $_.Exception.Message
+        }
     }
     $skippedEmergencyAccess = @($differencesUsers) + @($differencesGroups) | Where-Object { [string]$_ -in $emergencyAccessIds }
     [System.Collections.ArrayList]$differencesUsers = @($differencesUsers | Where-Object { [string]$_ -notin $emergencyAccessIds })
@@ -360,6 +366,9 @@ function Test-MtCaGap {
                 $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
             }
         }
+    }
+    if ($emergencyAccessError) {
+        $testResult += "`n`nThe emergency access accounts setting could not be resolved, so no exclusion was skipped as an emergency access account: $(Get-MtSafeMarkdown -Text $emergencyAccessError)"
     }
     if (@($skippedEmergencyAccess).Count -gt 0) {
         $testResult += "`n`n$(@($skippedEmergencyAccess | Select-Object -Unique).Count) excluded object(s) are configured emergency access accounts or groups, which need no fallback, so they were skipped."

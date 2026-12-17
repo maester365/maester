@@ -211,6 +211,17 @@
             Test-MtCaGap -EmergencyAccessAccounts @(@{ Id = $script:BreakGlassUser }, @{ Id = '66666666-6666-6666-6666-666666666666'; Type = 'group' }) | Should -BeTrue
             $script:TestResult | Should -Match 'emergency access'
         }
+
+        It 'reports every gap when the emergency access setting cannot be resolved' {
+            Mock -ModuleName Maester Get-MtEmergencyAccessAccount { throw 'Could not resolve configured emergency access object(s): user: gone@contoso.com (not found)' }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeUsers $script:BreakGlassUser -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap -EmergencyAccessAccounts @(@{ UserPrincipalName = 'gone@contoso.com' }) | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    User: breakglass1$'
+            $script:TestResult | Should -Match 'could not be resolved'
+        }
     }
 
     It 'reports user and agent gaps together' {
