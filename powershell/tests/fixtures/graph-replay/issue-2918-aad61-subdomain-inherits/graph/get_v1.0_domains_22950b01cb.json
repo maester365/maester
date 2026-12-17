@@ -1,0 +1,41 @@
+{
+  "note": "Root domain set to never expire; its subdomain inherits it and returns null.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/domains",
+    "key": "GET v1.0/domains"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "authenticationType": "Managed",
+          "id": "contoso.com",
+          "isDefault": true,
+          "isInitial": false,
+          "isRoot": true,
+          "isVerified": true,
+          "passwordValidityPeriodInDays": 2147483647,
+          "supportedServices": [
+            "Email",
+            "OfficeCommunicationsOnline"
+          ]
+        },
+        {
+          "authenticationType": "Managed",
+          "id": "sub.contoso.com",
+          "isDefault": false,
+          "isInitial": false,
+          "isRoot": false,
+          "isVerified": true,
+          "passwordValidityPeriodInDays": null,
+          "supportedServices": [
+            "Email",
+            "OfficeCommunicationsOnline"
+          ]
+        }
+      ]
+    }
+  }
+}
