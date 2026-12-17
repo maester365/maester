@@ -1,0 +1,14 @@
+{
+  "name": "issue-3026-cis52234-member-not-capable",
+  "description": "Issue 3026, failing case: a human member user is not MFA capable, next to an agent user, so CIS.M365.5.2.3.4 fails and lists only the human user.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.2.3.4": "Failed"
+  }
+}

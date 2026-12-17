@@ -1,0 +1,15 @@
+{
+  "note": "The excluded group.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-0000000c0001",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-0000000c0001"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Contractors",
+      "id": "fa4efa4e-0000-4000-8000-0000000c0001"
+    }
+  }
+}

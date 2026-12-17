@@ -39,8 +39,12 @@
     $entitledP1LicenseCount = $EIDPremiumLicenseInsight.entitledP1LicenseCount + $EIDPremiumLicenseInsight.entitledP2LicenseCount
     $entitledP2LicenseCount = $EIDPremiumLicenseInsight.entitledP2LicenseCount
 
-    $P1FeatureUtilizations = $EIDPremiumLicenseInsight.p1FeatureUtilizations.conditionalAccess.userCount + $EIDPremiumLicenseInsight.p1FeatureUtilizations.conditionalAccessGuestUsers.userCount
-    $P2FeatureUtilizations = $EIDPremiumLicenseInsight.p2FeatureUtilizations.riskBasedConditionalAccess.userCount + $EIDPremiumLicenseInsight.p2FeatureUtilizations.riskBasedConditionalAccessGuestUsers.userCount
+    # Only members count against P1 and P2 seats. Guests are billed per monthly active user under Microsoft Entra
+    # External ID, so the guest counts are reported but not compared with the licence count (issue 2042).
+    $P1FeatureUtilizations = [int]$EIDPremiumLicenseInsight.p1FeatureUtilizations.conditionalAccess.userCount
+    $P2FeatureUtilizations = [int]$EIDPremiumLicenseInsight.p2FeatureUtilizations.riskBasedConditionalAccess.userCount
+    $P1GuestUtilizations = [int]$EIDPremiumLicenseInsight.p1FeatureUtilizations.conditionalAccessGuestUsers.userCount
+    $P2GuestUtilizations = [int]$EIDPremiumLicenseInsight.p2FeatureUtilizations.riskBasedConditionalAccessGuestUsers.userCount
 
     Write-Verbose -Message "Total user count: $TotalUserCount & Entitled P1 license count: $entitledP1LicenseCount & Entitled P2 license count: $entitledP2LicenseCount"
 
@@ -51,6 +55,7 @@
         $Result = [PSCustomObject]@{
             EntitledLicenseCount  = $MaxP1UserCount
             TotalLicensesUtilized = $P1FeatureUtilizations
+            GuestUsersUtilizing   = $P1GuestUtilizations
         }
     } elseif ($License -eq 'P2') {
         # Calculate the maximum number of users that can be covered by the P2 license
@@ -59,11 +64,15 @@
         $Result = [PSCustomObject]@{
             EntitledLicenseCount  = $MaxP2UserCount
             TotalLicensesUtilized = $P2FeatureUtilizations
+            GuestUsersUtilizing   = $P2GuestUtilizations
         }
     }
 
     $testDescription = "This test checks the utilization of Entra ID $License licenses in the tenant."
     $testResult = "Total users entitled for Entra ID $($License): **$($Result.EntitledLicenseCount)**`n`nTotal $License licenses utilized: **$($Result.TotalLicensesUtilized)**"
+    if ($Result.GuestUsersUtilizing -gt 0) {
+        $testResult += "`n`n**$($Result.GuestUsersUtilizing)** guests also use Entra ID $License features. Guests are billed per monthly active user under Microsoft Entra External ID, so they are not counted against $License licences."
+    }
 
     # When more users use the features than are licensed, say by how much and where to look.
     # The license insight report only returns counts, so the affected users cannot be listed here.

@@ -141,6 +141,8 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
                 $byTag = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.SortedSet[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
                 foreach ($e in $entries) {
                     $id = if ($script:renamedIds.ContainsKey([string]$e.Id)) { $script:renamedIds[[string]$e.Id] } else { [string]$e.Id }
+                    # A test retired with no replacement is expected to select nothing.
+                    if ($id -eq 'retired') { continue }
                     foreach ($tag in @($e.SelectionTags)) {
                         if (-not $byTag.ContainsKey($tag)) { $byTag[$tag] = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase) }
                         $null = $byTag[$tag].Add($id)
@@ -201,7 +203,7 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
             $ids = [System.Collections.Generic.HashSet[string]]::new([string[]]@($script:fresh | ForEach-Object { $_.Id }), [System.StringComparer]::OrdinalIgnoreCase)
             $missing = @($table.Tags | ForEach-Object { $_.Tests } | Where-Object { -not $ids.Contains($_) } | Select-Object -Unique)
             $missing | Should -BeNullOrEmpty
-            @($script:renamedIds.Values | Where-Object { -not $ids.Contains($_) }) | Should -BeNullOrEmpty -Because 'each explicit replacement must have a surviving native test'
+            @($script:renamedIds.Values | Where-Object { $_ -ne 'retired' -and -not $ids.Contains($_) }) | Should -BeNullOrEmpty -Because 'each explicit replacement must have a surviving native test'
             @($script:renamedIds.Keys | Where-Object { $ids.Contains($_) }) | Should -BeNullOrEmpty -Because 'a replaced ID must no longer have its own test'
             $replacement = @{}
             foreach ($entry in $table.Tags) { if ($entry.PSObject.Properties['Replacement']) { $replacement[$entry.Tag] = $entry.Replacement } }

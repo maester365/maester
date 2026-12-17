@@ -1,0 +1,93 @@
+{
+  "note": "The MFA policy excludes a group that no other policy includes.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": {
+              "excludePlatforms": [],
+              "includePlatforms": [
+                "linux",
+                "macOS"
+              ]
+            },
+            "users": {
+              "excludeGroups": [
+                "fa4efa4e-0000-4000-8000-0000000c0001"
+              ],
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Block Linux and macOS",
+          "grantControls": {
+            "builtInControls": [
+              "block"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0101",
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [
+                "fa4efa4e-0000-4000-8000-0000000c0001"
+              ],
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Require MFA for all users",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0102",
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "issue-3024-mt1036-grant-exclusion",
+  "description": "Issue 3024, failing case: the MFA policy excludes a group that no other policy includes, so MT.1036 still fails; the block policy's exclusion of the same group is not a fallback.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1036": "Failed"
+  }
+}

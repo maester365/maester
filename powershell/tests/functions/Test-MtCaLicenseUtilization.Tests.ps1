@@ -10,18 +10,20 @@
                 [int]$EntitledP1 = 0,
                 [int]$EntitledP2 = 0,
                 [int]$P1Users = 0,
-                [int]$P2Users = 0
+                [int]$P2Users = 0,
+                [int]$P1GuestUsers = 0,
+                [int]$P2GuestUsers = 0
             )
             return [PSCustomObject]@{
                 entitledP1LicenseCount = $EntitledP1
                 entitledP2LicenseCount = $EntitledP2
                 p1FeatureUtilizations  = [PSCustomObject]@{
                     conditionalAccess           = [PSCustomObject]@{ userCount = $P1Users }
-                    conditionalAccessGuestUsers = [PSCustomObject]@{ userCount = 0 }
+                    conditionalAccessGuestUsers = [PSCustomObject]@{ userCount = $P1GuestUsers }
                 }
                 p2FeatureUtilizations  = [PSCustomObject]@{
                     riskBasedConditionalAccess           = [PSCustomObject]@{ userCount = $P2Users }
-                    riskBasedConditionalAccessGuestUsers = [PSCustomObject]@{ userCount = 0 }
+                    riskBasedConditionalAccessGuestUsers = [PSCustomObject]@{ userCount = $P2GuestUsers }
                 }
             }
         }
@@ -75,6 +77,33 @@
             $script:Result | Should -Not -BeLike '*more users are using*'
             $script:GraphObjects | Should -BeNullOrEmpty
             Should -Invoke -ModuleName Maester Get-MtConditionalAccessPolicy -Times 0
+        }
+    }
+
+    Context 'Guests use the features' {
+        # Issue 2042: guests are billed per monthly active user, not against P1 or P2 seats, so a tenant with 272
+        # members and 32 guests under risk-based Conditional Access and 287 P2 seats is fully licensed.
+        It 'Does not count guests against P2 seats' {
+            Mock -ModuleName Maester Get-MtTotalEntraIdUserCount { return 400 }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { New-LicenseInsight -EntitledP2 287 -P2Users 272 -P2GuestUsers 32 }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { @() }
+
+            $report = Test-MtCaLicenseUtilization -License P2
+
+            $report.TotalLicensesUtilized | Should -Be 272
+            $report.GuestUsersUtilizing | Should -Be 32
+            $script:Result | Should -Not -BeLike '*more users are using*'
+            $script:Result | Should -BeLike '*32** guests*monthly active user*'
+        }
+
+        It 'Does not count guests against P1 seats' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { New-LicenseInsight -EntitledP1 40 -EntitledP2 10 -P1Users 50 -P1GuestUsers 20 }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy { @() }
+
+            $report = Test-MtCaLicenseUtilization -License P1
+
+            $report.TotalLicensesUtilized | Should -Be 50
+            $script:Result | Should -Not -BeLike '*more users are using*'
         }
     }
 

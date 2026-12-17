@@ -112,6 +112,6 @@ function Test-MtAIAgentAuthorAuthentication {
         $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Severity "High"
+    Add-MtTestResultDetail -Result $testResultMarkdown
     return ($failedAgents.Count -eq 0)
 }

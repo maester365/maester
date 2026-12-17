@@ -69,8 +69,9 @@
     } else {
         'Require two-factor authentication in the connected organization after coordinating enrollment and access changes.'
     }
-    $target = [System.Net.WebUtility]::HtmlEncode([string]$organization).Replace('|', '&#124;').Replace('`', '&#96;') -replace '[\r\n]', ' '
+    $target = [string]$organization
     if ($target.Length -gt 160) { $target = $target.Substring(0, 160) }
+    $target = Get-MtSafeMarkdown -Text $target
     $resultMarkdown = @"
 $summary
 
