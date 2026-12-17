@@ -4,6 +4,10 @@ One file per test ID that was replaced by another built-in test (renamed, merged
 to a new requirement). The file name is the old ID with `.txt` added, and the file holds the ID of the test
 that took its place, on one line. For example, `CISA.MS.EXO.11.1.txt` contains `CISA.MS.SECURITYSUITE.2.1`.
 
+A test removed with no replacement, because the setting it checked no longer exists, holds the word `retired`
+instead (for example `MT.1185.txt`, for the MSOnline PowerShell block). Its 2.x tags stop selecting it, its
+legacy ID maps to `retired`, and the website sends its old page to the test catalog.
+
 They are explicit on purpose: a replacement is never inferred, so a test that is deleted by accident still
 fails the golden tests.
 

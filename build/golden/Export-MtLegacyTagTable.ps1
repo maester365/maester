@@ -97,6 +97,8 @@ function Add-Carrier {
     param([string] $Tag, [string] $Id)
     if ([string]::IsNullOrWhiteSpace($Tag) -or [string]::IsNullOrWhiteSpace($Id)) { return }
     if ($RenamedIds.ContainsKey($Id)) { $Id = $RenamedIds[$Id] }
+    # A test retired with no replacement leaves the tags it carried.
+    if ($Id -eq 'retired') { return }
     if (-not $carriers.ContainsKey($Tag)) {
         $spelling[$Tag] = $Tag
         $carriers[$Tag] = [System.Collections.Generic.HashSet[string]]::new($ignoreCase)

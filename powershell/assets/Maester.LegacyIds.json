@@ -2723,6 +2723,22 @@
       "LastSeenFile": "tests/Maester/Entra/Test-MtHighRiskAppPermissions.Tests.ps1"
     },
     {
+      "LegacyId": "MT.1185",
+      "CurrentId": "retired",
+      "Rule": "manual",
+      "FirstSeenCommit": "8be8cd9aa50ab1c82b0bf3c9bd06cf3c10d6cc60",
+      "LastSeenCommit": "8be8cd9aa50ab1c82b0bf3c9bd06cf3c10d6cc60",
+      "LastSeenFile": "tests/Maester/Entra/Test-MtEntraMsolPowerShellBlocked.Tests.ps1"
+    },
+    {
+      "LegacyId": "MT.1216",
+      "CurrentId": "retired",
+      "Rule": "manual",
+      "FirstSeenCommit": "6517726c673bcb0ad5d9351f535f48ed8dcd34d3",
+      "LastSeenCommit": "6517726c673bcb0ad5d9351f535f48ed8dcd34d3",
+      "LastSeenFile": "tests/Maester/Intune/Test-MtIntunePlatform.Tests.ps1"
+    },
+    {
       "LegacyId": "MT.XXX1",
       "CurrentId": "MT.1086",
       "Rule": "title",
