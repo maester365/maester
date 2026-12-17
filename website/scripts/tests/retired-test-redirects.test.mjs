@@ -51,6 +51,8 @@ test('retired native tests redirect to their surviving checks without removing U
 			// A test retired with no replacement goes to the catalog.
 			const target = replacements[id] === 'retired' ? '/docs/tests' : `/docs/tests/${replacements[id]}`;
 			assert.equal(redirects.get(current), target, path);
+			// A retired test's preview URL has its own rule; check it too.
+			if (replacements[id] === 'retired') assert.equal(redirects.get(path), target, path);
 			verified++;
 		}
 		assert.ok(verified >= 36, 'real contract must exercise the retired AD test URLs in both URL trees');

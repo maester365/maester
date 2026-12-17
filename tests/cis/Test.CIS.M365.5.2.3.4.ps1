@@ -57,7 +57,12 @@
     if (@($EmergencyAccessAccounts | Where-Object { $_ }).Count -gt 0) {
         # The labels are optional: if a configured account cannot be resolved, report without them.
         try {
-            $emergencyAccessIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | Where-Object { $_.Type -eq 'user' } | ForEach-Object { [string]$_.ObjectId })
+            $emergencyAccess = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts)
+            $emergencyAccessIds = @($emergencyAccess | Where-Object { $_.Type -eq 'user' } | ForEach-Object { [string]$_.ObjectId })
+            # Members of a configured emergency access group are labelled too.
+            foreach ($group in ($emergencyAccess | Where-Object { $_.Type -eq 'group' })) {
+                $emergencyAccessIds += @(Invoke-MtGraphRequest -RelativeUri "groups/$($group.ObjectId)/transitiveMembers" -Select 'id' -ErrorAction Stop | ForEach-Object { [string]$_.id })
+            }
         } catch {
             Write-Verbose "Could not resolve the emergency access accounts: $($_.Exception.Message)"
         }
