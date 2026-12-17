@@ -108,8 +108,8 @@ pipeline artifact or mail attachment.
 Invoke-Maester -OutputFolder "C:\path\to\results" -RedactUserIdentity AllOutputs
 ```
 
-Redaction is driven by the affected objects, so `-RedactUserIdentity` collects them automatically.
-They stay internal to the redaction step unless you also pass `-IncludeAffectedObjects`.
+Redaction is driven by the affected objects, so `-RedactUserIdentity` collects them even with
+`-ExcludeAffectedObjects`. In that case they stay internal to the redaction step and are left out of the outputs.
 
 The same parameter is available on `Get-MtHtmlReport` when you generate the html report yourself.
 
