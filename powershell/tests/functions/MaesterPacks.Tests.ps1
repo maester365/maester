@@ -779,6 +779,17 @@ Describe 'Installing a pack by its code' {
         Should -Invoke -ModuleName Maester Invoke-RestMethod -Exactly 0
     }
 
+    It 'replaces the lock entry of the pack the code chose, not another pack from the same repository' {
+        $lock = [pscustomobject]@{ Packs = @(
+                [pscustomobject]@{ Id = 'contoso.alpha'; Code = 'ALPHA'; Source = 'github.com/contoso/packs' }
+                [pscustomobject]@{ Id = 'contoso.beta'; Code = 'BETA'; Source = 'github.com/contoso/packs' }
+            ); Modules = @() }
+        Mock -ModuleName Maester Read-MtPackLock { $lock }
+        Mock -ModuleName Maester Invoke-MtPackInstall { $null }
+        Install-MtPack BETA -NonInteractive 6>$null
+        Should -Invoke -ModuleName Maester Invoke-MtPackInstall -Exactly 1 -ParameterFilter { $Source -eq 'github.com/contoso/packs' -and $ExpectedCode -eq 'BETA' -and $Previous.Id -eq 'contoso.beta' }
+    }
+
     It 'refuses a pack whose code is not the one asked for, before anything is saved' {
         $lock = InModuleScope Maester { Read-MtPackLock -Path (Join-Path (Get-Location) 'maester-packs.lock.json') }
         $policy = InModuleScope Maester { Get-MtPackPolicy -RunConfig $null }

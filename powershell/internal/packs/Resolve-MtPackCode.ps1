@@ -14,7 +14,8 @@
        to one repository owner when the pack is published, so a code names one pack there. The whole index is
        downloaded, so the code that was asked for is not sent. Only a GitHub repository is accepted from it.
 
-    Returns Code (in capitals), Source and From (BuiltIn, Lock or Index). Throws when the code is not found or
+    Returns Code (in capitals), Source, From (BuiltIn, Lock or Index) and Id (the pack's Id when it is built in or
+    installed, so Install-MtPack replaces that lock entry and not another pack from the same repository). Throws when the code is not found or
     the index cannot be read, and says to install the pack by its repository instead.
     #>
     [CmdletBinding()]
@@ -36,13 +37,13 @@
     if (Get-MtBuiltInPack | Where-Object { $_.Id -eq $text }) { return $null }
 
     $code = $text.ToUpperInvariant()
-    $found = { param($s, $from) [pscustomobject]@{ Code = $code; Source = $s; From = $from } }
+    $found = { param($s, $from, $id) [pscustomobject]@{ Code = $code; Source = $s; From = $from; Id = $id } }
 
     $builtIn = Get-MtBuiltInPack | Where-Object { $_.Manifest -and [string]$_.Manifest.Code -eq $code } | Select-Object -First 1
-    if ($builtIn) { return & $found $builtIn.Id 'BuiltIn' }
+    if ($builtIn) { return & $found $builtIn.Id 'BuiltIn' $builtIn.Id }
 
     $installed = @($Lock.Packs) | Where-Object { $_ -and $_.PSObject.Properties['Code'] -and [string]$_.Code -eq $code -and $_.Source -and $_.Source -ne 'builtin' } | Select-Object -First 1
-    if ($installed) { return & $found ([string]$installed.Source) 'Lock' }
+    if ($installed) { return & $found ([string]$installed.Source) 'Lock' ([string]$installed.Id) }
 
     $url = (Get-MtPackTrust).Index.Url
     $instead = 'Install it by its repository instead, such as Install-MtPack owner/repo.'

@@ -170,7 +170,10 @@
             $Source = $byCode.Source
             if ($byCode.From -ne 'BuiltIn') { $expected.ExpectedCode = $byCode.Code }
         }
-        $entry = Invoke-MtPackInstall @expected -Token $Token -Source $Source -Version $Version -Lock $lock -Policy $policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$quiet -Previous ($lock.Packs | Where-Object { $_.Id -eq $Source -or $_.Source -eq $Source } | Select-Object -First 1)
+        # The installed pack the code chose, not another pack from the same repository.
+        $previous = if ($byCode -and $byCode.Id) { $lock.Packs | Where-Object { $_.Id -eq $byCode.Id } | Select-Object -First 1 }
+        else { $lock.Packs | Where-Object { $_.Id -eq $Source -or $_.Source -eq $Source } | Select-Object -First 1 }
+        $entry = Invoke-MtPackInstall @expected -Token $Token -Source $Source -Version $Version -Lock $lock -Policy $policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$quiet -Previous $previous
     } finally {
         Write-MtPackProgress -Completed
     }
