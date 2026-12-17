@@ -19,7 +19,9 @@
                 [string[]]$IncludeAgentIdServicePrincipals,
                 [string[]]$ExcludeAgentIdServicePrincipals,
                 [string[]]$IncludeAgentUsers,
-                [string[]]$ExcludeAgentUsers
+                [string[]]$ExcludeAgentUsers,
+                [string[]]$ExcludeGroups = @(),
+                [string[]]$BuiltInControls = @()
             )
             $clientApplications = $null
             if ($PSBoundParameters.ContainsKey('IncludeAgentIdServicePrincipals') -or $PSBoundParameters.ContainsKey('ExcludeAgentIdServicePrincipals')) {
@@ -41,13 +43,14 @@
             [pscustomobject]@{
                 id          = [guid]::NewGuid().Guid
                 displayName = $Name
-                state       = $State
+                state         = $State
+                grantControls = [pscustomobject]@{ operator = 'OR'; builtInControls = @($BuiltInControls) }
                 conditions  = [pscustomobject]@{
                     users              = [pscustomobject]@{
                         includeUsers  = @($IncludeUsers)
                         excludeUsers  = @($ExcludeUsers)
                         includeGroups = @()
-                        excludeGroups = @()
+                        excludeGroups = @($ExcludeGroups)
                         includeRoles  = @()
                         excludeRoles  = @()
                     }
@@ -174,6 +177,40 @@
 
         Test-MtCaGap | Should -BeFalse
         $script:TestResult | Should -Match 'Agent identity: 44444444-4444-4444-4444-444444444444 \(Unable to resolve GUID\)'
+    }
+
+    Context 'Issue 3024' {
+        It 'does not need a fallback for an exclusion from a block policy' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'Block legacy platforms' -IncludeUsers 'All' -ExcludeUsers '55555555-5555-5555-5555-555555555555' -BuiltInControls 'block'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'still needs a fallback for an exclusion from a grant policy' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'Block legacy platforms' -IncludeUsers 'All' -ExcludeUsers '55555555-5555-5555-5555-555555555555' -BuiltInControls 'block'
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeUsers $script:BreakGlassUser -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    User: breakglass1$'
+            $script:TestResult | Should -Not -Match '55555555'
+        }
+
+        It 'skips the configured emergency access accounts and groups' {
+            Mock -ModuleName Maester Get-MtEmergencyAccessAccount {
+                [pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; Type = 'user' }
+                [pscustomobject]@{ ObjectId = '66666666-6666-6666-6666-666666666666'; Type = 'group' }
+            }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeUsers $script:BreakGlassUser -ExcludeGroups '66666666-6666-6666-6666-666666666666' -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap -EmergencyAccessAccounts @(@{ Id = $script:BreakGlassUser }, @{ Id = '66666666-6666-6666-6666-666666666666'; Type = 'group' }) | Should -BeTrue
+            $script:TestResult | Should -Match 'emergency access'
+        }
     }
 
     It 'reports user and agent gaps together' {
