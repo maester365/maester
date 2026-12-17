@@ -91,6 +91,35 @@ see [Connect-Maester advanced](connect-maester/connect-maester-advanced.mdx). Co
 `Connect-Maester -Service AzureDevOps -AzureDevOpsOrganization <your-organization>`, see
 [Connect to Azure DevOps](connect-maester/readme.md#connect-to-azure-devops-optional).
 
+## Network access through a proxy or firewall
+
+Maester runs in PowerShell 7, which uses the system proxy, or the `HTTPS_PROXY` environment variable when it is
+set. If outbound traffic is filtered, allow HTTPS (port 443) to the hosts below for the services you test. They are
+for the commercial cloud; the government and China clouds use their own hosts, which the Microsoft lists linked
+below give.
+
+| Used for | Hosts |
+| --- | --- |
+| Installing and updating Maester and its modules | `cdn.oneget.org`, `www.powershellgallery.com`, `*.powershellgallery.com` (see [PowerShell Gallery network access](https://learn.microsoft.com/powershell/gallery/getting-started#network-access-to-the-powershell-gallery)) |
+| Signing in (all Microsoft services) | `login.microsoftonline.com`, and the other sign-in hosts in Microsoft's [Microsoft 365 URLs and IP address ranges](https://learn.microsoft.com/microsoft-365/enterprise/urls-and-ip-address-ranges) |
+| Microsoft Graph: Entra ID, Intune, Defender, Purview and most other tests | `graph.microsoft.com` |
+| Exchange Online PowerShell | `outlook.office365.com` |
+| Security & Compliance (Purview) PowerShell | `ps.compliance.protection.outlook.com`, `*.ps.compliance.protection.outlook.com` |
+| SharePoint Online (PnP.PowerShell) | `<tenant>.sharepoint.com`, `<tenant>-admin.sharepoint.com` |
+| Microsoft Teams PowerShell | The Teams hosts in [Microsoft 365 URLs and IP address ranges](https://learn.microsoft.com/microsoft-365/enterprise/urls-and-ip-address-ranges) |
+| Azure | `management.azure.com` |
+| Copilot Studio and Power Platform | `api.bap.microsoft.com`, `service.powerapps.com`, and your environments' `*.crm*.dynamics.com` |
+| Microsoft Fabric | `api.fabric.microsoft.com` |
+| Azure DevOps | `dev.azure.com`, `advsec.dev.azure.com` |
+| GitHub | `api.github.com`, and `github.com` for the default device sign-in; or your GitHub Enterprise Server host |
+| Mail checks (SPF, DKIM, DMARC) | DNS lookups from the machine. When they return nothing, Maester asks Cloudflare's DNS over HTTPS: `cloudflare-dns.com`, `1.1.1.1` |
+| Maester Packs | `packs.maester.cloud`, and `api.github.com` and `codeload.github.com` to download a pack |
+| Usage telemetry, unless you turn it off with `-DisableTelemetry` (see the [FAQ](faq.md)) | `api.maester.dev`, `us.i.posthog.com` |
+
+Active Directory tests talk to your domain controllers and do not use the internet. They need LDAP to the domain
+controllers, and the Group Policy checks also read SYSVOL over SMB (`\\<domain>\SYSVOL`, port 445); without it
+those checks report incomplete results.
+
 ## Pester
 
 Maester 3.0 does not need Pester. Install it only if you have custom tests written in the Pester format

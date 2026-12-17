@@ -21044,7 +21044,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 14
+      "tests": 16
     },
     {
       "name": "EvaluationPeriodDays",
@@ -21087,6 +21087,16 @@
       "tests": 1
     },
     {
+      "name": "MaximumCloudExtendedTimeoutSeconds",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumCpuLoadFactorPercent",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MaximumDevicesPerUser",
       "type": "int",
       "tests": 1
@@ -21114,7 +21124,7 @@
     {
       "name": "MaximumInactiveDays",
       "type": "int",
-      "tests": 7
+      "tests": 6
     },
     {
       "name": "MaximumInactivityMinutes",
@@ -21218,6 +21228,16 @@
     },
     {
       "name": "MaximumValueLength",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumCloudExtendedTimeoutSeconds",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumCpuLoadFactorPercent",
       "type": "int",
       "tests": 1
     },

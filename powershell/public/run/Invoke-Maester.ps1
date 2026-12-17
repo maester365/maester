@@ -239,15 +239,18 @@
         # The path to the file to save the test results in html format. The filename should include an .html extension.
         [string] $OutputHtmlFile,
 
-        # Affected objects are collected by default. The switch is kept so that older scripts still run.
+        # Assets are collected by default. The switch turned collection on before Maester 3.0 and is kept so that
+        # older scripts still run. It changes nothing.
         [switch] $IncludeAffectedObjects,
 
-        # Do not collect the affected objects: the consolidated list of objects the run touched.
+        # Do not collect the assets: the consolidated list of users, groups, apps and other objects the run touched.
         # By default the results carry the AffectedObjects property, the html report has an Assets page
         # when any test recorded an object and, with -OutputFolder, the <name>-affected-objects.json file is written
-        # (plus -affected-objects.csv with -ExportCsv). Use this switch to keep the report smaller. The objects are
+        # (plus -affected-objects.csv with -ExportCsv). Use this switch to keep the report smaller. The assets are
         # still collected when -RedactUserIdentity is used, since redaction is driven by them, but left out of the outputs.
-        [switch] $ExcludeAffectedObjects,
+        # -ExcludeAffectedObjects, the name before the page was renamed Assets, still works.
+        [Alias('ExcludeAffectedObjects')]
+        [switch] $ExcludeAssets,
 
         # Replaces user identities (display names, user principal names and object ids) with stable
         # stable ids in the generated outputs.
@@ -392,7 +395,7 @@
     end {
         # Affected objects are on unless the caller turned them off. A variable of its own: PowerShell names are not
         # case-sensitive, so $includeAffectedObjects would be the -IncludeAffectedObjects switch.
-        $keepAffectedObjects = -not $ExcludeAffectedObjects.IsPresent
+        $keepAffectedObjects = -not $ExcludeAssets.IsPresent
 
         function GetDefaultFileName() {
             $timestamp = Get-Date -Format 'yyyy-MM-dd-HHmmss'
@@ -481,7 +484,7 @@
 
         # Redaction maps user identities onto their stable ids, so it needs the inventory even when
         # the caller did not ask for the Assets page. Collect it in that case, but only surface it
-        # in the results and output files when -ExcludeAffectedObjects was not used.
+        # in the results and output files when -ExcludeAssets was not used.
         $collectAffectedObjects = $keepAffectedObjects -or $RedactUserIdentity -ne 'None'
 
         # Anonymous run events: one now and one when the run ends, so a run that never ends shows up

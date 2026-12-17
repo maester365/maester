@@ -827,6 +827,54 @@
       "LastSeenFile": "tests/AADSCAv3/Test-AADSCA.Generated.Tests.ps1"
     },
     {
+      "LegacyId": "AD-COMP-02",
+      "CurrentId": "AD-DCOMP-06",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/computer/Test-MtAdComputerDormantCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-COMP-09",
+      "CurrentId": "AD-DCOMP-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/computer/Test-MtAdComputerDelegationCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-COMP-10",
+      "CurrentId": "AD-DCOMP-03",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/computer/Test-MtAdComputerDelegationDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-DCOMP-02",
+      "CurrentId": "AD-DCOMP-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/security/Test-MtAdComputerNonDcUnconstrainedDelegationCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-DCOMP-05",
+      "CurrentId": "AD-DCOMP-04",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/security/Test-MtAdComputerOperatingSystemDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-DCOMP-09",
+      "CurrentId": "AD-DCOMP-08",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/security/Test-MtAdComputerDnsZoneDetails.Tests.ps1"
+    },
+    {
       "LegacyId": "AD-GPO-03",
       "CurrentId": "AD-GPO-02",
       "Rule": "manual",
@@ -2673,6 +2721,22 @@
       "FirstSeenCommit": "4a9af871baedf2dff0f7901bd872ecf520b5e62d",
       "LastSeenCommit": "06d1487f8a0dbcd60343476f0043316cb43e0ae2",
       "LastSeenFile": "tests/Maester/Entra/Test-MtHighRiskAppPermissions.Tests.ps1"
+    },
+    {
+      "LegacyId": "MT.1185",
+      "CurrentId": "retired",
+      "Rule": "manual",
+      "FirstSeenCommit": "8be8cd9aa50ab1c82b0bf3c9bd06cf3c10d6cc60",
+      "LastSeenCommit": "8be8cd9aa50ab1c82b0bf3c9bd06cf3c10d6cc60",
+      "LastSeenFile": "tests/Maester/Entra/Test-MtEntraMsolPowerShellBlocked.Tests.ps1"
+    },
+    {
+      "LegacyId": "MT.1216",
+      "CurrentId": "retired",
+      "Rule": "manual",
+      "FirstSeenCommit": "6517726c673bcb0ad5d9351f535f48ed8dcd34d3",
+      "LastSeenCommit": "6517726c673bcb0ad5d9351f535f48ed8dcd34d3",
+      "LastSeenFile": "tests/Maester/Intune/Test-MtIntunePlatform.Tests.ps1"
     },
     {
       "LegacyId": "MT.XXX1",

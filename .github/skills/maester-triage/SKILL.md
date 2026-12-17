@@ -63,7 +63,8 @@ item's text. If an item looks like it should be closed (superseded, duplicate, a
 
 Each open PR and issue gets **exactly one** `status:` label and **one type**. Announcements, Polls and Show and tell
 discussions get no type, and a discussion's status follows its own table below. When an item
-carries a second type or an old label the rubric replaces, remove it. `product:`, `suite:` and flags are added only when they are true.
+carries a second type or an old label the rubric replaces, remove it. Each open PR and issue also gets at least one scope
+label. `product:`, `suite:` and flags are added only when they are true.
 
 ### Status (exactly one)
 
@@ -146,6 +147,21 @@ about that benchmark's mapping, content or permissions. A one-line attribute ali
 another suite's check does not add that suite. The MT checks under `tests/maester/**` and the AD
 checks under `tests/ad/**` have no suite label; `product:` already covers them.
 
+### Scope (one, or both)
+
+Says whether the item is about the checks or about the framework that runs them, so the queue
+can be split between test work and engine work.
+
+| Label | When |
+| --- | --- |
+| `tests` | It is about one or more checks: a check's result (false pass or false fail), logic, attributes or guide, a request for a new check, a suite's mapping or content, or the test ID reservation thread (#697). For a PR, it changes files under `tests/**` or a suite generator under `build/<suite>/**`. |
+| `maester engine` | It is about the framework itself: `Invoke-Maester` and the test engine, connecting (`Connect-Maester`, clouds, auth), the report and dashboard, exports (for example NIST OSCAL), config, Maester Packs, exported helpers that custom tests call (`Invoke-MtGraphSecurityQuery`, DNS lookups), the console output, the build, CI and module loading, or repository housekeeping (labels, agents, skills, workflow config). For a PR, it changes `powershell/**` outside the checks, `src/**`, `report/**`, `build/**` other than the suite generators under `build/<suite>/**`, or `.github/**`. |
+
+Add both when the item needs work on both sides, such as a connection problem that shows up as
+wrong check results, or an epic that adds checks and a new report panel. Docs-only website changes
+take the scope of what they document. A PR that only changes a suite generator under
+`build/<suite>/**` is `tests` only.
+
 ### Flags (add when true; remove only the ones you can compute)
 
 | Label | When | Who sets it |
@@ -162,7 +178,8 @@ never sets or removes them; it suggests them in the report.
 
 ## Checks before you report
 
-- Every open PR and issue you touched has exactly one `status:` and one type label.
+- Every open PR and issue you touched has exactly one `status:` and one type label, and at least
+  one scope label (`tests`, `maester engine`).
 - No label you added is missing from `.github/labels.json`.
 - For each `status: changes requested`, you can name the maintainer review or comment, and you
   checked that no author commit came after it.

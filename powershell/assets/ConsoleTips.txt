@@ -8,7 +8,7 @@ Run one test with Invoke-Maester -TestId MT.1001. Wildcards work too: -TestId 'C
 See what would run, and why other tests would not, with Invoke-Maester -DryRun.
 Connect more services with Connect-Maester -Service All, or name them: -Service Graph, Teams.
 Set severities, turn tests off and pass parameters to tests in maester-config.json.
-Add -IncludeAffectedObjects to list the users, groups and apps each finding refers to.
+See the users, groups and apps each finding refers to on the Assets page of the html report.
 Waiting on the assessment? Maester Run is hiding in here. Hint: it's what you wish AD was.
 Add -IncludePreview and -IncludeLongRunning to run the tests that are left out by default.
 Choose the panels of this dashboard with Output.DashboardPanels in maester-config.json.

@@ -70,7 +70,7 @@ if ($deviceCount -eq 0) {
         -ComplianceLogic $ComplianceLogic `
         -SettingId "device_vendor_msft_policy_config_defender_submitsamplesconsent" `
         -ComplianceCheck "Enum" `
-        -ValidValues @("_1", "_2")
+        -ValidValues @("_1", "_3")
 
     $testResult = $compliance.IsCompliant
 

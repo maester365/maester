@@ -32,8 +32,10 @@ export function buildRedirects(dist) {
 	const testByFunction = new Map(catalog.Tests.filter((t) => t.FunctionName).map((t) => [t.FunctionName, t.Id]));
 	// Consolidated native checks retain their historical test URLs, including /docs/next
 	// through the preview-tree rule below. The replacement registry is exported with the catalog.
+	// A test retired with no replacement (the setting it checked no longer exists) goes to the catalog, so links
+	// in earlier reports still land on the site.
 	for (const [retired, replacement] of Object.entries(catalog.TestReplacements ?? {})) {
-		add(`/docs/tests/${retired}`, `/docs/tests/${replacement}`);
+		add(`/docs/tests/${retired}`, replacement === 'retired' ? '/docs/tests' : `/docs/tests/${replacement}`);
 	}
 	for (const name of Object.keys(versions.commands)) {
 		if (exists(`/docs/commands/${name}`)) continue;
@@ -54,7 +56,13 @@ export function buildRedirects(dist) {
 		const legacyId = path.match(/^\/docs\/(?:next\/)?tests\/([^/]+)$/)?.[1];
 		if (!legacyId || exists(path)) continue;
 		const currentId = currentIdByLegacyId.get(legacyId.toLowerCase());
-		if (!currentId || currentId === 'retired') continue;
+		if (!currentId) continue;
+		// A test retired with no replacement (the setting it checked no longer exists): its old page goes to
+		// the catalog, so links in earlier reports still land on the site.
+		if (currentId === 'retired') {
+			if (exists('/docs/tests')) add(path, '/docs/tests');
+			continue;
+		}
 		const target = `/docs/tests/${currentId}`;
 		if (exists(target)) add(path, target);
 	}

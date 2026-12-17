@@ -49,6 +49,37 @@ Describe 'Native built-in tests' {
         @($problems) | Should -BeNullOrEmpty -Because 'the run config reference and Get-MtTest show the description'
     }
 
+    It 'Report the severity they declare' {
+        # A -Severity on Add-MtTestResultDetail overrides the declared attribute in the report, so the two
+        # must agree, or the report and Get-MtTest give different severities (issue 2692).
+        $problems = foreach ($f in $script:files | Where-Object Function) {
+            $f.Function.Body.FindAll({
+                    param($n)
+                    $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-MtTestResultDetail'
+                }, $true) | ForEach-Object {
+                $elements = $_.CommandElements
+                for ($i = 1; $i -lt $elements.Count - 1; $i++) {
+                    if ($elements[$i] -is [System.Management.Automation.Language.CommandParameterAst] -and
+                        $elements[$i].ParameterName -eq 'Severity' -and
+                        $elements[$i + 1] -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                        $elements[$i + 1].Value -ne [string]$f.Test.Severity) {
+                        "$($f.Name): reports $($elements[$i + 1].Value), declares $($f.Test.Severity)"
+                    }
+                }
+            }
+        }
+        @($problems) | Should -BeNullOrEmpty -Because 'the [MaesterTest] Severity is the one source of truth; drop the -Severity or change the attribute'
+    }
+
+    It 'Escape tenant values for markdown, not HTML' {
+        # HtmlEncode leaves markdown syntax intact, so a tenant-controlled name such as
+        # '[Sign in again](https://phish.example)' renders as a live link in the report (issue 2711).
+        $problems = foreach ($f in $script:files) {
+            if ((Get-Content -Raw -Path $f.Path) -match 'HtmlEncode') { $f.Name }
+        }
+        @($problems) | Should -BeNullOrEmpty -Because 'test results are markdown: use Get-MtSafeMarkdown (or ConvertTo-MtMarkdownCodeSpan inside a code span) for tenant-controlled values'
+    }
+
     It 'Do not check their own connection' {
         $problems = foreach ($f in $script:files | Where-Object Function) {
             $f.Function.Body.FindAll({
