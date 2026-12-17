@@ -8,9 +8,10 @@
         Defender Antivirus policies on Windows, and optionally checks which
         ones are actually assigned based on the MDE configuration.
 
-        Defender settings can also be set outside an Antivirus policy: Windows security baselines and
-        settings catalog policies use the same setting definition IDs. These Windows policies are
-        returned as SupplementalPolicies when they set at least one Defender setting. Test-MdePolicyCompliance
+        Defender settings can also be set outside an Antivirus policy, in Windows security baselines and
+        settings catalog policies. These Windows policies are
+        returned as SupplementalPolicies when they set at least one Defender setting
+        (device_vendor_msft_policy_config_defender_* or device_vendor_msft_defender_configuration_*). Test-MdePolicyCompliance
         counts a supplemental policy only when it sets the setting being checked, so a baseline that leaves a
         setting alone changes nothing.
         Older template-based security baselines (deviceManagement/intents) are not read.
