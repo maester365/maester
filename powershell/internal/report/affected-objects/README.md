@@ -12,13 +12,14 @@ Collection is on by default, and the html report offers the **Assets** page when
 recorded an object. `Invoke-Maester` sets `$__MtSession.IncludeAffectedObjects`, which gates the
 per-test `RelatedObjects` capture in `Add-MtTestResultDetail`, and passes the same value to
 `ConvertTo-MtMaesterResult`, which gates the merge and the `AffectedObjects` property.
-`Invoke-Maester -ExcludeAffectedObjects` turns collection off: the results then carry none of this
-data (no `RelatedObjects` on the test results, no affected objects entries in `OutputFiles`) and
-the report's sidebar does not offer the page. `-IncludeAffectedObjects`, which turned collection on
-before Maester 3.0, is kept so that older scripts still run, and changes nothing.
+`Invoke-Maester -ExcludeAssets` (or its older name, `-ExcludeAffectedObjects`) turns collection
+off: the results then carry none of this data (no `RelatedObjects` on the test results, no affected
+objects entries in `OutputFiles`) and the report's sidebar does not offer the page.
+`-IncludeAffectedObjects`, which turned collection on before Maester 3.0, is kept so that older
+scripts still run, and changes nothing.
 
 `-RedactUserIdentity` needs the inventory to know which values belong to which user, so it
-collects one even when `-ExcludeAffectedObjects` is passed. In that case `Invoke-Maester`
+collects one even when `-ExcludeAssets` is passed. In that case `Invoke-Maester`
 removes the `AffectedObjects` property once the replacement map has been built and writes no
 affected objects files, so the outputs leave the list out as asked.
 

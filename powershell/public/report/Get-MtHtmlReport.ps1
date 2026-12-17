@@ -160,7 +160,7 @@
                 $hasInventory = @($MaesterResults) + @($MaesterResults.Tenants) |
                     Where-Object { $_ -and $_.PSObject.Properties.Name -contains 'AffectedObjects' }
                 if (-not $hasInventory) {
-                    Write-Warning "RedactUserIdentity: the results carry no AffectedObjects, so no user identities can be redacted. Run Invoke-Maester without -ExcludeAffectedObjects to collect them."
+                    Write-Warning "RedactUserIdentity: the results carry no AffectedObjects, so no user identities can be redacted. Run Invoke-Maester without -ExcludeAssets to collect them."
                 }
             }
         }
