@@ -1,8 +1,60 @@
-Describe 'MT.1024 impacted-resource markdown' {
+﻿Describe 'MT.1024 impacted-resource markdown' {
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
         Use-MtModuleFunction -Name Test-MtEntraRecommendation
+
+        function New-Mt1024Instance {
+            param(
+                [int]$OpenCount,
+                [int]$CompletedCount
+            )
+
+            $resources = @()
+            for ($i = 0; $i -lt $OpenCount; $i++) {
+                $guid = [guid]::NewGuid().Guid
+                $resources += [pscustomobject]@{
+                    status        = 'active'
+                    displayName   = "open-user-$i"
+                    portalUrl     = "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/UserProfileMenuBlade/~/profile/userId/$guid"
+                    addedDateTime = '2026-12-01T00:00:00Z'
+                }
+            }
+            for ($i = 0; $i -lt $CompletedCount; $i++) {
+                $guid = [guid]::NewGuid().Guid
+                $resources += [pscustomobject]@{
+                    status        = 'completedBySystem'
+                    displayName   = "completed-user-$i"
+                    portalUrl     = "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/UserProfileMenuBlade/~/profile/userId/$guid"
+                    addedDateTime = '2026-12-01T00:00:00Z'
+                }
+            }
+
+            [pscustomobject]@{
+                Severity = 'Medium'
+                Data     = [pscustomobject]@{
+                    id                 = 'tenant_mfaRegistrationV2'
+                    displayName        = 'MFA registration'
+                    status             = 'active'
+                    recommendationType = 'mfaRegistrationV2'
+                    insights           = ''
+                    actionSteps        = @()
+                    benefits           = ''
+                    remediationImpact  = ''
+                    impactedResources  = $resources
+                }
+            }
+        }
+
+        function Get-Mt1024UserObjects {
+            param([string]$Markdown)
+
+            $objects = InModuleScope Maester -Parameters @{ Markdown = $Markdown } {
+                param($Markdown)
+                Get-MtAffectedObjectFromMarkdown -Markdown $Markdown -TestId 'MT.1024'
+            }
+            @($objects | Where-Object { $_.Type -eq 'User' })
+        }
     }
 
     BeforeEach {
@@ -12,58 +64,6 @@ Describe 'MT.1024 impacted-resource markdown' {
             param($Result)
             $script:TestResult = $Result
         }
-    }
-
-    function New-Mt1024Instance {
-        param(
-            [int]$OpenCount,
-            [int]$CompletedCount
-        )
-
-        $resources = @()
-        for ($i = 0; $i -lt $OpenCount; $i++) {
-            $guid = [guid]::NewGuid().Guid
-            $resources += [pscustomobject]@{
-                status        = 'active'
-                displayName   = "open-user-$i"
-                portalUrl     = "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/UserProfileMenuBlade/~/profile/userId/$guid"
-                addedDateTime = '2026-12-01T00:00:00Z'
-            }
-        }
-        for ($i = 0; $i -lt $CompletedCount; $i++) {
-            $guid = [guid]::NewGuid().Guid
-            $resources += [pscustomobject]@{
-                status        = 'completedBySystem'
-                displayName   = "completed-user-$i"
-                portalUrl     = "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/UserProfileMenuBlade/~/profile/userId/$guid"
-                addedDateTime = '2026-12-01T00:00:00Z'
-            }
-        }
-
-        [pscustomobject]@{
-            Severity = 'Medium'
-            Data     = [pscustomobject]@{
-                id                 = 'tenant_mfaRegistrationV2'
-                displayName        = 'MFA registration'
-                status             = 'active'
-                recommendationType = 'mfaRegistrationV2'
-                insights           = ''
-                actionSteps        = @()
-                benefits           = ''
-                remediationImpact  = ''
-                impactedResources  = $resources
-            }
-        }
-    }
-
-    function Get-Mt1024UserObjects {
-        param([string]$Markdown)
-
-        $objects = InModuleScope Maester -Parameters @{ Markdown = $Markdown } {
-            param($Markdown)
-            Get-MtAffectedObjectFromMarkdown -Markdown $Markdown -TestId 'MT.1024'
-        }
-        @($objects | Where-Object { $_.Type -eq 'User' })
     }
 
     It 'links only open resources and leaves completed resources as plain text' {
