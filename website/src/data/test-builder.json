@@ -21124,7 +21124,7 @@
     {
       "name": "MaximumInactiveDays",
       "type": "int",
-      "tests": 7
+      "tests": 6
     },
     {
       "name": "MaximumInactivityMinutes",

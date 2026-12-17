@@ -1,7 +1,8 @@
 ﻿function Get-MtLdapServiceAccount {
     <#
     .SYNOPSIS
-    Collects gMSA identity and managed-password retrieval authorization without requesting the password.
+    Collects standalone, group and delegated managed service accounts, their delegation settings and, for gMSAs,
+    managed-password retrieval authorization without requesting the password.
     .NOTES
     Author: Mario Contestabile
     LinkedIn: https://www.linkedin.com/in/mario-contestabile/
@@ -42,9 +43,10 @@
     # Request the authorization descriptor only. The managed-password value is intentionally excluded.
     $attributes = @(
         'distinguishedName','name','sAMAccountName','dNSHostName','whenCreated','whenChanged',
-        'objectSid','userAccountControl','msDS-GroupMSAMembership'
+        'objectSid','objectClass','userAccountControl','msDS-GroupMSAMembership','msDS-DelegatedMSAState',
+        'msDS-AllowedToDelegateTo','msDS-AllowedToActOnBehalfOfOtherIdentity'
     )
-    $entries = @(Invoke-MtLdapSearch -Connection $Connection -SearchBase $SearchBase -Scope Subtree -Filter '(objectClass=msDS-GroupManagedServiceAccount)' -Attributes $attributes)
+    $entries = @(Invoke-MtLdapSearch -Connection $Connection -SearchBase $SearchBase -Scope Subtree -Filter '(|(objectClass=msDS-ManagedServiceAccount)(objectClass=msDS-GroupManagedServiceAccount)(objectClass=msDS-DelegatedManagedServiceAccount))' -Attributes $attributes)
 
     $broadSidMap = [ordered]@{
         'S-1-1-0'='Everyone'
@@ -80,12 +82,20 @@
 
     return @($entries | ForEach-Object {
         $entry = $_
+        $objectClasses = @($entry.objectClass | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+        $serviceAccountType = if ($objectClasses -contains 'msDS-DelegatedManagedServiceAccount') { 'DelegatedManagedServiceAccount' }
+            elseif ($objectClasses -contains 'msDS-GroupManagedServiceAccount') { 'GroupManagedServiceAccount' }
+            elseif ($objectClasses -contains 'msDS-ManagedServiceAccount') { 'ManagedServiceAccount' }
+            else { 'Unknown' }
         $descriptorError = $null
         $descriptorStatus = 'Unknown'
         $descriptor = $null
         $rawDescriptor = $entry.'msDS-GroupMSAMembership'
 
-        if ($null -eq $rawDescriptor) {
+        # Password-retrieval authorization is only evaluated for gMSAs (AD-MSA-02 and AD-MSA-03).
+        if ($serviceAccountType -ne 'GroupManagedServiceAccount') {
+            $descriptorStatus = 'NotApplicable'
+        } elseif ($null -eq $rawDescriptor) {
             $descriptorStatus = 'AuthorizationDescriptorAbsent'
         } else {
             if ($null -ne $rawDescriptor.PSObject.Properties['Value']) {
@@ -188,6 +198,10 @@
         if($null -ne $rawUserAccountControl -and $null -ne $rawUserAccountControl.PSObject.Properties['Value']){$rawUserAccountControl=$rawUserAccountControl.Value}
         if($rawUserAccountControl -is [System.Array]){$rawUserAccountControl=@($rawUserAccountControl)[0]}
         $enabled=$null
+        $uac=[pscustomobject]@{TrustedForDelegation=$null;TrustedToAuthForDelegation=$null}
+        if($null -ne $rawUserAccountControl){
+            try{$uac=ConvertFrom-MtLdapUserAccountControl -UserAccountControl ([int]$rawUserAccountControl)}catch{Write-Verbose "Could not decode userAccountControl for $($entry.DistinguishedName): $_"}
+        }
         if($null -ne $rawUserAccountControl){
             try{$enabled=(([uint32]$rawUserAccountControl -band [uint32]0x00000002) -eq 0)}catch{$enabled=$null}
         }
@@ -200,9 +214,14 @@
             Created=$entry.whenCreated
             Modified=$entry.whenChanged
             Sid=$entry.objectSid
-            ObjectClass=@('msDS-GroupManagedServiceAccount')
-            ServiceAccountType='GroupManagedServiceAccount'
+            ObjectClass=$objectClasses
+            ServiceAccountType=$serviceAccountType
+            DelegatedMsaState=$entry.'msDS-DelegatedMSAState'
             Enabled=$enabled
+            TrustedForDelegation=$uac.TrustedForDelegation
+            TrustedToAuthForDelegation=$uac.TrustedToAuthForDelegation
+            AllowedToDelegateTo=[string[]]@($entry.'msDS-AllowedToDelegateTo' | Where-Object { $null -ne $_ })
+            HasResourceBasedConstrainedDelegation=($null -ne $entry.'msDS-AllowedToActOnBehalfOfOtherIdentity')
             PasswordRetrievalTrustees=$trustees
             BroadPasswordRetrievalTrustees=@($trustees|Where-Object Classification -eq 'Broad')
             UnresolvedPasswordRetrievalTrustees=@($trustees|Where-Object Classification -eq 'Unresolved')

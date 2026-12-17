@@ -17,7 +17,7 @@ These LDAP settings do not disable SMB/SYSVOL or WSMan protection. A domain cont
 
 - Version: 3.0
 - Methodology: Extracted from `[MaesterTest] Permission` attribute on each AD test
-- Total tests: 252
+- Total tests: 255
 - Format: `<Service>:<Kind>:<Name>`
 
 The permission model documents the exact minimum permissions each built-in AD test requires. It does not describe human role names (e.g., Domain Admin); it describes the technical permission a test needs to retrieve its data.
@@ -137,18 +137,18 @@ A standard **authenticated user** (Domain User) can read most LDAP attributes on
 |---|---|---|
 | AD-GPO-01 through AD-GPO-02 and AD-GPO-04; AD-GPOL-01 through AD-GPOL-05; AD-GPOREP-01, 03, 05-07, 09-10, 12, 14-15 and 17; AD-GPOS-02, AD-GPOS-04 and AD-GPOS-08 | `ActiveDirectory:File:SYSVOL:Read` | Reading files from the `\\domain\SYSVOL` share. While Authenticated Users typically receive read access to SYSVOL, this is filesystem access separate from LDAP and may be restricted in hardened environments. |
 
-**Summary:** 62 of 252 AD tests (about 25%) require privileges beyond a standard authenticated user. The remaining 190 tests can run with standard Domain User LDAP read access.
+**Summary:** 64 of 255 AD tests (about 25%) require privileges beyond a standard authenticated user. The remaining 191 tests can run with standard Domain User LDAP read access.
 
 ## Category Summary
 
 | Category | Tests | Required permissions |
 |---|---|---|
 | `cfg` | AD-CFG-01 through AD-CFG-24 | `ActiveDirectory:Ldap:Configuration/*:ReadProperty` |
-| `comp` | AD-COMP-01 through AD-COMP-10 | `ActiveDirectory:Ldap:computer:ReadProperty` |
+| `comp` | AD-COMP-01, AD-COMP-03 through AD-COMP-08 | `ActiveDirectory:Ldap:computer:ReadProperty`; COMP-04 also needs `ActiveDirectory:Ldap:nTDSDSA:ReadProperty` |
 | `dacl` | AD-DACL-01 through AD-DACL-18 | `ActiveDirectory:Ldap:*.ntSecurityDescriptor:ReadControl` |
 | `dc` | AD-DC-01 through AD-DC-08 | `ActiveDirectory:Ldap:nTDSDSA:ReadProperty`; AD-DC-02 through AD-DC-04 also need `ActiveDirectory:Cim:root\Microsoft\Windows\SMB:MSFT_SmbServerConfiguration:Read` and `ActiveDirectory:Remoting:Microsoft.PowerShell` |
 | `dcd` | AD-DCD-01 through AD-DCD-04 | `ActiveDirectory:Ldap:nTDSDSA:ReadProperty` |
-| `dcomp` | AD-DCOMP-01 through AD-DCOMP-09 | `ActiveDirectory:Ldap:computer:ReadProperty` |
+| `dcomp` | AD-DCOMP-01, AD-DCOMP-03, AD-DCOMP-04, AD-DCOMP-06 through AD-DCOMP-08 | `ActiveDirectory:Ldap:computer:ReadProperty`; DCOMP-01/03 also read `nTDSDSA` and the three managed service account classes |
 | `dfsr` | AD-DFSR-01 | `ActiveDirectory:Ldap:domainDNS.distinguishedName:ReadProperty` |
 | `dns` | AD-DNS-01 through AD-DNS-19 | `ActiveDirectory:Cim:root\MicrosoftDNS:MicrosoftDNS_Zone:Read`, `ActiveDirectory:Remoting:Microsoft.PowerShell` |
 | `dom` | AD-DOM-01 through AD-DOM-08 | `ActiveDirectory:Ldap:domainDNS:ReadProperty` |
@@ -200,6 +200,18 @@ The consolidated tests keep the surviving ID; retired IDs no longer have standal
 | AD-GPOREP-18, AD-GPOREP-19, AD-GPOREP-20 | AD-GPOREP-17 |
 
 The Group Policy consolidation reduces these checks from 28 to 22. Retired GPO IDs no longer have standalone tests; the mappings above preserve their legacy-tag destinations.
+
+## Retired computer test IDs
+
+The computer and domain-computer checks were consolidated in the same way. Historical `-Tag` and `-ExcludeTag` selectors and the retired IDs redirect to the surviving checks.
+
+| Retired ID | Consolidated into |
+|---|---|
+| AD-COMP-02 | AD-DCOMP-06 |
+| AD-COMP-09, AD-DCOMP-02 | AD-DCOMP-01 |
+| AD-COMP-10 | AD-DCOMP-03 |
+| AD-DCOMP-05 | AD-DCOMP-04 |
+| AD-DCOMP-09 | AD-DCOMP-08 |
 
 `AD-GPOL-04` retains its no-enforced-links pass/fail rule with a default severity of **Low**. Review any configuration that deliberately overrides its earlier **Info** severity.
 

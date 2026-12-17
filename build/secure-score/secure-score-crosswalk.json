@@ -341,9 +341,9 @@
       "Id": "AATP_KerberosDelegations",
       "Tests": [
         {
-          "Test": "AD-DCOMP-02",
+          "Test": "AD-DCOMP-01",
           "Relation": "Narrower",
-          "Reason": "Covers only unconstrained delegation on computers; unconstrained users and constrained/RBCD delegation to sensitive accounts pass."
+          "Reason": "Covers only unconstrained delegation on non-DC computers and managed service accounts; unconstrained users and constrained/RBCD delegation to sensitive accounts pass."
         },
         {
           "Test": "AD-USER-29",
