@@ -84,19 +84,20 @@
     installed and how to run it, and returns nothing.
 
     .EXAMPLE
-    Install-MtPack contoso/maester-google-workspace
-
-    Installs the newest release that has met the cooldown, after showing what it can reach.
-
-    .EXAMPLE
-    Install-MtPack contoso/maester-google-workspace -Version 1.2.0 -AcceptRisk Medium -NonInteractive
-
-    Installs a given release in a pipeline.
-
-    .EXAMPLE
     Install-MtPack VBR
 
-    Installs the pack with the code VBR from the GitHub repository that packs.maester.cloud lists for it.
+    Installs the pack with the code VBR from the GitHub repository that packs.maester.cloud lists for it: the
+    newest release that has met the cooldown, after showing what it can reach.
+
+    .EXAMPLE
+    Install-MtPack contoso/maester-google-workspace
+
+    Installs a pack by its repository, for a pack that packs.maester.cloud does not list.
+
+    .EXAMPLE
+    Install-MtPack CNT -Version 1.2.0 -AcceptRisk Medium -NonInteractive
+
+    Installs a given release in a pipeline.
 
     .EXAMPLE
     Install-MtPack maester.zero-trust-assessment
