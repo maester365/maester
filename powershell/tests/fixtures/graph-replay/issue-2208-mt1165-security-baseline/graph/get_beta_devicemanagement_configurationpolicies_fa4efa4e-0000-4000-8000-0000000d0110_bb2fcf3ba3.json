@@ -1,0 +1,26 @@
+{
+  "note": "The security baseline sets Network Protection to Enabled (block mode).",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0110/settings",
+    "key": "GET beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0110/settings"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "0",
+          "settingInstance": {
+            "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance",
+            "choiceSettingValue": {
+              "children": [],
+              "value": "device_vendor_msft_policy_config_defender_enablenetworkprotection_1"
+            },
+            "settingDefinitionId": "device_vendor_msft_policy_config_defender_enablenetworkprotection"
+          }
+        }
+      ]
+    }
+  }
+}

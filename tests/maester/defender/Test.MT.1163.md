@@ -8,7 +8,7 @@ Infrequent signature updates reduce detection of the latest threats, leaving end
 2. Edit the relevant Microsoft Defender Antivirus policy
 3. Set **Signature Update Interval** to a value within the range the test checks (1-4 hours by default)
 
-If your antivirus settings are split across several policies, this setting only needs to be set in one of them, as long as that policy is assigned to every device that needs it. No other assigned policy should set a different value: Intune does not merge this setting, so a device that receives both values may end up with either one, or none.
+If your antivirus settings are split across several policies, this setting only needs to be set in one of them, as long as that policy is assigned to every device that needs it. No other assigned policy should set a different value: Intune does not merge this setting, so a device that receives both values may end up with either one, or none. A Windows security baseline or settings catalog policy that sets it counts as one of these policies.
 
 #### Related links
 
