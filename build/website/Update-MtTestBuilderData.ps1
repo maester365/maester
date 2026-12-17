@@ -15,6 +15,7 @@
       tests/*/suite.json                              suites and their ID patterns
       tests/*/frameworks/*.json                       frameworks and their requirements
       tests/**/Test.*.ps1                             which tests name each requirement in Control
+      build/secure-score/secure-score-crosswalk.json  the Secure Score actions a family instance names (MT.1024)
       powershell/assets/MaesterNistControls.json      the pinned NIST SP 800-53 control list
       powershell/assets/MaesterSettings.psd1          the settings a parameter can be bound to
       powershell/assets/MaesterParameterKinds.psd1    the kinds of value a parameter can hold
@@ -90,14 +91,29 @@ $suites = foreach ($file in (Get-ChildItem (Join-Path $root 'tests') -Filter sui
 
 # Which tests name each framework requirement in their Control attribute.
 $testsByControl = @{}
+$testIds = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($file in (Get-ChildItem (Join-Path $root 'tests') -Filter 'Test.*.ps1' -Recurse | Sort-Object FullName)) {
     $text = Get-Content $file.FullName -Raw
     $id = [regex]::Match($text, "(?m)^\s*Id\s*=\s*'([^']+)'").Groups[1].Value
+    $null = $testIds.Add($id)
     $line = [regex]::Match($text, "(?m)^\s*Control\s*=\s*(.+?),?\s*$").Groups[1].Value
     foreach ($reference in [regex]::Matches($line, "'([^']+)'")) {
         $key = $reference.Groups[1].Value
         if (-not $testsByControl.ContainsKey($key)) { $testsByControl[$key] = [System.Collections.Generic.List[string]]::new() }
         $testsByControl[$key].Add($id)
+    }
+}
+# A family instance names its Secure Score action when the test runs (MT.1024), so no Control line shows it. The review
+# in build/secure-score/secure-score-crosswalk.json records each such instance as Same: its action is checked by the
+# instance's parent test.
+$crosswalk = Get-Content (Join-Path $root 'build/secure-score/secure-score-crosswalk.json') -Raw | ConvertFrom-Json
+foreach ($action in $crosswalk.Actions) {
+    foreach ($entry in @($action.Tests | Where-Object { $_.Relation -ceq 'Same' -and -not $testIds.Contains($_.Test) })) {
+        $parent = @($testIds | Where-Object { $entry.Test.StartsWith("$_.", [System.StringComparison]::Ordinal) } | Sort-Object Length -Descending) | Select-Object -First 1
+        if (-not $parent) { continue }
+        $key = "secure-score:$($action.Id)"
+        if (-not $testsByControl.ContainsKey($key)) { $testsByControl[$key] = [System.Collections.Generic.List[string]]::new() }
+        if (-not $testsByControl[$key].Contains($parent)) { $testsByControl[$key].Add($parent) }
     }
 }
 $nist = Get-Content (Join-Path $assets 'MaesterNistControls.json') -Raw | ConvertFrom-Json

@@ -240,3 +240,34 @@
 .post-prose .starlight-aside__content > :first-child {
 	margin-top: 0;
 }
+
+/* Sponsor logos in a post: side by side, each in the theme's version (light or dark). */
+.post-prose .post-sponsors {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 1.5rem 3.5rem;
+	margin: 2rem 0;
+}
+.post-prose .post-sponsors a {
+	display: block;
+	line-height: 0;
+}
+.post-prose .post-sponsors img {
+	height: 56px;
+	width: auto;
+	max-width: 100%;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+}
+.post-prose .post-sponsors img.mt-light-only {
+	display: none;
+}
+:root[data-theme='light'] .post-prose .post-sponsors img.mt-light-only {
+	display: block;
+}
+:root[data-theme='light'] .post-prose .post-sponsors img.mt-dark-only {
+	display: none;
+}

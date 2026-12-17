@@ -1,6 +1,6 @@
 {
   "SchemaVersion": "1.0",
-  "GeneratedFrom": "fc6a9078bcdd59b5b2f788682fdcd2be27e15b9c",
+  "GeneratedFrom": "eb13e7a116e4063bec204e901e4847ae67c1f6f6",
   "Entries": [
     {
       "LegacyId": "1.1.1 (L1) Ensure Administrative accounts are cloud-only",
@@ -827,6 +827,198 @@
       "LastSeenFile": "tests/AADSCAv3/Test-AADSCA.Generated.Tests.ps1"
     },
     {
+      "LegacyId": "AD-COMP-02",
+      "CurrentId": "AD-DCOMP-06",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/computer/Test-MtAdComputerDormantCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-COMP-09",
+      "CurrentId": "AD-DCOMP-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/computer/Test-MtAdComputerDelegationCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-COMP-10",
+      "CurrentId": "AD-DCOMP-03",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/computer/Test-MtAdComputerDelegationDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-DCOMP-02",
+      "CurrentId": "AD-DCOMP-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/security/Test-MtAdComputerNonDcUnconstrainedDelegationCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-DCOMP-05",
+      "CurrentId": "AD-DCOMP-04",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/security/Test-MtAdComputerOperatingSystemDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-DCOMP-09",
+      "CurrentId": "AD-DCOMP-08",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/security/Test-MtAdComputerDnsZoneDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPO-03",
+      "CurrentId": "AD-GPO-02",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoChangedBefore2020Count.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPO-05",
+      "CurrentId": "AD-GPO-04",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoUnlinkedDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOL-06",
+      "CurrentId": "AD-GPOL-03",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpo/Test-MtAdGpoLinkedOUCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-02",
+      "CurrentId": "AD-GPOREP-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoPermissionsDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-04",
+      "CurrentId": "AD-GPOREP-03",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoAuthenticatedUsersDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-08",
+      "CurrentId": "AD-GPOREP-07",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDenyAceDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-11",
+      "CurrentId": "AD-GPOREP-10",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoNoApplyGroupPolicyAceDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-13",
+      "CurrentId": "AD-GPOREP-12",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDisabledLinkDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-16",
+      "CurrentId": "AD-GPOREP-15",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoVersionMismatchDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-18",
+      "CurrentId": "AD-GPOREP-17",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoCpasswordFoundDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-19",
+      "CurrentId": "AD-GPOREP-17",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDefaultPasswordFoundCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOREP-20",
+      "CurrentId": "AD-GPOREP-17",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoDefaultPasswordFoundDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-01",
+      "CurrentId": "AD-GPO-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoStateTotalCount.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-03",
+      "CurrentId": "AD-GPOS-02",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoWmiFilterDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-05",
+      "CurrentId": "AD-GPOS-04",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoComputerSettingsDisabledDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-06",
+      "CurrentId": "AD-GPOS-04",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoUserSettingsDisabledDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-07",
+      "CurrentId": "AD-GPOS-04",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoAllSettingsDisabledDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-GPOS-09",
+      "CurrentId": "AD-GPOS-08",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoOwnerDetails.Tests.ps1"
+    },
+    {
       "LegacyId": "App management restrictions on applications and service principals is configured and enabled",
       "CurrentId": "MT.1002",
       "Rule": "title",
@@ -1108,26 +1300,210 @@
     },
     {
       "LegacyId": "CISA.MS.EXO.08.1",
-      "CurrentId": "CISA.MS.EXO.8.1",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "5810a0dc37538fe0c4884f55938f23f5c7d1d6cc",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
     },
     {
       "LegacyId": "CISA.MS.EXO.09.3",
-      "CurrentId": "CISA.MS.EXO.9.3",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "5810a0dc37538fe0c4884f55938f23f5c7d1d6cc",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockFileType.Tests.ps1"
     },
     {
       "LegacyId": "CISA.MS.EXO.09.5",
-      "CurrentId": "CISA.MS.EXO.9.5",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
       "LastSeenCommit": "5810a0dc37538fe0c4884f55938f23f5c7d1d6cc",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockExecutable.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.10.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.3",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaMalwareScan.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.10.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.3",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaMalwareAction.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.10.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.2",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaMalwareZap.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.11.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.2.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaImpersonation.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.11.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.2.4",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaImpersonationTip.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.12.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.8.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAntiSpamAllowList.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.12.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.8.2",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAntiSpamSafeList.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.14.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamFilter.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.14.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamAction.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.14.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.2",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamBypass.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.15.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.7.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSafeLink.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.15.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.7.2",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSafeLinkDownloadScan.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.15.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.7.3",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSafeLinkClickTracking.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.16.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.4.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaExoAlert.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.16.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.4.2",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaExoAlertSiem.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.17.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLog.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.17.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.2",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.8.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "b2513b049671c82eede6415f708bb3560e6a8d06",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.8.2",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpPii.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.8.4",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpBaselineRule.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.9.1",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "d176a815b8cfef203cfe0672af5bc092385f05b9",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAttachmentFilter.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.9.3",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "b2513b049671c82eede6415f708bb3560e6a8d06",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
+      "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockFileType.Tests.ps1"
+    },
+    {
+      "LegacyId": "CISA.MS.EXO.9.5",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
+      "FirstSeenCommit": "b2513b049671c82eede6415f708bb3560e6a8d06",
+      "LastSeenCommit": "eb38f4357cdf3576600aeca7d8da3138f77a37ca",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockExecutable.Tests.ps1"
     },
     {
@@ -1141,7 +1517,7 @@
     {
       "LegacyId": "Ensure MailTips are enabled for end users",
       "CurrentId": "MT.1039",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1189,7 +1565,7 @@
     {
       "LegacyId": "Ensure modern authentication for Exchange Online is enabled",
       "CurrentId": "MT.1044",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1205,7 +1581,7 @@
     {
       "LegacyId": "Ensure users installing Outlook add-ins is not allowed",
       "CurrentId": "MT.1041",
-      "Rule": "title",
+      "Rule": "manual",
       "FirstSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenCommit": "7cd563adfc02cdecb49b1b5e755f5c541bdd4beb",
       "LastSeenFile": "tests/Maester/Exchange/Test-ExchangeSetting.Tests.ps1"
@@ -1764,16 +2140,16 @@
     },
     {
       "LegacyId": "MS.EXO.08.1",
-      "CurrentId": "CISA.MS.EXO.8.1",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.08.2",
-      "CurrentId": "CISA.MS.EXO.8.2",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpPii.Tests.ps1"
@@ -1788,16 +2164,16 @@
     },
     {
       "LegacyId": "MS.EXO.08.4",
-      "CurrentId": "CISA.MS.EXO.8.4",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpBaselineRule.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.09.1",
-      "CurrentId": "CISA.MS.EXO.9.1",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAttachmentFilter.Tests.ps1"
@@ -1812,8 +2188,8 @@
     },
     {
       "LegacyId": "MS.EXO.09.3",
-      "CurrentId": "CISA.MS.EXO.9.3",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockFileType.Tests.ps1"
@@ -1828,8 +2204,8 @@
     },
     {
       "LegacyId": "MS.EXO.09.5",
-      "CurrentId": "CISA.MS.EXO.9.5",
-      "Rule": "title",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenCommit": "062c1e6a1e0566789256aaea1e37b73dcdb11aed",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockExecutable.Tests.ps1"
@@ -1844,40 +2220,40 @@
     },
     {
       "LegacyId": "MS.EXO.10.1",
-      "CurrentId": "CISA.MS.EXO.10.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.3",
+      "Rule": "manual",
       "FirstSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaMalwareScan.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.10.2",
-      "CurrentId": "CISA.MS.EXO.10.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.3",
+      "Rule": "manual",
       "FirstSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaMalwareAction.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.10.3",
-      "CurrentId": "CISA.MS.EXO.10.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.2",
+      "Rule": "manual",
       "FirstSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaMalwareZap.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.11.1",
-      "CurrentId": "CISA.MS.EXO.11.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.2.1",
+      "Rule": "manual",
       "FirstSeenCommit": "73e139b26d340765f4cfc202847ea009479da2ac",
       "LastSeenCommit": "73e139b26d340765f4cfc202847ea009479da2ac",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaImpersonation.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.11.2",
-      "CurrentId": "CISA.MS.EXO.11.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.2.4",
+      "Rule": "manual",
       "FirstSeenCommit": "73e139b26d340765f4cfc202847ea009479da2ac",
       "LastSeenCommit": "73e139b26d340765f4cfc202847ea009479da2ac",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaImpersonationTip.Tests.ps1"
@@ -1892,16 +2268,16 @@
     },
     {
       "LegacyId": "MS.EXO.12.1",
-      "CurrentId": "CISA.MS.EXO.12.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.8.1",
+      "Rule": "manual",
       "FirstSeenCommit": "d119939a0fca63d684941e7194531ec6e6e0a455",
       "LastSeenCommit": "726b9fd3bc414db3c41db8c6ec9a825c0713b34e",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAntiSpamAllowList.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.12.2",
-      "CurrentId": "CISA.MS.EXO.12.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.8.2",
+      "Rule": "manual",
       "FirstSeenCommit": "4b0afaad10741d4fff485316df5a6b843d3afcfa",
       "LastSeenCommit": "6d7e5099d9d830c07cab2a660a471f29f74d18f3",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAntiSpamSafeList.Tests.ps1"
@@ -1916,24 +2292,24 @@
     },
     {
       "LegacyId": "MS.EXO.14.1",
-      "CurrentId": "CISA.MS.EXO.14.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "manual",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamFilter.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.14.2",
-      "CurrentId": "CISA.MS.EXO.14.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.1",
+      "Rule": "manual",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamAction.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.14.3",
-      "CurrentId": "CISA.MS.EXO.14.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.6.2",
+      "Rule": "manual",
       "FirstSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenCommit": "3ff87639310f887af7730b1bbaf565cf23fbc5f7",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSpamBypass.Tests.ps1"
@@ -1948,48 +2324,48 @@
     },
     {
       "LegacyId": "MS.EXO.15.1",
-      "CurrentId": "CISA.MS.EXO.15.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.7.1",
+      "Rule": "manual",
       "FirstSeenCommit": "e7c8045968db237b765bb43687d055ed9ad4ec6e",
       "LastSeenCommit": "e7c8045968db237b765bb43687d055ed9ad4ec6e",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSafeLink.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.15.2",
-      "CurrentId": "CISA.MS.EXO.15.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.7.2",
+      "Rule": "manual",
       "FirstSeenCommit": "e7c8045968db237b765bb43687d055ed9ad4ec6e",
       "LastSeenCommit": "e7c8045968db237b765bb43687d055ed9ad4ec6e",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSafeLinkDownloadScan.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.15.3",
-      "CurrentId": "CISA.MS.EXO.15.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.7.3",
+      "Rule": "manual",
       "FirstSeenCommit": "e7c8045968db237b765bb43687d055ed9ad4ec6e",
       "LastSeenCommit": "e7c8045968db237b765bb43687d055ed9ad4ec6e",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaSafeLinkClickTracking.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.16.1",
-      "CurrentId": "CISA.MS.EXO.16.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.4.1",
+      "Rule": "manual",
       "FirstSeenCommit": "4af5fc2c7df1f755e933cba0042069793d47121a",
       "LastSeenCommit": "4af5fc2c7df1f755e933cba0042069793d47121a",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaExoAlert.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.16.2",
-      "CurrentId": "CISA.MS.EXO.16.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.4.2",
+      "Rule": "manual",
       "FirstSeenCommit": "4af5fc2c7df1f755e933cba0042069793d47121a",
       "LastSeenCommit": "4af5fc2c7df1f755e933cba0042069793d47121a",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaExoAlertSiem.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.17.1",
-      "CurrentId": "CISA.MS.EXO.17.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.1",
+      "Rule": "manual",
       "FirstSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLog.Tests.ps1"
@@ -2004,8 +2380,8 @@
     },
     {
       "LegacyId": "MS.EXO.17.3",
-      "CurrentId": "CISA.MS.EXO.17.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.5.2",
+      "Rule": "manual",
       "FirstSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenCommit": "e4b0509ffa2a15e5ee5c89fa846533d21ab648e9",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAuditLogRetention.Tests.ps1"
@@ -2092,16 +2468,16 @@
     },
     {
       "LegacyId": "MS.EXO.8.1",
-      "CurrentId": "CISA.MS.EXO.8.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "bc80f82ffe04bf0223eef9fce6513b5e037268dc",
       "LastSeenCommit": "726b9fd3bc414db3c41db8c6ec9a825c0713b34e",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlp.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.8.2",
-      "CurrentId": "CISA.MS.EXO.8.2",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "b9e70bfde94c09265882356710b8317955e009bb",
       "LastSeenCommit": "b9e70bfde94c09265882356710b8317955e009bb",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpPii.Tests.ps1"
@@ -2116,16 +2492,16 @@
     },
     {
       "LegacyId": "MS.EXO.8.4",
-      "CurrentId": "CISA.MS.EXO.8.4",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.3.1",
+      "Rule": "manual",
       "FirstSeenCommit": "833400f78d84f3666605959b2da53c78c0f1893f",
       "LastSeenCommit": "833400f78d84f3666605959b2da53c78c0f1893f",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaDlpBaselineRule.Tests.ps1"
     },
     {
       "LegacyId": "MS.EXO.9.1",
-      "CurrentId": "CISA.MS.EXO.9.1",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "9b5657a0506757ef2c2be95b93c115a921491522",
       "LastSeenCommit": "1e22bb9c04dc04785d4a813e270b5359d71c6338",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaAttachmentFilter.Tests.ps1"
@@ -2140,8 +2516,8 @@
     },
     {
       "LegacyId": "MS.EXO.9.3",
-      "CurrentId": "CISA.MS.EXO.9.3",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "9b5657a0506757ef2c2be95b93c115a921491522",
       "LastSeenCommit": "e6db16c50cb93a790370609162c683a5d1338928",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockFileType.Tests.ps1"
@@ -2156,8 +2532,8 @@
     },
     {
       "LegacyId": "MS.EXO.9.5",
-      "CurrentId": "CISA.MS.EXO.9.5",
-      "Rule": "prefix",
+      "CurrentId": "CISA.MS.SECURITYSUITE.1.1",
+      "Rule": "manual",
       "FirstSeenCommit": "9b5657a0506757ef2c2be95b93c115a921491522",
       "LastSeenCommit": "e6db16c50cb93a790370609162c683a5d1338928",
       "LastSeenFile": "tests/cisa/exchange/Test-MtCisaBlockExecutable.Tests.ps1"

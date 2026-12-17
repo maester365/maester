@@ -32,7 +32,8 @@
         Service = 'Graph',
         Lifecycle = 'Preview',
         LongRunning,
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -164,13 +165,13 @@
         foreach ($Item in $CredentialFindings) {
             $Name = [string]$Item.DisplayName
             if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-            $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
-            $Issue = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Item.Issue))
+            $Name = Get-MtSafeMarkdown -Text $Name
+            $Issue = Get-MtSafeMarkdown -Text ([string]$Item.Issue)
             $Result += "`n| $($Item.BlueprintId) | $Name | $($Item.AppId) | " +
                 "$($Item.KeyId) | $($Item.Type) | $Issue |"
         }
 
-        Add-MtTestResultDetail -Result $Result -Severity 'High'
+        Add-MtTestResultDetail -Result $Result
         return $false
     } catch {
         $ErrorRecord = $_

@@ -1,0 +1,22 @@
+{
+  "note": "MT.1107 fails: the deleted approver group is still in the recycle bin, which gives its name.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/directory/deleteditems/fa4efa4e-0000-4000-8000-0000000e0040",
+    "key": "GET beta/directory/deleteditems/fa4efa4e-0000-4000-8000-0000000e0040"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#directoryObjects/$entity",
+      "@odata.type": "#microsoft.graph.group",
+      "deletedDateTime": "2026-11-20T09:15:00Z",
+      "description": "Approve requests for finance team access.",
+      "displayName": "Finance approvers",
+      "groupTypes": [],
+      "id": "fa4efa4e-0000-4000-8000-0000000e0040",
+      "mailEnabled": false,
+      "securityEnabled": true
+    }
+  }
+}

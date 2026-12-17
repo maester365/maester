@@ -7,22 +7,42 @@
     Instance source of the MT.1024 family. The suffix is the recommendation ID without its tenant prefix
     (MT.1024.<recommendation>), the title is the recommendation's display name and the severity its
     priority in title case, as the Maester 2.x rows showed them.
+
+    A recommendation that checks the same thing as a Microsoft Secure Score improvement action (Identity Secure
+    Score is the identity part of Secure Score) names the action in its Control. adminMFAV2, signinRiskPolicy and
+    userRiskPolicy are left out: for those MT.1024 passes when only break-glass accounts are left, which the action
+    does not.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param()
 
+    # recommendationType to the Secure Score improvement action ID, with the letter case used in tests/secure-score/frameworks/secure-score.json.
+    $secureScoreAction = @{
+        blockLegacyAuthentication = 'BlockLegacyAuthentication'
+        integratedApps            = 'IntegratedApps'
+        mfaRegistrationV2         = 'MFARegistrationV2'
+        oneAdmin                  = 'OneAdmin'
+        passwordHashSync          = 'PasswordHashSync'
+        pwagePolicyNew            = 'PWAgePolicyNew'
+        roleOverlap               = 'RoleOverlap'
+        selfServicePasswordReset  = 'SelfServicePasswordReset'
+    }
+
     $response = Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'directory/recommendations?$expand=impactedResources' -OutputType Hashtable
     $textInfo = (Get-Culture).TextInfo
     foreach ($recommendation in @($response.value)) {
         if ($null -eq $recommendation) { continue }
-        [pscustomobject]@{
+        $instance = [ordered]@{
             Id       = $recommendation.id -replace '^[^_]+_', ''
             Title    = "$($recommendation.displayName)."
             Severity = $textInfo.ToTitleCase([string]$recommendation.priority)
             Tag      = @($recommendation.recommendationType | Where-Object { $_ })
             Data     = $recommendation
         }
+        $action = if ($recommendation.recommendationType) { $secureScoreAction[[string]$recommendation.recommendationType] }
+        if ($action) { $instance.Control = "secure-score:$action" }
+        [pscustomobject]$instance
     }
 }
 
@@ -82,15 +102,34 @@ function Test-MtEntraRecommendation {
     $recommendationLinkMd = "`n`n➡️ Open [Recommendation - $($recommendation.displayName)]($recommendationUrl) in the Entra admin portal.`n`n*Note: If the recommendation is not applicable for your tenant, it can be marked as **Dismissed** for Maester to skip it in the future.*"
     $impactedResourcesList = ''
     if ($recommendation.status -ne 'completedBySystem' -and $recommendation.impactedResources) {
+        # Keep the affected-objects inventory focused on open resources. Completed
+        # resources remain visible as plain text, and only a bounded number of open
+        # resources receive portal deep links. The pass/fail and break-glass logic
+        # below still examines the full list.
+        Set-Variable -Name 'OpenResourceLinkLimit' -Value 50 -Option Constant
+        $openResources = @($recommendation.impactedResources | Where-Object { $_.status -ne 'completedBySystem' })
+        $openResourcesLinked = 0
+
         $impactedResourcesList = "`n`n#### Impacted resources`n`n| Status | Name | First detected |`n"
         $impactedResourcesList += "| --- | --- | --- |`n"
         foreach ($resource in $recommendation.impactedResources) {
             if ($resource.status -eq 'completedBySystem') {
                 $resourceResult = '✅ Pass'
+                $resourceName = Get-MtSafeMarkdown ([string]$resource.displayName)
             } else {
                 $resourceResult = '❌ Fail'
+                if ($openResourcesLinked -ge $OpenResourceLinkLimit) {
+                    continue
+                }
+                $openResourcesLinked++
+                $resourceName = "[$($resource.displayName)]($($resource.portalUrl))"
             }
-            $impactedResourcesList += "| $($resourceResult) | [$($resource.displayName)]($($resource.portalUrl)) | $($resource.addedDateTime) |`n"
+            $impactedResourcesList += "| $($resourceResult) | $resourceName | $($resource.addedDateTime) |`n"
+        }
+
+        $openResourcesNotLinked = $openResources.Count - $openResourcesLinked
+        if ($openResourcesNotLinked -gt 0) {
+            $impactedResourcesList += "| ... | ... and $openResourcesNotLinked more open resources (not linked) | |`n"
         }
     }
     $resultMd = $recommendation.insights + $impactedResourcesList + $recommendationLinkMd

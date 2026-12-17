@@ -29,6 +29,7 @@
     SchemaVersion = '1.0'
     Settings      = @{
         EmergencyAccessAccounts           = @{ Type = 'object[]'; Items = @{ Properties = @{ Id = $null; UserPrincipalName = $null; Type = @('User', 'Group') }; RequireAny = @('Id', 'UserPrincipalName') }; Default = @(); Sensitive = $false; Description = 'Emergency access (break glass) accounts and groups. Checks of Conditional Access, privileged roles and sign-in activity treat them as the exception they are.' }
+        HardDeletionProtectedObjects      = @{ Type = 'object[]'; Items = @{ Properties = @{ Id = $null; Type = @('User', 'Group', 'Application', 'ServicePrincipal') }; RequireAny = @('Id') }; Default = @(); Sensitive = $false; Description = 'Critical users, groups, applications and service principals (Type and Id) that must have Hard Deletion Protection enabled.' }
         ParkedDomains                     = @{ Type = 'string[]'; Kind = 'Entra.Domain'; Default = @(); Sensitive = $false; Description = 'Accepted domains that never send email. The email authentication checks expect them to deny all mail.' }
         DefenderEndpointPolicyFiltering   = @{ Type = 'string'; AllowedValues = @('All', 'IncludeUnassigned', 'OnlyAssigned'); Default = 'OnlyAssigned'; Sensitive = $false; Description = 'Which Defender for Endpoint policies the Defender checks read: All, IncludeUnassigned or OnlyAssigned.' }
         DefenderEndpointComplianceLogic   = @{ Type = 'string'; AllowedValues = @('EffectivePolicy', 'AllPolicies', 'AnyPolicy'); Default = 'EffectivePolicy'; Sensitive = $false; Description = 'How the Defender for Endpoint checks combine policies: EffectivePolicy, AllPolicies or AnyPolicy.' }
@@ -38,5 +39,9 @@
         GitHubOrganization                = @{ Type = 'string'; Role = 'Connection'; Default = ''; Sensitive = $false; Description = 'GitHub organization that the GitHub checks read.' }
         GitHubApiBaseUri                  = @{ Type = 'string'; Role = 'Connection'; Default = 'https://api.github.com'; Sensitive = $false; Description = 'Base URI of the GitHub REST API.' }
         GitHubApiVersion                  = @{ Type = 'string'; Role = 'Connection'; Default = '2022-11-28'; Sensitive = $false; Description = 'GitHub REST API version.' }
+        GitHubAccountModel                = @{ Type = 'string'; AllowedValues = @('Unknown', 'PersonalAccounts', 'EnterpriseManagedUsers'); Default = 'Unknown'; Sensitive = $false; Description = 'GitHub identity model: Unknown, PersonalAccounts, or EnterpriseManagedUsers.' }
+        GitHubEnterprise                  = @{ Type = 'string'; Default = ''; Sensitive = $true; Description = 'Explicit enterprise slug for GitHub CIS enterprise-dependent assessments.' }
+        GitHubCisRepositoryScope          = @{ Type = 'object'; Default = @{}; Sensitive = $true; Description = 'Complete organization repository applicability inventory and control-specific branch declarations for GitHub CIS checks.' }
+        DelegatedAdminTenants             = @{ Type = 'string[]'; Default = @(); Sensitive = $false; Description = 'Tenant IDs allowed to administer this tenant through Tenant Governance or GDAP (allowlist).' }
     }
 }

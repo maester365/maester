@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1534', 'T1598'),
-        Control = ('cis-m365:1.3.5', 'nist-800-53-r5:SI-8'),
+        Control = ('cis-m365:1.3.5', 'nist-800-53-r5:SI-8', 'secure-score:forms_phishing_protection'),
         Service = 'Graph',
         Author = 'oed-metzb',
         Contributor = 'Mynster9361'

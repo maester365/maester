@@ -11,8 +11,8 @@
     The table is derived from two frozen files and explicit native test replacements:
 
       powershell/tests/fixtures/golden/tags-and-blocks.json    the tags of every built-in test in 2.x
-       powershell/tests/fixtures/golden/tags-3.0-preview.json   tags the 3.0 previews added (for example AI)
-       build/golden/native-test-replacements.psd1             intentional renames and consolidations
+      powershell/tests/fixtures/golden/tags-3.0-preview.json   tags the 3.0 previews added (for example AI)
+      build/golden/native-test-replacements/<old ID>.txt     intentional renames and consolidations
 
     Rules:
       - A tag is matched case-insensitively; the table keeps the first spelling of the snapshot.
@@ -23,8 +23,8 @@
         obvious one ($Replacements below, and -Severity for Severity:<value>). The engine names it in the
         warning it writes when a run selects through the tag.
 
-    Tests added after 3.0 are not in the table unless they explicitly replace a historical check.
-    The file is regenerated when native replacements change and is never edited by hand;
+    Tests added after 3.0 are not in the table unless they replace a historical check.
+    Regenerate when native replacements change; never edit the table by hand.
     powershell/tests/functions/golden/Golden.Tests.ps1 checks that it is what this script produces.
 
     .EXAMPLE
@@ -52,7 +52,7 @@ $RepoRoot = (Resolve-Path -Path $RepoRoot).Path
 $fixtures = Join-Path $RepoRoot 'powershell/tests/fixtures/golden'
 
 # Explicit replacements, never a dynamic filter that could hide an accidental test deletion.
-$RenamedIds = Import-PowerShellDataFile -LiteralPath (Join-Path $RepoRoot 'build/golden/native-test-replacements.psd1')
+$RenamedIds = & (Join-Path $RepoRoot 'build/golden/Get-MtNativeTestReplacement.ps1') -RepoRoot $RepoRoot
 
 # The typed selector that takes the place of a tag. Only tags with an obvious one are listed.
 $Replacements = [ordered]@{

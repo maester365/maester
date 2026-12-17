@@ -282,7 +282,7 @@ Describe 'PiiTitle' -Tag 'PiiTitle' {
             Read-ReportFile (Join-Path $folder 'Pii.html') | Should -Not -BeLike '*"AffectedObjects":*'
         }
 
-        It 'Embeds only the fields the Affected objects page reads in the html report' {
+        It 'Embeds only the fields the Assets page reads in the html report' {
             $folder = & $script:invokePii @{ IncludeAffectedObjects = $true }
 
             $html = Read-ReportFile (Join-Path $folder 'Pii.html')
