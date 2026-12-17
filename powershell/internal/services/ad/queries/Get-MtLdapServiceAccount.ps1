@@ -200,7 +200,7 @@
         $enabled=$null
         $uac=[pscustomobject]@{TrustedForDelegation=$null;TrustedToAuthForDelegation=$null}
         if($null -ne $rawUserAccountControl){
-            try{$uac=ConvertFrom-MtLdapUserAccountControl -UserAccountControl ([int]$rawUserAccountControl)}catch{}
+            try{$uac=ConvertFrom-MtLdapUserAccountControl -UserAccountControl ([int]$rawUserAccountControl)}catch{Write-Verbose "Could not decode userAccountControl for $($entry.DistinguishedName): $_"}
         }
         if($null -ne $rawUserAccountControl){
             try{$enabled=(([uint32]$rawUserAccountControl -band [uint32]0x00000002) -eq 0)}catch{$enabled=$null}
