@@ -109,7 +109,7 @@
         Test-MtDynamicGroupProcessingFailure | Should -BeFalse
         $script:TestResult | Should -Match 'Found 1 dynamic group'
         $script:TestResult | Should -Match '\[Group failed\]'
-        $script:TestResult | Should -Match 'could not be evaluated: unsupported property'
+        $script:TestResult | Should -Match 'could not be evaluated\\: unsupported property'
         $script:TestResult | Should -Match 'user.propertyThatDoesNotExist -eq null'
         $script:TestResult | Should -Match ([regex]::Escape('| ` user.propertyThatDoesNotExist -eq null ` |'))
         $script:TestResult | Should -Not -Match '<code>'
