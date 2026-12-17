@@ -9,7 +9,8 @@
     .EXAMPLE
     Test-MtCisaUnmanagedRoleAssignment
 
-    Returns true if all role assignments have a start time
+    Returns true if all role assignments to highly privileged roles have a start time, apart from those of the accounts
+    and groups listed in the EmergencyAccessAccounts setting.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisaUnmanagedRoleAssignment
@@ -29,78 +30,85 @@
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Author = 'soulemike',
-        Contributor = ('michaelmsonne', 'JeremyFinney-lgtm')
+        Contributor = ('michaelmsonne', 'JeremyFinney-lgtm', 'merill')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
-    $roles = Get-MtRole -CisaHighlyPrivilegedRoles
-    $roleAssignments = @()
+    $roles = @(Get-MtRole -CisaHighlyPrivilegedRoles)
+    $emergencyIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { $_.ObjectId })
 
-    foreach ($role in $roles) {
-        $principal = $null
-        $roleAssignment = [PSCustomObject]@{
-            role      = $role.displayName
-            principal = $principal
-        }
-        $assignmentsSplat = @{
-            ApiVersion      = "v1.0"
-            RelativeUri     = "roleManagement/directory/roleAssignmentSchedules"
-            Filter          = "roleDefinitionId eq '$($role.id)' and assignmentType eq 'Assigned'"
-            QueryParameters = @{
-                expand = "principal"
+    $roleAssignments = @(
+        foreach ($role in $roles) {
+            $assignmentsSplat = @{
+                ApiVersion      = "v1.0"
+                RelativeUri     = "roleManagement/directory/roleAssignmentSchedules"
+                Filter          = "roleDefinitionId eq '$($role.id)' and assignmentType eq 'Assigned'"
+                QueryParameters = @{
+                    expand = "principal"
+                }
+            }
+            try {
+                $assignments = @(Invoke-MtGraphRequest @assignmentsSplat -ErrorAction Stop | Where-Object {
+                        $null -eq $_.createdUsing -or
+                        $null -eq $_.scheduleInfo.startDateTime })
+            } catch {
+                if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
+                    Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
+                    return $null
+                }
+                throw
+            }
+
+            foreach ($assignment in $assignments) {
+                $principalId = if ($assignment.principalId) { [string]$assignment.principalId } else { [string]$assignment.principal.id }
+                [pscustomobject]@{
+                    Role      = [string]$role.displayName
+                    Principal = $assignment.principal
+                    Excluded  = (-not [string]::IsNullOrWhiteSpace($principalId)) -and ($principalId -in $emergencyIds)
+                }
             }
         }
-        try {
-            $assignments = Invoke-MtGraphRequest @assignmentsSplat -ErrorAction Stop | Where-Object {`
-                    $null -eq $_.createdUsing -or `
-                    $null -eq $_.scheduleInfo.startDateTime }
-        } catch {
-            if ($_.ErrorDetails.Message -match '"code"\s*:\s*"AadPremiumLicenseRequired"') {
-                Add-MtTestResultDetail -SkippedBecause NotLicensedEntraIDP2OrGovernance
-                return $null
-            }
-            throw
-        }
+    )
 
-        $roleAssignment.principal = $assignments.principal
-
-        $roleAssignments += $roleAssignment
-    }
-
-    $testResult = ($roleAssignments.principal | Measure-Object).Count -eq 0
+    $failedAssignments = @($roleAssignments | Where-Object { -not $_.Excluded })
+    $testResult = $failedAssignments.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has no unmanaged active role assignments.`n`n**Data source:** Microsoft Graph PIM role-management data."
+        $testResultMarkdown = "Well done. Your tenant has no unmanaged active role assignments, apart from the accounts listed in EmergencyAccessAccounts.`n`n**Data source:** Microsoft Graph PIM role-management data."
     } else {
-        $testResultMarkdown = "Your tenant has active assignments without a start date:`n`n**Data source:** Microsoft Graph PIM role-management data.`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant has active assignments without a start date that are not listed in EmergencyAccessAccounts.`n`n**Data source:** Microsoft Graph PIM role-management data."
     }
 
-    if (-not $testResult) {
+    if ($roleAssignments.Count -gt 0) {
+        $entraPortalUrl = $__MtSession.AdminPortalUrl.Entra
         $result = "| Role | Principal Type | Display Name | Status |`n"
         $result += "| --- | --- | --- | --- |`n"
-        foreach ($roleAssignment in ($roleAssignments | Where-Object { $_.principal })) {
-            foreach ($principal in $roleAssignment.principal) {
-                $principalType = $principal.'@odata.type'.Split('.')[-1]
-                $entraPortalUrl = $__MtSession.AdminPortalUrl.Entra
-                $portalDeepLink = switch ($principal.'@odata.type') {
-                    '#microsoft.graph.user' { "$($entraPortalUrl)#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/$($principal.id)" }
-                    '#microsoft.graph.servicePrincipal' { "$($entraPortalUrl)#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Overview/objectId/$($principal.id)" }
-                    '#microsoft.graph.group' { "$($entraPortalUrl)#view/Microsoft_AAD_IAM/GroupDetailsMenuBlade/~/Overview/groupId/$($principal.id)" }
-                    default { $null }
-                }
-                $displayName = if ($portalDeepLink) {
-                    "[$(Get-MtSafeMarkdown $principal.displayName)]($portalDeepLink)"
-                } else {
-                    Get-MtSafeMarkdown $principal.displayName
-                }
-                $result += "| $($roleAssignment.role) | $principalType | $displayName | ❌ No Start Date |`n"
+        foreach ($roleAssignment in ($roleAssignments | Sort-Object Role, { $_.Principal.displayName })) {
+            $principal = $roleAssignment.Principal
+            $principalType = ([string]$principal.'@odata.type').Split('.')[-1]
+            $portalDeepLink = switch ($principal.'@odata.type') {
+                '#microsoft.graph.user' { "$($entraPortalUrl)#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/$($principal.id)" }
+                '#microsoft.graph.servicePrincipal' { "$($entraPortalUrl)#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Overview/objectId/$($principal.id)" }
+                '#microsoft.graph.group' { "$($entraPortalUrl)#view/Microsoft_AAD_IAM/GroupDetailsMenuBlade/~/Overview/groupId/$($principal.id)" }
+                default { $null }
             }
+            $displayName = if ($portalDeepLink) {
+                "[$(Get-MtSafeMarkdown $principal.displayName)]($portalDeepLink)"
+            } else {
+                Get-MtSafeMarkdown $principal.displayName
+            }
+            $status = if ($roleAssignment.Excluded) { '✅ Excluded' } else { '❌ No Start Date' }
+            $result += "| $(Get-MtSafeMarkdown $roleAssignment.Role) | $(Get-MtSafeMarkdown $principalType) | $displayName | $status |`n"
         }
-    }
 
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
+        $testResultMarkdown += "`n`n$result"
+    }
 
     Add-MtTestResultDetail -Result $testResultMarkdown
 
