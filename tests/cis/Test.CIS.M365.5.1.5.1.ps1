@@ -7,6 +7,9 @@
         Users should not be allowed to consent to applications.
         CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.5.1, L2)
 
+        The check fails when any ManagePermissionGrantsForSelf policy is assigned. Every one of them lets users consent
+        for themselves, including microsoft-user-default-recommended ("Let Microsoft manage your consent settings").
+
     .EXAMPLE
         Test-MtCisEnsureUserConsentToAppsDisallowed
 
@@ -39,7 +42,12 @@
     $settings = (Invoke-MtGraphRequest -RelativeUri "policies/authorizationPolicy").defaultUserRolePermissions
 
     Write-Verbose 'Executing checks'
-    $testResult = $settings.permissionGrantPoliciesAssigned -notcontains "ManagePermissionGrantsForSelf.microsoft-user-default-low" -and $settings.permissionGrantPoliciesAssigned -notcontains "ManagePermissionGrantsForSelf.microsoft-user-default-legacy"
+    # Only "Do not allow user consent" leaves no ManagePermissionGrantsForSelf policy assigned. The others, including
+    # microsoft-user-default-recommended, still let users consent. ManagePermissionGrantsForOwnedResource policies
+    # govern what owners can consent to for their own resources, not user consent, so they are left out.
+    $selfConsentPolicies = @($settings.permissionGrantPoliciesAssigned | Where-Object { "$_" -like 'ManagePermissionGrantsForSelf.*' } |
+            ForEach-Object { "$_".Substring('ManagePermissionGrantsForSelf.'.Length) })
+    $testResult = $selfConsentPolicies.Count -eq 0
 
     if ($testResult) {
         $testResultMarkdown = "Well done. Your tenant settings comply with CIS recommendations.`n`n%TestResult%"
@@ -59,6 +67,9 @@
     }
 
     $resultMd += "| User consent for applications | $checkResult |`n"
+    if (-not $testResult) {
+        $resultMd += "| User consent policies assigned | $(($selfConsentPolicies | ForEach-Object { Get-MtSafeMarkdown -Text $_ }) -join ', ') |`n"
+    }
 
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
 
