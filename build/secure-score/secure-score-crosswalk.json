@@ -1284,7 +1284,7 @@
           "Reason": "Same setting on the default (and only) connection filter policy."
         },
         {
-          "Test": "CISA.MS.EXO.12.1",
+          "Test": "CISA.MS.SECURITYSUITE.8.1",
           "Relation": "Same",
           "Reason": "Cloud tenants have only the default connection filter policy, so the scope is the same."
         },
