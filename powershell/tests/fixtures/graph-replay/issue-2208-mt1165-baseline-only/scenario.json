@@ -1,6 +1,6 @@
 {
   "name": "issue-2208-mt1165-baseline-only",
-  "description": "Issue 2208: no Defender Antivirus policy; an assigned Windows security baseline sets Network Protection to block mode. MT.1165 must pass; it used to skip because only Antivirus policies were read.",
+  "description": "Issue 2208: no Defender Antivirus policy; an assigned Windows security baseline sets Network Protection to block mode. MT.1165 must pass; it used to skip because only Antivirus policies were read. MT.1159 (quick scan time, optional) must pass: the baseline leaves it unset.",
   "sanitized": false,
   "context": {
     "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
@@ -9,6 +9,7 @@
     "environment": "Global"
   },
   "expectations": {
-    "MT.1165": "Passed"
+    "MT.1165": "Passed",
+    "MT.1159": "Passed"
   }
 }
