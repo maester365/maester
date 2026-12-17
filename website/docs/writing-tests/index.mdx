@@ -361,6 +361,34 @@ Error -SkippedError $_`.
 Warnings and non-terminating errors written by the test are shown on the console and stored on the result row
 in `Diagnostics`.
 
+### Compare scalar values and collections
+
+Use `-eq` and `-ne` to compare scalar values. With a collection on the left, these operators filter its elements
+instead of returning a Boolean. In an `if` condition, an empty result is `$false`, a one-element result takes
+its element's truth value, and multiple elements are `$true`. Use `-contains` / `-notcontains` (or `-in` /
+`-notin`) to test collection membership; these operators always return a Boolean.
+
+```powershell
+$users = $policy.conditions.users.includeUsers
+
+# Wrong: returns @('Guest'), which is truthy even though 'All' is present.
+if ($users -ne 'All') {
+    return $false
+}
+
+# Correct: returns $false because the collection contains 'All'.
+if ($users -notcontains 'All') {
+    return $false
+}
+
+# Return a passing result when the collection contains 'All'.
+return $true
+```
+
+For example, when `$users` is `@('All', 'Guest')`, the first condition is `$true` and the second is `$false`.
+See [about_Comparison_Operators](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_comparison_operators)
+for the scalar, collection and containment semantics.
+
 ## Declare what the test needs
 
 Do not check connections or licences in the test. Declare them, and the engine decides before the test runs.
