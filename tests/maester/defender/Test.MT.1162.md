@@ -1,4 +1,4 @@
-Checks that the cloud extended timeout is configured between 30-50 seconds in the assigned Microsoft Defender Antivirus policies.
+Checks that the cloud extended timeout is configured between 30-50 seconds in the assigned Microsoft Defender Antivirus policies. The range can be changed with the `MinimumCloudExtendedTimeoutSeconds` and `MaximumCloudExtendedTimeoutSeconds` parameters (1 to 50 seconds each).
 
 Insufficient cloud timeout may prevent thorough analysis of suspicious files, allowing potentially malicious content to bypass cloud-based detection.
 
@@ -6,7 +6,7 @@ Insufficient cloud timeout may prevent thorough analysis of suspicious files, al
 
 1. Open [Microsoft Endpoint Manager](https://endpoint.microsoft.com) > **Endpoint Security** > **Antivirus**
 2. Edit the relevant Microsoft Defender Antivirus policy
-3. Set **Cloud Extended Timeout** to 30-50 seconds
+3. Set **Cloud Extended Timeout** to a value within the range the test checks (30-50 seconds by default)
 
 If your antivirus settings are split across several policies, this setting only needs to be set in one of them, as long as that policy is assigned to every device that needs it. No other assigned policy should set a different value: Intune does not merge this setting, so a device that receives both values may end up with either one, or none.
 
