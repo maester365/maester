@@ -14,6 +14,14 @@
 #      inside delimited blocks, with the rubric and the prompt taken from the base branch.
 # The reviewer model reads untrusted text, so its verdict is a rubric check, not a security control. Maintainers
 # still review every pull request.
+#   3. Keep the permissions and secrets as they are: contents: read, pull-requests: write and ANTHROPIC_API_KEY in
+#      the review step only. pull_request_target runs with write access and the repository's secrets even for a
+#      fork, so every added permission or secret is handed to a run that a stranger's pull request triggers.
+#      Don't add one, don't pass the API key or the token to a step that touches the downloaded files other than
+#      as above, and don't widen the job's permissions to the workflow level.
+# A repository ruleset (Settings > Rules > Rulesets, Workflow execution protections) allows pull_request_target for
+# this file and explainer-reminder.yaml only, on the strength of these rules. A change that breaks them needs a
+# security review, and the ruleset should be revisited with it.
 #
 # Setup: add the repository secret ANTHROPIC_API_KEY. Without it the job reports that the review was skipped.
 name: attribute-review
