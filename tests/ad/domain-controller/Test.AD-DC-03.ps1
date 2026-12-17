@@ -58,8 +58,16 @@
     $smbv311EnabledCount = ($smbv311EnabledDCs | Measure-Object).Count
     $smbv311DisabledCount = $smbConfigs.Count - $smbv311EnabledCount
 
+    # The collector leaves out a DC whose SMB configuration it could not read, so compare with the DC list:
+    # a DC that was not read is not in the counts and needs a manual review.
+    $readDCNames = @($smbConfigs | ForEach-Object { [string]$_.DCName })
+    $unreadDCs = @(@($adState.DomainControllers) | ForEach-Object {
+            if ($_.DnsHostName) { [string]$_.DnsHostName } else { [string]$_.Name }
+        } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and $readDCNames -notcontains $_ })
+
     # Test passes if we successfully retrieved data
     $testResult = $smbConfigs.Count -gt 0
+    $needsInvestigation = $unreadDCs.Count -gt 0
 
     # Generate markdown results
     $result = "| Metric | Value |" + "`n"
@@ -71,11 +79,18 @@
     if ($smbv311EnabledCount -gt 0) {
         $result += "| DCs with SMBv3.1.1 Enabled | $($smbv311EnabledDCs.DCName -join ', ') |" + "`n"
     }
+    if ($needsInvestigation) {
+        $result += "| DCs not read | $($unreadDCs -join ', ') |" + "`n"
+    }
 
-    $testResultMarkdown = "SMBv3.1.1 protocol status has been analyzed on $($smbConfigs.Count) domain controller(s). $smbv311EnabledCount DC(s) have SMBv3.1.1 enabled.`n`n%TestResult%"
+    $testResultMarkdown = "SMBv3.1.1 protocol status has been analyzed on $($smbConfigs.Count) domain controller(s). $smbv311EnabledCount DC(s) have SMBv3.1.1 enabled."
+    if ($needsInvestigation) {
+        $testResultMarkdown += " The SMB configuration of $($unreadDCs.Count) domain controller(s) could not be read, so they are not in these counts. Review those DCs manually."
+    }
+    $testResultMarkdown += "`n`n%TestResult%"
     $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
 
     return $testResult
 }
