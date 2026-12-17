@@ -309,8 +309,9 @@ or record them from a test tenant, and how to run a test offline with `Enable-Mt
   replay, and fails if its result is not the expected one or a fixture is missing.
 - `powershell/tests/general/GraphFixtureCoverage.Tests.ps1` fails when a test that reads only Graph has no passing and
   failing case. The tests that predate the rule are listed in `powershell/tests/fixtures/graph-replay/coverage-baseline.txt`.
-  That list only shrinks: remove a test's line when you give it mock data, or when your pull request changes the
-  test (the pull request build checks this). Never add a line.
+  That list only shrinks: remove a test's line when you give it mock data, and never add a line. A change to a test
+  in the list does not have to add its mock data, though a bug fix is a good moment to: see
+  [Fixing a bug in a test](#fixing-a-bug-in-a-test).
 - Tests that read Exchange Online, Teams or another service other than Graph, and the generated EIDSCA and ORCA
   tests, are not covered by the rule yet.
 
