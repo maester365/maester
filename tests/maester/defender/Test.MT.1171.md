@@ -1,4 +1,4 @@
-Verify that sample submission consent is configured to send safe samples automatically.
+Verify that sample submission consent is configured to send safe samples automatically, or to send all samples automatically. "Always prompt" and "Never send" fail.
 
 Restricted sample submission reduces threat intelligence and protection quality.
 
@@ -6,7 +6,7 @@ Restricted sample submission reduces threat intelligence and protection quality.
 
 1. Open [Microsoft Endpoint Manager](https://endpoint.microsoft.com) > **Endpoint Security** > **Antivirus**
 2. Edit the relevant Microsoft Defender Antivirus policy
-3. Set **Submit Samples Consent** to send safe samples automatically
+3. Set **Submit Samples Consent** to **Send safe samples automatically** (or **Send all samples automatically**)
 
 If your antivirus settings are split across several policies, this setting only needs to be set in one of them, as long as that policy is assigned to every device that needs it. No other assigned policy should set a different value: Intune does not merge this setting, so a device that receives both values may end up with either one, or none.
 

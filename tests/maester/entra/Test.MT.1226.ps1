@@ -106,7 +106,7 @@
             $resultMarkdown += "Found $($findings.Count) GitHub or GitLab federated identity credentials with subjects missing immutable identifier markers."
             $rows = foreach ($finding in $findings) {
                 $cells = @($finding.Application, $finding.ApplicationId, $finding.Credential, $finding.Issuer, $finding.Subject) | ForEach-Object {
-                    [System.Net.WebUtility]::HtmlEncode([string]$_).Replace('|', '\|') -replace '[\r\n]+', ' '
+                    Get-MtSafeMarkdown -Text ([string]$_)
                 }
                 '| {0} | {1} | {2} | {3} | {4} |' -f $cells
             }

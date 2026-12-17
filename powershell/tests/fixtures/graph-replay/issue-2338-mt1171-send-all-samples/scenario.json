@@ -1,0 +1,14 @@
+{
+  "name": "issue-2338-mt1171-send-all-samples",
+  "description": "Issue 2338: an assigned Defender Antivirus policy sets sample submission consent to \"Send all samples automatically\" (_3). MT.1171 must pass; it used to fail, and used to pass \"Never send\" (_2).",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1171": "Passed"
+  }
+}

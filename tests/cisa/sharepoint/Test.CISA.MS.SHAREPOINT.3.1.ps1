@@ -53,7 +53,7 @@
         $testResultMarkdown = "Anyone links expiration is set to $days day(s), which exceeds the 30-day maximum."
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Severity 'High'
+    Add-MtTestResultDetail -Result $testResultMarkdown
 
     return $testResult
 }
