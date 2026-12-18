@@ -1,0 +1,40 @@
+{
+  "scenario": "mt1109-disabled-approvers",
+  "fixtures": [
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_0a6e2834a8.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$select=id,accountEnabled",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_de19fc1cf4.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$top=1",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_4e8f9406d8.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackages_d70a64dd03.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}

@@ -12,6 +12,26 @@
       "status": 200
     },
     {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$select=id,accountEnabled",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_de19fc1cf4.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$select=id,accountEnabled&$skiptoken=maester-page-2",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_a950303988.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$skiptoken=maester-page-2&$top=1",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_2c5a7fe5f4.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$top=1",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_4e8f9406d8.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
       "status": 200

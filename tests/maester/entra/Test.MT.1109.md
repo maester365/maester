@@ -2,9 +2,10 @@ This test identifies Microsoft Entra ID Governance access package assignment pol
 
 The test validates:
 - User approvers exist in the directory and accounts are enabled
-- Group approvers exist and have at least one member
+- Group approvers have at least one direct user member with an enabled account
 - Policies requiring approval have approval stages with primary approvers configured
-- Approval workflows are complete and functional
+
+An empty group or a group with only disabled users fails the check. Nested groups and incomplete account or policy data require investigation, even when Graph returns an enabled user. The check is skipped when no policies require approval or Graph denies access. A confirmed failure takes precedence over missing data or denied access.
 
 **Note:** Manager approvers are noted but not validated (resolved at request time).
 
@@ -30,9 +31,9 @@ The test validates:
 3. Create or select a valid approval group with active members
 4. Update the policy and save
 
-**For Empty Approval Groups:**
+**For Approval Groups Without Enabled Users:**
 1. Navigate to [Entra ID → Groups](https://entra.microsoft.com/#view/Microsoft_AAD_IAM/GroupsManagementMenuBlade)
-2. Find the approval group and add appropriate members
+2. Add an appropriate user with an enabled account to the approval group
 3. Ensure multiple members for redundancy
 4. Verify the access package policy
 

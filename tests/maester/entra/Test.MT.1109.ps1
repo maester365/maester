@@ -15,7 +15,7 @@
 
     The test validates that all approval workflows have:
     - Valid user approvers (account enabled, not deleted)
-    - Valid group approvers (group exists and has members)
+    - Valid group approvers (at least one enabled direct user member)
     - Manager approvers where requestor has an assigned manager
     - No references to deleted or disabled accounts
 
@@ -51,59 +51,41 @@
     [OutputType([bool])]
     param()
 
-    # Get all access packages
-    $accessPackages = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackages" -ApiVersion beta
-
-    $packages = @()
-    if ($accessPackages -is [Array]) {
-        $packages = $accessPackages
-    } elseif ($null -ne $accessPackages.value) {
-        $packages = $accessPackages.value
-    } elseif ($null -ne $accessPackages) {
-        $packages = @($accessPackages)
-    }
-
-    if ($packages.Count -eq 0) {
-        $testResult = "✅ No access packages found in the tenant."
-        Add-MtTestResultDetail -Result $testResult
-        return $true
+    try {
+        $packages = @(Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackages" -ApiVersion beta -ErrorAction Stop)
+    } catch {
+        if ($_.Exception.Response.StatusCode -ne 403) { throw }
+        Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        return $null
     }
 
     $invalidApproversFound = @()
+    $unverified = @()
+    $workflowCount = 0
+    $accessDenied = $false
 
     # Check each access package for invalid approvers
     foreach ($package in $packages) {
-        $packageId = if ($package.id) { $package.id } else { $package.PSObject.Properties['id'].Value }
-
-        if ([string]::IsNullOrEmpty($packageId)) {
-            Write-Verbose "Skipping package without ID: $($package.displayName)"
+        $packageId = $package.id
+        if ([string]::IsNullOrWhiteSpace($packageId)) {
+            $unverified += "Graph returned an access package without an ID."
             continue
         }
 
-        $packageName = if ($package.displayName) { $package.displayName } else { $package.PSObject.Properties['displayName'].Value }
+        $packageName = if ($package.displayName) { $package.displayName } else { $packageId }
         Write-Verbose "Checking access package: $packageName (ID: $packageId)"
 
         # Get assignment policies
         try {
-            $policies = Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq '$packageId'" -ApiVersion beta
-
-            $policyArray = @()
-            if ($policies -is [Array]) {
-                $policyArray = $policies
-            } elseif ($null -ne $policies.value) {
-                $policyArray = $policies.value
-            } elseif ($null -ne $policies) {
-                $policyArray = @($policies)
-            }
-
+            $policyArray = @(Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq '$packageId'" -ApiVersion beta -ErrorAction Stop)
             if ($policyArray.Count -eq 0) {
-                Write-Verbose "No policies found for package: $packageName"
+                $unverified += "Graph returned no assignment policies for $(Get-MtSafeMarkdown $packageName)."
                 continue
             }
 
             # Check each policy for approval workflow issues
             foreach ($policy in $policyArray) {
-                $policyName = if ($policy.displayName) { $policy.displayName } else { $policy.PSObject.Properties['displayName'].Value }
+                $policyName = if ($policy.displayName) { $policy.displayName } else { $policy.id }
 
                 # Skip default system policies
                 if ($policyName -like "*All members*" -and $policyName -like "*excluding guests*") {
@@ -114,17 +96,13 @@
                 Write-Verbose "Checking policy: $policyName"
 
                 $requestApprovalSettings = $policy.requestApprovalSettings
-                if ($null -eq $requestApprovalSettings) {
-                    Write-Verbose "Policy has no approval settings"
+                if ($requestApprovalSettings.isApprovalRequired -isnot [bool]) {
+                    $unverified += "Approval settings are missing or incomplete for $(Get-MtSafeMarkdown $packageName)."
                     continue
                 }
+                if (!$requestApprovalSettings.isApprovalRequired) { continue }
 
-                $isApprovalRequired = $requestApprovalSettings.isApprovalRequired
-                if (-not $isApprovalRequired) {
-                    Write-Verbose "Policy does not require approval"
-                    continue
-                }
-
+                $workflowCount++
                 $approvalStages = $requestApprovalSettings.approvalStages
                 if ($null -eq $approvalStages -or $approvalStages.Count -eq 0) {
                     $invalidApproversFound += [PSCustomObject]@{
@@ -163,7 +141,7 @@
                                     if ($approver.PSObject.Properties['userId']) { $approver.PSObject.Properties['userId'].Value } else { $approver.PSObject.Properties['id'].Value }
                                 }
 
-                                if ([string]::IsNullOrEmpty($userId)) {
+                                if ([string]::IsNullOrWhiteSpace($userId)) {
                                     $invalidApproversFound += [PSCustomObject]@{
                                         PackageId       = $packageId
                                         PackageName     = $packageName
@@ -176,39 +154,26 @@
                                 }
 
                                 try {
-                                    $user = Invoke-MtGraphRequest -RelativeUri "users/$userId" -ApiVersion beta -ErrorAction SilentlyContinue
-
-                                    if ($null -eq $user) {
-                                        $invalidApproversFound += [PSCustomObject]@{
-                                            PackageId       = $packageId
-                                            PackageName     = $packageName
-                                            PolicyName      = $policyName
-                                            Issue           = "User not found"
-                                            ApproverType    = "User"
-                                            ApproverDetails = "ID: $userId"
-                                        }
-                                    } elseif ($user.accountEnabled -eq $false) {
-                                        $userName = if ($user.displayName) { $user.displayName } else { $user.userPrincipalName }
-                                        $invalidApproversFound += [PSCustomObject]@{
-                                            PackageId       = $packageId
-                                            PackageName     = $packageName
-                                            PolicyName      = $policyName
-                                            Issue           = "User disabled"
-                                            ApproverType    = "User"
-                                            ApproverDetails = "$userName"
-                                        }
+                                    $user = Invoke-MtGraphRequest -RelativeUri "users/$userId" -ApiVersion beta -Select id, displayName, accountEnabled -ErrorAction Stop
+                                    if ($user.id -ne $userId -or $user.accountEnabled -isnot [bool]) {
+                                        $unverified += "Could not verify the account status of user $userId."
+                                        continue
                                     }
+                                    if ($user.accountEnabled) { continue }
+                                    $issue = "User disabled"
+                                    $details = if ($user.displayName) { Get-MtSafeMarkdown $user.displayName } else { "ID: $userId" }
                                 } catch {
-                                    if ($_.Exception.Message -like "*404*" -or $_.Exception.Message -like "*not found*") {
-                                        $invalidApproversFound += [PSCustomObject]@{
-                                            PackageId       = $packageId
-                                            PackageName     = $packageName
-                                            PolicyName      = $policyName
-                                            Issue           = "User deleted"
-                                            ApproverType    = "User"
-                                            ApproverDetails = "ID: $userId"
-                                        }
-                                    }
+                                    if (!(Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
+                                    $issue = "User not found"
+                                    $details = "ID: $userId"
+                                }
+                                $invalidApproversFound += [PSCustomObject]@{
+                                    PackageId       = $packageId
+                                    PackageName     = $packageName
+                                    PolicyName      = $policyName
+                                    Issue           = $issue
+                                    ApproverType    = "User"
+                                    ApproverDetails = $details
                                 }
                             }
 
@@ -217,7 +182,7 @@
                                     if ($approver.PSObject.Properties['groupId']) { $approver.PSObject.Properties['groupId'].Value } else { $approver.PSObject.Properties['id'].Value }
                                 }
 
-                                if ([string]::IsNullOrEmpty($groupId)) {
+                                if ([string]::IsNullOrWhiteSpace($groupId)) {
                                     $invalidApproversFound += [PSCustomObject]@{
                                         PackageId       = $packageId
                                         PackageName     = $packageName
@@ -230,58 +195,63 @@
                                 }
 
                                 try {
-                                    $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction SilentlyContinue
-
-                                    if ($null -eq $group) {
-                                        $invalidApproversFound += [PSCustomObject]@{
-                                            PackageId       = $packageId
-                                            PackageName     = $packageName
-                                            PolicyName      = $policyName
-                                            Issue           = "Group not found"
-                                            ApproverType    = "Group"
-                                            ApproverDetails = "ID: $groupId"
-                                        }
+                                    $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
+                                    if ($group.id -ne $groupId) {
+                                        $unverified += "Could not verify approval group $groupId."
                                         continue
                                     }
-
-                                    # Check if group has members
-                                    try {
-                                        $members = Invoke-MtGraphRequest -RelativeUri "groups/$groupId/members?`$top=1" -ApiVersion beta -ErrorAction SilentlyContinue
-
-                                        $memberCount = 0
-                                        if ($members -is [Array]) {
-                                            $memberCount = $members.Count
-                                        } elseif ($null -ne $members.value) {
-                                            $memberCount = $members.value.Count
-                                        } elseif ($null -ne $members) {
-                                            $memberCount = 1
-                                        }
-
-                                        if ($memberCount -eq 0) {
-                                            $groupName = if ($group.displayName) { $group.displayName } else { "Unknown" }
-                                            $invalidApproversFound += [PSCustomObject]@{
-                                                PackageId       = $packageId
-                                                PackageName     = $packageName
-                                                PolicyName      = $policyName
-                                                Issue           = "Group has no members"
-                                                ApproverType    = "Group"
-                                                ApproverDetails = $groupName
-                                            }
-                                        }
-                                    } catch {
-                                        Write-Verbose "Error checking members for group $groupId"
-                                    }
                                 } catch {
-                                    if ($_.Exception.Message -like "*404*" -or $_.Exception.Message -like "*not found*") {
-                                        $invalidApproversFound += [PSCustomObject]@{
-                                            PackageId       = $packageId
-                                            PackageName     = $packageName
-                                            PolicyName      = $policyName
-                                            Issue           = "Group deleted"
-                                            ApproverType    = "Group"
-                                            ApproverDetails = "ID: $groupId"
+                                    if (!(Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
+                                    $group = $null
+                                }
+
+                                $groupName = if ($group.displayName) { Get-MtSafeMarkdown $group.displayName } else { "ID: $groupId" }
+                                if ($null -eq $group) {
+                                    $issue = "Group not found"
+                                } else {
+                                    # Graph can return directory objects with only their ID and type when access is limited.
+                                    $members = @(Invoke-MtGraphRequest -RelativeUri "groups/$groupId/members" -ApiVersion beta -Select id, accountEnabled -ErrorAction Stop)
+                                    $hasEnabledUser = $false
+                                    $hasDisabledUser = $false
+                                    $unknown = $false
+                                    foreach ($member in $members) {
+                                        if ([string]::IsNullOrWhiteSpace($member.id)) {
+                                            $unknown = $true
+                                        } elseif ($member.'@odata.type' -eq '#microsoft.graph.user') {
+                                            if ($member.accountEnabled -isnot [bool]) {
+                                                $unknown = $true
+                                            } elseif ($member.accountEnabled) {
+                                                $hasEnabledUser = $true
+                                            } else {
+                                                $hasDisabledUser = $true
+                                            }
+                                        } elseif ($member.'@odata.type' -notin '#microsoft.graph.device', '#microsoft.graph.servicePrincipal', '#microsoft.graph.orgContact') {
+                                            # This includes nested groups, whose users this check does not expand.
+                                            $unknown = $true
                                         }
                                     }
+
+                                    if ($unknown) {
+                                        $unverified += "Check nested groups and incomplete member details in $groupName."
+                                        continue
+                                    }
+                                    if ($hasEnabledUser) { continue }
+                                    $issue = if ($members.Count -eq 0) {
+                                        "Group has no members"
+                                    } elseif ($hasDisabledUser) {
+                                        "All user members are disabled"
+                                    } else {
+                                        "Group has no user members"
+                                    }
+                                }
+
+                                $invalidApproversFound += [PSCustomObject]@{
+                                    PackageId       = $packageId
+                                    PackageName     = $packageName
+                                    PolicyName      = $policyName
+                                    Issue           = $issue
+                                    ApproverType    = "Group"
+                                    ApproverDetails = $groupName
                                 }
                             }
 
@@ -296,17 +266,39 @@
                             '#microsoft.graph.externalSponsors' {
                                 Write-Verbose "Policy uses external sponsors"
                             }
+
+                            default {
+                                $unverified += "Unrecognized approver type for $(Get-MtSafeMarkdown $packageName)."
+                            }
                         }
                     }
                 }
             }
         } catch {
-            Write-Verbose "Error processing package $packageName : $_"
+            if ($_.Exception.Response.StatusCode -ne 403) { throw }
+            # Keep findings from the packages we could read.
+            $accessDenied = $true
+            $unverified += "Graph denied access while checking $(Get-MtSafeMarkdown $packageName)."
         }
     }
 
     # Determine test result
+    $review = if ($unverified.Count -gt 0) {
+        "Could not verify all approvers.`n`n- $($unverified -join "`n- ")"
+    }
     if ($invalidApproversFound.Count -eq 0) {
+        if ($accessDenied) {
+            Add-MtTestResultDetail -SkippedBecause NotAuthorized -Result $review
+            return $null
+        }
+        if ($review) {
+            Add-MtTestResultDetail -Result $review -Investigate
+            return $null
+        }
+        if ($workflowCount -eq 0) {
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No access package policies require approval.'
+            return $null
+        }
         $testResult = "✅ All approval workflows have valid approvers.`n`nChecked $($packages.Count) access package(s)."
         Add-MtTestResultDetail -Result $testResult
         return $true
@@ -325,6 +317,7 @@
             $testResult += "| $packageName | $($item.PolicyName) | $($item.Issue) | $($item.ApproverType) | $($item.ApproverDetails) |`n"
         }
 
+        if ($review) { $testResult += "`n$review`n" }
         $testResult += "`n**Remediation:** Update approval workflows to use valid, active approvers in the [Entra portal](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin).`n"
 
         Add-MtTestResultDetail -Result $testResult
