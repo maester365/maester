@@ -1,4 +1,4 @@
-Ensure at least one **assigned** Android app protection policy requires a minimum OS and app version.
+﻿Ensure at least one **assigned** Android app protection policy requires a minimum OS and app version.
 
 On an unenrolled phone, the **conditional launch** rules of an app protection policy are the only lever the organization has over how old the platform underneath its data is allowed to be. There is no compliance evaluation, no update ring and no device inventory: either the policy refuses to open the app on an outdated Android or app version, or it does not.
 
@@ -9,7 +9,7 @@ Two versions matter:
 
 Android adds a third, **Min Android security patch level** (`minimumRequiredPatchVersion`), which is the more precise signal on a fleet where two phones on the same Android version can be a year apart in patches. This test reports it but does not require it, so that the requirement is the same on both platforms.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 

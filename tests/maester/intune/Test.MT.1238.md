@@ -1,4 +1,4 @@
-Ensure at least one **assigned** iOS app protection policy requires a strong app PIN.
+﻿Ensure at least one **assigned** iOS app protection policy requires a strong app PIN.
 
 An app protection policy applies to a phone the organization never enrolled. On such a phone the app PIN is the only gate between whoever is holding the device and the organization's mail, files and chats inside Outlook, Teams and the Office apps: there is no device passcode the organization can require, and no remote lock it can trigger.
 
@@ -6,7 +6,7 @@ A PIN that is required but four digits long and retried without limit is a lock 
 
 **All three are read from the same policy.** Intune keeps and returns the minimum PIN length and the retry limit whether or not a PIN is required, so a policy can carry a six-character minimum while the PIN itself is switched off. A pass needs the whole set on one policy, assigned to users.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 
