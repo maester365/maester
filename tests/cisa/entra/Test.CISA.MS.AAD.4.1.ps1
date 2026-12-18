@@ -59,82 +59,76 @@
         $cisaLogs = @($RequiredLogCategories)
     }
 
-    $logs = Invoke-AzRestMethod -Method GET -Path "/providers/microsoft.aadiam/diagnosticSettingsCategories?api-version=2017-04-01-preview"
-    $logs = ($logs.Content|ConvertFrom-Json).value
-    $logs = ($logs | Where-Object { `
-        $_.properties.categoryType -eq "Logs"
-    }).name
+    $responses = @{}
+    foreach ($resource in 'diagnosticSettingsCategories', 'diagnosticSettings') {
+        $response = Invoke-AzRestMethod -Method GET -Path "/providers/microsoft.aadiam/${resource}?api-version=2017-04-01-preview" -ErrorAction Stop
+        if ($response.StatusCode -in 401, 403) {
+            Add-MtTestResultDetail -SkippedBecause NotAuthorized
+            return $null
+        }
+        if ($response.StatusCode -ne 200) {
+            throw "Could not read $resource (HTTP $($response.StatusCode))."
+        }
 
-    $configs = @()
+        $body = ConvertFrom-Json -InputObject $response.Content -NoEnumerate -ErrorAction Stop
+        if ($body -is [array] -or $body.value -isnot [array] -or $body.nextLink) {
+            throw "Incomplete or invalid response for $resource."
+        }
+        $responses[$resource] = $body.value
+    }
 
-    $settings = Invoke-AzRestMethod -Method GET -Path "/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01-preview"
-    if ($settings.StatusCode -ne '200') {
-        Write-Verbose "Could not retrieve diagnostic settings. Status code: $($settings.StatusCode) Message: $($settings.Content)"
-        Add-MtTestResultDetail -SkippedBecause NotAuthorized
+    $logs = foreach ($category in $responses.diagnosticSettingsCategories) {
+        if ($category.name -isnot [string] -or [string]::IsNullOrWhiteSpace($category.name) -or
+            $category.properties.categoryType -isnot [string] -or [string]::IsNullOrWhiteSpace($category.properties.categoryType)) {
+            throw 'Invalid diagnostic log category.'
+        }
+        if ($category.properties.categoryType -eq 'Logs') { $category.name }
+    }
+    if (-not $logs) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No diagnostic log categories were returned.'
         return $null
     }
-    $settings = ($settings.Content|ConvertFrom-Json).value
 
-    $settings | ForEach-Object { `
-        $config = [PSCustomObject]@{
-            name = $_.name
+    # A collection of two false values is truthy. Collect only categories explicitly enabled in at least one setting.
+    $enabledLogs = foreach ($setting in $responses.diagnosticSettings) {
+        if ($setting.properties.logs -isnot [array]) {
+            throw 'Could not read the logs of a diagnostic setting.'
         }
-        $_.properties.logs | ForEach-Object { `
-            $config | Add-Member -MemberType NoteProperty -Name $_.category -Value $_.enabled
-        }
-        $configs += $config
-    }
-
-    $actual = @{}
-    foreach($log in $logs){
-        if($configs.$log){
-            $actual.$log = $true
-        } else {
-            $actual.$log = $false
+        foreach ($log in $setting.properties.logs) {
+            if ($log.category -isnot [string] -or [string]::IsNullOrWhiteSpace($log.category) -or $log.enabled -isnot [bool]) {
+                throw 'Invalid log category or enabled flag in a diagnostic setting.'
+            }
+            if ($log.enabled) { $log.category }
         }
     }
 
-    $unsetLogs = $actual.Keys | Where-Object { `
-        $actual["$_"] -eq $false
-    } | Sort-Object
-
-    $array = $actual.Keys | ForEach-Object { `
-        [pscustomobject]@{
-            Log = "$_"
-            Enabled = $($actual[$_])
-        }
-    }
-
-    $testResult = ($unsetLogs | Where-Object { `
-        $_ -in $cisaLogs
-    } | Measure-Object).Count -eq 0
-
+    $unavailable = @($cisaLogs | Where-Object { $_ -notin $logs })
+    $disabled = @($cisaLogs | Where-Object { $_ -in $logs -and $_ -notin $enabledLogs })
     $link = "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/DiagnosticSettingsMenuBlade/~/General"
-    $resultFail = "❌ Fail"
-    $resultPass = "✅ Pass"
-    $resultOptional = "❔ Optional"
 
-    if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant has [diagnostic settings]($link) configured for all logs."
-    } else {
-        $testResultMarkdown = "Your tenant does not have [diagnostic settings]($link) configured for all logs:`n`n%TestResult%"
-    }
-
-    $result = "| Log Name | Result |`n"
-    $result += "| --- | --- |`n"
-
-    foreach ($item in ($array | Sort-Object Log)) {
-        $itemResult = $resultFail
-        if($item.Enabled){
-            $itemResult = $resultPass
-        }elseif($item.Log -notin $cisaLogs){
-            $itemResult = $resultOptional
+    if ($disabled.Count -eq 0) {
+        if ($unavailable.Count -gt 0) {
+            $names = ($unavailable | ForEach-Object { Get-MtSafeMarkdown $_ }) -join ', '
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "Required log categories unavailable: $names."
+            return $null
         }
-        $result += "| $($item.Log) | $($itemResult) |`n"
+        Add-MtTestResultDetail -Result "Well done. Your tenant's [diagnostic settings]($link) enable all required log categories."
+        return $true
     }
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
-
-    return $testResult
+    $result = if ($responses.diagnosticSettings.Count -eq 0) {
+        "No diagnostic settings are configured. [Configure diagnostic settings]($link)."
+    } else {
+        "Your tenant's [diagnostic settings]($link) do not enable all required log categories."
+    }
+    $result += "`n`n| Log Name | Result |`n| --- | --- |`n"
+    foreach ($log in (@($logs) + $unavailable | Sort-Object -Unique)) {
+        $status = if ($log -in $unavailable) { '❔ Unavailable' }
+        elseif ($log -in $enabledLogs) { '✅ Pass' }
+        elseif ($log -in $cisaLogs) { '❌ Fail' }
+        else { '❔ Optional' }
+        $result += "| $(Get-MtSafeMarkdown $log) | $status |`n"
+    }
+    Add-MtTestResultDetail -Result $result
+    return $false
 }
