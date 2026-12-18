@@ -1,4 +1,4 @@
-Ensure at least one **assigned** iOS app protection policy requires a minimum OS and app version.
+﻿Ensure at least one **assigned** iOS app protection policy requires a minimum OS and app version.
 
 On an unenrolled phone, the **conditional launch** rules of an app protection policy are the only lever the organization has over how old the platform underneath its data is allowed to be. There is no compliance evaluation, no update ring and no device inventory: either the policy refuses to open the app on an outdated iOS or app version, or it does not.
 
@@ -9,7 +9,7 @@ Two versions matter:
 
 Both are optional free-text fields in Intune, and both come back empty when they were never configured. This test checks that a floor was set, not which floor: the right value depends on the organization's fleet, and the Intune data protection framework recommends following the current Apple support policy, typically the latest major version or the one before it.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 

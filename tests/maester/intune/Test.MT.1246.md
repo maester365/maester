@@ -1,4 +1,4 @@
-Ensure at least one **assigned** Android app protection policy encrypts organization data.
+﻿Ensure at least one **assigned** Android app protection policy encrypts organization data.
 
 App protection encryption puts the organization's data in the managed apps under a key the Intune App SDK controls, separately from whatever the user has done with the device. On an unenrolled Android phone the organization cannot verify how the device encrypts storage, and the fleet spans a decade of manufacturers and patch levels.
 
@@ -9,7 +9,7 @@ App protection encryption puts the organization's data in the managed apps under
 
 A policy can therefore show encryption as required and encrypt nothing, because the waiver hands the guarantee back to the device the organization does not manage. This test reads both, and reports the contradictory combination as a note even when another policy passes.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 

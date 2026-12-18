@@ -83,7 +83,12 @@
             $_.SaveAsBlocked -and $_.DataBackupBlocked -and
             $_.IsAssigned
         })
-    $testResult = $compliant.Count -gt 0
+    $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.OutboundDataTransfer -in @('managedApps', 'none') -and $_.ClipboardSharingLevel -in @('managedApps', 'managedAppsWithPasteIn', 'blocked') -and $_.SaveAsBlocked -and $_.DataBackupBlocked) })
+    # Pass only when every assigned policy meets the requirement. One strict policy on a pilot group
+    # must not pass a tenant whose other assigned policies leave users unprotected, and where both reach
+    # a user Intune leaves the stricter policy in conflict. Some assigned but not all is Investigate.
+    $testResult = $compliant.Count -gt 0 -and $gaps.Count -eq 0
+    $needsInvestigation = $compliant.Count -gt 0 -and $gaps.Count -gt 0
 
     $testResultMarkdown = "Found $($policies.Count) Android app protection policy/policies in Intune.`n`n"
     $testResultMarkdown += "| Policy | Send data to | Clipboard | Save as | App data backup | Assignments |`n"
@@ -98,12 +103,11 @@
     }
 
     if ($testResult) {
-        $testResultMarkdown += "`nWell done. At least one assigned Android app protection policy keeps organization data inside managed apps."
-        $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.OutboundDataTransfer -in @('managedApps', 'none') -and $_.ClipboardSharingLevel -in @('managedApps', 'managedAppsWithPasteIn', 'blocked') -and $_.SaveAsBlocked -and $_.DataBackupBlocked) })
-        if ($gaps.Count -gt 0) {
-            $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) assigned policy/policies do not meet this requirement. "
-            $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it."
-        }
+        $testResultMarkdown += "`nWell done. Every assigned Android app protection policy keeps organization data inside managed apps."
+    } elseif ($needsInvestigation) {
+        $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) of the assigned policy/policies do not meet this requirement. "
+        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, Intune leaves the stricter policy in conflict. "
+        $testResultMarkdown += "Which users are protected depends on which policy reaches them, so this needs review."
     } else {
         $unassigned = @($policies | Where-Object { ($_.OutboundDataTransfer -in @('managedApps', 'none') -and $_.ClipboardSharingLevel -in @('managedApps', 'managedAppsWithPasteIn', 'blocked') -and $_.SaveAsBlocked -and $_.DataBackupBlocked) -and -not $_.IsAssigned })
         if ($unassigned.Count -gt 0) {
@@ -121,6 +125,9 @@
     }
 
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
+    if ($needsInvestigation) {
+        return $null
+    }
     return $testResult
 }

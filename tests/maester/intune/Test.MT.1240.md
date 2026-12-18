@@ -1,4 +1,4 @@
-Ensure at least one **assigned** iOS app protection policy encrypts organization data.
+﻿Ensure at least one **assigned** iOS app protection policy encrypts organization data.
 
 App protection encryption puts the organization's data in the managed apps under a key the Intune App SDK controls, separately from whatever the user has done with the device. On an unenrolled phone the organization cannot require a device passcode, and iOS data protection is only as strong as the passcode behind it: a device with no passcode gives little protection to files at rest.
 
@@ -6,7 +6,7 @@ The setting is a choice of **when** the data is encrypted, not a simple switch. 
 
 A pass needs one of **whenDeviceLocked**, **whenDeviceLockedExceptOpenFiles** or **afterDeviceRestart**, on a policy that is assigned.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 
