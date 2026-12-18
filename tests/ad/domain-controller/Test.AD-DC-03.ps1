@@ -60,10 +60,7 @@
 
     # The collector leaves out a DC whose SMB configuration it could not read, so compare with the DC list:
     # a DC that was not read is not in the counts and needs a manual review.
-    $readDCNames = @($smbConfigs | ForEach-Object { [string]$_.DCName })
-    $unreadDCs = @(@($adState.DomainControllers) | ForEach-Object {
-            if ($_.DnsHostName) { [string]$_.DnsHostName } else { [string]$_.Name }
-        } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and $readDCNames -notcontains $_ })
+    $unreadDCs = @(Get-MtAdDcSmbUnreadName)
 
     # Test passes if we successfully retrieved data
     $testResult = $smbConfigs.Count -gt 0

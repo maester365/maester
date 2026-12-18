@@ -60,6 +60,30 @@
         }
     }
 
+    It 'counts a domain controller as read when <Case>' -ForEach @(
+        @{ Case = 'it was read under its short name and the list has its DNS host name'; Dc = @{ Name = 'DC02'; DnsHostName = 'dc02.contoso.com' }; ReadAs = 'DC02' }
+        @{ Case = 'it was read under its DNS host name and the list has only its name'; Dc = @{ Name = 'DC02'; DnsHostName = $null }; ReadAs = 'dc02.contoso.com' }
+        @{ Case = 'the read name differs from its DNS host name only in case'; Dc = @{ Name = 'DC02'; DnsHostName = 'DC02.contoso.com' }; ReadAs = 'dc02.contoso.com' }
+    ) {
+        $script:DomainState = @{
+            DomainControllers = @(
+                [pscustomobject]@{ Name = 'DC01'; DnsHostName = 'dc01.contoso.com' }
+                [pscustomobject]$Dc
+            )
+            SmbConfigurations = @(
+                New-TestSmbConfiguration -Name 'dc01.contoso.com' -Smb311 $true
+                New-TestSmbConfiguration -Name $ReadAs -Smb311 $false
+            )
+        }
+
+        Test-MtAdDcSmbv311EnabledCount | Should -BeTrue
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            -not $Investigate -and
+            $Result -notlike '*DCs not read*'
+        }
+    }
+
     It 'skips when Active Directory is not connected' {
         $script:DomainState = $null
 

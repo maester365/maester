@@ -63,10 +63,7 @@
 
     # The collector leaves out a DC whose SMB configuration it could not read, so compare with the DC list:
     # a DC that was not read is not counted as compliant.
-    $readDCNames = @($smbConfigs | ForEach-Object { [string]$_.DCName })
-    $unreadDCs = @(@($adState.DomainControllers) | ForEach-Object {
-            if ($_.DnsHostName) { [string]$_.DnsHostName } else { [string]$_.Name }
-        } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and $readDCNames -notcontains $_ })
+    $unreadDCs = @(Get-MtAdDcSmbUnreadName)
 
     # Test passes if no DCs have SMBv1 enabled; a DC that could not be read needs a manual review.
     $testResult = $smbv1EnabledCount -eq 0
