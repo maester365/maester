@@ -41,7 +41,7 @@ This test counts computers with and without the `dNSHostName` attribute populate
 - Computers without DNS host names
 - Percentage coverage
 
-The default outcome is **Investigate**. If your provisioning policy requires a DNS host name on every computer account, enable pass/fail with `Invoke-MtTest -Id AD-DCOMP-07 -Parameter @{ EnforceBaseline = $true }` or set `TestSettings[].Parameters.EnforceBaseline` to `true` for this ID in `maester-config.json`. The check fails if any computer account (including disabled accounts) has an empty or unset host name and passes otherwise. It does not check whether the name resolves. In baseline mode, an empty inventory or an uncollected `dNSHostName` field is **Investigate**. An unavailable inventory is an **Error**.
+The default outcome is **Investigate**. If your provisioning policy requires a DNS host name on every computer account, enable pass/fail with `Invoke-MtTest -Id AD-DCOMP-07 -Parameter @{ RequireDnsHostName = $true }` or set `TestSettings[].Parameters.RequireDnsHostName` to `true` for this ID in `maester-config.json`. The check fails if any computer account (including disabled accounts) has an empty or unset host name and passes otherwise. It does not check whether the name resolves. In baseline mode, an empty inventory or an uncollected `dNSHostName` field is **Investigate**. An unavailable inventory is an **Error**.
 
 #### Related Tests
 

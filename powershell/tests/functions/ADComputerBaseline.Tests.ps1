@@ -24,9 +24,9 @@
     }
 
     Context '<Id>' -ForEach @(
-        @{ Id = 'AD-COMP-03'; Check = 'Test-MtAdComputerCreatorSidCount'; Field = 'CreatorSid'; Finding = 'S-1-5-21-1-2-3-1100'; Metric = 'Computers with CreatorSid' }
-        @{ Id = 'AD-COMP-05'; Check = 'Test-MtAdComputerSidHistoryCount'; Field = 'SidHistory'; Finding = @('S-1-5-21-1-2-3-1100', 'S-1-5-21-1-2-3-1101'); Metric = 'Computers with SID History' }
-        @{ Id = 'AD-DCOMP-07'; Check = 'Test-MtAdComputerDnsHostNameCount'; Field = 'DnsHostName'; Finding = ''; Metric = 'Computers without DNS Host Name' }
+        @{ Id = 'AD-COMP-03'; Check = 'Test-MtAdComputerCreatorSidCount'; Baseline = @{ EnforceBaseline = $true }; Field = 'CreatorSid'; Finding = 'S-1-5-21-1-2-3-1100'; Metric = 'Computers with CreatorSid' }
+        @{ Id = 'AD-COMP-05'; Check = 'Test-MtAdComputerSidHistoryCount'; Baseline = @{ EnforceBaseline = $true }; Field = 'SidHistory'; Finding = @('S-1-5-21-1-2-3-1100', 'S-1-5-21-1-2-3-1101'); Metric = 'Computers with SID History' }
+        @{ Id = 'AD-DCOMP-07'; Check = 'Test-MtAdComputerDnsHostNameCount'; Baseline = @{ RequireDnsHostName = $true }; Field = 'DnsHostName'; Finding = ''; Metric = 'Computers without DNS Host Name' }
     ) {
         It 'reports Investigate by default even when findings exist' {
             $script:State.Computers[0].$Field = $Finding
@@ -36,35 +36,43 @@
         }
 
         It 'passes the opt-in baseline with clean evidence' {
-            (& $Check -EnforceBaseline $true) | Should -BeTrue
+            (& $Check @Baseline) | Should -BeTrue
             $script:Detail.Investigate | Should -BeFalse
             $script:Detail.Text | Should -BeLike "*| $Metric | 0 |*"
         }
 
         It 'fails the opt-in baseline with findings and reports the count' {
             $script:State.Computers[0].$Field = $Finding
-            (& $Check -EnforceBaseline $true) | Should -BeFalse
+            (& $Check @Baseline) | Should -BeFalse
             $script:Detail.Investigate | Should -BeFalse
             $script:Detail.Text | Should -BeLike "*| $Metric | 1 |*"
         }
 
         It 'does not pass or fail the baseline when the field was not collected' {
             $script:State.Computers[0].PSObject.Properties.Remove($Field)
-            (& $Check -EnforceBaseline $true) | Should -BeNullOrEmpty
+            (& $Check @Baseline) | Should -BeNullOrEmpty
             $script:Detail.Investigate | Should -BeTrue
             $script:Detail.Text | Should -Not -BeLike "*| $Metric |*"
         }
 
         It 'does not pass or fail the baseline when the inventory is empty' {
             $script:State.Computers = @()
-            (& $Check -EnforceBaseline $true) | Should -BeNullOrEmpty
+            (& $Check @Baseline) | Should -BeNullOrEmpty
             $script:Detail.Investigate | Should -BeTrue
         }
 
         It 'preserves the error when the inventory is unavailable' {
             $script:State.Computers = $null
-            { & $Check -EnforceBaseline $true } | Should -Throw '*Computer inventory is required*'
+            { & $Check @Baseline } | Should -Throw '*Computer inventory is required*'
         }
+    }
+
+    It 'exposes an off-by-default DNS host name requirement in the native catalog' {
+        $test = Get-MtTest -Id AD-DCOMP-07
+        $test.IsValid | Should -BeTrue
+        $parameter = $test.Parameters | Where-Object Name -eq 'RequireDnsHostName'
+        $parameter.Type | Should -Be 'switch'
+        $parameter.Default | Should -BeFalse
     }
 
     It 'checks CreatorSid only on enabled computers and does not assume an unknown state is disabled' {

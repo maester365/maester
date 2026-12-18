@@ -17,7 +17,7 @@
     .EXAMPLE
     Test-MtAdComputerDnsHostNameCount
 
-    Reports DNS host name coverage for review. With -EnforceBaseline $true, fails if any
+    Reports DNS host name coverage for review. With -RequireDnsHostName, fails if any
     computer is missing a DNS host name.
 
     .LINK
@@ -40,7 +40,7 @@
     [OutputType([bool])]
     param(
         # Require every computer to have a DNS host name instead of reporting coverage for review.
-        [bool] $EnforceBaseline = $false
+        [switch] $RequireDnsHostName = $false
     )
 
     Write-Verbose "Starting Test-MtAdComputerDnsHostNameCount"
@@ -53,7 +53,7 @@
     Write-Verbose "Filtering/counting computer dns host name count"
 
     $computers = $adState.Computers
-    if ($EnforceBaseline -and (@($computers).Count -eq 0 -or @($computers | Where-Object { -not $_.PSObject.Properties['DnsHostName'] }).Count -gt 0)) {
+    if ($RequireDnsHostName -and (@($computers).Count -eq 0 -or @($computers | Where-Object { -not $_.PSObject.Properties['DnsHostName'] }).Count -gt 0)) {
         Add-MtTestResultDetail -Result 'Computer inventory is empty or DNS host names were not collected. The DNS host name baseline cannot be evaluated.' -Investigate
         return $null
     }
@@ -66,7 +66,7 @@
     $withoutDnsCount = ($computersWithoutDns | Measure-Object).Count
     $totalComputers = ($computers | Measure-Object).Count
 
-    $testResult = -not $EnforceBaseline -or $withoutDnsCount -eq 0
+    $testResult = -not $RequireDnsHostName -or $withoutDnsCount -eq 0
 
     $result = "| Metric | Value |" + "`n"
     $result += "| --- | --- |" + "`n"
@@ -97,7 +97,7 @@
     Write-Verbose "Counts computed"
 
     $summary = 'DNS host name configuration has been analyzed. DNS host names are required for proper Kerberos authentication.'
-    if ($EnforceBaseline) {
+    if ($RequireDnsHostName) {
         $summary = if ($testResult) {
             'Well done. Every computer account has a DNS host name set.'
         } else {
@@ -107,7 +107,7 @@
     $testResultMarkdown = "$summary`n`n%TestResult%"
     $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:(-not $EnforceBaseline)
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:(-not $RequireDnsHostName)
     Write-Verbose "Completed Test-MtAdComputerDnsHostNameCount"
 
     return $testResult
