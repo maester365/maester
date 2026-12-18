@@ -17,7 +17,8 @@
     .EXAMPLE
     Test-MtAdComputerDnsHostNameCount
 
-    Returns $true if computer data is accessible.
+    Reports DNS host name coverage for review. With -EnforceBaseline $true, fails if any
+    computer is missing a DNS host name.
 
     .LINK
     https://maester.dev/docs/tests/AD-DCOMP-07
@@ -37,7 +38,10 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Require every computer to have a DNS host name instead of reporting coverage for review.
+        [bool] $EnforceBaseline = $false
+    )
 
     Write-Verbose "Starting Test-MtAdComputerDnsHostNameCount"
     $adState = Get-MtADDomainState -Categories @('Computers')
@@ -49,6 +53,10 @@
     Write-Verbose "Filtering/counting computer dns host name count"
 
     $computers = $adState.Computers
+    if ($EnforceBaseline -and (@($computers).Count -eq 0 -or @($computers | Where-Object { -not $_.PSObject.Properties['DnsHostName'] }).Count -gt 0)) {
+        Add-MtTestResultDetail -Result 'Computer inventory is empty or DNS host names were not collected. The DNS host name baseline cannot be evaluated.' -Investigate
+        return $null
+    }
 
     # Count computers with and without DNS host name
     $computersWithDns = $computers | Where-Object { $_.dNSHostName -and $_.dNSHostName -ne '' }
@@ -58,7 +66,7 @@
     $withoutDnsCount = ($computersWithoutDns | Measure-Object).Count
     $totalComputers = ($computers | Measure-Object).Count
 
-    $testResult = $true
+    $testResult = -not $EnforceBaseline -or $withoutDnsCount -eq 0
 
     $result = "| Metric | Value |" + "`n"
     $result += "| --- | --- |" + "`n"
@@ -88,10 +96,18 @@
     }
     Write-Verbose "Counts computed"
 
-    $testResultMarkdown = "DNS host name configuration has been analyzed. DNS host names are required for proper Kerberos authentication.`n`n%TestResult%"
+    $summary = 'DNS host name configuration has been analyzed. DNS host names are required for proper Kerberos authentication.'
+    if ($EnforceBaseline) {
+        $summary = if ($testResult) {
+            'Well done. Every computer account has a DNS host name set.'
+        } else {
+            "$withoutDnsCount computer accounts lack a DNS host name. Review provisioning or remove stale accounts after verifying they are no longer needed."
+        }
+    }
+    $testResultMarkdown = "$summary`n`n%TestResult%"
     $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:(-not $EnforceBaseline)
     Write-Verbose "Completed Test-MtAdComputerDnsHostNameCount"
 
     return $testResult

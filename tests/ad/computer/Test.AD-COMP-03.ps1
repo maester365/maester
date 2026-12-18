@@ -11,8 +11,8 @@
     .EXAMPLE
     Test-MtAdComputerCreatorSidCount
 
-    Returns $true if computer object data is accessible, $false otherwise.
-    The test result includes the count of computers with CreatorSid set.
+    Reports the CreatorSid count for review. With -EnforceBaseline $true, fails if any
+    enabled computer has CreatorSid set.
 
     .LINK
     https://maester.dev/docs/tests/AD-COMP-03
@@ -32,7 +32,10 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Require zero enabled computers with CreatorSid set instead of reporting the count for review.
+        [bool] $EnforceBaseline = $false
+    )
 
     Write-Verbose "Starting Test-MtAdComputerCreatorSidCount"
 
@@ -46,7 +49,12 @@
     $computers = $adState.Computers
     if (@($computers).Count -eq 0 -or @($computers | Where-Object { -not $_.PSObject.Properties['CreatorSid'] }).Count -gt 0) {
         Add-MtTestResultDetail -Result 'CreatorSid is not collected in the cached computer inventory. This test cannot determine how many accounts have it.' -Investigate
+        if ($EnforceBaseline) { return $null }
         return $false
+    }
+    if ($EnforceBaseline -and @($computers | Where-Object { $null -eq $_.Enabled }).Count -gt 0) {
+        Add-MtTestResultDetail -Result 'Enabled state is missing for one or more computer accounts. The CreatorSid baseline cannot be evaluated.' -Investigate
+        return $null
     }
 
     # Count enabled computers with CreatorSid attribute
@@ -60,31 +68,31 @@
     $enabledCount = ($computers | Where-Object { $_.Enabled -eq $true } | Measure-Object).Count
     $totalCount = ($computers | Measure-Object).Count
 
-    # Test passes if we successfully retrieved computer data
-    $testResult = $totalCount -gt 0
-
-    # Generate markdown results
-    if ($testResult) {
-        $percentage = if ($enabledCount -gt 0) {
-            [Math]::Round(($creatorSidCount / $enabledCount) * 100, 2)
-        } else {
-            0
-        }
-
-        $result = "| Metric | Value |" + "`n"
-        $result += "| --- | --- |" + "`n"
-        $result += "| Total Computers | $totalCount |" + "`n"
-        $result += "| Enabled Computers | $enabledCount |" + "`n"
-        $result += "| Computers with CreatorSid | $creatorSidCount |" + "`n"
-        $result += "| CreatorSid Percentage | $percentage% |" + "`n" + "`n"
-
-        $testResultMarkdown = "Active Directory computer objects have been analyzed. $creatorSidCount out of $enabledCount enabled computers ($percentage%) have the CreatorSid attribute set.`n`n%TestResult%"
-        $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
+    $percentage = if ($enabledCount -gt 0) {
+        [Math]::Round(($creatorSidCount / $enabledCount) * 100, 2)
     } else {
-        $testResultMarkdown = "Unable to retrieve Active Directory computer objects. Ensure you have appropriate permissions and the Active Directory module is installed."
+        0
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate
+    $summary = "$creatorSidCount out of $enabledCount enabled computers ($percentage%) have CreatorSid set."
+    if ($EnforceBaseline) {
+        $summary = if ($creatorSidCount -eq 0) {
+            'Well done. No enabled computer accounts have CreatorSid set.'
+        } else {
+            "$summary Review how these accounts were provisioned against your computer-join policy."
+        }
+    }
+    $result = @"
+$summary
 
-    return $testResult
+| Metric | Value |
+| --- | --- |
+| Total Computers | $totalCount |
+| Enabled Computers | $enabledCount |
+| Computers with CreatorSid | $creatorSidCount |
+| CreatorSid Percentage | $percentage% |
+"@
+
+    Add-MtTestResultDetail -Result $result -Investigate:(-not $EnforceBaseline)
+    return (-not $EnforceBaseline -or $creatorSidCount -eq 0)
 }

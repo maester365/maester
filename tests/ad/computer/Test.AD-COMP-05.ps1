@@ -14,8 +14,8 @@
     .EXAMPLE
     Test-MtAdComputerSidHistoryCount
 
-    Returns $true if computer object data is accessible, $false otherwise.
-    The test result includes the count of computers with SID History.
+    Reports the SID History count for review. With -EnforceBaseline $true, fails if any
+    computer has SID History set.
 
     .LINK
     https://maester.dev/docs/tests/AD-COMP-05
@@ -35,17 +35,23 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Require zero computers with SID History set instead of reporting the count for review.
+        [bool] $EnforceBaseline = $false
+    )
 
     Write-Verbose "Starting Test-MtAdComputerSidHistoryCount"
 
     # Get AD domain state data (uses cached data if available)
     $adState = Get-MtADDomainState -Categories @('Computers')
 
-    # If unable to retrieve AD data, skip the test
     if ($null -eq $adState -or $null -eq $adState.Computers) { throw 'Computer inventory is required to review SID history.' }
 
     $computers = $adState.Computers
+    if ($EnforceBaseline -and (@($computers).Count -eq 0 -or @($computers | Where-Object { -not $_.PSObject.Properties['SidHistory'] }).Count -gt 0)) {
+        Add-MtTestResultDetail -Result 'Computer inventory is empty or SID History was not collected. The SID History baseline cannot be evaluated.' -Investigate
+        return $null
+    }
 
     # Count computers with SID History
     $computersWithSidHistory = $computers | Where-Object {
@@ -56,7 +62,6 @@
     $sidHistoryCount = ($computersWithSidHistory | Measure-Object).Count
     $totalCount = ($computers | Measure-Object).Count
 
-    # Test passes if we successfully retrieved computer data
     $testResult = $sidHistoryCount -eq 0
 
     # Generate markdown results
@@ -73,13 +78,21 @@
         $result += "| Computers with SID History | $sidHistoryCount |" + "`n"
         $result += "| SID History Percentage | $percentage% |" + "`n" + "`n"
 
-        $testResultMarkdown = "Active Directory computer objects have been analyzed. $sidHistoryCount out of $totalCount computers ($percentage%) have SID History set.`n`n%TestResult%"
+        $summary = "$sidHistoryCount out of $totalCount computers ($percentage%) have SID History set."
+        if ($EnforceBaseline) {
+            $summary = if ($testResult) {
+                'Well done. No computer accounts have SID History set.'
+            } else {
+                "$summary Confirm migration is complete and verify resource access before removing SID History."
+            }
+        }
+        $testResultMarkdown = "$summary`n`n%TestResult%"
         $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
     } else {
         $testResultMarkdown = "Unable to retrieve Active Directory computer objects. Ensure you have appropriate permissions and the Active Directory module is installed."
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:(-not $EnforceBaseline)
 
     return $testResult
 }
