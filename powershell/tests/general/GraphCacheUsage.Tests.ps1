@@ -19,6 +19,8 @@
         'powershell/public/connect/Clear-MtExoCache.ps1'
         'powershell/public/connect/Clear-MtADCache.ps1'
         'powershell/public/connect/Clear-MtDnsCache.ps1'
+        # The AD collector owns the AD cache and marks the group member cache stale when it reloads Users or Groups.
+        'powershell/public/services/ad/Get-MtADDomainState.ps1'
         # Session lifecycle, not a check: disconnecting and resetting the module clear the caches.
         'powershell/public/connect/Disconnect-Maester.ps1'
         # Switching between the tenant and a Graph fixture set (record and replay) starts with an empty cache.
