@@ -27,6 +27,36 @@ Describe 'Get-MtADDomainState: Target-Scoped Cache Keys' {
         }
     }
 
+    It 'clears group member cache when Clear-MtADCache clears the <Category> category' -ForEach @(
+        @{ Category = 'Users' }
+        @{ Category = 'Groups' }
+    ) {
+        InModuleScope Maester -Parameters @{ Category = $Category } {
+            param($Category)
+            $script:__MtLdapGroupMemberCache = @{'dc:group1' = @('member1')}
+            Clear-MtADCache -Categories $Category
+            $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+        }
+    }
+
+    It 'clears group member cache when Get-MtADDomainState is called with -Refresh' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
+        InModuleScope Maester {
+            $savedConnection = $__MtSession.ADConnection
+            try {
+                Clear-MtADCache
+                $__MtSession.ADConnection = [pscustomobject]@{ ProtocolValidated = $true }
+                $script:__MtLdapGroupMemberCache = @{'dc:group1' = @('member1')}
+                Get-MtADDomainState -Categories Users -Refresh -ErrorAction SilentlyContinue | Out-Null
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+            }
+            finally {
+                $__MtSession.ADConnection = $savedConnection
+            }
+        }
+    }
+
     It 'includes target identity in metadata cache key when ResolvedDomain and ResolvedServer are set' -Skip {
         # Skipped: requires full mock environment for Get-MtADDomainState internals
     }

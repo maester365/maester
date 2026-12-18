@@ -697,6 +697,8 @@
 
     # If refresh, remove old cache entries before collection to avoid stale data on failure
     if ($Refresh) {
+        # Group membership is memoized outside ADCache; reset it so it can't outlive a refreshed inventory.
+        $script:__MtLdapGroupMemberCache = @{}
         if ($__MtSession.ADCache.ContainsKey($metadataCacheKey)) {
             $__MtSession.ADCache.Remove($metadataCacheKey)
         }

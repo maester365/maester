@@ -122,6 +122,51 @@
         }
     }
 
+    It 'fails when a user whose primary group is nested in Domain Admins has an SPN' {
+        $admin = New-TestUser -Name 'Administrator' -Rid 500
+        $primary = New-TestUser -Name 'svc-nested-primary' -Rid 1105 -Spn 'HTTP/app04.contoso.com' -PrimaryGroupId 1500
+        $script:DomainState = New-TestDomainState -Users @($admin, $primary)
+        $script:Members[$script:AdminsDn] = @((New-TestMember $admin), [pscustomobject]@{ DistinguishedName = $script:NestedDn; Sid = "$script:DomainSid-1500" })
+
+        Test-MtAdUserSpnDomainAdminCount | Should -BeFalse
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*| Domain Admin Accounts | 2 |*' -and
+            $Result -like '*| svc-nested-primary | 1 |*'
+        }
+    }
+
+    It 'does not count a user whose primary group is not under Domain Admins' {
+        $admin = New-TestUser -Name 'Administrator' -Rid 500
+        $outsider = New-TestUser -Name 'svc-outside-primary' -Rid 1106 -Spn 'HTTP/app05.contoso.com' -PrimaryGroupId 1500
+        $script:DomainState = New-TestDomainState -Users @($admin, $outsider)
+        $script:Members[$script:AdminsDn] = @(New-TestMember $admin)
+
+        Test-MtAdUserSpnDomainAdminCount | Should -BeTrue
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*| Domain Admin Accounts | 1 |*' -and
+            $Result -like '*| Domain Admins with SPNs | 0 |*' -and
+            $Result -notlike '*svc-outside-primary*'
+        }
+    }
+
+    It 'counts a user once when both a member link and the primary group make it a Domain Admin' {
+        $admin = New-TestUser -Name 'Administrator' -Rid 500
+        $both = New-TestUser -Name 'svc-both' -Rid 1107 -Spn 'HTTP/app06.contoso.com' -PrimaryGroupId 1500
+        $script:DomainState = New-TestDomainState -Users @($admin, $both)
+        $script:Members[$script:AdminsDn] = @((New-TestMember $admin), (New-TestMember $both), [pscustomobject]@{ DistinguishedName = $script:NestedDn; Sid = "$script:DomainSid-1500" })
+
+        Test-MtAdUserSpnDomainAdminCount | Should -BeFalse
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*| Domain Admin Accounts | 2 |*' -and
+            $Result -like '*| Domain Admins with SPNs | 1 |*' -and
+            $Result -like '*| Total SPNs on Domain Admins | 1 |*' -and
+            ([regex]::Matches($Result, '\| svc-both \|')).Count -eq 1
+        }
+    }
+
     It 'passes when no Domain Admins member has an SPN' {
         $admin = New-TestUser -Name 'Administrator' -Rid 500
         $direct = New-TestUser -Name 'alice' -Rid 1101

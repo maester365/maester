@@ -134,6 +134,11 @@
                 }
             }
         }
+
+        # Group membership is memoized outside ADCache; reset it with the Users or Groups inventory.
+        if ($Categories -contains 'Users' -or $Categories -contains 'Groups') {
+            $script:__MtLdapGroupMemberCache = @{}
+        }
     }
     # If we reach here, we have performed the scoped clearing (or none was required).
     # Do not overwrite non-scoped caches here.

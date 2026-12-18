@@ -5,9 +5,9 @@
 
     .DESCRIPTION
     Identifies Domain Admins by the domain SID and RID 512, walks its direct and nested
-    members, and adds the users whose primary group ID is 512, which the group's member
-    attribute doesn't list. RID 500 alone identifies the built-in Administrator account,
-    not the group.
+    members, and adds the users whose primary group is Domain Admins or a group nested in
+    it, which the member attribute doesn't list. RID 500 alone identifies the built-in
+    Administrator account, not the group.
 
     User members are returned in Users. Computers, managed service accounts and foreign
     security principals are returned in NotEvaluated, because the checks read the SPNs of
@@ -64,15 +64,30 @@
 
     $usersByDn = @{}
     $adminUserDns = @{}
+    $usersByPrimaryGroupId = @{}
     foreach ($user in @($DomainState.Users)) {
         $userDn = [string]$user.DistinguishedName
         if ([string]::IsNullOrWhiteSpace($userDn)) { continue }
         $usersByDn[$userDn] = $user
         # Primary group membership isn't recorded in the group's member attribute.
         if ($user.PrimaryGroupId -eq 512) { $adminUserDns[$userDn] = $true }
+        if ($null -ne $user.PrimaryGroupId) {
+            $primaryGroupId = [string]$user.PrimaryGroupId
+            if (-not $usersByPrimaryGroupId.ContainsKey($primaryGroupId)) { $usersByPrimaryGroupId[$primaryGroupId] = [System.Collections.Generic.List[string]]::new() }
+            $usersByPrimaryGroupId[$primaryGroupId].Add($userDn)
+        }
     }
     $groupDns = @{}
-    foreach ($group in @($DomainState.Groups)) { $groupDns[[string]$group.DistinguishedName] = $true }
+    $groupRids = @{}
+    foreach ($group in @($DomainState.Groups)) {
+        $groupDn = [string]$group.DistinguishedName
+        $groupDns[$groupDn] = $true
+        # A primary group ID is the RID of a group in the user's own domain.
+        $groupSid = ConvertTo-MtAdSidText -Sid $group.Sid
+        if ($groupSid.StartsWith("$domainSid-", [System.StringComparison]::OrdinalIgnoreCase)) {
+            $groupRids[$groupDn] = $groupSid.Substring($domainSid.Length + 1)
+        }
+    }
 
     $notEvaluated = [System.Collections.Generic.List[object]]::new()
     $unresolved = [System.Collections.Generic.List[object]]::new()
@@ -95,6 +110,10 @@
             } elseif ($groupDns.ContainsKey($memberDn) -or $objectClass -eq 'group') {
                 if (-not $visitedGroups.ContainsKey($memberDn)) {
                     $visitedGroups[$memberDn] = $true
+                    # Users whose primary group is this nested group aren't in its member attribute either.
+                    if ($groupRids.ContainsKey($memberDn) -and $usersByPrimaryGroupId.ContainsKey($groupRids[$memberDn])) {
+                        foreach ($primaryMemberDn in $usersByPrimaryGroupId[$groupRids[$memberDn]]) { $adminUserDns[$primaryMemberDn] = $true }
+                    }
                     foreach ($child in @(Get-MtLdapGroupMember -Connection $connection -GroupDistinguishedName $memberDn)) {
                         $pending.Enqueue($child)
                     }

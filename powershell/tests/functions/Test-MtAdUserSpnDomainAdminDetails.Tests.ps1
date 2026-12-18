@@ -122,6 +122,20 @@
         }
     }
 
+    It 'fails when a user whose primary group is nested in Domain Admins has an SPN' {
+        $admin = New-TestUser -Name 'Administrator' -Rid 500
+        $primary = New-TestUser -Name 'svc-nested-primary' -Rid 1105 -Spn 'HTTP/app04.contoso.com' -PrimaryGroupId 1500
+        $script:DomainState = New-TestDomainState -Users @($admin, $primary)
+        $script:Members[$script:AdminsDn] = @((New-TestMember $admin), [pscustomobject]@{ DistinguishedName = $script:NestedDn; Sid = "$script:DomainSid-1500" })
+
+        Test-MtAdUserSpnDomainAdminDetails | Should -BeFalse
+
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*| Domain Admin Accounts | 2 |*' -and
+            $Result -like '*| svc-nested-primary | HTTP/app04.contoso.com | HTTP | app04.contoso.com | Yes |*'
+        }
+    }
+
     It 'counts an SPN whose host part ends with an instance name instead of a port' {
         $admin = New-TestUser -Name 'Administrator' -Rid 500 -Spn 'MSSQLSvc/sql02.contoso.com:SQLEXPRESS'
         $script:DomainState = New-TestDomainState -Users @($admin)
