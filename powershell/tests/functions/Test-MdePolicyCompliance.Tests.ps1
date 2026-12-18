@@ -237,6 +237,88 @@ Describe 'Test-MdePolicyCompliance' {
             $result.HasConflict | Should -BeTrue
         }
     }
+
+    Context 'Security baselines and settings catalog policies (issue 2208)' {
+        BeforeAll {
+            InModuleScope Maester {
+                $script:NetworkId = 'device_vendor_msft_policy_config_defender_enablenetworkprotection'
+                # Adds supplemental policies (name => @(family, settings)) to a policy configuration.
+                $script:AddSupplemental = {
+                    param([hashtable] $Config, [System.Collections.Specialized.OrderedDictionary] $Policies)
+                    $Config.SupplementalPolicies = @(foreach ($name in $Policies.Keys) {
+                            $id = "id-$name"
+                            $script:MdeSettings["deviceManagement/configurationPolicies/$id/settings"] = @($Policies[$name][1])
+                            [pscustomobject]@{ id = $id; name = $name; templateReference = [pscustomobject]@{ templateFamily = $Policies[$name][0] } }
+                        })
+                    $Config
+                }
+                $script:Network = @{ SettingId = $script:NetworkId; ComplianceCheck = 'Enum'; ValidValues = @('_1', '_2') }
+            }
+        }
+
+        It 'passes when the Antivirus policy leaves the setting unconfigured and a security baseline sets it' {
+            InModuleScope Maester {
+                $config = & $script:NewPolicyConfiguration ([ordered]@{ 'Windows MDE - U - Antivirus Scan' = @() })
+                $config = & $script:AddSupplemental $config ([ordered]@{
+                        'Security Baseline for Windows 10 and later' = @('baseline', @(& $script:NewSetting $script:NetworkId '_1'))
+                    })
+                $result = Test-MdePolicyCompliance -PolicyConfiguration $config @script:Network
+                $result.IsCompliant | Should -BeTrue
+                $result.CompliantPolicies | Should -Be @('Security Baseline for Windows 10 and later (security baseline)')
+                $result.NotConfiguredPolicies | Should -Be @('Windows MDE - U - Antivirus Scan')
+                $result.TotalCount | Should -Be 2
+                $result.SupplementalCount | Should -Be 1
+            }
+        }
+
+        It 'ignores supplemental policies that do not set the setting' {
+            InModuleScope Maester {
+                $config = & $script:NewPolicyConfiguration ([ordered]@{ 'AV - Core' = @(& $script:NewSetting $script:NetworkId '_1') })
+                $config = & $script:AddSupplemental $config ([ordered]@{
+                        'BitLocker' = @('none', @(& $script:NewSetting 'device_vendor_msft_bitlocker_requiredeviceencryption' '_1'))
+                    })
+                $result = Test-MdePolicyCompliance -PolicyConfiguration $config @script:Network -ComplianceLogic AllPolicies
+                $result.IsCompliant | Should -BeTrue
+                $result.TotalCount | Should -Be 1
+                $result.SupplementalCount | Should -Be 0
+                @($result.NotConfiguredPolicies).Count | Should -Be 0
+            }
+        }
+
+        It 'fails when a settings catalog policy sets a value the Antivirus policy contradicts' {
+            InModuleScope Maester {
+                $config = & $script:NewPolicyConfiguration ([ordered]@{ 'AV - Core' = @(& $script:NewSetting $script:NetworkId '_1') })
+                $config = & $script:AddSupplemental $config ([ordered]@{
+                        'Legacy Defender' = @('none', @(& $script:NewSetting $script:NetworkId '_0'))
+                    })
+                $result = Test-MdePolicyCompliance -PolicyConfiguration $config @script:Network
+                $result.IsCompliant | Should -BeFalse
+                $result.HasConflict | Should -BeTrue
+                $result.NonCompliantPolicies | Should -Be @('Legacy Defender (settings catalog)')
+            }
+        }
+
+        It 'passes an optional setting (MT.1159) when the only policy is a baseline that leaves it out' {
+            InModuleScope Maester {
+                $config = & $script:NewPolicyConfiguration ([ordered]@{})
+                $config = & $script:AddSupplemental $config ([ordered]@{ 'Baseline' = @('baseline', @(& $script:NewSetting $script:NetworkId '_1')) })
+                foreach ($logic in 'EffectivePolicy', 'AllPolicies', 'AnyPolicy') {
+                    $result = Test-MdePolicyCompliance -PolicyConfiguration $config -SettingId 'device_vendor_msft_policy_config_defender_schedulequickscantime' -ComplianceCheck NotRequired -ComplianceLogic $logic
+                    $result.IsCompliant | Should -BeTrue -Because "$logic should treat an optional setting left out of a baseline as compliant"
+                }
+            }
+        }
+
+        It 'still fails when no policy of either kind sets the setting' {
+            InModuleScope Maester {
+                $config = & $script:NewPolicyConfiguration ([ordered]@{ 'AV - Core' = @() })
+                $config = & $script:AddSupplemental $config ([ordered]@{ 'Baseline' = @('baseline', @()) })
+                $result = Test-MdePolicyCompliance -PolicyConfiguration $config @script:Network
+                $result.IsCompliant | Should -BeFalse
+                $result.NotConfiguredPolicies | Should -Be @('AV - Core')
+            }
+        }
+    }
 }
 
 Describe 'Get-MdePolicyConfiguration' {
@@ -261,6 +343,34 @@ Describe 'Get-MdePolicyConfiguration' {
             $config = Get-MdePolicyConfiguration
             $config.ConfigurationPolicies.name | Should -Be @('AV - Core', 'AV - Developer')
             $config.PolicyFiltering | Should -Be 'OnlyAssigned'
+        }
+    }
+
+    It 'returns assigned Windows security baselines and settings catalog policies that set Defender settings' {
+        InModuleScope Maester {
+            $other = { param($id, $name, $family, $platform) [pscustomobject]@{ id = $id; name = $name; platforms = $platform; templateReference = [pscustomobject]@{ templateDisplayName = $name; templateFamily = $family } } }
+            $script:MdeTestPolicies += @(
+                (& $other 'b1' 'Security Baseline for Windows 10 and later' 'baseline' 'windows10'),
+                (& $other 'b2' 'Unassigned baseline' 'baseline' 'windows10'),
+                (& $other 's1' 'Defender settings catalog' 'none' 'windows10'),
+                (& $other 's2' 'Windows Hello for Business' 'none' 'windows10'),
+                (& $other 's3' 'Local admin merge' 'none' 'windows10'),
+                (& $other 'f1' 'Windows Firewall' 'endpointSecurityFirewall' 'windows10'),
+                (& $other 'm1' 'macOS settings catalog' 'none' 'macOS')
+            )
+            Mock Invoke-MtGraphRequest {
+                if ($RelativeUri -like '*/p3/assignments' -or $RelativeUri -like '*/b2/assignments') { return @() }
+                if ($RelativeUri -like '*/settings') {
+                    $definition = if ($RelativeUri -like '*/s2/settings') { 'device_vendor_msft_passportforwork_usepassportforwork' }
+                    elseif ($RelativeUri -like '*/s3/settings') { 'device_vendor_msft_defender_configuration_disablelocaladminmerge' }
+                    else { 'device_vendor_msft_policy_config_defender_enablenetworkprotection' }
+                    return @([pscustomobject]@{ settingInstance = [pscustomobject]@{ settingDefinitionId = $definition } })
+                }
+                @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } })
+            }
+            $config = Get-MdePolicyConfiguration
+            $config.SupplementalPolicies.name | Should -Be @('Security Baseline for Windows 10 and later', 'Defender settings catalog', 'Local admin merge') -Because 'a policy without Defender settings, an unassigned baseline, a firewall policy and a macOS policy are left out'
+            $config.TotalCount | Should -Be 5 -Because 'a baseline with Defender settings counts, so a tenant that manages Defender only through a baseline is evaluated instead of skipped'
         }
     }
 
@@ -305,6 +415,25 @@ Describe 'Get-MdeComplianceResultMarkdown' {
             $md | Should -Not -Match 'different value' -Because 'a pass does not establish that compliant policies use the same value'
             $md | Should -Match '\| AV - Core \| ✅ Compliant \|'
             $md | Should -Match '\| AV - Exclusions \| ➖ Not configured \|'
+        }
+    }
+
+    It 'says "Defender policies" when a security baseline or settings catalog policy was counted' {
+        InModuleScope Maester {
+            $md = Get-MdeComplianceResultMarkdown -SettingName 'Network Protection' -ExpectedState 'correctly configured' -Compliance (& $script:NewCompliance @{
+                    IsCompliant = $true; SupplementalCount = 1
+                    CompliantPolicies = @('Security Baseline for Windows 10 and later (security baseline)'); NotConfiguredPolicies = @('Windows MDE - U - Antivirus Scan') })
+            $md | Should -Match '^Well done\. Network Protection is correctly configured in 1 of the 2 assigned Defender policies;'
+            # Get-MtSafeMarkdown escapes the brackets around the policy kind.
+            $md | Should -Match '\| Security Baseline for Windows 10 and later \\\(security baseline\\\) \| ✅ Compliant \|'
+        }
+    }
+
+    It 'does not call the policies "Defender Antivirus" when none was read and nothing sets the setting' {
+        InModuleScope Maester {
+            $md = Get-MdeComplianceResultMarkdown -SettingName 'Archive scanning' -ExpectedState 'enabled' -Compliance (& $script:NewCompliance @{
+                    TotalCount = 0; AntivirusCount = 0; SupplementalCount = 0 })
+            $md | Should -Be "Archive scanning isn't set in any assigned Defender policy, so Maester can't confirm it. Set it in a policy assigned to your devices."
         }
     }
 
