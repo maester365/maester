@@ -57,7 +57,7 @@ Describe 'Get-MtADDomainState: Target-Scoped Cache Keys' {
         }
     }
 
-    It 'clears only the group member reads from the computer when Clear-MtADCache is called with -ComputerName alone' {
+    It 'clears the whole group member cache when Clear-MtADCache is called with -ComputerName alone' {
         InModuleScope Maester {
             $script:__MtLdapGroupMemberCache = @{
                 'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
@@ -65,12 +65,11 @@ Describe 'Get-MtADDomainState: Target-Scoped Cache Keys' {
             }
             $computerName = 'dc01.contoso.com'
             Clear-MtADCache -ComputerName $computerName
-            $script:__MtLdapGroupMemberCache.ContainsKey('dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com') | Should -BeFalse
-            $script:__MtLdapGroupMemberCache.ContainsKey('dc02.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com') | Should -BeTrue
+            $script:__MtLdapGroupMemberCache.Count | Should -Be 0
         }
     }
 
-    It 'clears only the group member reads from the computer when Clear-MtADCache clears Users with -ComputerName' {
+    It 'clears the whole group member cache when Clear-MtADCache clears Users with -ComputerName' {
         InModuleScope Maester {
             $script:__MtLdapGroupMemberCache = @{
                 'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
@@ -78,12 +77,11 @@ Describe 'Get-MtADDomainState: Target-Scoped Cache Keys' {
             }
             $computerName = 'dc01.contoso.com'
             Clear-MtADCache -Categories Users -ComputerName $computerName
-            $script:__MtLdapGroupMemberCache.ContainsKey('dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com') | Should -BeFalse
-            $script:__MtLdapGroupMemberCache.ContainsKey('dc02.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com') | Should -BeTrue
+            $script:__MtLdapGroupMemberCache.Count | Should -Be 0
         }
     }
 
-    It 'clears only the group member reads from the computer when Get-MtADDomainState is called with -Refresh and -ComputerName' {
+    It 'clears the whole group member cache when Get-MtADDomainState is called with -Refresh and -ComputerName' {
         Mock Test-MtConnection -ModuleName Maester { $true }
         Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
         InModuleScope Maester {
@@ -97,8 +95,29 @@ Describe 'Get-MtADDomainState: Target-Scoped Cache Keys' {
                 }
                 $computerName = 'dc01.contoso.com'
                 Get-MtADDomainState -Categories Users -ComputerName $computerName -Refresh -ErrorAction SilentlyContinue | Out-Null
-                $script:__MtLdapGroupMemberCache.ContainsKey('dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com') | Should -BeFalse
-                $script:__MtLdapGroupMemberCache.ContainsKey('dc02.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com') | Should -BeTrue
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+            }
+            finally {
+                $__MtSession.ADConnection = $savedConnection
+            }
+        }
+    }
+
+    It 'clears group member reads keyed by the resolved server name when -ComputerName is an alias' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
+        InModuleScope Maester {
+            $savedConnection = $__MtSession.ADConnection
+            try {
+                Clear-MtADCache
+                $__MtSession.ADConnection = [pscustomobject]@{ ProtocolValidated = $true }
+                # Get-MtLdapGroupMember keys its reads by the name the DC reports, not the name the caller passed.
+                $script:__MtLdapGroupMemberCache = @{
+                    'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
+                }
+                $computerName = 'ad-test.contoso.com'
+                Get-MtADDomainState -Categories Users -ComputerName $computerName -Refresh -ErrorAction SilentlyContinue | Out-Null
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 0
             }
             finally {
                 $__MtSession.ADConnection = $savedConnection

@@ -697,9 +697,9 @@
 
     # If refresh, remove old cache entries before collection to avoid stale data on failure
     if ($Refresh) {
-        # Group membership is memoized outside ADCache; reset it when Users or Groups are reloaded.
+        # Group membership is memoized outside ADCache; reset all of it when Users or Groups are reloaded.
         if ($resolvedCategories -contains 'Users' -or $resolvedCategories -contains 'Groups') {
-            Clear-MtLdapGroupMemberCache -Server $ComputerName
+            Clear-MtLdapGroupMemberCache
         }
         if ($__MtSession.ADCache.ContainsKey($metadataCacheKey)) {
             $__MtSession.ADCache.Remove($metadataCacheKey)

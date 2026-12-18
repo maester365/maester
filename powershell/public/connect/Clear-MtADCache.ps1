@@ -81,8 +81,9 @@
                 Remove-CacheKeyIfPresent -Key $key
             }
         }
-        # Users and Groups for this computer are gone, so drop the group member reads from it too.
-        Clear-MtLdapGroupMemberCache -Server $ComputerName
+        # Users and Groups for this computer are gone. Group member reads are keyed by the resolved
+        # server name, which can differ from ComputerName, so reset all of them.
+        Clear-MtLdapGroupMemberCache
         return
     }
 
@@ -139,7 +140,7 @@
 
         # Group membership is memoized outside ADCache; reset it with the Users or Groups inventory.
         if ($Categories -contains 'Users' -or $Categories -contains 'Groups') {
-            Clear-MtLdapGroupMemberCache -Server $ComputerName
+            Clear-MtLdapGroupMemberCache
         }
     }
     # If we reach here, we have performed the scoped clearing (or none was required).
