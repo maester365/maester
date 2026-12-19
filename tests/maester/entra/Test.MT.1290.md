@@ -6,7 +6,7 @@ This check reads every service principal and keeps those whose owner tenant is n
 
 The test also reads **Block foreign service principal credentials** in the tenant's default app management policy (`servicePrincipalRestrictions.credentials.foreignServicePrincipalCredentialAddition`, Microsoft Graph beta, `Policy.Read.All`). This restriction refuses new credentials on service principals of other tenants, and Microsoft turns it on gradually from December 7, 2026. It does not change the result, because the credentials already there stay valid, but when it is not enforced (not set yet, report mode, off, or the default policy off) the result says so.
 
-Some Microsoft tools add a credential on a Microsoft app on purpose, such as the certificate that Exchange hybrid writes on **Office 365 Exchange Online**. Once you have confirmed such a credential, add the service principal to the `ExcludedServicePrincipals` parameter of this test.
+Some Microsoft tools add a credential on a Microsoft app on purpose, such as the certificate that Exchange hybrid writes on **Office 365 Exchange Online**. Once you have confirmed such a credential, add the service principal to the `ExcludedServicePrincipals` parameter of this test. An older SAML application with no single sign-on mode set is listed with its signing certificate, for the same review.
 
 ### Remediation action:
 

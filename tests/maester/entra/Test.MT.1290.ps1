@@ -118,8 +118,9 @@
             # Only skipped on a SAML service principal, for the signing certificate it uses: the identifier is free
             # text, so a credential could otherwise hide behind a Sign key it was given the identifier of.
             $SigningIds = @()
-            # Older SAML apps can have no preferredSingleSignOnMode: the preferred signing thumbprint still identifies the certificate in use.
-            if ($ServicePrincipal.preferredSingleSignOnMode -in @('saml', $null, '') -and $ServicePrincipal.preferredTokenSigningKeyThumbprint) {
+            # Strictly SAML: an app with no mode is not given the benefit of the doubt, so a credential cannot hide behind a
+            # thumbprint set on a non-SAML app. An older SAML app with no mode is listed; exclude it once confirmed.
+            if ($ServicePrincipal.preferredSingleSignOnMode -eq 'saml') {
                 $Thumbprint = ([string]$ServicePrincipal.preferredTokenSigningKeyThumbprint).ToUpperInvariant()
                 $SigningIds = @(
                     foreach ($SignKey in @($ServicePrincipal.keyCredentials | Where-Object { $_.usage -eq 'Sign' -and $_.customKeyIdentifier })) {
