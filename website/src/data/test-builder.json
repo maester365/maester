@@ -21092,11 +21092,6 @@
       "tests": 1
     },
     {
-      "name": "AppIds",
-      "type": "string[]",
-      "tests": 2
-    },
-    {
       "name": "ApprovedGroups",
       "type": "string[]",
       "tests": 1
@@ -21370,6 +21365,11 @@
       "name": "MinimumUserRiskLevel",
       "type": "string",
       "tests": 1
+    },
+    {
+      "name": "MonitoredAppIds",
+      "type": "string[]",
+      "tests": 2
     },
     {
       "name": "ParkedDomains",

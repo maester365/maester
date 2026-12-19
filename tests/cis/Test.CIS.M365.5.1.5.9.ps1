@@ -39,7 +39,7 @@
     [OutputType([bool])]
     param(
         # The application IDs CIS lists.
-        [string[]] $AppIds = @(
+        [string[]] $MonitoredAppIds = @(
             '04b07795-8ddb-461a-bbee-02f9e1bf7b46',
             '1950a258-227b-4e31-a9cf-717495945fc2',
             '9bc3ab49-b65d-410a-85ad-de819febfddc',
@@ -54,5 +54,5 @@
         )
     )
 
-    return Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds $AppIds -AcceptDisabled
+    return Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds $MonitoredAppIds -AcceptDisabled
 }

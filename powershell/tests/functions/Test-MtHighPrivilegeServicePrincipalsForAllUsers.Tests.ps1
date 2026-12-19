@@ -90,7 +90,7 @@
     }
 }
 
-Describe 'Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds -AcceptDisabled (MT.1186, CIS M365 5.1.5.9)' {
+Describe 'Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds -AcceptDisabled (MT.1186, CIS M365 5.1.5.9)' {
     BeforeAll {
         Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
@@ -107,21 +107,21 @@ Describe 'Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds -AcceptDisabl
     }
 
     It 'keeps today''s behaviour by default: a disabled service principal without assignment needs attention' {
-        Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'aebc6443-996d-45c2-90f0-388ff96faa56' | Should -BeFalse
+        Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'aebc6443-996d-45c2-90f0-388ff96faa56' | Should -BeFalse
     }
 
     It 'accepts a disabled service principal with -AcceptDisabled' {
-        Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'aebc6443-996d-45c2-90f0-388ff96faa56' -AcceptDisabled | Should -BeTrue
+        Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'aebc6443-996d-45c2-90f0-388ff96faa56' -AcceptDisabled | Should -BeTrue
     }
 
     It 'still fails an enabled service principal without assignment with -AcceptDisabled' {
         $script:spns[1].accountEnabled = $true
-        Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'aebc6443-996d-45c2-90f0-388ff96faa56' -AcceptDisabled | Should -BeFalse
+        Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'aebc6443-996d-45c2-90f0-388ff96faa56' -AcceptDisabled | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Needs attention*aebc6443-996d-45c2-90f0-388ff96faa56*Open to all users*' }
     }
 
-    It 'fails an application in -AppIds that has no service principal' {
-        Test-MtHighPrivilegeServicePrincipalsForAllUsers -AppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', '872cd9fa-d31f-45e0-9eab-6e460a02d1f1' -AcceptDisabled | Should -BeFalse
+    It 'fails an application in -MonitoredAppIds that has no service principal' {
+        Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46', '872cd9fa-d31f-45e0-9eab-6e460a02d1f1' -AcceptDisabled | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*872cd9fa-d31f-45e0-9eab-6e460a02d1f1*Service principal missing*' }
     }
 
