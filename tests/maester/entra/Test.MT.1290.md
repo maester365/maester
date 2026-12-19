@@ -17,8 +17,14 @@ Some Microsoft tools add a credential on a Microsoft app on purpose, such as the
    ```powershell
    Connect-MgGraph -Scopes 'Application.ReadWrite.All'
    $sp = Get-MgServicePrincipal -ServicePrincipalId '<object id>'
-   # A SAML signing certificate (Sign key, Verify key and private key password of one thumbprint) is not a sign-in credential: keep it.
-   $signing = @($sp.KeyCredentials | Where-Object Usage -eq 'Sign' | ForEach-Object { [Convert]::ToBase64String($_.CustomKeyIdentifier) })
+   # On a SAML app, the signing certificate in use (Sign key, Verify key and private key password of its thumbprint) is not a sign-in credential: keep it.
+   $signing = @()
+   if ($sp.PreferredSingleSignOnMode -eq 'saml') {
+       $thumbprint = "$($sp.PreferredTokenSigningKeyThumbprint)".ToUpperInvariant()
+       $signing = @($sp.KeyCredentials |
+           Where-Object { $_.Usage -eq 'Sign' -and $_.CustomKeyIdentifier -and [BitConverter]::ToString($_.CustomKeyIdentifier).Replace('-', '') -eq $thumbprint } |
+           ForEach-Object { [Convert]::ToBase64String($_.CustomKeyIdentifier) })
+   }
    $isSigning = { $_.CustomKeyIdentifier -and [Convert]::ToBase64String($_.CustomKeyIdentifier) -in $signing }
    $sp.PasswordCredentials | Where-Object { -not (& $isSigning) } |
        ForEach-Object { Remove-MgServicePrincipalPassword -ServicePrincipalId $sp.Id -KeyId $_.KeyId }
