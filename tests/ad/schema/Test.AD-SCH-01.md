@@ -4,6 +4,8 @@ Operating system upgrades, application deployments such as Exchange, and custom 
 
 #### How the test works
 
+This check requires an Active Directory connection over LDAPS or StartTLS.
+
 The check groups visible schema objects by the year in `whenCreated`. It reports the total number of visible objects, the number of creation years, a count for each year, and the names and distinguished names of objects with a usable creation date. Objects without a usable date count toward the total but are excluded from the year tables.
 
 The result is **Investigate**, not pass or fail. `whenCreated` dates object creation only; it does not show later edits, who made a change, or whether it was approved. Use change records and directory audit logs to answer those questions.

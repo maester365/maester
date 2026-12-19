@@ -133,6 +133,9 @@ Describe 'AD query LDAP transport and range completion' {
                 sAMAccountName = 'alice'
                 userAccountControl = '512'
                 whenCreated = '20260102030405.0Z'
+                whenChanged = '20260103040506.0Z'
+                lDAPDisplayName = 'msLAPS-Password'
+                objectVersion = '91'
                 customBlob = 'looks like text'
                 objectGUID = 'abcdefghijklmnop'
             }.GetEnumerator()) {
@@ -143,13 +146,18 @@ Describe 'AD query LDAP transport and range completion' {
             }
             $fixture = New-ADFixture @((New-ADResponse -Entries @((New-ADEntry $attributes))))
             $rows = @($script:MaesterModule.Invoke({ param($c, $b)
-                Invoke-MtLdapSearch -Connection $c -SearchBase $b -Attributes name,sAMAccountName,userAccountControl,whenCreated,customBlob,objectGUID -PageSize 0 -AsAttributeBag
+                Invoke-MtLdapSearch -Connection $c -SearchBase $b -Attributes name,sAMAccountName,userAccountControl,whenCreated,whenChanged,lDAPDisplayName,objectVersion,customBlob,objectGUID -PageSize 0 -AsAttributeBag
             }, $fixture.Connection, $script:ADBase))
             $bag = $rows[0].Attributes
             $bag['name'][0] | Should -Be 'Alice'
             $bag['samaccountname'][0] | Should -Be 'alice'
             $bag['useraccountcontrol'][0] | Should -BeOfType [int]
             $bag['whencreated'][0] | Should -BeOfType [datetime]
+            $bag['whenchanged'][0] | Should -BeOfType [datetime]
+            $bag['ldapdisplayname'][0] | Should -BeOfType [string]
+            $bag['ldapdisplayname'][0] | Should -Be 'msLAPS-Password'
+            $bag['objectversion'][0] | Should -BeOfType [int]
+            $bag['objectversion'][0] | Should -Be 91
             ($bag['customblob'][0] -is [byte[]]) | Should -BeTrue
             $bag['objectguid'][0] | Should -Be ([guid]::new([System.Text.Encoding]::UTF8.GetBytes('abcdefghijklmnop')))
         }

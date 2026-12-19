@@ -4,6 +4,8 @@ The schema defines the types of objects Active Directory can store, the attribut
 
 #### How the test works
 
+This check requires an Active Directory connection over LDAPS or StartTLS.
+
 The report maps the observed `objectVersion` to a known Windows Server release where possible. Version **91** is a Windows Server 2025 schema revision; versions **89** and **90** are intermediate revisions introduced with the same release. An unmapped value is reported as observed, not judged unsupported. Schema version is distinct from domain or forest functional level and does not identify the OS running on each domain controller.
 
 The report includes the schema naming context and, when available, the container's creation date, last modification date, and GUID. The container's modification date is not a history of edits to individual definitions. The class list has no top-N limit; it shows each visible class's name, LDAP display name, and distinguished name. Attribute definitions are counted separately, and the total schema object count can also include objects that are neither class nor attribute definitions.
