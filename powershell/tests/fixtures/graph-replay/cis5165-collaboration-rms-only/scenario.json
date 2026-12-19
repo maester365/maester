@@ -1,0 +1,14 @@
+{
+  "name": "cis5165-collaboration-rms-only",
+  "description": "CIS 5.1.6.5, passing case: the default settings allow outbound B2B collaboration to Microsoft Rights Management Services only.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.1.6.5": "Passed"
+  }
+}

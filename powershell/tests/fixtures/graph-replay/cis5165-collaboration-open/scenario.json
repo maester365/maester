@@ -1,0 +1,14 @@
+{
+  "name": "cis5165-collaboration-open",
+  "description": "CIS 5.1.6.5, failing case: the default settings allow outbound B2B collaboration for all users to all external applications (the service default).",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.1.6.5": "Failed"
+  }
+}

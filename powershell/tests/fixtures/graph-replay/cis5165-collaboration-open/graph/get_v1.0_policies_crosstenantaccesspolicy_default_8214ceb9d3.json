@@ -1,0 +1,35 @@
+{
+  "note": "CIS.M365.5.1.6.5 fails: outbound B2B collaboration is allowed for all users to all applications.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/crosstenantaccesspolicy/default",
+    "key": "GET v1.0/policies/crosstenantaccesspolicy/default"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/crossTenantAccessPolicy/default/$entity",
+      "b2bCollaborationOutbound": {
+        "applications": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        },
+        "usersAndGroups": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        }
+      },
+      "isServiceDefault": false
+    }
+  }
+}
