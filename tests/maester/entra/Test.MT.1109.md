@@ -1,19 +1,14 @@
-This test identifies Microsoft Entra ID Governance access package assignment policies with approval workflows that reference invalid approvers. Invalid approvers cause approval workflow failures, access request timeouts, and create significant operational overhead.
+This test checks the primary approvers in each required stage of a Microsoft Entra ID Governance access package assignment policy.
 
-The test validates:
-- User approvers exist in the directory and accounts are enabled
-- Group approvers have at least one direct user member with an enabled account
-- Policies requiring approval have approval stages with primary approvers configured
+An enabled user listed individually or as a direct member of a primary approver group is sufficient for that stage. Other groups in the same stage are still checked. The report notes any groups that Graph could not read. A valid approver in one stage cannot satisfy another stage.
 
-A group qualifies when at least one direct user has an enabled account. If other members cannot be verified, the report notes this without changing the group's result. The check does not expand nested groups.
+If the test cannot confirm an enabled direct approver, an empty group, a group with neither users nor nested groups, or a group with only disabled users fails the stage. A denied lookup in the same stage does not hide a confirmed failure, regardless of the order of the groups.
 
-An empty group or a group with neither users nor nested groups fails the check. If all direct users are disabled and there are no nested groups, the check also fails.
-
-- **Investigate** means an approver type is unknown or member details are insufficient to decide. If a group contains a nested group and has no enabled direct users, verify whether members of the nested group can approve requests. This includes groups whose direct users are all disabled.
-- **Skipped** means no policy requires approval or Graph denied access (HTTP 401 or 403).
+- **Investigate** means an approver type is unknown or member details are insufficient to decide. The check does not expand nested groups. If a group contains a nested group and has no enabled direct users, verify whether indirect members can approve requests. This includes groups whose direct users are all disabled.
+- **Skipped** means no policy requires approval or access denials (HTTP 401 or 403) are the only reason the check cannot reach a verdict.
 - **Error** means a request failed or Graph returned malformed data, such as a missing ID or a non-Boolean approval flag.
 
-A confirmed failure takes precedence over a later read error or denied access. The report lists any incomplete checks alongside the finding.
+A confirmed stage failure takes precedence over incomplete checks in other stages. The report lists incomplete checks alongside the finding.
 
 **Note:** Manager approvers are noted but not validated (resolved at request time).
 

@@ -1,4 +1,4 @@
-﻿# Change one Graph response in an isolated copy of the MT.1109 regression scenario.
+﻿# Replay changes to the MT.1109 regression scenario in isolated copies.
 BeforeDiscovery {
     $members = 'beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$select=id,accountEnabled'
     $policies = "beta/identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'"
@@ -20,9 +20,42 @@ BeforeDiscovery {
         @{ Case = 'enabled and unknown'; Uri = $members; Status = 200; Body = @{ value = @($enabled, $user) }; Expected = 'Passed'; Detail = 'Some other members could not be verified' }
         @{ Case = 'nested and enabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, $enabled) }; Expected = 'Passed'; Detail = 'Some other members could not be verified' }
         @{ Case = 'unauthorized'; Uri = $members; Status = 401; Body = $errorBody; Expected = 'Skipped'; Detail = 'Graph denied access' }
-        @{ Case = 'forbidden'; Uri = $members; Status = 403; Body = $errorBody; Expected = 'Skipped'; Detail = 'Graph denied access' }
+        @{ Case = 'forbidden'; Uri = $members; Status = 403; Body = $errorBody; Expected = 'Skipped'; Detail = 'Graph denied access.*Team approvers' }
         @{ Case = 'service unavailable'; Uri = $members; Status = 503; Body = $errorBody; Expected = 'Error'; Detail = 'Could not read' }
     )
+
+    $denied = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0080'; description = 'Restricted group' }
+    $team = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0040' }
+    $script:StageCases = foreach ($case in @(
+        @{ Name = 'empty'; Members = @(); Expected = 'Failed'; Detail = 'Group has no members' }
+        @{ Name = 'disabled'; Members = @(($user + @{ accountEnabled = $false })); Expected = 'Failed'; Detail = 'All user members are disabled' }
+        @{ Name = 'enabled'; Members = @($enabled); Expected = 'Passed' }
+        @{ Name = 'nested'; Members = @($nested); Expected = 'Investigate'; Detail = 'contains a nested group' }
+        @{ Name = 'denied members'; Denied = $true; Expected = 'Skipped'; Detail = 'Team approvers' }
+        @{ Name = 'enabled in another stage'; Members = @($enabled); Separate = $true; Expected = 'Skipped' }
+    )) {
+        foreach ($first in $true, $false) {
+            $groups = if ($first) { @($denied, $team) } else { @($team, $denied) }
+            $stages = if ($case.Separate) {
+                foreach ($group in $groups) { @{ primaryApprovers = @($group) } }
+            } else {
+                @{ primaryApprovers = $groups }
+            }
+            @{
+                Name = $case.Name
+                First = $first
+                Expected = $case.Expected
+                Detail = $case.Detail
+                Policies = $policies
+                Stages = @($stages)
+                GroupUri = "beta/groups/$($denied.id)"
+                MemberUri = $members
+                MemberStatus = if ($case.Denied) { 403 } else { 200 }
+                MemberBody = if ($case.Denied) { $errorBody } else { @{ value = $case.Members } }
+                ErrorBody = $errorBody
+            }
+        }
+    }
 }
 
 BeforeAll {
@@ -31,6 +64,29 @@ BeforeAll {
 }
 
 Describe 'MT.1109 approval groups' {
+    It '<Name> with a denied group first = <First> returns <Expected>' -ForEach $script:StageCases {
+        Push-Location $TestDrive
+        try {
+            $scenario = "stage-$($Name.Replace(' ', '-'))-$First"
+            Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
+            $fixture = @{ Path = $TestDrive; Scenario = $scenario }
+            $approval = @{ isApprovalRequired = $true; approvalStages = $Stages }
+            $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @(@{ displayName = 'Approval'; requestApprovalSettings = $approval }) }
+            $null = New-MtGraphFixture @fixture -Uri $GroupUri -StatusCode 403 -Response $ErrorBody
+            $null = New-MtGraphFixture @fixture -Uri $MemberUri -StatusCode $MemberStatus -Response $MemberBody
+            $null = Enable-MtGraphFixture @fixture -Mode Replay
+            $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
+            (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
+            $row.Result | Should -Be $Expected
+            $row.ResultDetail.TestResult | Should -Match 'Graph denied access.*Restricted group'
+            if ($Detail) { $row.ResultDetail.TestResult | Should -Match $Detail }
+            $row.ResultDetail.TestResult | Should -Not -Match 'Private Graph response'
+        } finally {
+            $null = Disable-MtGraphFixture
+            Pop-Location
+        }
+    }
+
     It '<Case> returns <Expected>' -ForEach $script:Cases {
         Push-Location $TestDrive
         try {
