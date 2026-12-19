@@ -47,6 +47,41 @@ Describe 'Get-MtResultFramework' {
         }
     }
 
+    It 'Keeps two NIST statement IDs under the same parent without adding a match for the whole control' {
+        InModuleScope Maester {
+            $row = [pscustomobject]@{ Control = @('nist-800-53-r5:IA-5c', 'nist-800-53-r5:IA-5g', 'nist-800-53-r5:IA-5c') }
+            $nist = Get-MtResultFramework -InputObject $row
+            $nist.Complete | Should -BeFalse
+            @($nist.Requirements.Id) | Should -BeExactly @('IA-5c', 'IA-5g')
+            foreach ($statement in $nist.Requirements) {
+                $statement.ParentId | Should -BeExactly 'IA-5'
+                $statement.Title | Should -Be 'Authenticator Management'
+                $statement.Family | Should -Be 'Identification and Authentication'
+            }
+        }
+    }
+
+    It 'Keeps the enhancement as the parent of a NIST statement and lists it separately only when named' {
+        InModuleScope Maester {
+            $row = [pscustomobject]@{ Control = @('nist-800-53-r5:SC-7(10)(a)') }
+            $nist = Get-MtResultFramework -InputObject $row
+            @($nist.Requirements.Id) | Should -BeExactly @('SC-7(10)(a)')
+            $nist.Requirements[0].ParentId | Should -BeExactly 'SC-7(10)'
+            $row.Control += 'nist-800-53-r5:SC-7(10)'
+            $both = Get-MtResultFramework -InputObject $row
+            @($both.Requirements.Id) | Should -BeExactly @('SC-7(10)', 'SC-7(10)(a)')
+            $both.Requirements[0].PSObject.Properties.Name | Should -Not -Contain 'ParentId'
+            $both.Requirements[1].Title | Should -Be $both.Requirements[0].Title
+        }
+    }
+
+    It 'Does not guess a NIST statement from an unknown ID or suffix' {
+        InModuleScope Maester {
+            $row = [pscustomobject]@{ Control = @('nist-800-53-r5:ZZ-999a', 'nist-800-53-r5:IA-5z', 'nist-800-53-r5:IA-5C', 'nist-800-53-r5:SC-7(10)(z)') }
+            (Get-MtResultFramework -InputObject $row).Requirements | Should -BeNullOrEmpty
+        }
+    }
+
     It 'Gives no entry for a framework Maester does not ship' {
         InModuleScope Maester {
             $__MtSession.DiscoveredFramework = $null

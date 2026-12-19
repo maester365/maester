@@ -37,16 +37,34 @@
     begin {
         # UPNs and object ids are case-insensitive, so a differently cased mention must not slip through.
         $lookup = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        foreach ($key in $ReplacementMap.Keys) {
-            $value = [string]$key
-            if ([string]::IsNullOrEmpty($value)) { continue }
-            $replacement = [string]$ReplacementMap[$key]
-            $lookup[$value] = $replacement
+        # Get-MtSafeMarkdown, which checks use for every value read from the tenant, puts a backslash
+        # before the characters markdown reads (and before @ and :), so a UPN is written
+        # 'jane.doe\@contoso.com' and a name 'John\_Smith'. The report renderer drops the backslash
+        # again, so that escaped form must be redacted too. UPNs and ids are matched by shape below and
+        # unescaped before the lookup; display names get their escaped form as an extra phrase.
+        $markdownEscaped = '\\{1,2}(?=[\\`*_\[\]()!|<>~:@.&])'
+        $tokenShape = [regex]::new('^(?:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|\w[\w.''+#~!^-]*@[\w-]+(?:\.[\w-]+)*)$', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+        $addValue = {
+            param([string] $value, [string] $replacement)
+            if (-not $lookup.ContainsKey($value)) { $lookup[$value] = $replacement }
             # Only values with characters ConvertTo-Json escapes (quotes, backslashes, control and
             # non-ASCII characters, and ' < > & on Windows PowerShell) have a different serialized form.
             if ($JsonEncoded -and $value -match '[^\x20-\x7E]|["\\''<>&]') {
                 $serialized = [string](ConvertTo-Json -InputObject $value -Compress)
-                $lookup[$serialized.Substring(1, $serialized.Length - 2)] = $replacement
+                $serialized = $serialized.Substring(1, $serialized.Length - 2)
+                if (-not $lookup.ContainsKey($serialized)) { $lookup[$serialized] = $replacement }
+            }
+        }
+        foreach ($key in $ReplacementMap.Keys) {
+            $value = [string]$key
+            if ([string]::IsNullOrEmpty($value)) { continue }
+            $replacement = [string]$ReplacementMap[$key]
+            # The raw value wins over another value's escaped form.
+            $lookup[$value] = $replacement
+            & $addValue $value $replacement
+            if (-not $tokenShape.IsMatch($value)) {
+                $escaped = Get-MtSafeMarkdown -Text $value
+                if ($escaped -cne $value) { & $addValue $escaped $replacement }
             }
         }
 
@@ -55,7 +73,9 @@
         # took about a minute per output. Only the remaining values (display names and escaped
         # forms, which come from the much smaller affected objects) are listed in the pattern.
         # A UPN starts on a word character, so a quote or dash before it is not taken into the match.
-        $tokenPattern = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|\w[\w.''+#~!^-]*@[\w-]+(?:\.[\w-]+)*'
+        # The UPN shape also accepts the backslashes Get-MtSafeMarkdown adds (doubled in json), so
+        # 'jane.doe\@contoso.com' is one token and is found under 'jane.doe@contoso.com'.
+        $tokenPattern = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|(?:\w|\\{1,2}_)(?:[\w.''+#~!^-]|\\{1,2}[\\`*_\[\]()!|<>~:@.&])*(?:\\{1,2})?@[\w-]+(?:(?:\\{1,2})?\.[\w-]+)*'
         $tokenRegex = [regex]::new("^(?:$tokenPattern)$", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
         $phrases = @($lookup.Keys | Where-Object { -not $tokenRegex.IsMatch($_) })
 
@@ -73,13 +93,36 @@
             # Tokens come first so a UPN is replaced whole even when its local part is also a display name.
             $valuePattern = [regex]::new("(?<![\w-])(?:$alternation)(?![\w-])", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
         }
+        # Finds the longest known UPN inside a UPN-shaped token and replaces it, keeping the text around it.
+        # Only tokens that failed the lookup get here, and a UPN is at most a few dozen characters, so trying
+        # every start and end around the @ stays cheap. Backslashes Get-MtSafeMarkdown added are dropped first.
+        $replaceKnownUpn = {
+            param([string] $token)
+            $plain = $token -replace $markdownEscaped, ''
+            $at = $plain.IndexOf('@')
+            if ($at -lt 1) { return $token }
+            for ($start = 0; $start -lt $at; $start++) {
+                for ($end = $plain.Length; $end -gt $at + 1; $end--) {
+                    $candidate = $plain.Substring($start, $end - $start)
+                    $found = $null
+                    if ($candidate -ne $plain -and $lookup.TryGetValue($candidate, [ref] $found)) {
+                        return $plain.Substring(0, $start) + $found + $plain.Substring($end)
+                    }
+                }
+            }
+            $token
+        }
         $replaceValue = [System.Text.RegularExpressions.MatchEvaluator] {
             param($match)
             $replacement = $null
             if ($lookup.TryGetValue($match.Value, [ref] $replacement)) { return $replacement }
+            if ($match.Value.Contains('\') -and $lookup.TryGetValue(($match.Value -replace $markdownEscaped, ''), [ref] $replacement)) { return $replacement }
+            # A known UPN with a letter, digit, underscore or hyphen right before or after it
+            # ('xjane@contoso.com', 'jane@contoso.com-old') is read as one longer token, so look inside it.
+            $text = if ($match.Value.Contains('@')) { & $replaceKnownUpn $match.Value } else { $match.Value }
             # An id or UPN shaped token that is not a known user can still contain a display name.
-            if ($phrasePattern) { return $phrasePattern.Replace($match.Value, $replaceValue) }
-            return $match.Value
+            if ($phrasePattern) { return $phrasePattern.Replace($text, $replaceValue) }
+            return $text
         }
 
         # A json string token, plus the colon that follows it when the token is a property name.

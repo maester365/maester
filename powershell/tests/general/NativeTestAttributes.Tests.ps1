@@ -191,6 +191,17 @@ Describe 'Attributes of the built-in tests' {
                 $offenders | Should -BeNullOrEmpty -Because 'use an ID from powershell/assets/MaesterNistControls.json, such as IA-2(1)'
             }
 
+            It 'Resolves every NIST reference in the Related values of shipped frameworks in report data' {
+                InModuleScope Maester {
+                    $related = @((Get-MtBuiltInFramework).Requirements | Where-Object { $_.PSObject.Properties['Related'] } |
+                            ForEach-Object { $_.Related } | Where-Object { $_ -like 'nist-800-53-r5:*' } | Sort-Object -CaseSensitive -Unique)
+                    $related | Should -Not -BeNullOrEmpty
+                    $nist = Get-MtResultFramework -InputObject ([pscustomobject]@{ Control = $related })
+                    $resolved = @($nist.Requirements | ForEach-Object { "$($nist.Key):$($_.Id)" })
+                    @($related | Where-Object { $_ -cnotin $resolved }) | Should -BeNullOrEmpty
+                }
+            }
+
             It 'Maps every test of a suite that declares frameworks to a requirement of one of them' {
                 $offenders = foreach ($suite in $script:frameworkSuites) {
                     foreach ($test in ($script:tests | Where-Object { $_.File.StartsWith($suite.Folder, [System.StringComparison]::OrdinalIgnoreCase) })) {

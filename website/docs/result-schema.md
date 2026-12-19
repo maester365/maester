@@ -104,7 +104,9 @@ gives the names, so a report can show them without the Maester module:
 - `Complete` is `true` when `Requirements` lists the whole catalogue, so a requirement that is missing from every
   row has no test. A catalogue of more than 300 requirements (the ASD ISM) lists only the requirements the rows
   name, with `Complete` `false`.
-- `nist-800-53-r5` lists only the controls the rows name, each with `Title` and `Family`, and `Complete` `false`.
+- `nist-800-53-r5` lists the controls, enhancements and supported statements the rows name, with `Complete` `false`.
+  A statement keeps its exact `Id` (for example, `SC-7(10)(a)`) and takes its `Title` and `Family` from the control
+  or enhancement identified by `ParentId` (`SC-7(10)`). The report lists the parent separately only if a row names it.
 - A framework that a custom suite or a Maester Pack declares has an entry when the run read its framework file, after
   the ones Maester ships and before `nist-800-53-r5`, in order of key. It cannot replace a framework that ships with
   Maester or the NIST catalogue: a custom file with one of their keys is not listed. Within one process, separate
