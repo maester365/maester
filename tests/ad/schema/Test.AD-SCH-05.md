@@ -1,12 +1,25 @@
-Checks for the two base **Windows Local Administrator Password Solution (Windows LAPS)** schema definitions used for Active Directory backup. When configured, Windows LAPS manages and rotates unique local administrator passwords. This reduces the risk that a password compromised on one device can be reused on others.
+Checks whether the base **Windows Local Administrator Password Solution (Windows LAPS)** schema is ready for Active Directory backup. When configured, Windows LAPS manages and rotates unique local administrator passwords, reducing the risk that a password compromised on one device can be reused on others.
+
+#### Control type
+
+**Preventive** — checks a prerequisite for the control, not whether the control is deployed.
 
 #### How the test works
 
 This check requires an Active Directory connection over LDAPS or StartTLS.
 
-The check reads attribute definitions from the schema naming context, not values from computer objects. It passes when it finds both `msLAPS-Password` and `msLAPS-PasswordExpirationTime`. It reports the legacy Microsoft LAPS definitions (`ms-Mcs-AdmPwd` and `ms-Mcs-AdmPwdExpirationTime`) separately. A legacy-only or partial Windows LAPS pair does not pass. Legacy definitions can remain after migration, so their presence does not mean legacy clients are still active.
+The report shows the Active Directory backup schema status for **Windows LAPS** and **legacy Microsoft LAPS** separately:
 
-A pass confirms only that the base schema definitions are visible. It does not verify that they are linked to the computer class, that the encryption extensions are present, or that clients are backing up and rotating passwords. No password values are read. An organization that backs up only to Microsoft Entra ID does not need the Active Directory schema extension.
+- **Base schema ready:** both definitions for that variant were visible.
+- **Incomplete base schema:** only one definition was visible.
+- **Schema not detected:** neither definition was visible to the querying account.
+
+The individual definitions appear below the statuses as evidence:
+
+- **Windows LAPS** — `msLAPS-Password` and `msLAPS-PasswordExpirationTime`. Only this pair determines the verdict.
+- **Legacy Microsoft LAPS** — `ms-Mcs-AdmPwd` and `ms-Mcs-AdmPwdExpirationTime`. These can remain after migration and do not prove legacy clients are active.
+
+A pass does not verify computer class links, encryption extensions, client policy, backup, or rotation. No password values are read. Microsoft Entra ID–only backup does not need the Active Directory schema extension.
 
 #### Remediation action
 

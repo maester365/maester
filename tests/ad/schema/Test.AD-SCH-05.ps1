@@ -9,6 +9,14 @@
     visible for the check to pass. The legacy pair is reported for migration
     context and does not satisfy the check. No computer password values are read,
     and schema presence does not establish client policy, encryption, or rotation.
+
+    .EXAMPLE
+    Invoke-Maester -TestId AD-SCH-05
+
+    After connecting to Active Directory over LDAPS or StartTLS, shows separate base schema statuses for Windows LAPS and legacy Microsoft LAPS.
+
+    .LINK
+    https://maester.dev/docs/tests/AD-SCH-05
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'LAPS is a product acronym.')]
     [MaesterTest(
@@ -44,15 +52,18 @@
     $windowsPair = $windowsPassword -and $windowsExpiration
     $legacyPair = $legacyPassword -and $legacyExpiration
 
+    $windowsStatus = if ($windowsPair) { 'Base schema ready' } elseif ($windowsPassword -or $windowsExpiration) { 'Incomplete base schema' } else { 'Schema not detected' }
+    $legacyStatus = if ($legacyPair) { 'Base schema ready' } elseif ($legacyPassword -or $legacyExpiration) { 'Incomplete base schema' } else { 'Schema not detected' }
     $summary = if ($windowsPair) {
-        'Well done. The base Windows LAPS schema pair is present.'
+        'Well done. The Windows LAPS base schema prerequisite for Active Directory backup is met.'
     } else {
-        'The base Windows LAPS schema pair was not found. If using Active Directory backup, verify schema read access and review the Windows LAPS schema extension. Legacy Microsoft LAPS does not satisfy this check.'
+        'The Windows LAPS base schema prerequisite for Active Directory backup is not met. If AD backup is intended, verify schema read access and review the Windows LAPS schema extension. The legacy schema cannot satisfy this prerequisite.'
     }
-    $result = "$summary This check does not validate LAPS policy, permissions, encryption, or password rotation, and does not read password values.`n`n"
-    $result += "| Schema evidence | Present |`n| --- | --- |`n| msLAPS-Password | $windowsPassword |`n| msLAPS-PasswordExpirationTime | $windowsExpiration |`n"
+    $result = "$summary`n`n| LAPS variant | AD backup schema status |`n| --- | --- |`n"
+    $result += "| Windows LAPS | $windowsStatus |`n| Legacy Microsoft LAPS | $legacyStatus |`n`n"
+    $result += "Deployment and password rotation were not assessed for either variant. No password values were read.`n`n"
+    $result += "| Schema evidence | Definition visible |`n| --- | --- |`n| msLAPS-Password | $windowsPassword |`n| msLAPS-PasswordExpirationTime | $windowsExpiration |`n"
     $result += "| ms-Mcs-AdmPwd | $legacyPassword |`n| ms-Mcs-AdmPwdExpirationTime | $legacyExpiration |`n"
-    $result += "| Windows LAPS base schema pair present | $windowsPair |`n| Legacy Microsoft LAPS schema pair present | $legacyPair |`n"
 
     Add-MtTestResultDetail -Result $result
     return $windowsPair

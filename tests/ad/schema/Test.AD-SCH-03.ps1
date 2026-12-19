@@ -9,6 +9,14 @@
     release where known, includes available container metadata, and lists all
     visible classSchema definitions. The result is Investigate: objectVersion
     does not identify a functional level or the operating system of each DC.
+
+    .EXAMPLE
+    Invoke-Maester -TestId AD-SCH-03
+
+    After connecting to Active Directory over LDAPS or StartTLS, shows the schema revision and all visible class definitions.
+
+    .LINK
+    https://maester.dev/docs/tests/AD-SCH-03
     #>
     [MaesterTest(
         Id = 'AD-SCH-03',

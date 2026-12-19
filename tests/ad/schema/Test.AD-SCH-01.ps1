@@ -8,6 +8,14 @@
     and AD-SCH-02. Groups visible schema objects by whenCreated and counts objects
     without a usable date separately. The result is Investigate: creation dates
     can be correlated with upgrade or rollout records, but do not show later edits.
+
+    .EXAMPLE
+    Invoke-Maester -TestId AD-SCH-01
+
+    After connecting to Active Directory over LDAPS or StartTLS, shows schema creation-year counts and object details.
+
+    .LINK
+    https://maester.dev/docs/tests/AD-SCH-01
     #>
     [MaesterTest(
         Id = 'AD-SCH-01',

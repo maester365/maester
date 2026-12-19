@@ -1,14 +1,28 @@
 Inventories the visible Active Directory schema objects by creation year. This check combines the counts and details formerly reported by **AD-SCH-01** and **AD-SCH-02**.
 
-Operating system upgrades, application deployments such as Exchange, and custom extensions can add schema objects. A year with an unusual number of new objects is a useful place to start looking when troubleshooting a rollout or reviewing whether changes were approved. A spike alone does not establish that anything was unauthorized.
+Common reasons for new schema objects include:
+
+- **Windows Server upgrades** that introduce new definitions.
+- **Application deployments**, such as Exchange, that extend the schema.
+- **Custom extensions** that add classes or attributes.
+
+A spike can help narrow a troubleshooting or change-control review, but is not evidence of unauthorized activity on its own.
+
+#### Control type
+
+**Operational** — inventory for change review and troubleshooting.
 
 #### How the test works
 
 This check requires an Active Directory connection over LDAPS or StartTLS.
 
-The check groups visible schema objects by the year in `whenCreated`. It reports the total number of visible objects, the number of creation years, a count for each year, and the names and distinguished names of objects with a usable creation date. Objects without a usable date count toward the total but are excluded from the year tables.
+The check groups visible schema objects by the year in `whenCreated` and reports:
 
-The result is **Investigate**, not pass or fail. `whenCreated` dates object creation only; it does not show later edits, who made a change, or whether it was approved. Use change records and directory audit logs to answer those questions.
+- **Summary:** total visible objects, number of creation years, and objects without a usable date.
+- **Year counts:** how many objects were created in each year.
+- **Object details:** the name and distinguished name of each dated object. Undated objects still count toward the total.
+
+The result is **Investigate**, not pass or fail. Creation dates do not show later edits, who made them, or whether they were approved. Use change records and directory audit logs for that.
 
 #### Remediation action
 

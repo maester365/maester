@@ -112,17 +112,18 @@
     }
 
     It 'assesses Windows LAPS definitions and reports legacy separately: <Label>' -ForEach @(
-        @{ Label = 'Windows only'; Windows = @('msLAPS-Password','msLAPS-PasswordExpirationTime'); Legacy = @(); Expected = $true; LegacyPair = $false }
-        @{ Label = 'both'; Windows = @('msLAPS-Password','msLAPS-PasswordExpirationTime'); Legacy = @('ms-Mcs-AdmPwd','ms-Mcs-AdmPwdExpirationTime'); Expected = $true; LegacyPair = $true }
-        @{ Label = 'legacy only'; Windows = @(); Legacy = @('ms-Mcs-AdmPwd','ms-Mcs-AdmPwdExpirationTime'); Expected = $false; LegacyPair = $true }
-        @{ Label = 'partial Windows'; Windows = @('msLAPS-Password'); Legacy = @(); Expected = $false; LegacyPair = $false }
-        @{ Label = 'neither'; Windows = @(); Legacy = @(); Expected = $false; LegacyPair = $false }
+        @{ Label = 'Windows only'; Windows = @('msLAPS-Password','msLAPS-PasswordExpirationTime'); Legacy = @(); Expected = $true; WindowsStatus = 'Base schema ready'; LegacyStatus = 'Schema not detected' }
+        @{ Label = 'both'; Windows = @('msLAPS-Password','msLAPS-PasswordExpirationTime'); Legacy = @('ms-Mcs-AdmPwd','ms-Mcs-AdmPwdExpirationTime'); Expected = $true; WindowsStatus = 'Base schema ready'; LegacyStatus = 'Base schema ready' }
+        @{ Label = 'legacy only'; Windows = @(); Legacy = @('ms-Mcs-AdmPwd','ms-Mcs-AdmPwdExpirationTime'); Expected = $false; WindowsStatus = 'Schema not detected'; LegacyStatus = 'Base schema ready' }
+        @{ Label = 'partial Windows'; Windows = @('msLAPS-Password'); Legacy = @(); Expected = $false; WindowsStatus = 'Incomplete base schema'; LegacyStatus = 'Schema not detected' }
+        @{ Label = 'partial legacy'; Windows = @(); Legacy = @('ms-Mcs-AdmPwdExpirationTime'); Expected = $false; WindowsStatus = 'Schema not detected'; LegacyStatus = 'Incomplete base schema' }
+        @{ Label = 'neither'; Windows = @(); Legacy = @(); Expected = $false; WindowsStatus = 'Schema not detected'; LegacyStatus = 'Schema not detected' }
     ) {
         $script:SchemaState.SchemaObjects = @($Windows + $Legacy | ForEach-Object {
             [pscustomobject]@{ LdapDisplayName = $_; ObjectClass = @('top', 'attributeSchema') }
         })
         Test-MtAdLapsInstalledStatus | Should -Be $Expected
-        $script:Details.Text | Should -BeLike "*| Windows LAPS base schema pair present | $Expected |*"
-        $script:Details.Text | Should -BeLike "*| Legacy Microsoft LAPS schema pair present | $LegacyPair |*"
+        $script:Details.Text | Should -BeLike "*| Windows LAPS | $WindowsStatus |*| Legacy Microsoft LAPS | $LegacyStatus |*Schema evidence*"
+        $script:Details.Text | Should -BeLike '*Deployment and password rotation were not assessed*'
     }
 }

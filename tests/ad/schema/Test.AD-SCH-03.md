@@ -1,16 +1,26 @@
 Reports the forest schema's `objectVersion` and lists every visible `classSchema` definition, including custom classes. This combines the version and details formerly reported by **AD-SCH-03** and **AD-SCH-04**.
 
-The schema defines the types of objects Active Directory can store, the attributes those objects can have, and the constraints that apply to them. Knowing the schema revision and which classes are present helps verify application prerequisites, plan upgrades, and investigate differences from an approved schema baseline.
+The schema defines which object types and attributes Active Directory can store and the constraints that apply to them. This inventory helps you:
+
+- Verify application prerequisites and plan upgrades.
+- Compare standard and custom classes with the approved schema baseline.
+- Investigate unexpected or missing definitions.
+
+#### Control type
+
+**Operational** — inventory for compatibility, upgrade planning, and change review.
 
 #### How the test works
 
 This check requires an Active Directory connection over LDAPS or StartTLS.
 
-The report maps the observed `objectVersion` to a known Windows Server release where possible. Version **91** is a Windows Server 2025 schema revision; versions **89** and **90** are intermediate revisions introduced with the same release. An unmapped value is reported as observed, not judged unsupported. Schema version is distinct from domain or forest functional level and does not identify the OS running on each domain controller.
+The report includes:
 
-The report includes the schema naming context and, when available, the container's creation date, last modification date, and GUID. The container's modification date is not a history of edits to individual definitions. The class list has no top-N limit; it shows each visible class's name, LDAP display name, and distinguished name. Attribute definitions are counted separately, and the total schema object count can also include objects that are neither class nor attribute definitions.
+- **Version:** `objectVersion` and its Windows Server release when known. **91** corresponds to Windows Server 2025; **89** and **90** are intermediate revisions introduced with that release. An unmapped value is reported as observed, not judged unsupported.
+- **Container:** schema naming context and, when available, creation date, last modification date, and GUID. The container's modification date does not track edits to individual definitions.
+- **Class inventory:** name, LDAP display name, and distinguished name of every visible class definition, with no top-N limit. Attribute definitions are counted separately. The total can also include objects that are neither class nor attribute definitions.
 
-The result is **Investigate**. The inventory reflects what the querying account can see on the selected controller, not what every controller has replicated.
+The result is **Investigate**. Schema revision is not a functional level or the OS version of each domain controller. The inventory reflects only what the querying account can see on the selected controller.
 
 #### Remediation action
 
