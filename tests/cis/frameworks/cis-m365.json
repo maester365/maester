@@ -58,6 +58,7 @@
     { "Id": "5.1.5.4", "Level": "L1", "Profile": ["E3 Level 1"] },
     { "Id": "5.1.5.5", "Level": "L1", "Profile": ["E3 Level 1"] },
     { "Id": "5.1.5.6", "Level": "L1", "Profile": ["E3 Level 1"] },
+    { "Id": "5.1.5.9", "Level": "L2", "Profile": ["E3 Level 2", "E5 Level 2"] },
     { "Id": "5.1.6.1", "Level": "L2", "Profile": ["E3 Level 2"] },
     { "Id": "5.1.6.2", "Level": "L1", "Profile": ["E3 Level 1", "E5 Level 1"] },
     { "Id": "5.1.6.3", "Level": "L2", "Profile": ["E3 Level 2"] },
