@@ -215,6 +215,15 @@ The computer and domain-computer checks were consolidated in the same way. Histo
 
 `AD-GPOL-04` retains its no-enforced-links pass/fail rule with a default severity of **Low**. Review any configuration that deliberately overrides its earlier **Info** severity.
 
+## Retired schema test IDs
+
+| Retired ID | Consolidated into |
+|---|---|
+| AD-SCH-02 | AD-SCH-01 (schema creation-year inventory) |
+| AD-SCH-04 | AD-SCH-03 (schema version and class inventory) |
+
+Both inventories now report **Investigate**. Historical IDs and legacy tags select the surviving check; review old exclusions because excluding a retired ID also excludes the combined result. AD-SCH-05 is still a separate check, now evaluating the base Windows LAPS schema pair and reporting legacy Microsoft LAPS separately.
+
 ## Known Misleading Outcomes
 
 The following behaviors can hide incomplete access. They are documented here so operators do not misinterpret empty or partial results as proof of a clean configuration.

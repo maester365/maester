@@ -1,90 +1,51 @@
 ﻿function Test-MtAdLapsInstalledStatus {
     <#
     .SYNOPSIS
-    Checks whether Local Administrator Password Solution (LAPS) is installed in Active Directory.
-
-    .DESCRIPTION
-    This test checks if the Local Administrator Password Solution (LAPS) schema extensions
-    are present in Active Directory. LAPS is a Microsoft solution that manages local
-    administrator passwords on domain-joined computers, storing them securely in AD
-    and automatically rotating them on a scheduled basis.
-
-    .EXAMPLE
-    Test-MtAdLapsInstalledStatus
-
-    Returns $true if LAPS is installed, $false if not installed or unable to determine.
-    The test result includes LAPS installation status.
-
-    .LINK
-    https://maester.dev/docs/commands/Test-MtAdLapsInstalledStatus
+    Checks for the base Windows LAPS schema pair and reports legacy Microsoft LAPS separately.
     #>
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Clarity in using plural')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'LAPS is a product acronym.')]
     [MaesterTest(
         Id = 'AD-SCH-05',
-        Title = 'LAPS should be installed in Active Directory',
+        Title = 'The base Windows LAPS schema pair should be present in Active Directory',
         Product = 'ad',
         Feature = 'schema',
         Area = 'privileged-access',
         ResourceType = 'Tenant',
-        Severity = 'Medium',
+        Severity = 'Low',
         UserImpact = 'Low',
         ImplementationCost = 'Medium',
-        Mitre = ('T1078.003', 'T1550.002'),
-        Control = ('nist-800-53-r5:IA-5', 'nist-800-53-r5:AC-6(2)'),
+        Mitre = 'None',
         Service = 'ActiveDirectory',
-        Permission = ('ActiveDirectory:Ldap:Schema/*:ReadProperty'),
+        Permission = 'ActiveDirectory:Ldap:Schema/*:ReadProperty',
         Author = 'soulemike'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    Write-Verbose "Starting Test-MtAdLapsInstalledStatus"
-
-    # Get AD domain state data (uses cached data if available)
-    $adState = Get-MtADDomainState -Categories @('Schema')
-
-    # If unable to retrieve AD data, skip the test
-    if ($null -eq $adState) {
-        Add-MtTestResultDetail -SkippedBecause NotConnectedActiveDirectory
-        return $null
+    $state = Get-MtADDomainState -Categories Schema
+    if ($null -eq $state.SchemaObjects -or $null -eq $state.SchemaContainer) {
+        throw 'Active Directory schema object inventory or container is unavailable; Windows LAPS schema presence cannot be assessed.'
     }
 
-    # Check LAPS installation status
-    $lapsInstalled = $adState.LapsInstalled
+    $names = @($state.SchemaObjects | Where-Object { $_.ObjectClass -contains 'attributeSchema' } | ForEach-Object { $_.LdapDisplayName })
+    $windowsPassword = $names -contains 'msLAPS-Password'
+    $windowsExpiration = $names -contains 'msLAPS-PasswordExpirationTime'
+    $legacyPassword = $names -contains 'ms-Mcs-AdmPwd'
+    $legacyExpiration = $names -contains 'ms-Mcs-AdmPwdExpirationTime'
+    $windowsPair = $windowsPassword -and $windowsExpiration
+    $legacyPair = $legacyPassword -and $legacyExpiration
 
-    # Test passes if LAPS is installed (compliance test)
-    $testResult = $lapsInstalled -eq $true
-
-    # Generate markdown results
-    $result = "| Property | Value |" + "`n"
-    $result += "| --- | --- |" + "`n"
-    $result += "| LAPS Installed | $(if ($lapsInstalled) { "Yes" } else { "No" }) |" + "`n"
-    $result += "| Status | $(if ($lapsInstalled) { "✅ Compliant" } else { "❌ Not Installed" }) |" + "`n" + "`n"
-
-    if ($lapsInstalled) {
-        $result += "**LAPS Schema Attributes:**" + "`n" + "`n"
-        $result += "The following LAPS attributes are present in the schema:" + "`n" + "`n"
-        $result += "| Attribute | Description |" + "`n"
-        $result += "| --- | --- |" + "`n"
-        $result += "| ms-Mcs-AdmPwd | Stores the local administrator password |" + "`n"
-        $result += "| ms-Mcs-AdmPwdExpirationTime | Stores the password expiration timestamp |" + "`n"
-
-        $testResultMarkdown = "✅ Local Administrator Password Solution (LAPS) is installed and configured in Active Directory. Local administrator passwords are being managed and rotated automatically.`n`n%TestResult%"
+    $summary = if ($windowsPair) {
+        'Well done. The base Windows LAPS schema pair is present.'
     } else {
-        $result += "**Recommendation:**" + "`n" + "`n"
-        $result += "LAPS is not installed. Consider deploying LAPS to improve security by:" + "`n"
-        $result += "- Automatically rotating local administrator passwords" + "`n"
-        $result += "- Storing passwords securely in Active Directory" + "`n"
-        $result += "- Preventing lateral movement using shared local credentials" + "`n" + "`n"
-        $result += "Download LAPS from: https://www.microsoft.com/download/details.aspx?id=46899"
-
-        $testResultMarkdown = "❌ Local Administrator Password Solution (LAPS) is not installed. Local administrator passwords may be shared across multiple systems, creating a security risk.`n`n%TestResult%"
+        'The base Windows LAPS schema pair was not found. If using Active Directory backup, verify schema read access and review the Windows LAPS schema extension. Legacy Microsoft LAPS does not satisfy this check.'
     }
+    $result = "$summary This check does not validate LAPS policy, permissions, encryption, or password rotation, and does not read password values.`n`n"
+    $result += "| Schema evidence | Present |`n| --- | --- |`n| msLAPS-Password | $windowsPassword |`n| msLAPS-PasswordExpirationTime | $windowsExpiration |`n"
+    $result += "| ms-Mcs-AdmPwd | $legacyPassword |`n| ms-Mcs-AdmPwdExpirationTime | $legacyExpiration |`n"
+    $result += "| Windows LAPS base schema pair present | $windowsPair |`n| Legacy Microsoft LAPS schema pair present | $legacyPair |`n"
 
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
-
-    Add-MtTestResultDetail -Result $testResultMarkdown
-
-    return $testResult
+    Add-MtTestResultDetail -Result $result
+    return $windowsPair
 }

@@ -1,40 +1,16 @@
-The Local Administrator Password Solution (LAPS) is a critical security tool that:
+Checks for the two base **Windows LAPS** schema definitions, `msLAPS-Password` and `msLAPS-PasswordExpirationTime`, used for the Active Directory backup scenario. It reports the legacy Microsoft LAPS pair separately for migration planning. A legacy-only or partial Windows LAPS schema does not satisfy this check.
 
-- **Manages local admin passwords**: Automatically rotates passwords on domain-joined computers
-- **Prevents lateral movement**: Eliminates shared local administrator passwords
-- **Secure storage**: Stores passwords securely in Active Directory attributes
-- **Access control**: Controls who can retrieve local administrator passwords
-- **Audit trail**: Logs password access for compliance
+These definitions are prerequisites for using Windows LAPS to back up passwords to Active Directory. This is a schema check only. It does not check whether the definitions are linked to the computer class, whether encryption-specific extensions are present, or whether clients are configured, backing up or rotating passwords. It reads no password values. An organization that backs up only to Microsoft Entra ID does not need the Active Directory schema extension.
 
-Without LAPS, organizations commonly face these risks:
-- **Pass-the-hash attacks**: Attackers use shared local credentials to move laterally
-- **Persistent access**: Compromised local accounts provide ongoing access
-- **Credential stuffing**: Shared passwords reused across multiple systems
-- **Compliance failures**: Many frameworks require unique local admin passwords
+#### Remediation action
 
-#### Control Type
+1. Confirm that Windows LAPS is intended to back up passwords to Active Directory and verify schema read access on the queried domain controller.
+2. If the definitions are missing and AD backup is intended, follow Microsoft's [Windows LAPS deployment guide for Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory) to extend the schema. Review policies, password encryption, and permissions separately.
+3. If legacy Microsoft LAPS is still in use, plan the [migration to Windows LAPS](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-migration).
 
-**Preventive**
+#### Related links
 
-#### Security Recommendation
-
-Deploy LAPS across your entire domain:
-
-1. **Install LAPS**: Download from Microsoft and extend the AD schema
-2. **Group Policy**: Configure password rotation policies (recommended: every 30 days)
-3. **Access controls**: Limit who can read the ms-Mcs-AdmPwd attribute
-4. **Monitoring**: Alert on password retrieval events
-5. **Legacy LAPS**: Consider upgrading to Windows LAPS (built into Windows 11/Server 2022)
-
-#### How the Test Works
-
-This test checks for the presence of LAPS schema attributes (ms-Mcs-AdmPwd) to determine if LAPS has been installed and configured in the Active Directory environment.
-
-#### Related Tests
-
-- `Test-MtAdComputerUnconstrainedDelegationCount` - Check for delegation risks
-- `Test-MtAdUserPasswordNeverExpiresCount` - Identify password policy gaps
-- `Test-MtAdPasswordComplexityRequired` - Verify password policies
+- [Windows LAPS schema and rights extensions](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-technical-reference)
 
 <!--- Results --->
 %TestResult%

@@ -193,9 +193,7 @@
         "AD-ROOTDSE-02",
         "AD-ROOTDSE-03",
         "AD-SCH-01",
-        "AD-SCH-02",
         "AD-SCH-03",
-        "AD-SCH-04",
         "AD-SCH-05",
         "AD-SITE-01",
         "AD-SITE-02",
@@ -406,6 +404,18 @@
       "Tag": "AD-GPOS-09",
       "Tests": [
         "AD-GPOS-08"
+      ]
+    },
+    {
+      "Tag": "AD-SCH-02",
+      "Tests": [
+        "AD-SCH-01"
+      ]
+    },
+    {
+      "Tag": "AD-SCH-04",
+      "Tests": [
+        "AD-SCH-03"
       ]
     },
     {
@@ -668,9 +678,7 @@
       "Tag": "AD.Schema",
       "Tests": [
         "AD-SCH-01",
-        "AD-SCH-02",
         "AD-SCH-03",
-        "AD-SCH-04",
         "AD-SCH-05"
       ]
     },

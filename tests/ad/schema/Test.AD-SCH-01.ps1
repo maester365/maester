@@ -1,26 +1,11 @@
 ﻿function Test-MtAdSchemaModificationYearCount {
     <#
     .SYNOPSIS
-    Counts the number of years with Active Directory schema modifications.
-
-    .DESCRIPTION
-    This test analyzes the Active Directory schema to identify how many different years
-    have had schema modifications. Schema changes indicate when the directory has been
-    extended with new object classes or attributes, which is typically done during
-    domain upgrades or application installations.
-
-    .EXAMPLE
-    Test-MtAdSchemaModificationYearCount
-
-    Returns $true if schema data is accessible, $false otherwise.
-    The test result includes the count of years with schema modifications.
-
-    .LINK
-    https://maester.dev/docs/commands/Test-MtAdSchemaModificationYearCount
+    Reports when the visible Active Directory schema objects were created.
     #>
     [MaesterTest(
         Id = 'AD-SCH-01',
-        Title = 'Schema modification year count should be retrievable',
+        Title = 'Schema creation years and objects should be investigated',
         Product = 'ad',
         Feature = 'schema',
         Area = 'infrastructure',
@@ -28,59 +13,36 @@
         Severity = 'Info',
         Mitre = 'None',
         Service = 'ActiveDirectory',
-        Permission = ('ActiveDirectory:Ldap:Schema/*:ReadProperty'),
+        Permission = 'ActiveDirectory:Ldap:Schema/*:ReadProperty',
         Author = 'soulemike'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    Write-Verbose "Starting Test-MtAdSchemaModificationYearCount"
-
-    # Get AD domain state data (uses cached data if available)
-    $adState = Get-MtADDomainState -Categories @('Schema')
-
-    # If unable to retrieve AD data, skip the test
-    if ($null -eq $adState) {
-        Add-MtTestResultDetail -SkippedBecause NotConnectedActiveDirectory
-        return $null
+    $state = Get-MtADDomainState -Categories Schema
+    if ($null -eq $state.SchemaObjects) {
+        throw 'Active Directory schema object inventory is unavailable.'
     }
 
-    $schemaObjects = $adState.SchemaObjects
-
-    # Count unique years with schema modifications
-    $yearsWithModifications = $schemaObjects | Where-Object { $_.whenCreated } |
-        ForEach-Object { $_.whenCreated.Year } |
-        Sort-Object -Unique
-
-    $yearCount = ($yearsWithModifications | Measure-Object).Count
-
-    # Test passes if we successfully retrieved schema data
-    $testResult = $null -ne $schemaObjects
-
-    # Generate markdown results
-    if ($testResult) {
-        $result = "| Metric | Value |" + "`n"
-        $result += "| --- | --- |" + "`n"
-        $result += "| Total Schema Objects | $(($schemaObjects | Measure-Object).Count) |" + "`n"
-        $result += "| Years with Modifications | $yearCount |" + "`n"
-        $result += "| First Schema Change | $(($yearsWithModifications | Sort-Object | Select-Object -First 1)) |" + "`n"
-        $result += "| Most Recent Schema Change | $(($yearsWithModifications | Sort-Object | Select-Object -Last 1)) |" + "`n" + "`n"
-
-        $result += "**Years with Schema Modifications:**" + "`n" + "`n"
-        $result += "| Year |" + "`n"
-        $result += "| --- |" + "`n"
-        foreach ($year in ($yearsWithModifications | Sort-Object)) {
-            $result += "| $year |" + "`n"
+    $objects = @($state.SchemaObjects)
+    $datedObjects = @($objects | Where-Object { $_.WhenCreated -is [datetime] })
+    $years = @($datedObjects | Group-Object { $_.WhenCreated.Year } | Sort-Object Name)
+    $undated = $objects.Count - $datedObjects.Count
+    $result = "Visible schema objects: $($objects.Count). Creation years: $($years.Count). $undated schema object(s) without a creation date are excluded from the year breakdown. Creation dates do not show subsequent edits."
+    if ($years.Count -gt 0) {
+        $result += "`n`n| Year | Object count |`n| --- | --- |`n"
+        foreach ($year in $years) {
+            $result += "| $($year.Name) | $($year.Count) |`n"
         }
-
-        $testResultMarkdown = "Active Directory schema has been modified across $yearCount different years.`n`n%TestResult%"
-        $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
-    } else {
-        $testResultMarkdown = "Unable to retrieve Active Directory schema information. Ensure you have appropriate permissions and the Active Directory module is installed."
+        $result += "`n| Year | Object name | Distinguished name |`n| --- | --- | --- |`n"
+        foreach ($object in ($datedObjects | Sort-Object WhenCreated, Name)) {
+            $name = Get-MtSafeMarkdown -Text $object.Name
+            $dn = Get-MtSafeMarkdown -Text $object.DistinguishedName
+            $result += "| $($object.WhenCreated.Year) | $name | $dn |`n"
+        }
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
-
-    return $testResult
+    Add-MtTestResultDetail -Result $result -Investigate
+    return $true
 }

@@ -1,42 +1,14 @@
-The Active Directory schema version indicates the functional level and capabilities of your directory. Different schema versions correspond to different Windows Server releases:
+Reports the forest schema's `objectVersion` and lists every visible `classSchema` definition, including custom classes. This combines the version and details formerly reported by **AD-SCH-03** and **AD-SCH-04**. Attribute definitions are counted separately; there is no top-N limit on the class list.
 
-| Schema Version | Windows Server Version |
-|----------------|----------------------|
-| 13 | Windows 2000 |
-| 30 | Windows Server 2003 |
-| 44 | Windows Server 2008 |
-| 47 | Windows Server 2008 R2 |
-| 56 | Windows Server 2012 |
-| 69 | Windows Server 2012 R2 |
-| 87 | Windows Server 2016 |
-| 88 | Windows Server 2019/2022 |
+The result is **Investigate**. Version 91 is a Windows Server 2025 schema revision, not a domain or forest functional level or proof of the OS running on every controller. The inventory reflects what the querying account can see on the selected controller.
 
-Knowing your schema version is important for:
-- **Compatibility**: Ensuring applications support your schema version
-- **Feature availability**: Understanding what AD features are available
-- **Upgrade planning**: Determining if schema updates are needed
-- **Security**: Newer schema versions support enhanced security features
+#### Remediation action
 
-#### Control Type
+Compare the version and definitions with your forest's approved schema baseline. If classes are missing, confirm read access and schema replication before interpreting the inventory. Do not upgrade solely on the basis of this result.
 
-**Operational**
+#### Related links
 
-#### Security Recommendation
-
-Keep your schema version current with your domain functional level:
-- **Regular updates**: Update schema when upgrading domain controllers
-- **Feature enablement**: Newer schemas enable security features like Authentication Policies
-- **Application support**: Modern applications may require newer schema versions
-
-#### How the Test Works
-
-This test retrieves the objectVersion attribute from the schema container to determine the current schema version and maps it to the corresponding Windows Server version.
-
-#### Related Tests
-
-- `Test-MtAdSchemaVersionDetails` - Provides comprehensive schema details
-- `Test-MtAdSchemaModificationYearCount` - Shows schema modification timeline
-- `Test-MtAdDomainFunctionalLevel` - Shows domain functional level
+- [Schema updates in Windows Server](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/schema-updates)
 
 <!--- Results --->
 %TestResult%
