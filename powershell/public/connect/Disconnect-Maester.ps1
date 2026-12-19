@@ -71,6 +71,15 @@
    }
 
    if ($MyInvocation.InvocationName -notmatch '(^|\\)Disconnect-MtGraph$') {
+      $__MtSession.TeamsCache = @{}
+      $__MtSession.TeamsUnifiedSettingsAccessToken = $null
+      $__MtSession.TeamsUnifiedSettingsTenantId = $null
+      $__MtSession.TeamsEnvironmentName = $null
+      $__MtSession.PowerPlatformConnection = $null
+      $__MtSession.PowerPlatformCache = @{}
+      $__MtSession.FabricConnection = $null
+      $__MtSession.FabricCache = @{}
+
       # The service list can be replaced by another Connect-Maester call. Clean up a loaded
       # ADOPS session too, without importing an optional module just to disconnect it.
       try {
@@ -105,6 +114,10 @@
       }
       $__MtSession.PackConnections = @{}
    }
+
+   # Test-MtConnection reads the Exchange Online connection from this cache. Clear it whatever the service list,
+   # Disconnect-MtGraph included, so that a closed session does not read as connected.
+   Clear-MtExoCache
 
    $__MtSession.ConnectionSummary = @()
 }

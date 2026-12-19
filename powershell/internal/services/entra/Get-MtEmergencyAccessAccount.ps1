@@ -43,7 +43,9 @@
                 $object = Invoke-MtGraphRequest -RelativeUri $endpoint -Select id, displayName -ErrorAction Stop
             } elseif ($identifier -match '^[^@]+@[^@]+\.[^@]+$') {
                 if ($type -eq 'group') {
-                    $object = Invoke-MtGraphRequest -RelativeUri 'groups' -Filter "mail eq '$identifier' or mailNickname eq '$identifier'" -ErrorAction Stop | Select-Object -First 1
+                    # OData string literals escape a single quote by doubling it (o'brien@contoso.com).
+                    $literal = $identifier -replace "'", "''"
+                    $object = Invoke-MtGraphRequest -RelativeUri 'groups' -Filter "mail eq '$literal' or mailNickname eq '$literal'" -ErrorAction Stop | Select-Object -First 1
                 } else {
                     $object = Invoke-MtGraphRequest -RelativeUri "users/$identifier" -Select id, displayName -ErrorAction Stop
                 }

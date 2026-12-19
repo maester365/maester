@@ -182,6 +182,12 @@ export function parameterLines(state, data) {
   });
 }
 
+// Example items for the registered object[] settings. Any other object[] gets an empty item to fill in.
+const OBJECT_SAMPLES = {
+  EmergencyAccessAccounts: { Type: "User", UserPrincipalName: "BreakGlass1@contoso.com" },
+  HardDeletionProtectedObjects: { Type: "User", Id: "00000000-0000-0000-0000-000000000000" },
+};
+
 // How an administrator sets the parameters: the shared settings once, the rest on the test's row.
 export function buildConfigExample(state, data) {
   const parameters = (state.parameters || []).map((raw) => resolveParameter(raw, data)).filter((p) => p.name.trim());
@@ -191,7 +197,7 @@ export function buildConfigExample(state, data) {
     if (p.type === "int") return WHOLE.test(String(p.default).trim()) ? Number(p.default) : 0;
     if (p.type === "bool" || p.type === "switch") return true;
     if (p.type === "string") return first || p.default.trim() || "value";
-    if (p.type === "object[]") return p.registered && settingOf(p, data).name === "EmergencyAccessAccounts" ? [{ Type: "User", UserPrincipalName: "BreakGlass1@contoso.com" }] : [{}];
+    if (p.type === "object[]") return [(p.registered && OBJECT_SAMPLES[settingOf(p, data).name]) || {}];
     if (p.kind === "Entra.Domain" || (p.registered && settingOf(p, data).kind === "Entra.Domain")) return ["contoso-old.com"];
     return first ? [first] : splitList(p.default).length ? splitList(p.default) : ["value"];
   };
@@ -619,7 +625,7 @@ export function buildAiPrompt(state, data, goal) {
       "2. Create " + folder + "/Test." + id + ".ps1 and " + folder + "/Test." + id + ".md. Start from the code below, which I made in the test builder at https://maester.dev/test-builder. Check each attribute value against the rubric and tell me which you would change and why.",
       "3. Write the function body. Read the tenant through Maester's helpers and the session cache, declare Service and License instead of checking connections or licences in code, use no outer try/catch, return $true or $false, and report with Add-MtTestResultDetail. Give the function a name that says what it checks.",
       "4. Write the .md: what is checked and why it matters, numbered remediation steps with a direct link to the admin portal page, and the Microsoft Learn article.",
-      "5. Validate: Get-MtTest " + id + ", regenerate the golden fixture (./build/golden/Export-MtGoldenFixture.ps1), git add the new files, then run ./powershell/tests/pester.ps1 and fix what it flags.",
+      "5. Validate: Get-MtTest " + id + ", git add the new files, then run ./powershell/tests/pester.ps1 and fix what it flags.",
       "",
       "Do not commit, push or open a pull request until I have reviewed the files." + (/^MT\.\d+$/.test(id) ? " The ID " + id + " must be reserved on https://github.com/maester365/maester/issues/697 first; remind me if I have not said it is." : ""),
     );

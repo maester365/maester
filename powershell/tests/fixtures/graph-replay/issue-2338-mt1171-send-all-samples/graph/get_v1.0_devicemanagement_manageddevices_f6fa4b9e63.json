@@ -1,0 +1,24 @@
+{
+  "note": "One Windows device managed by Intune, so MDE antivirus tests run.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/devicemanagement/manageddevices?$select=id,deviceName,operatingSystem,complianceState,managementAgent,azureADDeviceId,lastSyncDateTime",
+    "key": "GET v1.0/devicemanagement/manageddevices?$select=id,deviceName,operatingSystem,complianceState,managementAgent,azureADDeviceId,lastSyncDateTime"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "azureADDeviceId": "fa4efa4e-0000-4000-8000-0000000d0002",
+          "complianceState": "compliant",
+          "deviceName": "CONTOSO-PC01",
+          "id": "fa4efa4e-0000-4000-8000-0000000d0001",
+          "lastSyncDateTime": "2026-12-16T09:00:00Z",
+          "managementAgent": "mdm",
+          "operatingSystem": "Windows"
+        }
+      ]
+    }
+  }
+}

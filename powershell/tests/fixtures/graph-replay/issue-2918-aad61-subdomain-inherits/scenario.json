@@ -1,0 +1,14 @@
+{
+  "name": "issue-2918-aad61-subdomain-inherits",
+  "description": "Issue 2918: the root domain contoso.com sets passwords to never expire and its verified subdomain sub.contoso.com returns passwordValidityPeriodInDays null, because a subdomain inherits the root domain's policy and cannot set its own. CISA.MS.AAD.6.1 must pass; it used to fail the subdomain.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CISA.MS.AAD.6.1": "Passed"
+  }
+}

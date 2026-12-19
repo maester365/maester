@@ -1,0 +1,8 @@
+{
+  "Id": "SecureScore",
+  "Name": "Microsoft Secure Score",
+  "Source": "Microsoft",
+  "Frameworks": [
+    { "Key": "secure-score", "Version": "Microsoft Graph secureScoreControlProfiles, 2026-12-09" }
+  ]
+}

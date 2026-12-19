@@ -17,7 +17,7 @@
     #>
     [MaesterTest(
         Id = 'MT.1058',
-        Title = 'Exchange application access policies must be configured.',
+        Title = 'Apps with tenant-wide mailbox permissions must be restricted.',
         Product = 'entra',
         RelatedProduct = 'exchange',
         Feature = 'app-consent',

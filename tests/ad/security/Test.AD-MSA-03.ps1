@@ -4,8 +4,10 @@
     $state=Get-MtADDomainState -Categories ServiceAccounts
     if($null -eq $state){Add-MtTestResultDetail -SkippedBecause NotConnectedActiveDirectory;return $null}
     if($null -eq $state.ServiceAccounts){Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'ServiceAccounts collection failed or returned no state.';return $null}
+    # Only gMSAs carry msDS-GroupMSAMembership; the collection also returns standalone and delegated MSAs.
+    $gmsas=@($state.ServiceAccounts|Where-Object{$_.ServiceAccountType -eq 'GroupManagedServiceAccount'})
 
-    $incomplete=@($state.ServiceAccounts|Where-Object{-not $_.AuthorizationEvidenceComplete -or @($_.UnresolvedPasswordRetrievalTrustees).Count -gt 0})
+    $incomplete=@($gmsas|Where-Object{-not $_.AuthorizationEvidenceComplete -or @($_.UnresolvedPasswordRetrievalTrustees).Count -gt 0})
     if ($incomplete.Count -eq 0) {
         Add-MtTestResultDetail -Result 'gMSA managed-password authorization evidence was complete and resolvable for all collected objects.'
         return $true

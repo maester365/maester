@@ -42,6 +42,7 @@
                 @{ Key = 'agent-identities'; Name = 'Agent identities' }
                 @{ Key = 'monitoring'; Name = 'Logs and monitoring' }
                 @{ Key = 'recommendations'; Name = 'Entra recommendations' }
+                @{ Key = 'backup-and-recovery'; Name = 'Backup and recovery' }
             )
         }
         @{
@@ -145,6 +146,18 @@
             )
         }
         @{
+            Key      = 'power-platform'
+            Name     = 'Power Platform'
+            Aliases  = @('Power Platform', 'Power Apps', 'Power Automate', 'Power Pages')
+            Features = @(
+                @{ Key = 'environments'; Name = 'Environments' }
+                @{ Key = 'data-policies'; Name = 'Data policies' }
+                @{ Key = 'tenant-isolation'; Name = 'Tenant isolation' }
+                @{ Key = 'power-apps'; Name = 'Power Apps' }
+                @{ Key = 'power-pages'; Name = 'Power Pages' }
+            )
+        }
+        @{
             Key      = 'microsoft-365'
             Name     = 'Microsoft 365'
             Aliases  = @('Microsoft 365', 'M365')
@@ -188,6 +201,8 @@
             Aliases  = @('GitHub')
             Features = @(
                 @{ Key = 'organization-settings'; Name = 'Organization settings' }
+                @{ Key = 'branch-protection'; Name = 'Branch protection' }
+                @{ Key = 'enterprise-settings'; Name = 'Enterprise settings' }
             )
         }
         @{

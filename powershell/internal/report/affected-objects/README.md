@@ -4,22 +4,24 @@ Builds a consolidated inventory of all objects ("affected objects") involved in 
 Microsoft Entra ID objects, tenant-level configuration surfaces, Microsoft Graph resources,
 and external systems such as GitHub. The result is attached to the Maester results object as
 the top-level `AffectedObjects` property, written to `<name>-affected-objects.json` (and
-`<name>-affected-objects.csv` with `-ExportCsv`), and rendered on the **Affected objects** page of the HTML report.
+`<name>-affected-objects.csv` with `-ExportCsv`), and rendered on the **Assets** page of the HTML report.
 
-## Opting in
+## Opting out
 
-Collection is off by default: `Invoke-Maester -IncludeAffectedObjects` turns it on and the html
-report then offers the **Affected objects** page. The switch sets
-`$__MtSession.IncludeAffectedObjects`, which gates the per-test `RelatedObjects` capture in
-`Add-MtTestResultDetail`, and is passed to `ConvertTo-MtMaesterResult`, which gates the merge
-and the `AffectedObjects` property. A report generated without it carries none of this data (no
-`RelatedObjects` on the test results, no affected objects entries in `OutputFiles`) and the report's
-sidebar does not offer the page.
+Collection is on by default, and the html report offers the **Assets** page when any test
+recorded an object. `Invoke-Maester` sets `$__MtSession.IncludeAffectedObjects`, which gates the
+per-test `RelatedObjects` capture in `Add-MtTestResultDetail`, and passes the same value to
+`ConvertTo-MtMaesterResult`, which gates the merge and the `AffectedObjects` property.
+`Invoke-Maester -ExcludeAssets` (or its older name, `-ExcludeAffectedObjects`) turns collection
+off: the results then carry none of this data (no `RelatedObjects` on the test results, no affected
+objects entries in `OutputFiles`) and the report's sidebar does not offer the page.
+`-IncludeAffectedObjects`, which turned collection on before Maester 3.0, is kept so that older
+scripts still run, and changes nothing.
 
 `-RedactUserIdentity` needs the inventory to know which values belong to which user, so it
-collects one even when `-IncludeAffectedObjects` was not passed. In that case `Invoke-Maester`
-removes the `AffectedObjects` property again once the replacement map has been built, so the
-report does not grow and the page does not appear unasked.
+collects one even when `-ExcludeAssets` is passed. In that case `Invoke-Maester`
+removes the `AffectedObjects` property once the replacement map has been built and writes no
+affected objects files, so the outputs leave the list out as asked.
 
 `Get-MtHtmlReport` embeds a slim copy: per record only `System`, `Type`, `Id`, `DisplayName`,
 `PortalLink`, `Tests` and a `Referenced` flag (true when a check pointed at the object rather than
@@ -27,7 +29,7 @@ only the request cache), and no `RelatedObjects` on the tests. The JSON output a
 files keep the full records.
 
 The page also needs a report template built from current `/report/src`. If
-`<name>-affected-objects.json` was written but the sidebar has no Affected objects entry, the check-in
+`<name>-affected-objects.json` was written but the sidebar has no Assets entry, the check-in
 artifact `powershell/assets/ReportTemplate.html` is stale — see the stale template
 troubleshooting section in [report/README.md](../../../report/README.md).
 
@@ -78,16 +80,20 @@ When a test calls `Add-MtTestResultDetail -GraphObjects ...`, the objects are co
 
 1. Explicit `-GraphObjectType` parameter, mapped to a canonical type name
    (`ConditionalAccess` → `ConditionalAccessPolicy`, `Users`/`UserRole` → `User`,
-   `Groups` → `Group`, `Devices` → `Device`) so records dedupe against source 2.
+   `Groups` → `Group`, `Devices` → `Device`, `ServicePrincipals` → `ServicePrincipal`,
+   `AccessPackages` → `AccessPackage`, `AccessPackageCatalogs` → `AccessPackageCatalog`)
+   so records dedupe against source 2.
 2. `@odata.type` sniffing per object (`#microsoft.graph.user` → `User`, etc.), using the
    shared mapping in `Get-MtPortalLinkTemplate`, plus object-only mappings for
-   `servicePrincipal`, `directoryRole` and `conditionalAccessPolicy`.
+   `directoryRole` and `conditionalAccessPolicy`.
 3. Other types are still captured: the raw `@odata.type` becomes the `Type`, and the record
    is an `Instance` if the object has an id. Unless the type is added to the catalog, the
    type filter then drops it with a warning (see below).
 
 Portal deep links come from the same shared template table (`Get-MtPortalLinkTemplate`),
 which is environment-aware via `$__MtSession.AdminPortalUrl` (Global/USGov/China clouds).
+Checks that build their own links (for example MT.1254 and MT.1255–MT.1257) read the URLs from
+that table too, so a blade change is fixed in one place.
 The records are stored per test in `$__MtSession.TestResultDetail[<test>].RelatedObjects`
 and flow into the report JSON under `Tests[n].ResultDetail.RelatedObjects`.
 
@@ -111,6 +117,7 @@ pattern acts as a type system:
 | `AgentBlueprintDetails.MenuView/~/*/objectId/{guid}`         | AgentIdentityBlueprintPrincipal |
 | `Microsoft_Intune_Workflows/PolicySummaryBlade/policyId/{guid}` | ConfigurationPolicy (Intune)   |
 | `Microsoft_Azure_ELMAdmin/CatalogBlade/catalogId/{guid}`      | AccessPackageCatalog           |
+| `ReconReviewAccessDriftBlade.ReactView/.../catalogIdentifier/{guid}` | AccessPackageCatalogDrift |
 | `EntitlementMenuBlade/~/overview/entitlementId/{guid}`        | AccessPackage                  |
 | `Microsoft_Azure_PIMCommon/AlertDetail/.../alertId/{id}`      | PimAlert                       |
 | `RecommendationDetails.ReactView/recommendationId/{id}`       | EntraRecommendation            |
@@ -126,9 +133,12 @@ brackets (`[[RaviK] - Policy](url)`), the URL may carry a link title (`[name](ur
 and markdown escapes such as `\(` and `\_` are removed from the name. Links with an empty target
 whose text is a UPN (`[user@contoso.com]()`, as the Entra recommendation checks list affected
 users) become `User` records keyed by that UPN; `Get-MtAffectedObject` re-keys them to the
-user's object id when the run saw it, so each user is one object. Only `https://` URLs are considered:
+user's object id when the run saw it, so each user is one object. MT.1024 renders
+`completedBySystem` resources as plain text rather than portal links, and links at most 50 open
+resources; additional open resources are summarized in a row without per-user links.
+Only `https://` URLs are considered:
 display names are not escaped in result markdown, so a crafted name could otherwise smuggle a
-`javascript:` URL into the Affected objects page.
+`javascript:` URL into the Assets page.
 This source catches the ~55 checks that build `$portalLink` strings by hand (XSPM, CISA
 Exchange, PIM, entitlement management, ...) without going through `Get-GraphObjectMarkdown`,
 and it works post-hoc on any previously collected report JSON.
@@ -202,9 +212,9 @@ After the merge, `Select-MtAffectedObjectByType` filters the inventory against t
 | `ExcludedTypes` | Recognised types that are deliberately not affected objects. Dropped silently.                                                                         |
 | Everything else | Systems absent from `KnownTypes` (`MicrosoftGraph`) pass through unchanged — their `Type` is a Graph resource path and cannot be enumerated. |
 
-Currently inventoried: `EntraID` — AccessPackage, AccessPackageCatalog, AgentIdentity,
-AgentIdentityBlueprint, AgentIdentityBlueprintPrincipal, AppRegistration, AuthenticationMethod, AuthorizationPolicy,
-ConditionalAccessPolicy, ConsentPolicy, Device, DirectoryRole, Domains, Group, ServicePrincipal, User;
+Currently inventoried: `EntraID` — AccessPackage, AccessPackageCatalog, AccessPackageCatalogDrift,
+AgentIdentity, AgentIdentityBlueprint, AgentIdentityBlueprintPrincipal, AppRegistration, AuthenticationMethod,
+AuthorizationPolicy, ConditionalAccessPolicy, ConsentPolicy, Device, DirectoryRole, Domains, Group, ServicePrincipal, User;
 `DefenderXDR` — Device; `ExchangeOnline` — SharingPolicy, TransportRule; `Intune` —
 ConfigurationPolicy; `GitHub` — GitHubOrganization, GitHubRepository, GitHubResource.
 

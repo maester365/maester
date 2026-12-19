@@ -826,9 +826,7 @@
         "T1059.009",
         "T1078.004"
       ],
-      "AlsoCheckedBy": [
-        "MT.1185"
-      ]
+      "AlsoCheckedBy": []
     },
     "21844": {
       "Product": "entra",

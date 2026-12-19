@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1528',
-        Control = ('cis-m365:5.1.5.2', 'nist-800-53-r5:CM-4'),
+        Control = ('cis-m365:5.1.5.2', 'nist-800-53-r5:CM-4', 'secure-score:aad_admin_consent_workflow'),
         Service = 'Graph',
         Author = 'oed-metzb',
         Contributor = 'Mynster9361'

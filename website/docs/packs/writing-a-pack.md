@@ -389,6 +389,7 @@ function Test-CntGoogleWorkspace {
 
 Once the pack has a release, anyone can install it from its repository with `Install-MtPack <owner>/<repo>`. To
 help people find it, list it on a pack index: a site that collects packs, checks them and shows each one's page.
+Once it is listed on packs.maester.cloud, people can install it by its code alone: `Install-MtPack CNT`.
 An index only lists a pack. People still install it straight from your repository, and Maester runs the same checks
 at install whichever site they found it on.
 
@@ -406,6 +407,6 @@ at install whichever site they found it on.
    publish a pack with them, and queues the pack.
 
 Within about ten minutes the index runs `Test-MtPack`'s checks and its security scan on the release and lists the
-pack, with its page at `/p/<code>`. If the pack is not listed, its status page at `/status/<owner>/<repo>` says why
+pack, with its page at `/p/<code>`. From then on `Install-MtPack <code>` installs it. If the pack is not listed, its status page at `/status/<owner>/<repo>` says why
 and what to fix. Every later release is picked up on its own, so you publish only once. **My Packs** on the site
 shows your packs and how many tenants run them, and lets you hide one from the site for a while.

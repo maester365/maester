@@ -15,6 +15,7 @@
 ## Update Clear-ModuleVariable function in internal/session/Clear-ModuleVariable.ps1 if you add new variables here
 $__MtSession = @{
 	GraphCache             = @{}
+	GraphNotFoundCache     = $null               # Graph GET requests answered with 404 in this session; see Get-MtGraphNotFoundCache
 	GraphBaseUri           = $null
 	TestResultDetail       = @{}
 	NativeTestInfo         = @{}                 # Native tests of the current run: ID -> function name and Markdown
@@ -24,25 +25,37 @@ $__MtSession = @{
 	Connections            = @()
 	ConnectionConfig       = $null             # Reference to config discovered by a connector, not an explicit run config.
 	DnsCache               = @()
+	DnsRecordCache         = @{}
+	DnsTxtCache            = @{}                 # Raw TXT lookups shared by DNS consumers for the current run
 	ExoCache               = @{}
 	OrcaCache              = @{}
 	AIAgentInfo            = $null       # Get-MtAIAgentInfo cache: @{ Agents; Error }, Error is why no agent data is available
+	DefenderHuntingTables  = $null       # Test-MtDefenderAdvancedHuntingAvailable cache: $true when the Defender for Endpoint tables answer
 	AzureDevOpsConnectionCache = $null
 	DataverseApiBase       = $null       # Resolved Dataverse OData API base URL (e.g. https://org123.api.crm.dynamics.com/api/data/v9.2)
 	DataverseResourceUrl   = $null   # Dataverse resource URL for token acquisition (e.g. https://org123.crm.dynamics.com)
 	DataverseEnvironmentId = $null # Environment identifier for display (e.g. org123.crm.dynamics.com)
 	SpoCache               = @{}                 # Cache for SharePoint Online tenant settings retrieved via PnP
+	FabricConnection       = $null               # Connection-held Microsoft Fabric admin API token and endpoint
+	GitHubRateLimits       = $null               # Connection/host cooldowns; preserved across Invoke-Maester runs
 	FabricCache            = @{}                 # Fabric admin API data cached for the current test run
+	PowerPlatformConnection = $null              # Connection-held Power Platform admin API token and endpoint
+	PowerPlatformCache     = @{}                 # Power Platform admin API data cached for the current test run
 	GitHubCache            = @{}                 # Per-session REST response cache; cleared each Invoke-Maester run
+	TeamsCache             = @{}                 # Teams admin API data cached for the current test run
+	TeamsUnifiedSettingsAccessToken = $null      # Teams unified settings token acquired during Connect-Maester
+	TeamsUnifiedSettingsTenantId = $null         # Tenant for the retained Teams unified settings token
+	TeamsEnvironmentName   = $null                # Effective Teams PowerShell environment for the connection
 	ADCache                = @{}                 # Active Directory data cache
 	ADConnection           = $null               # Active Directory connection state
 	ADCredential           = $null               # Active Directory credential retained only for the connected session
 	ADCollectionTime       = $null               # Timestamp of last AD data collection
-	IncludeAffectedObjects  = $false              # Set by Invoke-Maester -IncludeAffectedObjects; gates per-test object capture
+	IncludeAffectedObjects  = $false              # Set by Invoke-Maester: on unless -ExcludeAssets, and always with -RedactUserIdentity; gates per-test object capture
 	AffectedObjectFacts    = $null               # Add-MtAffectedObjectFact: System|Type|Id -> facts about an object, merged into the AffectedObjects
 	Console                = $null               # Get-MtConsoleMode result for the current Invoke-Maester run
 	PackConnections        = @{}                 # Maester Packs: service -> connection state a pack connector set with Set-MtConnectionState
 	ReportAttachments      = $null               # Add-MtReportAttachment: reports of other tools embedded in the HTML report
+	CaPlanReadWarning      = $null               # Write-MtCaPlanReadWarning: why plan rules were left out of this run, warned once
 }
 New-Variable -Name __MtSession -Value $__MtSession -Scope Script -Force
 

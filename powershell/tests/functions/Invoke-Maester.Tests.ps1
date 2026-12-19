@@ -229,8 +229,8 @@ Describe 'PiiTitle' -Tag 'PiiTitle' {
             }
         }
 
-        It 'Redacts the html report when -RedactUserIdentity is used with -ExcludeAffectedObjects' {
-            $folder = & $script:invokePii @{ RedactUserIdentity = 'HtmlOnly'; ExcludeAffectedObjects = $true }
+        It 'Redacts the html report when -RedactUserIdentity is used with -ExcludeAssets' {
+            $folder = & $script:invokePii @{ RedactUserIdentity = 'HtmlOnly'; ExcludeAssets = $true }
 
             $html = Read-ReportFile (Join-Path $folder 'Pii.html')
             $html | Should -Not -BeLike '*Jane Doe*'
@@ -272,8 +272,12 @@ Describe 'PiiTitle' -Tag 'PiiTitle' {
             Read-ReportFile (Join-Path $folder 'Pii.html') | Should -BeLike '*"AffectedObjects":*'
         }
 
-        It 'Leaves the affected objects out with -ExcludeAffectedObjects' {
-            $folder = & $script:invokePii @{ ExcludeAffectedObjects = $true }
+        It 'Leaves the affected objects out with -<Switch>' -ForEach @(
+            @{ Switch = 'ExcludeAssets' }
+            # The name before the page was renamed Assets, kept so that older scripts still run.
+            @{ Switch = 'ExcludeAffectedObjects' }
+        ) {
+            $folder = & $script:invokePii @{ $Switch = $true }
 
             Test-Path (Join-Path $folder 'Pii-affected-objects.json') | Should -BeFalse
             $json = Get-Content (Join-Path $folder 'Pii.json') -Raw
@@ -282,7 +286,7 @@ Describe 'PiiTitle' -Tag 'PiiTitle' {
             Read-ReportFile (Join-Path $folder 'Pii.html') | Should -Not -BeLike '*"AffectedObjects":*'
         }
 
-        It 'Embeds only the fields the Affected objects page reads in the html report' {
+        It 'Embeds only the fields the Assets page reads in the html report' {
             $folder = & $script:invokePii @{ IncludeAffectedObjects = $true }
 
             $html = Read-ReportFile (Join-Path $folder 'Pii.html')

@@ -41,6 +41,8 @@
     { "family": "suite", "name": "suite: cisa", "color": "e4d7f7", "description": "CISA SCuBA checks (tests/cisa)", "appliesTo": ["pr", "issue", "discussion"] },
     { "family": "suite", "name": "suite: eidsca", "color": "e4d7f7", "description": "EIDSCA checks, generated from upstream (tests/eidsca)", "appliesTo": ["pr", "issue", "discussion"] },
     { "family": "suite", "name": "suite: orca", "color": "e4d7f7", "description": "ORCA checks, generated from upstream (tests/orca)", "appliesTo": ["pr", "issue", "discussion"] },
+    { "family": "scope", "name": "tests", "color": "1d76db", "description": "About a check: its result, logic, docs or a request for a new one", "appliesTo": ["pr", "issue", "discussion"] },
+    { "family": "scope", "name": "maester engine", "color": "5319e7", "description": "About the framework: run, connect, report, export, config, packs or helpers", "appliesTo": ["pr", "issue", "discussion"] },
     { "family": "flag", "name": "needs rebase", "color": "e99695", "description": "Conflicts with main", "appliesTo": ["pr"] },
     { "family": "flag", "name": "breaking change", "color": "b60205", "description": "Changes behaviour, a parameter, an output or a test ID that users rely on", "appliesTo": ["pr", "issue"] },
     { "family": "flag", "name": "generated", "color": "ededed", "description": "Only regenerated files (test docs, fixtures, generated suites)", "appliesTo": ["pr"] },

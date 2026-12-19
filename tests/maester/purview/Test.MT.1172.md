@@ -11,7 +11,7 @@ When `UnifiedAuditLogIngestionEnabled` is `False`:
 - Communication Compliance policies will not match content.
 - DSPM for AI activity explorer will be empty and Copilot interactions cannot be reviewed.
 
-The test passes if `Get-AdminAuditLogConfig` returns `UnifiedAuditLogIngestionEnabled = True`.
+The test passes if the cached Exchange Online `AdminAuditLogConfig` request returns `UnifiedAuditLogIngestionEnabled = True`. If the request returns no data, the test is skipped because its result cannot be determined.
 
 #### Remediation action
 

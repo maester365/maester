@@ -128,22 +128,6 @@ Describe 'CIS GitHub organization setting tests' {
                 IsInvestigate   = $false
             }
             @{
-                Function        = 'Test-MtCisGitHubRepositoryDeletionLimited'
-                Id              = 'CIS.GH.1.2.3'
-                ExpectedRows    = @('\| `members_can_delete_repositories` \| `False` \| `False` \|')
-                HasLegacyFooter = $false
-                HasInternalNote = $false
-                IsInvestigate   = $true
-            }
-            @{
-                Function        = 'Test-MtCisGitHubIssueDeletionLimited'
-                Id              = 'CIS.GH.1.2.4'
-                ExpectedRows    = @('\| `members_can_delete_issues` \| `False` \| `False` \|')
-                HasLegacyFooter = $false
-                HasInternalNote = $false
-                IsInvestigate   = $true
-            }
-            @{
                 Function        = 'Test-MtCisGitHubTeamCreationLimited'
                 Id              = 'CIS.GH.1.3.2'
                 ExpectedRows    = @('\| `members_can_create_teams` \| `False` \| `False` \|')
@@ -244,64 +228,6 @@ Describe 'CIS GitHub organization setting tests' {
 
     }
 
-    Context 'Manual review required' {
-        It 'Marks repository deletion as investigate when member repository deletion is disabled' {
-            Test-MtCisGitHubRepositoryDeletionLimited | Should -BeNullOrEmpty
-
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-                -not $SkippedBecause -and
-                -not $SkippedCustomReason -and
-                $Investigate -eq $true -and
-                $Result -match 'Manual review required' -and
-                $Result -match 'organization owners are trusted and qualified' -and
-                $Result -match '\| `members_can_delete_repositories` \| `False` \| `False` \|'
-            }
-        }
-
-        It 'Marks repository deletion as investigate when member repository deletion is enabled' {
-            $script:orgResponse.members_can_delete_repositories = $true
-
-            Test-MtCisGitHubRepositoryDeletionLimited | Should -BeNullOrEmpty
-
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-                -not $SkippedBecause -and
-                -not $SkippedCustomReason -and
-                $Investigate -eq $true -and
-                $Result -match 'Manual review required' -and
-                $Result -match 'repository admin members are trusted and qualified' -and
-                $Result -match '\| `members_can_delete_repositories` \| `True` \| `False` \|'
-            }
-        }
-
-        It 'Marks issue deletion as investigate when member issue deletion is disabled' {
-            Test-MtCisGitHubIssueDeletionLimited | Should -BeNullOrEmpty
-
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-                -not $SkippedBecause -and
-                -not $SkippedCustomReason -and
-                $Investigate -eq $true -and
-                $Result -match 'Manual review required' -and
-                $Result -match 'organization owners are trusted and qualified' -and
-                $Result -match '\| `members_can_delete_issues` \| `False` \| `False` \|'
-            }
-        }
-
-        It 'Marks issue deletion as investigate when member issue deletion is enabled' {
-            $script:orgResponse.members_can_delete_issues = $true
-
-            Test-MtCisGitHubIssueDeletionLimited | Should -BeNullOrEmpty
-
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
-                -not $SkippedBecause -and
-                -not $SkippedCustomReason -and
-                $Investigate -eq $true -and
-                $Result -match 'Manual review required' -and
-                $Result -match 'repository admin members are trusted and qualified' -and
-                $Result -match '\| `members_can_delete_issues` \| `True` \| `False` \|'
-            }
-        }
-    }
-
     Context 'Missing evidence' {
         $missingFieldCases = @(
             @{
@@ -333,6 +259,93 @@ Describe 'CIS GitHub organization setting tests' {
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter {
                 $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -match $Field
             }
+        }
+    }
+
+    Context 'Deletion checks with approved owners and a maximum' {
+        BeforeEach {
+            $script:owners = @(
+                [pscustomobject]@{ login = 'owner-one'; id = 11 }
+                [pscustomobject]@{ login = 'owner-two'; id = 12 }
+            )
+            $script:ownersComplete = $true
+            Mock Invoke-MtGitHubRequest -ModuleName Maester {
+                if ($RelativeUri -like '*/members?role=admin') {
+                    return [pscustomobject]@{ Data = $script:owners; ContentKind = 'Array'; CollectionIntegrityValid = $true; PaginationComplete = $script:ownersComplete; Issues = @() }
+                }
+                $script:orgResponse
+            }
+        }
+
+        $deletionCases = @(
+            @{ Function = 'Test-MtCisGitHubRepositoryDeletionLimited'; Field = 'members_can_delete_repositories' }
+            @{ Function = 'Test-MtCisGitHubIssueDeletionLimited'; Field = 'members_can_delete_issues' }
+        )
+
+        It '<Function> returns Investigate and reads no owners when nothing is configured' -ForEach $deletionCases {
+            & $Function | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'ApprovedOwners' }
+            Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
+        }
+
+        It '<Function> returns Investigate when members can delete, even with settings' -ForEach $deletionCases {
+            $script:orgResponse.$Field = $true
+            & $Function -ApprovedOwners 'owner-one' -MaximumOwners 1 | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'repository administrators can delete' }
+            Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
+        }
+
+        It '<Function> passes when every owner is approved, by login or ID, case-insensitively' -ForEach $deletionCases {
+            & $Function -ApprovedOwners 'OWNER-ONE', '12' | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { -not $Investigate -and $Result -match 'Well done' -and $Result -match '\| owner-one \| Approved \|' }
+        }
+
+        It '<Function> fails when an owner is not approved' -ForEach $deletionCases {
+            & $Function -ApprovedOwners 'owner-one' | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Result -match '\| owner-two \| Not approved \|' }
+        }
+
+        It '<Function> applies only the maximum when no list is set' -ForEach $deletionCases {
+            & $Function -MaximumOwners 2 | Should -BeTrue
+            & $Function -MaximumOwners 1 | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Result -match 'at most 1 owners \(2 found\)' -and $Result -match '\| owner-one \| Not checked \|' }
+        }
+
+        It '<Function> fails on the maximum even when every owner is approved' -ForEach $deletionCases {
+            & $Function -ApprovedOwners 'owner-one', 'owner-two' -MaximumOwners 1 | Should -BeFalse
+        }
+
+        It '<Function> is skipped when the owner list is incomplete' -ForEach $deletionCases {
+            $script:ownersComplete = $false
+            & $Function -MaximumOwners 5 | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -match 'organization owners' }
+        }
+
+        It '<Function> is skipped when no owners are returned' -ForEach $deletionCases {
+            $script:owners = @()
+            & $Function -ApprovedOwners 'owner-one' | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $SkippedBecause -eq 'Custom' }
+        }
+
+        It '<Function> is skipped when the deletion setting is null' -ForEach $deletionCases {
+            $script:orgResponse.$Field = $null
+            & $Function -MaximumOwners 5 | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -match $Field }
+            Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
+        }
+
+        It '<Function> escapes owner logins in the result' -ForEach $deletionCases {
+            $script:owners = @([pscustomobject]@{ login = '[x](https://example.invalid)'; id = 13 })
+            & $Function -MaximumOwners 3 | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Result -notmatch '\[x\]\(https' }
+        }
+
+        It 'Binds the parameters from the TestSettings row for <Id>' -ForEach @(
+            @{ Id = 'CIS.GH.1.2.3' }
+            @{ Id = 'CIS.GH.1.2.4' }
+        ) {
+            $row = Invoke-MtTest -Id $Id -Config @{ TestSettings = @(@{ Id = $Id; Parameters = @{ ApprovedOwners = @('owner-one'); MaximumOwners = 5 } }) }
+            $row.Result | Should -Be 'Failed'
         }
     }
 
@@ -441,10 +454,18 @@ Describe 'CIS GitHub evidence through the native transport and parser path' {
         @{ Id = 'CIS.GH.1.3.8' }
     )
 
-    It 'Discovers exactly the five intended valid native checks' {
+    It 'Preserves the original five and discovers the fourteen approved additions' {
         $expected = @('CIS.GH.1.2.2', 'CIS.GH.1.2.3', 'CIS.GH.1.2.4', 'CIS.GH.1.3.2', 'CIS.GH.1.3.8')
+        $original = @(Get-MtTest -Id $expected)
+        $original.Count | Should -Be 5
+        Compare-Object ($expected | Sort-Object) ($original.Id | Sort-Object) | Should -BeNullOrEmpty
+        $newIds = @('1.1.4', '1.1.7', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.14', '1.1.16', '1.1.17', '1.1.20', '1.3.4', '1.3.5', '1.3.9', '1.3.10') | ForEach-Object { "CIS.GH.$_" }
+        $newTests = @(Get-MtTest -Id $newIds)
+        $newTests.Count | Should -Be 14
+        Compare-Object ($newIds | Sort-Object) ($newTests.Id | Sort-Object) | Should -BeNullOrEmpty
+        $expected += $newIds
         $actual = @(Get-MtTest -Id 'CIS.GH.*')
-        $actual.Count | Should -Be 5
+        $actual.Count | Should -Be 19
         Compare-Object ($expected | Sort-Object) ($actual.Id | Sort-Object) | Should -BeNullOrEmpty
         foreach ($test in $actual) {
             $test.IsValid | Should -BeTrue

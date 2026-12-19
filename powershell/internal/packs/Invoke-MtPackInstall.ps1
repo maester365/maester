@@ -41,7 +41,10 @@
         # Return -Previous when the fetched files have its digest, without asking again.
         [Parameter()] [switch] $SkipUnchanged,
         # The -Token of the pack command, used for this pack and the packs it requires.
-        [Parameter()] [AllowNull()] [securestring] $Token
+        [Parameter()] [AllowNull()] [securestring] $Token,
+        # The code the pack was asked for by (Install-MtPack VBR): a pack with another code is refused before
+        # anything is asked or saved.
+        [Parameter()] [string] $ExpectedCode
     )
 
     $auth = @{}
@@ -57,6 +60,9 @@
         }
         foreach ($w in $candidate.Warnings) { Write-Warning (ConvertTo-MtPackSafeText $w -MaxLength 300) }
         $id = $candidate.Id
+        if ($ExpectedCode -and [string]$candidate.Manifest.Code -ne $ExpectedCode.ToUpperInvariant()) {
+            throw "The pack $id from $($candidate.Source) has the code $($candidate.Manifest.Code), not $($ExpectedCode.ToUpperInvariant()), so it was not installed."
+        }
         if ($SkipUnchanged -and $Previous -and $Previous.Digest -and $Previous.Id -eq $id -and $candidate.Digest -eq $Previous.Digest) {
             # The files are the ones approved before; only make sure the store still has them.
             $null = Save-MtPackToStore -Path $candidate.Root -Digest $candidate.Digest

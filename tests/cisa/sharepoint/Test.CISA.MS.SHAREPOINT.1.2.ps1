@@ -44,7 +44,7 @@
         $testResultMarkdown = "OneDrive sharing is not restricted.`n`n* Current setting: ``$($spoTenant.OneDriveSharingCapability)``"
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Severity High
+    Add-MtTestResultDetail -Result $testResultMarkdown
 
     return $testResult
 }

@@ -56,11 +56,12 @@ $test03 | Should -Match "Area='applications'"
                     sAMAccountName = 'svc-web$'
                     dNSHostName = 'svc-web.contoso.com'
                     objectSid = 'S-1-5-21-1-2-3-1101'
+                    objectClass = @('top', 'person', 'organizationalPerson', 'user', 'computer', 'msDS-GroupManagedServiceAccount')
                     userAccountControl = 2
                     'msDS-GroupMSAMembership' = [byte[]](1, 2, 3, 4)
                 }
             } -ParameterFilter {
-                $Filter -eq '(objectClass=msDS-GroupManagedServiceAccount)'
+                $Filter -match 'objectClass=msDS-GroupManagedServiceAccount'
             }
 
             Mock ConvertFrom-MtLdapSecurityDescriptor {

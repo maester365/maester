@@ -3,7 +3,7 @@
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
         # Check functions that became native tests are not exported.
-        Use-MtModuleFunction -Name Test-MtMacOSDefenderRiskScore, Test-MtMacOSGatekeeper, Test-MtMacOSLAPSConfiguration, Test-MtMacOSSystemIntegrityProtection
+        Use-MtModuleFunction -Name Test-MtMacOSGatekeeper, Test-MtMacOSLAPSConfiguration, Test-MtMacOSSystemIntegrityProtection
 
         function Get-TestCompliancePolicy {
             param(
@@ -300,57 +300,6 @@
         }
     }
 
-    Context 'Test-MtMacOSDefenderRiskScore (MT.1216)' {
-        It 'passes for a configured threshold' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
-                return @(Get-TestCompliancePolicy -DefenderRiskScoreLevel 'medium')
-            }
-
-            Test-MtMacOSDefenderRiskScore | Should -BeTrue
-        }
-
-        It 'passes for the strictest secured level' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
-                return @(Get-TestCompliancePolicy -DefenderRiskScoreLevel 'secured')
-            }
-
-            Test-MtMacOSDefenderRiskScore | Should -BeTrue
-        }
-
-        It 'fails for unavailable, which means the score is not evaluated' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
-                return @(Get-TestCompliancePolicy -DefenderRiskScoreLevel 'unavailable')
-            }
-
-            Test-MtMacOSDefenderRiskScore | Should -BeFalse
-            $script:TestResult | Should -Match 'Not evaluated'
-        }
-
-        It 'fails for notSet' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
-                return @(Get-TestCompliancePolicy -DefenderRiskScoreLevel 'notSet')
-            }
-
-            Test-MtMacOSDefenderRiskScore | Should -BeFalse
-        }
-
-        It 'notes when a threshold is set without device threat protection' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
-                return @(Get-TestCompliancePolicy -DefenderRiskScoreLevel 'medium' -RequiresThreatProtection $false)
-            }
-
-            Test-MtMacOSDefenderRiskScore | Should -BeTrue
-            $script:TestResult | Should -Match 'onboarded to Microsoft Defender for Endpoint'
-        }
-
-        It 'skips as NotAuthorized when the policies cannot be read' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy { return $null }
-
-            $null -eq (Test-MtMacOSDefenderRiskScore) | Should -BeTrue
-            $script:SkippedBecause | Should -Be 'NotAuthorized'
-        }
-    }
-
     Context 'Test-MtMacOSLAPSConfiguration (MT.1217)' {
         It 'passes when a profile has an admin account with rotation' {
             Mock -ModuleName Maester Get-MtMacOSEnrollmentProfile {
@@ -469,16 +418,6 @@
             $script:TestResult | Should -Match 'someFutureAppleSource'
         }
 
-        It 'does not mislabel an unrecognised Defender risk level as Not evaluated' {
-            Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
-                return @(Get-TestCompliancePolicy -DefenderRiskScoreLevel 'someFutureLevel')
-            }
-
-            Test-MtMacOSDefenderRiskScore | Should -BeFalse
-            $script:TestResult | Should -Not -Match 'Not evaluated'
-            $script:TestResult | Should -Match 'someFutureLevel'
-        }
-
         It 'still labels a genuinely absent Gatekeeper setting as Not configured' {
             Mock -ModuleName Maester Get-MtMacOSCompliancePolicy {
                 return @(Get-TestCompliancePolicy -GatekeeperAllowedSource '')
@@ -574,7 +513,7 @@
         It 'does not count an exclusion group as coverage' {
             # Graph returns inclusion and exclusion targets in the same collection. A policy whose
             # only assignment excludes a group is evaluated against no device, so counting the
-            # collection raw would report it as assigned and let MT.1214 and MT.1216 treat it as
+            # collection raw would report it as assigned and let MT.1214 treat it as
             # compliant.
             Mock -ModuleName Maester Invoke-MtGraphRequest {
                 return @(
