@@ -2,6 +2,13 @@
     <#
     .SYNOPSIS
     Reports the Active Directory schema version and lists visible class definitions.
+
+    .DESCRIPTION
+    Combines the version and inventory formerly reported by AD-SCH-03 and
+    AD-SCH-04. Maps the schema container's objectVersion to a Windows Server
+    release where known, includes available container metadata, and lists all
+    visible classSchema definitions. The result is Investigate: objectVersion
+    does not identify a functional level or the operating system of each DC.
     #>
     [MaesterTest(
         Id = 'AD-SCH-03',
@@ -29,6 +36,7 @@
         throw 'Active Directory schema version is unavailable.'
     }
 
+    # These labels describe schema revisions, not domain controller OS versions.
     $version = [int]$container.ObjectVersion
     $release = switch ($version) {
         13 { 'Windows 2000' }
@@ -45,6 +53,7 @@
         default { 'Unmapped schema version' }
     }
     $objects = @($state.SchemaObjects)
+    # The subtree also contains attribute definitions and the schema container.
     $classes = @($objects | Where-Object { $_.ObjectClass -contains 'classSchema' } | Sort-Object Name, DistinguishedName)
     $attributeCount = @($objects | Where-Object { $_.ObjectClass -contains 'attributeSchema' }).Count
     $context = Get-MtSafeMarkdown -Text $container.DistinguishedName

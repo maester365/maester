@@ -2,6 +2,12 @@
     <#
     .SYNOPSIS
     Reports when the visible Active Directory schema objects were created.
+
+    .DESCRIPTION
+    Combines the creation-year count and details formerly reported by AD-SCH-01
+    and AD-SCH-02. Groups visible schema objects by whenCreated and counts objects
+    without a usable date separately. The result is Investigate: creation dates
+    can be correlated with upgrade or rollout records, but do not show later edits.
     #>
     [MaesterTest(
         Id = 'AD-SCH-01',
@@ -21,11 +27,13 @@
     param()
 
     $state = Get-MtADDomainState -Categories Schema
+    # Unavailable collection is not an empty inventory.
     if ($null -eq $state.SchemaObjects) {
         throw 'Active Directory schema object inventory is unavailable.'
     }
 
     $objects = @($state.SchemaObjects)
+    # Keep undated objects in the total without assigning them to a year.
     $datedObjects = @($objects | Where-Object { $_.WhenCreated -is [datetime] })
     $years = @($datedObjects | Group-Object { $_.WhenCreated.Year } | Sort-Object Name)
     $undated = $objects.Count - $datedObjects.Count

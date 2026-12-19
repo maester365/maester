@@ -2,6 +2,13 @@
     <#
     .SYNOPSIS
     Checks for the base Windows LAPS schema pair and reports legacy Microsoft LAPS separately.
+
+    .DESCRIPTION
+    Checks the attributeSchema definitions for the Windows LAPS password and
+    expiration fields used by Active Directory backup. Both definitions must be
+    visible for the check to pass. The legacy pair is reported for migration
+    context and does not satisfy the check. No computer password values are read,
+    and schema presence does not establish client policy, encryption, or rotation.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'LAPS is a product acronym.')]
     [MaesterTest(
@@ -28,6 +35,7 @@
         throw 'Active Directory schema object inventory or container is unavailable; Windows LAPS schema presence cannot be assessed.'
     }
 
+    # Match LDAP display names, not schema CNs (for example, ms-LAPS-Password).
     $names = @($state.SchemaObjects | Where-Object { $_.ObjectClass -contains 'attributeSchema' } | ForEach-Object { $_.LdapDisplayName })
     $windowsPassword = $names -contains 'msLAPS-Password'
     $windowsExpiration = $names -contains 'msLAPS-PasswordExpirationTime'
