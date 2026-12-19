@@ -30,6 +30,8 @@ BeforeDiscovery {
     $denied = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0080'; description = 'Restricted group' }
     $team = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0040' }
     $disabled = $user + @{ accountEnabled = $false }
+    $otherDisabled = @{ '@odata.type' = '#microsoft.graph.user'; id = $enabled.id; accountEnabled = $false }
+    $third = "https://graph.microsoft.com/$members&`$skiptoken=maester-page-3"
     $script:PageCases = foreach ($case in @(
         @{ Name = 'enabled on page one before a 503'; First = @($enabled); Expected = 'Passed' }
         @{ Name = 'enabled on page one without a second fixture'; First = @($enabled); OmitNext = $true; Expected = 'Passed' }
@@ -37,7 +39,11 @@ BeforeDiscovery {
         @{ Name = 'a page two 503 then an empty group'; First = @($disabled); OtherMembers = @(); Expected = 'Failed' }
         @{ Name = 'an empty group then a page two 503'; First = @($disabled); OtherMembers = @(); OtherFirst = $true; Expected = 'Failed' }
         @{ Name = 'a page two 503 then an enabled group'; First = @($disabled); OtherMembers = @($enabled); Expected = 'Passed' }
-        @{ Name = 'enabled on page two'; First = @($disabled); Second = @($enabled); Expected = 'Passed' }
+        @{ Name = 'enabled on page two'; First = @($disabled); Second = @{ value = @($enabled) }; Expected = 'Passed' }
+        @{ Name = 'enabled on page two before a 503'; First = @($disabled); Second = @{ value = @($enabled); '@odata.nextLink' = $third }; Expected = 'Passed' }
+        @{ Name = 'enabled on page two without a third fixture'; First = @($disabled); Second = @{ value = @($enabled); '@odata.nextLink' = $third }; OmitThird = $true; Expected = 'Passed' }
+        @{ Name = 'a member object instead of an array on page two'; First = @($disabled); Second = @{ value = $otherDisabled }; Expected = 'Error' }
+        @{ Name = 'only disabled users across pages'; First = @($disabled); Second = @{ value = @($otherDisabled) }; Expected = 'Failed' }
         @{ Name = 'incomplete packages'; Collection = $packages; First = @(); Expected = 'Error' }
         @{ Name = 'incomplete policies'; Collection = $policies; First = @(); Expected = 'Error' }
     )) {
@@ -118,7 +124,10 @@ Describe 'MT.1109 approval groups' {
             $fixture = @{ Path = $TestDrive; Scenario = $scenario }
             $null = New-MtGraphFixture @fixture -Uri $Uri -Response @{ value = $First; '@odata.nextLink' = $Next }
             if ($Second) {
-                $null = New-MtGraphFixture @fixture -Uri $Next -Response @{ value = $Second }
+                $null = New-MtGraphFixture @fixture -Uri $Next -Response $Second
+                if ($Second.'@odata.nextLink' -and !$OmitThird) {
+                    $null = New-MtGraphFixture @fixture -Uri $Second.'@odata.nextLink' -StatusCode 503 -Response $ErrorBody
+                }
             } elseif (!$OmitNext) {
                 $null = New-MtGraphFixture @fixture -Uri $Next -StatusCode 503 -Response $ErrorBody
             }
@@ -138,7 +147,10 @@ Describe 'MT.1109 approval groups' {
                 $row.ResultDetail.TestResult | Should -Match 'Could not read all members of Team approvers'
             }
             if ($Expected -eq 'Skipped') { $row.ResultDetail.TestSkipped | Should -Be 'Custom' }
-            if ($Expected -eq 'Failed') { $row.ResultDetail.TestResult | Should -Match 'Group has no members' }
+            if ($Expected -eq 'Failed') {
+                $reason = if ($null -ne $OtherMembers) { 'Group has no members' } else { 'All user members are disabled' }
+                $row.ResultDetail.TestResult | Should -Match $reason
+            }
             $row.ResultDetail.TestResult | Should -Not -Match 'Private Graph response'
         } finally {
             $null = Disable-MtGraphFixture

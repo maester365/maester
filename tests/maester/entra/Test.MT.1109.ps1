@@ -233,19 +233,58 @@
                                         continue
                                     }
                                     if ($group.displayName) { $groupName = Get-MtSafeMarkdown $group.displayName }
-                                    $request = @{ RelativeUri = "groups/$groupId/members"; ApiVersion = 'beta'; Select = 'id', 'accountEnabled'; ErrorAction = 'Stop' }
-                                    $page = Invoke-MtGraphRequest @request -DisablePaging
-                                    if ($page.value -isnot [System.Collections.IList]) { throw 'Invalid group member collection.' }
-                                    $members = $page.value
-                                    # An enabled direct user on the first page proves the stage. Otherwise the
-                                    # Graph pager reuses that cached page and follows the remaining links.
-                                    if ($page.'@odata.nextLink' -and !$members.Where({
-                                        $_.'@odata.type' -eq '#microsoft.graph.user' -and
-                                        ![string]::IsNullOrWhiteSpace($_.id) -and
-                                        $_.accountEnabled -is [bool] -and $_.accountEnabled
-                                    }, 'First').Count) {
+                                    $request = @{ RelativeUri = "groups/$groupId/members"; ApiVersion = 'beta'; ErrorAction = 'Stop' }
+                                    $page = Invoke-MtGraphRequest @request -DisablePaging -Select id, accountEnabled
+                                    $seenQueries = [System.Collections.Generic.HashSet[string]]::new()
+                                    $memberCount = 0
+
+                                    # Graph can return directory objects with only their ID and type when access is limited.
+                                    $hasEnabledUser = $false
+                                    $hasDisabledUser = $false
+                                    $unknown = $false
+                                    $nested = $false
+                                    $missingIdentity = $false
+                                    $invalidAccountStatus = $false
+                                    while ($true) {
+                                        if ($page.value -isnot [System.Collections.IList]) { throw 'Invalid group member collection.' }
+                                        $memberCount += $page.value.Count
+                                        foreach ($member in $page.value) {
+                                            if ([string]::IsNullOrWhiteSpace($member.id) -or [string]::IsNullOrWhiteSpace($member.'@odata.type')) {
+                                                $missingIdentity = $true
+                                            } elseif ($member.'@odata.type' -eq '#microsoft.graph.group') {
+                                                $nested = $true
+                                            } elseif ($member.'@odata.type' -eq '#microsoft.graph.user') {
+                                                if ($null -eq $member.accountEnabled) {
+                                                    $unknown = $true
+                                                } elseif ($member.accountEnabled -isnot [bool]) {
+                                                    $invalidAccountStatus = $true
+                                                } elseif ($member.accountEnabled) {
+                                                    $hasEnabledUser = $true
+                                                } else {
+                                                    $hasDisabledUser = $true
+                                                }
+                                            } elseif ($member.'@odata.type' -notin '#microsoft.graph.device', '#microsoft.graph.servicePrincipal', '#microsoft.graph.orgContact') {
+                                                $unknown = $true
+                                            }
+                                        }
+
+                                        if ($hasEnabledUser -or !$page.'@odata.nextLink') { break }
+
+                                        # Keep the configured Graph endpoint and the group path. Copy the continuation
+                                        # parameters without splitting a skip token at its padding characters.
+                                        $next = [uri] $page.'@odata.nextLink'
+                                        if (!$next.IsAbsoluteUri -or !$next.AbsolutePath.EndsWith("/beta/$($request.RelativeUri)", [StringComparison]::OrdinalIgnoreCase) -or
+                                            !$next.Query -or !$seenQueries.Add($next.Query)) {
+                                            throw 'Invalid group member continuation.'
+                                        }
+                                        $query = @{}
+                                        foreach ($pair in $next.Query.Substring(1).Split('&')) {
+                                            $name, $value = $pair -split '=', 2
+                                            $query.Add($name, [System.Net.WebUtility]::UrlDecode($value))
+                                        }
                                         $readingMoreMembers = $true
-                                        $members = @(Invoke-MtGraphRequest @request)
+                                        $page = Invoke-MtGraphRequest @request -DisablePaging -QueryParameters $query
+                                        $readingMoreMembers = $false
                                     }
                                 } catch {
                                     if ($_.Exception.Response.StatusCode -in 401, 403) {
@@ -266,33 +305,6 @@
                                 if ($null -eq $group) {
                                     $issue = "Group not found"
                                 } else {
-                                    # Graph can return directory objects with only their ID and type when access is limited.
-                                    $hasEnabledUser = $false
-                                    $hasDisabledUser = $false
-                                    $unknown = $false
-                                    $nested = $false
-                                    $missingIdentity = $false
-                                    $invalidAccountStatus = $false
-                                    foreach ($member in $members) {
-                                        if ([string]::IsNullOrWhiteSpace($member.id) -or [string]::IsNullOrWhiteSpace($member.'@odata.type')) {
-                                            $missingIdentity = $true
-                                        } elseif ($member.'@odata.type' -eq '#microsoft.graph.group') {
-                                            $nested = $true
-                                        } elseif ($member.'@odata.type' -eq '#microsoft.graph.user') {
-                                            if ($null -eq $member.accountEnabled) {
-                                                $unknown = $true
-                                            } elseif ($member.accountEnabled -isnot [bool]) {
-                                                $invalidAccountStatus = $true
-                                            } elseif ($member.accountEnabled) {
-                                                $hasEnabledUser = $true
-                                            } else {
-                                                $hasDisabledUser = $true
-                                            }
-                                        } elseif ($member.'@odata.type' -notin '#microsoft.graph.device', '#microsoft.graph.servicePrincipal', '#microsoft.graph.orgContact') {
-                                            $unknown = $true
-                                        }
-                                    }
-
                                     if ($hasEnabledUser) {
                                         $stageEnabled = $true
                                         if ($unknown -or $nested -or $missingIdentity -or $invalidAccountStatus) {
@@ -316,7 +328,7 @@
                                         $stageUnverified += "$groupName contains a nested group and $directUsers. Verify whether nested group members can approve requests."
                                         continue
                                     }
-                                    $issue = if ($members.Count -eq 0) {
+                                    $issue = if ($memberCount -eq 0) {
                                         "Group has no members"
                                     } elseif ($hasDisabledUser) {
                                         "All user members are disabled"

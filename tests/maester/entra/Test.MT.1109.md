@@ -2,7 +2,7 @@ This test checks the primary approvers in each required stage of a Microsoft Ent
 
 An enabled user listed individually or as a direct member of a primary approver group is sufficient for that stage. Other groups in the same stage are still checked. The report notes any groups that Graph could not read. A valid approver in one stage cannot satisfy another stage.
 
-If the first page of group members includes an enabled direct user, the test skips the remaining pages for that group. Otherwise, it requests the full membership list. An incomplete list cannot establish that the group lacks enabled users. The test always requests all pages of access packages and assignment policies.
+The test checks each page of group members and stops reading that group as soon as it finds an enabled direct user. Each page must contain a list of members. An incomplete list cannot establish that the group lacks enabled users. The test always requests all pages of access packages and assignment policies.
 
 Managers and sponsors are resolved for each request. When a stage relies only on these approvers, the report lists the stage and its approver types as **not evaluated**. That stage does not affect the verdict. If the same stage also lists users or groups, the test evaluates those users and groups.
 
