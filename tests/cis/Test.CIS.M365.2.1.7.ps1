@@ -159,11 +159,11 @@
         foreach ($check in $policyReport.Checks) {
             $itemResult = if ($check.Pass) { '✅ Pass' } else { '❌ Fail' }
             $value = if ($null -eq $check.Value) { 'Not returned' } else { @($check.Value) -join ', ' }
-            $resultMd += "| $($policyReport.Name) | $($check.CheckName) | $value | $itemResult |`n"
+            $resultMd += "| $(Get-MtSafeMarkdown -Text ([string]$policyReport.Name)) | $($check.CheckName) | $(Get-MtSafeMarkdown -Text $value) | $itemResult |`n"
         }
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($investigatePolicies.Count -gt 0)
     return $testResult
 }
