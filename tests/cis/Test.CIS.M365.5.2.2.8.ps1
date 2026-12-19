@@ -38,7 +38,7 @@
     Write-Verbose 'Getting Conditional Access policies...'
     $policies = Get-MtConditionalAccessPolicy
 
-    $candidates = @($policies | Where-Object { @($_.conditions.signInRiskLevels).Count -gt 0 })
+    $candidates = @($policies | Where-Object { @($_.conditions.signInRiskLevels | Where-Object { $_ }).Count -gt 0 })
 
     $report = foreach ($policy in $candidates) {
         $riskLevels = @($policy.conditions.signInRiskLevels)

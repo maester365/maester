@@ -343,6 +343,14 @@
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
         }
 
+        It 'CIS.M365.5.2.2.13 counts a policy whose risk levels are null as one without a risk condition' {
+            $script:policy = New-TestPolicy -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'days'; value = 7 })
+            $script:policy.conditions.signInRiskLevels = $null
+            $script:policy.conditions.userRiskLevels = $null
+
+            Test-MtCisPeriodicReauthentication | Should -BeTrue
+        }
+
         It 'CIS.M365.5.2.2.13 fails 8 days' {
             $script:policy = New-TestPolicy -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'days'; value = 8 })
 
