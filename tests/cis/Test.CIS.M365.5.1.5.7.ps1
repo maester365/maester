@@ -85,7 +85,7 @@
                             AppId     = [string]$member.appId
                             Role      = $role
                             Scope     = $scope
-                            Finding   = "Member of role-assigned group $name"
+                            Finding   = "Member of role-assigned group $(Get-MtSafeMarkdown -Text ([string]$name))"
                             Result    = 'Fail'
                         })
                 }

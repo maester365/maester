@@ -104,4 +104,22 @@ Describe 'Test-MtCisStrictPresetForPriorityAccount (CIS M365 v8.0.0 2.4.2)' {
         $script:AtpRule = Get-StrictRuleFixture -Conditions @{ State = 'Disabled' }
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
     }
+
+    It 'fails when a domain exception excludes the priority account' {
+        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ ExceptIfRecipientDomainIs = @('contoso.com') }
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
+    }
+
+    It 'asks for investigation when a group exception may exclude the priority account' {
+        $script:EopRule = Get-StrictRuleFixture -Conditions @{ ExceptIfSentToMemberOf = @('Contractors') }
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
+        $script:Investigate | Should -BeTrue
+    }
+
+    It 'fails when the Strict anti-phishing policy is missing, even without tagged priority accounts' {
+        $script:Vips = @()
+        $script:AntiPhish = $null
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
+        $script:Result | Should -Match 'Strict anti-phishing policy not found'
+    }
 }

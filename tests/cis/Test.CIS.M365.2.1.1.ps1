@@ -133,7 +133,7 @@
         $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.Type) | $($row.State) | $(Get-MtSafeMarkdown $row.Scope) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult

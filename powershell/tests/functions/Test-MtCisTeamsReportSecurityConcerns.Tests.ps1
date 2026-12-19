@@ -75,4 +75,19 @@
         Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
         $script:Result | Should -Match 'No report submission policy was returned'
     }
+
+    It 'fails when ReportChatMessageEnabled is not returned' {
+        $script:report.ReportChatMessageEnabled = $null
+        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
+    }
+
+    It 'fails when ReportChatMessageToCustomizedAddressEnabled is not returned' {
+        $script:report.ReportChatMessageToCustomizedAddressEnabled = $null
+        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
+    }
+
+    It 'fails when the only reporting mailbox is blank' {
+        $script:report.ReportChatMessageAddresses = @('  ')
+        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
+    }
 }

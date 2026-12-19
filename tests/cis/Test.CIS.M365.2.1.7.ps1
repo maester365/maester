@@ -132,7 +132,7 @@
     if ($testResult) {
         $testResultMarkdown = "Well done. An enabled anti-phishing policy and matching rule meet CIS recommendations ($portalLink).`n`n%TestResult%"
     } elseif ($investigatePolicies.Count -gt 0) {
-        $policyList = "'$($investigatePolicies.Name -join "', '")'"
+        $policyList = "'$(@($investigatePolicies | ForEach-Object { Get-MtSafeMarkdown -Text ([string]$_.Name) }) -join "', '")'"
         $investigateReasons = @($investigatePolicies.InvestigateReason | Select-Object -Unique)
         $testResultMarkdown = if ($investigateReasons.Count -gt 1) {
             "Anti-phishing policies $policyList meet the other CIS recommendations, but the check can't confirm who their rules cover. A rule that targets groups depends on who is in the groups, and a rule that combines several kinds of conditions depends on whether it matches all or any of them (MC1546447). The scope line of each policy shows which case applies ($portalLink).`n`n%TestResult%"

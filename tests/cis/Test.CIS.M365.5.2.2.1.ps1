@@ -65,7 +65,7 @@
         $details = @($problems) + @($grantProblems)
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        $strength = if ($builtInStrengths.ContainsKey($strengthId)) { $builtInStrengths[$strengthId] } elseif ($policy.grantControls.authenticationStrength.displayName) { "$($policy.grantControls.authenticationStrength.displayName) (custom)" } elseif ($strengthId) { "Custom ($strengthId)" } else { 'None (Require multifactor authentication)' }
+        $strength = if ($builtInStrengths.ContainsKey($strengthId)) { $builtInStrengths[$strengthId] } elseif ($policy.grantControls.authenticationStrength.displayName) { "$(Get-MtSafeMarkdown -Text ([string]$policy.grantControls.authenticationStrength.displayName)) (custom)" } elseif ($strengthId) { "Custom ($strengthId)" } else { 'None (Require multifactor authentication)' }
         [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Strength = $strength; UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
     $passText = 'An enabled Conditional Access policy requires a built-in MFA authentication strength for all users and all resources.'
