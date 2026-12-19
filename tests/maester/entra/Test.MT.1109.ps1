@@ -247,17 +247,18 @@
                                     $hasDisabledUser = $false
                                     $unknown = $false
                                     $nested = $false
-                                    $invalidMember = $false
+                                    $missingIdentity = $false
+                                    $invalidAccountStatus = $false
                                     foreach ($member in $members) {
                                         if ([string]::IsNullOrWhiteSpace($member.id) -or [string]::IsNullOrWhiteSpace($member.'@odata.type')) {
-                                            $invalidMember = $true
+                                            $missingIdentity = $true
                                         } elseif ($member.'@odata.type' -eq '#microsoft.graph.group') {
                                             $nested = $true
                                         } elseif ($member.'@odata.type' -eq '#microsoft.graph.user') {
                                             if ($null -eq $member.accountEnabled) {
                                                 $unknown = $true
                                             } elseif ($member.accountEnabled -isnot [bool]) {
-                                                $invalidMember = $true
+                                                $invalidAccountStatus = $true
                                             } elseif ($member.accountEnabled) {
                                                 $hasEnabledUser = $true
                                             } else {
@@ -270,15 +271,18 @@
 
                                     if ($hasEnabledUser) {
                                         $stageEnabled = $true
-                                        if ($unknown -or $nested -or $invalidMember) {
+                                        if ($unknown -or $nested -or $missingIdentity -or $invalidAccountStatus) {
                                             $memberNotes += "`n`nAn enabled direct user was found in $groupName. Some other members could not be verified."
                                         }
                                         continue
                                     }
-                                    if ($invalidMember) {
-                                        $stageErrors += "Graph returned a group member with missing identity data or an invalid account status for $groupName."
-                                        continue
+                                    if ($missingIdentity) {
+                                        $stageErrors += "Graph returned a group member with missing identity data for $groupName."
                                     }
+                                    if ($invalidAccountStatus) {
+                                        $stageErrors += "Graph returned a group member with an invalid account status for $groupName."
+                                    }
+                                    if ($missingIdentity -or $invalidAccountStatus) { continue }
                                     if ($unknown) {
                                         $stageUnverified += "No enabled direct user could be verified in $groupName. Check member types and account status."
                                         continue
@@ -353,7 +357,12 @@
 
     # Keep a confirmed finding even if another lookup failed.
     if ($readErrors.Count -gt 0) {
-        if ($invalidApproversFound.Count -eq 0) { throw (($readErrors | Select-Object -Unique) -join ' ') }
+        if ($invalidApproversFound.Count -eq 0) {
+            # Record the reasons before PowerShell wraps the exception to the console width.
+            $message = ($readErrors | Select-Object -Unique) -join ' '
+            Add-MtTestResultDetail -Result "Error. $message"
+            throw $message
+        }
         $unverified += $readErrors
     }
     $review = if ($unverified.Count -gt 0 -or $denied.Count -gt 0) {
