@@ -56,7 +56,7 @@ Describe 'AD-CFG-22: KDS root key count' {
 
             $result = Test-MtAdKdsRootKeysCount
             $result | Should -Be $null
-            Assert-MockCalled Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Investigate -eq $true } -Exactly 1
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $Investigate -eq $true } -Exactly 1
         }
     }
 
@@ -157,7 +157,7 @@ Describe 'AD-DCOMP-06: Stale enabled computers' {
         }
     }
 
-    It 'Returns Investigate when stale enabled computers exist' {
+    It 'Returns a false Boolean with Investigate when stale enabled computers exist' {
         InModuleScope Maester {
             Mock Get-MtADDomainState -ModuleName Maester {
                 return [ordered]@{
@@ -172,8 +172,10 @@ Describe 'AD-DCOMP-06: Stale enabled computers' {
                 }
             }
 
-            $result = Test-MtAdComputerStaleEnabledCount
-            $result | Should -Be $null
+            Mock Add-MtTestResultDetail -ModuleName Maester { }
+            $result = Test-MtAdComputerStaleEnabledCount -MaximumInactiveDays 180
+            $result | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate }
         }
     }
 }
@@ -294,7 +296,7 @@ Describe 'AD-DACL tests: platform and availability checks' {
 
             $result = Test-MtAdDaclOuObjectCount
             $result | Should -Be $null
-            Assert-MockCalled Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'NotSupported' } -Exactly 1
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'NotSupported' } -Exactly 1
         }
     }
 
@@ -308,7 +310,7 @@ Describe 'AD-DACL tests: platform and availability checks' {
 
             $result = Test-MtAdDaclOuObjectCount
             $result | Should -Be $null
-            Assert-MockCalled Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -eq 'DACL data is unavailable.' } -Exactly 1
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -ParameterFilter { $SkippedBecause -eq 'Custom' -and $SkippedCustomReason -eq 'DACL data is unavailable.' } -Exactly 1
         }
     }
 }

@@ -25,7 +25,7 @@ Describe 'Native built-in tests' {
             $byPath
         }
         $script:files = foreach ($p in $paths) {
-            [pscustomobject]@{ Name = Split-Path $p -Leaf; Function = Get-TestFunction -Path $p; Test = $tests[$p] }
+            [pscustomobject]@{ Name = Split-Path $p -Leaf; Path = $p; Function = Get-TestFunction -Path $p; Test = $tests[$p] }
         }
     }
 
@@ -49,6 +49,37 @@ Describe 'Native built-in tests' {
         @($problems) | Should -BeNullOrEmpty -Because 'the run config reference and Get-MtTest show the description'
     }
 
+    It 'Report the severity they declare' {
+        # A -Severity on Add-MtTestResultDetail overrides the declared attribute in the report, so the two
+        # must agree, or the report and Get-MtTest give different severities (issue 2692).
+        $problems = foreach ($f in $script:files | Where-Object Function) {
+            $f.Function.Body.FindAll({
+                    param($n)
+                    $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-MtTestResultDetail'
+                }, $true) | ForEach-Object {
+                $elements = $_.CommandElements
+                for ($i = 1; $i -lt $elements.Count - 1; $i++) {
+                    if ($elements[$i] -is [System.Management.Automation.Language.CommandParameterAst] -and
+                        $elements[$i].ParameterName -eq 'Severity' -and
+                        $elements[$i + 1] -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                        $elements[$i + 1].Value -ne [string]$f.Test.Severity) {
+                        "$($f.Name): reports $($elements[$i + 1].Value), declares $($f.Test.Severity)"
+                    }
+                }
+            }
+        }
+        @($problems) | Should -BeNullOrEmpty -Because 'the [MaesterTest] Severity is the one source of truth; drop the -Severity or change the attribute'
+    }
+
+    It 'Escape tenant values for markdown, not HTML' {
+        # HtmlEncode leaves markdown syntax intact, so a tenant-controlled name such as
+        # '[Sign in again](https://phish.example)' renders as a live link in the report (issue 2711).
+        $problems = foreach ($f in $script:files) {
+            if ((Get-Content -Raw -Path $f.Path) -match 'HtmlEncode') { $f.Name }
+        }
+        @($problems) | Should -BeNullOrEmpty -Because 'test results are markdown: use Get-MtSafeMarkdown (or ConvertTo-MtMarkdownCodeSpan inside a code span) for tenant-controlled values'
+    }
+
     It 'Do not check their own connection' {
         $problems = foreach ($f in $script:files | Where-Object Function) {
             $f.Function.Body.FindAll({
@@ -64,6 +95,7 @@ Describe 'Native built-in tests' {
         # instances need a premium licence) keep their own check.
         $allowed = @(
             'MT.1024' # Entra recommendations: only the premium recommendation instances need Entra ID P2.
+            'MT.1273' # User risk detections: only the premium detection types need Entra ID P2.
         )
         $problems = foreach ($f in $script:files | Where-Object Function) {
             if ($f.Test.Id -in $allowed) { continue }
@@ -97,6 +129,17 @@ Describe 'Native built-in tests' {
                 }, $true) | ForEach-Object { "$($f.Name): $($_.Left.Extent.Text)" }
         }
         @($problems) | Should -BeNullOrEmpty -Because 'tests can run in parallel; keep state in the session cache helpers'
+    }
+
+    It 'Do not repeat the title as a heading in their documentation' {
+        # The report already shows the Title above the documentation, so a leading heading shows it twice.
+        $problems = foreach ($f in $script:files) {
+            $md = [System.IO.Path]::ChangeExtension($f.Path, '.md')
+            if (-not (Test-Path $md)) { continue }
+            $firstLine = Get-Content -Path $md | Where-Object { $_.Trim() } | Select-Object -First 1
+            if ($firstLine -match '^ {0,3}#\s') { "$(Split-Path $md -Leaf): $firstLine" }
+        }
+        @($problems) | Should -BeNullOrEmpty -Because 'the report shows the Title above the documentation'
     }
 
     It 'Declare Platform when they use Windows-only commands' {
@@ -152,8 +195,13 @@ Describe 'Product of the built-in tests' {
             'maester/teams'                = 'teams'
             'maester/xspm'                 = 'defender'
             'cisa/entra'                   = 'entra'
+            'cisa/defender'                = 'defender'
             'cisa/exchange'                = 'exchange'
+            'cisa/fabric'                  = 'fabric'
+            'cisa/purview'                 = 'purview'
+            'cisa/power-platform'          = 'power-platform'
             'cisa/sharepoint'              = 'sharepoint'
+            'cisa/teams'                   = 'teams'
             'asd/entra'                    = 'entra'
             'asd/intune'                   = 'intune'
             'ad'                           = 'ad'

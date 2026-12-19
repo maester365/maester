@@ -58,10 +58,23 @@
     }
     $noPasswordExpiryPeriodInDays = [int]::MaxValue
 
+    # A subdomain (isRoot false) cannot set its own password policy: Graph returns null for it and refuses a
+    # change with OperationNotAllowedOnNonRootDomain. It uses the policy of its root domain, the longest root
+    # domain in the tenant that the subdomain's name ends with (issue 2918).
+    $rootDomains = @($result | Where-Object { $_.isRoot -ne $false } | Sort-Object { $_.id.Length } -Descending)
+    $policyDomain = @{}
+    foreach ($domain in $result) {
+        $policyDomain[$domain.id] = $domain
+        if ($domain.isRoot -eq $false) {
+            $root = $rootDomains | Where-Object { $domain.id.EndsWith(".$($_.id)", [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            if ($root) { $policyDomain[$domain.id] = $root }
+        }
+    }
+
     # Password expiration is compliant only when it is explicitly set to never expire.
     $compliantDomains = $applicableManagedDomains | Where-Object {
         $passwordValidityPeriodInDays = 0
-        $domainPasswordValidityPeriodInDays = $_.PasswordValidityPeriodInDays
+        $domainPasswordValidityPeriodInDays = $policyDomain[$_.id].PasswordValidityPeriodInDays
 
         if (($null -eq $domainPasswordValidityPeriodInDays) -or ($domainPasswordValidityPeriodInDays -is [bool])) {
             return $false
@@ -103,6 +116,9 @@
         if($domain.id -in $compliantDomains.id){
             $testValue = $pass
             $reason = ""
+            if ($policyDomain[$domain.id].id -ne $domain.id) {
+                $reason = "Uses the policy of its root domain $($policyDomain[$domain.id].id)"
+            }
         }elseif($domain.authenticationType -eq "Federated"){
             $testValue = $skip
             $reason = "Federated domain"
@@ -115,6 +131,9 @@
         }else{
             $testValue = $fail
             $reason = "Password expiration is not explicitly set to never expire"
+            if ($policyDomain[$domain.id].id -ne $domain.id) {
+                $reason += " on its root domain $($policyDomain[$domain.id].id)"
+            }
         }
 
         $resultDetails += "| $isDefault | $isVerified | $($domain.authenticationType) | $testValue | $reason |`n"

@@ -1,32 +1,49 @@
-﻿Describe 'Test-MtCisEnsureUserConsentToAppsDisallowed (CIS M365 v8.0.0 5.1.5.1)' {
+﻿Describe 'Test-MtCisEnsureUserConsentToAppsDisallowed' -Tag 'Unit' {
     BeforeAll {
-        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
+        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
         Use-MtModuleFunction -Name Test-MtCisEnsureUserConsentToAppsDisallowed
+
+        function Get-Policy {
+            param([string[]] $Assigned)
+            [pscustomobject]@{ defaultUserRolePermissions = [pscustomobject]@{ permissionGrantPoliciesAssigned = $Assigned } }
+        }
     }
 
     BeforeEach {
-        $script:assigned = @()
-        Mock -ModuleName Maester Invoke-MtGraphRequest { [PSCustomObject]@{ defaultUserRolePermissions = [PSCustomObject]@{ permissionGrantPoliciesAssigned = $script:assigned } } }
-        Mock -ModuleName Maester Add-MtTestResultDetail { }
+        $script:Result = $null
+        Mock -ModuleName Maester Add-MtTestResultDetail {
+            param($Result)
+            $script:Result = $Result
+        }
     }
 
-    It 'fails the Microsoft-managed default (microsoft-user-default-recommended)' {
-        $script:assigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-recommended')
+    It 'returns the result of CISA.MS.AAD.5.2 (<Expected>)' -ForEach @(
+        @{ Expected = $true }
+        @{ Expected = $false }
+    ) {
+        $script:Expected = $Expected
+        Mock -ModuleName Maester Test-MtCisaAppUserConsent { $script:Expected }
+
+        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -Be $Expected
+        Should -Invoke Test-MtCisaAppUserConsent -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'fails with microsoft-user-default-recommended, the policy behind Let Microsoft manage your consent settings, and names it' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            Get-Policy @('ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team', 'ManagePermissionGrantsForSelf.microsoft-user-default-recommended')
+        }
+
         Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeFalse
+        $script:Result | Should -BeLike '*| User consent policies assigned | microsoft-user-default-recommended |*'
     }
 
-    It 'fails consent for apps from verified publishers (microsoft-user-default-low)' {
-        $script:assigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-low')
-        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeFalse
-    }
+    It 'passes when only owner consent policies are assigned' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            Get-Policy @('ManagePermissionGrantsForOwnedResource.DeveloperConsent', 'ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team')
+        }
 
-    It 'passes when only resource-specific consent policies are assigned' {
-        $script:assigned = @('ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team')
         Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeTrue
-    }
-
-    It 'passes when no permission grant policy is assigned' {
-        Test-MtCisEnsureUserConsentToAppsDisallowed | Should -BeTrue
+        $script:Result | Should -Match 'Well done'
     }
 }

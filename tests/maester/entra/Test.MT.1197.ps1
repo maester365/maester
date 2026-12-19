@@ -115,7 +115,7 @@
     if ($CaReadError) {
         $CaMessage = $CaReadError.Exception.Message -replace "`r?`n", ' '
         $Result += "`n`nThe Conditional Access policies could not be read, so the CA references are not " +
-            "shown: $([System.Net.WebUtility]::HtmlEncode($CaMessage))"
+            "shown: $(Get-MtSafeMarkdown -Text $CaMessage)"
     }
     Add-MtTestResultDetail -Result $Result
     return $false

@@ -256,6 +256,18 @@ foreach ($policy in $scubaResults) {
 Each row then has its own `Benchmark`, and the report's framework view shows the pack's result under the
 requirement next to any Maester test that names the same one.
 
+A framework that the pack declares (`tests/frameworks/<key>.json`, listed under `Frameworks` in its `suite.json`) gets
+its own page in the report, with the name, version and every requirement of the file, so the page also shows the
+requirements no test checks. A catalogue of more than 300 requirements lists only the requirements its tests name
+(see [`Frameworks`](../result-schema.md#frameworks) in the result schema). A key belongs to one file in a run: when
+another pack or custom suite in the same run declares the same key from its own file, the report lists neither, so
+pick a key that names the framework precisely, such as `cis-vmware-esxi-8`. Give each requirement a `Section` fact,
+such as `"Section": "3 Management"`, to group the page by the benchmark's own sections:
+
+```json
+{ "Id": "3.12", "Level": "L1", "Section": "3 Management" }
+```
+
 ## Showing a long-running test's output and progress
 
 A test that runs a tool for a long time, such as an assessment in another PowerShell process, can show the person
@@ -377,6 +389,7 @@ function Test-CntGoogleWorkspace {
 
 Once the pack has a release, anyone can install it from its repository with `Install-MtPack <owner>/<repo>`. To
 help people find it, list it on a pack index: a site that collects packs, checks them and shows each one's page.
+Once it is listed on packs.maester.cloud, people can install it by its code alone: `Install-MtPack CNT`.
 An index only lists a pack. People still install it straight from your repository, and Maester runs the same checks
 at install whichever site they found it on.
 
@@ -394,6 +407,6 @@ at install whichever site they found it on.
    publish a pack with them, and queues the pack.
 
 Within about ten minutes the index runs `Test-MtPack`'s checks and its security scan on the release and lists the
-pack, with its page at `/p/<code>`. If the pack is not listed, its status page at `/status/<owner>/<repo>` says why
+pack, with its page at `/p/<code>`. From then on `Install-MtPack <code>` installs it. If the pack is not listed, its status page at `/status/<owner>/<repo>` says why
 and what to fix. Every later release is picked up on its own, so you publish only once. **My Packs** on the site
 shows your packs and how many tenants run them, and lets you hide one from the site for a while.

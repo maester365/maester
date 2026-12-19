@@ -1,0 +1,31 @@
+{
+  "note": "MT.1107 passes: the access package gives membership of a group that exists.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-0000000e0001/accesspackageresourcerolescopes?$expand=accessPackageResourceScope",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-0000000e0001/accesspackageresourcerolescopes?$expand=accessPackageResourceScope"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/entitlementManagement/accessPackages('fa4efa4e-0000-4000-8000-0000000e0001')/accessPackageResourceRoleScopes(accessPackageResourceScope())",
+      "value": [
+        {
+          "accessPackageResourceScope": {
+            "description": "Root Scope",
+            "displayName": "Root",
+            "id": "fa4efa4e-0000-4000-8000-0000000e0051",
+            "isRootScope": true,
+            "originId": "fa4efa4e-0000-4000-8000-0000000e0030",
+            "originSystem": "AadGroup"
+          },
+          "createdBy": "admin@contoso.onmicrosoft.com",
+          "createdDateTime": "2026-03-02T08:32:00Z",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0050_fa4efa4e-0000-4000-8000-0000000e0051",
+          "modifiedBy": "admin@contoso.onmicrosoft.com",
+          "modifiedDateTime": "2026-03-02T08:32:00Z"
+        }
+      ]
+    }
+  }
+}

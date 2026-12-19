@@ -26,7 +26,7 @@
         UserImpact = 'Medium',
         ImplementationCost = 'Low',
         Mitre = 'T1110',
-        Control = ('cis-m365:7.2.1', 'nist-800-53-r5:IA-2'),
+        Control = ('cis-m365:7.2.1', 'nist-800-53-r5:IA-2', 'secure-score:spo_legacy_auth'),
         Service = 'SharePointOnline',
         Author = 'JeremyFinney-lgtm'
     )]

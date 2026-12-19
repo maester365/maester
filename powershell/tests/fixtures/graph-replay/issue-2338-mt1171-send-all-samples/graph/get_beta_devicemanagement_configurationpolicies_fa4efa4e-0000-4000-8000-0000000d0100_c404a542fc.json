@@ -1,0 +1,26 @@
+{
+  "note": "Submit samples consent: send all samples automatically (_3), which issue 2338 says must pass.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0100/settings",
+    "key": "GET beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0100/settings"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "0",
+          "settingInstance": {
+            "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance",
+            "choiceSettingValue": {
+              "children": [],
+              "value": "device_vendor_msft_policy_config_defender_submitsamplesconsent_3"
+            },
+            "settingDefinitionId": "device_vendor_msft_policy_config_defender_submitsamplesconsent"
+          }
+        }
+      ]
+    }
+  }
+}

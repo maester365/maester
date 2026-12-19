@@ -99,7 +99,7 @@
                         [PSCustomObject]$test
                     })
             }
-            # The Affected objects page only reads these fields, so the report leaves out the rest
+            # The Assets page only reads these fields, so the report leaves out the rest
             # (UniqueId, UserPrincipalName, AnchorKind and the Sources list). The JSON output and the
             # objects files keep the full records.
             if ($null -ne $copy.AffectedObjects) {
@@ -160,7 +160,7 @@
                 $hasInventory = @($MaesterResults) + @($MaesterResults.Tenants) |
                     Where-Object { $_ -and $_.PSObject.Properties.Name -contains 'AffectedObjects' }
                 if (-not $hasInventory) {
-                    Write-Warning "RedactUserIdentity: the results carry no AffectedObjects, so no user identities can be redacted. Generate them with Invoke-Maester -IncludeAffectedObjects."
+                    Write-Warning "RedactUserIdentity: the results carry no AffectedObjects, so no user identities can be redacted. Run Invoke-Maester without -ExcludeAssets to collect them."
                 }
             }
         }

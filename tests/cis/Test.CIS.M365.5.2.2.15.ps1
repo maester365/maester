@@ -97,7 +97,7 @@
             @($row.OtherExclusions | ForEach-Object { if ($locationNames.ContainsKey([string]$_)) { Get-MtSafeMarkdown $locationNames[[string]$_] } else { $_ } }) -join ', '
         } else { 'None' }
         $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.OtherExclusions.Count -gt 0) { '🔍 Investigate' } else { '✅ Pass' }
-        $resultMd += "| $($row.Name) | $($row.State) | $other | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $other | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
     if ($investigate) {
@@ -107,7 +107,7 @@
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult

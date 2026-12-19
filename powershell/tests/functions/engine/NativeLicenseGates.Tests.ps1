@@ -8,26 +8,76 @@
     $p2OrGovernance = @{ License = @('AAD_PREMIUM_P2', 'Entra_Identity_Governance'); Legacy = 'NotLicensedEntraIDP2' }
     $p2AndAgent365 = @{ License = @('AAD_PREMIUM_P2&AGENT_365'); Legacy = 'NotLicensedEntraIDP2' }
     $mdoP1 = @{ License = @('ATP_ENTERPRISE'); Legacy = 'NotLicensedMdoP1' }
+    # CIS.M365.2.1.5 also requires Safe Documents, which neither Defender for Office 365 plan includes (2.x gated it on Plan 1).
+    $safeDocs = @{ License = @('SAFEDOCS'); Legacy = 'Custom' }
     $exoDlp = @{ License = @('EXCHANGE_DLP'); Legacy = 'NotLicensedExoDlp' }
     $intune = @{ License = @('INTUNE_A'); Legacy = 'NotLicensedIntune' }
+    # One test per line, so pull requests that add or retire different tests don't edit the same line. A test that
+    # was replaced by another (build/golden/native-test-replacements/) is checked as its replacement, so retiring
+    # it needs no change here unless the replacement is gated differently.
     $converted = [ordered]@{
-        'CISA.MS.AAD.1.1'  = $p1; 'CISA.MS.AAD.3.1' = $p1; 'CISA.MS.AAD.3.2' = $p1; 'CISA.MS.AAD.3.3' = $p1; 'CISA.MS.AAD.3.4' = $p1
-        'CISA.MS.AAD.3.5'  = $p1; 'CISA.MS.AAD.3.6' = $p1; 'CISA.MS.AAD.3.7' = $p1; 'CISA.MS.AAD.3.8' = $p1; 'CISA.MS.AAD.4.1' = $p1
-        'CISA.MS.AAD.2.1'  = $p2; 'CISA.MS.AAD.2.2' = $p2; 'CISA.MS.AAD.2.3' = $p2
-        'CISA.MS.AAD.7.4'  = $p2OrGovernance; 'CISA.MS.AAD.7.5' = $p2OrGovernance; 'CISA.MS.AAD.7.6' = $p2OrGovernance; 'CISA.MS.AAD.7.7' = $p2OrGovernance
-        'CISA.MS.EXO.11.1' = $mdoP1; 'CISA.MS.EXO.11.2' = $mdoP1; 'CISA.MS.EXO.11.3' = $mdoP1; 'CISA.MS.EXO.15.1' = $mdoP1
-        'CISA.MS.EXO.15.2' = $mdoP1; 'CISA.MS.EXO.15.3' = $mdoP1; 'CISA.MS.EXO.16.1' = $mdoP1; 'CISA.MS.EXO.16.2' = $mdoP1
-        'CISA.MS.EXO.17.3' = @{ License = @('M365_ADVANCED_AUDITING'); Legacy = 'NotLicensedAdvAudit' }
-        'CISA.MS.EXO.8.1'  = $exoDlp; 'CISA.MS.EXO.8.2' = $exoDlp; 'CISA.MS.EXO.8.4' = $exoDlp
-        'CIS.M365.1.3.6'   = @{ License = @('LOCKBOX_ENTERPRISE'); Legacy = 'NotLicensedCustomerLockbox' }
-        'CIS.M365.2.1.1'   = $mdoP1; 'CIS.M365.2.1.4' = $mdoP1; 'CIS.M365.2.1.5' = $mdoP1; 'CIS.M365.2.1.7' = $mdoP1
-        'MT.1053'          = $intune; 'MT.1096' = $intune; 'MT.1102' = $intune; 'MT.1105' = $intune
-        'MT.1106'          = $p2OrGovernance; 'MT.1107' = $p2OrGovernance; 'MT.1108' = $p2OrGovernance; 'MT.1109' = $p2OrGovernance; 'MT.1110' = $p2OrGovernance
-        'MT.1175'          = $exoDlp
-        'MT.1181'          = $p2AndAgent365
-        'MT.1187'          = $p1; 'MT.1188' = $p1; 'MT.1189' = $p1; 'MT.1190' = $p1; 'MT.1191' = $p1; 'MT.1192' = $p1; 'MT.1193' = $p1; 'MT.1194' = $p1; 'MT.1195' = $p1
+        'CISA.MS.AAD.1.1'           = $p1
+        'CISA.MS.AAD.3.1'           = $p1
+        'CISA.MS.AAD.3.2'           = $p1
+        'CISA.MS.AAD.3.3'           = $p1
+        'CISA.MS.AAD.3.4'           = $p1
+        'CISA.MS.AAD.3.5'           = $p1
+        'CISA.MS.AAD.3.6'           = $p1
+        'CISA.MS.AAD.3.7'           = $p1
+        'CISA.MS.AAD.3.8'           = $p1
+        'CISA.MS.AAD.4.1'           = $p1
+        'CISA.MS.AAD.2.1'           = $p2
+        'CISA.MS.AAD.2.2'           = $p2
+        'CISA.MS.AAD.2.3'           = $p2
+        'CISA.MS.AAD.7.4'           = $p2OrGovernance
+        'CISA.MS.AAD.7.5'           = $p2OrGovernance
+        'CISA.MS.AAD.7.6'           = $p2OrGovernance
+        'CISA.MS.AAD.7.7'           = $p2OrGovernance
+        'CISA.MS.SECURITYSUITE.2.1' = $mdoP1
+        'CISA.MS.SECURITYSUITE.2.4' = $mdoP1
+        'CISA.MS.EXO.15.1'          = $mdoP1
+        'CISA.MS.EXO.15.2'          = $mdoP1
+        'CISA.MS.EXO.15.3'          = $mdoP1
+        'CISA.MS.EXO.8.1'           = $exoDlp
+        'CISA.MS.EXO.8.2'           = $exoDlp
+        'CISA.MS.EXO.8.4'           = $exoDlp
+        'CISA.MS.SECURITYSUITE.3.2' = $exoDlp
+        'CISA.MS.SECURITYSUITE.3.3' = $exoDlp
+        'CISA.MS.SECURITYSUITE.3.4' = $exoDlp
+        'CIS.M365.1.3.6'            = @{ License = @('LOCKBOX_ENTERPRISE'); Legacy = 'NotLicensedCustomerLockbox' }
+        'CIS.M365.2.1.1'            = $mdoP1
+        'CIS.M365.2.1.4'            = $mdoP1
+        'CIS.M365.2.1.5'            = $safeDocs
+        'CIS.M365.2.1.7'            = $mdoP1
+        'MT.1053'                   = $intune
+        'MT.1096'                   = $intune
+        'MT.1102'                   = $intune
+        'MT.1105'                   = $intune
+        'MT.1106'                   = $p2OrGovernance
+        'MT.1107'                   = $p2OrGovernance
+        'MT.1108'                   = $p2OrGovernance
+        'MT.1109'                   = $p2OrGovernance
+        'MT.1110'                   = $p2OrGovernance
+        'MT.1175'                   = $exoDlp
+        'MT.1181'                   = $p2AndAgent365
+        'MT.1187'                   = $p1
+        'MT.1188'                   = $p1
+        'MT.1189'                   = $p1
+        'MT.1190'                   = $p1
+        'MT.1191'                   = $p1
+        'MT.1192'                   = $p1
+        'MT.1193'                   = $p1
+        'MT.1194'                   = $p1
+        'MT.1195'                   = $p1
     }
-    $script:Cases = foreach ($id in $converted.Keys) { @{ Id = $id; License = $converted[$id].License; Legacy = $converted[$id].Legacy } }
+    $replacements = & "$PSScriptRoot/../../../../build/golden/Get-MtNativeTestReplacement.ps1"
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $script:Cases = foreach ($id in $converted.Keys) {
+        $testId = if ($replacements.ContainsKey($id)) { $replacements[$id] } else { $id }
+        # A test retired with no replacement has no licence gate left to check.
+        if ($testId -eq 'retired') { continue }
+        if ($seen.Add($testId)) { @{ Id = $testId; License = $converted[$id].License; Legacy = $converted[$id].Legacy } }
+    }
 }
 
 BeforeAll {
@@ -85,6 +135,13 @@ Describe 'Licence gates of converted tests' {
         @($problems) | Should -BeNullOrEmpty
     }
 
+    It 'Runs the manual CISA audit-retention check without an advanced-auditing licence' {
+        $row = Invoke-MtTest -Id 'CISA.MS.SECURITYSUITE.5.2' -Config (New-Config -Licenses 'UNRELATED_PLAN')
+
+        $row.Result | Should -Be 'Investigate'
+        $row.ReasonCode | Should -BeNullOrEmpty
+    }
+
     It 'Skip MT.1181 on a tenant with only one of Entra ID P2 and Agent 365' {
         foreach ($license in 'AAD_PREMIUM_P2', 'AGENT_365') {
             $row = Invoke-MtTest -Id 'MT.1181' -Config (New-Config -Licenses $license)
@@ -93,9 +150,54 @@ Describe 'Licence gates of converted tests' {
         }
     }
 
+    It 'Skip the Safe Documents checks on a tenant with Defender for Office 365 alone' {
+        # Defender for Office 365 Plan 1, part of Microsoft 365 E3 since July 2026, does not include Safe Documents.
+        foreach ($id in 'ORCA.225', 'ORCA.234', 'CIS.M365.2.1.5') {
+            (@((Get-MtTest -Id $id).License) -join ',') | Should -Be 'SAFEDOCS' -Because "$id checks a Safe Documents setting"
+            $row = Invoke-MtTest -Id $id -Config (New-Config -Licenses 'ATP_ENTERPRISE')
+            $row.ReasonCode | Should -Be 'LicenseNotFound' -Because "$id needs the SAFEDOCS service plan, not only Defender for Office 365"
+        }
+    }
+
     It 'Run MT.1181 on a tenant with both Entra ID P2 and Agent 365' {
         # The mocks return no Conditional Access policy, so the body runs and finds no blocking policy.
         $row = Invoke-MtTest -Id 'MT.1181' -Config (New-Config -Licenses 'AAD_PREMIUM_P2', 'AGENT_365')
+        $row.Result | Should -Be 'Failed'
+    }
+
+    It 'Runs the sensitive-information DLP check with only Security & Compliance connected' {
+        $config = New-Config -Licenses 'EXCHANGE_DLP'
+        $config.Environment.Services.Graph = $false
+        $config.Environment.Services.ExchangeOnline = $false
+
+        $row = Invoke-MtTest -Id 'CISA.MS.SECURITYSUITE.3.1' -Config $config
+
+        $row.Result | Should -Be 'Failed' -Because 'the check must run and report the missing DLP rules, not skip for an unrelated connection'
+        $row.ReasonCode | Should -BeNullOrEmpty
+    }
+
+    It 'evaluates Security Suite alerts without a Defender for Office 365 licence' {
+        $row = Invoke-MtTest -Id 'CISA.MS.SECURITYSUITE.4.1' -Config (New-Config -Licenses 'UNRELATED_PLAN')
+        $row.Result | Should -Be 'Failed'
+
+        $row = Invoke-MtTest -Id 'CISA.MS.SECURITYSUITE.4.2' -Config (New-Config -Licenses 'UNRELATED_PLAN')
+        $row.Result | Should -Be 'Skipped'
+        $row.ReasonCode | Should -Be 'TestSkipped'
+        $row.ResultDetail.TestSkipped | Should -Be 'Custom'
+    }
+
+    It 'skips Security Suite alerts when Security & Compliance is not connected' {
+        $config = New-Config -Licenses 'UNRELATED_PLAN'
+        $config.Environment.Services.SecurityCompliance = $false
+        $row = Invoke-MtTest -Id 'CISA.MS.SECURITYSUITE.4.1' -Config $config
+        $row.Result | Should -Be 'Skipped'
+        $row.ReasonCode | Should -Be 'ServiceNotConnected'
+    }
+
+    It 'runs Security Suite alerts when only Security & Compliance is connected' {
+        $config = New-Config -Licenses 'UNRELATED_PLAN'
+        $config.Environment.Services.ExchangeOnline = $false
+        $row = Invoke-MtTest -Id 'CISA.MS.SECURITYSUITE.4.1' -Config $config
         $row.Result | Should -Be 'Failed'
     }
 }
@@ -157,6 +259,18 @@ Describe 'Licence skip message' {
             Test-MtLicenseRequirement -Requirement 'AGENT_365' -Licenses ([pscustomobject]@{ ServicePlanIds = @(); SkuIds = @('9a18296a-025f-4e37-9ffa-30bf8d1ce775'); ServicePlanNames = @() })
         }
         $met | Should -BeTrue
+    }
+
+    It 'Counts the SAFEDOCS service plan as Safe Documents, and the Defender for Office 365 plans as not' {
+        $met = InModuleScope Maester {
+            Test-MtLicenseRequirement -Requirement 'SAFEDOCS' -Licenses ([pscustomobject]@{ ServicePlanIds = @('bf6f5520-59e3-4f82-974b-7dbbc4fd27c7'); SkuIds = @(); ServicePlanNames = @() })
+        }
+        $met | Should -BeTrue
+        # ATP_ENTERPRISE (Plan 1) and THREAT_INTELLIGENCE (Plan 2) do not include Safe Documents.
+        $notMet = InModuleScope Maester {
+            Test-MtLicenseRequirement -Requirement 'SAFEDOCS' -Licenses ([pscustomobject]@{ ServicePlanIds = @('f20fedf3-f3c3-43c3-8267-2bfdd51c0939', '8e0c0a52-6a6c-4d40-8370-dd62790dcd70'); SkuIds = @(); ServicePlanNames = @() })
+        }
+        $notMet | Should -BeFalse
     }
 
     It 'Gives every licence token a friendly name, from Microsoft or the table' {

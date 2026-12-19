@@ -9,6 +9,7 @@
         'powershell/internal/services/graph/Invoke-MtGraphRequestCache.ps1'
         'powershell/internal/services/entra/Get-MtDirectoryRoleAssignment.ps1'
         'powershell/public/services/entra/Get-MtConditionalAccessPolicy.ps1'
+        'powershell/public/services/entra/Get-MtConditionalAccessPolicyPlan.ps1'
         'powershell/internal/services/global-secure-access/Get-MtPrivateAccessApplication.ps1'
         'powershell/internal/services/defender/Get-MdeConfiguration.ps1'
         'powershell/internal/services/github/Invoke-MtGitHubRequest.ps1'
@@ -20,6 +21,9 @@
         'powershell/public/connect/Clear-MtDnsCache.ps1'
         # Session lifecycle, not a check: disconnecting and resetting the module clear the caches.
         'powershell/public/connect/Disconnect-Maester.ps1'
+        # Switching between the tenant and a Graph fixture set (record and replay) starts with an empty cache.
+        'powershell/public/services/graph/Enable-MtGraphFixture.ps1'
+        'powershell/public/services/graph/Disable-MtGraphFixture.ps1'
         'powershell/internal/session/Clear-ModuleVariable.ps1'
     )
 

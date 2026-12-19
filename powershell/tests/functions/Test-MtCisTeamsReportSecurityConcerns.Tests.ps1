@@ -4,7 +4,7 @@
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
         Use-MtModuleFunction -Name Test-MtCisTeamsReportSecurityConcerns
         $script:stubs = @()
-        foreach ($name in 'Get-CsTeamsMessagingPolicy', 'Get-ReportSubmissionPolicy') {
+        foreach ($name in @('Get-CsTeamsMessagingPolicy')) {
             if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
                 Set-Item -Path "function:global:$name" -Value { param($Identity) }
                 $script:stubs += $name
@@ -27,8 +27,9 @@
             ReportPhishAddresses                        = @()
         }
         Mock -ModuleName Maester Get-CsTeamsMessagingPolicy { $script:teams }
-        Mock -ModuleName Maester Get-ReportSubmissionPolicy { $script:report }
-        Mock -ModuleName Maester Add-MtTestResultDetail { }
+        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ReportSubmissionPolicy' } { $script:report }
+        $script:Result = $null
+        Mock -ModuleName Maester Add-MtTestResultDetail { param($Result) $script:Result = $Result }
     }
 
     It 'passes when Teams reports go only to the reporting mailbox, without Outlook reporting addresses' {
@@ -53,5 +54,25 @@
     It 'fails when users cannot report security concerns in Teams' {
         $script:teams.AllowSecurityEndUserReporting = $false
         Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
+    }
+
+    It 'fails when Teams reporting is not set' {
+        $script:teams = [pscustomobject]@{ AllowSecurityEndUserReporting = $null }
+        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
+    }
+
+    It 'escapes tenant-controlled Markdown in the reporting mailbox' {
+        $destination = 'triage@contoso.com|[link](https://example.com)'
+        $script:report.ReportChatMessageAddresses = @($destination)
+
+        Test-MtCisTeamsReportSecurityConcerns | Should -BeTrue
+        $safeDestination = Get-MtSafeMarkdown -Text $destination
+        $script:Result | Should -Match ([regex]::Escape("| ReportChatMessageAddresses | $safeDestination |"))
+    }
+
+    It 'fails when no report submission policy is returned' {
+        $script:report = $null
+        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
+        $script:Result | Should -Match 'No report submission policy was returned'
     }
 }

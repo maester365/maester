@@ -115,7 +115,7 @@ export default defineConfig({
 								{ label: 'Automate', items: [{ autogenerate: { directory: 'docs/monitoring' } }] },
 								{ label: 'Alerts', items: [{ autogenerate: { directory: 'docs/alerts' } }] },
 								{ label: 'Many tenants', items: [{ autogenerate: { directory: 'docs/multi-tenant' } }] },
-								{ label: 'Active Directory', items: ['docs/advanced/active-directory'] },
+								{ label: 'Active Directory', items: ['docs/advanced/active-directory', 'docs/advanced/domain-controller-configuration-state', 'docs/advanced/ad-query-collection'] },
 								{
 									label: 'Maester Packs',
 									items: [
@@ -124,7 +124,7 @@ export default defineConfig({
 									],
 								},
 								{ label: 'Write your own tests', items: [{ autogenerate: { directory: 'docs/writing-tests' } }, { label: 'Test builder', link: '/test-builder' }] },
-								{ label: 'Community', items: ['docs/watch', 'docs/community-projects', 'docs/contributing', 'docs/agents-and-skills', 'docs/faq'] },
+								{ label: 'Community', items: [{ label: 'Maester world tour', link: '/events' }, 'docs/watch', 'docs/community-projects', 'docs/contributing', 'docs/agents-and-skills', 'docs/faq'] },
 							],
 						},
 						{
@@ -204,4 +204,3 @@ export default defineConfig({
 		redirects(),
 	],
 });
-

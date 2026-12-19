@@ -159,14 +159,19 @@
         }
 
         if ( $isWindows -or $PSVersionTable.PSEdition -eq "Desktop" ) {
-            $spfTxt = $spfAnswers | Where-Object { $_.Type -eq "TXT" } | Where-Object { $_.Strings -imatch $matchRecord }
-            $spfRecordText = $spfTxt.Strings
+            $spfRecordText = @($spfAnswers |
+                    Where-Object { $_.Type -eq 'TXT' } |
+                    ForEach-Object { @($_.Strings) -join '' } |
+                    Where-Object { $_ -imatch $matchRecord })
         } else {
-            $spfTxt = $spfAnswers | Where-Object { $_.RecordType -eq "TXT" } | Where-Object { $_.Text -imatch $matchRecord }
-            $spfRecordText = $spfTxt.Text
+            $spfRecordText = @($spfAnswers |
+                    Where-Object { $_.RecordType -eq 'TXT' } |
+                    ForEach-Object { @($_.Text) -join '' } |
+                    Where-Object { $_ -imatch $matchRecord })
         }
-        if (-not $spfRecordText) { return "Failure to obtain record" }
-        $spfRecord = [SPFRecord]::new($spfRecordText)
+        if ($spfRecordText.Count -eq 0) { return "Failure to obtain record" }
+        if ($spfRecordText.Count -gt 1) { return "Invalid SPF record" }
+        $spfRecord = [SPFRecord]::new($spfRecordText[0])
 
         return $spfRecord
     }

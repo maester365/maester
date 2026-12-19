@@ -102,7 +102,7 @@
         $ErrorMessage = [string] $Status.membershipRuleProcessingStatus.errorMessage
         $ErrorText = 'None returned'
         if ($ErrorMessage) {
-            $ErrorText = [System.Net.WebUtility]::HtmlEncode($ErrorMessage) -replace '\|', '&#124;'
+            $ErrorText = Get-MtSafeMarkdown -Text $ErrorMessage
         }
         $CaText = 'Not available'
         if (-not $CaReadError) {
@@ -115,7 +115,7 @@
     if ($CaReadError) {
         $CaMessage = $CaReadError.Exception.Message -replace "`r?`n", ' '
         $Result += "`n`nThe Conditional Access policies could not be read, so the CA references are not " +
-            "shown: $([System.Net.WebUtility]::HtmlEncode($CaMessage))"
+            "shown: $(Get-MtSafeMarkdown -Text $CaMessage)"
     }
     $Result += $PausedText
     Add-MtTestResultDetail -Result $Result

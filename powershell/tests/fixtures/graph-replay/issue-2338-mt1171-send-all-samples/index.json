@@ -1,0 +1,45 @@
+{
+  "scenario": "issue-2338-mt1171-send-all-samples",
+  "fixtures": [
+    {
+      "key": "GET beta/devicemanagement/configurationpolicies",
+      "file": "graph/get_beta_devicemanagement_configurationpolicies_14d059ed37.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0100/assignments",
+      "file": "graph/get_beta_devicemanagement_configurationpolicies_fa4efa4e-0000-4000-8000-0000000d0100_198a1086d2.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0100/settings",
+      "file": "graph/get_beta_devicemanagement_configurationpolicies_fa4efa4e-0000-4000-8000-0000000d0100_c404a542fc.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/templates?$filter=isof('microsoft.graph.securityBaselineTemplate')",
+      "file": "graph/get_beta_devicemanagement_templates_f48179ecde.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/devicemanagement/devicecompliancepolicies",
+      "file": "graph/get_v1.0_devicemanagement_devicecompliancepolicies_29b76db623.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/devicemanagement/manageddevices?$select=id,deviceName,operatingSystem,complianceState,managementAgent,azureADDeviceId,lastSyncDateTime",
+      "file": "graph/get_v1.0_devicemanagement_manageddevices_f6fa4b9e63.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}

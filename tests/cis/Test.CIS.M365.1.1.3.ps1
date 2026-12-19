@@ -30,7 +30,7 @@
         Control = ('cis-m365:1.1.3', 'nist-800-53-r5:AC-6(5)'),
         Service = 'Graph',
         Author = 'NZLostboy',
-        Contributor = 'mrdos010'
+        Contributor = ('mrdos010', 'Oppedijk')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -46,14 +46,14 @@
 
     Write-Verbose 'Getting list of user identities assigned the Global Administrator role'
     $globalAdministrators = @($assignments | Where-Object {
-        $_.'@odata.type' -eq '#microsoft.graph.user'
-    } | Sort-Object -Property id -Unique)
+            $_.'@odata.type' -eq '#microsoft.graph.user'
+        } | Sort-Object -Property id -Unique)
 
     $testResult = $globalAdministrators.Count -ge 2 -and $globalAdministrators.Count -le 4
     if ($testResult) {
         $testResultMarkdown = "Well done. Your tenant has two or more and four or fewer Global Administrators:`n`n%TestResult%"
     } else {
-        $testResultMarkdown = 'Your tenant does not have the appropriate number of Global Administrators.'
+        $testResultMarkdown = "Your tenant does not have the appropriate number of Global Administrators:`n`n%TestResult%"
     }
 
     Add-MtTestResultDetail -Result $testResultMarkdown -GraphObjectType Users -GraphObjects $globalAdministrators

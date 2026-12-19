@@ -51,9 +51,10 @@ $results = Invoke-Maester -PassThru
 Convert-MtResultsToFlatObject -InputObject $results -PassThru
 ```
 
-## Affected objects
+## Assets
 
-Maester can list the **affected objects**: the consolidated list of objects that the run
+Maester can list the **assets** (called affected objects in the results and the PowerShell
+parameters): the consolidated list of objects that the run
 touched — Entra ID objects such as Conditional Access policies, users, groups and service
 principals, tenant-level configuration surfaces, the Microsoft Graph resources that were read,
 and external systems such as GitHub.
@@ -65,7 +66,7 @@ $results = Invoke-Maester -PassThru
 $results.AffectedObjects | Where-Object Type -eq 'ConditionalAccessPolicy'
 ```
 
-When a test recorded an object, the HTML report has an **Affected objects** page, with the checks that
+When a test recorded an object, the HTML report has an **Assets** page, with the checks that
 passed or failed for each object and a link to open it in the admin portal. A run whose tests recorded
 no objects has no such page.
 
@@ -82,8 +83,9 @@ written when the list is empty.
 Invoke-Maester -OutputFolder "C:\path\to\results" -ExportCsv
 ```
 
-The list makes the report larger. To leave it out, use `-ExcludeAffectedObjects`. `-IncludeAffectedObjects`,
-which turned collection on before Maester 3.0, still works and changes nothing.
+The list makes the report larger. To leave it out, use `-ExcludeAssets`. The older names still work:
+`-ExcludeAffectedObjects` does the same as `-ExcludeAssets`, and `-IncludeAffectedObjects`, which turned
+collection on before Maester 3.0, changes nothing.
 
 Each object carries a `UniqueId` that is derived from its identity, so the same object keeps the
 same id across runs and can be correlated between reports.
@@ -107,8 +109,8 @@ pipeline artifact or mail attachment.
 Invoke-Maester -OutputFolder "C:\path\to\results" -RedactUserIdentity AllOutputs
 ```
 
-Redaction is driven by the affected objects, so `-RedactUserIdentity` collects them automatically.
-They stay internal to the redaction step unless you also pass `-IncludeAffectedObjects`.
+Redaction is driven by the affected objects, so `-RedactUserIdentity` collects them even with
+`-ExcludeAssets`. In that case they stay internal to the redaction step and are left out of the outputs.
 
 The same parameter is available on `Get-MtHtmlReport` when you generate the html report yourself.
 

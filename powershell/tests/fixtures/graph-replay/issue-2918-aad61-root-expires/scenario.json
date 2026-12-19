@@ -1,0 +1,14 @@
+{
+  "name": "issue-2918-aad61-root-expires",
+  "description": "Issue 2918, failing case: the root domain contoso.com expires passwords after 90 days, so its subdomain sub.contoso.com, which inherits that policy, fails too.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CISA.MS.AAD.6.1": "Failed"
+  }
+}

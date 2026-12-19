@@ -20,13 +20,36 @@ requesting to join.
 
 If the recommendation is applied, group owners could receive more access requests than usual, especially regarding groups originally meant to be public.
 
+#### How this test works
+
+The test reads every Microsoft 365 group and fails on each public one. A public group whose object ID is listed in the `ApprovedGroups` test parameter is shown as approved and does not fail the check. Any other public group still fails it.
+
+The parameter is empty by default, so without it every public group fails. To record the public groups the organization has approved, add their object IDs to `maester-config.json`:
+
+```json
+{
+  "TestSettings": [
+    {
+      "Id": "CIS.M365.1.2.1",
+      "Parameters": {
+        "ApprovedGroups": [
+          "00000000-0000-0000-0000-000000000001"
+        ]
+      }
+    }
+  ]
+}
+```
+
+An entry can also be an object, `{ "Id": "...", "DisplayName": "..." }`, so the file can name the group; the test uses only the ID. An ID that matches no public Microsoft 365 group is named in the result, so an exception for a group that was deleted or made private does not go unnoticed. The parameter records approved exceptions; it does not change any group's privacy.
+
 #### Remediation action
 
 To enable only organizationally managed/approved public groups exist:
 
 1. Navigate to Microsoft 365 admin center [https://admin.microsoft.com](https://admin.microsoft.com).
 2. Click to expand **Teams & groups** select **Active teams & groups**.
-3. On the **Active teams and groups** page, select the group's name that is public.
+3. If the organization has approved the group as public, leave it public and add its object ID to `ApprovedGroups` in `maester-config.json`; otherwise, on the **Active teams and groups** page, select the group's name that is public.
 4. On the popup groups name page, **Select Settings**.
 5. Under Privacy, select **Private**.
 

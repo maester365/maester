@@ -130,7 +130,7 @@
     $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
         $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.Scope -notlike 'All recipients*') { '🔍 Investigate' } else { '✅ Pass' }
-        $resultMd += "| $($row.Name) | $($row.Type) | $($row.State) | $($row.Scope) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.Type) | $($row.State) | $(Get-MtSafeMarkdown $row.Scope) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd

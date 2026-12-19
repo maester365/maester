@@ -98,7 +98,7 @@
         $excludedApplications = if ($row.ExcludedApplications.Count -gt 0) { $row.ExcludedApplications -join ', ' } else { 'None' }
         $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.ExcludedApplications.Count -gt 0 -or $row.Unverified.Count -gt 0) { '🔍 Investigate' } else { '✅ Pass' }
         if ($row.Unverified.Count -gt 0) { $result += " (not confirmed: $($row.Unverified -join ', '))" }
-        $resultMd += "| $($row.Name) | $($row.State) | $excludedApplications | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $excludedApplications | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
     if (-not $scope.EligibleChecked) {
         $resultMd += "`nEligible (PIM) role assignments were not read, because the tenant has no Microsoft Entra ID P2 or Governance licence. Only active assignments are checked.`n"
@@ -111,7 +111,7 @@
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult

@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = ('T1566', 'T1684.002'),
-        Control = ('cis-m365:6.2.2', 'nist-800-53-r5:SI-8'),
+        Control = ('cis-m365:6.2.2', 'nist-800-53-r5:SI-8', 'secure-score:exo_transportrulesallowlistdomains'),
         Service = 'ExchangeOnline',
         Author = 'JeremyFinney-lgtm'
     )]

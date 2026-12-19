@@ -233,7 +233,7 @@ against built-in and custom checks. It is published on the PowerShell Gallery.
   derived from an unsalted hash of their identity, so anyone who can guess a user's user principal name or object ID
   can confirm it. See [Hiding user identities from reports](export-results.md#hiding-user-identities-from-reports).
 - By default the results include the list of affected objects (the users, policies and apps behind each finding).
-  `-ExcludeAffectedObjects` leaves it out.
+  `-ExcludeAssets` leaves it out.
 - Results are sent only where we configure them: [email recipients / a Teams channel / none].
 - Telemetry: by default each run sends a start and an end event to `api.maester.dev`, run by the Maester
   maintainers. They hold a hash of our tenant ID and the number of tests that passed, failed or were skipped, never

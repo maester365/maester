@@ -306,6 +306,36 @@ Watch for stray output. A command whose output you do not capture (`$list.Add($x
 example) adds a second value to the function's output and turns the result into `InvalidReturn`. Assign such
 calls to `$null` or pipe them to `Out-Null`.
 
+### Comparing a collection with a value
+
+Many Graph properties are arrays even when they usually hold one value, such as
+`conditions.users.includeUsers` on a Conditional Access policy. On an array, `-eq` and `-ne` do not return
+`$true` or `$false`: they return the elements that match. So the test can pass or fail for the wrong reason:
+
+```powershell
+$includeUsers = @('All', 'fa4efa4e-0000-4000-8000-000000000001')
+
+$includeUsers -eq 'All'      # 'All'. Truthy, but only because one element matched.
+$includeUsers -ne 'All'      # 'fa4efa4e-...'. Also truthy, so "not All" looks true as well.
+@('None') -eq 'All'          # An empty array. Falsy, and returning it from the test gives no output: Skipped, NoResult.
+```
+
+To ask whether a collection holds a value, use `-contains` and `-notcontains` (collection on the left), or
+`-in` and `-notin` (collection on the right). They always return a boolean:
+
+```powershell
+# Before: meant "policies that don't target all users", but keeps a policy that includes 'All'
+# as soon as it lists another user as well
+$policies | Where-Object { $_.conditions.users.includeUsers -ne 'All' }
+
+# After
+$policies | Where-Object { $_.conditions.users.includeUsers -notcontains 'All' }
+$policies | Where-Object { 'All' -notin $_.conditions.users.includeUsers }
+```
+
+Keep `-eq` for single values such as `state` or `displayName`. When you are not sure whether a property is an
+array, wrap it, `@($value) -contains 'All'`, which works for one value and for many.
+
 ### Add-MtTestResultDetail
 
 [`Add-MtTestResultDetail`](../commands/Add-MtTestResultDetail.mdx) works as in 2.x. The parameters you use in a
@@ -360,6 +390,34 @@ Error -SkippedError $_`.
 
 Warnings and non-terminating errors written by the test are shown on the console and stored on the result row
 in `Diagnostics`.
+
+### Compare scalar values and collections
+
+Use `-eq` and `-ne` to compare scalar values. With a collection on the left, these operators filter its elements
+instead of returning a Boolean. In an `if` condition, an empty result is `$false`, a one-element result takes
+its element's truth value, and multiple elements are `$true`. Use `-contains` / `-notcontains` (or `-in` /
+`-notin`) to test collection membership; these operators always return a Boolean.
+
+```powershell
+$users = $policy.conditions.users.includeUsers
+
+# Wrong: returns @('Guest'), which is truthy even though 'All' is present.
+if ($users -ne 'All') {
+    return $false
+}
+
+# Correct: returns $false because the collection contains 'All'.
+if ($users -notcontains 'All') {
+    return $false
+}
+
+# Return a passing result when the collection contains 'All'.
+return $true
+```
+
+For example, when `$users` is `@('All', 'Guest')`, the first condition is `$true` and the second is `$false`.
+See [about_Comparison_Operators](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_comparison_operators)
+for the scalar, collection and containment semantics.
 
 ## Declare what the test needs
 
@@ -420,6 +478,7 @@ government, education and suite variants match too:
 | `AAD_WRKLDID_P1`, `AAD_WRKLDID_P2` | Workload ID P1 or better, Workload ID P2 |
 | `ATP_ENTERPRISE` | Defender for Office 365 Plan 1 or Plan 2 |
 | `THREAT_INTELLIGENCE` | Defender for Office 365 Plan 2 |
+| `SAFEDOCS` | Safe Documents (Microsoft 365 A5, E5 or G5, or Microsoft Defender Suite); not part of Defender for Office 365 |
 | `EOP_ENTERPRISE` | Exchange Online Protection |
 | `EXCHANGE_S_STANDARD` | Any Exchange Online mailbox licence |
 | `EXCHANGE_DLP` | Exchange Online DLP (Exchange Online Plan 2, the DLP plan, or Microsoft 365 Business Premium) |
@@ -829,6 +888,7 @@ The frameworks that ship with Maester, with the key to use in `Control`:
 | `disa-stig-entra-id` | DISA Microsoft Entra ID STIG (`Category` CAT I to CAT III, `RuleId`, `StigId`) | [tests/disa/frameworks/disa-stig-entra-id.json](https://github.com/maester365/maester/blob/main/tests/disa/frameworks/disa-stig-entra-id.json) | [tests/disa/suite.json](https://github.com/maester365/maester/blob/main/tests/disa/suite.json) |
 | `disa-stig-intune-mdm` | DISA Microsoft Intune MDM Service Desktop and Mobile STIG | [tests/disa/frameworks/disa-stig-intune-mdm.json](https://github.com/maester365/maester/blob/main/tests/disa/frameworks/disa-stig-intune-mdm.json) | [tests/disa/suite.json](https://github.com/maester365/maester/blob/main/tests/disa/suite.json) |
 | `disa-stig-intune-desktop` | DISA Microsoft Intune MDM Service Desktop STIG | [tests/disa/frameworks/disa-stig-intune-desktop.json](https://github.com/maester365/maester/blob/main/tests/disa/frameworks/disa-stig-intune-desktop.json) | [tests/disa/suite.json](https://github.com/maester365/maester/blob/main/tests/disa/suite.json) |
+| `secure-score` | Microsoft Secure Score improvement actions (`Service`, `Category`, `Upstream`); a test names an action only when it checks everything the action checks, no more and no less, as recorded in `build/secure-score/secure-score-crosswalk.json` | [tests/secure-score/frameworks/secure-score.json](https://github.com/maester365/maester/blob/main/tests/secure-score/frameworks/secure-score.json) | [tests/secure-score/suite.json](https://github.com/maester365/maester/blob/main/tests/secure-score/suite.json) |
 
 Open a file to see the requirement IDs you can reference and the version Maester implements. NIST SP 800-53 has
 no framework file; its control IDs are in
@@ -897,7 +957,7 @@ family can name. A report lists every row that names a requirement under it, so 
 Maester test name the same requirement, both are shown.
 
 A framework is found by its key, whatever suite declares it. A custom test can name a framework that ships with
-Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`) or one that a suite in your own test folder declares. Two suites
+Maester (`cis-m365`, `cis-github`, `cisa-scuba`, `essential-eight`, `ism`, the DISA STIGs and `secure-score`) or one that a suite in your own test folder declares. Two suites
 must not declare the same key: Maester warns, names both `suite.json` files and uses the first, and a framework
 that ships with Maester comes before one of yours.
 

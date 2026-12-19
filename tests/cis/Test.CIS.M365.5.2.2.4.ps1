@@ -95,7 +95,7 @@
     $resultMd += "| --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
         $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.Unverified.Count -gt 0) { "🔍 Investigate (not confirmed: $($row.Unverified -join ', '))" } else { '✅ Pass' }
-        $resultMd += "| $($row.Name) | $($row.State) | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
     if (-not $scope.EligibleChecked) {
         $resultMd += "`nEligible (PIM) role assignments were not read, because the tenant has no Microsoft Entra ID P2 or Governance licence. Only active assignments are checked.`n"
@@ -108,7 +108,7 @@
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult

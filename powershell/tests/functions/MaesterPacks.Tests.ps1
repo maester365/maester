@@ -315,16 +315,40 @@ Describe 'Installing and loading a pack' {
         $out = Install-MtPack $script:fixture -NonInteractive 6>&1
         @($out | Where-Object { $_ -isnot [System.Management.Automation.InformationRecord] }) | Should -BeNullOrEmpty
         $text = ($out | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
-        $text | Should -Match 'Installed CNT  contoso\.sample v1\.0\.0'
-        $text | Should -Match 'Run only this pack: +Invoke-Maester -Pack CNT -SkipBuiltIn'
-        $text | Should -Match 'Connect its service: +Connect-Maester -Service CNT\.Sample'
+        $text | Should -Match 'Installed CNT v1\.0\.0 with 2 tests\.'
+        $text | Should -Match 'Run it with Invoke-Maester -Pack CNT'
+        $text | Should -Match 'Connect it with Connect-Maester -Service CNT\.Sample'
+        $text | Should -Not -Match 'packs\.maester\.cloud' -Because 'a pack from a local folder has no page there'
         $pack = Get-MtPack contoso.sample
         $pack.Code | Should -Be 'CNT'
         $pack.PSObject.TypeNames | Should -Contain 'Maester.Pack'
         ($pack | Format-Table | Out-String -Width 200) | Should -Match 'Code +Name'
     }
 
-    It 'asks for the pack code, shown in a box with the pack''s name and ID, before content younger than the cooldown' {
+    It 'links a public pack''s page on packs.maester.cloud after the install' {
+        $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT.GWS'; Version = '1.0.0'; Tests = @('MP.CNT.GWS.1001'); Services = @(); Public = $true }
+        $text = (InModuleScope Maester -Parameters @{ E = $entry } { Show-MtPackInstalled -Entry $E 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'See https://packs\.maester\.cloud/p/cnt\.gws for how to connect, run and configure it\.'
+    }
+
+    It 'names only the lock file after installing a pack that ships with Maester, which the config does not list' {
+        $entry = [pscustomobject]@{ Id = 'maester.zero-trust-assessment'; Code = 'ZTA'; Version = '0.1.0'; Tests = @(); Services = @(); Source = 'builtin'; Public = $true }
+        $lock = Join-Path (Get-Location) 'maester-packs.lock.json'
+        $config = Join-Path (Get-Location) 'maester-config.json'
+        $text = (InModuleScope Maester -Parameters @{ E = $entry; L = $lock; C = $config } { param($E, $L, $C) Show-MtPackInstalled -Entry $E -LockPath $L -ConfigPath $C 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Saved in \./maester-packs\.lock\.json'
+        $text | Should -Not -Match 'maester-config\.json'
+    }
+
+    It 'names the config and the lock file after installing a pack from GitHub' {
+        $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT'; Version = '1.0.0'; Tests = @(); Services = @(); Source = 'github.com/contoso/maester-sample'; Public = $true }
+        $lock = Join-Path (Get-Location) 'maester-packs.lock.json'
+        $config = Join-Path (Get-Location) 'maester-config.json'
+        $text = (InModuleScope Maester -Parameters @{ E = $entry; L = $lock; C = $config } { param($E, $L, $C) Show-MtPackInstalled -Entry $E -LockPath $L -ConfigPath $C 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Saved in \./maester-config\.json and \./maester-packs\.lock\.json'
+    }
+
+    It 'asks for the pack code, shown with the pack''s name and publisher, before content younger than the cooldown' {
         $result = InModuleScope Maester {
             $candidate = [pscustomobject]@{
                 Kind = 'GitHub'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = $null; Commit = 'abcdef1234567'; Ref = 'main'
@@ -336,18 +360,60 @@ Describe 'Installing and loading a pack' {
             $script:prompts = [System.Collections.Generic.List[string]]::new()
             Mock Read-MtPackConfirmation { $script:prompts.Add($Prompt); 'contoso.sample' }
             $wrong = Show-MtPackApproval -Candidate $candidate 6>&1 | Select-Object -Last 1
+            Mock Read-MtPackConfirmation { $script:prompts.Add($Prompt); '' }
+            $cancelled = Show-MtPackApproval -Candidate $candidate 6>&1 | Select-Object -Last 1
             Mock Read-MtPackConfirmation { $script:prompts.Add($Prompt); 'CNT' }
             $screen = @(Show-MtPackApproval -Candidate $candidate 6>&1)
-            [pscustomobject]@{ Wrong = $wrong; Right = $screen[-1]; Screen = (@($screen | Select-Object -SkipLast 1 | ForEach-Object { "$_" }) -join "`n") -replace "`e\[[0-9;]*m", ''; Prompts = $script:prompts }
+            [pscustomobject]@{ Wrong = $wrong; Cancelled = $cancelled; Right = $screen[-1]; Screen = (@($screen | Select-Object -SkipLast 1 | ForEach-Object { "$_" }) -join "`n") -replace "`e\[[0-9;]*m", ''; Prompts = $script:prompts }
         }
         $result.Wrong.Approved | Should -BeFalse
+        $result.Wrong.Cancelled | Should -BeFalse
         $result.Wrong.Reason | Should -Match "its code, CNT, not 'contoso\.sample'"
+        $result.Cancelled.Approved | Should -BeFalse
+        $result.Cancelled.Cancelled | Should -BeTrue
         $result.Right.Approved | Should -BeTrue
-        $result.Prompts[0] -replace "`e\[[0-9;]*m", '' | Should -Match 'Type the pack code CNT to install it'
-        $result.Screen | Should -Match 'Install a Maester Pack'
+        $result.Prompts[0] -replace "`e\[[0-9;]*m", '' | Should -Match 'To install it, type CNT \(or press Enter to cancel\)'
         $result.Screen | Should -Match 'CNT +Contoso sample +v1\.0\.0'
-        $result.Screen | Should -Match 'contoso\.sample . by contoso'
-        $result.Screen | Should -Match 'Cooldown +NOT MET \(72 hours\)'
+        $result.Screen | Should -Match 'by contoso . github\.com/contoso/maester-sample \(main\)'
+        $result.Screen | Should -Match 'Adds 1 test\.'
+        $result.Screen | Should -Match 'This version is 0 hours old\. New versions usually wait 72 hours'
+        $result.Screen | Should -Not -Match 'Risk|LOW|MEDIUM|HIGH'
+    }
+
+    It 'asks a plain yes or no for a pack that uses Gallery modules, whether or not the module is already installed' {
+        $result = InModuleScope Maester {
+            $base = @{
+                Kind = 'GitHub'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = $null; Commit = 'abcdef1234567'; Ref = 'v1.0.0'
+                CooldownMet = $true; CooldownHours = 72; AgeHours = 100; AgeSource = 'ImmutableRelease'; Release = $null; Newer = $null; Archived = $false
+                Risk = 'Medium'; Binaries = @(); TestIds = @('MP.CNT.1001', 'MP.CNT.1002')
+                Findings = @([pscustomobject]@{ Severity = 'Medium'; Code = 'Dependencies'; Message = 'The pack uses 1 PowerShell Gallery module(s): Contoso.Api 1.0.0.'; File = $null; Line = $null })
+                Manifest = [pscustomobject]@{ Id = 'contoso.sample'; Name = 'Contoso sample'; Version = '1.0.0'; Code = 'CNT'; Publisher = 'contoso'
+                    Connectors = @(); Uses = [pscustomobject]@{ Services = @('Graph'); GraphScopes = @('User.Read.All'); Network = @(); TenantWrites = @() } }
+            }
+            Mock Read-MtPackConfirmation { $script:prompt = $Prompt; 'y' }
+            foreach ($source in 'PSGallery', 'External') {
+                $candidate = [pscustomobject]($base + @{ Modules = @([pscustomobject]@{ Name = 'Contoso.Api'; Version = '1.0.0'; Source = $source }) })
+                $screen = @(Show-MtPackApproval -Candidate $candidate 6>&1)
+                [pscustomobject]@{ Source = $source; Approval = $screen[-1]; Prompt = $script:prompt -replace "`e\[[0-9;]*m", ''; Screen = (@($screen | Select-Object -SkipLast 1 | ForEach-Object { "$_" }) -join "`n") -replace "`e\[[0-9;]*m", '' }
+            }
+        }
+        foreach ($r in $result) {
+            $r.Approval.Approved | Should -BeTrue -Because $r.Source
+            $r.Prompt | Should -Match 'Install CNT from contoso\? \[Y\] Yes  \[N\] No' -Because $r.Source
+            $r.Screen | Should -Match 'Reaches Microsoft Graph \(User\.Read\.All\)\.' -Because $r.Source
+            $r.Screen | Should -Not -Match 'Worth knowing' -Because 'the modules are listed once, not again as a finding'
+        }
+        $result[0].Screen | Should -Match 'Uses Contoso\.Api 1\.0\.0\.'
+        $result[1].Screen | Should -Match 'Uses Contoso\.Api 1\.0\.0 \(your installed copy\)\.'
+    }
+
+    It 'returns without an error when the person answers no' {
+        Mock -ModuleName Maester Read-MtPackConfirmation { 'n' }
+        Mock -ModuleName Maester Test-MtPackNonInteractive { $false }
+        $out = Install-MtPack $script:fixture 6>&1
+        $text = ($out | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Cancelled\. The pack CNT was not installed\.'
+        Test-Path 'maester-packs.lock.json' | Should -BeFalse
     }
 
     It 'does not install a pack above -AcceptRisk without a console' {
@@ -634,6 +700,125 @@ Describe 'Pack blocklist' {
     }
 }
 
+Describe 'Installing a pack by its code' {
+    BeforeEach {
+        $script:root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        Reset-PackState -Root $script:root
+        Push-Location (Join-Path $script:root 'project')
+        InModuleScope Maester {
+            $script:__MtPackTrust = [pscustomobject]@{ Index = [pscustomobject]@{ Url = 'https://packs.example/index.json' }; Blocklist = [pscustomobject]@{ Url = 'https://packs.example/blocklist.json'; Keys = @() } }
+        }
+        $script:index = [pscustomobject]@{
+            Packs = @(
+                [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT'; Source = 'contoso/maester-sample'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = '' }
+                [pscustomobject]@{ Id = 'soulemike.vbr'; Code = 'VBR'; Source = 'soulemike/maester-pack-veeam-backup-replication/pack'; Owner = 'soulemike'; Repo = 'maester-pack-veeam-backup-replication'; Folder = 'pack' }
+            )
+        }
+    }
+    AfterEach { Pop-Location }
+
+    It 'finds a listed pack''s repository and folder on packs.maester.cloud, in any case' {
+        InModuleScope Maester -Parameters @{ Index = $script:index } {
+            param($Index)
+            Mock Invoke-RestMethod { $Index }
+            $found = Resolve-MtPackCode -Source 'vbr'
+            $found.Code | Should -Be 'VBR'
+            $found.Source | Should -Be 'soulemike/maester-pack-veeam-backup-replication/pack'
+            $found.From | Should -Be 'Index'
+            Should -Invoke Invoke-RestMethod -Exactly 1 -ParameterFilter { $Uri -eq 'https://packs.example/index.json' -and "$Uri" -notmatch 'VBR' }
+        }
+    }
+
+    It 'leaves <Case> to the other kinds of source' -ForEach @(
+        @{ Case = 'a repository'; Source = 'soulemike/maester-pack-veeam-backup-replication' }
+        @{ Case = 'a github.com URL'; Source = 'https://github.com/contoso/maester-sample' }
+        @{ Case = 'the ID of a built-in pack'; Source = 'maester.zero-trust-assessment' }
+        @{ Case = 'a name that is not a code'; Source = 'V' }
+    ) {
+        InModuleScope Maester -Parameters @{ Source = $Source } {
+            param($Source)
+            Mock Invoke-RestMethod { throw 'not called' }
+            Resolve-MtPackCode -Source $Source | Should -BeNullOrEmpty
+            Should -Invoke Invoke-RestMethod -Exactly 0
+        }
+    }
+
+    It 'leaves a folder of that name in the current folder to the local reading' {
+        $null = New-Item -Path 'VBR' -ItemType Directory
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'not called' }
+            Resolve-MtPackCode -Source 'VBR' | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'names a built-in pack by its code without the index' {
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'not called' }
+            $found = Resolve-MtPackCode -Source 'zta'
+            $found.Source | Should -Be 'maester.zero-trust-assessment'
+            $found.From | Should -Be 'BuiltIn'
+        }
+    }
+
+    It 'says so when <Case>' -ForEach @(
+        @{ Case = 'no listed pack has the code'; Source = 'NOPE'; Index = @{ Packs = @() }; Message = "*No pack with the code 'NOPE' is listed on https://packs.example*Install-MtPack owner/repo*" }
+        @{ Case = 'the index names something other than a GitHub repository'; Source = 'BAD'; Index = @{ Packs = @(@{ Code = 'BAD'; Source = '../../etc' }) }; Message = "*does not name a GitHub repository*" }
+        @{ Case = 'the index names a URL of another site'; Source = 'BAD'; Index = @{ Packs = @(@{ Code = 'BAD'; Source = 'https://evil.example/x/y' }) }; Message = "*does not name a GitHub repository*" }
+        @{ Case = 'two listed packs have the code'; Source = 'TWO'; Index = @{ Packs = @(@{ Code = 'TWO'; Source = 'a/b' }, @{ Code = 'two'; Source = 'c/d' }) }; Message = "*More than one pack*" }
+    ) {
+        InModuleScope Maester -Parameters @{ Source = $Source; Index = ([pscustomobject]$Index | ConvertTo-Json -Depth 5 | ConvertFrom-Json); Message = $Message } {
+            param($Source, $Index, $Message)
+            Mock Invoke-RestMethod { $Index }
+            { Resolve-MtPackCode -Source $Source } | Should -Throw $Message
+        }
+    }
+
+    It 'says to use the repository when the index cannot be reached' {
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'No such host is known.' }
+            { Resolve-MtPackCode -Source 'VBR' } | Should -Throw "*Could not look up the pack code 'VBR' on packs.example*Install-MtPack owner/repo*"
+        }
+    }
+
+    It 'installs the pack from the repository the index names, and checks its code' {
+        Mock -ModuleName Maester Invoke-RestMethod { $script:index }
+        Mock -ModuleName Maester Invoke-MtPackInstall { $null }
+        Install-MtPack VBR -NonInteractive 6>$null
+        Should -Invoke -ModuleName Maester Invoke-MtPackInstall -Exactly 1 -ParameterFilter { $Source -eq 'soulemike/maester-pack-veeam-backup-replication/pack' -and $ExpectedCode -eq 'VBR' }
+    }
+
+    It 'installs an installed pack again from where it came from, without the index' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        Mock -ModuleName Maester Invoke-RestMethod { throw 'not called' }
+        $entry = Install-MtPack cnt -NonInteractive -PassThru 6>$null
+        $entry.Id | Should -Be 'contoso.sample'
+        $entry.Source | Should -Be $script:fixture
+        Should -Invoke -ModuleName Maester Invoke-RestMethod -Exactly 0
+    }
+
+    It 'replaces the lock entry of the pack the code chose, not another pack from the same repository' {
+        $lock = [pscustomobject]@{ Packs = @(
+                [pscustomobject]@{ Id = 'contoso.alpha'; Code = 'ALPHA'; Source = 'github.com/contoso/packs' }
+                [pscustomobject]@{ Id = 'contoso.beta'; Code = 'BETA'; Source = 'github.com/contoso/packs' }
+            ); Modules = @() }
+        Mock -ModuleName Maester Read-MtPackLock { $lock }
+        Mock -ModuleName Maester Invoke-MtPackInstall { $null }
+        Install-MtPack BETA -NonInteractive 6>$null
+        Should -Invoke -ModuleName Maester Invoke-MtPackInstall -Exactly 1 -ParameterFilter { $Source -eq 'github.com/contoso/packs' -and $ExpectedCode -eq 'BETA' -and $Previous.Id -eq 'contoso.beta' }
+    }
+
+    It 'refuses a pack whose code is not the one asked for, before anything is saved' {
+        $lock = InModuleScope Maester { Read-MtPackLock -Path (Join-Path (Get-Location) 'maester-packs.lock.json') }
+        $policy = InModuleScope Maester { Get-MtPackPolicy -RunConfig $null }
+        InModuleScope Maester -Parameters @{ Pack = $script:fixture; Lock = $lock; Policy = $policy } {
+            param($Pack, $Lock, $Policy)
+            { Invoke-MtPackInstall -Source $Pack -Lock $Lock -Policy $Policy -NonInteractive -ExpectedCode 'VBR' 6>$null } | Should -Throw '*has the code CNT, not VBR*'
+        }
+        Test-Path 'maester-packs.lock.json' | Should -BeFalse
+        Test-Path (Join-Path $env:MAESTER_PACK_HOME 'store') | Should -BeFalse
+    }
+}
+
 Describe 'New-MtPack' {
     It 'creates a pack that Test-MtPack accepts' {
         $path = Join-Path $TestDrive 'new-pack'
@@ -710,7 +895,7 @@ Describe 'Pack updates, config and policy' {
         $null = Install-MtPack $script:fixture -NonInteractive 6>$null
         $before = (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs[0].ApprovedAt
         Mock -ModuleName Maester Show-MtPackApproval { throw 'asked again' }
-        $result = Update-MtPack -NonInteractive 6>$null
+        $result = Update-MtPack -NonInteractive -PassThru 6>$null
         $result.Status | Should -Be 'UpToDate'
         Should -Invoke -ModuleName Maester Show-MtPackApproval -Times 0 -Exactly
         (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs[0].ApprovedAt | Should -Be $before

@@ -1,0 +1,21 @@
+{
+  "note": "Assigned to all devices.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0100/assignments",
+    "key": "GET beta/devicemanagement/configurationpolicies/fa4efa4e-0000-4000-8000-0000000d0100/assignments"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0100_fa4efa4e-0000-4000-8000-0000000d0300",
+          "target": {
+            "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+          }
+        }
+      ]
+    }
+  }
+}

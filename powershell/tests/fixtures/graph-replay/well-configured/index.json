@@ -1,0 +1,90 @@
+{
+  "scenario": "well-configured",
+  "fixtures": [
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0030",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0030_e105c7e49a.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_0a6e2834a8.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackagecatalogs_abb0648881.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-0000000e0010/accesspackageresources",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackagecatalogs_fa4efa4e-000_58bb13c88d.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackages_d70a64dd03.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-0000000e0001/accesspackageresourcerolescopes?$expand=accessPackageResourceScope",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackages_fa4efa4e-0000-4000_e8e145a095.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/directory/onpremisessynchronization",
+      "file": "graph/get_v1.0_directory_onpremisessynchronization_8a773353e2.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identityprotection/riskdetections?$filter=riskState eq 'atRisk'&$select=id,riskEventType,riskLevel,riskState,riskDetail,activity,detectionTimingType,ipAddress,location,activityDateTime,detectedDateTime,lastUpdatedDateTime,userId,userDisplayName,userPrincipalName",
+      "file": "graph/get_v1.0_identityprotection_riskdetections_2f07f23fe4.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identityprotection/riskdetections?$filter=riskState eq 'confirmedCompromised'&$select=id,riskEventType,riskLevel,riskState,riskDetail,activity,detectionTimingType,ipAddress,location,activityDateTime,detectedDateTime,lastUpdatedDateTime,userId,userDisplayName,userPrincipalName",
+      "file": "graph/get_v1.0_identityprotection_riskdetections_5741123dc1.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/policies/authorizationpolicy",
+      "file": "graph/get_v1.0_policies_authorizationpolicy_7b0307d04e.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=roleDefinitionId eq '62e90394-69f5-4237-9190-012177145e10' and assignmentType eq 'Assigned'&expand=principal",
+      "file": "graph/get_v1.0_rolemanagement_directory_roleassignmentscheduleinstances_39951d4c44.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roledefinitions",
+      "file": "graph/get_v1.0_rolemanagement_directory_roledefinitions_b5e539255d.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roledefinitions?$skiptoken=maester-page-2",
+      "file": "graph/get_v1.0_rolemanagement_directory_roledefinitions_a8356c3441.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roleeligibilityscheduleinstances?$filter=roleDefinitionId eq '62e90394-69f5-4237-9190-012177145e10'&expand=principal",
+      "file": "graph/get_v1.0_rolemanagement_directory_roleeligibilityscheduleinstances_5a7ec9356e.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}

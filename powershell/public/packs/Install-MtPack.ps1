@@ -5,7 +5,8 @@
 
     .DESCRIPTION
     A pack comes from a GitHub repository (owner/repo, owner/repo/folder, owner/repo@ref or a github.com
-    URL), a local folder, or, by its ID, from the packs that ship with Maester. Before anything is saved:
+    URL), a local folder, or, by its ID, from the packs that ship with Maester. A pack can also be named by its
+    code, such as VBR: Maester finds the repository on packs.maester.cloud (see -Source). Before anything is saved:
 
     - the pack is fetched and read without running any of its code: its manifest, every file and what its
       scripts call;
@@ -15,7 +16,11 @@
     - the pack policy and the signed blocklist are checked;
     - the PowerShell Gallery modules it declares are saved at their exact versions into the pack store,
       and the digest of each module folder is recorded;
-    - you are shown what the pack can reach, its risk and anything the scan found, and asked to approve.
+    - you are shown a short summary of the pack (who publishes it, what it adds and reaches, and anything
+      worth a second look) and asked to install it.
+
+    A progress bar shows each step as it happens: finding the release, downloading, checking the files and
+    saving modules.
 
     The approved files are copied into the read-only pack store under their digest, and the pack is
     written to maester-packs.lock.json (commit, digest, test IDs, risk and modules) and to the Packs list
@@ -31,7 +36,14 @@
 
     .PARAMETER Source
     Where the pack comes from: owner/repo, owner/repo/folder, owner/repo@ref, a github.com URL, a local
-    folder, or the ID of a pack that ships with Maester.
+    folder, the ID of a pack that ships with Maester, or the pack's code, such as VBR or CNT.GWS.
+
+    A code is looked up in this order: the packs that ship with Maester (ZTA), the packs already installed
+    (which are installed again from where they came from), then the packs listed on packs.maester.cloud, which
+    gives each code to one publisher. Maester downloads the site's whole list of packs, so the code is not sent,
+    and installs the pack from the GitHub repository the list names, with the same checks as any other pack. The
+    pack must have the code you typed. A folder of that name in the current folder wins over the code.
+    A pack that is not listed on the site, such as a private pack, is installed by its repository.
 
     .PARAMETER Version
     The release to install, such as 1.2.0. By default the newest release that has met the cooldown.
@@ -54,8 +66,8 @@
     Never ask. Used automatically when the input is redirected; then -AcceptRisk must cover the pack's risk.
 
     .PARAMETER Force
-    Answer yes to the approval question. A pack of High risk, or one newer than the cooldown, still needs
-    its code typed unless -AcceptRisk and -IncludeRecent cover it.
+    Answer yes to the install question. A pack the scan finds High risk, or one newer than the cooldown,
+    still needs its code typed unless -AcceptRisk and -IncludeRecent cover it.
 
     .PARAMETER Token
     A GitHub token that can read the pack's repository, as a SecureString, for a private or internal
@@ -68,16 +80,22 @@
     one repository.
 
     .PARAMETER PassThru
-    Return the lock file entry of the pack. Without it, Install-MtPack writes what was installed and how to
-    run it, and returns nothing.
+    Return the lock file entry of the pack. Without it, Install-MtPack writes one line saying what was
+    installed and how to run it, and returns nothing.
+
+    .EXAMPLE
+    Install-MtPack VBR
+
+    Installs the pack with the code VBR from the GitHub repository that packs.maester.cloud lists for it: the
+    newest release that has met the cooldown, after showing what it can reach.
 
     .EXAMPLE
     Install-MtPack contoso/maester-google-workspace
 
-    Installs the newest release that has met the cooldown, after showing what it can reach.
+    Installs a pack by its repository, for a pack that packs.maester.cloud does not list.
 
     .EXAMPLE
-    Install-MtPack contoso/maester-google-workspace -Version 1.2.0 -AcceptRisk Medium -NonInteractive
+    Install-MtPack CNT -Version 1.2.0 -AcceptRisk Medium -NonInteractive
 
     Installs a given release in a pipeline.
 
@@ -143,7 +161,23 @@
     $quiet = $NonInteractive -or (Test-MtPackNonInteractive)
 
     $before = @($lock.Packs | ForEach-Object { $_.Id })
-    $entry = Invoke-MtPackInstall -Token $Token -Source $Source -Version $Version -Lock $lock -Policy $policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$quiet -Previous ($lock.Packs | Where-Object { $_.Id -eq $Source -or $_.Source -eq $Source } | Select-Object -First 1)
+    $script:__MtPackActivity = "Installing the Maester Pack $(ConvertTo-MtPackSafeText -Text $Source -MaxLength 80)"
+    try {
+        # A code (VBR) names the pack's source: a built-in pack, an installed pack, or one on packs.maester.cloud.
+        $byCode = Resolve-MtPackCode -Source $Source -Lock $lock
+        $expected = @{}
+        if ($byCode) {
+            Write-Verbose "The pack code $($byCode.Code) is $($byCode.Source) ($($byCode.From))."
+            $Source = $byCode.Source
+            if ($byCode.From -ne 'BuiltIn') { $expected.ExpectedCode = $byCode.Code }
+        }
+        # The installed pack the code chose, not another pack from the same repository.
+        $previous = if ($byCode -and $byCode.Id) { $lock.Packs | Where-Object { $_.Id -eq $byCode.Id } | Select-Object -First 1 }
+        else { $lock.Packs | Where-Object { $_.Id -eq $Source -or $_.Source -eq $Source } | Select-Object -First 1 }
+        $entry = Invoke-MtPackInstall @expected -Token $Token -Source $Source -Version $Version -Lock $lock -Policy $policy -AcceptRisk $AcceptRisk -IncludeRecent:$IncludeRecent -Force:$Force -NonInteractive:$quiet -Previous $previous
+    } finally {
+        Write-MtPackProgress -Completed
+    }
     if (-not $entry) { return }
 
     Write-MtPackLock -Path $where.LockPath -Lock $lock

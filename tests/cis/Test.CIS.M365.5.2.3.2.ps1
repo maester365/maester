@@ -26,7 +26,7 @@
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1110.003',
-        Control = ('cis-m365:5.2.3.2', 'nist-800-53-r5:IA-5(1)'),
+        Control = ('cis-m365:5.2.3.2', 'nist-800-53-r5:IA-5(1)', 'secure-score:aad_custom_banned_passwords'),
         Service = 'Graph',
         License = 'AAD_PREMIUM',
         Author = 'JeremyFinney-lgtm'

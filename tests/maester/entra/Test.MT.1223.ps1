@@ -28,7 +28,8 @@
         Service = 'Graph',
         Lifecycle = 'Preview',
         LongRunning,
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'FiraSenax'
     )]
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
@@ -59,8 +60,8 @@
     foreach ($Finding in $Findings) {
         $Name = [string]$Finding.DisplayName
         if ([string]::IsNullOrWhiteSpace($Name)) { $Name = '(unnamed)' }
-        $Name = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode($Name))
-        $Permission = Get-MtSafeMarkdown -Text ([System.Net.WebUtility]::HtmlEncode([string]$Finding.Permission))
+        $Name = Get-MtSafeMarkdown -Text $Name
+        $Permission = Get-MtSafeMarkdown -Text ([string]$Finding.Permission)
         $Result += "`n| $($Finding.AgentId) | $Name | $($Finding.AppId) | " +
             "$Permission | $($Finding.PermissionType) | $($Finding.AttackPath) |"
     }

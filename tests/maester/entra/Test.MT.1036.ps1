@@ -77,6 +77,10 @@ function Test-MtCaGap {
     in another Conditional Access policy. Instead of looking at the historical sign-ins to find gaps, we try to spot possibly
     overlooked exclusions which do not have a fallback.
 
+    An exclusion from a policy that blocks access needs no fallback: it is how such a policy allows the excluded
+    objects, so it is not a gap. The configured emergency access accounts and groups are skipped, because they are
+    meant to be excluded without a fallback.
+
     .Example
     Test-MtCaGap
 
@@ -96,11 +100,16 @@ function Test-MtCaGap {
         Mitre = 'T1078.004',
         Service = 'Graph',
         Author = 'RobbeVandenDaele',
-        Contributor = ('soulemike', 'weyCC81', 'thomas-s-schmidt')
+        Contributor = ('soulemike', 'weyCC81', 'thomas-s-schmidt', 'Dfrank77')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param ()
+    param (
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting. Their
+        # exclusions need no fallback.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
     $result = $false
     $testDescription = 'All excluded objects should have a fallback include in another policy'
@@ -129,6 +138,14 @@ function Test-MtCaGap {
     [System.Collections.ArrayList]$excludedServicePrincipals = @()
     [System.Collections.ArrayList]$includedServicePrincipals = @()
     [System.Collections.ArrayList]$differencesServicePrincipals = @()
+    # Variables related to agent identities (agent identities are service principals, targeted through their own condition)
+    [System.Collections.ArrayList]$excludedAgentIdentities = @()
+    [System.Collections.ArrayList]$includedAgentIdentities = @()
+    [System.Collections.ArrayList]$differencesAgentIdentities = @()
+    # Variables related to agent users (agents' user accounts, targeted through the agents condition)
+    [System.Collections.ArrayList]$excludedAgentUsers = @()
+    [System.Collections.ArrayList]$includedAgentUsers = @()
+    [System.Collections.ArrayList]$differencesAgentUsers = @()
     # Variables related to Locations
     [System.Collections.ArrayList]$excludedLocations = @()
     [System.Collections.ArrayList]$includedLocations = @()
@@ -142,25 +159,35 @@ function Test-MtCaGap {
 
     # Get all the objects for all policies
     $policies | ForEach-Object {
+        # A block policy's exclusions are the objects it allows, not gaps (issue 3024). Its includes still count
+        # as a fallback for another policy's exclusions.
+        $isBlockPolicy = @($_.GrantControls.BuiltInControls) -contains 'block'
+
         # Save all interesting objects for later use
-        $_.Conditions.Users.ExcludeUsers | ForEach-Object { $excludedUsers.Add($_) | Out-Null }
         $_.Conditions.Users.IncludeUsers | ForEach-Object { $includedUsers.Add($_) | Out-Null }
-        $_.Conditions.Users.ExcludeGroups | ForEach-Object { $excludedGroups.Add($_) | Out-Null }
         $_.Conditions.Users.IncludeGroups | ForEach-Object { $includedGroups.Add($_) | Out-Null }
+        $_.Conditions.Users.IncludeRoles | ForEach-Object { $includedRoles.Add($_) | Out-Null }
+        $_.Conditions.Applications.IncludeApplications | ForEach-Object { $includedApplications.Add($_) | Out-Null }
+        $_.Conditions.ClientApplications.IncludeServicePrincipals | ForEach-Object { $includedServicePrincipals.Add($_) | Out-Null }
+        $_.Conditions.ClientApplications.IncludeAgentIdServicePrincipals | ForEach-Object { $includedAgentIdentities.Add($_) | Out-Null }
+        $_.Conditions.Agents.IncludeAgentUsers | ForEach-Object { $includedAgentUsers.Add($_) | Out-Null }
+        $_.Conditions.Locations.IncludeLocations | ForEach-Object { $includedLocations.Add($_) | Out-Null }
+        $_.Conditions.Platforms.IncludePlatforms | ForEach-Object { $includedPlatforms.Add($_) | Out-Null }
+        if ($isBlockPolicy) { return }
+
+        $_.Conditions.Users.ExcludeUsers | ForEach-Object { $excludedUsers.Add($_) | Out-Null }
+        $_.Conditions.Users.ExcludeGroups | ForEach-Object { $excludedGroups.Add($_) | Out-Null }
         if ($_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32') {
             # Role: 'Directory Synchronization Accounts' excluded
             # Policy: 'Multifactor authentication for Microsoft partners and vendors'
             $_.Conditions.Users.ExcludeRoles | ForEach-Object { $excludedRoles.Add($_) | Out-Null }
         }
-        $_.Conditions.Users.IncludeRoles | ForEach-Object { $includedRoles.Add($_) | Out-Null }
         $_.Conditions.Applications.ExcludeApplications | ForEach-Object { $excludedApplications.Add($_) | Out-Null }
-        $_.Conditions.Applications.IncludeApplications | ForEach-Object { $includedApplications.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.ExcludeServicePrincipals | ForEach-Object { $excludedServicePrincipals.Add($_) | Out-Null }
-        $_.Conditions.ClientApplications.IncludeServicePrincipals | ForEach-Object { $includedServicePrincipals.Add($_) | Out-Null }
+        $_.Conditions.ClientApplications.ExcludeAgentIdServicePrincipals | ForEach-Object { $excludedAgentIdentities.Add($_) | Out-Null }
+        $_.Conditions.Agents.ExcludeAgentUsers | ForEach-Object { $excludedAgentUsers.Add($_) | Out-Null }
         $_.Conditions.Locations.ExcludeLocations | ForEach-Object { $excludedLocations.Add($_) | Out-Null }
-        $_.Conditions.Locations.IncludeLocations | ForEach-Object { $includedLocations.Add($_) | Out-Null }
         $_.Conditions.Platforms.ExcludePlatforms | ForEach-Object { $excludedPlatforms.Add($_) | Out-Null }
-        $_.Conditions.Platforms.IncludePlatforms | ForEach-Object { $includedPlatforms.Add($_) | Out-Null }
 
         # Create a mapping for each policy with excluded objects
         [System.Collections.ArrayList]$allExcluded = $_.Conditions.Users.ExcludeUsers + `
@@ -168,6 +195,8 @@ function Test-MtCaGap {
             $_.Conditions.Users.ExcludeRoles + `
             $_.Conditions.Applications.ExcludeApplications + `
             $_.Conditions.ClientApplications.ExcludeServicePrincipals + `
+            $_.Conditions.ClientApplications.ExcludeAgentIdServicePrincipals + `
+            $_.Conditions.Agents.ExcludeAgentUsers + `
             $_.Conditions.Locations.ExcludeLocations + `
             $_.Conditions.Platforms.ExcludePlatforms
         # Create the mapping
@@ -187,9 +216,26 @@ function Test-MtCaGap {
     [System.Collections.ArrayList]$differencesRoles = @(Get-ObjectDifference -excludedObjects $excludedRoles -includedObjects $includedRoles)
     [System.Collections.ArrayList]$differencesApplications = @(Get-ObjectDifference -excludedObjects $excludedApplications -includedObjects $includedApplications)
     [System.Collections.ArrayList]$differencesServicePrincipals = @(Get-ObjectDifference -excludedObjects $excludedServicePrincipals -includedObjects $includedServicePrincipals)
+    [System.Collections.ArrayList]$differencesAgentIdentities = @(Get-ObjectDifference -excludedObjects $excludedAgentIdentities -includedObjects $includedAgentIdentities)
+    [System.Collections.ArrayList]$differencesAgentUsers = @(Get-ObjectDifference -excludedObjects $excludedAgentUsers -includedObjects $includedAgentUsers)
     [System.Collections.ArrayList]$differencesLocations = @(Get-ObjectDifference -excludedObjects $excludedLocations -includedObjects $includedLocations)
     [System.Collections.ArrayList]$differencesPlatforms = @(Get-ObjectDifference -excludedObjects $excludedPlatforms -includedObjects $includedPlatforms)
     Write-Verbose 'Finished searching for gaps in policies.'
+
+    # Emergency access accounts and groups are meant to be excluded without a fallback (issue 3024).
+    $emergencyAccessIds = @()
+    $emergencyAccessError = $null
+    if (@($EmergencyAccessAccounts | Where-Object { $_ }).Count -gt 0) {
+        # If a configured account cannot be resolved, nothing is waived: every gap is still reported, with a note.
+        try {
+            $emergencyAccessIds = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { [string]$_.ObjectId })
+        } catch {
+            $emergencyAccessError = $_.Exception.Message
+        }
+    }
+    $skippedEmergencyAccess = @($differencesUsers) + @($differencesGroups) | Where-Object { [string]$_ -in $emergencyAccessIds }
+    [System.Collections.ArrayList]$differencesUsers = @($differencesUsers | Where-Object { [string]$_ -notin $emergencyAccessIds })
+    [System.Collections.ArrayList]$differencesGroups = @($differencesGroups | Where-Object { [string]$_ -notin $emergencyAccessIds })
 
     # Check if all excluded objects have fallbacks
     if (
@@ -198,6 +244,8 @@ function Test-MtCaGap {
             -and $differencesRoles.Count -eq 0 `
             -and $differencesApplications.Count -eq 0 `
             -and $differencesServicePrincipals.Count -eq 0 `
+            -and $differencesAgentIdentities.Count -eq 0 `
+            -and $differencesAgentUsers.Count -eq 0 `
             -and $differencesLocations.Count -eq 0 `
             -and $differencesPlatforms.Count -eq 0 `
     ) {
@@ -271,6 +319,32 @@ function Test-MtCaGap {
                 $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
             }
         }
+        # Add agent identity objects to results
+        if ($differencesAgentIdentities.Count -ne 0) {
+            $testResult += "The following agent identity objects did not have a fallback:`n`n"
+            foreach ($Object in $differencesAgentIdentities) {
+                try {
+                    $DisplayName = (Invoke-MtGraphRequest -RelativeUri 'servicePrincipals' -ApiVersion v1.0 -UniqueId $Object -ErrorAction Stop).displayName
+                } catch {
+                    $DisplayName = "${Object} (Unable to resolve GUID)"
+                }
+                $testResult += "`n    Agent identity: ${DisplayName}`n"
+                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
+            }
+        }
+        # Add agent user objects to results
+        if ($differencesAgentUsers.Count -ne 0) {
+            $testResult += "The following agent user objects did not have a fallback:`n`n"
+            foreach ($Object in $differencesAgentUsers) {
+                try {
+                    $DisplayName = (Invoke-MtGraphRequest -RelativeUri 'users' -ApiVersion v1.0 -UniqueId $Object -ErrorAction Stop).displayName
+                } catch {
+                    $DisplayName = "${Object} (Unable to resolve GUID)"
+                }
+                $testResult += "`n    Agent user: ${DisplayName}`n"
+                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
+            }
+        }
         # Add location objects to results
         if ($differencesLocations.Count -ne 0) {
             $testResult += "The following location objects did not have a fallback:`n`n"
@@ -292,6 +366,12 @@ function Test-MtCaGap {
                 $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
             }
         }
+    }
+    if ($emergencyAccessError) {
+        $testResult += "`n`nThe emergency access accounts setting could not be resolved, so no exclusion was skipped as an emergency access account: $(Get-MtSafeMarkdown -Text $emergencyAccessError)"
+    }
+    if (@($skippedEmergencyAccess).Count -gt 0) {
+        $testResult += "`n`n$(@($skippedEmergencyAccess | Select-Object -Unique).Count) excluded object(s) are configured emergency access accounts or groups, which need no fallback, so they were skipped."
     }
     Add-MtTestResultDetail -Description $testDescription -Result $testResult
 

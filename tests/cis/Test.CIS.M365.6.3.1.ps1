@@ -26,7 +26,7 @@
         UserImpact = 'Medium',
         ImplementationCost = 'Low',
         Mitre = ('T1137.006', 'T1114.002'),
-        Control = ('cis-m365:6.3.1', 'nist-800-53-r5:CM-7'),
+        Control = ('cis-m365:6.3.1', 'nist-800-53-r5:CM-7', 'secure-score:exo_outlookaddins'),
         Service = 'ExchangeOnline',
         Author = 'JeremyFinney-lgtm'
     )]

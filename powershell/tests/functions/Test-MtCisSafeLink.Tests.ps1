@@ -85,7 +85,7 @@
         $script:policies = @(New-SafeLinksPolicy -Name 'Good')
         $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com', 'contoso.onmicrosoft.com') })
         Test-MtCisSafeLink | Should -BeTrue
-        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*All recipients (every accepted domain)*' }
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*All recipients \(every accepted domain\)*' }
     }
 
     It 'asks for investigation when the custom rule leaves out an accepted domain' {

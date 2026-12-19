@@ -1,6 +1,18 @@
 # Reminds a pull request's author when it changes a file that one of the website's explainers describes.
 # Each explainer in website/public/explainers lists the files it watches in website/src/data/explainers.json.
 # It only comments: an explainer can be updated in a follow-up.
+#
+# SECURITY. This workflow uses pull_request_target so that it can comment on pull requests from forks. Such a job
+# gets a write token even for a fork's pull request, so these rules must hold for every future edit of this file:
+#   1. Only the base branch's explainers.json is checked out. Nothing from the pull request is checked out,
+#      installed or executed (no `ref:` to the pull request's head).
+#   2. Pull request data (file names, title, body) is handled as data: it reaches node as an argument and gh as
+#      a value, never through `${{ }}` inside a run: step or through shell evaluation.
+#   3. Permissions stay as they are: none at the top, and only pull-requests: write and contents: read on the job.
+#      No secrets other than the default token.
+# GitHub blocks pull_request_target in public repositories by default. This file is allowed by an Actions policy
+# (Settings > Actions > Policies) that names it by path, because it follows the rules above. If a change needs to
+# break one, move that work to a pull_request or workflow_run workflow instead, and remove this file from the policy.
 name: Explainer reminder
 
 on:
