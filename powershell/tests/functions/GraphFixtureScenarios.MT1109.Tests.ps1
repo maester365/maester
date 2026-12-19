@@ -26,6 +26,25 @@ BeforeDiscovery {
 
     $denied = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0080'; description = 'Restricted group' }
     $team = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0040' }
+    $manager = @{ '@odata.type' = '#microsoft.graph.requestorManager' }
+    $managerStage = @{ primaryApprovers = @($manager) }
+    $teamStage = @{ primaryApprovers = @($team) }
+    $mixedStage = @{ primaryApprovers = @($manager, $team) }
+    $sponsors = @{ primaryApprovers = @(
+        @{ '@odata.type' = '#microsoft.graph.internalSponsors' }
+        @{ '@odata.type' = '#microsoft.graph.externalSponsors' }
+    ) }
+    $script:RequestTimeCases = foreach ($case in @(
+        @{ Name = 'only a manager'; Stages = @($managerStage); Expected = 'Skipped'; Note = 'Stage 1.*not evaluated.*requestorManager' }
+        @{ Name = 'only sponsors'; Stages = @($sponsors); Expected = 'Skipped'; Note = 'Stage 1.*not evaluated.*internalSponsors.*externalSponsors' }
+        @{ Name = 'a manager then an enabled group'; Stages = @($managerStage, $teamStage); Members = @($enabled); Expected = 'Passed'; Note = 'Stage 1.*not evaluated.*requestorManager' }
+        @{ Name = 'an empty group then a manager'; Stages = @($teamStage, $managerStage); Members = @(); Expected = 'Failed'; Note = 'Stage 2.*not evaluated.*requestorManager' }
+        @{ Name = 'a manager and an enabled group in one stage'; Stages = @($mixedStage); Members = @($enabled); Expected = 'Passed' }
+        @{ Name = 'a manager and an empty group in one stage'; Stages = @($mixedStage); Members = @(); Expected = 'Failed' }
+    )) {
+        $case + @{ Policies = $policies; MemberUri = $members }
+    }
+
     $script:StageCases = foreach ($case in @(
         @{ Name = 'empty'; Members = @(); Expected = 'Failed'; Detail = 'Group has no members' }
         @{ Name = 'disabled'; Members = @(($user + @{ accountEnabled = $false })); Expected = 'Failed'; Detail = 'All user members are disabled' }
@@ -64,6 +83,34 @@ BeforeAll {
 }
 
 Describe 'MT.1109 approval groups' {
+    It 'a package with <Name> returns <Expected>' -ForEach $script:RequestTimeCases {
+        Push-Location $TestDrive
+        try {
+            $scenario = $Name.Replace(' ', '-')
+            Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
+            $fixture = @{ Path = $TestDrive; Scenario = $scenario }
+            $approval = @{ isApprovalRequired = $true; approvalStages = $Stages }
+            $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @(@{ displayName = 'Approval'; requestApprovalSettings = $approval }) }
+            if ($null -ne $Members) {
+                $null = New-MtGraphFixture @fixture -Uri $MemberUri -Response @{ value = $Members }
+            }
+            $null = Enable-MtGraphFixture @fixture -Mode Replay
+            $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
+            (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
+            $row.Result | Should -Be $Expected
+            if ($Note) {
+                $row.ResultDetail.TestResult | Should -Match $Note
+                $row.ResultDetail.TestResult | Should -Not -Match 'All approval workflows have valid approvers'
+            } else {
+                $row.ResultDetail.TestResult | Should -Not -Match 'not evaluated'
+            }
+            if ($Expected -eq 'Skipped') { $row.ReasonDetail | Should -Match 'No approval stages can be evaluated' }
+        } finally {
+            $null = Disable-MtGraphFixture
+            Pop-Location
+        }
+    }
+
     It '<Name> with a denied group first = <First> returns <Expected>' -ForEach $script:StageCases {
         Push-Location $TestDrive
         try {

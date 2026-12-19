@@ -15,6 +15,7 @@
 
     The test checks each required approval stage separately. One enabled primary user or
     enabled direct user in a primary approver group is sufficient for that stage.
+    Stages that rely only on managers or sponsors are reported but not evaluated.
     Graph lookup failures are reported without interrupting the remaining checks.
 
     Learn more:
@@ -23,7 +24,7 @@
     .EXAMPLE
     Test-MtEntitlementManagementValidApprovers
 
-    Returns $true if all approval workflows have valid approvers
+    Returns $true if at least one stage is evaluated and all evaluated stages have valid approvers.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtEntitlementManagementValidApprovers
@@ -71,7 +72,8 @@
     $unverified = @()
     $readErrors = @()
     $memberNotes = ''
-    $workflowCount = 0
+    $evaluatedStages = 0
+    $stageNotes = ''
     $denied = @()
 
     # Check each access package for invalid approvers
@@ -108,7 +110,6 @@
                 }
                 if (!$requestApprovalSettings.isApprovalRequired) { continue }
 
-                $workflowCount++
                 $approvalStages = $requestApprovalSettings.approvalStages
                 if ($null -eq $approvalStages -or $approvalStages.Count -eq 0) {
                     $invalidApproversFound += [PSCustomObject]@{
@@ -123,7 +124,9 @@
                 }
 
                 # Check each approval stage
+                $stageNumber = 0
                 foreach ($stage in $approvalStages) {
+                    $stageNumber++
                     $primaryApprovers = $stage.primaryApprovers
                     if ($null -eq $primaryApprovers -or $primaryApprovers.Count -eq 0) {
                         $invalidApproversFound += [PSCustomObject]@{
@@ -144,6 +147,7 @@
                     $stageUnverified = @()
                     $stageDenied = @()
                     $stageErrors = @()
+                    $requestTimeTypes = @()
                     foreach ($approver in $primaryApprovers) {
                         $approverType = $approver.'@odata.type'
 
@@ -311,17 +315,9 @@
                                 }
                             }
 
-                            '#microsoft.graph.requestorManager' {
-                                Write-Verbose "Policy uses manager approval"
-                            }
-
-                            '#microsoft.graph.internalSponsors' {
-                                Write-Verbose "Policy uses internal sponsors"
-                            }
-
-                            '#microsoft.graph.externalSponsors' {
-                                Write-Verbose "Policy uses external sponsors"
-                            }
+                            '#microsoft.graph.requestorManager' { $requestTimeTypes += 'requestorManager' }
+                            '#microsoft.graph.internalSponsors' { $requestTimeTypes += 'internalSponsors' }
+                            '#microsoft.graph.externalSponsors' { $requestTimeTypes += 'externalSponsors' }
 
                             default {
                                 if ([string]::IsNullOrWhiteSpace($approverType)) {
@@ -333,6 +329,13 @@
                         }
                     }
 
+                    if ($requestTimeTypes.Count -eq $primaryApprovers.Count) {
+                        $types = ($requestTimeTypes | Select-Object -Unique) -join ', '
+                        $stageNotes += "`n`nStage $stageNumber of $(Get-MtSafeMarkdown $policyName) in $(Get-MtSafeMarkdown $packageName) was not evaluated. Approvers are resolved at request time ($types)."
+                        continue
+                    }
+
+                    $evaluatedStages++
                     if ($stageEnabled) {
                         foreach ($note in ($stageDenied + $stageErrors + $stageUnverified)) {
                             $memberNotes += "`n`n$note"
@@ -360,11 +363,12 @@
         if ($invalidApproversFound.Count -eq 0) {
             # Record the reasons before PowerShell wraps the exception to the console width.
             $message = ($readErrors | Select-Object -Unique) -join ' '
-            Add-MtTestResultDetail -Result "Error. $message"
+            Add-MtTestResultDetail -Result "Error. $message$stageNotes"
             throw $message
         }
         $unverified += $readErrors
     }
+    $memberNotes += $stageNotes
     $review = if ($unverified.Count -gt 0 -or $denied.Count -gt 0) {
         "Could not verify all approvers.`n`n- $(($unverified + $denied) -join "`n- ")"
     }
@@ -377,11 +381,20 @@
             Add-MtTestResultDetail -Result ($review + $memberNotes) -Investigate
             return $null
         }
-        if ($workflowCount -eq 0) {
-            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No access package policies require approval.'
+        if ($evaluatedStages -eq 0) {
+            if ($stageNotes) {
+                $reason = 'No approval stages can be evaluated because all primary approvers are resolved at request time.'
+                Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason $reason -Result "Skipped. $reason$stageNotes"
+            } else {
+                Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No access package policies require approval.'
+            }
             return $null
         }
-        $testResult = "✅ All approval workflows have valid approvers.`n`nChecked $($packages.Count) access package(s)."
+        $testResult = if ($stageNotes) {
+            "✅ All evaluated approval stages have valid approvers."
+        } else {
+            "✅ All approval workflows have valid approvers.`n`nChecked $($packages.Count) access package(s)."
+        }
         Add-MtTestResultDetail -Result ($testResult + $memberNotes)
         return $true
     } else {

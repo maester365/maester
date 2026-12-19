@@ -2,15 +2,15 @@ This test checks the primary approvers in each required stage of a Microsoft Ent
 
 An enabled user listed individually or as a direct member of a primary approver group is sufficient for that stage. Other groups in the same stage are still checked. The report notes any groups that Graph could not read. A valid approver in one stage cannot satisfy another stage.
 
+Managers and sponsors are resolved for each request. When a stage relies only on these approvers, the report lists the stage and its approver types as **not evaluated**. That stage does not affect the verdict. If the same stage also lists users or groups, the test evaluates those users and groups.
+
 If the test cannot confirm an enabled direct approver, an empty group, a group with neither users nor nested groups, or a group with only disabled users fails the stage. A denied lookup in the same stage does not hide a confirmed failure, regardless of the order of the groups.
 
 - **Investigate** means an approver type is unknown or member details are insufficient to decide. The check does not expand nested groups. If a group contains a nested group and has no enabled direct users, verify whether indirect members can approve requests. This includes groups whose direct users are all disabled.
-- **Skipped** means no policy requires approval or access denials (HTTP 401 or 403) are the only reason the check cannot reach a verdict.
+- **Skipped** means no policy requires approval, all stages rely only on managers or sponsors, or access denials (HTTP 401 or 403) are the only reason the check cannot reach a verdict.
 - **Error** means a request failed or Graph returned malformed data, such as a missing ID or a non-Boolean approval flag.
 
 A confirmed stage failure takes precedence over incomplete checks in other stages. The report lists incomplete checks alongside the finding.
-
-**Note:** Manager approvers are noted but not validated (resolved at request time).
 
 ## Remediation action
 
