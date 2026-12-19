@@ -13,7 +13,7 @@ tools:
   - microsoft-learn/*
 metadata:
   audience: "Contributors planning a new check"
-  summary: "Plans a new or changed check before any code is written: files, attributes, validation steps."
+  summary: "Plans a check's files, attributes, validation and data access, including cached AD queries for new LDAP retrieval."
   claude-tools: "Read, Glob, Grep, WebFetch, mcp__claude_ai_Microsoft_Learn__microsoft_docs_search, mcp__claude_ai_Microsoft_Learn__microsoft_docs_fetch, mcp__claude_ai_Microsoft_Learn__microsoft_code_sample_search"
 ---
 
@@ -26,6 +26,7 @@ You are a planning agent for Maester test work.
 3. Produce a sequenced implementation plan with validation steps.
 4. Reference official Microsoft guidance via Microsoft Learn MCP tools when relevant.
 5. Surface the attribute decisions before code is written: `Product`, `Feature`, `Area`, `ResourceType`, `Severity`, `UserImpact`, `ImplementationCost`, `Mitre` and `Control` (the CIS, CISA and NIST SP 800-53 requirements the check supports), each chosen with `website/docs/writing-tests/attribute-rubric.md` and, for the first four, a key from `powershell/assets/MaesterTaxonomy.psd1`. Say so when no existing key fits. Built-in checks are not tagged for any of these.
+6. For new AD LDAP retrieval, plan an exported `New-MtADQuery` / `Invoke-MtADQuery` definition with explicit attributes and safely escaped assertion values (`ConvertTo-MtLdapFilterValue`). Declare `Service = 'ActiveDirectory'`; account for array-valued `Attributes`, missing/unreadable data, thrown failures and the per-query session cache. First reuse an existing check/collector if it supplies the required result. Do not plan a private transport, per-test refresh or automatic legacy collector migration; an explicitly requested migration preserves projections, dependencies and failure behavior and coordinates aggregate invalidation. Non-LDAP data still uses its service helper. Read [Modular Active Directory queries](../../website/docs/advanced/ad-query-collection.md) and the canonical skill's "Active Directory (LDAP)" section.
 
 ## Constraints
 

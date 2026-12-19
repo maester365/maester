@@ -100,6 +100,11 @@ powershell/
   The one exception is a benchmark test that asks for what a test in another suite already checks: it is a shim
   that returns that test's result, not a copy of its logic. See
   [Tests that another suite already has](./writing-tests/index.mdx#tests-that-another-suite-already-has).
+  For new Active Directory LDAP reads, first reuse an existing check or collector
+  when it satisfies the need; otherwise use the exported query API rather than a
+  direct LDAP connection or private transport helper. See
+  [Modular Active Directory queries](./advanced/ad-query-collection.md). Existing
+  collectors remain in place, and non-LDAP requirements use their appropriate helpers.
 
 ### Making an internal helper public
 
@@ -493,4 +498,3 @@ A preview is a prerelease of the release it leads to, and the docs show that rel
   a new major version, raise `$major` in `.github/workflows/minor-version-update.ps1`.
 - PowerShell installs `3.0.0-preview2` and `3.0.0` into the same folder. Someone who has a preview moves to the
   release with `Install-Module Maester -Force`; Maester tells them so when it starts.
-

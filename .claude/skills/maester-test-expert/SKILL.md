@@ -8,9 +8,10 @@ description: >-
   attribute, choosing Product, Feature, Area, ResourceType, Severity, UserImpact,
   ImplementationCost, Mitre and Control (CIS, CISA and NIST SP 800-53 mappings) with the
   attribute rubric and the taxonomy, Service/License gates, test parameters, families,
-  Graph API data retrieval, Add-MtTestResultDetail formatting, the MT, CIS, CISA, ASD,
-  EIDSCA and ORCA suites, remediation guidance, Entra ID, Exchange, SharePoint, Teams,
-  Defender, Conditional Access, and the validation checklist for new checks.
+  Graph and Active Directory LDAP query retrieval, Add-MtTestResultDetail formatting,
+  the MT, CIS, CISA, ASD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
+  Exchange, SharePoint, Teams, Defender, Conditional Access, the cached AD query layer,
+  and the validation checklist for new checks.
 ---
 
 <!-- Generated from .github/skills/maester-test-expert/SKILL.md by build/github/Update-AgentFiles.ps1. Edit that file, then run the script. -->
