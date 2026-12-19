@@ -188,8 +188,9 @@ Describe 'Compare-MtTestResult by test identity' -Tag 'Unit' {
         $delta = @(Compare-MtTestResult -PriorTest $prior -NewTest $new)
         $delta | Should -HaveCount 1
         $delta[0].Id | Should -Be 'MT.1157'
-        $delta[0].PriorVersion | Should -Be '1.0'
-        $delta[0].NewVersion | Should -Be '1.1'
+        $delta[0].PSObject.Properties.Name | Should -BeExactly @('Name', 'PriorState', 'NewState', 'Id', 'ChangedParameters', 'PriorPackVersion', 'NewPackVersion')
+        $delta[0].PriorPackVersion | Should -Be '1.0'
+        $delta[0].NewPackVersion | Should -Be '1.1'
     }
 
     It 'distinguishes an explicit null value from a missing field or a false value' {

@@ -7,8 +7,9 @@
     runs, or will accept any two test result JSON files and provide the tests that have changed.
     Matches tests by Id, then by the ID prefix in older names, or by full name for unprefixed tests.
     A change to the result, effective parameter values or pack version returns one row per test.
-    ChangedParameters lists names only. A Maester version change writes a warning without adding
-    a result row. Duplicate IDs are skipped with a warning.
+    ChangedParameters lists names only. PriorPackVersion and NewPackVersion show the pack versions
+    for the test. A Maester version change writes a warning without adding a result row.
+    Duplicate IDs are skipped with a warning.
     .EXAMPLE
     Compare-MtTestResult -BaseDir .\test-results
     .EXAMPLE
@@ -167,8 +168,8 @@
                 NewState          = $after.Result
                 Id                = if ($key.StartsWith('Id:')) { $key.Substring(3) }
                 ChangedParameters = $changes
-                PriorVersion      = $oldPack
-                NewVersion        = $newPack
+                PriorPackVersion  = $oldPack
+                NewPackVersion    = $newPack
             }
         }
     }
