@@ -12,27 +12,25 @@ Some Microsoft tools add a credential on a Microsoft app on purpose, such as the
 
 1. Sign in to the [Microsoft Entra admin center][entra-admin-center] as at least a Cloud Application Administrator, and open each app of the result table.
 2. Check with the app owner or the vendor whether the credential is expected. A vendor does not need a credential in your tenant.
-3. Remove the credential. Service principal credentials are not shown in the admin center, so remove them with Microsoft Graph PowerShell, using the **Object ID** shown on the app's **Overview** page:
+3. Remove only the credentials you confirmed are unwanted. Service principal credentials are not shown in the admin center, so use Microsoft Graph PowerShell with the **Object ID** shown on the app's **Overview** page. List them with their `KeyId` first:
 
    ```powershell
    Connect-MgGraph -Scopes 'Application.ReadWrite.All'
    $sp = Get-MgServicePrincipal -ServicePrincipalId '<object id>'
-   # On a SAML app, the signing certificate in use (Sign key, Verify key and private key password of its thumbprint) is not a sign-in credential: keep it.
-   $signing = @()
-   # Older SAML apps can have no PreferredSingleSignOnMode: the preferred signing thumbprint still identifies the certificate in use.
-   if ($sp.PreferredSingleSignOnMode -in @('saml', $null, '') -and $sp.PreferredTokenSigningKeyThumbprint) {
-       $thumbprint = "$($sp.PreferredTokenSigningKeyThumbprint)".ToUpperInvariant()
-       $signing = @($sp.KeyCredentials |
-           Where-Object { $_.Usage -eq 'Sign' -and $_.CustomKeyIdentifier -and [BitConverter]::ToString($_.CustomKeyIdentifier).Replace('-', '') -eq $thumbprint } |
-           ForEach-Object { [Convert]::ToBase64String($_.CustomKeyIdentifier) })
-   }
-   $isSigning = { $_.CustomKeyIdentifier -and [Convert]::ToBase64String($_.CustomKeyIdentifier) -in $signing }
-   $sp.PasswordCredentials | Where-Object { -not (& $isSigning) } |
-       ForEach-Object { Remove-MgServicePrincipalPassword -ServicePrincipalId $sp.Id -KeyId $_.KeyId }
-   Update-MgServicePrincipal -ServicePrincipalId $sp.Id -KeyCredentials @($sp.KeyCredentials | Where-Object $isSigning)
+   $sp.PasswordCredentials | Select-Object KeyId, DisplayName, CustomKeyIdentifier, EndDateTime
+   $sp.KeyCredentials | Select-Object KeyId, DisplayName, Type, Usage, CustomKeyIdentifier, EndDateTime
    ```
 
-   On an app with no single sign-on mode, the example keeps the credentials that match the preferred signing thumbprint. If the test still lists one of them and you have confirmed it is not the signing certificate in use, remove it by its `KeyId` with `Remove-MgServicePrincipalPassword`, or update `KeyCredentials` without it.
+   Then remove each unwanted one by its `KeyId`. A certificate is removed by sending back every other certificate:
+
+   ```powershell
+   # A secret
+   Remove-MgServicePrincipalPassword -ServicePrincipalId $sp.Id -KeyId '<key id>'
+   # A certificate
+   Update-MgServicePrincipal -ServicePrincipalId $sp.Id -KeyCredentials @($sp.KeyCredentials | Where-Object KeyId -ne '<key id>')
+   ```
+
+   On a SAML app, keep the signing certificate in use: its Sign key, its Verify key and the password of its private key share the `CustomKeyIdentifier` that matches the app's preferred signing thumbprint. Keep also a credential you confirmed, such as the Exchange hybrid certificate, and exclude its service principal with `ExcludedServicePrincipals`.
 
 4. Review the [service principal sign-ins][sp-sign-ins] of the app since the credential's start date, and the audit log entries that added it (**Add service principal credentials**). Treat an unexplained credential as an incident.
 5. Block new ones: in **Entra ID** > **Enterprise apps** > **[Application policies][app-policies]**, under **Service principal credential restrictions**, open **Block foreign service principal credentials**, set **Status** to **On**, **Applies to** to **All service principals** and, if **Mode** is shown, **Enforce mode (block operations)**. Microsoft turns it on by default from December 7, 2026, gradually, so you can turn it on before. It blocks new credentials only: the ones this test lists stay valid until you remove them. If a legitimate process needs to add a credential to one foreign service principal, exclude that service principal rather than turning the restriction off.
