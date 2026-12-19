@@ -1,0 +1,23 @@
+{
+  "note": "The privileged role definitions, for CIS.M365.5.1.5.7.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/rolemanagement/directory/roledefinitions?$filter=isPrivileged eq true",
+    "key": "GET beta/rolemanagement/directory/roledefinitions?$filter=isPrivileged eq true"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "Global Administrator",
+          "id": "62e90394-69f5-4237-9190-012177145e10",
+          "isBuiltIn": true,
+          "isEnabled": true,
+          "isPrivileged": true,
+          "templateId": "62e90394-69f5-4237-9190-012177145e10"
+        }
+      ]
+    }
+  }
+}

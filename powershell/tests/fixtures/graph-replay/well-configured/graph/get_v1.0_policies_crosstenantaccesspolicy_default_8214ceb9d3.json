@@ -1,0 +1,55 @@
+{
+  "note": "CIS.M365.5.1.6.4 and CIS.M365.5.1.6.5 pass: outbound B2B direct connect is blocked, and outbound B2B collaboration allows only Microsoft Rights Management Services.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/crosstenantaccesspolicy/default",
+    "key": "GET v1.0/policies/crosstenantaccesspolicy/default"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "b2bCollaborationOutbound": {
+        "applications": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "00000012-0000-0000-c000-000000000000",
+              "targetType": "application"
+            }
+          ]
+        },
+        "usersAndGroups": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        }
+      },
+      "b2bDirectConnectOutbound": {
+        "applications": {
+          "accessType": "blocked",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        },
+        "usersAndGroups": {
+          "accessType": "blocked",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        }
+      },
+      "id": "fa4efa4e-0000-4000-8000-000000000801",
+      "isServiceDefault": false
+    }
+  }
+}
