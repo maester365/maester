@@ -13,7 +13,7 @@ BeforeDiscovery {
         @{ Case = 'empty group'; Uri = $members; Status = 200; Body = @{ value = @() }; Expected = 'Failed'; Detail = 'Group has no members' }
         @{ Case = 'device only'; Uri = $members; Status = 200; Body = @{ value = @($device) }; Expected = 'Failed'; Detail = 'Group has no user members' }
         @{ Case = 'nested group only'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; Expected = 'Investigate'; Detail = 'whether nested group members can approve' }
-        @{ Case = 'nested and disabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, ($user + @{ accountEnabled = $false })) }; Expected = 'Failed'; Detail = 'All user members are disabled' }
+        @{ Case = 'nested and disabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, ($user + @{ accountEnabled = $false })) }; Expected = 'Investigate'; Detail = 'contains a nested group and only disabled direct users\. Verify whether nested group members can approve' }
         @{ Case = 'null collection'; Uri = $members; Status = 200; Body = @{ value = $null }; Expected = 'Error'; Detail = 'Could not read' }
         @{ Case = 'invalid account status'; Uri = $members; Status = 200; Body = @{ value = @(($user + @{ accountEnabled = 'true' })) }; Expected = 'Error'; Detail = 'invalid account status' }
         @{ Case = 'unknown account status'; Uri = $members; Status = 200; Body = @{ value = @($user) }; Expected = 'Investigate'; Detail = 'No enabled direct user' }

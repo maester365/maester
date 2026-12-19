@@ -258,8 +258,9 @@
                                         $unverified += "No enabled direct user could be verified in $groupName. Check member types and account status."
                                         continue
                                     }
-                                    if ($nested -and !$hasDisabledUser) {
-                                        $unverified += "$groupName contains a nested group and no direct users. Verify whether nested group members can approve requests."
+                                    if ($nested) {
+                                        $directUsers = if ($hasDisabledUser) { 'only disabled direct users' } else { 'no direct users' }
+                                        $unverified += "$groupName contains a nested group and $directUsers. Verify whether nested group members can approve requests."
                                         continue
                                     }
                                     $issue = if ($members.Count -eq 0) {
