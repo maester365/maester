@@ -49,7 +49,8 @@
     $report = foreach ($policy in $candidates) {
         $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers)
         $grantProblems = @(Get-MtCisConditionalAccessGrantProblem -Policy $policy)
-        $excludedApplications = @($policy.conditions.applications.excludeApplications | Where-Object { $_ })
+        # Excluded application IDs and an application filter in exclude mode, which also leaves resources out.
+        $excludedApplications = @(Get-MtCisConditionalAccessExcludedApplication -Policy $policy)
         $disallowedExcludedApplications = @($excludedApplications | Where-Object { $_ -ne $rightsManagementServiceId })
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0

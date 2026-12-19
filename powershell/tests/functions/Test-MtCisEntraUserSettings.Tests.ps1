@@ -27,6 +27,14 @@ Describe 'Test-MtCisPerUserMfaDisabled (CIS M365 v8.0.0 5.1.2.1)' {
         $script:Result | Should -Not -Match '\]\(https'
     }
 
+    It 'asks for investigation when some users have no or an unknown state' {
+        $script:Investigate = $null
+        Mock -ModuleName Maester Add-MtTestResultDetail { param($Result, $SkippedBecause, [switch] $Investigate) $script:Investigate = [bool]$Investigate }
+        $script:users[1].perUserMfaState = 'unknownFutureValue'
+        Test-MtCisPerUserMfaDisabled | Should -BeTrue
+        $script:Investigate | Should -BeTrue
+    }
+
     It 'is skipped when Graph does not return perUserMfaState' {
         $script:users | ForEach-Object { $_.perUserMfaState = $null }
         Test-MtCisPerUserMfaDisabled | Should -BeNullOrEmpty

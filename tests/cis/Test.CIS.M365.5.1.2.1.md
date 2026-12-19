@@ -2,7 +2,7 @@
 
 Per-user MFA is the legacy way to require multifactor authentication, set on each account. It predates Conditional Access, and neither security defaults nor Conditional Access are compatible with it: a user with per-user MFA enabled or enforced can end up in an authentication state that the Conditional Access policies don't describe. CIS requires MFA through Conditional Access (section 5.2.2) and per-user MFA turned off for every account.
 
-The test reads `perUserMfaState` for every user and fails when it is `enabled` or `enforced` for any of them. The property comes from the user list, as the CIS audit describes; it is not documented on the user resource, so the test is skipped when Microsoft Graph does not return it.
+The test reads `perUserMfaState` for every user and fails when it is `enabled` or `enforced` for any of them. Users for whom Microsoft Graph returns no or an unknown state give **Investigate**. The property comes from the user list, as the CIS audit describes; it is not documented on the user resource, so the test is skipped when Microsoft Graph does not return it.
 
 #### Impact
 

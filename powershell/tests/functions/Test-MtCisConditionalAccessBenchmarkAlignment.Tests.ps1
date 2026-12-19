@@ -452,6 +452,12 @@
             Test-MtAsdMfaAllUsers | Should -BeTrue
         }
 
+        It 'fails an MFA policy whose application filter excludes applications' {
+            $script:policy = New-TestPolicy -BuiltInControls @('mfa') -ApplicationFilterMode 'exclude'
+
+            Test-MtAsdMfaAllUsers | Should -BeFalse
+        }
+
         It 'fails when a non-exempt application is excluded' {
             $script:policy = New-TestPolicy -BuiltInControls @('mfa') -ExcludeApplications @('00000002-0000-0ff1-ce00-000000000000')
 

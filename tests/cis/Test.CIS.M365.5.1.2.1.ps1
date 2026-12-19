@@ -50,10 +50,15 @@
         return $null
     }
 
-    $failing = @($users | Where-Object { $_.perUserMfaState -and $_.perUserMfaState -ne 'disabled' } | Sort-Object userPrincipalName)
+    $failing = @($users | Where-Object { $_.perUserMfaState -in 'enabled', 'enforced' } | Sort-Object userPrincipalName)
+    # A user without a state, or with a state Maester does not know, can't be confirmed either way.
+    $unknown = @($users | Where-Object { $_.perUserMfaState -notin 'disabled', 'enabled', 'enforced' })
     $testResult = $failing.Count -eq 0
+    $investigate = $testResult -and $unknown.Count -gt 0
 
-    if ($testResult) {
+    if ($investigate) {
+        $testResultMarkdown = "Per-user MFA is disabled for every user with a known state, but Microsoft Graph returned no or an unknown state for $($unknown.Count) of $($users.Count) users. Check them under **Per-user MFA** in the Microsoft Entra admin center."
+    } elseif ($testResult) {
         $testResultMarkdown = "Well done. Per-user MFA is disabled for all $($users.Count) users."
     } else {
         $testResultMarkdown = "Per-user MFA is enabled or enforced for $($failing.Count) of $($users.Count) users. Require MFA with Conditional Access instead, then disable per-user MFA for these users.`n`n"
@@ -68,6 +73,6 @@
         }
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult
 }
