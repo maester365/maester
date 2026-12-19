@@ -15,7 +15,7 @@
 
     The test validates that all approval workflows have:
     - Valid user approvers (account enabled, not deleted)
-    - Valid group approvers (at least one enabled direct user member)
+    - Valid group approvers (one enabled direct user suffices even if other members cannot be verified)
     - Manager approvers where requestor has an assigned manager
     - No references to deleted or disabled accounts
 
@@ -61,6 +61,7 @@
 
     $invalidApproversFound = @()
     $unverified = @()
+    $memberNotes = ''
     $workflowCount = 0
     $accessDenied = $false
 
@@ -231,11 +232,16 @@
                                         }
                                     }
 
-                                    if ($unknown) {
-                                        $unverified += "Check nested groups and incomplete member details in $groupName."
+                                    if ($hasEnabledUser) {
+                                        if ($unknown) {
+                                            $memberNotes += "`n`nAn enabled direct user was found in $groupName. Some other members could not be verified."
+                                        }
                                         continue
                                     }
-                                    if ($hasEnabledUser) { continue }
+                                    if ($unknown) {
+                                        $unverified += "No enabled direct user could be verified in $groupName. Check nested groups and incomplete member details."
+                                        continue
+                                    }
                                     $issue = if ($members.Count -eq 0) {
                                         "Group has no members"
                                     } elseif ($hasDisabledUser) {
@@ -288,11 +294,11 @@
     }
     if ($invalidApproversFound.Count -eq 0) {
         if ($accessDenied) {
-            Add-MtTestResultDetail -SkippedBecause NotAuthorized -Result $review
+            Add-MtTestResultDetail -SkippedBecause NotAuthorized -Result ($review + $memberNotes)
             return $null
         }
         if ($review) {
-            Add-MtTestResultDetail -Result $review -Investigate
+            Add-MtTestResultDetail -Result ($review + $memberNotes) -Investigate
             return $null
         }
         if ($workflowCount -eq 0) {
@@ -300,7 +306,7 @@
             return $null
         }
         $testResult = "✅ All approval workflows have valid approvers.`n`nChecked $($packages.Count) access package(s)."
-        Add-MtTestResultDetail -Result $testResult
+        Add-MtTestResultDetail -Result ($testResult + $memberNotes)
         return $true
     } else {
         $groupedByPackage = $invalidApproversFound | Group-Object -Property PackageId
@@ -320,7 +326,7 @@
         if ($review) { $testResult += "`n$review`n" }
         $testResult += "`n**Remediation:** Update approval workflows to use valid, active approvers in the [Entra portal](https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin).`n"
 
-        Add-MtTestResultDetail -Result $testResult
+        Add-MtTestResultDetail -Result ($testResult + $memberNotes)
         return $false
     }
 

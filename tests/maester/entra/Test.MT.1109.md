@@ -5,7 +5,9 @@ The test validates:
 - Group approvers have at least one direct user member with an enabled account
 - Policies requiring approval have approval stages with primary approvers configured
 
-An empty group or a group with only disabled users fails the check. Nested groups and incomplete account or policy data require investigation, even when Graph returns an enabled user. The check is skipped when no policies require approval or Graph denies access. A confirmed failure takes precedence over missing data or denied access.
+A group qualifies when at least one direct user has an enabled account. If other members cannot be verified, the report notes this without changing the group's result. The check does not expand nested groups.
+
+An empty group, a group without users, or a group whose users are all disabled fails the check. If no enabled direct user is confirmed and member details are incomplete, the result is Investigate. The check is skipped when no policies require approval or Graph denies access. A confirmed failure takes precedence over missing data or denied access.
 
 **Note:** Manager approvers are noted but not validated (resolved at request time).
 
