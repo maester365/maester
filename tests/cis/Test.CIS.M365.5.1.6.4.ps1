@@ -25,7 +25,7 @@
         Area = 'external-access',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        UserImpact = 'Low',
+        UserImpact = 'Medium',
         ImplementationCost = 'Low',
         Mitre = 'T1537',
         Control = ('cis-m365:5.1.6.4', 'nist-800-53-r5:AC-20'),
