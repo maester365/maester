@@ -25,7 +25,7 @@
         Product = 'entra',
         Feature = 'roles',
         Area = 'privileged-access',
-        ResourceType = 'Tenant',
+        ResourceType = 'ServicePrincipal',
         Severity = 'High',
         UserImpact = 'Low',
         ImplementationCost = 'Medium',

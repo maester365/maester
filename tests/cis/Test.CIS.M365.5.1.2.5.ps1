@@ -47,6 +47,12 @@
         if (-not (Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
     }
 
+    # isKeepMeSignedInDisabled is not documented on the branding resource. If Graph stops returning it, the state is unknown.
+    if ($null -ne $branding -and -not $branding.PSObject.Properties['isKeepMeSignedInDisabled']) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'Microsoft Graph did not return isKeepMeSignedInDisabled on the company branding, so the setting could not be checked.'
+        return $null
+    }
+
     $testResult = $branding.isKeepMeSignedInDisabled -eq $true
     $link = 'https://entra.microsoft.com/#view/Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/~/UserSettings'
     $value = if ($null -eq $branding) { 'Not set (default: Yes)' } elseif ($testResult) { 'No' } else { 'Yes' }

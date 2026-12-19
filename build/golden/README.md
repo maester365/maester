@@ -63,6 +63,9 @@ The table is derived from two frozen files, so it does not change when `tests/` 
   tag that equals a renumbered or retired ID is left out: that ID now names another
   check, which the engine selects by its own ID. `Golden.Tests.ps1` reads the same maps
   (`-ListIdMap`) and applies them in the same order to the 2.x snapshot.
+  These maps are only for IDs that still exist with another meaning. An ID that no test uses
+  any more (CIS v8 moved 7.2.11 to 7.2.10) belongs in `native-test-replacements/` instead, so
+  its tag keeps selecting the check under its new ID.
 - `$Replacements` in the script lists the typed selector for the suite, product and
   topic tags that have one; `Severity:<value>` tags get `-Severity <value>`.
 - Tests added after 3.0 are not in the table. Do not add them, and do not edit the file

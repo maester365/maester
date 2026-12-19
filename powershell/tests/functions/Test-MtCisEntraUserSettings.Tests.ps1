@@ -93,4 +93,9 @@ Describe 'Test-MtCisKeepMeSignedInHidden (CIS M365 v8.0.0 5.1.2.5)' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'organization/*/branding' } { throw 'Response status code does not indicate success: ServiceUnavailable (Service Unavailable). request-id: a1b2404c-0000-4000-8000-000000000001' }
         { Test-MtCisKeepMeSignedInHidden } | Should -Throw
     }
+
+    It 'is skipped when the branding does not return isKeepMeSignedInDisabled' {
+        $script:branding = [pscustomobject]@{ id = '0' }
+        Test-MtCisKeepMeSignedInHidden | Should -BeNullOrEmpty
+    }
 }

@@ -21,7 +21,7 @@ To approve requests, a reviewer must be a Global Administrator, Cloud Applicatio
 7. Set **Selected users will receive email notifications for requests** to **Yes**.
 8. Click **Save**.
 
-The check fails when the workflow is off, when no reviewer is selected, or when reviewers are not notified (CIS v8 checks all three; v7 checked only that the workflow was on).
+The check fails when the workflow is off, when no reviewer is selected, or when reviewers are not notified.
 
 #### Related links
 

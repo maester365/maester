@@ -52,7 +52,7 @@
     $phishingResistantMethods = @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor')
     $phishingResistantStrengthId = '00000000-0000-0000-0000-000000000004'
 
-    $candidates = @($policies | Where-Object { $_.grantControls.authenticationStrength.id -and (@($_.conditions.signInRiskLevels).Count -eq 0 -and @($_.conditions.userRiskLevels).Count -eq 0) })
+    $candidates = @($policies | Where-Object { $_.grantControls.authenticationStrength.id -and (@($_.conditions.signInRiskLevels | Where-Object { $_ }).Count -eq 0 -and @($_.conditions.userRiskLevels | Where-Object { $_ }).Count -eq 0) })
 
     $report = foreach ($policy in $candidates) {
         $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AssignedAdministratorRoles)

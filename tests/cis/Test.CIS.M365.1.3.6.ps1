@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     The customer lockbox feature should be enabled
-    CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.3.6)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.3.6, L2)
 
     .EXAMPLE
     Test-MtCisCustomerLockBox

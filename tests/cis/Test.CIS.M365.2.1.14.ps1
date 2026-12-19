@@ -54,7 +54,7 @@
     $resultMd = "| Policy | Allowed sender domains | Result |`n"
     $resultMd += "| --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $(if ($row.Count -gt 0) { $row.Domains } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $(if ($row.Count -gt 0) { Get-MtSafeMarkdown $row.Domains } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
 
     if ($testResult) {

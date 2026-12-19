@@ -25,7 +25,7 @@
         Product = 'entra',
         Feature = 'applications',
         Area = 'applications',
-        ResourceType = 'Tenant',
+        ResourceType = 'ServicePrincipal',
         Severity = 'High',
         UserImpact = 'Low',
         ImplementationCost = 'Low',

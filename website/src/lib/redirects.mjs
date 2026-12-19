@@ -45,16 +45,6 @@ export function buildRedirects(dist) {
 		else add(`/docs/commands/${name}`, '/docs/commands');
 	}
 
-	// A test ID that a native test gave up when its benchmark renumbered the requirement (CIS M365 v8.0.0 moved
-	// 7.2.11 to 7.2.10) goes to the test that took its place. These are the post-migration renames of
-	// Maester.LegacyIds.json (Rule manual); older 2.x IDs are left to the 2.x archive.
-	const legacyIds = JSON.parse(readFileSync(join(websiteRoot, '../powershell/assets/Maester.LegacyIds.json'), 'utf8'));
-	for (const entry of legacyIds.Entries) {
-		if (entry.Rule !== 'manual' || entry.CurrentId === 'retired' || !/^[A-Za-z0-9.-]+$/.test(entry.LegacyId)) continue;
-		if (exists(`/docs/tests/${entry.LegacyId}`) || !exists(`/docs/tests/${entry.CurrentId}`)) continue;
-		add(`/docs/tests/${entry.LegacyId}`, `/docs/tests/${entry.CurrentId}`);
-	}
-
 	// 2.x guide pages that 3.0 no longer has: the archived copy.
 	const contract = readFileSync(join(websiteRoot, 'src/data/url-contract.txt'), 'utf8')
 		.split('\n')

@@ -44,7 +44,7 @@
     $policies = Get-MtConditionalAccessPolicy
     $rightsManagementServiceId = '00000012-0000-0000-c000-000000000000'
 
-    $candidates = @($policies | Where-Object { (@($_.grantControls.builtInControls) -contains 'mfa' -or $_.grantControls.authenticationStrength.id) -and (@($_.conditions.signInRiskLevels).Count -eq 0 -and @($_.conditions.userRiskLevels).Count -eq 0) })
+    $candidates = @($policies | Where-Object { (@($_.grantControls.builtInControls) -contains 'mfa' -or $_.grantControls.authenticationStrength.id) -and (@($_.conditions.signInRiskLevels | Where-Object { $_ }).Count -eq 0 -and @($_.conditions.userRiskLevels | Where-Object { $_ }).Count -eq 0) })
 
     $report = foreach ($policy in $candidates) {
         $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers)

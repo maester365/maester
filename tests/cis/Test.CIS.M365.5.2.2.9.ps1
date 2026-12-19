@@ -53,25 +53,33 @@
         $failed = @($checks.GetEnumerator() | Where-Object { -not $_.Value } | ForEach-Object { $_.Key })
         $failedText = $failed -join ', '
         if ($problems.Count -gt 0) { $failedText += " ($($problems -join '; '))" }
-        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Failed = $failedText; Pass = $failed.Count -eq 0 }
+        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; ExcludedApplications = @(Get-MtCisConditionalAccessExcludedApplication -Policy $policy); UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
-    $testResult = @($report | Where-Object { $_.Pass }).Count -gt 0
+    $passing = @($report | Where-Object { $_.Pass })
+    $testResult = $passing.Count -gt 0
+    # CIS v8 allows documented resource exclusions here. Maester cannot see whether they are documented, so a pass
+    # that relies on a policy with excluded applications needs review.
+    $investigate = $testResult -and @($passing | Where-Object { $_.ExcludedApplications.Count -eq 0 }).Count -eq 0
     $passText = 'An enabled Conditional Access policy requires a compliant device for all users and all cloud apps, optionally allowing a hybrid joined device.'
     $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that requires a compliant or hybrid joined device was found.' } else { 'No enabled Conditional Access policy requires a compliant device for all users and all cloud apps.' }
 
-    $resultMd = "| Policy | State | Failed checks | Result |`n"
-    $resultMd += "| --- | --- | --- | --- |`n"
+    $resultMd = "| Policy | State | Excluded applications | Excluded users and groups | Failed checks | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $excludedApplications = if ($row.ExcludedApplications.Count -gt 0) { $row.ExcludedApplications -join ', ' } else { 'None' }
+        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.ExcludedApplications.Count -gt 0) { '🔍 Investigate' } else { '✅ Pass' }
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $excludedApplications | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
-    if ($testResult) {
+    if ($investigate) {
+        $testResultMarkdown = "$passText However, it excludes applications. CIS allows documented resource exclusions. Confirm each exclusion is documented and reviewed.`n`n%TestResult%"
+    } elseif ($testResult) {
         $testResultMarkdown = "Well done. $passText`n`n%TestResult%"
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
     $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult
 }

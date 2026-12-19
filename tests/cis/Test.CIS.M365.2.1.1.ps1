@@ -60,7 +60,7 @@
     }
 
     # A rule applies to all recipients when it names no recipients, groups or domains and has no exceptions, or when
-    # its only condition is a list of domains that holds every accepted domain (a custom rule must name recipients).
+    # its only condition is a list of domains that holds every accepted domain.
     $acceptedDomains = @()
     if (@(@($presetRules) + @($customRules) | Where-Object { @($_.RecipientDomainIs | Where-Object { $_ }).Count -gt 0 }).Count -gt 0) {
         # Coexistence domains of a hybrid tenant receive no mail of their own.
@@ -130,7 +130,7 @@
     $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
         $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.Scope -notlike 'All recipients*') { '🔍 Investigate' } else { '✅ Pass' }
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.Type) | $($row.State) | $(Get-MtSafeMarkdown $row.Scope) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.Type) | $($row.State) | $(Get-MtSafeMarkdown $row.Scope) | $(if ($row.Failed) { Get-MtSafeMarkdown $row.Failed } else { 'None' }) | $result |`n"
     }
 
     $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)

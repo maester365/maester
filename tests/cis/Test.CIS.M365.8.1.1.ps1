@@ -6,7 +6,7 @@
     .DESCRIPTION
     Checks that the third-party cloud storage services in the Global Teams client configuration are turned off,
     except those the organization has approved.
-    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.1.1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.1.1, L2)
 
     .EXAMPLE
     Test-MtCisThirdPartyFileSharing

@@ -142,7 +142,7 @@
     $return = $needsAttentionCount -eq 0
 
     if ($return) {
-        $testResultMarkdown = "Well done. All monitored high-privilege first-party service principals present in this tenant require explicit user assignment.`n`n"
+        $testResultMarkdown = if ($AcceptDisabled) { "Well done. All monitored high-privilege first-party service principals present in this tenant require explicit user assignment or are disabled.`n`n" } else { "Well done. All monitored high-privilege first-party service principals present in this tenant require explicit user assignment.`n`n" }
         $testResultMarkdown += & $buildAppTable $appRows
     } else {
         $otherRows = $appRows | Where-Object { -not $_.NeedsAttention }

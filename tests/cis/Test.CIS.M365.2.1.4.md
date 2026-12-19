@@ -45,8 +45,6 @@ New-SafeAttachmentPolicy -Name "CIS 2.1.4" -Enable $true -Action 'Block' -Quaran
 New-SafeAttachmentRule -Name "CIS 2.1.4 Rule" -SafeAttachmentPolicy "CIS 2.1.4" -RecipientDomainIs 'exampledomain[.]com'
 ```
 
->Note: CIS v8 also asks that the rule of the policy is turned on and that its recipients (users, groups and domains) cover the organization. This check takes the rule state into account; it does not judge whether the recipients cover the organization, so confirm that yourself.
-
 #### Related links
 
 * [Microsoft 365 Defender](https://security.microsoft.com)

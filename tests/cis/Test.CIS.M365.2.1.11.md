@@ -41,7 +41,7 @@ $L2Extensions = @(
     "hlp", "hta", "htc", "htm", "html", "hwpx", "ics", "img",
     "inf", "ins", "iqy", "iso", "isp", "jar", "jnlp", "js", "jse", "kext",
     "ksh", "lha", "lib", "library", "library-ms", "lnk", "lzh", "macho", "mam", "mda",
-    "mdb", "mde", "mdt", "mdw", "mdz", "mht", "mhtml", "mof", "msc", "msi",
+    "mdb", "mde", "mdt", "mdw", "mdz", "mht", "mhtml", "mobileconfig", "mof", "msc", "msi",
     "msix", "msp", "msrcincident", "mst", "ocx", "odt", "ops", "oxps", "pcd",
     "pif", "plg", "pot", "potm", "ppa", "ppam", "ppkg", "pps", "ppsm", "ppt",
     "pptm", "prf", "prg", "ps1", "ps11", "ps11xml", "ps1xml", "ps2",

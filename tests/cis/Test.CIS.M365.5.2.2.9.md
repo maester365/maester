@@ -4,7 +4,7 @@ A stolen password or session token is far less useful when sign-in is limited to
 
 This is a high-impact control: personal and partner devices lose access unless you provide an alternative such as browser-only access with session controls. Enrol devices in Microsoft Intune and define compliance policies before enabling the policy, and use report-only mode first.
 
-User and group exclusions are not evaluated by this test. Application exclusions are also not evaluated when the policy targets all apps; verify exclusions are documented and reviewed annually. A condition that narrows the policy is reported unless the check is about that condition.
+CIS v8 allows documented resource exclusions on this policy. Maester cannot see whether an exclusion is documented, so a policy that excludes applications passes with **Investigate** and lists them. User and group exclusions are not evaluated: the result lists them so you can check that they are documented and reviewed annually. A condition that narrows the policy is reported unless the check is about that condition.
 
 #### Remediation action
 

@@ -118,7 +118,7 @@
         Mock -ModuleName Maester Invoke-MtGraphRequest { return $script:namedLocations }
         Mock -ModuleName Maester Get-MtTrustedNamedLocationId { return $script:trustedLocationIds }
         Mock -ModuleName Maester Add-MtTestResultDetail { }
-        # CIS v8 5.2.2.4 and 5.2.2.5: the assigned administrative roles. By default the built-in roles of the v7 list.
+        # CIS v8 5.2.2.4 and 5.2.2.5: the assigned administrative roles. By default three built-in roles with tenant-wide assignments.
         $script:adminScope = [PSCustomObject]@{
             RoleIds         = $script:adminRoleIds
             RoleNames       = @{}
@@ -227,7 +227,7 @@
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*excludes applications: application-id*' }
         }
 
-        It 'CIS.M365.5.2.2.3 fails when an application filter excludes applications (ipa extrapolation; CIS v8 does not mention filters)' {
+        It 'CIS.M365.5.2.2.3 fails when an application filter excludes applications (CIS v8 does not mention filters; same intent)' {
             $script:policy = New-TestPolicy -ClientAppTypes @('exchangeActiveSync', 'other') -ApplicationFilterMode 'exclude' -BuiltInControls @('block')
 
             Test-MtCisBlockLegacyAuthentication | Should -BeFalse
@@ -476,6 +476,13 @@
 
             Test-MtCisManagedDeviceForAuthentication | Should -BeFalse
         }
+
+        It 'asks for investigation when the policy excludes an application (documented resource exclusions)' {
+            $script:policy = New-TestPolicy -BuiltInControls @('compliantDevice') -ExcludeApplications @('application-id')
+
+            Test-MtCisManagedDeviceForAuthentication | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*application-id*' }
+        }
     }
 
     Context 'CIS.M365.5.2.2.10 managed device for security information' {
@@ -680,6 +687,12 @@
 
         It 'fails when an application is excluded' {
             $script:policy = New-TestPolicy -SignInRiskLevels @('medium', 'high') -ExcludeApplications @('application-id') -BuiltInControls @('block')
+
+            Test-MtCisBlockMediumHighSignInRisk | Should -BeFalse
+        }
+
+        It 'fails when an application filter excludes applications' {
+            $script:policy = New-TestPolicy -SignInRiskLevels @('medium', 'high') -ApplicationFilterMode 'exclude' -BuiltInControls @('block')
 
             Test-MtCisBlockMediumHighSignInRisk | Should -BeFalse
         }

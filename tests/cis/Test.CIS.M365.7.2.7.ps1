@@ -63,7 +63,7 @@
     $resultMarkdown += "| --- | --- | --- |`n"
     $rows = @("| SharingCapability | $displayCapability | $capabilityStatus |")
     foreach ($name in $groupSettings) {
-        $displayGroups = if ($groups[$name].Count -eq 0) { 'Not set' } else { $groups[$name] -join ', ' }
+        $displayGroups = if ($groups[$name].Count -eq 0) { 'Not set' } else { Get-MtSafeMarkdown -Text ($groups[$name] -join ', ') }
         $rowStatus = if ($name -ne $requiredSetting) {
             'Info'
         } elseif ($groups[$name].Count -gt 0) {

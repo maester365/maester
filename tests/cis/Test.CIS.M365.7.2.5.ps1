@@ -44,7 +44,7 @@
 
     $displayCapability = if ($null -eq $sharingCapability) { 'Not found' } else { $sharingCapability }
     $displayMode = if ($null -eq $restrictionMode) { 'Not found' } else { $restrictionMode }
-    $displayDomains = if ($allowedDomains.Count -gt 0) { $allowedDomains -join ', ' } else { 'None' }
+    $displayDomains = if ($allowedDomains.Count -gt 0) { Get-MtSafeMarkdown -Text ($allowedDomains -join ', ') } else { 'None' }
     $resultMarkdown = if ($testResult) {
         "Well done. External sharing in SharePoint Online is limited to an allow list of domains or disabled.`n`n"
     } else {
