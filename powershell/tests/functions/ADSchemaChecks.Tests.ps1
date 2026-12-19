@@ -2,17 +2,29 @@
     BeforeAll {
         Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
-        Use-MtModuleFunction -Name @('Test-MtAdSchemaModificationYearCount', 'Test-MtAdSchemaVersionEntryCount', 'Test-MtAdLapsInstalledStatus', 'Get-MtLdapSchemaObject', 'Get-MtSelectionTag')
+        Use-MtModuleFunction -Name @('Test-MtAdSchemaModificationYearCount', 'Test-MtAdSchemaVersionEntryCount', 'Test-MtAdLapsInstalledStatus', 'Get-MtAdSchemaInventory', 'Get-MtSelectionTag')
     }
 
     BeforeEach {
         $script:Details = $null
         $script:SchemaState = [ordered]@{
-            SchemaContainer = [pscustomobject]@{ ObjectVersion = 91; DistinguishedName = 'CN=Schema,CN=Configuration,DC=example,DC=com' }
+            SchemaContainer = [pscustomobject]@{ ObjectVersion = 91; WhenCreated = [datetime]'2019-01-01'; DistinguishedName = 'CN=Schema,CN=Configuration,DC=example,DC=com' }
             SchemaObjects = @()
-            LapsInstalled = $false
         }
-        Mock -ModuleName Maester Get-MtADDomainState { $script:SchemaState }
+        Mock -ModuleName Maester Invoke-MtADQuery {
+            $entries = $null
+            if ($null -ne $script:SchemaState.SchemaObjects) {
+                $entries = @(foreach ($item in (@($script:SchemaState.SchemaContainer) + $script:SchemaState.SchemaObjects)) {
+                    if ($null -eq $item) { continue }
+                    $attributes = [ordered]@{}
+                    foreach ($property in $item.PSObject.Properties) {
+                        if ($property.Name -ne 'DistinguishedName') { $attributes[$property.Name.ToLowerInvariant()] = @($property.Value) }
+                    }
+                    [pscustomobject]@{ DistinguishedName = $item.DistinguishedName; Attributes = $attributes }
+                })
+            }
+            [pscustomobject]@{ Entries = $entries; Request = @{ SearchBase = 'CN=Schema,CN=Configuration,DC=example,DC=com' } }
+        }
         Mock -ModuleName Maester Add-MtTestResultDetail { param($Result, [switch] $Investigate) $script:Details = @{ Text = $Result; Investigate = $Investigate.IsPresent } }
     }
 
@@ -26,7 +38,7 @@
         $script:Details.Investigate | Should -BeTrue
         $script:Details.Text | Should -BeLike '*| 2020 | 2 |*| 2020 | Device |*'
         $script:Details.Text | Should -BeLike '*1 schema object(s) without a creation date*'
-        Should -Invoke Get-MtADDomainState -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Categories -eq 'Schema' }
+        Should -Invoke Invoke-MtADQuery -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $NamingContext -eq 'Schema' }
     }
 
     It 'reports version 91 and every visible class definition without counting attributes as classes' {
@@ -55,30 +67,43 @@
 
     It 'does not infer a schema version from an unavailable container' {
         $script:SchemaState.SchemaContainer = $null
+        $script:SchemaState.SchemaObjects = @([pscustomobject]@{ Name = 'Person'; ObjectClass = @('top', 'classSchema') })
         { Test-MtAdSchemaVersionEntryCount } | Should -Throw '*schema version*'
+        { Test-MtAdLapsInstalledStatus } | Should -Throw '*schema container*'
     }
 
-    It 'keeps requesting the schema subtree and projects LDAP names as metadata only' {
-        Mock -ModuleName Maester Invoke-MtLdapSearch {
-            [pscustomobject]@{
-                Name = 'ms-LAPS-Password'; DistinguishedName = 'CN=ms-LAPS-Password,CN=Schema,DC=example,DC=com'
-                ObjectClass = @('top', 'attributeSchema'); lDAPDisplayName = 'msLAPS-Password'
-            }
+    It 'uses a schema subtree query and projects only metadata from attribute arrays' {
+        $script:SchemaState.SchemaObjects = @([pscustomobject]@{
+            Name = 'ms-LAPS-Password'; DistinguishedName = 'CN=ms-LAPS-Password,CN=Schema,CN=Configuration,DC=example,DC=com'
+            ObjectClass = @('top', 'attributeSchema'); LdapDisplayName = 'msLAPS-Password'
+        })
+        $inventory = Get-MtAdSchemaInventory
+        $inventory.SchemaContainer.ObjectVersion | Should -Be 91
+        $inventory.SchemaObjects.Count | Should -Be 2
+        $inventory.SchemaObjects[1].Name | Should -Be 'ms-LAPS-Password'
+        $inventory.SchemaObjects[1].LdapDisplayName | Should -Be 'msLAPS-Password'
+        $inventory.SchemaObjects[1].ObjectClass | Should -Contain 'attributeSchema'
+        $inventory.SchemaObjects[1].WhenCreated | Should -BeNullOrEmpty
+        Should -Invoke Invoke-MtADQuery -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Scope -eq 'Subtree' -and $NamingContext -eq 'Schema' -and $AsResult -and
+            ($Attributes -join ',') -eq 'name,objectClass,whenCreated,objectVersion,lDAPDisplayName,whenChanged,objectGUID'
         }
-        $schemaDN = 'CN=Schema,DC=example,DC=com'
-        $connection = [System.DirectoryServices.Protocols.LdapConnection]::new('example.com')
-        try {
-            $row = Get-MtLdapSchemaObject -Connection $connection -SchemaNamingContext $schemaDN
-        } finally {
-            $connection.Dispose()
-        }
-        $row.Name | Should -Be 'ms-LAPS-Password'
-        $row.LdapDisplayName | Should -Be 'msLAPS-Password'
-        $row.ObjectClass | Should -Contain 'attributeSchema'
-        Should -Invoke Invoke-MtLdapSearch -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-            $Scope -eq 'Subtree' -and $SearchBase -eq 'CN=Schema,DC=example,DC=com' -and
-            $Attributes -contains 'lDAPDisplayName' -and $Attributes -notcontains 'msLAPS-Password'
-        }
+    }
+
+    It 'distinguishes a successful empty query from unavailable schema inventory' {
+        Mock -ModuleName Maester Invoke-MtADQuery { [pscustomobject]@{ Entries = @(); Request = @{ SearchBase = 'CN=Schema,CN=Configuration,DC=example,DC=com' } } }
+        Test-MtAdSchemaModificationYearCount | Should -BeTrue
+        $script:Details.Investigate | Should -BeTrue
+        $script:Details.Text | Should -BeLike 'Visible schema objects: 0.*'
+        { Test-MtAdLapsInstalledStatus } | Should -Throw '*schema container*'
+    }
+
+    It 'propagates query errors instead of returning an inventory or LAPS verdict' {
+        Mock -ModuleName Maester Invoke-MtADQuery { throw 'Schema query failed.' }
+        { Test-MtAdSchemaModificationYearCount } | Should -Throw '*Schema query failed*'
+        { Test-MtAdSchemaVersionEntryCount } | Should -Throw '*Schema query failed*'
+        { Test-MtAdLapsInstalledStatus } | Should -Throw '*Schema query failed*'
+        $script:Details | Should -BeNullOrEmpty
     }
 
     It 'exposes both retired schema IDs to the engine legacy tag matcher' {

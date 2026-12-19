@@ -224,6 +224,8 @@ The computer and domain-computer checks were consolidated in the same way. Histo
 
 Both inventories now report **Investigate**. Historical IDs and legacy tags select the surviving check; review old exclusions because excluding a retired ID also excludes the combined result. AD-SCH-05 is still a separate check, now evaluating the base Windows LAPS schema pair and reporting legacy Microsoft LAPS separately.
 
+These three checks share a cached `Invoke-MtADQuery` against the schema naming context of the validated domain controller. The query requires LDAPS or StartTLS; the checks do not fall back to unencrypted LDAP. The legacy `Get-MtADDomainState -Categories Schema` collector is unchanged.
+
 ## Known Misleading Outcomes
 
 The following behaviors can hide incomplete access. They are documented here so operators do not misinterpret empty or partial results as proof of a clean configuration.

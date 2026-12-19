@@ -30,9 +30,9 @@
     [OutputType([bool])]
     param()
 
-    $state = Get-MtADDomainState -Categories Schema
-    if ($null -eq $state.SchemaObjects -or $null -eq $state.SchemaContainer) {
-        throw 'Active Directory schema object inventory or container is unavailable; Windows LAPS schema presence cannot be assessed.'
+    $state = Get-MtAdSchemaInventory
+    if ($null -eq $state.SchemaContainer) {
+        throw 'Active Directory schema container is unavailable; Windows LAPS schema presence cannot be assessed.'
     }
 
     # Match LDAP display names, not schema CNs (for example, ms-LAPS-Password).

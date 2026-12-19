@@ -26,11 +26,7 @@
     [OutputType([bool])]
     param()
 
-    $state = Get-MtADDomainState -Categories Schema
-    # Unavailable collection is not an empty inventory.
-    if ($null -eq $state.SchemaObjects) {
-        throw 'Active Directory schema object inventory is unavailable.'
-    }
+    $state = Get-MtAdSchemaInventory
 
     $objects = @($state.SchemaObjects)
     # Keep undated objects in the total without assigning them to a year.

@@ -27,10 +27,7 @@
     [OutputType([bool])]
     param()
 
-    $state = Get-MtADDomainState -Categories Schema
-    if ($null -eq $state.SchemaObjects) {
-        throw 'Active Directory schema object inventory is unavailable.'
-    }
+    $state = Get-MtAdSchemaInventory
     $container = $state.SchemaContainer
     if ($null -eq $container.ObjectVersion) {
         throw 'Active Directory schema version is unavailable.'
