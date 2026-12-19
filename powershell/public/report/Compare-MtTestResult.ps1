@@ -48,6 +48,9 @@
                 continue
             }
             $missingProperties = @($reportProperties | Where-Object { $_ -notin $report.PSObject.Properties.Name })
+            if ($report.Tests -is [array] -and $report.Tests.Length -eq 0) {
+                $missingProperties = @($missingProperties -ne 'TotalCount')
+            }
             if ($missingProperties.Count -eq 0) {
                 Write-Verbose "Report has all required properties, adding to collection"
                 $reports += $report
@@ -73,7 +76,7 @@
         }
     } else {
         function Get-ResultIndex ($Report) {
-            if (-not $Report.Tests) { throw 'A result must contain a nonempty Tests collection.' }
+            if ($null -eq $Report.Tests) { throw 'A result must contain a Tests collection.' }
             if ($null -ne $Report.TotalCount -and $Report.TotalCount -ne @($Report.Tests).Count) {
                 throw 'Tests does not match TotalCount. The result may be incomplete.'
             }
@@ -131,7 +134,7 @@
             $old = Get-ParameterMap $Prior
             $now = Get-ParameterMap $Current
             if ($null -eq $old -or $null -eq $now) { return }
-            foreach ($name in @($old.Keys + $now.Keys | Sort-Object -Unique)) {
+            foreach ($name in @($old.psbase.Keys + $now.psbase.Keys | Sort-Object -Unique)) {
                 if (-not $old.ContainsKey($name) -or -not $now.ContainsKey($name)) {
                     $name
                 } elseif ('[redacted]' -in @($old[$name], $now[$name])) {

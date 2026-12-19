@@ -42,6 +42,21 @@ Describe 'Compare-MtTestResult' -Tag 'Unit' {
         @(Compare-MtTestResult -BaseDir $script:folder).Name | Should -Contain 'T1'
     }
 
+    It 'reports additions when the previous file has an empty Tests list and no TotalCount' {
+        New-ResultFile -Folder $script:folder -Name 'TestResults-1.json' -ExecutedAt '2026-01-01' -States @{}
+        New-ResultFile -Folder $script:folder -Name 'TestResults-2.json' -ExecutedAt '2026-02-01' -States @{ T1 = 'Passed' }
+        $path = Join-Path $script:folder 'TestResults-1.json'
+        $empty = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        $empty.PSObject.Properties.Remove('TotalCount')
+        $empty | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $path
+
+        $delta = @(Compare-MtTestResult -BaseDir $script:folder)
+        $delta | Should -HaveCount 1
+        $delta[0].Name | Should -Be 'T1'
+        $delta[0].PriorState | Should -BeNullOrEmpty
+        $delta[0].NewState | Should -Be 'Passed'
+    }
+
     It 'skips a file that lacks a required property' {
         New-ResultFile -Folder $script:folder -Name 'TestResults-1.json' -ExecutedAt '2026-01-01' -States @{ T1 = 'Passed' }
         $broken = Get-Content (Join-Path $script:folder 'TestResults-1.json') -Raw | ConvertFrom-Json
@@ -83,6 +98,21 @@ Describe 'Compare-MtTestResult by test identity' -Tag 'Unit' {
         $delta[0].NewState | Should -Be 'Passed'
         $delta[0].ChangedParameters | Should -Be @('MaximumCpuLoadFactorPercent')
         ($delta | ConvertTo-Json -Depth 10) | Should -Not -Match '30|40'
+    }
+
+    It 'ignores an unchanged parameter named Keys' {
+        $prior.Tests[0].Parameters[0].Name = 'Keys'
+        $new.Tests[0].Parameters[0].Name = 'Keys'
+        Compare-MtTestResult -PriorTest $prior -NewTest $new | Should -BeNullOrEmpty
+    }
+
+    It 'reports a changed parameter named Keys by its exact name' {
+        $prior.Tests[0].Parameters[0].Name = 'Keys'
+        $new.Tests[0].Parameters[0].Name = 'Keys'
+        $new.Tests[0].Parameters[0].Value = 25
+        $delta = @(Compare-MtTestResult -PriorTest $prior -NewTest $new)
+        $delta | Should -HaveCount 1
+        $delta[0].ChangedParameters | Should -BeExactly @('Keys')
     }
 
     It 'ignores a title change and parameter order or provenance alone' {
@@ -177,8 +207,24 @@ Describe 'Compare-MtTestResult by test identity' -Tag 'Unit' {
         ($warnings -join ' ') | Should -Match 'parameter'
     }
 
-    It 'rejects a missing or empty test collection' {
+    It 'reports removals when the new report has no tests and a zero TotalCount' {
         $new.Tests = @()
+        $new | Add-Member TotalCount 0
+        $delta = @(Compare-MtTestResult -PriorTest $prior -NewTest $new)
+        $delta | Should -HaveCount 1
+        $delta[0].Id | Should -Be 'MT.1157'
+        $delta[0].PriorState | Should -Be 'Passed'
+        $delta[0].NewState | Should -BeNullOrEmpty
+    }
+
+    It 'rejects an empty test collection with a nonzero TotalCount' {
+        $new.Tests = @()
+        $new | Add-Member TotalCount 1
+        { Compare-MtTestResult -PriorTest $prior -NewTest $new } | Should -Throw '*TotalCount*'
+    }
+
+    It 'rejects a missing Tests property' {
+        $new.PSObject.Properties.Remove('Tests')
         { Compare-MtTestResult -PriorTest $prior -NewTest $new } | Should -Throw '*Tests*'
     }
 
