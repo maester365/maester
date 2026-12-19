@@ -65,7 +65,8 @@ $RenamedIds = & (Join-Path $RepoRoot 'build/golden/Get-MtNativeTestReplacement.p
 
 # 2.x IDs that a benchmark update renumbered: old ID -> new ID. The old ID now names another check.
 $RenumberedIds = @{
-    # CIS Microsoft 365 Foundations v8.0.0 removed 7.2.2 and moved 7.2.3-7.2.11 down by one.
+    # CIS Microsoft 365 Foundations v8.0.0 removed 7.2.2 and moved 7.2.3-7.2.11 down by one. 7.2.11 is no longer a test
+    # ID, so it is in build/golden/native-test-replacements/ instead: its tag still selects the check, now 7.2.10.
     'CIS.M365.7.2.3'  = 'CIS.M365.7.2.2'
     'CIS.M365.7.2.4'  = 'CIS.M365.7.2.3'
     'CIS.M365.7.2.5'  = 'CIS.M365.7.2.4'
@@ -74,7 +75,6 @@ $RenumberedIds = @{
     'CIS.M365.7.2.8'  = 'CIS.M365.7.2.7'
     'CIS.M365.7.2.9'  = 'CIS.M365.7.2.8'
     'CIS.M365.7.2.10' = 'CIS.M365.7.2.9'
-    'CIS.M365.7.2.11' = 'CIS.M365.7.2.10'
 }
 
 # 2.x IDs whose benchmark dropped the requirement, so the check was removed.

@@ -1221,6 +1221,12 @@
       ]
     },
     {
+      "Tag": "CIS.M365.7.2.11",
+      "Tests": [
+        "CIS.M365.7.2.10"
+      ]
+    },
+    {
       "Tag": "CISA",
       "Replacement": "-Suite cisa",
       "Tests": [
