@@ -138,14 +138,33 @@ Describe 'Compare-MtTestResult by test identity' -Tag 'Unit' {
         (Compare-MtTestResult -PriorTest $prior -NewTest $new).ChangedParameters | Should -Be @('MinimumCpuLoadFactorPercent')
     }
 
-    It 'reports a catalog version change once, including a 2.x CurrentVersion object' {
+    It 'warns once for a version change without adding a row, including a 2.x CurrentVersion object' {
         $prior.PSObject.Properties.Remove('CatalogVersion')
         $prior | Add-Member CurrentVersion ([pscustomobject]@{ Major = 2; Minor = 3; Build = 0; Revision = -1 })
-        $delta = @(Compare-MtTestResult -PriorTest $prior -NewTest $new)
+        $warnings = @()
+        $delta = @(Compare-MtTestResult -PriorTest $prior -NewTest $new -WarningAction SilentlyContinue -WarningVariable warnings)
+        $delta | Should -BeNullOrEmpty
+        $warnings | Should -HaveCount 1
+        $warnings[0].Message | Should -Match 'Maester.*2\.3\.0.*3\.0\.0'
+    }
+
+    It 'keeps only test rows when the Maester version and a verdict both change' {
+        $new.CatalogVersion = '3.1.0'
+        $new.Tests[0].Result = 'Failed'
+        $warnings = @()
+        $delta = @(Compare-MtTestResult -PriorTest $prior -NewTest $new -WarningAction SilentlyContinue -WarningVariable warnings)
         $delta | Should -HaveCount 1
-        $delta[0].PriorVersion | Should -Be '2.3.0'
-        $delta[0].NewVersion | Should -Be '3.0.0'
-        $delta[0].NewState | Should -BeNullOrEmpty
+        $delta[0].Id | Should -Be 'MT.1157'
+        $delta[0].PriorState | Should -Be 'Passed'
+        $delta[0].NewState | Should -Be 'Failed'
+        $warnings | Should -HaveCount 1
+        $warnings[0].Message | Should -Match 'Maester.*3\.0\.0.*3\.1\.0'
+    }
+
+    It 'does not warn for an unchanged version in different report formats' {
+        $prior.PSObject.Properties.Remove('CatalogVersion')
+        $prior | Add-Member CurrentVersion ([pscustomobject]@{ Major = 3; Minor = 0; Build = 0; Revision = -1 })
+        Compare-MtTestResult -PriorTest $prior -NewTest $new -WarningAction Stop | Should -BeNullOrEmpty
     }
 
     It 'warns when a parameter cannot be compared and still reports the observed state change' {
