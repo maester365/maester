@@ -44,7 +44,7 @@
         $branding = Invoke-MtGraphRequest -RelativeUri "organization/$($organization.id)/branding" -ApiVersion beta
     } catch {
         # A tenant without a default branding object answers 404; the default (show the option) applies.
-        if ("$_" -notmatch 'NotFound|404') { throw }
+        if (-not (Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
     }
 
     $testResult = $branding.isKeepMeSignedInDisabled -eq $true

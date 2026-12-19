@@ -60,6 +60,11 @@ Describe 'Test-MtCisEntraAdminCenterRestricted (CIS M365 v8.0.0 5.1.2.4)' {
         Test-MtCisEntraAdminCenterRestricted | Should -BeNullOrEmpty
         $script:Skipped | Should -Be 'NotAuthorized'
     }
+
+    It 'throws on another error, even when its request id contains 404 or 403' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Response status code does not indicate success: ServiceUnavailable (Service Unavailable). request-id: a1b2404c-0000-4000-8000-000000000403' }
+        { Test-MtCisEntraAdminCenterRestricted } | Should -Throw
+    }
 }
 
 Describe 'Test-MtCisKeepMeSignedInHidden (CIS M365 v8.0.0 5.1.2.5)' {
@@ -82,5 +87,10 @@ Describe 'Test-MtCisKeepMeSignedInHidden (CIS M365 v8.0.0 5.1.2.5)' {
     It 'fails when the tenant has no default branding (404)' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'organization/*/branding' } { throw 'Response status code does not indicate success: NotFound (Not Found).' }
         Test-MtCisKeepMeSignedInHidden | Should -BeFalse
+    }
+
+    It 'throws on another error, even when its request id contains 404' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'organization/*/branding' } { throw 'Response status code does not indicate success: ServiceUnavailable (Service Unavailable). request-id: a1b2404c-0000-4000-8000-000000000001' }
+        { Test-MtCisKeepMeSignedInHidden } | Should -Throw
     }
 }

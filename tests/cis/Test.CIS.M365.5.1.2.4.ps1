@@ -43,12 +43,15 @@
     try {
         $setting = Invoke-MtGraphRequest -RelativeUri 'admin/entra/uxSetting' -ApiVersion beta
     } catch {
-        if ("$_" -match '(?i)403|forbidden|authorization') {
-            Add-MtTestResultDetail -SkippedBecause NotAuthorized
-            return $null
+        # A tenant that never changed the setting has no setting object (404); the default (No) applies.
+        if (-not (Test-MtGraphNotFoundError -ErrorRecord $_)) {
+            # Only a signed-in Global Administrator can read the setting. Throttling and server errors still fail.
+            if (Test-MtGraphUnavailableError -ErrorRecord $_) {
+                Add-MtTestResultDetail -SkippedBecause NotAuthorized
+                return $null
+            }
+            throw
         }
-        # A tenant that never changed the setting has no setting object; the default (No) applies.
-        if ("$_" -notmatch 'NotFound|404') { throw }
     }
 
     $testResult = $setting.restrictNonAdminAccess -eq $true

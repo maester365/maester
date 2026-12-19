@@ -31,7 +31,7 @@
         Mitre = 'None',
         Control = 'cis-m365:5.1.2.1',
         Service = 'Graph',
-        Permission = 'Graph:Scope:User.Read.All|Graph:Scope:Directory.Read.All',
+        Permission = ('Graph:Scope:User.Read.All|Graph:Scope:Directory.Read.All', 'Graph:Scope:Policy.Read.All'),
         Author = 'royklo'
     )]
     [CmdletBinding()]
