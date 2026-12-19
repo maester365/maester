@@ -1,0 +1,14 @@
+{
+  "name": "cis5159-admin-apps-open",
+  "description": "CIS 5.1.5.9, failing case: Microsoft Azure CLI is open to all users and Visual Studio Code has no service principal in the tenant.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.1.5.9": "Failed"
+  }
+}

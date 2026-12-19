@@ -1,0 +1,14 @@
+{
+  "name": "cis5159-admin-apps-restricted",
+  "description": "CIS 5.1.5.9, passing case: every Microsoft administrative and developer application requires user assignment, except Visual Studio - Legacy, whose sign-in is disabled.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.1.5.9": "Passed"
+  }
+}
