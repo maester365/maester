@@ -32,6 +32,8 @@ Some Microsoft tools add a credential on a Microsoft app on purpose, such as the
    Update-MgServicePrincipal -ServicePrincipalId $sp.Id -KeyCredentials @($sp.KeyCredentials | Where-Object $isSigning)
    ```
 
+   On an app with no single sign-on mode, the example keeps the credentials that match the preferred signing thumbprint. If the test still lists one of them and you have confirmed it is not the signing certificate in use, remove it by its `KeyId` with `Remove-MgServicePrincipalPassword`, or update `KeyCredentials` without it.
+
 4. Review the [service principal sign-ins][sp-sign-ins] of the app since the credential's start date, and the audit log entries that added it (**Add service principal credentials**). Treat an unexplained credential as an incident.
 5. Block new ones: in **Entra ID** > **Enterprise apps** > **[Application policies][app-policies]**, under **Service principal credential restrictions**, open **Block foreign service principal credentials**, set **Status** to **On**, **Applies to** to **All service principals** and, if **Mode** is shown, **Enforce mode (block operations)**. Microsoft turns it on by default from December 7, 2026, gradually, so you can turn it on before. It blocks new credentials only: the ones this test lists stay valid until you remove them. If a legitimate process needs to add a credential to one foreign service principal, exclude that service principal rather than turning the restriction off.
 
