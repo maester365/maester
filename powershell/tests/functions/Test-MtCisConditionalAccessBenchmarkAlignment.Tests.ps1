@@ -617,7 +617,7 @@
             $script:policy = New-TestPolicy -IncludeUsers @() -IncludeGroups @('admins-group') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
 
             Test-MtCisAdminSignInFrequency | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*custom@contoso.com*' }
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*custom\@contoso.com*' }
         }
 
         It 'asks for investigation when the members of an included group cannot be read' {
@@ -633,7 +633,7 @@
             $script:policy = New-TestPolicy -IncludeUsers @() -IncludeGroups @('deleted-group') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
 
             Test-MtCisAdminSignInFrequency | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*role holders not included: custom@contoso.com*' }
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*role holders not included: custom\@contoso.com*' }
         }
 
         It 'fails when browser sessions stay persistent' {

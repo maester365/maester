@@ -61,7 +61,7 @@
         if ($otherMethods.Count -gt 0) { $details += "also allows: $($otherMethods -join ', ')" }
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        $strengthName = if ($strength.displayName) { $strength.displayName } else { $strength.id }
+        $strengthName = if ($strength.displayName) { Get-MtSafeMarkdown -Text ([string]$strength.displayName) } else { $strength.id }
         [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Strength = $strengthName; UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
     $passText = 'An enabled Conditional Access policy requires phishing-resistant MFA for all users and all resources.'

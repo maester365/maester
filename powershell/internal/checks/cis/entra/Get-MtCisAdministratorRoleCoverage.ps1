@@ -42,7 +42,7 @@
     $problems = [System.Collections.Generic.List[string]]::new()
     $unverified = [System.Collections.Generic.List[string]]::new()
 
-    $missingRoles = @($Scope.RoleIds | Where-Object { $includeRoles -notcontains $_ } | ForEach-Object { $Scope.RoleNames[$_] })
+    $missingRoles = @($Scope.RoleIds | Where-Object { $includeRoles -notcontains $_ } | ForEach-Object { Get-MtSafeMarkdown -Text ([string]$Scope.RoleNames[$_]) })
     if ($missingRoles.Count -gt 0) { $problems.Add("administrative roles not included: $($missingRoles -join ', ')") }
 
     # Members of the included groups, read once per group (the Graph cache keeps them for the session).
@@ -76,7 +76,9 @@
             }
         }
         if ($covered) { continue }
-        if ($unknown) { $unverified.Add("$($principal.Name) ($($principal.Role))") } else { $missingPrincipals.Add("$($principal.Name) ($($principal.Role))") }
+        # Names and roles are tenant data that the checks write into Markdown.
+        $label = "$(Get-MtSafeMarkdown -Text ([string]$principal.Name)) ($(Get-MtSafeMarkdown -Text ([string]$principal.Role)))"
+        if ($unknown) { $unverified.Add($label) } else { $missingPrincipals.Add($label) }
     }
     if ($missingPrincipals.Count -gt 0) { $problems.Add("role holders not included: $($missingPrincipals -join ', ')") }
 

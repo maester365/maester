@@ -116,7 +116,7 @@
         foreach ($row in $rows) {
             $icon = switch ($row.Result) { 'Pass' { '✅ Pass' } 'Fail' { '❌ Fail' } default { '🔍 Investigate' } }
             $appId = if ($row.AppId) { $row.AppId } else { '-' }
-            $testResultMarkdown += "| $(Get-MtSafeMarkdown $row.Principal) | $($row.Type) | $($row.ObjectId) | $appId | $($row.Role) | $($row.Scope) | $($row.Finding) | $icon |`n"
+            $testResultMarkdown += "| $(Get-MtSafeMarkdown $row.Principal) | $($row.Type) | $($row.ObjectId) | $appId | $(Get-MtSafeMarkdown -Text ([string]$row.Role)) | $($row.Scope) | $($row.Finding) | $icon |`n"
         }
     }
 
