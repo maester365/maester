@@ -85,7 +85,8 @@
         if ($category.properties.categoryType -eq 'Logs') { $category.name }
     }
     if (-not $logs) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No diagnostic log categories were returned.'
+        $names = ($cisaLogs | ForEach-Object { Get-MtSafeMarkdown $_ }) -join ', '
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "No diagnostic log categories were returned. Required log categories unavailable: $names."
         return $null
     }
 

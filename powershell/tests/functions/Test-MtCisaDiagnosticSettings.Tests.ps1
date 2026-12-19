@@ -89,6 +89,13 @@ Describe 'Issue 2963 - Entra diagnostic settings' {
         (Invoke-LogCheck).Result | Should -Be 'Skipped'
     }
 
+    It 'names the requested categories when the category list is empty' {
+        $script:catalog.value = @()
+        $row = Invoke-LogCheck -Parameter @{ RequiredLogCategories = @('AuditLogs', 'CustomLogs') }
+        $row.Result | Should -Be 'Skipped'
+        $row.ReasonDetail | Should -Match 'AuditLogs, CustomLogs'
+    }
+
     It 'fails when no diagnostic settings exist' {
         $script:settings.value = @()
         $row = Invoke-LogCheck
