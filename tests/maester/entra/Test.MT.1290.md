@@ -19,7 +19,8 @@ Some Microsoft tools add a credential on a Microsoft app on purpose, such as the
    $sp = Get-MgServicePrincipal -ServicePrincipalId '<object id>'
    # On a SAML app, the signing certificate in use (Sign key, Verify key and private key password of its thumbprint) is not a sign-in credential: keep it.
    $signing = @()
-   if ($sp.PreferredSingleSignOnMode -eq 'saml') {
+   # Older SAML apps can have no PreferredSingleSignOnMode: the preferred signing thumbprint still identifies the certificate in use.
+   if ($sp.PreferredSingleSignOnMode -in @('saml', $null, '') -and $sp.PreferredTokenSigningKeyThumbprint) {
        $thumbprint = "$($sp.PreferredTokenSigningKeyThumbprint)".ToUpperInvariant()
        $signing = @($sp.KeyCredentials |
            Where-Object { $_.Usage -eq 'Sign' -and $_.CustomKeyIdentifier -and [BitConverter]::ToString($_.CustomKeyIdentifier).Replace('-', '') -eq $thumbprint } |
