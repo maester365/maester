@@ -11,79 +11,97 @@
             SentTo                    = $null
             SentToMemberOf            = $null
             RecipientDomainIs         = $null
+            ExceptIfSentTo            = $null
+            ExceptIfSentToMemberOf    = $null
+            ExceptIfRecipientDomainIs = $null
         }
         foreach ($key in $Conditions.Keys) { $rule[$key] = $Conditions[$key] }
         [pscustomobject]$rule
     }
 }
 
-Describe 'Test-MtCisStrictPresetForPriorityAccount' {
+Describe 'Test-MtCisStrictPresetForPriorityAccount (CIS M365 v8.0.0 2.4.2)' {
     BeforeEach {
         $script:Result = $null
-        $script:EopRule = Get-StrictRuleFixture -Conditions @{ SentToMemberOf = @('Priority Accounts') }
-        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ SentToMemberOf = @('Priority Accounts') }
-        Mock -ModuleName Maester Add-MtTestResultDetail { param($Result) $script:Result = $Result }
-        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -in 'EOPProtectionPolicyRule', 'ATPProtectionPolicyRule' } {
-            if ($Request -eq 'EOPProtectionPolicyRule') { $script:EopRule } else { $script:AtpRule }
+        $script:Investigate = $null
+        $script:EopRule = Get-StrictRuleFixture
+        $script:AtpRule = Get-StrictRuleFixture
+        $script:Vips = @([pscustomobject]@{ DisplayName = 'Chief Executive'; UserPrincipalName = 'ceo@contoso.com'; WindowsEmailAddress = 'ceo@contoso.com'; Name = 'ceo' })
+        $script:AntiPhish = [pscustomobject]@{ RecommendedPolicyType = 'Strict'; TargetedUsersToProtect = @('Chief Executive;ceo@contoso.com'); ExcludedSenders = @(); ExcludedDomains = @() }
+        Mock -ModuleName Maester Add-MtTestResultDetail { param($Result, [switch] $Investigate) $script:Result = $Result; $script:Investigate = [bool]$Investigate }
+        Mock -ModuleName Maester Get-MtExo {
+            switch ($Request) {
+                'EOPProtectionPolicyRule' { $script:EopRule }
+                'ATPProtectionPolicyRule' { $script:AtpRule }
+                'AntiPhishPolicy' { $script:AntiPhish }
+                'VipUser' { $script:Vips }
+            }
         }
-        Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'CIS 2.4.2 does not use Graph.' }
     }
 
-    It 'passes when both enabled rules have recipient conditions' {
+    It 'passes when both rules apply to all recipients and the priority account is a protected custom user' {
         Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
-        $script:Result | Should -Match 'SentToMemberOf'
-        Should -Invoke Get-MtExo -ModuleName Maester -ParameterFilter { $Request -eq 'EOPProtectionPolicyRule' } -Times 1 -Exactly
-        Should -Invoke Get-MtExo -ModuleName Maester -ParameterFilter { $Request -eq 'ATPProtectionPolicyRule' } -Times 1 -Exactly
+        $script:Investigate | Should -BeFalse
+        $script:Result | Should -Match 'All recipients'
     }
 
-    It 'accepts a SentTo target' {
-        $script:EopRule = Get-StrictRuleFixture -Conditions @{ SentTo = @('user@contoso.com') }
-
+    It 'passes when a SentTo or RecipientDomainIs condition includes the priority account' {
+        $script:EopRule = Get-StrictRuleFixture -Conditions @{ SentTo = @('CEO@contoso.com') }
+        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ RecipientDomainIs = @('contoso.com') }
         Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
+        $script:Investigate | Should -BeFalse
     }
 
-    It 'accepts a RecipientDomainIs target' {
-        $script:EopRule = Get-StrictRuleFixture -Conditions @{ RecipientDomainIs = @('contoso.com') }
-
-        Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
-    }
-
-    It 'does not check account coverage with Graph' {
-        Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
-        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 0 -Exactly
-    }
-
-    It 'fails when the rule has no recipient conditions' {
-        $script:EopRule = Get-StrictRuleFixture
-        $script:EopRule.SentToMemberOf = $null
-        $script:AtpRule = Get-StrictRuleFixture
-
+    It 'fails when a condition leaves out the priority account' {
+        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ SentTo = @('someone@contoso.com') }
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
-        $script:Result | Should -Match 'no recipient conditions'
+        $script:Result | Should -Match 'Chief Executive not covered'
     }
 
-    It 'fails when the EOP rule has no recipient conditions and the ATP rule is targeted' {
-        $script:EopRule = Get-StrictRuleFixture
-
+    It 'fails when SentTo and RecipientDomainIs combine with AND and the domain does not match' {
+        $script:EopRule = Get-StrictRuleFixture -Conditions @{ SentTo = @('ceo@contoso.com'); RecipientDomainIs = @('fabrikam.com') }
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
     }
 
-    It 'fails when the ATP rule has no recipient conditions and the EOP rule is targeted' {
-        $script:AtpRule = Get-StrictRuleFixture
-
+    It 'fails when an exception excludes the priority account' {
+        $script:EopRule = Get-StrictRuleFixture -Conditions @{ ExceptIfSentTo = @('ceo@contoso.com') }
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
+    }
+
+    It 'asks for investigation when the rule targets a group' {
+        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ SentToMemberOf = @('Priority Accounts') }
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
+        $script:Investigate | Should -BeTrue
+    }
+
+    It 'asks for investigation when trusted senders are set on the Strict anti-phishing policy' {
+        $script:AntiPhish.ExcludedDomains = @('partner.example')
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
+        $script:Investigate | Should -BeTrue
+        $script:Result | Should -Match 'partner\.example'
+    }
+
+    It 'fails when the priority account is not a protected custom user' {
+        $script:AntiPhish.TargetedUsersToProtect = @()
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
+        $script:Result | Should -Match 'Not in protected custom users\\?: Chief Executive'
+    }
+
+    It 'asks for investigation when no priority account is tagged' {
+        $script:Vips = @()
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeTrue
+        $script:Investigate | Should -BeTrue
+        $script:Result | Should -Match 'no priority accounts are tagged'
     }
 
     It 'fails when a rule is not returned' {
         $script:EopRule = $null
-
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
         $script:Result | Should -Match 'Not found'
     }
 
     It 'fails when a rule is disabled' {
-        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ SentToMemberOf = @('Priority Accounts'); State = 'Disabled' }
-
+        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ State = 'Disabled' }
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
     }
 }
