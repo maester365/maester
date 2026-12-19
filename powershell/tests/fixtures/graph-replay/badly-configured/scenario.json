@@ -10,6 +10,9 @@
   },
   "expectations": {
     "CIS.M365.1.1.3": "Failed",
+    "CIS.M365.5.1.2.1": "Failed",
+    "CIS.M365.5.1.2.4": "Failed",
+    "CIS.M365.5.1.2.5": "Failed",
     "CIS.M365.5.1.2.7": "Failed",
     "CIS.M365.5.1.5.1": "Failed",
     "CIS.M365.5.1.5.7": "Failed",

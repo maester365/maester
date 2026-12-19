@@ -2,6 +2,11 @@
   "scenario": "badly-configured",
   "fixtures": [
     {
+      "key": "GET beta/admin/entra/uxsetting",
+      "file": "graph/get_beta_admin_entra_uxsetting_3693737858.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/directory/deleteditems/fa4efa4e-0000-4000-8000-0000000e0040",
       "file": "graph/get_beta_directory_deleteditems_fa4efa4e-0000-4000-8000-0000000e0040_f5629c9645.json",
       "status": 200
@@ -49,6 +54,11 @@
     {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-0000000e0001/accesspackageresourcerolescopes?$expand=accessPackageResourceScope",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackages_fa4efa4e-0000-4000_e8e145a095.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/organization/fa4efa4e-0000-4000-8000-000000000000/branding",
+      "file": "graph/get_beta_organization_fa4efa4e-0000-4000-8000-000000000000_branding_cd35027d30.json",
       "status": 200
     },
     {
@@ -129,6 +139,11 @@
     {
       "key": "GET v1.0/subscribedskus",
       "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users?$select=id,displayName,userPrincipalName,perUserMfaState&$top=999",
+      "file": "graph/get_v1.0_users_bda76058c3.json",
       "status": 200
     }
   ]
