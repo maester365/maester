@@ -51,10 +51,10 @@
     param()
 
     # Inspect the collection before Graph's normal output flattens both a null value and [] to zero rows.
-    # For paged collections the normal call reuses the cached first page and follows the remaining links.
+    # Packages and policies always require the complete collection.
     $readCollection = {
-        param([string] $Uri, [string[]] $Select)
-        $request = @{ RelativeUri = $Uri; ApiVersion = 'beta'; Select = $Select; ErrorAction = 'Stop' }
+        param([string] $Uri)
+        $request = @{ RelativeUri = $Uri; ApiVersion = 'beta'; ErrorAction = 'Stop' }
         $page = Invoke-MtGraphRequest @request -DisablePaging
         if ($page.value -isnot [System.Collections.IList]) { throw 'Invalid Graph collection.' }
         if ($page.'@odata.nextLink') { Invoke-MtGraphRequest @request } else { $page.value }
@@ -75,6 +75,7 @@
     $evaluatedStages = 0
     $stageNotes = ''
     $denied = @()
+    $incomplete = @()
 
     # Check each access package for invalid approvers
     foreach ($package in $packages) {
@@ -146,6 +147,7 @@
                     $stageInvalid = @()
                     $stageUnverified = @()
                     $stageDenied = @()
+                    $stageIncomplete = @()
                     $stageErrors = @()
                     $requestTimeTypes = @()
                     foreach ($approver in $primaryApprovers) {
@@ -223,6 +225,7 @@
                                 # The policy can still name the group when Graph refuses the group lookup.
                                 $groupName = if ($approver.description) { Get-MtSafeMarkdown $approver.description } else { "ID: $(Get-MtSafeMarkdown $groupId)" }
                                 $group = $null
+                                $readingMoreMembers = $false
                                 try {
                                     $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
                                     if ($group.id -ne $groupId) {
@@ -230,10 +233,27 @@
                                         continue
                                     }
                                     if ($group.displayName) { $groupName = Get-MtSafeMarkdown $group.displayName }
-                                    $members = @(& $readCollection "groups/$groupId/members" -Select id, accountEnabled)
+                                    $request = @{ RelativeUri = "groups/$groupId/members"; ApiVersion = 'beta'; Select = 'id', 'accountEnabled'; ErrorAction = 'Stop' }
+                                    $page = Invoke-MtGraphRequest @request -DisablePaging
+                                    if ($page.value -isnot [System.Collections.IList]) { throw 'Invalid group member collection.' }
+                                    $members = $page.value
+                                    # An enabled direct user on the first page proves the stage. Otherwise the
+                                    # Graph pager reuses that cached page and follows the remaining links.
+                                    if ($page.'@odata.nextLink' -and !$members.Where({
+                                        $_.'@odata.type' -eq '#microsoft.graph.user' -and
+                                        ![string]::IsNullOrWhiteSpace($_.id) -and
+                                        $_.accountEnabled -is [bool] -and $_.accountEnabled
+                                    }, 'First').Count) {
+                                        $readingMoreMembers = $true
+                                        $members = @(Invoke-MtGraphRequest @request)
+                                    }
                                 } catch {
                                     if ($_.Exception.Response.StatusCode -in 401, 403) {
                                         $stageDenied += "Graph denied access to group $groupName."
+                                        continue
+                                    }
+                                    if ($readingMoreMembers) {
+                                        $stageIncomplete += "Could not read all members of $groupName from Graph."
                                         continue
                                     }
                                     if ($null -ne $group -or !(Test-MtGraphNotFoundError -ErrorRecord $_)) {
@@ -337,7 +357,7 @@
 
                     $evaluatedStages++
                     if ($stageEnabled) {
-                        foreach ($note in ($stageDenied + $stageErrors + $stageUnverified)) {
+                        foreach ($note in ($stageDenied + $stageIncomplete + $stageErrors + $stageUnverified)) {
                             $memberNotes += "`n`n$note"
                         }
                         continue
@@ -345,6 +365,7 @@
                     $invalidApproversFound += $stageInvalid
                     $unverified += $stageUnverified
                     $denied += $stageDenied
+                    $incomplete += $stageIncomplete
                     $readErrors += $stageErrors
                 }
             }
@@ -369,10 +390,14 @@
         $unverified += $readErrors
     }
     $memberNotes += $stageNotes
-    $review = if ($unverified.Count -gt 0 -or $denied.Count -gt 0) {
-        "Could not verify all approvers.`n`n- $(($unverified + $denied) -join "`n- ")"
+    $review = if ($unverified.Count -gt 0 -or $denied.Count -gt 0 -or $incomplete.Count -gt 0) {
+        "Could not verify all approvers.`n`n- $(($unverified + $denied + $incomplete) -join "`n- ")"
     }
     if ($invalidApproversFound.Count -eq 0) {
+        if ($incomplete.Count -gt 0 -and $unverified.Count -eq 0) {
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'Graph did not return all approval group members.' -Result ($review + $memberNotes)
+            return $null
+        }
         if ($denied.Count -gt 0 -and $unverified.Count -eq 0) {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized -Result ($review + $memberNotes)
             return $null
@@ -382,12 +407,12 @@
             return $null
         }
         if ($evaluatedStages -eq 0) {
-            if ($stageNotes) {
-                $reason = 'No approval stages can be evaluated because all primary approvers are resolved at request time.'
-                Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason $reason -Result "Skipped. $reason$stageNotes"
+            $reason = if ($stageNotes) {
+                'No approval stages can be evaluated because all primary approvers are resolved at request time.'
             } else {
-                Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No access package policies require approval.'
+                'No access package policies require approval.'
             }
+            Add-MtTestResultDetail -SkippedBecause NotApplicable -Result "Skipped. $reason$stageNotes"
             return $null
         }
         $testResult = if ($stageNotes) {

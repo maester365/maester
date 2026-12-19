@@ -7,8 +7,11 @@ BeforeDiscovery {
     $device = @{ '@odata.type' = '#microsoft.graph.device'; id = 'fa4efa4e-0000-4000-8000-0000000e0074' }
     $nested = @{ '@odata.type' = '#microsoft.graph.group'; id = 'fa4efa4e-0000-4000-8000-0000000e0073' }
     $errorBody = @{ error = @{ code = 'TestError'; message = 'Private Graph response' } }
+    $packages = 'beta/identityGovernance/entitlementManagement/accessPackages'
     $script:Cases = @(
-        @{ Case = 'no policies'; Uri = $policies; Status = 200; Body = @{ value = @() }; Expected = 'Skipped'; Detail = 'No access package policies' }
+        @{ Case = 'no policies'; Uri = $policies; Status = 200; Body = @{ value = @() }; Expected = 'Skipped'; Detail = 'No access package policies'; NotApplicable = $true }
+        @{ Case = 'approval not required'; Uri = $policies; Status = 200; Body = @{ value = @(@{ requestApprovalSettings = @{ isApprovalRequired = $false } }) }; Expected = 'Skipped'; Detail = 'No access package policies'; NotApplicable = $true }
+        @{ Case = 'no packages'; Uri = $packages; Status = 200; Body = @{ value = @() }; Expected = 'Skipped'; Detail = 'No access package policies'; NotApplicable = $true }
         @{ Case = 'missing settings'; Uri = $policies; Status = 200; Body = @{ value = @(@{ requestApprovalSettings = $null }) }; Expected = 'Error'; Detail = 'approval settings' }
         @{ Case = 'empty group'; Uri = $members; Status = 200; Body = @{ value = @() }; Expected = 'Failed'; Detail = 'Group has no members' }
         @{ Case = 'device only'; Uri = $members; Status = 200; Body = @{ value = @($device) }; Expected = 'Failed'; Detail = 'Group has no user members' }
@@ -26,6 +29,30 @@ BeforeDiscovery {
 
     $denied = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0080'; description = 'Restricted group' }
     $team = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0040' }
+    $disabled = $user + @{ accountEnabled = $false }
+    $script:PageCases = foreach ($case in @(
+        @{ Name = 'enabled on page one before a 503'; First = @($enabled); Expected = 'Passed' }
+        @{ Name = 'enabled on page one without a second fixture'; First = @($enabled); OmitNext = $true; Expected = 'Passed' }
+        @{ Name = 'disabled on page one before a 503'; First = @($disabled); Expected = 'Skipped' }
+        @{ Name = 'a page two 503 then an empty group'; First = @($disabled); OtherMembers = @(); Expected = 'Failed' }
+        @{ Name = 'an empty group then a page two 503'; First = @($disabled); OtherMembers = @(); OtherFirst = $true; Expected = 'Failed' }
+        @{ Name = 'a page two 503 then an enabled group'; First = @($disabled); OtherMembers = @($enabled); Expected = 'Passed' }
+        @{ Name = 'enabled on page two'; First = @($disabled); Second = @($enabled); Expected = 'Passed' }
+        @{ Name = 'incomplete packages'; Collection = $packages; First = @(); Expected = 'Error' }
+        @{ Name = 'incomplete policies'; Collection = $policies; First = @(); Expected = 'Error' }
+    )) {
+        $uri = $case.Collection ?? $members
+        $separator = if ($uri.Contains('?')) { '&' } else { '?' }
+        $case + @{
+            Uri = $uri
+            Next = "https://graph.microsoft.com/$uri$separator`$skiptoken=maester-page-2"
+            Policies = $policies
+            Team = $team
+            Other = @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = 'fa4efa4e-0000-4000-8000-0000000e0041' }
+            ErrorBody = $errorBody
+        }
+    }
+
     $manager = @{ '@odata.type' = '#microsoft.graph.requestorManager' }
     $managerStage = @{ primaryApprovers = @($manager) }
     $teamStage = @{ primaryApprovers = @($team) }
@@ -83,6 +110,42 @@ BeforeAll {
 }
 
 Describe 'MT.1109 approval groups' {
+    It '<Name> returns <Expected>' -ForEach $script:PageCases {
+        Push-Location $TestDrive
+        try {
+            $scenario = $Name.Replace(' ', '-')
+            Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
+            $fixture = @{ Path = $TestDrive; Scenario = $scenario }
+            $null = New-MtGraphFixture @fixture -Uri $Uri -Response @{ value = $First; '@odata.nextLink' = $Next }
+            if ($Second) {
+                $null = New-MtGraphFixture @fixture -Uri $Next -Response @{ value = $Second }
+            } elseif (!$OmitNext) {
+                $null = New-MtGraphFixture @fixture -Uri $Next -StatusCode 503 -Response $ErrorBody
+            }
+            if ($null -ne $OtherMembers) {
+                $groups = if ($OtherFirst) { @($Other, $Team) } else { @($Team, $Other) }
+                $approval = @{ isApprovalRequired = $true; approvalStages = @(@{ primaryApprovers = $groups }) }
+                $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @(@{ displayName = 'Approval'; requestApprovalSettings = $approval }) }
+                $null = New-MtGraphFixture @fixture -Uri "beta/groups/$($Other.id)" -Response @{ id = $Other.id; displayName = 'Other group' }
+                $null = New-MtGraphFixture @fixture -Uri ($Uri.Replace($Team.id, $Other.id)) -Response @{ value = $OtherMembers }
+            }
+            $null = Enable-MtGraphFixture @fixture -Mode Replay
+            $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
+            $status = Get-MtGraphFixtureStatus
+            $status.MissingCount | Should -Be 0
+            $row.Result | Should -Be $Expected
+            if ($Expected -eq 'Skipped' -or $null -ne $OtherMembers) {
+                $row.ResultDetail.TestResult | Should -Match 'Could not read all members of Team approvers'
+            }
+            if ($Expected -eq 'Skipped') { $row.ResultDetail.TestSkipped | Should -Be 'Custom' }
+            if ($Expected -eq 'Failed') { $row.ResultDetail.TestResult | Should -Match 'Group has no members' }
+            $row.ResultDetail.TestResult | Should -Not -Match 'Private Graph response'
+        } finally {
+            $null = Disable-MtGraphFixture
+            Pop-Location
+        }
+    }
+
     It 'a package with <Name> returns <Expected>' -ForEach $script:RequestTimeCases {
         Push-Location $TestDrive
         try {
@@ -104,7 +167,11 @@ Describe 'MT.1109 approval groups' {
             } else {
                 $row.ResultDetail.TestResult | Should -Not -Match 'not evaluated'
             }
-            if ($Expected -eq 'Skipped') { $row.ReasonDetail | Should -Match 'No approval stages can be evaluated' }
+            if ($Expected -eq 'Skipped') {
+                $row.ReasonCode | Should -Be 'NotApplicable'
+                $row.ResultDetail.TestSkipped | Should -Be 'NotApplicable'
+                $row.ResultDetail.TestResult | Should -Match 'No approval stages can be evaluated'
+            }
         } finally {
             $null = Disable-MtGraphFixture
             Pop-Location
@@ -145,6 +212,10 @@ Describe 'MT.1109 approval groups' {
             (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
             $row.Result | Should -Be $Expected
             $row.ResultDetail.TestResult | Should -Match $Detail
+            if ($NotApplicable) {
+                $row.ReasonCode | Should -Be 'NotApplicable'
+                $row.ResultDetail.TestSkipped | Should -Be 'NotApplicable'
+            }
             $row.ResultDetail.TestResult | Should -Not -Match 'Private Graph response'
         } finally {
             $null = Disable-MtGraphFixture
