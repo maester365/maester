@@ -7,19 +7,20 @@ description: >-
   user's custom test, including converting Pester-format tests. Covers the [MaesterTest]
   attribute, choosing Product, Feature, Area, ResourceType, Severity, UserImpact,
   ImplementationCost, Mitre and Control (CIS, CISA and NIST SP 800-53 mappings) with the attribute rubric and the taxonomy, Service/License
-  gates, test parameters, families, Graph and Active Directory LDAP query retrieval, Add-MtTestResultDetail
+  gates, test parameters, families, Graph API data retrieval, Add-MtTestResultDetail
   formatting, the MT, CIS, CISA, ASD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
-  Exchange, SharePoint, Teams, Defender, Conditional Access, the cached AD query layer, and the validation checklist
+  Exchange, SharePoint, Teams, Defender, Conditional Access, and the validation checklist
   for new checks.
+  Also covers the cached LDAP query API when a check needs Active Directory data.
 metadata:
   audience: "Contributors writing or reviewing checks"
-  summary: "The full guide to writing a check: layout, attributes, cached Graph/AD retrieval, validation and remediation."
+  summary: "The full guide to writing a check: layout, templates, attributes, rubric, validation and remediation."
 ---
 
 # Maester Test Expert
 
-Create, edit, validate, and document Maester security checks -- the unit of work that assesses Microsoft 365
-tenants and Active Directory domains.
+Create, edit, validate, and document Maester security checks -- the unit of work that assesses a Microsoft 365
+tenant's security posture.
 
 From Maester 3.0 every check is a **native test**: two files, `Test.<ID>.ps1` and `Test.<ID>.md`. There are no
 `*.Tests.ps1` wrappers, no separate helper function in `powershell/public/`, no `maester-config.json` row and no
@@ -601,8 +602,7 @@ the rubric. When you review a check yourself, follow "Reviewing a test's attribu
 3. **Scaffold** with `New-MtTest -Id <ID> -Title '...' -Service <service> -Product <product key>
    -Path ./tests/<suite>/<service>`.
 4. **Fill in the attribute**: `License`, `Author`, flags as needed.
-5. **Write the function**: read with `Invoke-MtGraphRequest`, `Invoke-MtADQuery` for new LDAP retrieval, or
-   the appropriate existing service helper, decide, `Add-MtTestResultDetail`,
+5. **Write the function**: read with `Invoke-MtGraphRequest` or the helpers, decide, `Add-MtTestResultDetail`,
    return a boolean. Add parameters for tunable values.
 6. **Write the guide, the `.md`**, in full: a one-line summary, why the setting matters, numbered remediation
    steps with a direct link to the admin portal page, related links (Microsoft Learn, and the benchmark when the

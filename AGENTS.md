@@ -142,28 +142,14 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   `FunctionsToExport`, and give it full comment-based help (see "Making an internal helper public"
   in the contributing guide). Exporting a command makes it public API; flag a promotion in review.
 
-## Active Directory data access
+## Active Directory LDAP (when applicable)
 
-- For **new LDAP retrieval** in AD checks, custom collectors and packs, prefer the exported
-  `New-MtADQuery` / `Invoke-MtADQuery` layer. Reuse an existing check or collector when it already supplies
-  the required result; do not duplicate its inventory or automatically migrate it. Existing
-  `Get-MtADDomainState`, `Get-MtADGpoState`, `Get-MtADDacls`, `Get-MtLdap*` helpers and the legacy catalog
-  keep their contracts. See `website/docs/advanced/ad-query-collection.md` for opt-in migration.
-- Declare `Service = 'ActiveDirectory'` on native tests; connect outside the test. New LDAP retrieval
-  does not create its own `LdapConnection`, call `Get-AD*` / private LDAP transports, or implement paging,
-  range continuation or caching. CIM, SYSVOL, SMB, remoting and parsed legacy inventories still need
-  their existing service helpers; the query layer does not replace those transports or projections.
-- Select explicit attributes and escape interpolated filter values with `ConvertTo-MtLdapFilterValue`
-  (not a DN escaper). Entries expose `DistinguishedName` and an `Attributes` dictionary of arrays, not
-  legacy flat properties such as `Enabled`. Check required attributes before evaluating compliance;
-  absence cannot distinguish unset from unreadable data. Let retrieval failures reach the engine,
-  rather than converting them to an empty collection or a pass.
-- Use the per-query session cache: no cache clears, refreshes or bypasses inside checks or pack helpers.
-  Full AD resets, run resets and disconnect clear the new query cache; reconnecting or changing
-  target/credential identity invalidates it. Legacy category-scoped clears do not. It is not an atomic
-  directory snapshot or a forest-wide inventory. Any future
-  migration must preserve projections, permissions, dependencies and failure behavior, and coordinate
-  query and aggregate invalidation before switching an existing collector.
+If a check needs a new AD LDAP read, prefer `New-MtADQuery` / `Invoke-MtADQuery` after checking whether an
+existing check or collector provides the data. Declare `Service = 'ActiveDirectory'`, connect outside the
+test, select explicit attributes and escape filter assertion values with `ConvertTo-MtLdapFilterValue`.
+Do not bypass the cache or treat missing required data as compliance. Other services, non-LDAP AD reads and
+existing collectors keep their current paths. See `website/docs/advanced/ad-query-collection.md` for result
+handling and opt-in migration.
 
 ## Reviewing a test for duplicates
 

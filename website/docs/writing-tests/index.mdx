@@ -812,8 +812,7 @@ recorded on its result (`SettingsRead`), but the value is not shown and cannot b
 ## What a custom test can call
 
 Each custom test file is loaded into its own private module. It can call every command Maester exports,
-including `Invoke-MtGraphRequest`, `New-MtADQuery`, `Invoke-MtADQuery`,
-`ConvertTo-MtLdapFilterValue`, `Add-MtTestResultDetail`, `Get-MtSetting`, `Get-MtTenantContext`,
+including `Invoke-MtGraphRequest`, `Add-MtTestResultDetail`, `Get-MtSetting`, `Get-MtTenantContext`,
 `Test-MtConnection`, `Get-MtLicenseInformation`, `Get-MtUser`, `Get-MtConditionalAccessPolicy` and
 `Invoke-MtTest`. It cannot call Maester's private functions, and it cannot replace a Maester command.
 

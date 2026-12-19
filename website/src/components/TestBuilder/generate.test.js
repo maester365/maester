@@ -58,3 +58,9 @@ test("an explicitly offline AD test is not instructed to connect for LDAP", () =
   const prompt = buildAiPrompt({ ...adState, serviceNone: true, services: [] }, data, "Check an offline file.");
   assert.ok(!prompt.includes("Active Directory data access:"));
 });
+
+test("an AD product classification does not override a different service", () => {
+  const state = { ...adState, services: ["Graph"] };
+  assert.ok(!buildAiPrompt(state, data, "Check Graph data.").includes("Active Directory data access:"));
+  assert.ok(buildPs1(state, data).includes("$settings = Invoke-MtGraphRequest"));
+});

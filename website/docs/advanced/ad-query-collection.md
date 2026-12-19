@@ -4,13 +4,14 @@ title: Modular Active Directory queries
 
 # Modular Active Directory queries
 
-For new Active Directory LDAP checks, custom collectors and packs, prefer Maester's
-exported query API: `New-MtADQuery`, `Invoke-MtADQuery` and
-`ConvertTo-MtLdapFilterValue`. First check whether an existing test or collector
-already supplies the data you need; reuse it rather than adding a second inventory.
-This API is opt-in and does not replace or change the existing Active Directory
-collectors. Connect first with `Connect-Maester -Service ActiveDirectory` so Maester
-can validate the target. Test authors can also see
+Maester provides an opt-in LDAP query API for custom tests and collectors. It adds
+`New-MtADQuery`, `Invoke-MtADQuery` and `ConvertTo-MtLdapFilterValue`; it does not
+replace or change the existing Active Directory collectors. Connect first with
+`Connect-Maester -Service ActiveDirectory` so Maester can validate the target.
+
+When a test, collector or pack needs AD data, reuse an existing check or collector
+if it supplies what you need. If a new LDAP read is needed, prefer the exported query
+API. Test authors can also see
 [Reading Active Directory data](../writing-tests/index.mdx#reading-active-directory-data)
 in the native test guide.
 

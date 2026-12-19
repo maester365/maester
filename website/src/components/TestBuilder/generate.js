@@ -545,7 +545,7 @@ export function attributeEntries(state) {
   return entries;
 }
 
-const usesActiveDirectory = (state) => !state.serviceNone && (effective(state, "product") === "ad" || state.services.includes("ActiveDirectory"));
+const usesActiveDirectory = (state) => !state.serviceNone && state.services.includes("ActiveDirectory");
 
 export function buildPs1(state, data) {
   const lines = data ? parameterLines(state, data) : [];
