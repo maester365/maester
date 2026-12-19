@@ -7,9 +7,9 @@ The test validates:
 
 A group qualifies when at least one direct user has an enabled account. If other members cannot be verified, the report notes this without changing the group's result. The check does not expand nested groups.
 
-An empty group, a group without direct users (including a group containing only nested groups), or a group whose users are all disabled fails the check.
+An empty group or a group with neither users nor nested groups fails the check. If all direct users are disabled, the check also fails.
 
-- **Investigate** means an approver type is unknown or a group has no confirmed enabled user and Graph does not reveal enough about its members to decide.
+- **Investigate** means an approver type is unknown or member details are insufficient to decide. If a group has nested groups but no direct users, verify whether members of the nested groups can approve requests.
 - **Skipped** means no policy requires approval or Graph denied access (HTTP 401 or 403).
 - **Error** means a request failed or Graph returned malformed data, such as a missing ID or a non-Boolean approval flag.
 
