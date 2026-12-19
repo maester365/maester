@@ -26,8 +26,9 @@ Some Microsoft tools add a credential on a Microsoft app on purpose, such as the
    ```powershell
    # A secret
    Remove-MgServicePrincipalPassword -ServicePrincipalId $sp.Id -KeyId '<key id>'
-   # A certificate
-   Update-MgServicePrincipal -ServicePrincipalId $sp.Id -KeyCredentials @($sp.KeyCredentials | Where-Object KeyId -ne '<key id>')
+   # A certificate: read the current list again before each removal
+   $current = (Get-MgServicePrincipal -ServicePrincipalId $sp.Id -Property keyCredentials).KeyCredentials
+   Update-MgServicePrincipal -ServicePrincipalId $sp.Id -KeyCredentials @($current | Where-Object KeyId -ne '<key id>')
    ```
 
    On a SAML app, keep the signing certificate in use: its Sign key, its Verify key and the password of its private key share the `CustomKeyIdentifier` that matches the app's preferred signing thumbprint. Keep also a credential you confirmed, such as the Exchange hybrid certificate, and exclude its service principal with `ExcludedServicePrincipals`.
