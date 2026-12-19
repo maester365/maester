@@ -1,6 +1,15 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
 
+    $script:createdAzRestStub = -not (Get-Command Invoke-AzRestMethod -ErrorAction SilentlyContinue)
+    if ($script:createdAzRestStub) {
+        function global:Invoke-AzRestMethod {
+            [CmdletBinding()]
+            param([string] $Method, [string] $Path)
+            $null = $PSBoundParameters
+        }
+    }
+
     function Invoke-LogCheck {
         param([string] $Id = 'CISA.MS.AAD.4.1', [hashtable] $Parameter = @{})
 
@@ -27,6 +36,10 @@
     }
 }
 
+AfterAll {
+    if ($script:createdAzRestStub) { Remove-Item -Path function:Invoke-AzRestMethod }
+}
+
 Describe 'Issue 2963 - Entra diagnostic settings' {
     BeforeEach {
         $script:catalog = @{ value = @($script:categories | ForEach-Object { @{ name = $_; properties = @{ categoryType = 'Logs' } } }) }
@@ -49,6 +62,18 @@ Describe 'Issue 2963 - Entra diagnostic settings' {
     Context '<Id>' -ForEach @(@{ Id = 'CISA.MS.AAD.4.1' }, @{ Id = 'DISA.V-270227' }) {
         It 'passes with one setting that enables every category' {
             (Invoke-LogCheck $Id).Result | Should -Be 'Passed'
+        }
+
+        It 'escapes category names only in Markdown when <Case>' -ForEach @(
+            @{ Case = 'the catalog is empty'; Empty = $true; Names = 'AuditLogs, Custom_Logs' }
+            @{ Case = 'one category is unavailable'; Empty = $false; Names = 'Custom_Logs' }
+        ) {
+            if ($Empty) { $script:catalog.value = @() }
+            $row = Invoke-LogCheck $Id -Parameter @{ RequiredLogCategories = @('AuditLogs', 'Custom_Logs') }
+            $row.Result | Should -Be 'Skipped'
+            $row.ReasonDetail | Should -Match "Required log categories unavailable: $Names\."
+            $row.ResultDetail.SkippedReason | Should -Be $row.ReasonDetail
+            $row.ResultDetail.TestResult | Should -Match 'Custom\\_Logs'
         }
 
         It 'returns <Expected> when RiskyUsers is <Case> across two settings' -ForEach @(

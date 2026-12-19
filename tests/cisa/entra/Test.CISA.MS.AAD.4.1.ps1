@@ -85,8 +85,9 @@
         if ($category.properties.categoryType -eq 'Logs') { $category.name }
     }
     if (-not $logs) {
-        $names = ($cisaLogs | ForEach-Object { Get-MtSafeMarkdown $_ }) -join ', '
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "No diagnostic log categories were returned. Required log categories unavailable: $names."
+        $prefix = 'No diagnostic log categories were returned. Required log categories unavailable:'
+        $names = $cisaLogs -join ', '
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "$prefix $names." -Result "Skipped. $prefix $(Get-MtSafeMarkdown $names)."
         return $null
     }
 
@@ -109,8 +110,9 @@
 
     if ($disabled.Count -eq 0) {
         if ($unavailable.Count -gt 0) {
-            $names = ($unavailable | ForEach-Object { Get-MtSafeMarkdown $_ }) -join ', '
-            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "Required log categories unavailable: $names."
+            $prefix = 'Required log categories unavailable:'
+            $names = $unavailable -join ', '
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "$prefix $names." -Result "Skipped. $prefix $(Get-MtSafeMarkdown $names)."
             return $null
         }
         Add-MtTestResultDetail -Result "Well done. Your tenant's [diagnostic settings]($link) enable all required log categories."
