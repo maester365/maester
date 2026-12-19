@@ -4,7 +4,8 @@
     Checks that Teams channel email integration is disabled.
 
     .DESCRIPTION
-    Reuses the CIS test because both suites assess the same Global client configuration setting and pass condition.
+    Reuses the CIS test with -RequireDisabled: both suites read the same Global client configuration setting, but CISA
+    accepts only email integration turned off, where CIS v8 also accepts channel email limited to approved domains.
     The setting may not be available in every Microsoft 365 environment.
     #>
     [MaesterTest(
@@ -31,5 +32,5 @@
         return $null
     }
 
-    return Test-MtCisTeamsEmailToChannelDisabled
+    return Test-MtCisTeamsEmailToChannelDisabled -RequireDisabled
 }

@@ -44,4 +44,13 @@
         $script:config = [pscustomobject]@{ AllowEmailIntoChannel = $true; RestrictedSenderList = '' }
         Test-MtCisTeamsEmailToChannelDisabled | Should -BeFalse
     }
+
+    It 'fails channel email limited to a domain with -RequireDisabled (CISA MS.TEAMS.4.1)' {
+        $script:config = [pscustomobject]@{ AllowEmailIntoChannel = $true; RestrictedSenderList = 'contoso.com' }
+        Test-MtCisTeamsEmailToChannelDisabled -RequireDisabled | Should -BeFalse
+    }
+
+    It 'passes email into channels turned off with -RequireDisabled' {
+        Test-MtCisTeamsEmailToChannelDisabled -RequireDisabled | Should -BeTrue
+    }
 }

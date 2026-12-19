@@ -33,28 +33,34 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Fail when channel email is on, even when it is limited to approved SMTP domains, as CISA MS.TEAMS.4.1 asks.
+        # By default CIS v8 accepts channel email that is limited to at least one domain.
+        [switch] $RequireDisabled
+    )
 
     Write-Verbose 'Test-MtCisTeamsEmailToChannelDisabled: Checking the Global Teams client configuration'
     $clientConfig = Get-CsTeamsClientConfiguration -Identity Global
     $setting = $clientConfig.AllowEmailIntoChannel
     # RestrictedSenderList holds the accepted SMTP domains as one string separated by semicolons.
     $domains = @(([string]$clientConfig.RestrictedSenderList) -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    $testResult = $setting -eq $false -or ($setting -eq $true -and $domains.Count -gt 0)
+    $testResult = $setting -eq $false -or (-not $RequireDisabled -and $setting -eq $true -and $domains.Count -gt 0)
 
     $displayValue = if ($null -eq $setting) { 'Not found' } else { $setting }
-    $domainValue = if ($domains.Count -gt 0) { $domains -join ', ' } else { 'None' }
+    $domainValue = if ($domains.Count -gt 0) { Get-MtSafeMarkdown -Text ($domains -join ', ') } else { 'None' }
     $resultMarkdown = if ($setting -eq $false) {
         "Well done. Users cannot send emails to a channel email address.`n`n"
     } elseif ($testResult) {
         "Well done. Channel email is accepted only from the approved SMTP domains.`n`n"
+    } elseif ($RequireDisabled -and $domains.Count -gt 0) {
+        "Users can send emails to a channel email address. Limiting it to approved SMTP domains is not enough: email integration must be turned off.`n`n"
     } else {
         "Users can send emails to a channel email address from any domain.`n`n"
     }
     $resultMarkdown += "| Setting | Value | Result |`n"
     $resultMarkdown += "| --- | --- | --- |`n"
     $resultMarkdown += "| AllowEmailIntoChannel | $displayValue | $(if ($setting -eq $false) { 'Pass' } elseif ($testResult) { 'Pass (limited to the domains below)' } else { 'Fail' }) |`n"
-    $resultMarkdown += "| RestrictedSenderList | $domainValue | $(if ($setting -eq $false) { 'Not needed' } elseif ($domains.Count -gt 0) { 'Pass' } else { 'Fail' }) |"
+    $resultMarkdown += "| RestrictedSenderList | $domainValue | $(if ($setting -eq $false) { 'Not needed' } elseif ($RequireDisabled) { 'Not accepted' } elseif ($domains.Count -gt 0) { 'Pass' } else { 'Fail' }) |"
 
     Add-MtTestResultDetail -Result $resultMarkdown
     return $testResult

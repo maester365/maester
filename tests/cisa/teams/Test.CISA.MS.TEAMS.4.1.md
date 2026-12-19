@@ -1,4 +1,4 @@
-Teams channel email integration can allow untrusted email content to be delivered into channels. This check reuses `CIS.M365.8.1.2` for the Global client configuration. The check is not applicable to GCC, GCC High, or DoD tenants.
+Teams channel email integration can allow untrusted email content to be delivered into channels. This check runs [CIS.M365.8.1.2](https://maester.dev/docs/tests/CIS.M365.8.1.2) on the Global client configuration with `-RequireDisabled`: CISA accepts only email integration turned off, while CIS v8 also accepts channel email limited to approved SMTP domains. The check is not applicable to GCC, GCC High, or DoD tenants.
 
 #### Remediation action
 
