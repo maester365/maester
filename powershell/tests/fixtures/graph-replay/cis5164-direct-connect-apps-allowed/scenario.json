@@ -1,0 +1,14 @@
+{
+  "name": "cis5164-direct-connect-apps-allowed",
+  "description": "CIS 5.1.6.4, failing case: users and groups are blocked, but outbound B2B direct connect is allowed for all external applications.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.1.6.4": "Failed"
+  }
+}

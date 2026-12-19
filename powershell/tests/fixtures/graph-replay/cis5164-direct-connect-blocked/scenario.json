@@ -1,0 +1,14 @@
+{
+  "name": "cis5164-direct-connect-blocked",
+  "description": "CIS 5.1.6.4, passing case: the default cross-tenant access settings block outbound B2B direct connect for AllUsers and AllApplications (the service default).",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.1.6.4": "Passed"
+  }
+}
