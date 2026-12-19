@@ -16,7 +16,7 @@
     The test validates that all approval workflows have:
     - Valid user approvers (account enabled, not deleted)
     - Valid group approvers (one enabled direct user suffices even if other members cannot be verified)
-    - Manager approvers where requestor has an assigned manager
+    - Approval stages and primary approvers when approval is required
     - No references to deleted or disabled accounts
 
     Learn more:
@@ -51,16 +51,27 @@
     [OutputType([bool])]
     param()
 
+    # Inspect the collection before Graph's normal output flattens both a null value and [] to zero rows.
+    # For paged collections the normal call reuses the cached first page and follows the remaining links.
+    $readCollection = {
+        param([string] $Uri, [string[]] $Select)
+        $request = @{ RelativeUri = $Uri; ApiVersion = 'beta'; Select = $Select; ErrorAction = 'Stop' }
+        $page = Invoke-MtGraphRequest @request -DisablePaging
+        if ($page.value -isnot [System.Collections.IList]) { throw 'Invalid Graph collection.' }
+        if ($page.'@odata.nextLink') { Invoke-MtGraphRequest @request } else { $page.value }
+    }
+
     try {
-        $packages = @(Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackages" -ApiVersion beta -ErrorAction Stop)
+        $packages = @(& $readCollection 'identityGovernance/entitlementManagement/accessPackages')
     } catch {
-        if ($_.Exception.Response.StatusCode -ne 403) { throw }
+        if ($_.Exception.Response.StatusCode -notin 401, 403) { throw 'Could not read the access package collection.' }
         Add-MtTestResultDetail -SkippedBecause NotAuthorized
         return $null
     }
 
     $invalidApproversFound = @()
     $unverified = @()
+    $readErrors = @()
     $memberNotes = ''
     $workflowCount = 0
     $accessDenied = $false
@@ -69,7 +80,7 @@
     foreach ($package in $packages) {
         $packageId = $package.id
         if ([string]::IsNullOrWhiteSpace($packageId)) {
-            $unverified += "Graph returned an access package without an ID."
+            $readErrors += "Graph returned an access package without an ID."
             continue
         }
 
@@ -78,11 +89,7 @@
 
         # Get assignment policies
         try {
-            $policyArray = @(Invoke-MtGraphRequest -RelativeUri "identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq '$packageId'" -ApiVersion beta -ErrorAction Stop)
-            if ($policyArray.Count -eq 0) {
-                $unverified += "Graph returned no assignment policies for $(Get-MtSafeMarkdown $packageName)."
-                continue
-            }
+            $policyArray = @(& $readCollection "identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq '$packageId'")
 
             # Check each policy for approval workflow issues
             foreach ($policy in $policyArray) {
@@ -98,7 +105,7 @@
 
                 $requestApprovalSettings = $policy.requestApprovalSettings
                 if ($requestApprovalSettings.isApprovalRequired -isnot [bool]) {
-                    $unverified += "Approval settings are missing or incomplete for $(Get-MtSafeMarkdown $packageName)."
+                    $readErrors += "Graph returned missing or invalid approval settings."
                     continue
                 }
                 if (!$requestApprovalSettings.isApprovalRequired) { continue }
@@ -157,7 +164,7 @@
                                 try {
                                     $user = Invoke-MtGraphRequest -RelativeUri "users/$userId" -ApiVersion beta -Select id, displayName, accountEnabled -ErrorAction Stop
                                     if ($user.id -ne $userId -or $user.accountEnabled -isnot [bool]) {
-                                        $unverified += "Could not verify the account status of user $userId."
+                                        $readErrors += "Graph returned an invalid user account or account status."
                                         continue
                                     }
                                     if ($user.accountEnabled) { continue }
@@ -198,7 +205,7 @@
                                 try {
                                     $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
                                     if ($group.id -ne $groupId) {
-                                        $unverified += "Could not verify approval group $groupId."
+                                        $readErrors += "Graph returned an invalid approval group ID."
                                         continue
                                     }
                                 } catch {
@@ -211,35 +218,44 @@
                                     $issue = "Group not found"
                                 } else {
                                     # Graph can return directory objects with only their ID and type when access is limited.
-                                    $members = @(Invoke-MtGraphRequest -RelativeUri "groups/$groupId/members" -ApiVersion beta -Select id, accountEnabled -ErrorAction Stop)
+                                    $members = @(& $readCollection "groups/$groupId/members" -Select id, accountEnabled)
                                     $hasEnabledUser = $false
                                     $hasDisabledUser = $false
                                     $unknown = $false
+                                    $nested = $false
+                                    $invalidMember = $false
                                     foreach ($member in $members) {
-                                        if ([string]::IsNullOrWhiteSpace($member.id)) {
-                                            $unknown = $true
+                                        if ([string]::IsNullOrWhiteSpace($member.id) -or [string]::IsNullOrWhiteSpace($member.'@odata.type')) {
+                                            $invalidMember = $true
+                                        } elseif ($member.'@odata.type' -eq '#microsoft.graph.group') {
+                                            $nested = $true
                                         } elseif ($member.'@odata.type' -eq '#microsoft.graph.user') {
-                                            if ($member.accountEnabled -isnot [bool]) {
+                                            if ($null -eq $member.accountEnabled) {
                                                 $unknown = $true
+                                            } elseif ($member.accountEnabled -isnot [bool]) {
+                                                $invalidMember = $true
                                             } elseif ($member.accountEnabled) {
                                                 $hasEnabledUser = $true
                                             } else {
                                                 $hasDisabledUser = $true
                                             }
                                         } elseif ($member.'@odata.type' -notin '#microsoft.graph.device', '#microsoft.graph.servicePrincipal', '#microsoft.graph.orgContact') {
-                                            # This includes nested groups, whose users this check does not expand.
                                             $unknown = $true
                                         }
                                     }
 
                                     if ($hasEnabledUser) {
-                                        if ($unknown) {
+                                        if ($unknown -or $nested -or $invalidMember) {
                                             $memberNotes += "`n`nAn enabled direct user was found in $groupName. Some other members could not be verified."
                                         }
                                         continue
                                     }
+                                    if ($invalidMember) {
+                                        $readErrors += "Graph returned a group member with missing identity data or an invalid account status."
+                                        continue
+                                    }
                                     if ($unknown) {
-                                        $unverified += "No enabled direct user could be verified in $groupName. Check nested groups and incomplete member details."
+                                        $unverified += "No enabled direct user could be verified in $groupName. Check member types and account status."
                                         continue
                                     }
                                     $issue = if ($members.Count -eq 0) {
@@ -274,21 +290,32 @@
                             }
 
                             default {
-                                $unverified += "Unrecognized approver type for $(Get-MtSafeMarkdown $packageName)."
+                                if ([string]::IsNullOrWhiteSpace($approverType)) {
+                                    $readErrors += "Graph returned a missing approver type."
+                                } else {
+                                    $unverified += "Unrecognized approver type for $(Get-MtSafeMarkdown $packageName)."
+                                }
                             }
                         }
                     }
                 }
             }
         } catch {
-            if ($_.Exception.Response.StatusCode -ne 403) { throw }
-            # Keep findings from the packages we could read.
-            $accessDenied = $true
-            $unverified += "Graph denied access while checking $(Get-MtSafeMarkdown $packageName)."
+            if ($_.Exception.Response.StatusCode -in 401, 403) {
+                $accessDenied = $true
+                $unverified += "Graph denied access while checking $(Get-MtSafeMarkdown $packageName)."
+            } else {
+                # Graph exceptions can contain the request URI and the full response body.
+                $readErrors += "Could not read assignment policies or approvers from Graph."
+            }
         }
     }
 
-    # Determine test result
+    # Keep a confirmed finding even if another lookup failed.
+    if ($readErrors.Count -gt 0) {
+        if ($invalidApproversFound.Count -eq 0) { throw (($readErrors | Select-Object -Unique) -join ' ') }
+        $unverified += $readErrors
+    }
     $review = if ($unverified.Count -gt 0) {
         "Could not verify all approvers.`n`n- $($unverified -join "`n- ")"
     }
