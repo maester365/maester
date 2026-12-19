@@ -25,7 +25,7 @@
         Title = 'Ensure that periodic reauthentication is required for guest users',
         Product = 'entra',
         Feature = 'conditional-access',
-        Area = 'external-access',
+        Area = 'authentication',
         ResourceType = 'Tenant',
         Severity = 'Medium',
         UserImpact = 'Medium',
