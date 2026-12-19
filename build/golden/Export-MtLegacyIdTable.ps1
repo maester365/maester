@@ -105,11 +105,6 @@ $IgnoredFunctions = @('Test-Path', 'Test-Json', 'Test-Connection', 'Test-NetConn
 
 $testPathSpec = @(':(glob,icase)tests/**/*.tests.ps1', ':(exclude,glob,icase)tests/Custom/**')
 
-# The 2.x wrappers ended with the native migration, whose commits changed a few wrappers while removing the
-# rest, so their trees no longer hold the 2.x set. The history stops at the last commit with the complete
-# 2.x set; IDs a native test gave up after it are listed in $PostMigrationRenames.
-$HistoryEnd = 'fc6a9078bcdd59b5b2f788682fdcd2be27e15b9c'
-
 function Invoke-Git {
     # Arguments are passed through $args so git switches such as -p are not bound as PowerShell parameters.
     $output = & git -C $RepoRoot @args
@@ -218,7 +213,7 @@ function Get-StaticSplit {
 }
 
 #region Scan history
-$logLines = Invoke-Git log $HistoryEnd --reverse --no-renames --raw --no-abbrev --format='commit %H' -- @testPathSpec
+$logLines = Invoke-Git log --reverse --no-renames --raw --no-abbrev --format='commit %H' -- @testPathSpec
 $commits = [System.Collections.Generic.List[object]]::new()
 $current = $null
 foreach ($line in $logLines) {
@@ -364,17 +359,10 @@ if (Test-Path -LiteralPath $OutputPath) {
 #endregion Existing mappings
 
 #region Map
-# Native tests (Test.<ID>.ps1) are current too: a 2.x ID that a native test still uses is not a legacy ID.
-$nativeIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($file in (Get-ChildItem -Path (Join-Path $RepoRoot 'tests') -Recurse -File -Filter 'Test.*.ps1')) {
-    if ($file.FullName -match '[\\/]custom[\\/]') { continue }
-    $null = $nativeIds.Add(($file.Name -replace '^Test\.', '' -replace '\.ps1$', ''))
-}
-
 $entries = [System.Collections.Generic.List[object]]::new()
 $review = [System.Collections.Generic.List[string]]::new()
 foreach ($record in $history.Values) {
-    if ($currentIds.ContainsKey($record.Id) -or $nativeIds.Contains($record.Id)) { continue }
+    if ($currentIds.ContainsKey($record.Id)) { continue }
     if ($record.Id -in $GenericIds) { continue }
 
     $titleCandidates = [System.Collections.Generic.SortedSet[string]]::new()
@@ -436,22 +424,6 @@ foreach ($record in $history.Values) {
 }
 foreach ($key in $ManualOverrides.Keys) {
     if (-not ($entries | Where-Object { $_.LegacyId -eq $key })) { Write-Warning "Manual override '$key' did not match a historical ID." }
-}
-foreach ($key in $PostMigrationRenames.Keys) {
-    $target = $PostMigrationRenames[$key]
-    if (-not $history.ContainsKey($key)) { throw "Post-migration rename '$key' is not a historical ID." }
-    if ($nativeIds.Contains($key)) { throw "Post-migration rename '$key' is still the ID of a native test." }
-    if ($target -ne 'retired' -and -not $nativeIds.Contains($target)) { throw "Post-migration rename '$key' targets '$target', which is not a native test." }
-    if ($entries | Where-Object { $_.LegacyId -eq $key }) { throw "Post-migration rename '$key' is already mapped." }
-    $record = $history[$key]
-    $entries.Add([ordered]@{
-            LegacyId        = $record.Id
-            CurrentId       = $target
-            Rule            = 'manual'
-            FirstSeenCommit = $record.FirstSeenCommit
-            LastSeenCommit  = $record.LastSeenCommit
-            LastSeenFile    = $record.LastSeenFile
-        })
 }
 #endregion Map
 
