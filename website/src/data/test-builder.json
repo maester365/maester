@@ -21224,7 +21224,7 @@
     {
       "name": "MaximumValidityDays",
       "type": "int",
-      "tests": 2
+      "tests": 3
     },
     {
       "name": "MaximumValueLength",
