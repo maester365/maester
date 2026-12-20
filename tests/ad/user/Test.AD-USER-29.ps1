@@ -43,6 +43,10 @@
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "Not connected to Active Directory."
         return $null
     }
+    if ($null -eq $adState.Users) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'User data is unavailable.'
+        return $null
+    }
     Write-Verbose "Filtering/counting user delegation details"
 
     $users = $adState.Users

@@ -7,6 +7,10 @@
         Users should not be allowed to consent to applications.
         CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.5.1, L2)
 
+        The remediation, Do not allow user consent, leaves no ManagePermissionGrantsForSelf policy assigned.
+        CISA.MS.AAD.5.2 checks the same setting, so this test runs that check (Test-MtCisaAppUserConsent). Every
+        other option fails, including microsoft-user-default-recommended ("Let Microsoft manage your consent settings").
+
     .EXAMPLE
         Test-MtCisEnsureUserConsentToAppsDisallowed
 
@@ -35,33 +39,5 @@
     [OutputType([bool])]
     param()
 
-    Write-Verbose 'Getting settings...'
-    $settings = (Invoke-MtGraphRequest -RelativeUri "policies/authorizationPolicy").defaultUserRolePermissions
-
-    Write-Verbose 'Executing checks'
-    $testResult = $settings.permissionGrantPoliciesAssigned -notcontains "ManagePermissionGrantsForSelf.microsoft-user-default-low" -and $settings.permissionGrantPoliciesAssigned -notcontains "ManagePermissionGrantsForSelf.microsoft-user-default-legacy"
-
-    if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant settings comply with CIS recommendations.`n`n%TestResult%"
-    }
-    else {
-        $testResultMarkdown = "Your tenant settings do not comply with CIS recommendations.`n`n%TestResult%"
-    }
-
-    $resultMd = "| Setting | Result |`n"
-    $resultMd += "| --- | --- |`n"
-
-    if ($testResult) {
-        $checkResult = '✅ Pass'
-    }
-    else {
-        $checkResult = '❌ Fail'
-    }
-
-    $resultMd += "| User consent for applications | $checkResult |`n"
-
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
-
-    Add-MtTestResultDetail -Result $testResultMarkdown
-    return $testResult
+    return Test-MtCisaAppUserConsent
 }

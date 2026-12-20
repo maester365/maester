@@ -57,6 +57,11 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/policies/authorizationpolicy",
+      "file": "graph/get_v1.0_policies_authorizationpolicy_7b0307d04e.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=roleDefinitionId eq '62e90394-69f5-4237-9190-012177145e10' and assignmentType eq 'Assigned'&expand=principal",
       "file": "graph/get_v1.0_rolemanagement_directory_roleassignmentscheduleinstances_39951d4c44.json",
       "status": 200
