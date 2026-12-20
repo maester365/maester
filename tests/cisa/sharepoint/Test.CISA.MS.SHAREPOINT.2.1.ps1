@@ -71,11 +71,12 @@
             if ($scope -in 'SpecificPeople', 'Organization', 'Anyone' -and $scope -ne $scopes[$linkType]) {
                 $testResultMarkdown += " This overrides the configured scope of $scope."
             }
-        } elseif ($scope -notin 'SpecificPeople', 'Organization', 'Anyone', 'Uninitialized') {
+        }
+        if ($scope -notin 'SpecificPeople', 'Organization', 'Anyone', 'Uninitialized') {
             $testResultMarkdown += " The default link scope for $service is unavailable."
         } elseif ($existing -isnot [bool]) {
             $testResultMarkdown += " $service reports $scope, but its existing access setting is unavailable."
-        } elseif ($scope -ne 'Uninitialized' -and $scope -ne $scopes[$linkType]) {
+        } elseif (-not $existing -and $scope -ne 'Uninitialized' -and $scope -ne $scopes[$linkType]) {
             $testResultMarkdown += " $service has its own default link scope set to $scope, which this check does not evaluate."
         }
     }

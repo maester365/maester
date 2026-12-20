@@ -56,6 +56,8 @@ Describe 'CISA.MS.SHAREPOINT.2.1 - default sharing link scope' {
         @{ Service = 'SharePoint'; Scope = 'SpecificPeople'; Other = 'SpecificPeople' }
         @{ Service = 'OneDrive'; Scope = 'Anyone'; Other = 'SpecificPeople' }
         @{ Service = 'SharePoint'; Scope = 'Anyone'; Other = 'Uninitialized' }
+        @{ Service = 'SharePoint'; Scope = $null; Other = 'SpecificPeople' }
+        @{ Service = 'OneDrive'; Scope = $null; Other = 'SpecificPeople' }
     ) {
         $script:tenant = [pscustomobject]@{
             DefaultSharingLinkType = 'Direct'
@@ -71,6 +73,10 @@ Describe 'CISA.MS.SHAREPOINT.2.1 - default sharing link scope' {
         $row.ResultDetail.TestResult | Should -Not -Match 'default link scope set to Anyone'
         if ($Scope -eq 'Anyone') {
             $row.ResultDetail.TestResult | Should -Match 'overrides the configured scope of Anyone'
+        }
+        if ($null -eq $Scope) {
+            $message = "$script:success $Service defaults to links for people with existing access, which this check does not evaluate."
+            $row.ResultDetail.TestResult.Trim() | Should -Be "$message The default link scope for $Service is unavailable."
         }
     }
 
