@@ -174,6 +174,7 @@
             Aliases  = @('Azure', 'Microsoft Azure')
             Features = @(
                 @{ Key = 'access-management'; Name = 'Access management' }
+                @{ Key = 'key-vault'; Name = 'Key Vault' }
                 @{ Key = 'management-groups'; Name = 'Management groups' }
                 @{ Key = 'backup'; Name = 'Backup' }
                 @{ Key = 'subscriptions'; Name = 'Subscriptions' }

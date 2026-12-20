@@ -666,6 +666,10 @@
           "name": "Access management"
         },
         {
+          "key": "key-vault",
+          "name": "Key Vault"
+        },
+        {
           "key": "management-groups",
           "name": "Management groups"
         },
@@ -21244,7 +21248,7 @@
     {
       "name": "MinimumEcKeyBits",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "MinimumIPv4PrefixLength",
@@ -21279,7 +21283,7 @@
     {
       "name": "MinimumRemainingDays",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "MinimumRetentionDays",
@@ -21289,7 +21293,7 @@
     {
       "name": "MinimumRsaKeyBits",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "MinimumScorePercentage",
@@ -21329,12 +21333,12 @@
     {
       "name": "RecommendedEcKeyBits",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "RecommendedRsaKeyBits",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "RequiredLogCategories",
@@ -21375,6 +21379,11 @@
       "name": "Strict",
       "type": "switch",
       "tests": 3
+    },
+    {
+      "name": "VaultUris",
+      "type": "string[]",
+      "tests": 4
     }
   ],
   "rubric": {
