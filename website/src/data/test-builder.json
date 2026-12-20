@@ -21242,6 +21242,11 @@
       "tests": 1
     },
     {
+      "name": "MinimumEcKeyBits",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MinimumIPv4PrefixLength",
       "type": "int",
       "tests": 1
@@ -21272,7 +21277,17 @@
       "tests": 1
     },
     {
+      "name": "MinimumRemainingDays",
+      "type": "int",
+      "tests": 1
+    },
+    {
       "name": "MinimumRetentionDays",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MinimumRsaKeyBits",
       "type": "int",
       "tests": 1
     },
@@ -21308,6 +21323,16 @@
     },
     {
       "name": "RecentModificationDays",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "RecommendedEcKeyBits",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "RecommendedRsaKeyBits",
       "type": "int",
       "tests": 1
     },
