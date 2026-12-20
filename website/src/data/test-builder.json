@@ -847,6 +847,10 @@
         {
           "key": "certificate-inventory",
           "name": "Certificate inventory"
+        },
+        {
+          "key": "tls",
+          "name": "TLS"
         }
       ]
     },
@@ -21078,6 +21082,16 @@
       "tests": 16
     },
     {
+      "name": "EnableLdapsInventory",
+      "type": "bool",
+      "tests": 1
+    },
+    {
+      "name": "Endpoints",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "EvaluationPeriodDays",
       "type": "int",
       "tests": 1
@@ -21146,6 +21160,11 @@
       "name": "MaximumExternalRecipientsPerHour",
       "type": "int",
       "tests": 1
+    },
+    {
+      "name": "MaximumHandshakeSeconds",
+      "type": "int",
+      "tests": 2
     },
     {
       "name": "MaximumIdleTimeoutHours",
@@ -21360,7 +21379,7 @@
     {
       "name": "OpenSslPath",
       "type": "string",
-      "tests": 3
+      "tests": 4
     },
     {
       "name": "ParkedDomains",
@@ -21385,12 +21404,12 @@
     {
       "name": "RecommendedEcKeyBits",
       "type": "int",
-      "tests": 3
+      "tests": 4
     },
     {
       "name": "RecommendedRsaKeyBits",
       "type": "int",
-      "tests": 3
+      "tests": 4
     },
     {
       "name": "RequiredLogCategories",
@@ -21435,7 +21454,7 @@
     {
       "name": "TrustedCaFile",
       "type": "string",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "VaultUris",

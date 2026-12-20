@@ -238,6 +238,7 @@
             Aliases  = @('PKI')
             Features = @(
                 @{ Key = 'certificate-inventory'; Name = 'Certificate inventory' }
+                @{ Key = 'tls'; Name = 'TLS' }
             )
         }
         @{
