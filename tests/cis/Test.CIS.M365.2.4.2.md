@@ -7,7 +7,7 @@ The test reads the Strict preset rules for Exchange Online Protection and Defend
 * both rules exist and are enabled;
 * each rule applies to every priority account. A rule with no recipient condition applies to all recipients. `SentTo`, `SentToMemberOf` and `RecipientDomainIs` combine with AND;
 * no priority account is excluded by `ExceptIfSentTo` or `ExceptIfRecipientDomainIs`;
-* every priority account is a **protected custom user** (`TargetedUsersToProtect`) of the Strict anti-phishing policy.
+* every priority account is a **protected custom user** (`TargetedUsersToProtect`) of the Strict anti-phishing policy, with user impersonation protection on (`EnableTargetedUserProtection`; Exchange ignores the list while it is off).
 
 Group membership is not expanded, so a group condition or group exception gives **Investigate**. So do **trusted senders and domains** (`ExcludedSenders`, `ExcludedDomains`): CIS accepts only those the organization has confirmed are not impersonation attempts. Without tagged priority accounts (CIS 2.4.1), the test can check only the rule state and gives **Investigate**. Microsoft Defender for Office 365 licences are required.
 

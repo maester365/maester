@@ -27,7 +27,7 @@ Describe 'Test-MtCisStrictPresetForPriorityAccount (CIS M365 v8.0.0 2.4.2)' {
         $script:EopRule = Get-StrictRuleFixture
         $script:AtpRule = Get-StrictRuleFixture
         $script:Vips = @([pscustomobject]@{ DisplayName = 'Chief Executive'; UserPrincipalName = 'ceo@contoso.com'; WindowsEmailAddress = 'ceo@contoso.com'; Name = 'ceo' })
-        $script:AntiPhish = [pscustomobject]@{ RecommendedPolicyType = 'Strict'; TargetedUsersToProtect = @('Chief Executive;ceo@contoso.com'); ExcludedSenders = @(); ExcludedDomains = @() }
+        $script:AntiPhish = [pscustomobject]@{ RecommendedPolicyType = 'Strict'; EnableTargetedUserProtection = $true; TargetedUsersToProtect = @('Chief Executive;ceo@contoso.com'); ExcludedSenders = @(); ExcludedDomains = @() }
         Mock -ModuleName Maester Add-MtTestResultDetail { param($Result, [switch] $Investigate) $script:Result = $Result; $script:Investigate = [bool]$Investigate }
         Mock -ModuleName Maester Get-MtExo {
             switch ($Request) {
@@ -121,5 +121,20 @@ Describe 'Test-MtCisStrictPresetForPriorityAccount (CIS M365 v8.0.0 2.4.2)' {
         $script:AntiPhish = $null
         Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
         $script:Result | Should -Match 'Strict anti-phishing policy not found'
+    }
+
+    It 'fails when user impersonation protection is off, even though the priority account is listed' {
+        $script:AntiPhish.EnableTargetedUserProtection = $false
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
+        $script:Result | Should -Match 'User impersonation protection is off'
+    }
+
+    It 'names the disabled rule and the missing priority accounts, without saying accounts lack protection' {
+        $script:Vips = @()
+        $script:AtpRule = Get-StrictRuleFixture -Conditions @{ State = 'Disabled' }
+        Test-MtCisStrictPresetForPriorityAccount | Should -BeFalse
+        $script:Result | Should -Not -Match 'does not protect every priority account'
+        $script:Result | Should -Match 'no priority accounts are tagged'
+        $script:Result | Should -Match 'Rule is not enabled'
     }
 }

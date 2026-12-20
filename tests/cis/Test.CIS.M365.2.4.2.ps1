@@ -92,16 +92,19 @@
     }
 
     # Impersonation protection of the Strict anti-phishing policy: entries are 'Display name;address'.
+    # Exchange ignores the list while EnableTargetedUserProtection is off.
+    $protectionOn = $antiPhish.EnableTargetedUserProtection -eq $true
     $protected = & $lower @($antiPhish.TargetedUsersToProtect | ForEach-Object { ([string]$_ -split ';')[-1].Trim() })
     $notProtected = @($accounts | Where-Object { -not @($_.Names | Where-Object { $_ -in $protected }).Count } | ForEach-Object { $_.Label })
     $trusted = @(@($antiPhish.ExcludedSenders) + @($antiPhish.ExcludedDomains) | Where-Object { $_ })
     $phishFailed = @()
     if (-not $antiPhish) { $phishFailed += 'Strict anti-phishing policy not found' }
+    elseif (-not $protectionOn -and $accounts) { $phishFailed += 'User impersonation protection is off (EnableTargetedUserProtection), so the protected custom users are ignored' }
     elseif ($notProtected.Count -gt 0) { $phishFailed += "Not in protected custom users: $($notProtected -join ', ')" }
     $report += [pscustomobject]@{
         Component = 'Strict anti-phishing policy'
         State     = $(if ($antiPhish) { 'Found' } else { 'Not found' })
-        Scope     = "$($protected.Count) protected custom user(s)"
+        Scope     = $(if ($antiPhish -and -not $protectionOn) { 'User impersonation protection off' } else { "$($protected.Count) protected custom user(s)" })
         Failed    = $phishFailed
         Review    = @(if ($trusted.Count -gt 0) { "Trusted senders and domains: $($trusted -join ', ')" })
     }
@@ -118,7 +121,9 @@
     }
     $resultMd += "`nPriority accounts: $($vipUsers.Count)`n"
 
-    if (-not $testResult) {
+    if (-not $testResult -and $vipUsers.Count -eq 0) {
+        $testResultMarkdown = "The Strict preset security policy is not set up as CIS requires (see the findings below), and no priority accounts are tagged, so the test could not check which accounts it protects. Tag them as priority accounts (CIS 2.4.1).`n`n%TestResult%"
+    } elseif (-not $testResult) {
         $testResultMarkdown = "The Strict preset security policy does not protect every priority account.`n`n%TestResult%"
     } elseif ($vipUsers.Count -eq 0) {
         $testResultMarkdown = "The Strict preset security policy rules are enabled, but no priority accounts are tagged, so the test could not confirm that they are protected. Tag them as priority accounts (CIS 2.4.1).`n`n%TestResult%"
