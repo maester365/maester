@@ -14,7 +14,7 @@
         Area = 'infrastructure',
         ResourceType = 'AzureResource',
         Severity = 'Low',
-        UserImpact = 'Medium',
+        UserImpact = 'Low',
         ImplementationCost = 'Medium',
         Mitre = 'None',
         Control = 'nist-800-53-r5:SC-17',
@@ -28,9 +28,9 @@
     param(
         # HTTPS origins of the Key Vaults to inventory; the configured inventory defines the assessment scope.
         [string[]] $VaultUris,
-        # Minimum remaining certificate validity, in days.
+        # Flag certificates that expire within this many days.
         [ValidateRange(0, 3650)]
-        [int] $MinimumRemainingDays = 30
+        [int] $ExpiringWithinDays = 30
     )
 
     $records = @(Get-MtKeyVaultCertificate -VaultUris $VaultUris)
@@ -38,10 +38,10 @@
         $cert = $record.Certificate
         $now = [DateTimeOffset]::UtcNow
         $observed = "$($cert.NotBefore.ToString('u')) to $($cert.NotAfter.ToString('u'))"
-        $compliant = $cert.NotBefore -le $now -and $cert.NotAfter -gt $now.AddDays($MinimumRemainingDays)
+        $compliant = $cert.NotBefore -le $now -and $cert.NotAfter -gt $now.AddDays($ExpiringWithinDays)
         [pscustomobject]@{
             Name = $record.Name; Id = $record.Id; Observed = $observed
-            Expected = "Currently valid and more than $MinimumRemainingDays days remaining"; Compliant = $compliant
+            Expected = "Currently valid and more than $ExpiringWithinDays days remaining"; Compliant = $compliant
         }
     })
     return Add-MtPkiResultDetail -Rows $rows -Summary 'Enabled latest Key Vault certificate versions have renewal time remaining.'

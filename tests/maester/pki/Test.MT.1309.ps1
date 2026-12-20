@@ -24,10 +24,10 @@
         [string[]] $CertificatePaths,
         # Organizational RSA key-size target, in bits, for informational migration advisories.
         [ValidateRange(2048, 16384)]
-        [int] $RecommendedRsaKeyBits = 3072,
+        [int] $MinimumRsaKeyBits = 3072,
         # Organizational elliptic-curve key-size target, in bits, for informational migration advisories.
         [ValidateRange(256, 521)]
-        [int] $RecommendedEcKeyBits = 256
+        [int] $MinimumEcKeyBits = 256
     )
 
     if (-not $CertificatePaths) {
@@ -48,5 +48,5 @@
             [pscustomobject]@{ Name = [IO.Path]::GetFileName($file); Certificate = ConvertTo-MtCertificateMetadata $bytes }
         }
     })
-    return Add-MtPqcInventoryDetail -Certificates $certificates -RecommendedRsaKeyBits $RecommendedRsaKeyBits -RecommendedEcKeyBits $RecommendedEcKeyBits
+    return Add-MtPqcInventoryDetail -Certificates $certificates -MinimumRsaKeyBits $MinimumRsaKeyBits -MinimumEcKeyBits $MinimumEcKeyBits
 }

@@ -14,7 +14,7 @@
         Area = 'infrastructure',
         ResourceType = 'CertificateAuthority',
         Severity = 'Low',
-        UserImpact = 'Medium',
+        UserImpact = 'Low',
         ImplementationCost = 'Medium',
         Mitre = 'None',
         Control = 'nist-800-53-r5:SC-17',
@@ -26,9 +26,9 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Minimum remaining certificate validity, in days.
+        # Flag certificates that expire within this many days.
         [ValidateRange(0, 3650)]
-        [int] $MinimumRemainingDays = 30
+        [int] $ExpiringWithinDays = 30
     )
 
     $records = @(Get-MtAdCaCertificate)
@@ -36,10 +36,10 @@
         $cert = $record.Certificate
         $now = [DateTimeOffset]::UtcNow
         $observed = "$($cert.NotBefore.ToString('u')) to $($cert.NotAfter.ToString('u'))"
-        $compliant = $cert.NotBefore -le $now -and $cert.NotAfter -gt $now.AddDays($MinimumRemainingDays)
+        $compliant = $cert.NotBefore -le $now -and $cert.NotAfter -gt $now.AddDays($ExpiringWithinDays)
         [pscustomobject]@{
             Name = $record.Name; Id = $record.Id; Observed = $observed
-            Expected = "Currently valid and more than $MinimumRemainingDays days remaining"; Compliant = $compliant
+            Expected = "Currently valid and more than $ExpiringWithinDays days remaining"; Compliant = $compliant
         }
     })
     return Add-MtPkiResultDetail -Rows $rows -Summary 'Published Enterprise CA certificates have renewal time remaining.'

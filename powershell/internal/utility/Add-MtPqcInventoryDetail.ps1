@@ -3,8 +3,8 @@
     [OutputType([bool])]
     param(
         [Parameter(Mandatory)] [AllowEmptyCollection()] [object[]] $Certificates,
-        [int] $RecommendedRsaKeyBits = 3072,
-        [int] $RecommendedEcKeyBits = 256
+        [int] $MinimumRsaKeyBits = 3072,
+        [int] $MinimumEcKeyBits = 256
     )
 
     if ($Certificates.Count -eq 0) {
@@ -18,11 +18,11 @@
         $keyClass = Get-MtPqcAlgorithmClass $cert.PublicKeyOid
         $signatureClass = Get-MtPqcAlgorithmClass $cert.SignatureAlgorithm
         $advisory = 'Meets configured key-size target; PQC migration still requires separate planning.'
-        if ($cert.Algorithm -eq 'RSA' -and $cert.KeySize -lt $RecommendedRsaKeyBits) {
-            $advisory = "Plan replacement: RSA $($cert.KeySize) bits is below the configured $RecommendedRsaKeyBits-bit target."
+        if ($cert.Algorithm -eq 'RSA' -and $cert.KeySize -lt $MinimumRsaKeyBits) {
+            $advisory = "Plan replacement: RSA $($cert.KeySize) bits is below the configured $MinimumRsaKeyBits-bit target."
             $advisoryCount++
-        } elseif ($cert.Algorithm -eq 'ECDSA' -and $cert.KeySize -lt $RecommendedEcKeyBits) {
-            $advisory = "Plan replacement: EC $($cert.KeySize) bits is below the configured $RecommendedEcKeyBits-bit target."
+        } elseif ($cert.Algorithm -eq 'ECDSA' -and $cert.KeySize -lt $MinimumEcKeyBits) {
+            $advisory = "Plan replacement: EC $($cert.KeySize) bits is below the configured $MinimumEcKeyBits-bit target."
             $advisoryCount++
         } elseif ($keyClass -like 'Unclassified*' -or $signatureClass -like 'Unclassified*') {
             $advisory = 'Review an unclassified algorithm; no readiness judgement was made.'

@@ -27,14 +27,14 @@ Example `maester-config.json` parameters (replace the paths and endpoints):
 ```json
 {
   "TestSettings": [
-    { "Id": "MT.1302", "Parameters": { "VaultUris": ["https://example.vault.azure.net/"], "MinimumRemainingDays": 30 } },
+    { "Id": "MT.1302", "Parameters": { "VaultUris": ["https://example.vault.azure.net/"], "ExpiringWithinDays": 30 } },
     { "Id": "MT.1303", "Parameters": { "VaultUris": ["https://example.vault.azure.net/"], "MinimumRsaKeyBits": 2048 } },
-    { "Id": "MT.1312", "Parameters": { "VaultUris": ["https://example.vault.azure.net/"], "RecommendedRsaKeyBits": 3072 } },
-    { "Id": "AD-PKI-10", "Parameters": { "RecommendedRsaKeyBits": 3072 } },
-    { "Id": "AD-PKI-12", "Parameters": { "EnableLdapsInventory": true, "RecommendedRsaKeyBits": 3072, "MaximumHandshakeSeconds": 10 } },
+    { "Id": "MT.1312", "Parameters": { "VaultUris": ["https://example.vault.azure.net/"], "MinimumRsaKeyBits": 3072 } },
+    { "Id": "AD-PKI-10", "Parameters": { "MinimumRsaKeyBits": 3072 } },
+    { "Id": "AD-PKI-12", "Parameters": { "EnableLdapsInventory": true, "MinimumRsaKeyBits": 3072, "MaximumHandshakeSeconds": 10 } },
     { "Id": "AD-PKI-11", "Parameters": { "CertificatePaths": ["/public/issued-adcs.cer"] } },
     { "Id": "MT.1308", "Parameters": { "Endpoints": ["https://service.example.test"], "TrustedCaFile": "/public/roots.pem" } },
-    { "Id": "MT.1309", "Parameters": { "CertificatePaths": ["/public/certificates.pem"], "RecommendedRsaKeyBits": 3072 } },
+    { "Id": "MT.1309", "Parameters": { "CertificatePaths": ["/public/certificates.pem"], "MinimumRsaKeyBits": 3072 } },
     { "Id": "MT.1310", "Parameters": { "CertificatePaths": ["/public/issued.pem"] } },
     { "Id": "MT.1311", "Parameters": { "CertificatePaths": ["/public/issued.pem"], "IssuerCertificatePaths": ["/public/issuer.pem"], "TrustedCaFile": "/public/roots.pem" } }
   ]
@@ -52,7 +52,7 @@ Invoke-Maester -IncludePreview -TestId 'AD-PKI-*' -Config ./maester-config.json
 
 ## Interpret migration advisories
 
-AD-PKI-10, AD-PKI-12, MT.1309 and MT.1312 have Info severity. RSA keys below RecommendedRsaKeyBits (default 3072), EC keys below RecommendedEcKeyBits (default 256) and unclassified algorithms produce an Investigate planning advisory. These organizational targets are configurable; the advisory does not declare RSA 2048 universally insecure. Info results do not affect the security score. Keep a policy minimum and a future migration target separate: a 2048-bit key can meet the configured minimum while still prompting a migration advisory.
+AD-PKI-10, AD-PKI-12, MT.1309 and MT.1312 have Info severity. RSA keys below MinimumRsaKeyBits (default 3072), EC keys below MinimumEcKeyBits (default 256) and unclassified algorithms produce an Investigate planning advisory. These organizational targets are configurable; the advisory does not declare RSA 2048 universally insecure. Info results do not affect the security score. Keep a policy minimum and a future migration target separate: a 2048-bit key can meet the configured minimum while still prompting a migration advisory.
 
 MT.1308 measures the actual negotiated connection after offering hybrid ML-KEM groups before classical alternatives. It records classical negotiation without failing an informational control. ML-DSA or SLH-DSA certificate OIDs inventory signature algorithms; they do not establish end-to-end PQC readiness, HSM support or interoperability. Validate each application and certificate chain separately.
 

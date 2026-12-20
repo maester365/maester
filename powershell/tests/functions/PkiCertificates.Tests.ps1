@@ -44,7 +44,7 @@ Describe 'Public CA certificates and metadata' {
             $items = @([pscustomobject]@{ Name = '<certificate>|'; Certificate = $certificate })
             Add-MtPqcInventoryDetail -Certificates $items | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*RSA 2048*3072*' }
-            Add-MtPqcInventoryDetail -Certificates $items -RecommendedRsaKeyBits 2048 | Should -BeTrue
+            Add-MtPqcInventoryDetail -Certificates $items -MinimumRsaKeyBits 2048 | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like 'Well done*' }
         }
     }

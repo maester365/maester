@@ -21104,7 +21104,7 @@
     {
       "name": "ExpiringWithinDays",
       "type": "int",
-      "tests": 2
+      "tests": 4
     },
     {
       "name": "HardDeletionProtectedObjects",
@@ -21314,7 +21314,7 @@
     {
       "name": "MinimumEcKeyBits",
       "type": "int",
-      "tests": 2
+      "tests": 6
     },
     {
       "name": "MinimumIPv4PrefixLength",
@@ -21347,11 +21347,6 @@
       "tests": 1
     },
     {
-      "name": "MinimumRemainingDays",
-      "type": "int",
-      "tests": 2
-    },
-    {
       "name": "MinimumRetentionDays",
       "type": "int",
       "tests": 1
@@ -21359,7 +21354,7 @@
     {
       "name": "MinimumRsaKeyBits",
       "type": "int",
-      "tests": 2
+      "tests": 6
     },
     {
       "name": "MinimumScorePercentage",
@@ -21400,16 +21395,6 @@
       "name": "RecentModificationDays",
       "type": "int",
       "tests": 1
-    },
-    {
-      "name": "RecommendedEcKeyBits",
-      "type": "int",
-      "tests": 4
-    },
-    {
-      "name": "RecommendedRsaKeyBits",
-      "type": "int",
-      "tests": 4
     },
     {
       "name": "RequiredLogCategories",

@@ -9,7 +9,7 @@
         Product = 'pki',
         Feature = 'tls',
         Area = 'infrastructure',
-        ResourceType = 'Endpoint',
+        ResourceType = 'Tenant',
         Severity = 'Info',
         Mitre = 'None',
         Control = 'nist-800-53-r5:CM-8',

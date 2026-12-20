@@ -4,7 +4,7 @@ Connect the ActiveDirectory service. The check inventories the CA certificates p
 
 A recognized PQ algorithm is one fact about one cryptographic layer. It does not prove end-to-end PQC readiness. Signature algorithms and TLS key exchange must be assessed separately. The Info severity excludes this inventory from security scoring.
 
-RSA and EC key sizes below RecommendedRsaKeyBits (default 3072) or RecommendedEcKeyBits (default 256) generate a yellow Investigate planning advisory at Info severity. Unknown algorithms also request review. These configurable targets are migration goals; they do not reclassify RSA 2048 as a universally broken security control. The advisory is excluded from security scoring.
+RSA and EC key sizes below MinimumRsaKeyBits (default 3072) or MinimumEcKeyBits (default 256) generate a yellow Investigate planning advisory at Info severity. Unknown algorithms also request review. These configurable targets are migration goals; they do not reclassify RSA 2048 as a universally broken security control. The advisory is excluded from security scoring.
 
 #### Remediation action
 

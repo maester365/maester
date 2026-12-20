@@ -28,10 +28,10 @@
         [bool] $EnableLdapsInventory = $false,
         # Organizational RSA key-size target, in bits, for informational migration advisories.
         [ValidateRange(2048, 16384)]
-        [int] $RecommendedRsaKeyBits = 3072,
+        [int] $MinimumRsaKeyBits = 3072,
         # Organizational elliptic-curve key-size target, in bits, for informational migration advisories.
         [ValidateRange(256, 521)]
-        [int] $RecommendedEcKeyBits = 256,
+        [int] $MinimumEcKeyBits = 256,
         # Maximum total time, in seconds, for one DC TCP connection and TLS handshake.
         [ValidateRange(1, 60)]
         [int] $MaximumHandshakeSeconds = 10
@@ -50,14 +50,14 @@
             $cert = $record.Certificate
             $observed = "$($record.Protocol); $($cert.Algorithm) / $($cert.KeySize) bits; OID=$($cert.PublicKeyOid); thumbprint=$($cert.Thumbprint); expires=$($cert.NotAfter.ToString('u'))"
             try {
-                $meetsTarget = Test-MtCertificateKeyStrength -Certificate $cert -MinimumRsaKeyBits $RecommendedRsaKeyBits -MinimumEcKeyBits $RecommendedEcKeyBits
+                $meetsTarget = Test-MtCertificateKeyStrength -Certificate $cert -MinimumRsaKeyBits $MinimumRsaKeyBits -MinimumEcKeyBits $MinimumEcKeyBits
             } catch {
                 $observed += "; Manual review: $($_.Exception.Message)"
             }
         }
         [pscustomobject]@{
             Name = $record.Name; Id = $record.Id; Observed = $observed
-            Expected = "Measured LDAPS certificate: RSA >= $RecommendedRsaKeyBits bits; EC >= $RecommendedEcKeyBits bits; recognized modern alternatives"
+            Expected = "Measured LDAPS certificate: RSA >= $MinimumRsaKeyBits bits; EC >= $MinimumEcKeyBits bits; recognized modern alternatives"
             Compliant = $meetsTarget; Status = if ($meetsTarget) { 'Passed' } else { 'Investigate' }
         }
     })

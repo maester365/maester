@@ -9,7 +9,7 @@
         Product = 'ad',
         Feature = 'certificate-services',
         Area = 'infrastructure',
-        ResourceType = 'Endpoint',
+        ResourceType = 'CertificateAuthority',
         Severity = 'Medium',
         UserImpact = 'Low',
         ImplementationCost = 'Medium',
