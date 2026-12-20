@@ -147,7 +147,7 @@ Commit both. Without a project config, packs are installed for your user, in `~/
 | `Get-MtPack` | Lists the packs this folder runs and whether each can run (`Status`, `Reason`). |
 | `Update-MtPack [<id>]` | Installs each pack's newest release that has met the cooldown, showing what changed since you approved it. |
 | `Restore-MtPack` | Installs exactly what the lock file records, on another computer or in a pipeline. Nothing is asked: the lock file is the approval. |
-| `Uninstall-MtPack <id>` | Removes the pack from the lock file and the config. |
+| `Uninstall-MtPack <id, code or source>` | Removes the pack from the lock file and the config. |
 | `Get-MtConnector` | Lists the services that installed packs connect to, and whether each is connected. |
 
 ### Installing a pack by its code

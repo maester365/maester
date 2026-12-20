@@ -602,6 +602,34 @@ Describe 'Installing and loading a pack' {
         Get-MtPack contoso.sample | Should -BeNullOrEmpty
     }
 
+    It 'removes the pack named by its code or its source, as Install-MtPack takes them (#3053)' {
+        $read = { (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs }
+        $folders = @($script:fixture, "$($script:fixture)/", [System.IO.Path]::GetRelativePath((Get-Location).Path, $script:fixture))
+        if (-not $IsLinux) { $folders += $script:fixture.ToUpperInvariant() }
+        foreach ($name in @('cnt') + $folders) {
+            $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+            Uninstall-MtPack $name
+            & $read | Should -BeNullOrEmpty -Because "Uninstall-MtPack $name names contoso.sample"
+        }
+
+        # A pack from GitHub is named by its repository, with or without the folder it was installed from.
+        foreach ($name in 'Contoso/maester-packs/sample', 'https://github.com/contoso/maester-packs/tree/main/sample', 'contoso/maester-packs') {
+            $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+            $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+            $lock.Packs[0].Source = 'github.com/contoso/maester-packs/sample'
+            $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+            Uninstall-MtPack $name
+            & $read | Should -BeNullOrEmpty -Because "Uninstall-MtPack $name names contoso.sample"
+        }
+
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        Uninstall-MtPack 'FAB' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack FAB is not installed'
+        Uninstall-MtPack 'ZTA' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'maester.zero-trust-assessment ships with Maester'
+        @(& $read).Id | Should -Be 'contoso.sample'
+    }
+
     It 'restores a pack from the lock file and refuses files that differ' {
         $entry = Install-MtPack $script:fixture -NonInteractive -PassThru 6>$null
         $stored = InModuleScope Maester -Parameters @{ Digest = $entry.Digest } { param($Digest) Get-MtPackStorePath -Digest $Digest }
