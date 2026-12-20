@@ -233,6 +233,14 @@
             )
         }
         @{
+            Key      = 'pki'
+            Name     = 'PKI and TLS'
+            Aliases  = @('PKI')
+            Features = @(
+                @{ Key = 'certificate-inventory'; Name = 'Certificate inventory' }
+            )
+        }
+        @{
             Key      = 'copilot-studio'
             Name     = 'Copilot Studio'
             Aliases  = @('Copilot Studio')
@@ -286,6 +294,8 @@
         @{ Key = 'AdSite'; Description = 'Active Directory sites, subnets and site links.' }
         @{ Key = 'Trust'; Description = 'Active Directory domain and forest trusts.' }
         @{ Key = 'Permission'; Description = 'Access control entries and delegations on directory objects.' }
+        @{ Key = 'Certificate'; Description = 'Public certificates inventoried independently of a specific product.' }
+        @{ Key = 'Endpoint'; Description = 'Configured certificate publication and TLS endpoints.' }
         @{ Key = 'CertificateAuthority'; Description = 'Certification authorities, certificate templates and published CA certificates.' }
     )
 

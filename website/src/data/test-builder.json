@@ -838,6 +838,19 @@
       ]
     },
     {
+      "key": "pki",
+      "name": "PKI and TLS",
+      "aliases": [
+        "PKI"
+      ],
+      "features": [
+        {
+          "key": "certificate-inventory",
+          "name": "Certificate inventory"
+        }
+      ]
+    },
+    {
       "key": "copilot-studio",
       "name": "Copilot Studio",
       "aliases": [
@@ -1026,6 +1039,14 @@
     {
       "key": "Permission",
       "description": "Access control entries and delegations on directory objects."
+    },
+    {
+      "key": "Certificate",
+      "description": "Public certificates inventoried independently of a specific product."
+    },
+    {
+      "key": "Endpoint",
+      "description": "Configured certificate publication and TLS endpoints."
     },
     {
       "key": "CertificateAuthority",
@@ -1347,6 +1368,7 @@
         "entra",
         "exchange",
         "intune",
+        "pki",
         "purview",
         "teams"
       ]
@@ -21036,6 +21058,11 @@
       "tests": 1
     },
     {
+      "name": "CertificatePaths",
+      "type": "string[]",
+      "tests": 4
+    },
+    {
       "name": "ComplianceLogic",
       "type": "string",
       "tests": 24
@@ -21078,6 +21105,11 @@
     {
       "name": "IncludeTenantDiscovery",
       "type": "bool",
+      "tests": 1
+    },
+    {
+      "name": "IssuerCertificatePaths",
+      "type": "string[]",
       "tests": 1
     },
     {
@@ -21201,9 +21233,24 @@
       "tests": 1
     },
     {
+      "name": "MaximumRequestSeconds",
+      "type": "int",
+      "tests": 3
+    },
+    {
       "name": "MaximumResources",
       "type": "int",
       "tests": 3
+    },
+    {
+      "name": "MaximumResponseAgeHours",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumResponseBytes",
+      "type": "int",
+      "tests": 2
     },
     {
       "name": "MaximumSignatureUpdateIntervalHours",
@@ -21311,6 +21358,11 @@
       "tests": 1
     },
     {
+      "name": "OpenSslPath",
+      "type": "string",
+      "tests": 3
+    },
+    {
       "name": "ParkedDomains",
       "type": "string[]",
       "tests": 4
@@ -21333,12 +21385,12 @@
     {
       "name": "RecommendedEcKeyBits",
       "type": "int",
-      "tests": 2
+      "tests": 3
     },
     {
       "name": "RecommendedRsaKeyBits",
       "type": "int",
-      "tests": 2
+      "tests": 3
     },
     {
       "name": "RequiredLogCategories",
@@ -21379,6 +21431,11 @@
       "name": "Strict",
       "type": "switch",
       "tests": 3
+    },
+    {
+      "name": "TrustedCaFile",
+      "type": "string",
+      "tests": 1
     },
     {
       "name": "VaultUris",

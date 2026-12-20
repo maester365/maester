@@ -198,7 +198,7 @@ Describe 'Active Directory test source safety' {
         # A helper counts as guarded when it calls a guarded collector itself; helpers are scanned like checks.
         $adHelperFiles = @(Get-ChildItem (Join-Path $repositoryRoot 'powershell/internal/checks/ad') -Recurse -Filter '*.ps1' -ErrorAction SilentlyContinue)
         # PKI projections are reusable service helpers; follow their chain back to the same guarded collector.
-        foreach ($name in 'Get-MtAdPkiConfiguration', 'Get-MtAdPublishedCertificateTemplate', 'Get-MtAdCaCertificate') {
+        foreach ($name in 'Get-MtAdPkiConfiguration', 'Get-MtAdPublishedCertificateTemplate', 'Get-MtAdCaCertificate', 'Get-MtAdPkiPublicationContent') {
             $adHelperFiles += Get-Item (Join-Path $repositoryRoot "powershell/internal/services/ad/$name.ps1")
         }
         $guardedHelpers = @()
