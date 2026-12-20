@@ -1,7 +1,7 @@
 // Figures the overview draws from a model: the trend over earlier runs, each framework's share of requirements met
 // now and in the previous run, the posture grid of frameworks by attacker outcome, and the objects the run checked.
 
-import { OUTCOMES, requirementStatus, requirementsOf, tally, type Framework, type Model, type Row } from "@/lib/model"
+import { OUTCOMES, ownResult, requirementStatus, requirementsOf, tally, type Framework, type Model, type Row } from "@/lib/model"
 import { getAffectedObjectTypeInfo } from "@/lib/affectedObjectTypes"
 
 export interface RunPoint { at: string; total: number; passed: number; failed: number; rate: number | null; current: boolean }
@@ -15,9 +15,10 @@ export function runHistory(model: Model): RunPoint[] {
     return { at: String(h.ExecutedAt), total: Number(h.Total) || 0, passed, failed, rate: passed + failed ? Math.round((passed / (passed + failed)) * 100) : null, current: false }
   })
   points.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
-  // The trend counts every Passed and Failed row, as the earlier runs' counts do, so this run uses the same rule.
-  const passed = model.rows.filter((t) => t.Result === "Passed").length
-  const failed = model.rows.filter((t) => t.Result === "Failed").length
+  // The trend counts every Passed and Failed row, as the earlier runs' counts do, so this run uses the same rule:
+  // a Secure Score row the report marked covered counts by its own result, as it does in those counts.
+  const passed = model.rows.filter((t) => ownResult(t) === "Passed").length
+  const failed = model.rows.filter((t) => ownResult(t) === "Failed").length
   points.push({ at: String(model.result.ExecutedAt), total: model.rows.length, passed, failed, rate: passed + failed ? Math.round((passed / (passed + failed)) * 100) : null, current: true })
   return points
 }

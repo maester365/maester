@@ -6,7 +6,7 @@ import { Markdown } from "@/components/Markdown"
 import { Link, useLocation } from "@/lib/router"
 import { tenantInitials, tenantName } from "@/lib/tenants"
 import { getAttachmentPath, getTestAttachments } from "@/lib/reportAttachments"
-import { FRAMEWORK_LABEL, REASONS, RESULT_LABEL, TACTICS, outcomeOf, requirementsOf, splitGuide, type Row } from "@/lib/model"
+import { FRAMEWORK_LABEL, REASONS, RESULT_LABEL, TACTICS, outcomeOf, ownResult, requirementsOf, secureScorePoints, splitGuide, type Row } from "@/lib/model"
 import { useReport } from "./ReportContext"
 import { Cmd, FeatureMark, Icon, Pill, ProductMark, Sev, copyText, formatDate, type IconName } from "./ui"
 import { testAsMarkdown } from "./aiText"
@@ -40,7 +40,7 @@ export function DetailHeader({ test, inline }: { test: Row; inline?: boolean }) 
         <span className="mt-mono" style={{ fontSize: 12.5, color: "var(--mt-ink-2)" }}>{test.Id}</span>
         {tenant && <span className="mt-chip"><span className="mt-tav" aria-hidden="true">{tenantInitials(tenant)}</span>{tenant}</span>}
         {pack && <span className="mt-chip ember">{pack.Code} pack</span>}
-        {before && before !== test.Result && <span className={`mt-badge ${test.Result === "Failed" ? "bad" : "good"}`}>Was {RESULT_LABEL[before]?.toLowerCase() || before} last run</span>}
+        {before && before !== ownResult(test) && <span className={`mt-badge ${ownResult(test) === "Failed" ? "bad" : "good"}`}>Was {RESULT_LABEL[before]?.toLowerCase() || before} last run</span>}
       </div>
       <h2 id={inline ? undefined : "mt-sheet-title"}>{test.Title}</h2>
       <div className="mt-facts">
@@ -104,6 +104,8 @@ export function DetailBody({ test }: { test: Row }) {
   const pack = model.packOf(test)
   const reqs = requirementsOf(test)
   const shims = model.rows.filter((t) => t.ShimOf === test.Id)
+  // The Microsoft Secure Score rows whose gap this test's result is counted for (markCovered).
+  const covers = test.Covers.map((id) => model.byId.get(id)).filter((t): t is Row => !!t)
   const before = model.previous?.Results[test.Id]
 
   let body: ReactNode = null
@@ -148,6 +150,8 @@ export function DetailBody({ test }: { test: Row }) {
         <DetailRow icon="pack" label="Pack">{pack ? <>{pack.Name} <span className="mt-mono mt-muted">v{pack.Version}</span></> : null}</DetailRow>
         <DetailRow icon="shim" label="Same check as">{test.ShimOf ? <TestLink id={test.ShimOf} /> : null}</DetailRow>
         <DetailRow icon="shim" label="Also reported as">{shims.length ? shims.map((s, i) => <span key={s.Id}>{i ? ", " : ""}<TestLink id={s.Id} /></span>) : null}</DetailRow>
+        <DetailRow icon="shim" label="Counted as">{test.CoveredBy.length ? test.CoveredBy.map((id, i) => <span key={id}>{i ? ", " : ""}<TestLink id={id} /></span>) : null}</DetailRow>
+        <DetailRow icon="shim" label="Secure Score">{covers.length ? covers.map((c, i) => <span key={c.Id}>{i ? ", " : ""}<TestLink id={c.Id} />{secureScorePoints(c) ? ` (${secureScorePoints(c)} points)` : ""}</span>) : null}</DetailRow>
         <DetailRow icon="tag" label="Tags">{test.Tag.join(", ")}</DetailRow>
       </div>
     </>
@@ -192,7 +196,7 @@ export function DetailBody({ test }: { test: Row }) {
   else if (current === "history") body = (
     <>
       <div className="mt-links">
-        <div><span>{formatDate(model.result.ExecutedAt)} · this run</span><Pill result={test.Result} /></div>
+        <div><span>{formatDate(model.result.ExecutedAt)} · this run</span><Pill result={ownResult(test)} /></div>
         {model.previous && <div><span>{formatDate(model.previous.ExecutedAt)} · previous run</span>{before ? <Pill result={before} /> : <span className="mt-muted">Not run</span>}</div>}
       </div>
       <p className="mt-note">{model.previous ? `Compared with ${model.previous.File || "the previous result"} in the output folder.` : "No earlier result for this tenant was found in the output folder."}</p>

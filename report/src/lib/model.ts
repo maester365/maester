@@ -71,6 +71,8 @@ export const REASONS: Record<string, [string, string]> = {
   TestSkipped: ["The test skipped itself", "Each test says why."],
   NoInstances: ["Nothing to check", "The family found no items to test."],
   NoResult: ["No result", "The test returned no verdict."],
+  // Set by the report, not by Maester (markCovered): the JSON result keeps the row's own result.
+  Covered: ["Covered by a Maester test", "A Maester test checks exactly what these Secure Score improvement actions check, so its result is counted instead."],
   LongRunning: ["Long-running, not selected", "Run with -IncludeLongRunning to include them."],
   Preview: ["Preview, not selected", "Run with -IncludePreview to include them."],
   DisabledByConfig: ["Turned off in the config", "The Maester config turns these tests off."],
@@ -126,6 +128,10 @@ export interface Row {
   Package: Raw | null
   Fields: Record<string, string | string[]> | null
   ShimOf: string | null
+  /** For a Microsoft Secure Score row the report marked covered (markCovered): the tests that gave the result counted instead. */
+  CoveredBy: string[]
+  /** The Microsoft Secure Score rows this test's result covers (markCovered). */
+  Covers: string[]
   Parameters: { Name: string; Value: unknown; Source?: string }[]
   Description: string
   Detail: string
@@ -212,6 +218,8 @@ function normalize(t: Raw): Row {
     Package: t.Package && t.Package.Id ? t.Package : null,
     Fields: t.Fields && typeof t.Fields === "object" ? t.Fields : null,
     ShimOf: t.ShimOf ? text(t.ShimOf) : null,
+    CoveredBy: [],
+    Covers: [],
     Parameters: Array.isArray(t.Parameters) ? t.Parameters : [],
     Description: text(detail.TestDescription),
     Detail: text(detail.TestResult),
@@ -232,6 +240,55 @@ export function tally(rows: Row[]): Tally {
   }
   c.rate = c.scored ? Math.round((passed / c.scored) * 100) : null
   return c
+}
+
+// The results that are a verdict on a setting. Investigate is left out: a definite Secure Score failure must not
+// leave the failures for a result that still needs a look. Error, Skipped and NotRun say nothing about it.
+const GAVE_RESULT = new Set(["Passed", "Failed"])
+const joinIds = (ids: string[]) => (ids.length < 2 ? ids.join("") : `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}`)
+
+/** A row's result as the JSON has it: for a row the report marked covered, the result it had before (markCovered).
+ * What compares with an earlier run uses it, since an earlier run's file holds results as the JSON has them. */
+export const ownResult = (t: Row) => (t.CoveredBy.length ? text(t.raw.Result) || "NotRun" : t.Result)
+
+/** The Microsoft Secure Score improvement action a row reports (MT.1264 writes it to Fields), or "". */
+export const secureScoreAction = (t: Row) => list(t.Fields?.SecureScoreAction)[0] || ""
+/** The points Microsoft Secure Score gives that action, such as "3 of 8" (MT.1264 writes them to Fields), or "". */
+export const secureScorePoints = (t: Row) => list(t.Fields?.SecureScorePoints)[0] || ""
+
+/**
+ * Counts one gap once (#2512). An MT.1264 row reports a Microsoft Secure Score improvement action and names it in
+ * Fields.SecureScoreAction. A test that checks exactly what that action checks names it in its Control
+ * (secure-score:<id>, reviewed in build/secure-score/secure-score-crosswalk.json). When such a test passed or
+ * failed in this run, the Secure Score row is shown as Skipped (Covered) and the test's result is the one counted. A
+ * Secure Score row that only tests without a result name keeps its own result, so a gap no test reported is never
+ * hidden. Rows that report an action never cover each other. Changes the rows in place.
+ */
+export function markCovered(rows: Row[]) {
+  const counted = new Map<string, Row[]>()
+  for (const t of rows) {
+    if (secureScoreAction(t) || !GAVE_RESULT.has(t.Result)) continue
+    for (const c of t.Control) {
+      if (!c.startsWith("secure-score:")) continue
+      if (!counted.has(c)) counted.set(c, [])
+      if (!counted.get(c)!.includes(t)) counted.get(c)!.push(t)
+    }
+  }
+  for (const t of rows) {
+    const action = secureScoreAction(t)
+    // Only a Secure Score verdict is counted twice; a row skipped in the portal or in error keeps its reason.
+    if (!action || (t.Result !== "Passed" && t.Result !== "Failed")) continue
+    const by = counted.get(`secure-score:${action}`)
+    if (!by) continue
+    const ids = by.map((r) => r.Id)
+    const points = secureScorePoints(t)
+    t.ReasonDetail = `Not counted again: ${joinIds(ids)} ${ids.length > 1 ? "check" : "checks"} exactly what this improvement action checks, and ${ids.length > 1 ? "their results are" : "its result is"} counted. ` +
+      `Microsoft Secure Score's own result: ${t.Result}${points ? ` (${points} points)` : ""}.`
+    t.Result = "Skipped"
+    t.ReasonCode = "Covered"
+    t.CoveredBy = ids
+    for (const r of by) r.Covers.push(t.Id)
+  }
 }
 
 /** Severity first; within a severity, fixes that cost little and that users won't notice. */
@@ -321,6 +378,8 @@ export function requirementStatus(rows: Row[] | undefined): string {
 export function buildModel(result: Raw): Model {
   result = scrubPlaceholders(result)
   const rows: Row[] = (Array.isArray(result?.Tests) ? result.Tests : []).map(normalize)
+  // Before anything counts the rows: a covered Secure Score row is counted as Skipped everywhere in the report.
+  markCovered(rows)
   const byId = new Map(rows.map((t) => [t.Id, t]))
   const taxonomy = result?.Taxonomy || {}
   const productNames = new Map<string, string>((taxonomy.Products || []).map((p: Raw) => [p.Key, p.Name || p.Key]))
