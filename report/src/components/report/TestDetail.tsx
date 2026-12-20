@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Markdown } from "@/components/Markdown"
 import { Link, useLocation } from "@/lib/router"
-import { tenantInitials, tenantName } from "@/lib/tenants"
+import { tenantInitials, tenantName, tenantsSummary } from "@/lib/tenants"
 import { getAttachmentPath, getTestAttachments } from "@/lib/reportAttachments"
 import { FRAMEWORK_LABEL, REASONS, RESULT_LABEL, TACTICS, outcomeOf, ownResult, requirementsOf, secureScorePoints, splitGuide, type Row } from "@/lib/model"
 import { useReport } from "./ReportContext"
@@ -175,11 +175,9 @@ export function DetailBody({ test }: { test: Row }) {
   ) : <p className="mt-note">This test is not mapped to an ATT&amp;CK technique.</p>
   else if (current === "tenants") {
     const results = models.map((m) => m.byId.get(test.Id))
-    const failed = results.filter((t) => t?.Result === "Failed").length
-    const ran = results.filter((t) => t?.Result === "Failed" || t?.Result === "Passed").length
     body = (
       <>
-        <p className="mt-note" style={{ margin: 0 }}>{failed ? `Fails in ${failed} of the ${ran} tenants it ran in.` : `Passes in every tenant it ran in.`} Select a tenant to see its finding.</p>
+        <p className="mt-note" style={{ margin: 0 }}>{tenantsSummary(results)} Select a tenant to see its finding.</p>
         <div className="mt-links">
           {models.map((m, i) => {
             const t = results[i]
