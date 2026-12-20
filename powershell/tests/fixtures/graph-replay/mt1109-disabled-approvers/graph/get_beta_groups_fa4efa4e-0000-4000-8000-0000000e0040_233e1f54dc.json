@@ -1,0 +1,17 @@
+{
+  "note": "MT.1109 falls back to the original group and member requests when expansion is rejected.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "Request_BadRequest",
+        "message": "Expansion is not supported."
+      }
+    }
+  }
+}

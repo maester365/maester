@@ -17,6 +17,11 @@
       "status": 404
     },
     {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_233e1f54dc.json",
+      "status": 404
+    },
+    {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
       "status": 200

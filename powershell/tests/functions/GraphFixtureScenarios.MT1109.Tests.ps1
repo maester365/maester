@@ -32,6 +32,26 @@ BeforeDiscovery {
     $disabled = $user + @{ accountEnabled = $false }
     $otherDisabled = @{ '@odata.type' = '#microsoft.graph.user'; id = $enabled.id; accountEnabled = $false }
     $third = "https://graph.microsoft.com/$members&`$skiptoken=maester-page-3"
+    $twenty = @(1..20 | ForEach-Object {
+        @{ '@odata.type' = '#microsoft.graph.user'; id = ('fa4efa4e-0000-4000-8000-0000000e{0:0000}' -f (200 + $_)); accountEnabled = $false }
+    })
+    $principal = @{ '@odata.type' = '#microsoft.graph.servicePrincipal'; id = $device.id; accountEnabled = $true }
+    $script:ExpandCases = foreach ($case in @(
+        @{ Name = 'a direct enabled user'; Expanded = @($enabled); Expected = 'Passed' }
+        @{ Name = 'only disabled users'; Expanded = @($disabled); Expected = 'Failed'; Detail = 'All user members are disabled' }
+        @{ Name = 'an empty group'; Expanded = @(); Expected = 'Failed'; Detail = 'Group has no members' }
+        @{ Name = 'a nested group'; Expanded = @($nested); Expected = 'Investigate'; Detail = 'contains a nested group' }
+        @{ Name = 'an enabled service principal'; Expanded = @($principal); Expected = 'Failed'; Detail = 'Group has no user members' }
+        @{ Name = 'an enabled device'; Expanded = @(($device + @{ accountEnabled = $true })); Expected = 'Failed'; Detail = 'Group has no user members' }
+        @{ Name = 'an enabled twentieth user'; Expanded = @($twenty[0..18]) + $enabled; Expected = 'Passed' }
+        @{ Name = 'twenty disabled users'; Expanded = $twenty; Page = $twenty; Expected = 'Passed' }
+        @{ Name = 'a missing account status'; Expanded = @($user); Page = @(($user + @{ accountEnabled = $true })); Expected = 'Passed' }
+        @{ Name = 'a null account status'; Expanded = @(($user + @{ accountEnabled = $null })); Page = @($disabled); Expected = 'Failed'; Detail = 'All user members are disabled' }
+        @{ Name = 'an unsupported expansion'; Rejected = $true; Page = @($enabled); Expected = 'Passed' }
+    )) {
+        $case + @{ Team = $team; MemberUri = $members; Policies = $policies; Enabled = $enabled; ErrorBody = $errorBody }
+    }
+
     $script:PageCases = foreach ($case in @(
         @{ Name = 'enabled on page one before a 503'; First = @($enabled); Expected = 'Passed' }
         @{ Name = 'enabled on page one without a second fixture'; First = @($enabled); OmitNext = $true; Expected = 'Passed' }
@@ -113,9 +133,49 @@ BeforeDiscovery {
 BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
     $script:Source = (Resolve-Path "$PSScriptRoot/../fixtures/graph-replay/mt1109-disabled-approvers").Path
+    $script:ExpandQuery = '?$select=id,displayName&$expand=members($select=id,accountEnabled)'
 }
 
 Describe 'MT.1109 approval groups' {
+    It 'handles <Name> in the expanded group' -ForEach $script:ExpandCases {
+        Push-Location $TestDrive
+        try {
+            $scenario = "expand-$($Name.Replace(' ', '-'))"
+            Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
+            $fixture = @{ Path = $TestDrive; Scenario = $scenario }
+            $approval = @{ isApprovalRequired = $true; approvalStages = @(@{ primaryApprovers = @($Team) }) }
+            $policy = @{ displayName = 'First | [second]'; requestApprovalSettings = $approval }
+            $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @($policy) }
+            if (!$Rejected) {
+                $body = @{ id = $Team.id; displayName = 'Team approvers'; members = $Expanded }
+                $null = New-MtGraphFixture @fixture -Uri ("beta/groups/$($Team.id)" + $script:ExpandQuery) -Response $body
+            }
+            if ($Page) {
+                $first = @{ value = $Page }
+                if ($Page.Count -eq 20) {
+                    $next = "https://graph.microsoft.com/$MemberUri&`$skiptoken=maester-page-2"
+                    $first['@odata.nextLink'] = $next
+                    $null = New-MtGraphFixture @fixture -Uri $next -Response @{ value = @($Enabled) }
+                }
+                $null = New-MtGraphFixture @fixture -Uri $MemberUri -Response $first
+            } else {
+                # These cases must not depend on a separate members request.
+                $null = New-MtGraphFixture @fixture -Uri $MemberUri -StatusCode 403 -Response $ErrorBody
+            }
+            $null = Enable-MtGraphFixture @fixture -Mode Replay
+            $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
+            (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
+            $row.Result | Should -Be $Expected
+            if ($Detail) { $row.ResultDetail.TestResult | Should -Match $Detail }
+            if ($Expected -eq 'Failed') {
+                $row.ResultDetail.TestResult.Contains('| First \| \[second\] |') | Should -BeTrue
+            }
+        } finally {
+            $null = Disable-MtGraphFixture
+            Pop-Location
+        }
+    }
+
     It '<Name> returns <Expected>' -ForEach $script:PageCases {
         Push-Location $TestDrive
         try {
@@ -136,6 +196,7 @@ Describe 'MT.1109 approval groups' {
                 $approval = @{ isApprovalRequired = $true; approvalStages = @(@{ primaryApprovers = $groups }) }
                 $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @(@{ displayName = 'Approval'; requestApprovalSettings = $approval }) }
                 $null = New-MtGraphFixture @fixture -Uri "beta/groups/$($Other.id)" -Response @{ id = $Other.id; displayName = 'Other group' }
+                $null = New-MtGraphFixture @fixture -Uri ("beta/groups/$($Other.id)" + $script:ExpandQuery) -Response @{ id = $Other.id; displayName = 'Other group'; members = $OtherMembers }
                 $null = New-MtGraphFixture @fixture -Uri ($Uri.Replace($Team.id, $Other.id)) -Response @{ value = $OtherMembers }
             }
             $null = Enable-MtGraphFixture @fixture -Mode Replay
@@ -199,6 +260,7 @@ Describe 'MT.1109 approval groups' {
             $approval = @{ isApprovalRequired = $true; approvalStages = $Stages }
             $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @(@{ displayName = 'Approval'; requestApprovalSettings = $approval }) }
             $null = New-MtGraphFixture @fixture -Uri $GroupUri -StatusCode 403 -Response $ErrorBody
+            $null = New-MtGraphFixture @fixture -Uri ($GroupUri + $script:ExpandQuery) -StatusCode 403 -Response $ErrorBody
             $null = New-MtGraphFixture @fixture -Uri $MemberUri -StatusCode $MemberStatus -Response $MemberBody
             $null = Enable-MtGraphFixture @fixture -Mode Replay
             $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue

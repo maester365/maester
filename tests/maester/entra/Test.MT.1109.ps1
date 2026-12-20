@@ -77,8 +77,9 @@
     $denied = @()
     $incomplete = @()
 
-    # Check each access package for invalid approvers
-    foreach ($package in $packages) {
+    # Collect primary groups across packages before evaluating any stage.
+    $groupIds = [System.Collections.Generic.List[string]]::new()
+    $policySets = foreach ($package in $packages) {
         $packageId = $package.id
         if ([string]::IsNullOrWhiteSpace($packageId)) {
             $readErrors += "Graph returned an access package without an ID."
@@ -91,17 +92,42 @@
         # Get assignment policies
         try {
             $policyArray = @(& $readCollection "identityGovernance/entitlementManagement/accessPackageAssignmentPolicies?`$filter=accessPackage/id eq '$packageId'")
+        } catch {
+            if ($_.Exception.Response.StatusCode -in 401, 403) {
+                $denied += "Graph denied access while checking $(Get-MtSafeMarkdown $packageName)."
+            } else {
+                $readErrors += "Could not read assignment policies or approvers from Graph."
+            }
+            continue
+        }
 
-            # Check each policy for approval workflow issues
-            foreach ($policy in $policyArray) {
-                $policyName = if ($policy.displayName) { $policy.displayName } else { $policy.id }
-
-                # Skip default system policies
-                if ($policyName -like "*All members*" -and $policyName -like "*excluding guests*") {
-                    Write-Verbose "Skipping default system policy: $policyName"
-                    continue
+        $policies = foreach ($policy in $policyArray) {
+            $policyName = if ($policy.displayName) { $policy.displayName } else { $policy.id }
+            if ($policyName -like "*All members*" -and $policyName -like "*excluding guests*") { continue }
+            $settings = $policy.requestApprovalSettings
+            if ($settings.isApprovalRequired -is [bool] -and $settings.isApprovalRequired) {
+                foreach ($stage in $settings.approvalStages) {
+                    foreach ($approver in $stage.primaryApprovers) {
+                        if ($approver.'@odata.type' -eq '#microsoft.graph.groupMembers') {
+                            $id = if ($approver.groupId) { $approver.groupId } else { $approver.id }
+                            $groupIds.Add($id)
+                        }
+                    }
                 }
+            }
+            $policy
+        }
+        [pscustomobject]@{ PackageId = $packageId; PackageName = $packageName; Policies = $policies }
+    }
 
+    $groupErrors = @{}
+    $groupsById = Get-MtEntitlementManagementData -Resource ApproverGroup -Id $groupIds.ToArray() -ErrorsById $groupErrors
+    foreach ($set in $policySets) {
+        $packageId = $set.PackageId
+        $packageName = $set.PackageName
+        try {
+            foreach ($policy in $set.Policies) {
+                $policyName = if ($policy.displayName) { $policy.displayName } else { $policy.id }
                 Write-Verbose "Checking policy: $policyName"
 
                 $requestApprovalSettings = $policy.requestApprovalSettings
@@ -227,14 +253,30 @@
                                 $group = $null
                                 $readingMoreMembers = $false
                                 try {
-                                    $group = Invoke-MtGraphRequest -RelativeUri "groups/$groupId" -ApiVersion beta -ErrorAction Stop
+                                    if ($groupErrors.ContainsKey($groupId)) { throw $groupErrors[$groupId] }
+                                    $group = $groupsById[$groupId][0]
                                     if ($group.id -ne $groupId) {
                                         $stageErrors += "Graph returned an invalid approval group ID."
                                         continue
                                     }
                                     if ($group.displayName) { $groupName = Get-MtSafeMarkdown $group.displayName }
                                     $request = @{ RelativeUri = "groups/$groupId/members"; ApiVersion = 'beta'; ErrorAction = 'Stop' }
-                                    $page = Invoke-MtGraphRequest @request -DisablePaging -Select id, accountEnabled
+                                    # Directory expansions usually stop at 20 without a next link. A proven
+                                    # enabled user is sufficient even when the expansion may be incomplete.
+                                    $useExpansion = $group.members -is [System.Collections.IList] -and $group.members.Count -lt 20
+                                    foreach ($member in $group.members) {
+                                        if ($member.'@odata.type' -ne '#microsoft.graph.user') { continue }
+                                        if ($null -eq $member.accountEnabled) { $useExpansion = $false }
+                                        if ($member.accountEnabled -is [bool] -and $member.accountEnabled -and ![string]::IsNullOrWhiteSpace($member.id)) {
+                                            $useExpansion = $true
+                                            break
+                                        }
+                                    }
+                                    $page = if ($useExpansion) {
+                                        @{ value = $group.members }
+                                    } else {
+                                        Invoke-MtGraphRequest @request -DisablePaging -Select id, accountEnabled
+                                    }
                                     $seenQueries = [System.Collections.Generic.HashSet[string]]::new()
                                     $memberCount = 0
 
@@ -446,7 +488,7 @@
             $packageLink = "https://portal.azure.com/#view/Microsoft_Azure_ELMAdmin/EntitlementMenuBlade/~/overview/entitlementId/$($item.PackageId)"
             $packageName = "[$(Get-MtSafeMarkdown $item.PackageName)]($packageLink)"
 
-            $testResult += "| $packageName | $($item.PolicyName) | $($item.Issue) | $($item.ApproverType) | $($item.ApproverDetails) |`n"
+            $testResult += "| $packageName | $(Get-MtSafeMarkdown $item.PolicyName) | $($item.Issue) | $($item.ApproverType) | $($item.ApproverDetails) |`n"
         }
 
         if ($review) { $testResult += "`n$review`n" }
