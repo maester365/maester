@@ -136,7 +136,10 @@ Describe 'MT.1173 sensitivity labels published for files' {
         if ($Audience) { $detail | Should -Match $Audience }
         if ($Id -eq 'A12') { $detail | Should -Not -Match 'could not be verified' }
         if ($Audience -ne 'All users') { $detail | Should -Not -Match 'All users' }
-        if ($Expected -eq 'Passed') { $detail | Should -Match '\b1 published file-scoped label' }
+        if ($Expected -eq 'Passed') {
+            $detail.TrimStart() | Should -Match '^Well done\. At least one \[sensitivity label\]\([^)]+\) is published for files\.'
+            $detail | Should -Match '\b1 published file-scoped label'
+        }
         if ($Expected -eq 'Skipped') { $row.ResultDetail.TestSkipped | Should -Be 'NotAuthorized' }
         $detail | Should -Not -Match 'Copilot (honors|inherits|cannot honor)'
     }

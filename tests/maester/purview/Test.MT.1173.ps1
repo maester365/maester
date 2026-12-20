@@ -117,7 +117,7 @@
         $investigate = $unknown -and $hasFileLabel -and !$hasPublishedFileLabel
         $portalLink = "https://purview.microsoft.com/informationprotection/labels"
         $testResultMarkdown = if ($hasPublishedFileLabel) {
-            "At least one [sensitivity label]($portalLink) is published for files."
+            "Well done. At least one [sensitivity label]($portalLink) is published for files."
         } elseif ($investigate) {
             "Check the [sensitivity label policies]($portalLink). The file label or its publishing audience could not be verified."
         } else {
