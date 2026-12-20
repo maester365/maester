@@ -7,7 +7,7 @@
         Id = 'MT.1310',
         Title = 'Certificate AIA and CRL publication endpoints should return usable content.',
         Product = 'pki',
-        Feature = 'certificate-inventory',
+        Feature = 'revocation-publication',
         Area = 'infrastructure',
         ResourceType = 'Endpoint',
         Severity = 'Medium',

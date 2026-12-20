@@ -7,7 +7,7 @@
         Id = 'MT.1311',
         Title = 'OCSP endpoints should return a verified status for the issued certificate.',
         Product = 'pki',
-        Feature = 'certificate-inventory',
+        Feature = 'revocation-publication',
         Area = 'infrastructure',
         ResourceType = 'Endpoint',
         Severity = 'Medium',

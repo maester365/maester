@@ -849,6 +849,10 @@
           "name": "Certificate inventory"
         },
         {
+          "key": "revocation-publication",
+          "name": "Certificate publication and revocation"
+        },
+        {
           "key": "tls",
           "name": "TLS"
         }
@@ -1050,7 +1054,7 @@
     },
     {
       "key": "Endpoint",
-      "description": "Configured certificate publication and TLS endpoints."
+      "description": "Individual certificate publication and revocation URLs, including AIA, CDP and OCSP endpoints."
     },
     {
       "key": "CertificateAuthority",

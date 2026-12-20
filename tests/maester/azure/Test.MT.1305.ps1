@@ -14,7 +14,7 @@
         Area = 'data-protection',
         ResourceType = 'AzureResource',
         Severity = 'Medium',
-        UserImpact = 'Medium',
+        UserImpact = 'Low',
         ImplementationCost = 'Medium',
         Mitre = 'T1649',
         Control = 'nist-800-53-r5:SC-17',

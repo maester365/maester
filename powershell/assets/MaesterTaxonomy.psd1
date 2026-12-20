@@ -238,6 +238,7 @@
             Aliases  = @('PKI')
             Features = @(
                 @{ Key = 'certificate-inventory'; Name = 'Certificate inventory' }
+                @{ Key = 'revocation-publication'; Name = 'Certificate publication and revocation' }
                 @{ Key = 'tls'; Name = 'TLS' }
             )
         }
@@ -296,7 +297,7 @@
         @{ Key = 'Trust'; Description = 'Active Directory domain and forest trusts.' }
         @{ Key = 'Permission'; Description = 'Access control entries and delegations on directory objects.' }
         @{ Key = 'Certificate'; Description = 'Public certificates inventoried independently of a specific product.' }
-        @{ Key = 'Endpoint'; Description = 'Configured certificate publication and TLS endpoints.' }
+        @{ Key = 'Endpoint'; Description = 'Individual certificate publication and revocation URLs, including AIA, CDP and OCSP endpoints.' }
         @{ Key = 'CertificateAuthority'; Description = 'Certification authorities, certificate templates and published CA certificates.' }
     )
 
