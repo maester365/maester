@@ -63,10 +63,12 @@
                     Where-Object { $_ -and $_ -ne [guid]::Empty } | Select-Object -Unique)
             $id = $ids[0]
             foreach ($aliasId in $ids) {
-                $byId[$aliasId] = if (!$byId.ContainsKey($aliasId)) { $id }
+                if (!$byId.ContainsKey($aliasId)) { $byId[$aliasId] = $id }
+                elseif ($byId[$aliasId] -ne $id) { $byId[$aliasId] = $null }
             }
             if ($label.Name) {
-                $byName[$label.Name] = if (!$byName.ContainsKey($label.Name)) { $id }
+                if (!$byName.ContainsKey($label.Name)) { $byName[$label.Name] = $id }
+                elseif ($byName[$label.Name] -ne $id) { $byName[$label.Name] = $null }
             }
             if ($id -and $label.ContentType -match 'File') { $fileIds[$id] = $true }
         }

@@ -16,6 +16,8 @@
     $ambiguous[1].Name = 'Mail'
     $duplicateName = @(($original + $fileGroup), $groupedEmail.Clone())
     $duplicateName[1].Name = 'Archive'
+    $sharedAlias = @(($file + @{ ImmutableId = $immutableId }), $email.Clone())
+    $sharedAlias[1].ImmutableId = $immutableId
 
     function New-PolicyFixture {
         param([hashtable] $Properties = @{})
@@ -56,6 +58,8 @@
         @{ Id = 'A09'; Scenario = 'stable GUID after a rename'; Inventory = @($renamed); Audience = 'All users' }
         @{ Id = 'A10'; Scenario = 'immutable ID distinct from the GUID'; Inventory = @(($file + @{ DisplayName = 'Shared'; ImmutableId = $immutableId })); Properties = @{ Labels = @($immutableId) }; Audience = 'All users' }
         @{ Id = 'A11'; Scenario = 'scoped ID alone'; Inventory = @($renamed); Properties = @{ Labels = @(); ScopedLabels = @($fileId) }; Audience = 'All users' }
+        @{ Id = 'A12'; Scenario = 'repeated records resolve both the same ID and name'; Inventory = @($original, $renamed); Properties = @{ Labels = @($fileId, 'Archive') }; Audience = 'All users' }
+        @{ Id = 'A13'; Scenario = 'different canonical IDs share an immutable ID'; Inventory = $sharedAlias; Properties = @{ Labels = @($immutableId) }; Expected = 'Investigate' }
 
         @{ Id = 'P01'; Scenario = 'one user'; Policies = @($one); Audience = 'Selected users or groups' }
         @{ Id = 'P02'; Scenario = 'one Microsoft 365 group'; Properties = @{ ExchangeLocation = @(); ModernGroupLocation = @('GroupA') }; Audience = 'Selected users or groups' }
@@ -130,6 +134,7 @@ Describe 'MT.1173 sensitivity labels published for files' {
             @($detail -split "`n" | Where-Object { $_.StartsWith('|') }) | Should -HaveCount 5
         }
         if ($Audience) { $detail | Should -Match $Audience }
+        if ($Id -eq 'A12') { $detail | Should -Not -Match 'could not be verified' }
         if ($Audience -ne 'All users') { $detail | Should -Not -Match 'All users' }
         if ($Expected -eq 'Passed') { $detail | Should -Match '\b1 published file-scoped label' }
         if ($Expected -eq 'Skipped') { $row.ResultDetail.TestSkipped | Should -Be 'NotAuthorized' }
