@@ -21383,7 +21383,7 @@
     {
       "name": "VaultUris",
       "type": "string[]",
-      "tests": 4
+      "tests": 7
     }
   ],
   "rubric": {
