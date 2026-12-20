@@ -29,7 +29,7 @@
         ResourceType = 'Tenant',
         Severity = 'Medium',
         UserImpact = 'Medium',
-        ImplementationCost = 'Low',
+        ImplementationCost = 'Medium',
         Mitre = 'T1550.004',
         Control = ('cis-m365:5.2.2.18', 'nist-800-53-r5:AC-12'),
         Service = 'Graph',

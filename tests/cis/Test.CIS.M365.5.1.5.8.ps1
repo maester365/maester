@@ -26,7 +26,7 @@
         Feature = 'applications',
         Area = 'applications',
         ResourceType = 'ServicePrincipal',
-        Severity = 'High',
+        Severity = 'Medium',
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1098.001',
