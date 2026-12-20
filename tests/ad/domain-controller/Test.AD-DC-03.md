@@ -22,7 +22,7 @@ Get-SmbServerConfiguration | Select-Object EnableSMB3_1_1Protocol
 
 #### How the Test Works
 
-This test queries the SMB server configuration on each domain controller to check if SMBv3.1.1 protocol is enabled. It reports the count and names of DCs with this protocol enabled.
+This test queries the SMB server configuration on each domain controller to check if SMBv3.1.1 protocol is enabled. It reports the count and names of DCs with this protocol enabled. A DC whose SMB configuration could not be read is named in the result, left out of the counts, and flagged for a manual review.
 
 #### Related Tests
 
