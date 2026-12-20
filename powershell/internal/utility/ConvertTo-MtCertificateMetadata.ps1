@@ -23,7 +23,9 @@
                 NotBefore = [DateTimeOffset]$cert.NotBefore.ToUniversalTime()
                 NotAfter = [DateTimeOffset]$cert.NotAfter.ToUniversalTime()
                 Algorithm = if ($null -eq $key) { 'Unsupported' } else { $algorithm }
-                KeySize = if ($key) { $key.KeySize } else { 0 }
+                # Some OpenSSL providers override only the setter. PowerShell then treats the
+                # property as write-only, but the inherited getter still reports the key size.
+                KeySize = if ($null -ne $key) { $key.get_KeySize() } else { 0 }
                 SignatureAlgorithm = $cert.SignatureAlgorithm.Value
             }
         } finally { if ($key) { $key.Dispose() } }

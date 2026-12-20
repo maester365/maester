@@ -32,6 +32,23 @@ Describe 'Public CA certificates and metadata' {
                     $rows = @(Get-MtAdCaCertificate)
                     $rows.Count | Should -Be 1
                     $rows[0].Certificate.Thumbprint | Should -Be $cert.Thumbprint
+                    $rows[0].Certificate.Algorithm | Should -Be 'RSA'
+                    $rows[0].Certificate.KeySize | Should -Be 2048
+                } finally { $cert.Dispose() }
+            } finally { $key.Dispose() }
+        }
+    }
+
+    It 'reads the public key size from an elliptic curve certificate' {
+        InModuleScope Maester {
+            $key = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+            try {
+                $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=Example', $key, [Security.Cryptography.HashAlgorithmName]::SHA256)
+                $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(1))
+                try {
+                    $metadata = ConvertTo-MtCertificateMetadata -Certificate $cert.RawData
+                    $metadata.Algorithm | Should -Be 'ECDSA'
+                    $metadata.KeySize | Should -Be 256
                 } finally { $cert.Dispose() }
             } finally { $key.Dispose() }
         }
