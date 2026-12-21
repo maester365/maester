@@ -108,17 +108,28 @@
     $declaredWrites = @($manifest.Uses.TenantWrites).Count -gt 0
     $scriptFiles = @($digest.Files | Where-Object { $_.Path -match '\.ps(m?)1$' })
     $scanned = 0
+    $writeCandidates = [System.Collections.Generic.List[pscustomobject]]::new()
     foreach ($f in $scriptFiles) {
         # A pack with a thousand tests takes a while to read, so the count moves while it does.
         if ($scanned++ % 50 -eq 0 -and $scriptFiles.Count -gt 50) { Write-MtPackProgress "Checking the pack's files ($scanned of $($scriptFiles.Count))" }
         $scan = Test-MtPackScriptFile -Path (Join-Path $root $f.Path) -DeclaredHost $declaredHosts -DeclaredModule $declaredModules -DeclaredWrites:$declaredWrites
         foreach ($e in $scan.Errors) { & $fail $e.Code "$($f.Path), line $($e.Line): $($e.Message)" }
         foreach ($finding in $scan.Findings) { & $find $finding.Severity $finding.Code $finding.Message $f.Path $finding.Line }
+        foreach ($w in @($scan.WriteCommands)) { $writeCandidates.Add([pscustomobject]@{ Name = $w.Name; Line = $w.Line; File = $f.Path }) }
         foreach ($name in $scan.Functions) {
             $key = $name.ToLowerInvariant()
             if ($functionFiles.ContainsKey($key)) { & $fail 'DuplicateFunctionName' "The function $name is defined in both $($functionFiles[$key]) and $($f.Path). Function names must be unique within a pack." }
             else { $functionFiles[$key] = $f.Path }
         }
+    }
+    # A command with a verb that changes something, which the pack does not define and PowerShell, Pester and Maester
+    # do not provide, is most likely an Exchange Online or Security & Compliance command: a possible change to the tenant.
+    $knownModules = 'Microsoft.PowerShell.Core', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security', 'Microsoft.PowerShell.Archive', 'ThreadJob', 'Pester', 'Maester'
+    foreach ($group in ($writeCandidates | Group-Object { $_.Name.ToLowerInvariant() })) {
+        $first = $group.Group[0]
+        if ($functionFiles.ContainsKey($group.Name)) { continue }
+        if (Get-Command -Name $first.Name -Module $knownModules -ErrorAction Ignore) { continue }
+        & $find 'Medium' 'PossibleTenantWrite' "Runs $($first.Name), a command that can change something (an Exchange Online or other service command?), and Uses.TenantWrites declares no change to your tenant." $first.File $first.Line
     }
     foreach ($c in $manifest.Connectors) {
         foreach ($fn in 'Connect', 'Test', 'Disconnect', 'Describe', 'Renew') {
@@ -290,8 +301,11 @@ function Test-MtPackScriptFile {
     classes (HttpClient, WebClient, WebRequest, sockets) are a High finding. A web request to a literal host that
     Uses.Network does not list (or with a user name before the host), a module import or install that
     Uses.Modules does not list, and, when Uses.TenantWrites is empty, a write through Invoke-MtGraphRequest or
-    Invoke-MtAzureRequest (a write method, or one set at run time) or a Microsoft Graph command that changes
-    the tenant (New-Mg*, Set-Mg*, Remove-Mg* and the like) are errors: undeclared reach.
+    Invoke-MtAzureRequest (a write method, or one set at run time), a write method sent with Invoke-RestMethod or
+    Invoke-WebRequest to a Microsoft service host, or a Microsoft Graph, Azure, PnP, Teams, SharePoint Online or
+    Entra command that changes the tenant (New-Mg*, Set-AzX, Remove-PnPX and the like) are errors: undeclared reach.
+    Other commands with a verb that changes something (Set-OrganizationConfig) are returned as WriteCommands, for
+    Test-MtPackContent to rate as a possible tenant write unless the pack defines them.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -312,7 +326,7 @@ function Test-MtPackScriptFile {
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref] $tokens, [ref] $parseErrors)
     if ($parseErrors) {
         foreach ($e in ($parseErrors | Select-Object -First 3)) { & $fail 'LoadFailed' "The file does not parse: $($e.Message)" $e.Extent.StartLineNumber }
-        return [pscustomobject]@{ Functions = @(); Errors = $errors.ToArray(); Findings = $findings.ToArray() }
+        return [pscustomobject]@{ Functions = @(); Errors = $errors.ToArray(); Findings = $findings.ToArray(); WriteCommands = @() }
     }
 
     # Nothing may run when the file is loaded.
@@ -343,6 +357,12 @@ function Test-MtPackScriptFile {
         }
         $false
     }
+    # Microsoft services a request changes the tenant through. The sign-in service is not one: a token request is a POST.
+    $tenantHosts = '(^|\.)(graph\.microsoft\.(com|us)|dod-graph\.microsoft\.us|microsoftgraph\.chinacloudapi\.cn|graph\.windows\.net|management\.(azure\.com|usgovcloudapi\.net|chinacloudapi\.cn)|core\.(windows\.net|usgovcloudapi\.net|chinacloudapi\.cn)|database\.(windows\.net|usgovcloudapi\.net|chinacloudapi\.cn)|sharepoint\.(com|us|cn)|sharepoint-mil\.us|outlook\.(com|office\.com|office365\.com|office365\.us)|office365\.(com|us)|protection\.outlook\.com|(api\.)?(securitycenter|security)\.microsoft\.(com|us)|api\.powerplatform\.com|api\.bap\.microsoft\.com|dynamics\.com|teams\.microsoft\.(com|us)|admin\.microsoft\.com|azure\.net|vault\.azure\.net|compliance\.microsoft\.com)$'
+    $writeVerbs = '(New|Set|Update|Remove|Add|Clear|Reset|Revoke|Grant|Restore|Enable|Disable|Register|Unregister|Move|Rename|Copy|Publish|Unpublish|Approve|Deny|Block|Unblock|Start|Stop|Suspend|Resume|Sync|Submit|Send|Lock|Unlock|Confirm|Import|Install|Uninstall|Initialize)'
+    # Commands of those modules that change only the local session.
+    $localCommands = '^\w+-(AzContext|AzDefault|AzConfig|AzEnvironment|AzContextAutosave|AzModule|PnPContext|PnPTraceLog|PnPConnection|PnPPowerShellTelemetry|CsOnlineSession)$'
+    $writeCommands = [System.Collections.Generic.List[pscustomobject]]::new()
     $commands = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true)
     foreach ($command in $commands) {
         $name = $command.GetCommandName()
@@ -364,6 +384,22 @@ function Test-MtPackScriptFile {
                     if ($parsed.UserInfo -or $authority.Contains('@')) { & $fail 'UndeclaredNetwork' "Sends a web request to an address with a user name or password before the host ($($parsed.Host)); Uses.Network cannot declare it." $line }
                     elseif (-not (& $hostAllowed $parsed.Host $DeclaredHost)) { & $fail 'UndeclaredNetwork' "Sends a web request to $($parsed.Host), which Uses.Network does not list." $line }
                 } else { & $find 'Medium' 'DynamicUrl' 'Sends a web request to an address built at run time.' $line }
+                # The method too: a PATCH sent with Invoke-RestMethod changes the tenant as much as one sent with
+                # Invoke-MtGraphRequest. A token request (a POST to the sign-in service) or a POST to another
+                # company's API is not a change to the tenant, so a literal host must be a Microsoft service.
+                if (-not $DeclaredWrites) {
+                    $methodAst = if ($arguments.Named.ContainsKey('Method')) { $arguments.Named['Method'] } elseif ($arguments.Named.ContainsKey('CustomMethod')) { $arguments.Named['CustomMethod'] } else { $null }
+                    $methodText = Get-MtPackLiteralString -Ast $methodAst
+                    $splatted = @($command.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.VariableExpressionAst] -and $_.Splatted }).Count -gt 0
+                    $write = if ($methodText) { $methodText -notmatch '^(Default|Get|Head|Options|Trace)$' } else { [bool]($methodAst -or $splatted) }
+                    $targetHost = if ($parsed) { $parsed.Host } else { $null }
+                    if ($write -and $targetHost -and $targetHost -match $tenantHosts) {
+                        $how = if ($methodText) { "a $($methodText.ToUpperInvariant()) request" } else { 'a request with a method that is set at run time' }
+                        & $fail 'UndeclaredTenantWrite' "Sends $how to $targetHost through $name, a change to your tenant that Uses.TenantWrites does not declare." $line
+                    } elseif ($write -and -not $targetHost) {
+                        & $find 'Medium' 'PossibleTenantWrite' "Sends a request that can change data ($(if ($methodText) { $methodText.ToUpperInvariant() } else { 'a method set at run time' })) through $name to an address built at run time, and Uses.TenantWrites declares no change to your tenant." $line
+                    }
+                }
             }
             '^(Import-Module|ipmo|Install-Module|Install-PSResource|Save-Module|Save-PSResource|Install-Package)$' {
                 $target = if ($arguments.Named.ContainsKey('Name')) { $arguments.Named['Name'] } elseif ($arguments.Positional.Count -gt 0) { $arguments.Positional[0] } else { $null }
@@ -373,8 +409,10 @@ function Test-MtPackScriptFile {
                 elseif ($module -notmatch $microsoftModules -and -not ($DeclaredModule | Where-Object { $_ -eq $module }) -and $module -notmatch '[\\/]') {
                     & $fail 'UndeclaredModule' "Imports the module $module, which Uses.Modules does not list." $line
                 }
+                # Loading or installing a module is checked above, not rated as a change to the tenant.
+                break
             }
-            '^(Invoke-MtGraphRequest|Invoke-MgGraphRequest|Invoke-MtAzureRequest|Invoke-AzRestMethod)$' {
+            '^(Invoke-MtGraphRequest|Invoke-MgGraphRequest|Invoke-MtAzureRequest|Invoke-AzRestMethod|Invoke-PnPSPRestMethod|Invoke-PnPGraphMethod)$' {
                 if ($DeclaredWrites) { break }
                 $method = Get-MtPackLiteralString -Ast $(if ($arguments.Named.ContainsKey('Method')) { $arguments.Named['Method'] } else { $null })
                 # Invoke-MgGraphRequest also takes the method by position.
@@ -390,6 +428,20 @@ function Test-MtPackScriptFile {
             }
             '^(?!Invoke-MgGraphRequest$)(New|Set|Update|Remove|Add|Invoke|Clear|Reset|Revoke|Restore|Confirm|Stop|Start)-Mg' {
                 if (-not $DeclaredWrites) { & $fail 'UndeclaredTenantWrite' "Runs $name, a Microsoft Graph command that can change your tenant, which Uses.TenantWrites does not declare." $line }
+                break
+            }
+            # The same for the other Microsoft modules a pack can use, which act with the signed-in administrator's role.
+            # switch -Regex ignores case, as PowerShell does for command names, so the prefix is not followed by a
+            # case test: Set-TeamsApp and set-pnptenant both count. Cs is not followed by v (Import-Csv).
+            "^$writeVerbs-(Az|PnP|Cs(?!v)|SPO|Entra|Team)" {
+                if (-not $DeclaredWrites -and $name -notmatch $localCommands) { & $fail 'UndeclaredTenantWrite' "Runs $name, a Microsoft 365 or Azure command that can change your tenant, which Uses.TenantWrites does not declare." $line }
+                break
+            }
+            # Exchange Online and Security & Compliance commands have no prefix (Set-OrganizationConfig), so any other
+            # command with a verb that changes something is collected; Test-MtPackContent drops the pack's own functions
+            # and PowerShell's and Maester's commands, and rates the rest a possible write.
+            "^$writeVerbs-" {
+                if (-not $DeclaredWrites) { $writeCommands.Add([pscustomobject]@{ Name = $name; Line = $line }) }
             }
             '^New-Object$' {
                 $type = if ($arguments.Named.ContainsKey('TypeName')) { $arguments.Named['TypeName'] } elseif ($arguments.Positional.Count -gt 0) { $arguments.Positional[0] } else { $null }
@@ -413,7 +465,7 @@ function Test-MtPackScriptFile {
         if ($typeName -match $netType) { & $find 'High' 'DirectNetwork' "Uses the .NET network class $typeName, which can send to hosts that Uses.Network does not list." $node.Extent.StartLineNumber }
     }
 
-    [pscustomobject]@{ Functions = [string[]]$functions; Errors = $errors.ToArray(); Findings = $findings.ToArray() }
+    [pscustomobject]@{ Functions = [string[]]$functions; Errors = $errors.ToArray(); Findings = $findings.ToArray(); WriteCommands = $writeCommands.ToArray() }
 }
 
 function Get-MtPackCommandArgument {

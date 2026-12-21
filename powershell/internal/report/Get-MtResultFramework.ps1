@@ -20,8 +20,9 @@
       (Get-MtFrameworkIndex). Merging the partitions of a run keeps the entries the partitions carry, in place
       of any the merging session discovered (Merge-MtPartitionResult), without detecting conflicts between
       files that different partitions loaded.
-    - NIST SP 800-53 (assets/MaesterNistControls.json) lists only the controls the rows name, with Title and
-      Family, and Complete is $false: a run is never meant to cover the whole catalogue.
+    - NIST SP 800-53 (assets/MaesterNistControls.json) lists only the controls and statements the rows name.
+      A statement keeps its own Id and carries the ParentId, Title and Family of the control or enhancement.
+      Complete is $false: a run is never meant to cover the whole catalogue.
     - A framework key that none of these knows has no entry.
 
     Frameworks are listed in the order Maester ships them, then those of custom suites and packs by key, then NIST.
@@ -102,6 +103,21 @@
     if ($used.ContainsKey($nistKey)) {
         $nist = Get-MtNistControlCatalog
         if ($nist) {
+            # CISA SCuBA's Related values also name statements. The pinned catalogue stops at controls
+            # and enhancements, so only accept these references, never an arbitrary suffix on a known ID.
+            $statements = @{
+                'AC-2'     = 'AC-2d'
+                'AC-17'    = 'AC-17a'
+                'AC-19'    = 'AC-19a'
+                'AC-20'    = 'AC-20b'
+                'AC-21'    = 'AC-21a', 'AC-21b'
+                'AT-2'     = 'AT-2b'
+                'AU-12'    = 'AU-12c'
+                'CM-7'     = 'CM-7b'
+                'IA-5'     = 'IA-5c', 'IA-5g'
+                'SC-7(10)' = 'SC-7(10)(a)'
+                'SC-15'    = 'SC-15a'
+            }
             [pscustomobject][ordered]@{
                 Key          = $nistKey
                 Name         = [string]$nist.Name
@@ -110,6 +126,11 @@
                 Complete     = $false
                 Requirements = @(foreach ($control in $nist.Controls) {
                         if ($used[$nistKey].Contains([string]$control.Id)) { [pscustomobject][ordered]@{ Id = [string]$control.Id; Title = $control.Title; Family = $control.Family } }
+                        foreach ($statement in $statements[$control.Id]) {
+                            if ($used[$nistKey].Contains($statement)) {
+                                [pscustomobject][ordered]@{ Id = $statement; ParentId = $control.Id; Title = $control.Title; Family = $control.Family }
+                            }
+                        }
                     })
             }
         }
