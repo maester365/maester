@@ -155,15 +155,15 @@
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
       [switch] $UseDeviceCode,
 
-      # The environment to connect to. Default is Global. Supported values include China, Germany, Global, USGov, USGovDoD.
-      [ValidateSet('China', 'Germany', 'Global', 'USGov', 'USGovDoD')]
+      # The environment to connect to. Default is Global. Supported values include BleuCloud, China, Germany, Global, USGov, USGovDoD.
+      [ValidateSet('BleuCloud', 'China', 'Germany', 'Global', 'USGov', 'USGovDoD')]
       [string]$Environment = 'Global',
 
       # The Azure environment to connect to. Default is AzureCloud. Supported values include AzureChinaCloud, AzureCloud, AzureUSGovernment.
       [ValidateSet('AzureChinaCloud', 'AzureCloud', 'AzureUSGovernment')]
       [string]$AzureEnvironment = 'AzureCloud',
 
-      # The Exchange environment to connect to. Default is O365Default. Supported values include O365China, O365Default, O365GermanyCloud, O365USGovDoD, O365USGovGCCHigh.
+      # The Exchange environment to connect to. Default is O365Default. Supported values include O365BleuCloud, O365China, O365Default, O365GermanyCloud, O365USGovDoD, O365USGovGCCHigh.
       [ValidateSet('O365China', 'O365Default', 'O365GermanyCloud', 'O365USGovDoD', 'O365USGovGCCHigh')]
       [string]$ExchangeEnvironmentName = 'O365Default',
 
@@ -537,6 +537,10 @@
 
          if ($Service -contains 'SecurityCompliance' -or $Service -contains 'All') {
             $Environments = @{
+                'O365BleuCloud' = @{
+                  ConnectionUri    = 'https://ps.compliance.protection.svc.sovcloud.fr/powershell-liveid/'
+                  AuthZEndpointUri = 'https://login.sovcloud-identity.fr/organizations'
+               }
                'O365China'        = @{
                   ConnectionUri    = 'https://ps.compliance.protection.partner.outlook.cn/powershell-liveid'
                   AuthZEndpointUri = 'https://login.chinacloudapi.cn/common'
