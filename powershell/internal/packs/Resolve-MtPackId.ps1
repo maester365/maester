@@ -12,7 +12,8 @@
        can say it cannot be uninstalled;
     3. the code of a pack in -Lock, in any case;
     4. the source a pack in -Lock was installed from, written any way Install-MtPack reads it: owner/repo/folder,
-       a github.com URL or a folder. owner/repo alone names the one pack installed from that repository.
+       a github.com URL or a folder. A folder that exists is read as a folder first, even when it looks like
+       owner/repo. owner/repo alone names the one pack installed from that repository.
 
     Returns $null when nothing matches. Throws when owner/repo names more than one installed pack.
     #>
@@ -39,20 +40,38 @@
     $byCode = $packs | Where-Object { $_.PSObject.Properties['Code'] -and $_.Code -and ([string]$_.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
     if ($byCode) { return [string]$byCode.Id }
 
+    $installed = @($packs | Where-Object { $_.Source -and $_.Source -ne 'builtin' })
+    # Folder paths are not case-sensitive on Windows and macOS, and may be typed with a trailing separator.
+    $pathComparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
+    $samePath = { param($a, $b) ([string]$a).TrimEnd('/', '\').Equals(([string]$b).TrimEnd('/', '\'), $pathComparison) }
+
+    # A folder that exists names a pack installed from it, even when it reads like owner/repo (packs/sample).
+    if (Test-Path -LiteralPath $text -PathType Container) {
+        $full = (Resolve-Path -LiteralPath $text).Path
+        $local = $installed | Where-Object { & $samePath $_.Source $full } | Select-Object -First 1
+        if ($local) { return [string]$local.Id }
+    }
+
     $source = try { ConvertFrom-MtPackSource -Source $text } catch { $null }
     if (-not $source -or $source.Kind -eq 'BuiltIn' -or -not $source.Display) { return $null }
-    # GitHub names are not case-sensitive, and neither are folder paths on Windows and macOS. A folder may be
-    # typed with a trailing separator that the recorded path does not have.
-    $comparison = if ($source.Kind -eq 'GitHub' -or -not $IsLinux) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
-    $trim = { param($path) if ($source.Kind -eq 'Local') { ([string]$path).TrimEnd('/', '\') } else { [string]$path } }
-    $display = & $trim $source.Display
-    $installed = @($packs | Where-Object { $_.Source -and $_.Source -ne 'builtin' })
-    $exact = $installed | Where-Object { (& $trim $_.Source).Equals($display, $comparison) } | Select-Object -First 1
-    if ($exact) { return [string]$exact.Id }
-    if ($source.Kind -ne 'GitHub' -or $source.Folder) { return $null }
+    if ($source.Kind -eq 'Local') {
+        $local = $installed | Where-Object { & $samePath $_.Source $source.Display } | Select-Object -First 1
+        if ($local) { return [string]$local.Id }
+        return $null
+    }
 
-    $fromRepo = @($installed | Where-Object { ([string]$_.Source).StartsWith("$($source.Display)/", $comparison) })
-    if ($fromRepo.Count -gt 1) { throw "More than one installed pack comes from $($source.Display): $(($fromRepo | ForEach-Object Id) -join ', '). Name one by its Id or code." }
+    # GitHub owner and repository names are not case-sensitive; a folder in the repository is.
+    $repo = "github.com/$($source.Owner)/$($source.Repo)"
+    $fromRepo = @($installed | Where-Object {
+            $s = [string]$_.Source
+            $s.StartsWith($repo, [System.StringComparison]::OrdinalIgnoreCase) -and ($s.Length -eq $repo.Length -or $s[$repo.Length] -eq '/')
+        })
+    if ($source.Folder) {
+        $inFolder = $fromRepo | Where-Object { ([string]$_.Source).Substring($repo.Length).Equals("/$($source.Folder)", [System.StringComparison]::Ordinal) } | Select-Object -First 1
+        if ($inFolder) { return [string]$inFolder.Id }
+        return $null
+    }
+    if ($fromRepo.Count -gt 1) { throw "More than one installed pack comes from $repo`: $(($fromRepo | ForEach-Object Id) -join ', '). Name one by its Id or code." }
     if ($fromRepo.Count -eq 1) { return [string]$fromRepo[0].Id }
     $null
 }

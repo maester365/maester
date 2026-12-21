@@ -49,24 +49,40 @@
             $resolved = try { Resolve-MtPackId -Name $name -Lock $lock } catch { Write-Error $_.Exception.Message; continue }
             if ($resolved) { $resolved } else { Write-Error "The pack $name is not installed in '$($where.LockPath)'." }
         }) | Select-Object -Unique
-    $removed = [System.Collections.Generic.List[string]]::new()
+    $pending = [System.Collections.Generic.List[string]]::new()
     foreach ($packId in $packIds) {
         if (Get-MtBuiltInPack | Where-Object Id -EQ $packId) {
             Write-Error "The pack $packId ships with Maester and cannot be uninstalled. To turn it off, add { `"Id`": `"$packId`", `"Enabled`": false } to Packs in maester-config.json."
             continue
         }
-        $entry = $lock.Packs | Where-Object Id -EQ $packId | Select-Object -First 1
-        if (-not $entry) { Write-Error "The pack $packId is not installed in '$($where.LockPath)'."; continue }
-        $dependents = @($lock.Packs | Where-Object { $_.Id -notin $packIds -and @($_.Requires) -contains $packId } | ForEach-Object Id)
-        if ($dependents.Count -gt 0) { Write-Error "The pack $packId is required by $($dependents -join ', '); uninstall those first."; continue }
-        if (-not $PSCmdlet.ShouldProcess($packId, 'Uninstall the pack')) { continue }
-        $lock.Packs = @($lock.Packs | Where-Object Id -NE $packId)
-        $modules = foreach ($m in $lock.Modules) {
-            $m.RequiredBy = @(@($m.RequiredBy) | Where-Object { $_ -ne $packId })
-            if ($m.RequiredBy.Count -gt 0) { $m }
+        if (-not ($lock.Packs | Where-Object Id -EQ $packId)) { Write-Error "The pack $packId is not installed in '$($where.LockPath)'."; continue }
+        $pending.Add($packId)
+    }
+    # Dependents go first: a pack is removed only when no pack left in the lock requires it, so a pack that is
+    # kept (not named, required by one that is kept, or declined at the prompt) keeps what it requires.
+    $removed = [System.Collections.Generic.List[string]]::new()
+    do {
+        $progress = $false
+        foreach ($packId in @($pending)) {
+            if ($lock.Packs | Where-Object { @($_.Requires) -contains $packId }) { continue }
+            $null = $pending.Remove($packId)
+            $progress = $true
+            # With -WhatIf, ShouldProcess returns $false: plan the removal in memory so the preview shows the
+            # whole chain. Nothing is written, because $removed stays empty. A pack declined at -Confirm is kept.
+            $confirmed = $PSCmdlet.ShouldProcess($packId, 'Uninstall the pack')
+            if (-not $confirmed -and -not $WhatIfPreference) { continue }
+            $lock.Packs = @($lock.Packs | Where-Object Id -NE $packId)
+            $modules = foreach ($m in $lock.Modules) {
+                $m.RequiredBy = @(@($m.RequiredBy) | Where-Object { $_ -ne $packId })
+                if ($m.RequiredBy.Count -gt 0) { $m }
+            }
+            $lock.Modules = @($modules)
+            if ($confirmed) { $removed.Add($packId) }
         }
-        $lock.Modules = @($modules)
-        $removed.Add($packId)
+    } while ($progress)
+    foreach ($packId in $pending) {
+        $dependents = @($lock.Packs | Where-Object { @($_.Requires) -contains $packId } | ForEach-Object Id)
+        Write-Error "The pack $packId is required by $($dependents -join ', '); uninstall those first."
     }
     if ($removed.Count -eq 0) { return }
     Write-MtPackLock -Path $where.LockPath -Lock $lock
