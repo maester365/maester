@@ -15,9 +15,9 @@
        a github.com URL or a folder. A folder that exists is read only as a folder, even when it looks like
        owner/repo. owner/repo alone names the one pack installed from that repository.
 
-    Returns $null when nothing matches. Throws when owner/repo names more than one installed pack, and when the
-    name is the Id or code of one pack and also a folder another pack was installed from (nis2 for the code NIS2
-    and the folder ./nis2): the caller then names the pack by its Id, or the folder as ./nis2.
+    Returns $null when nothing matches. An Id always names its pack. Throws when owner/repo or a folder names more
+    than one installed pack, and when the name is the code of one pack and also a folder another pack was
+    installed from (nis2 for the code NIS2 and the folder ./nis2): the caller then names the pack by its Id.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -33,10 +33,14 @@
 
     $text = $Name.Trim()
     $packs = @(@($Lock.Packs) | Where-Object { $_ })
-    $byName = $packs | Where-Object { [string]$_.Id -eq $text } | Select-Object -First 1
-    if (-not $byName) { $byName = Get-MtBuiltInPack | Where-Object { $_.Id -eq $text -or ($_.Manifest -and ([string]$_.Manifest.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase)) } | Select-Object -First 1 }
-    if (-not $byName) { $byName = $packs | Where-Object { $_.PSObject.Properties['Code'] -and $_.Code -and ([string]$_.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1 }
-    $nameId = if ($byName) { [string]$byName.Id }
+    # An Id names one pack, even when a folder has the same name.
+    $byId = $packs | Where-Object { [string]$_.Id -eq $text } | Select-Object -First 1
+    if (-not $byId) { $byId = Get-MtBuiltInPack | Where-Object Id -EQ $text | Select-Object -First 1 }
+    if ($byId) { return [string]$byId.Id }
+
+    $byCode = Get-MtBuiltInPack | Where-Object { $_.Manifest -and ([string]$_.Manifest.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+    if (-not $byCode) { $byCode = $packs | Where-Object { $_.PSObject.Properties['Code'] -and $_.Code -and ([string]$_.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1 }
+    $nameId = if ($byCode) { [string]$byCode.Id }
     $isFolder = Test-Path -LiteralPath $text -PathType Container
     if ($nameId -and -not $isFolder) { return $nameId }
 
@@ -48,12 +52,14 @@
     # A folder that exists names only a pack installed from it, even when it reads like owner/repo (packs/sample).
     if ($isFolder) {
         $full = (Resolve-Path -LiteralPath $text).Path
-        $local = $installed | Where-Object { & $samePath $_.Source $full } | Select-Object -First 1
-        if ($nameId -and $local -and [string]$local.Id -ne $nameId) {
-            throw "$text names two packs: $nameId by its Id or code, and $($local.Id) installed from the folder $full. Name the pack by its Id, or the folder as ./$text."
+        $local = @($installed | Where-Object { & $samePath $_.Source $full })
+        $others = @($local | Where-Object { [string]$_.Id -ne $nameId })
+        if ($nameId -and $others) {
+            throw "$text names more than one pack: $nameId by its code, and $(($others | ForEach-Object Id) -join ', ') installed from the folder $full. Name the pack by its Id."
         }
         if ($nameId) { return $nameId }
-        if ($local) { return [string]$local.Id }
+        if ($local.Count -gt 1) { throw "More than one installed pack comes from the folder $full`: $(($local | ForEach-Object Id) -join ', '). Name one by its Id." }
+        if ($local.Count -eq 1) { return [string]$local[0].Id }
         return $null
     }
 

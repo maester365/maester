@@ -665,12 +665,27 @@ Describe 'Installing and loading a pack' {
             @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = 'github.com/contoso/reference' },
             @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path })
         Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
-        "$failed" | Should -Match 'nis2 names two packs: contoso.reference .* and contoso.local'
+        "$failed" | Should -Match 'nis2 names more than one pack: contoso.reference by its code, and contoso.local'
         (& $ids).Count | Should -Be 2
         Uninstall-MtPack './nis2'
         & $ids | Should -Be 'contoso.reference'
         Uninstall-MtPack 'nis2'
         & $ids | Should -BeNullOrEmpty
+
+        # Every pack installed from the folder is checked against the code, and a folder named after an Id
+        # does not hide the pack with that Id.
+        $null = New-Item -ItemType Directory -Path 'contoso.reference' -Force
+        & $setPacks @(
+            @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = (Resolve-Path 'nis2').Path },
+            @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path },
+            @{ Id = 'contoso.other'; Code = 'OTHER'; Source = (Resolve-Path 'contoso.reference').Path })
+        Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'nis2 names more than one pack: contoso.reference by its code, and contoso.local'
+        Uninstall-MtPack './nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from the folder .*: contoso.reference, contoso.local'
+        (& $ids).Count | Should -Be 3
+        Uninstall-MtPack 'contoso.reference'
+        & $ids | Should -Be 'contoso.local', 'contoso.other'
 
         # Owner and repository match in any case; the folder must match its case.
         & $setPacks @(
