@@ -45,14 +45,34 @@
     if ($nameId -and -not $isFolder) { return $nameId }
 
     $installed = @($packs | Where-Object { $_.Source -and $_.Source -ne 'builtin' })
-    # A folder may be typed with a trailing separator. An exact match wins; on Windows and macOS a folder typed in
-    # another case also matches, unless the volume is case-sensitive and holds a pack from the exact path.
+    # Two folder paths name the same folder when their names on disk match. Each part of a folder that exists is
+    # read as the file system stores it: the exact name when there is one, else the one name that differs only in
+    # case (a volume that ignores case). A case-sensitive volume with Alpha and alpha keeps them apart.
+    $onDisk = {
+        param($path)
+        # Keep the separator of a root: C: alone is the current folder on drive C.
+        $text = [string]$path
+        $trimmed = $text.TrimEnd('/', '\')
+        if ($trimmed -and -not $trimmed.EndsWith(':')) { $text = $trimmed }
+        if (-not $text -or -not (Test-Path -LiteralPath $text -PathType Container)) { return $text }
+        $options = [System.IO.EnumerationOptions]@{ MatchCasing = 'CaseInsensitive'; AttributesToSkip = 0 }
+        $dir = [System.IO.DirectoryInfo]::new((Resolve-Path -LiteralPath $text).Path)
+        $names = [System.Collections.Generic.List[string]]::new()
+        while ($dir.Parent) {
+            $found = @($dir.Parent.EnumerateDirectories($dir.Name, $options) | ForEach-Object Name)
+            $exact = $found | Where-Object { $_ -ceq $dir.Name }
+            $names.Insert(0, $(if ($exact -or $found.Count -ne 1) { $dir.Name } else { $found[0] }))
+            $dir = $dir.Parent
+        }
+        # A Windows root (C:\ or \\server\share\) ignores case.
+        $root = if ($IsWindows) { $dir.FullName.ToUpperInvariant() } else { $dir.FullName }
+        [System.IO.Path]::Combine(@($root) + $names)
+    }
     $fromFolder = {
         param($path)
-        $same = { param($a, $b, $how) ([string]$a).TrimEnd('/', '\').Equals(([string]$b).TrimEnd('/', '\'), $how) }
-        $exact = @($installed | Where-Object { & $same $_.Source $path ([System.StringComparison]::Ordinal) })
-        if ($exact -or $IsLinux) { return , $exact }
-        , @($installed | Where-Object { & $same $_.Source $path ([System.StringComparison]::OrdinalIgnoreCase) })
+        $target = & $onDisk $path
+        # Only a local source is a full path; github.com/owner/repo is matched as a repository, never as a folder.
+        , @($installed | Where-Object { [System.IO.Path]::IsPathRooted([string]$_.Source) -and (& $onDisk $_.Source).Equals($target, [System.StringComparison]::Ordinal) })
     }
     $one = {
         param($found, $where)

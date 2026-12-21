@@ -651,13 +651,16 @@ Describe 'Installing and loading a pack' {
         Uninstall-MtPack 'local/sample'
         & $ids | Should -BeNullOrEmpty
 
-        # A pack from the exact folder wins over one recorded in another case, as on a case-sensitive volume.
-        $exact = (Resolve-Path 'local/sample').Path
-        & $setPacks @(
-            @{ Id = 'contoso.exact'; Code = 'EXA'; Source = $exact },
-            @{ Id = 'contoso.upper'; Code = 'UPP'; Source = $exact.ToUpperInvariant() })
-        Uninstall-MtPack 'local/sample'
-        & $ids | Should -Be 'contoso.upper'
+        # On a case-sensitive volume (Linux), Alpha and alpha are two folders: alpha names no pack from Alpha.
+        $null = New-Item -ItemType Directory -Path 'case/Alpha' -Force
+        if (-not (Test-Path -LiteralPath 'case/alpha')) {
+            $null = New-Item -ItemType Directory -Path 'case/alpha'
+            & $setPacks @(@{ Id = 'contoso.alpha'; Code = 'ALP'; Source = (Resolve-Path 'case/Alpha').Path })
+            Uninstall-MtPack './case/alpha' -ErrorVariable failed -ErrorAction SilentlyContinue
+            "$failed" | Should -Match 'The pack ./case/alpha is not installed'
+            Uninstall-MtPack './case/Alpha'
+            & $ids | Should -BeNullOrEmpty
+        }
 
         # A folder that exists but no pack came from is not read as owner/repo instead.
         & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
@@ -666,6 +669,14 @@ Describe 'Installing and loading a pack' {
         & $ids | Should -Be 'contoso.remote'
         Uninstall-MtPack 'github.com/local/sample'
         & $ids | Should -BeNullOrEmpty
+
+        # Nor is a folder that happens to be named like a GitHub source.
+        $null = New-Item -ItemType Directory -Path 'github.com/local/sample' -Force
+        & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
+        Uninstall-MtPack './github.com/local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack ./github.com/local/sample is not installed'
+        & $ids | Should -Be 'contoso.remote'
+        Remove-Item -LiteralPath 'github.com' -Recurse -Force
 
         # A name that is one pack's code and the folder of another names neither; ./folder and the Id do.
         $null = New-Item -ItemType Directory -Path 'nis2' -Force
