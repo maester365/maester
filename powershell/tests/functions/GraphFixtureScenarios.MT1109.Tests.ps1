@@ -15,11 +15,13 @@ BeforeDiscovery {
         @{ Case = 'missing settings'; Uri = $policies; Status = 200; Body = @{ value = @(@{ requestApprovalSettings = $null }) }; Expected = 'Error'; Detail = 'approval settings' }
         @{ Case = 'empty group'; Uri = $members; Status = 200; Body = @{ value = @() }; Expected = 'Failed'; Detail = 'Group has no members' }
         @{ Case = 'device only'; Uri = $members; Status = 200; Body = @{ value = @($device) }; Expected = 'Failed'; Detail = 'Group has no user members' }
-        @{ Case = 'nested group only'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
+        @{ Case = 'nested group only'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; Transitive = @(); Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
         @{ Case = 'nested group with an enabled member'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; Transitive = @($enabled); Expected = 'Passed'; Detail = 'All approval workflows have valid approvers' }
         @{ Case = 'nested group lookup denied'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; TransitiveStatus = 403; Expected = 'Skipped'; Detail = 'Graph denied access to the nested members of Team approvers' }
         @{ Case = 'nested group lookup unavailable'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; TransitiveStatus = 503; Expected = 'Error'; Detail = 'Could not read the nested members of Team approvers' }
-        @{ Case = 'nested and disabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, ($user + @{ accountEnabled = $false })) }; Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
+        @{ Case = 'nested member without an ID'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; Transitive = @(@{ '@odata.type' = '#microsoft.graph.user' }); Expected = 'Error'; Detail = 'nested member without an ID for Team approvers' }
+        @{ Case = 'nested lookup with an empty page and a next link'; Uri = $members; Status = 200; Body = @{ value = @($nested) }; Transitive = @(); TransitiveNext = $true; Expected = 'Skipped'; Detail = 'Could not read all nested members of Team approvers' }
+        @{ Case = 'nested and disabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, ($user + @{ accountEnabled = $false })) }; Transitive = @(); Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
         @{ Case = 'null collection'; Uri = $members; Status = 200; Body = @{ value = $null }; Expected = 'Error'; Detail = 'Could not read' }
         @{ Case = 'invalid account status'; Uri = $members; Status = 200; Body = @{ value = @(($user + @{ accountEnabled = 'true' })) }; Expected = 'Error'; Detail = 'invalid account status' }
         @{ Case = 'unknown account status'; Uri = $members; Status = 200; Body = @{ value = @($user) }; Expected = 'Investigate'; Detail = 'No enabled direct user' }
@@ -79,6 +81,7 @@ BeforeDiscovery {
         @{
             Name = 'nested and unknown members without an enabled user'
             Expanded = @($unknownType, $nested)
+            Transitive = @()
             Expected = 'Investigate'
             Detail = 'No enabled user could be verified in Team .* or its nested groups.*account status not returned'
         }
@@ -93,7 +96,7 @@ BeforeDiscovery {
         @{ Name = 'a direct enabled user'; Expanded = @($enabled); Expected = 'Passed' }
         @{ Name = 'only disabled users'; Expanded = @($disabled); Expected = 'Failed'; Detail = 'All user members are disabled' }
         @{ Name = 'an empty group'; Expanded = @(); Expected = 'Failed'; Detail = 'Group has no members' }
-        @{ Name = 'a nested group'; Expanded = @($nested); Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
+        @{ Name = 'a nested group'; Expanded = @($nested); Transitive = @(); Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
         @{ Name = 'a nested group with an enabled member'; Expanded = @($nested); Transitive = @($enabled); Expected = 'Passed' }
         @{ Name = 'an enabled service principal'; Expanded = @($principal); Expected = 'Failed'; Detail = 'Group has no user members' }
         @{ Name = 'an enabled device'; Expanded = @(($device + @{ accountEnabled = $true })); Expected = 'Failed'; Detail = 'Group has no user members' }
@@ -156,7 +159,7 @@ BeforeDiscovery {
         @{ Name = 'empty'; Members = @(); Expected = 'Failed'; Detail = 'Group has no members' }
         @{ Name = 'disabled'; Members = @(($user + @{ accountEnabled = $false })); Expected = 'Failed'; Detail = 'All user members are disabled' }
         @{ Name = 'enabled'; Members = @($enabled); Expected = 'Passed' }
-        @{ Name = 'nested'; Members = @($nested); Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
+        @{ Name = 'nested'; Members = @($nested); Transitive = @(); Expected = 'Failed'; Detail = 'No enabled users, including nested groups' }
         @{ Name = 'denied members'; Denied = $true; Expected = 'Skipped'; Detail = 'Team approvers' }
         @{ Name = 'enabled in another stage'; Members = @($enabled); Separate = $true; Expected = 'Skipped' }
     )) {
@@ -172,6 +175,7 @@ BeforeDiscovery {
                 First = $first
                 Expected = $case.Expected
                 Detail = $case.Detail
+                Transitive = $case.Transitive
                 Policies = $policies
                 Stages = @($stages)
                 GroupUri = "beta/groups/$($denied.id)"
@@ -190,8 +194,11 @@ BeforeAll {
     $script:ExpandQuery = '?$select=id,displayName&$expand=members($select=id,accountEnabled)'
     # A group with a nested group and no enabled direct user is checked for an enabled user at any depth.
     $script:TransitiveUri = 'beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/transitiveMembers/microsoft.graph.user?$count=true&$filter=accountEnabled eq true&$select=id&$top=1'
-    function Add-TransitiveFixture ([string] $Path, [string] $Scenario, [object[]] $Members, [int] $Status) {
-        $response = if ($Status -and $Status -ne 200) { @{ error = @{ code = 'TestError'; message = 'Private Graph response' } } } else { @{ value = @($Members | Where-Object { $_ }) } }
+    # Only cases that expect the nested lookup get a fixture, so an unexpected request counts as missing.
+    function Add-TransitiveFixture ([string] $Path, [string] $Scenario, [object[]] $Members, [int] $Status, [bool] $HasNext) {
+        if ($null -eq $Members -and !$Status) { return }
+        $response = if ($Status) { @{ error = @{ code = 'TestError'; message = 'Private Graph response' } } } else { @{ value = $Members } }
+        if ($HasNext) { $response['@odata.nextLink'] = "https://graph.microsoft.com/$script:TransitiveUri&`$skiptoken=maester-page-2" }
         $null = New-MtGraphFixture -Path $Path -Scenario $Scenario -Uri $script:TransitiveUri -StatusCode $(if ($Status) { $Status } else { 200 }) -Response $response
     }
 }
@@ -223,7 +230,7 @@ Describe 'MT.1109 approval groups' {
                 # These cases must not depend on a separate members request.
                 $null = New-MtGraphFixture @fixture -Uri $MemberUri -StatusCode 403 -Response $ErrorBody
             }
-            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus
+            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus -HasNext ([bool] $TransitiveNext)
             $null = Enable-MtGraphFixture @fixture -Mode Replay
             $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
             (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
@@ -267,7 +274,7 @@ Describe 'MT.1109 approval groups' {
                 $null = New-MtGraphFixture @fixture -Uri ("beta/groups/$($Other.id)" + $script:ExpandQuery) -Response @{ id = $Other.id; displayName = 'Other group'; members = $OtherMembers }
                 $null = New-MtGraphFixture @fixture -Uri ($Uri.Replace($Team.id, $Other.id)) -Response @{ value = $OtherMembers }
             }
-            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus
+            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus -HasNext ([bool] $TransitiveNext)
             $null = Enable-MtGraphFixture @fixture -Mode Replay
             $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
             $status = Get-MtGraphFixtureStatus
@@ -299,7 +306,7 @@ Describe 'MT.1109 approval groups' {
             if ($null -ne $Members) {
                 $null = New-MtGraphFixture @fixture -Uri $MemberUri -Response @{ value = $Members }
             }
-            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus
+            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus -HasNext ([bool] $TransitiveNext)
             $null = Enable-MtGraphFixture @fixture -Mode Replay
             $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
             (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
@@ -332,7 +339,7 @@ Describe 'MT.1109 approval groups' {
             $null = New-MtGraphFixture @fixture -Uri $GroupUri -StatusCode 403 -Response $ErrorBody
             $null = New-MtGraphFixture @fixture -Uri ($GroupUri + $script:ExpandQuery) -StatusCode 403 -Response $ErrorBody
             $null = New-MtGraphFixture @fixture -Uri $MemberUri -StatusCode $MemberStatus -Response $MemberBody
-            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus
+            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus -HasNext ([bool] $TransitiveNext)
             $null = Enable-MtGraphFixture @fixture -Mode Replay
             $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
             (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
@@ -352,7 +359,7 @@ Describe 'MT.1109 approval groups' {
             $scenario = $Case.Replace(' ', '-')
             Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
             $null = New-MtGraphFixture -Path $TestDrive -Scenario $scenario -Uri $Uri -StatusCode $Status -Response $Body
-            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus
+            Add-TransitiveFixture -Path $TestDrive -Scenario $scenario -Members $Transitive -Status $TransitiveStatus -HasNext ([bool] $TransitiveNext)
             $null = Enable-MtGraphFixture -Mode Replay -Path $TestDrive -Scenario $scenario
             $row = Invoke-MtTest -Id MT.1109 -Config @{} -WarningAction SilentlyContinue
             (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0

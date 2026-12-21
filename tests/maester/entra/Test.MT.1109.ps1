@@ -381,8 +381,17 @@
                                             $stageErrors += "Graph returned an invalid nested member collection for $groupName."
                                             continue
                                         }
-                                        if (@($transitive.value | Where-Object { ![string]::IsNullOrWhiteSpace($_.id) }).Count -gt 0) {
-                                            $stageEnabled = $true
+                                        if ($transitive.value.Count -gt 0) {
+                                            if ([string]::IsNullOrWhiteSpace($transitive.value[0].id)) {
+                                                $stageErrors += "Graph returned a nested member without an ID for $groupName."
+                                            } else {
+                                                $stageEnabled = $true
+                                            }
+                                            continue
+                                        }
+                                        # An empty page with a next link doesn't prove that no enabled user exists.
+                                        if ($transitive.'@odata.nextLink') {
+                                            $stageIncomplete += "Could not read all nested members of $groupName from Graph."
                                             continue
                                         }
                                     }
