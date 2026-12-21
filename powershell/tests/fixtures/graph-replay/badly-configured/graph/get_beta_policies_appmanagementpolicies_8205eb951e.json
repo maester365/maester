@@ -1,0 +1,34 @@
+{
+  "note": "A custom policy turns the wildcard restriction off for the apps it is assigned to.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/appmanagementpolicies",
+    "key": "GET beta/policies/appmanagementpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#policies/appManagementPolicies",
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000001314",
+          "displayName": "Legacy portal exemption",
+          "description": "Lets the legacy portal keep its wildcard redirect URI.",
+          "isEnabled": true,
+          "restrictions": {
+            "passwordCredentials": [],
+            "keyCredentials": [],
+            "applicationRestrictions": {
+              "redirectUris": {
+                "uriWithWildcard": {
+                  "state": "disabled",
+                  "excludeFormats": null
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
