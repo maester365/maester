@@ -21,8 +21,8 @@
       single-page apps.
 
     The scheme and domain restrictions only evaluate redirect URIs that are added or changed after they are turned
-    on. The wildcard restriction checks the whole redirect URI list on each update, so an existing wildcard URI blocks
-    saving changes to that app until it is removed. Neither removes existing redirect URIs. The result
+    on. When enforced, the wildcard restriction checks the whole redirect URI list each time an app's redirect URIs
+    are updated, so an existing wildcard URI that no exception covers blocks saving those updates until it is removed. Neither removes existing redirect URIs. The result
     lists every redirect URI restriction, its exceptions, a creation-date scope that leaves older apps out, and any
     custom app management policy that turns a redirect URI restriction off or into report mode for the apps it is
     assigned to. Domain restrictions are shown but don't change the result.
@@ -228,14 +228,14 @@
         '; exempt (public client): ' + (& $FormatList @($BlockedScheme.publicClient.exemptFormats))
     $Table += "`n| Block redirect URI schemes | $(& $GetMode $BlockedScheme) | $SchemeSettings |"
     $Table += "`n| Require specific redirect URI schemes | $(& $GetMode $AllowedScheme) | Allowed (global): $(& $FormatList @($AllowedScheme.allowedSchemes)); web: $(& $FormatList @($AllowedScheme.web.allowedSchemes)); SPA: $(& $FormatList @($AllowedScheme.spa.allowedSchemes)); public client: $(& $FormatList @($AllowedScheme.publicClient.allowedSchemes)) |"
-    $Table += "`n| Block redirect URI domains | $(& $GetMode $BlockedDomain) | Blocked: $(& $FormatList @($BlockedDomain.blockedDomains)) |"
-    $Table += "`n| Require specific redirect URI domains | $(& $GetMode $AllowedDomain) | Allowed: $(& $FormatList @($AllowedDomain.allowedDomains)) |"
+    $Table += "`n| Block redirect URI domains | $(& $GetMode $BlockedDomain) | Blocked (global): $(& $FormatList @($BlockedDomain.blockedDomains)); web: $(& $FormatList @($BlockedDomain.web.blockedDomains)); SPA: $(& $FormatList @($BlockedDomain.spa.blockedDomains)); public client: $(& $FormatList @($BlockedDomain.publicClient.blockedDomains)) |"
+    $Table += "`n| Require specific redirect URI domains | $(& $GetMode $AllowedDomain) | Allowed (global): $(& $FormatList @($AllowedDomain.allowedDomains)); web: $(& $FormatList @($AllowedDomain.web.allowedDomains)); SPA: $(& $FormatList @($AllowedDomain.spa.allowedDomains)); public client: $(& $FormatList @($AllowedDomain.publicClient.allowedDomains)) |"
 
     $NoteText = ''
     if ($Notes.Count -gt 0) {
         $NoteText = "`n`n**Review:**`n`n" + (($Notes | ForEach-Object { "- $_" }) -join "`n")
     }
-    $Footer = "`n`nThe scheme and domain restrictions only check redirect URIs that are added or changed after they're turned on. The wildcard restriction checks an app's whole redirect URI list when it is updated, so an existing wildcard URI stops changes to that app from saving until it is removed. Neither removes existing redirect URIs. To find wildcard and other unsafe redirect URIs that app registrations already have, run the Zero Trust Assessment pack (test ZTA.21885) or review **Authentication** on each app registration."
+    $Footer = "`n`nThe scheme and domain restrictions only check redirect URIs that are added or changed after they're turned on. When enforced, the wildcard restriction checks an app's whole redirect URI list each time its redirect URIs are updated, so an existing wildcard URI that no exception covers stops those updates from saving until it is removed. Neither removes existing redirect URIs. To find wildcard and other unsafe redirect URIs that app registrations already have, run the Zero Trust Assessment pack (test ZTA.21885) or review **Authentication** on each app registration."
 
     if ($Problems.Count -eq 0) {
         Add-MtTestResultDetail -Result ("Well done. Your tenant's app management policy blocks new wildcard and plain-HTTP redirect URIs on app registrations." + $Table + $NoteText + $Footer)
