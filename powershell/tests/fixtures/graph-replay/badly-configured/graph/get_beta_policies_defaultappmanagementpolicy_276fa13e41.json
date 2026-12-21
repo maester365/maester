@@ -1,0 +1,46 @@
+{
+  "note": "MT.1313 fails: no redirect URI restriction is configured.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/defaultappmanagementpolicy",
+    "key": "GET beta/policies/defaultappmanagementpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#policies/defaultAppManagementPolicy/$entity",
+      "id": "fa4efa4e-0000-4000-8000-000000001313",
+      "displayName": "Default app management tenant policy",
+      "description": "Default tenant policy that enforces app management restrictions on applications and service principals. To apply policy to targeted resources, create a new policy under appManagementPolicies collection.",
+      "isEnabled": true,
+      "applicationRestrictions": {
+        "passwordCredentials": [
+          {
+            "restrictionType": "passwordAddition",
+            "state": "disabled",
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z",
+            "maxLifetime": null,
+            "excludeActors": null
+          }
+        ],
+        "keyCredentials": [],
+        "redirectUris": null,
+        "identifierUris": {
+          "nonDefaultUriAddition": null,
+          "uriAdditionWithoutUniqueTenantIdentifier": {
+            "state": "enabled",
+            "isStateSetByMicrosoft": false,
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z",
+            "excludeAppsReceivingV2Tokens": true,
+            "excludeSaml": true,
+            "excludeActors": null
+          }
+        }
+      },
+      "servicePrincipalRestrictions": {
+        "passwordCredentials": [],
+        "keyCredentials": []
+      }
+    }
+  }
+}

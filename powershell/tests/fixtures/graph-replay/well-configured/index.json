@@ -37,6 +37,16 @@
       "status": 200
     },
     {
+      "key": "GET beta/policies/appmanagementpolicies",
+      "file": "graph/get_beta_policies_appmanagementpolicies_8205eb951e.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/policies/defaultappmanagementpolicy",
+      "file": "graph/get_beta_policies_defaultappmanagementpolicy_276fa13e41.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/directory/onpremisessynchronization",
       "file": "graph/get_v1.0_directory_onpremisessynchronization_8a773353e2.json",
       "status": 200
