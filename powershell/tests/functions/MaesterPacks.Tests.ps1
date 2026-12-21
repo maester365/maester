@@ -651,6 +651,14 @@ Describe 'Installing and loading a pack' {
         Uninstall-MtPack 'local/sample'
         & $ids | Should -BeNullOrEmpty
 
+        # A pack from the exact folder wins over one recorded in another case, as on a case-sensitive volume.
+        $exact = (Resolve-Path 'local/sample').Path
+        & $setPacks @(
+            @{ Id = 'contoso.exact'; Code = 'EXA'; Source = $exact },
+            @{ Id = 'contoso.upper'; Code = 'UPP'; Source = $exact.ToUpperInvariant() })
+        Uninstall-MtPack 'local/sample'
+        & $ids | Should -Be 'contoso.upper'
+
         # A folder that exists but no pack came from is not read as owner/repo instead.
         & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
         Uninstall-MtPack 'local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
@@ -693,6 +701,14 @@ Describe 'Installing and loading a pack' {
             @{ Id = 'contoso.lower'; Code = 'LOA'; Source = 'github.com/contoso/packs/alpha' })
         Uninstall-MtPack 'Contoso/Packs/alpha'
         & $ids | Should -Be 'contoso.upper'
+
+        # owner/repo/folder names no pack when more than one comes from that folder.
+        & $setPacks @(
+            @{ Id = 'contoso.first'; Code = 'FIR'; Source = 'github.com/contoso/packs/alpha' },
+            @{ Id = 'contoso.second'; Code = 'SEC'; Source = 'github.com/contoso/packs/alpha' })
+        Uninstall-MtPack 'contoso/packs/alpha' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from github.com/contoso/packs/alpha: contoso.first, contoso.second'
+        (& $ids).Count | Should -Be 2
 
         # owner/repo names no pack when more than one comes from that repository, the root one included.
         & $setPacks @(

@@ -45,30 +45,38 @@
     if ($nameId -and -not $isFolder) { return $nameId }
 
     $installed = @($packs | Where-Object { $_.Source -and $_.Source -ne 'builtin' })
-    # Folder paths are not case-sensitive on Windows and macOS, and may be typed with a trailing separator.
-    $pathComparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
-    $samePath = { param($a, $b) ([string]$a).TrimEnd('/', '\').Equals(([string]$b).TrimEnd('/', '\'), $pathComparison) }
+    # A folder may be typed with a trailing separator. An exact match wins; on Windows and macOS a folder typed in
+    # another case also matches, unless the volume is case-sensitive and holds a pack from the exact path.
+    $fromFolder = {
+        param($path)
+        $same = { param($a, $b, $how) ([string]$a).TrimEnd('/', '\').Equals(([string]$b).TrimEnd('/', '\'), $how) }
+        $exact = @($installed | Where-Object { & $same $_.Source $path ([System.StringComparison]::Ordinal) })
+        if ($exact -or $IsLinux) { return , $exact }
+        , @($installed | Where-Object { & $same $_.Source $path ([System.StringComparison]::OrdinalIgnoreCase) })
+    }
+    $one = {
+        param($found, $where)
+        if ($found.Count -gt 1) { throw "More than one installed pack comes from $where`: $(($found | ForEach-Object Id) -join ', '). Name one by its Id." }
+        if ($found.Count -eq 1) { return [string]$found[0].Id }
+        $null
+    }
 
     # A folder that exists names only a pack installed from it, even when it reads like owner/repo (packs/sample).
     if ($isFolder) {
         $full = (Resolve-Path -LiteralPath $text).Path
-        $local = @($installed | Where-Object { & $samePath $_.Source $full })
+        $local = & $fromFolder $full
         $others = @($local | Where-Object { [string]$_.Id -ne $nameId })
         if ($nameId -and $others) {
             throw "$text names more than one pack: $nameId by its code, and $(($others | ForEach-Object Id) -join ', ') installed from the folder $full. Name the pack by its Id."
         }
         if ($nameId) { return $nameId }
-        if ($local.Count -gt 1) { throw "More than one installed pack comes from the folder $full`: $(($local | ForEach-Object Id) -join ', '). Name one by its Id." }
-        if ($local.Count -eq 1) { return [string]$local[0].Id }
-        return $null
+        return & $one $local "the folder $full"
     }
 
     $source = try { ConvertFrom-MtPackSource -Source $text } catch { $null }
     if (-not $source -or $source.Kind -eq 'BuiltIn' -or -not $source.Display) { return $null }
     if ($source.Kind -eq 'Local') {
-        $local = $installed | Where-Object { & $samePath $_.Source $source.Display } | Select-Object -First 1
-        if ($local) { return [string]$local.Id }
-        return $null
+        return & $one (& $fromFolder $source.Display) "the folder $($source.Display)"
     }
 
     # GitHub owner and repository names are not case-sensitive; a folder in the repository is.
@@ -78,9 +86,8 @@
             $s.StartsWith($repo, [System.StringComparison]::OrdinalIgnoreCase) -and ($s.Length -eq $repo.Length -or $s[$repo.Length] -eq '/')
         })
     if ($source.Folder) {
-        $inFolder = $fromRepo | Where-Object { ([string]$_.Source).Substring($repo.Length).Equals("/$($source.Folder)", [System.StringComparison]::Ordinal) } | Select-Object -First 1
-        if ($inFolder) { return [string]$inFolder.Id }
-        return $null
+        $inFolder = @($fromRepo | Where-Object { ([string]$_.Source).Substring($repo.Length).Equals("/$($source.Folder)", [System.StringComparison]::Ordinal) })
+        return & $one $inFolder "$repo/$($source.Folder)"
     }
     if ($fromRepo.Count -gt 1) { throw "More than one installed pack comes from $repo`: $(($fromRepo | ForEach-Object Id) -join ', '). Name one by its Id or code." }
     if ($fromRepo.Count -eq 1) { return [string]$fromRepo[0].Id }
