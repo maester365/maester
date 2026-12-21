@@ -14,6 +14,7 @@
     An object that could not be read has no entry in the result. With -ThrowUnlessNotFound only an object Graph did
     not find (404) is left out, and any other error is thrown. A caller that takes a missing entry for a deleted
     object uses it, so that an object it was not allowed to read is not reported as deleted.
+    Supply ErrorsById to handle individual lookup failures without losing results for other objects.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -23,12 +24,14 @@
         [string[]] $Id,
 
         [Parameter(Mandatory)]
-        [ValidateSet('Policy', 'RoleScope', 'CatalogResource', 'Group', 'DeletedGroup')]
+        [ValidateSet('Policy', 'RoleScope', 'CatalogResource', 'Group', 'ApproverGroup', 'DeletedGroup')]
         [string] $Resource,
 
         [switch] $UseLegacyPackageUri,
 
-        [switch] $ThrowUnlessNotFound
+        [switch] $ThrowUnlessNotFound,
+
+        [hashtable] $ErrorsById
     )
 
     $BasePath = 'identityGovernance/entitlementManagement'
@@ -37,6 +40,8 @@
         'RoleScope' { "$BasePath/accessPackages/{0}/accessPackageResourceRoleScopes?" + '$expand=accessPackageResourceScope' }
         'CatalogResource' { "$BasePath/accessPackageCatalogs/{0}/accessPackageResources" }
         'Group' { 'groups/{0}' }
+        # Protect the inner '=' when Invoke-MtGraphRequest splits the query into name/value pairs.
+        'ApproverGroup' { 'groups/{0}?$select=id,displayName&$expand=members($select%3Did,accountEnabled)' }
         'DeletedGroup' { 'directory/deletedItems/{0}' }
     }
 
@@ -71,6 +76,8 @@
     $BatchSize = 20
     for ($Start = 0; $Start -lt $Uris.Count; $Start += $BatchSize) {
         $Batch = @($Uris[$Start..([Math]::Min($Start + $BatchSize, $Uris.Count) - 1)])
+        # A single expansion is already one GET. Do not retry an unsupported expansion before falling back.
+        if ($Batch.Count -eq 1 -and $Resource -eq 'ApproverGroup') { continue }
         try {
             $null = Invoke-MtGraphRequest -RelativeUri $Batch -ApiVersion beta -ErrorAction Stop
         } catch {
@@ -86,7 +93,11 @@
             $Items = @(Invoke-MtGraphRequest -RelativeUri $Uri -ApiVersion beta -ErrorAction Stop)
         } catch {
             $FallbackUri = $FallbackTemplate -f $ObjectId
+            if ($Resource -eq 'ApproverGroup' -and $_.Exception.Response.StatusCode -eq 400) {
+                $FallbackUri = "groups/$ObjectId"
+            }
             if ($FallbackUri -eq $Uri) {
+                if ($null -ne $ErrorsById) { $ErrorsById[$ObjectId] = $_ }
                 if ($ThrowUnlessNotFound -and !(Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
                 Write-Verbose ("Could not retrieve {0}: {1}" -f $Uri, $_)
                 continue
@@ -95,6 +106,7 @@
             try {
                 $Items = @(Invoke-MtGraphRequest -RelativeUri $FallbackUri -ApiVersion beta -ErrorAction Stop)
             } catch {
+                if ($null -ne $ErrorsById) { $ErrorsById[$ObjectId] = $_ }
                 if ($ThrowUnlessNotFound -and !(Test-MtGraphNotFoundError -ErrorRecord $_)) { throw }
                 Write-Verbose ("Could not retrieve {0}: {1}" -f $FallbackUri, $_)
                 continue

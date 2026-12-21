@@ -25,6 +25,7 @@
     "CISA.MS.AAD.5.2": "Failed",
     "MT.1073": "Failed",
     "MT.1107": "Failed",
+    "MT.1109": "Failed",
     "MT.1273.leakedCredentials": "Failed",
     "MT.1313": "Failed"
   }

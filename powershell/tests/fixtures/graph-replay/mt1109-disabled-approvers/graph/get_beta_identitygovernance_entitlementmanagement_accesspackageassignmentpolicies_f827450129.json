@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "Approval required",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0020",
+          "requestApprovalSettings": {
+            "approvalStages": [
+              {
+                "primaryApprovers": [
+                  {
+                    "@odata.type": "#microsoft.graph.groupMembers",
+                    "id": "fa4efa4e-0000-4000-8000-0000000e0040"
+                  }
+                ]
+              }
+            ],
+            "isApprovalRequired": true
+          }
+        }
+      ]
+    }
+  }
+}

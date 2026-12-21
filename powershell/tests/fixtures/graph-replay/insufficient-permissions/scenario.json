@@ -9,6 +9,7 @@
     "environment": "Global"
   },
   "expectations": {
-    "MT.1073": "Skipped"
+    "MT.1073": "Skipped",
+    "MT.1109": "Skipped"
   }
 }
