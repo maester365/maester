@@ -43,7 +43,7 @@ Start from what your organisation has to show, not from the suites. Most organis
 | Hardening Entra ID against identity attacks | `Maester`, `EIDSCA` | Conditional Access, privileged access, consent and authentication settings. |
 | Reducing phishing and malware by email | `ORCA`, and the Exchange and Defender tests of `Maester` | Mail flow protection and its policies. |
 | A Zero Trust programme | The [Zero Trust Assessment pack](packs/zero-trust-assessment.md) and `Maester` | Microsoft's assessment by Zero Trust pillar, with Maester's checks in the same report. |
-| Hybrid identity with on-premises Active Directory | `AD`, alongside the others | The on-premises side of the identity that Entra ID trusts. |
+| Hybrid identity with on-premises Active Directory | `AD` and the [Active Directory Security pack](packs/ad-security.md), alongside the others | The on-premises side of the identity that Entra ID trusts: inventory and configuration from `AD`, attack paths and hardening from the pack. |
 | No formal requirement yet | Everything (the default) | You see the whole picture and narrow it down later. |
 
 ### Overlap between suites
