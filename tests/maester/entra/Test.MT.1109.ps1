@@ -72,6 +72,7 @@
     $unverified = @()
     $readErrors = @()
     $memberNotes = ''
+    $notedGroups = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $evaluatedStages = 0
     $stageNotes = ''
     $denied = @()
@@ -347,22 +348,41 @@
                                 if ($null -eq $group) {
                                     $issue = "Group not found"
                                 } else {
+                                    $incompleteData = $missingIdentity -or $invalidAccountStatus
                                     if ($hasEnabledUser) {
                                         $stageEnabled = $true
-                                        if ($unknown -or $nested -or $missingIdentity -or $invalidAccountStatus) {
-                                            $memberNotes += "`n`nAn enabled direct user was found in $groupName. Some other members could not be verified."
+                                        # The same group can satisfy several stages. Only the note is shared.
+                                        if (($nested -or $unknown -or $incompleteData) -and $notedGroups.Add($groupId)) {
+                                            $otherMembers = @(
+                                                if ($unknown) { "members whose account status Graph didn't return" }
+                                                if ($incompleteData) { 'members with incomplete data from Graph' }
+                                            )
+                                            if ($nested) {
+                                                $detail = "It also contains a nested group, whose members MT.1109 doesn't check"
+                                                if ($otherMembers.Count -eq 2) { $detail += ", $($otherMembers[0])" }
+                                                if ($otherMembers.Count) { $detail += ", and $($otherMembers[-1])" }
+                                            } elseif ($unknown) {
+                                                $detail = "It also has $($otherMembers -join ' and ')"
+                                            } else {
+                                                $detail = 'Graph returned some members with incomplete data'
+                                            }
+                                            $memberNotes += "`n`n$groupName has an enabled direct user, which satisfies the stage. $detail."
                                         }
                                         continue
                                     }
-                                    if ($missingIdentity) {
-                                        $stageErrors += "Graph returned a group member with missing identity data for $groupName."
-                                    }
-                                    if ($invalidAccountStatus) {
-                                        $stageErrors += "Graph returned a group member with an invalid account status for $groupName."
-                                    }
-                                    if ($missingIdentity -or $invalidAccountStatus) { continue }
-                                    if ($unknown) {
-                                        $stageUnverified += "No enabled direct user could be verified in $groupName. Check member types and account status."
+                                    if ($unknown -or $incompleteData) {
+                                        $detail = if ($nested) {
+                                            "$groupName contains a nested group. No enabled direct user could be verified"
+                                        } else {
+                                            "No enabled direct user could be verified in $groupName"
+                                        }
+                                        $reasons = @(
+                                            if ($unknown) { 'account status not returned for some members' }
+                                            if ($missingIdentity) { 'incomplete data for a member with a missing ID or type' }
+                                            if ($invalidAccountStatus) { 'incomplete data for a member with an invalid account status' }
+                                        )
+                                        $detail += " ($($reasons -join ', '))."
+                                        if ($incompleteData) { $stageErrors += $detail } else { $stageUnverified += $detail }
                                         continue
                                     }
                                     if ($nested) {

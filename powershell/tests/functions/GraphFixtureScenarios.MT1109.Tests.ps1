@@ -20,8 +20,8 @@ BeforeDiscovery {
         @{ Case = 'null collection'; Uri = $members; Status = 200; Body = @{ value = $null }; Expected = 'Error'; Detail = 'Could not read' }
         @{ Case = 'invalid account status'; Uri = $members; Status = 200; Body = @{ value = @(($user + @{ accountEnabled = 'true' })) }; Expected = 'Error'; Detail = 'invalid account status' }
         @{ Case = 'unknown account status'; Uri = $members; Status = 200; Body = @{ value = @($user) }; Expected = 'Investigate'; Detail = 'No enabled direct user' }
-        @{ Case = 'enabled and unknown'; Uri = $members; Status = 200; Body = @{ value = @($enabled, $user) }; Expected = 'Passed'; Detail = 'Some other members could not be verified' }
-        @{ Case = 'nested and enabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, $enabled) }; Expected = 'Passed'; Detail = 'Some other members could not be verified' }
+        @{ Case = 'enabled and unknown'; Uri = $members; Status = 200; Body = @{ value = @($enabled, $user) }; Expected = 'Passed'; Detail = "It also has members whose account status Graph didn't return" }
+        @{ Case = 'nested and enabled'; Uri = $members; Status = 200; Body = @{ value = @($nested, $enabled) }; Expected = 'Passed'; Detail = "It also contains a nested group, whose members MT.1109 doesn't check" }
         @{ Case = 'unauthorized'; Uri = $members; Status = 401; Body = $errorBody; Expected = 'Skipped'; Detail = 'Graph denied access' }
         @{ Case = 'forbidden'; Uri = $members; Status = 403; Body = $errorBody; Expected = 'Skipped'; Detail = 'Graph denied access.*Team approvers' }
         @{ Case = 'service unavailable'; Uri = $members; Status = 503; Body = $errorBody; Expected = 'Error'; Detail = 'Could not read' }
@@ -36,7 +36,50 @@ BeforeDiscovery {
         @{ '@odata.type' = '#microsoft.graph.user'; id = ('fa4efa4e-0000-4000-8000-0000000e{0:0000}' -f (200 + $_)); accountEnabled = $false }
     })
     $principal = @{ '@odata.type' = '#microsoft.graph.servicePrincipal'; id = $device.id; accountEnabled = $true }
+    $missingType = @{ id = 'fa4efa4e-0000-4000-8000-0000000e0075' }
+    $unknownType = @{ '@odata.type' = '#microsoft.graph.unknown'; id = $missingType.id }
+    $invalidStatus = $user + @{ accountEnabled = 'true' }
+    $nestedNote = "It also contains a nested group, whose members MT.1109 doesn't check."
+    $statusNote = "It also has members whose account status Graph didn't return."
+    $incompleteNote = 'Graph returned some members with incomplete data.'
     $script:ExpandCases = foreach ($case in @(
+        @{ Name = 'a nested group across three stages'; Expanded = @($enabled, $nested); StageCount = 3; Expected = 'Passed'; MemberNote = $nestedNote }
+        @{ Name = 'an enabled user and a user without a status'; Expanded = @($user, $enabled); Expected = 'Passed'; MemberNote = $statusNote }
+        @{ Name = 'an enabled user and an unknown member type'; Expanded = @($enabled, $unknownType); Expected = 'Passed'; MemberNote = $statusNote }
+        @{ Name = 'an enabled user and a missing member ID'; Expanded = @($enabled, @{ '@odata.type' = '#microsoft.graph.user' }); Expected = 'Passed'; MemberNote = $incompleteNote }
+        @{ Name = 'an enabled user and a missing member type'; Expanded = @($missingType, $enabled); Expected = 'Passed'; MemberNote = $incompleteNote }
+        @{ Name = 'an enabled user and an invalid account status'; Expanded = @($enabled, $invalidStatus); Expected = 'Passed'; MemberNote = $incompleteNote }
+        @{
+            Name = 'nested and unknown members'
+            Expanded = @($user, $enabled, $nested)
+            Expected = 'Passed'
+            MemberNote = "It also contains a nested group, whose members MT.1109 doesn't check, and members whose account status Graph didn't return."
+        }
+        @{
+            Name = 'nested and incomplete members'
+            Expanded = @($missingType, $nested, $enabled)
+            Expected = 'Passed'
+            MemberNote = "It also contains a nested group, whose members MT.1109 doesn't check, and members with incomplete data from Graph."
+        }
+        @{
+            Name = 'unknown and incomplete members'
+            Expanded = @($missingType, $user, $enabled)
+            Expected = 'Passed'
+            MemberNote = "It also has members whose account status Graph didn't return and members with incomplete data from Graph."
+        }
+        @{
+            Name = 'all three reasons in reverse order'
+            Expanded = @($missingType, $user, $nested, $enabled)
+            Expected = 'Passed'
+            MemberNote = "It also contains a nested group, whose members MT.1109 doesn't check, members whose account status Graph didn't return, and members with incomplete data from Graph."
+        }
+        @{
+            Name = 'nested and unknown members without an enabled user'
+            Expanded = @($unknownType, $nested)
+            Expected = 'Investigate'
+            Detail = 'contains a nested group.*account status not returned'
+        }
+        @{ Name = 'incomplete data without an enabled user'; Expanded = @($invalidStatus); Expected = 'Error'; Detail = 'incomplete data.*invalid account status' }
         @{ Name = 'a direct enabled user'; Expanded = @($enabled); Expected = 'Passed' }
         @{ Name = 'only disabled users'; Expanded = @($disabled); Expected = 'Failed'; Detail = 'All user members are disabled' }
         @{ Name = 'an empty group'; Expanded = @(); Expected = 'Failed'; Detail = 'Group has no members' }
@@ -143,11 +186,12 @@ Describe 'MT.1109 approval groups' {
             $scenario = "expand-$($Name.Replace(' ', '-'))"
             Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
             $fixture = @{ Path = $TestDrive; Scenario = $scenario }
-            $approval = @{ isApprovalRequired = $true; approvalStages = @(@{ primaryApprovers = @($Team) }) }
+            $stage = @{ primaryApprovers = @($Team) }
+            $approval = @{ isApprovalRequired = $true; approvalStages = @($stage) * ($StageCount ?? 1) }
             $policy = @{ displayName = 'First | [second]'; requestApprovalSettings = $approval }
             $null = New-MtGraphFixture @fixture -Uri $Policies -Response @{ value = @($policy) }
             if (!$Rejected) {
-                $body = @{ id = $Team.id; displayName = 'Team approvers'; members = $Expanded }
+                $body = @{ id = $Team.id; displayName = 'Team | [approvers]'; members = $Expanded }
                 $null = New-MtGraphFixture @fixture -Uri ("beta/groups/$($Team.id)" + $script:ExpandQuery) -Response $body
             }
             if ($Page) {
@@ -167,6 +211,11 @@ Describe 'MT.1109 approval groups' {
             (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
             $row.Result | Should -Be $Expected
             if ($Detail) { $row.ResultDetail.TestResult | Should -Match $Detail }
+            if ($MemberNote) {
+                $detailText = $row.ResultDetail.TestResult
+                $note = "Team \| \[approvers\] has an enabled direct user, which satisfies the stage. $MemberNote"
+                [regex]::Matches($detailText, [regex]::Escape($note)).Count | Should -Be 1
+            }
             if ($Expected -eq 'Failed') {
                 $row.ResultDetail.TestResult.Contains('| First \| \[second\] |') | Should -BeTrue
             }
