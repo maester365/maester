@@ -351,28 +351,44 @@
                                     $incompleteData = $missingIdentity -or $invalidAccountStatus
                                     if ($hasEnabledUser) {
                                         $stageEnabled = $true
-                                        # The same group can satisfy several stages. Only the note is shared.
-                                        if (($nested -or $unknown -or $incompleteData) -and $notedGroups.Add($groupId)) {
+                                        # A nested group can only add approvers, so it needs no note. The same group can
+                                        # satisfy several stages, so the note about unclear members is added once.
+                                        if (($unknown -or $incompleteData) -and $notedGroups.Add($groupId)) {
                                             $otherMembers = @(
                                                 if ($unknown) { "members whose account status Graph didn't return" }
                                                 if ($incompleteData) { 'members with incomplete data from Graph' }
                                             )
-                                            if ($nested) {
-                                                $detail = "It also contains a nested group, whose members MT.1109 doesn't check"
-                                                if ($otherMembers.Count -eq 2) { $detail += ", $($otherMembers[0])" }
-                                                if ($otherMembers.Count) { $detail += ", and $($otherMembers[-1])" }
-                                            } elseif ($unknown) {
-                                                $detail = "It also has $($otherMembers -join ' and ')"
-                                            } else {
-                                                $detail = 'Graph returned some members with incomplete data'
-                                            }
+                                            $detail = if ($unknown) { "It also has $($otherMembers -join ' and ')" } else { 'Graph returned some members with incomplete data' }
                                             $memberNotes += "`n`n$groupName has an enabled direct user, which satisfies the stage. $detail."
                                         }
                                         continue
                                     }
+                                    if ($nested) {
+                                        # Members of nested groups can approve, so look for an enabled user at any depth.
+                                        # One advanced query answers it; the session cache keeps it to one call per group.
+                                        try {
+                                            $transitive = Invoke-MtGraphRequest -RelativeUri "groups/$groupId/transitiveMembers/microsoft.graph.user" -ApiVersion beta `
+                                                -Filter 'accountEnabled eq true' -Select id -QueryParameters @{ '$count' = 'true'; '$top' = '1' } -DisablePaging -ErrorAction Stop
+                                        } catch {
+                                            if ($_.Exception.Response.StatusCode -in 401, 403) {
+                                                $stageDenied += "Graph denied access to the nested members of $groupName."
+                                            } else {
+                                                $stageErrors += "Could not read the nested members of $groupName from Graph."
+                                            }
+                                            continue
+                                        }
+                                        if ($transitive.value -isnot [System.Collections.IList]) {
+                                            $stageErrors += "Graph returned an invalid nested member collection for $groupName."
+                                            continue
+                                        }
+                                        if (@($transitive.value | Where-Object { ![string]::IsNullOrWhiteSpace($_.id) }).Count -gt 0) {
+                                            $stageEnabled = $true
+                                            continue
+                                        }
+                                    }
                                     if ($unknown -or $incompleteData) {
                                         $detail = if ($nested) {
-                                            "$groupName contains a nested group. No enabled direct user could be verified"
+                                            "No enabled user could be verified in $groupName or its nested groups"
                                         } else {
                                             "No enabled direct user could be verified in $groupName"
                                         }
@@ -385,12 +401,9 @@
                                         if ($incompleteData) { $stageErrors += $detail } else { $stageUnverified += $detail }
                                         continue
                                     }
-                                    if ($nested) {
-                                        $directUsers = if ($hasDisabledUser) { 'only disabled direct users' } else { 'no direct users' }
-                                        $stageUnverified += "$groupName contains a nested group and $directUsers. Verify whether nested group members can approve requests."
-                                        continue
-                                    }
-                                    $issue = if ($memberCount -eq 0) {
+                                    $issue = if ($nested) {
+                                        "No enabled users, including nested groups"
+                                    } elseif ($memberCount -eq 0) {
                                         "Group has no members"
                                     } elseif ($hasDisabledUser) {
                                         "All user members are disabled"
