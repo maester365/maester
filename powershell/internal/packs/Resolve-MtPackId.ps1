@@ -12,10 +12,12 @@
        can say it cannot be uninstalled;
     3. the code of a pack in -Lock, in any case;
     4. the source a pack in -Lock was installed from, written any way Install-MtPack reads it: owner/repo/folder,
-       a github.com URL or a folder. A folder that exists is read as a folder first, even when it looks like
+       a github.com URL or a folder. A folder that exists is read only as a folder, even when it looks like
        owner/repo. owner/repo alone names the one pack installed from that repository.
 
-    Returns $null when nothing matches. Throws when owner/repo names more than one installed pack.
+    Returns $null when nothing matches. Throws when owner/repo names more than one installed pack, and when the
+    name is the Id or code of one pack and also a folder another pack was installed from (nis2 for the code NIS2
+    and the folder ./nis2): the caller then names the pack by its Id, or the folder as ./nis2.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -31,25 +33,28 @@
 
     $text = $Name.Trim()
     $packs = @(@($Lock.Packs) | Where-Object { $_ })
-    $byId = $packs | Where-Object { [string]$_.Id -eq $text } | Select-Object -First 1
-    if ($byId) { return [string]$byId.Id }
-
-    $builtIn = Get-MtBuiltInPack | Where-Object { $_.Id -eq $text -or ($_.Manifest -and ([string]$_.Manifest.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase)) } | Select-Object -First 1
-    if ($builtIn) { return [string]$builtIn.Id }
-
-    $byCode = $packs | Where-Object { $_.PSObject.Properties['Code'] -and $_.Code -and ([string]$_.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
-    if ($byCode) { return [string]$byCode.Id }
+    $byName = $packs | Where-Object { [string]$_.Id -eq $text } | Select-Object -First 1
+    if (-not $byName) { $byName = Get-MtBuiltInPack | Where-Object { $_.Id -eq $text -or ($_.Manifest -and ([string]$_.Manifest.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase)) } | Select-Object -First 1 }
+    if (-not $byName) { $byName = $packs | Where-Object { $_.PSObject.Properties['Code'] -and $_.Code -and ([string]$_.Code).Equals($text, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1 }
+    $nameId = if ($byName) { [string]$byName.Id }
+    $isFolder = Test-Path -LiteralPath $text -PathType Container
+    if ($nameId -and -not $isFolder) { return $nameId }
 
     $installed = @($packs | Where-Object { $_.Source -and $_.Source -ne 'builtin' })
     # Folder paths are not case-sensitive on Windows and macOS, and may be typed with a trailing separator.
     $pathComparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
     $samePath = { param($a, $b) ([string]$a).TrimEnd('/', '\').Equals(([string]$b).TrimEnd('/', '\'), $pathComparison) }
 
-    # A folder that exists names a pack installed from it, even when it reads like owner/repo (packs/sample).
-    if (Test-Path -LiteralPath $text -PathType Container) {
+    # A folder that exists names only a pack installed from it, even when it reads like owner/repo (packs/sample).
+    if ($isFolder) {
         $full = (Resolve-Path -LiteralPath $text).Path
         $local = $installed | Where-Object { & $samePath $_.Source $full } | Select-Object -First 1
+        if ($nameId -and $local -and [string]$local.Id -ne $nameId) {
+            throw "$text names two packs: $nameId by its Id or code, and $($local.Id) installed from the folder $full. Name the pack by its Id, or the folder as ./$text."
+        }
+        if ($nameId) { return $nameId }
         if ($local) { return [string]$local.Id }
+        return $null
     }
 
     $source = try { ConvertFrom-MtPackSource -Source $text } catch { $null }

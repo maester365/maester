@@ -651,6 +651,27 @@ Describe 'Installing and loading a pack' {
         Uninstall-MtPack 'local/sample'
         & $ids | Should -BeNullOrEmpty
 
+        # A folder that exists but no pack came from is not read as owner/repo instead.
+        & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
+        Uninstall-MtPack 'local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack local/sample is not installed'
+        & $ids | Should -Be 'contoso.remote'
+        Uninstall-MtPack 'github.com/local/sample'
+        & $ids | Should -BeNullOrEmpty
+
+        # A name that is one pack's code and the folder of another names neither; ./folder and the Id do.
+        $null = New-Item -ItemType Directory -Path 'nis2' -Force
+        & $setPacks @(
+            @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = 'github.com/contoso/reference' },
+            @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path })
+        Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'nis2 names two packs: contoso.reference .* and contoso.local'
+        (& $ids).Count | Should -Be 2
+        Uninstall-MtPack './nis2'
+        & $ids | Should -Be 'contoso.reference'
+        Uninstall-MtPack 'nis2'
+        & $ids | Should -BeNullOrEmpty
+
         # Owner and repository match in any case; the folder must match its case.
         & $setPacks @(
             @{ Id = 'contoso.upper'; Code = 'UPA'; Source = 'github.com/contoso/packs/Alpha' },

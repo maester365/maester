@@ -85,8 +85,9 @@
         Write-Error "The pack $packId is required by $($dependents -join ', '); uninstall those first."
     }
     if ($removed.Count -eq 0) { return }
-    Write-MtPackLock -Path $where.LockPath -Lock $lock
+    # Each pack was confirmed above; a second prompt here could keep the lock entry and drop the config entry.
+    Write-MtPackLock -Path $where.LockPath -Lock $lock -Confirm:$false
     if ($where.ConfigPath -and (Test-Path -LiteralPath $where.ConfigPath -PathType Leaf)) {
-        foreach ($packId in $removed) { Update-MtPackConfig -Path $where.ConfigPath -Id $packId -Remove }
+        foreach ($packId in $removed) { Update-MtPackConfig -Path $where.ConfigPath -Id $packId -Remove -Confirm:$false }
     }
 }
