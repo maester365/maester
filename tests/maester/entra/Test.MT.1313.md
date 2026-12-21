@@ -12,7 +12,7 @@ Microsoft Entra app management policies can block both. This test reads the tena
 
 Report mode doesn't block anything, so a restriction in report mode doesn't pass. The result also lists any creation-date scope that leaves older apps out, caller exclusions, and custom app management policies that turn these restrictions off for specific apps. Domain restrictions are listed but don't change the result.
 
-The restrictions only check redirect URIs that are added or changed after they're turned on. They don't remove the redirect URIs apps already have and don't stop token issuance. To find unsafe redirect URIs that already exist, run the Zero Trust Assessment pack (test ZTA.21885, "App registrations use safe redirect URIs").
+The scheme and domain restrictions only check redirect URIs that are added or changed after they're turned on. The wildcard restriction checks an app's whole redirect URI list whenever its redirect URIs are updated, so an existing wildcard URI stops changes to that app from saving until it is removed or exempted. None of them remove the redirect URIs apps already have or stop token issuance. To find unsafe redirect URIs that already exist, run the Zero Trust Assessment pack (test ZTA.21885, "App registrations use safe redirect URIs").
 
 ### Remediation action:
 
