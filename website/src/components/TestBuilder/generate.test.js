@@ -20,6 +20,7 @@ test("built-in AD prompts prefer the public query layer and preserve opt-in migr
   assert.ok(prompt.includes("Existing collectors are unchanged"));
   assert.ok(prompt.includes("Do not clear, refresh or bypass"));
   assert.ok(!prompt.includes("$settings = Invoke-MtGraphRequest"));
+  assert.match(prompt, /\nActive Directory data access:\n[\s\S]*\nSteps:\n/);
 });
 
 test("custom AD prompts link the published guide and use exported query commands", () => {
@@ -29,6 +30,7 @@ test("custom AD prompts link the published guide and use exported query commands
   assert.ok(prompt.includes("array-valued Attributes"));
   assert.ok(!prompt.includes("such as Invoke-MtGraphRequest"));
   assert.ok(!prompt.includes("$settings = Invoke-MtGraphRequest"));
+  assert.match(prompt, /\nActive Directory data access:\n[\s\S]*\nSteps:\n/);
 });
 
 test("an explicit AD service enables query guidance for a custom product", () => {
@@ -38,6 +40,7 @@ test("an explicit AD service enables query guidance for a custom product", () =>
 
 test("AD scaffolds remain unfinished instead of treating a non-null collection as a pass", () => {
   const code = buildPs1(adState, data);
+  assert.match(code, /\.SYNOPSIS\n    Example AD requirement\n\n    \.DESCRIPTION[\s\S]*\[MaesterTest\([\s\S]*Service = 'ActiveDirectory'[\s\S]*param\(\)[\s\S]*# For LDAP checks/);
   assert.match(code, /^\s*# \$query = New-MtADQuery/m);
   assert.match(code, /^\s*# \$settings = @\(Invoke-MtADQuery -Query \$query\)/m);
   assert.ok(code.includes("Check for entries and required attributes"));
