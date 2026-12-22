@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$top=1",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$top=1"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.nextLink": "https://graph.microsoft.com/beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$top=1&$skiptoken=maester-page-2",
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "accountEnabled": false,
+          "id": "fa4efa4e-0000-4000-8000-0000000e0070"
+        }
+      ]
+    }
+  }
+}

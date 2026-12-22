@@ -1,0 +1,17 @@
+{
+  "note": "MT.1109 cannot find the deleted approver group.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "Request_ResourceNotFound",
+        "message": "Resource 'fa4efa4e-0000-4000-8000-0000000e0040' does not exist or one of its queried reference-property objects are not present."
+      }
+    }
+  }
+}

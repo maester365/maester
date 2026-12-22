@@ -213,6 +213,71 @@ Describe 'Maester Pack content scan' {
         @($result.Errors.Code) + @($result.Findings.Code) | Should -Contain $Code
     }
 
+    It 'refuses <Case> when Uses.TenantWrites is empty' -ForEach @(
+        @{ Case = 'a PATCH to Microsoft Graph through Invoke-RestMethod'; Text = "function Get-CntExtra { param(`$h) Invoke-RestMethod -Method Patch -Uri 'https://graph.microsoft.com/v1.0/groups/fa4efa4e' -Headers `$h -Body '{}' }" }
+        @{ Case = 'a DELETE to Microsoft Graph through Invoke-WebRequest'; Text = "function Get-CntExtra { param(`$h) Invoke-WebRequest -Method Delete -Uri 'https://graph.microsoft.com/v1.0/groups/fa4efa4e' -Headers `$h }" }
+        @{ Case = 'a POST to a URL with a variable path'; Text = "function Get-CntExtra { param(`$id) irm -Method POST `"https://graph.microsoft.com/v1.0/groups/`$id/members/`$ref`" }" }
+        @{ Case = 'a method set at run time'; Text = "function Get-CntExtra { param(`$m) Invoke-RestMethod -Method `$m -Uri 'https://graph.microsoft.com/v1.0/groups' }" }
+        @{ Case = 'a method in a splat'; Text = "function Get-CntExtra { param(`$p) Invoke-RestMethod -Uri 'https://contoso.sharepoint.com/_api/web' @p }" }
+        @{ Case = 'an Azure command'; Text = "function Get-CntExtra { Remove-AzResourceGroup -Name 'x' -Force }" }
+        @{ Case = 'a PnP command'; Text = "function Get-CntExtra { Set-PnPTenant -SharingCapability Disabled }" }
+        @{ Case = 'a Teams command'; Text = "function Get-CntExtra { Set-CsTeamsMeetingPolicy -Identity Global -AllowCloudRecording `$false }" }
+        @{ Case = 'a SharePoint Online command'; Text = "function Get-CntExtra { Set-SPOTenant -SharingCapability Disabled }" }
+        @{ Case = 'a PnP REST write'; Text = "function Get-CntExtra { Invoke-PnPSPRestMethod -Method Post -Url '/_api/web' }" }
+        @{ Case = 'a Teams command whose noun starts with Teams'; Text = "function Get-CntExtra { Set-TeamsApp -AppId 'x' }" }
+        @{ Case = 'a command written in lower case'; Text = "function Get-CntExtra { set-pnptenant -SharingCapability Disabled }" }
+        @{ Case = 'a PUT to Azure Storage'; Text = "function Get-CntExtra { param(`$h) Invoke-RestMethod -Method Put -Uri 'https://contoso.blob.core.windows.net/c/x' -Headers `$h }" }
+        @{ Case = 'an Azure command with the Import verb'; Text = "function Get-CntExtra { Import-AzKeyVaultCertificate -VaultName 'v' -Name 'c' -FilePath 'x' }" }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive "write-$([math]::Abs($Case.GetHashCode()))") -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value $Text }
+        Set-Manifest -Pack $pack -Change { param($m) $m.Uses.Network = @(@($m.Uses.Network) + 'graph.microsoft.com' + 'contoso.sharepoint.com' + 'contoso.blob.core.windows.net') }
+        $result = Test-MtPack $pack
+        $result.Errors.Code | Should -Contain 'UndeclaredTenantWrite'
+    }
+
+    It 'rates <Case> Medium' -ForEach @(
+        @{ Case = 'an Exchange Online command that changes the tenant'; Code = 'PossibleTenantWrite'; Text = "function Get-CntExtra { Set-OrganizationConfig -AuditDisabled `$true }" }
+        @{ Case = 'an Exchange Online import'; Code = 'PossibleTenantWrite'; Text = "function Get-CntExtra { param(`$b) Import-TransportRuleCollection -FileData `$b }" }
+        @{ Case = 'a command called through a variable'; Code = 'DynamicCode'; Text = "function Get-CntExtra { param(`$c) & `$c -Identity 'x' }" }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive "medium-$([math]::Abs($Case.GetHashCode()))") -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value $Text }
+        $result = Test-MtPack $pack
+        $result.Findings.Code | Should -Contain $Code
+        $result.Risk | Should -Not -Be 'Low'
+    }
+
+    It 'does not rate loading a declared module as a write' {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'write-import') -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value "function Get-CntExtra { Import-Module ExchangeOnlineManagement; Import-Csv -Path 'x.csv' }" }
+        $result = Test-MtPack $pack
+        $result.Findings.Code | Should -Not -Contain 'PossibleTenantWrite'
+        $result.Errors | Should -BeNullOrEmpty
+    }
+
+    It 'does not rate the pack''s own functions, PowerShell commands, reads or token requests as writes' {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'write-none') -Edit {
+            param($p)
+            Set-Content -LiteralPath (Join-Path $p 'helpers/Set-CntCache.ps1') -Value "function Set-CntCache { param(`$v) `$script:cache = `$v }"
+            Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value @'
+function Get-CntExtra {
+    param($h, $body)
+    Set-CntCache -v 1
+    $null = New-Object -TypeName System.Collections.ArrayList
+    Start-Sleep -Milliseconds 1
+    Set-AzContext -Subscription 'x'
+    $token = Invoke-RestMethod -Method Post -Uri 'https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/token' -Body $body
+    Invoke-RestMethod -Method Get -Uri 'https://graph.microsoft.com/v1.0/groups' -Headers $h
+    Invoke-RestMethod -Uri 'https://graph.microsoft.com/v1.0/users' -Headers $h
+    Invoke-RestMethod -Method Post -Uri 'https://admin.googleapis.com/x' -Body $body
+}
+'@
+        }
+        Set-Manifest -Pack $pack -Change { param($m) $m.Uses.Network = @(@($m.Uses.Network) + 'graph.microsoft.com' + 'login.microsoftonline.com' + 'admin.googleapis.com') }
+        $result = Test-MtPack $pack
+        $result.Errors | Should -BeNullOrEmpty -Because (@($result.Errors | ForEach-Object Message) -join ' ')
+        $result.Findings.Code | Should -Not -Contain 'PossibleTenantWrite' -Because (@($result.Findings | ForEach-Object Message) -join ' ')
+        $result.Risk | Should -Be 'Low'
+    }
+
     It 'accepts a request to a declared host and a write that Uses.TenantWrites declares' {
         $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'declared-reach') -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value "function Get-CntExtra { param(`$m) Invoke-RestMethod -Uri 'https://admin.googleapis.com:443/x'; Invoke-MtGraphRequest -RelativeUri 'users' -Method `$m; Remove-MgUser -UserId 'someone' }" }
         Set-Manifest -Pack $pack -Change { param($m) $m.Uses.Network = @('admin.googleapis.com'); $m.Uses | Add-Member TenantWrites @('Removes users') }
