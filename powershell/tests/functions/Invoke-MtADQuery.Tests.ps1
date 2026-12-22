@@ -136,7 +136,17 @@ Describe 'Invoke-MtADQuery additive cached collection' {
             $script:ADQueryTestState.Reads | Should -Be 1
             $script:ADQueryTestState.Disposed | Should -Be 1
             $script:ADQueryTestState.Timeouts[0] | Should -Be ([timespan]::FromSeconds(30))
+            $script:ADQueryTestState.Requests[0].TimeLimit | Should -Be ([timespan]::FromSeconds(30))
         }
+    }
+
+    It 'rejects fractional timeouts on both a cache miss and a cache hit' {
+        $timeout = [timespan]::FromMilliseconds(500)
+        { Invoke-MtADQuery -Attributes name -Timeout $timeout } | Should -Throw '*whole seconds*'
+        Should -Invoke New-MtAdProtocolConnection -ModuleName Maester -Times 0 -Exactly
+        $null = Invoke-MtADQuery -Attributes name
+        { Invoke-MtADQuery -Attributes name -Timeout $timeout } | Should -Throw '*whole seconds*'
+        InModuleScope Maester { $script:ADQueryTestState.Reads | Should -Be 1 }
     }
 
     It 'caches successful empty collections without mistaking them for a miss' {
@@ -154,6 +164,18 @@ Describe 'Invoke-MtADQuery additive cached collection' {
         $null = Invoke-MtADQuery -Query @{ Name = 'User'; Attributes = @('name') }
         $null = Invoke-MtADQuery -Name User -Attributes name
         InModuleScope Maester { $script:ADQueryTestState.Reads | Should -Be 1 }
+    }
+
+    It 'shares cached results across casing variants of the same scope without folding filter casing' {
+        $query = New-MtADQuery -Attributes name -Scope onelevel -Filter '(name=Alice)'
+        $query.Scope | Should -BeExactly 'OneLevel'
+        $query.Filter | Should -BeExactly '(name=Alice)'
+        $null = $query | Invoke-MtADQuery
+        $null = Invoke-MtADQuery -Attributes name -Scope ONELEVEL -Filter '(name=Alice)'
+        InModuleScope Maester { $script:ADQueryTestState.Reads | Should -Be 1 }
+        $result = Invoke-MtADQuery -Attributes name -Scope OneLevel -Filter '(name=alice)' -AsResult
+        $result.Request.Filter | Should -BeExactly '(name=alice)'
+        InModuleScope Maester { $script:ADQueryTestState.Reads | Should -Be 2 }
     }
 
     It 'rejects unexpected fields and revalidates modified query objects' {

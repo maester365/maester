@@ -2,6 +2,8 @@
     <#
     .SYNOPSIS
     Searches LDAP, optionally consuming converted responses one page at a time.
+    .PARAMETER Timeout
+    Optional positive timeout per LDAP request, in whole seconds. If omitted, uses the connection's timeout.
     .PARAMETER ProcessPage
     Optional page consumer. When supplied, receives a page envelope and PageState for each response;
     the search returns no entries and discards any output from the callback.
@@ -192,6 +194,11 @@
     }
     $searchScope = [System.DirectoryServices.Protocols.SearchScope]::$Scope
     $effectiveTimeout = if ($PSBoundParameters.ContainsKey('Timeout')) { $Timeout } else { $null }
+    # LDAP encodes the search request's time limit as an integer number of seconds.
+    if ($null -ne $effectiveTimeout -and
+        ($effectiveTimeout -le [timespan]::Zero -or $effectiveTimeout.Ticks % [timespan]::TicksPerSecond -ne 0)) {
+        throw 'LDAP search Timeout must be a positive duration in whole seconds.'
+    }
     $pageCookie = [byte[]]@()
     $pageNumber = 0
     [long]$objectsRead = 0

@@ -7,6 +7,10 @@
         [Parameter(Mandatory)] [timespan] $Timeout
     )
 
+    if ($Timeout -le [timespan]::Zero -or $Timeout.Ticks % [timespan]::TicksPerSecond -ne 0) {
+        throw 'LDAP query Timeout must be a positive duration in whole seconds.'
+    }
+
     $evidence = $__MtSession.ADConnection
     if (-not (Test-MtConnection -Service ActiveDirectory) -or -not $evidence.ProtocolValidated -or
         [string]::IsNullOrWhiteSpace($evidence.ResolvedServer)) {
