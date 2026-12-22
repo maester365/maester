@@ -247,6 +247,10 @@ Connect-Maester -Service Graph, CNT.GoogleWorkspace -ServiceSetting @{ 'CNT.Goog
 Test-MtConnection -Service CNT.GoogleWorkspace
 ```
 
+When you reconnect, Maester clears the state it saved for that pack service. If the connection fails,
+check the settings and run `Connect-Maester` again. Maester discards any state saved during the failed
+attempt and leaves other services connected.
+
 A connector's settings come from `-ServiceSetting`, then from environment variables named
 `MAESTER_<SERVICE>_<SETTING>` (for example `MAESTER_CNT_GOOGLEWORKSPACE_DOMAIN`), then from the config:
 

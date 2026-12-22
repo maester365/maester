@@ -380,8 +380,12 @@ function Test-CntGoogleWorkspace {
 - `Set-MtConnectionState` keeps what the tests need for the PowerShell session only; `Get-MtConnectionState`
   reads it back in a test or helper. A pack can read its own connection and those of packs it requires, never
   another pack's.
-- `Test` decides whether the tests that need the service run. With `ExpiresOn` in the state, Maester calls `Renew`
-  shortly before it expires.
+- `Test` decides whether the tests that need the service run. Return a single Boolean and send diagnostic
+  messages to `Write-Verbose`. Extra output makes the connection test fail. With `ExpiresOn` in the state,
+  Maester calls `Renew` shortly before it expires.
+- Each `Connect-Maester` attempt starts without the previous state for that service. If `Connect`, `Renew` or
+  `Test` reports an error during the attempt, or `Test` fails, Maester discards any state the connector saved.
+  Keep credentials and other sensitive settings out of messages the connector writes.
 - The service name is `<Code>.<Name>`. Tests declare it like any service: `Service = 'CNT.GoogleWorkspace'`.
   `"OptIn": true` makes its tests not run, rather than skipped, while it is not connected.
 
