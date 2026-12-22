@@ -28,9 +28,13 @@ test("custom AD prompts link the published guide and use exported query commands
   assert.ok(prompt.includes("https://maester.dev/docs/advanced/ad-query-collection.md"));
   assert.ok(prompt.includes("Use only commands the Maester module exports"));
   assert.ok(prompt.includes("array-valued Attributes"));
-  assert.ok(!prompt.includes("such as Invoke-MtGraphRequest"));
   assert.ok(!prompt.includes("$settings = Invoke-MtGraphRequest"));
-  assert.match(prompt, /\nActive Directory data access:\n[\s\S]*\nSteps:\n/);
+  const [guidance, steps] = prompt.split("\nSteps:\n");
+  for (const text of ["New-MtADQuery", "Invoke-MtADQuery", "ConvertTo-MtLdapFilterValue"]) {
+    assert.ok(guidance.includes(text), `${text} must appear before Steps`);
+  }
+  assert.match(steps, /^2\. [^\n]*Invoke-MtGraphRequest and Add-MtTestResultDetail; for Active Directory LDAP, use New-MtADQuery, Invoke-MtADQuery and ConvertTo-MtLdapFilterValue/m);
+  assert.match(steps, /Do not invent Graph endpoints or property names, or LDAP attribute names, filters or schema conversions/);
 });
 
 test("an explicit AD service enables query guidance for a custom product", () => {
@@ -46,6 +50,7 @@ test("AD scaffolds remain unfinished instead of treating a non-null collection a
   assert.ok(code.includes("Check for entries and required attributes"));
   assert.ok(code.includes("throw 'Implement the test-specific LDAP query"));
   assert.ok(!code.includes("$passed = $null -ne $settings"));
+  assert.match(code, /throw 'Implement the test-specific LDAP query and pass\/fail condition before running this scaffold\.'\n}\n$/);
 });
 
 test("non-AD prompts and scaffolds retain their Graph guidance", () => {
@@ -53,6 +58,7 @@ test("non-AD prompts and scaffolds retain their Graph guidance", () => {
   const prompt = buildAiPrompt(exampleState, data, "Check Conditional Access.");
   assert.ok(code.includes("$settings = Invoke-MtGraphRequest -RelativeUri 'policies/authorizationPolicy'"));
   assert.ok(code.includes("$passed = $null -ne $settings"));
+  assert.match(code, /\n    return \$passed\n}\n$/);
   assert.ok(!prompt.includes("Active Directory data access:"));
   assert.ok(!prompt.includes("New-MtADQuery"));
 });
