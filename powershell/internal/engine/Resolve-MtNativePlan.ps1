@@ -51,6 +51,9 @@
     }
 
     $selectorInUse = Test-MtSelectorInUse -Selection $Selection
+    # Also accept a selection supplied directly rather than through Resolve-MtSelection.
+    $includeTestIds = @(Resolve-MtLegacyADSchemaSelectionId -Pattern $Selection.TestId)
+    $excludeTestIds = @(Resolve-MtLegacyADSchemaSelectionId -Pattern $Selection.ExcludeTestId)
     $userExcludeTag = @($ExcludeTag | Where-Object { $_ -and $_ -notin $AutoExcludedTag })
     # How a tag pattern matches a test: by one of its own tags, else by a Maester 2.x tag, else not at all.
     $matchTag = {
@@ -106,8 +109,8 @@
         }
 
         # Selection by ID.
-        $excludedBy = @(Test-MtIdMatch -Id $t.Id -Pattern $Selection.ExcludeTestId)
-        if (-not $excludedBy -and $isFamily) { $excludedBy = @($Selection.ExcludeTestId | Where-Object { $_.Contains('*') -and "$($t.Id).*" -like $_ }) }
+        $excludedBy = @(Test-MtIdMatch -Id $t.Id -Pattern $excludeTestIds)
+        if (-not $excludedBy -and $isFamily) { $excludedBy = @($excludeTestIds | Where-Object { $_.Contains('*') -and "$($t.Id).*" -like $_ }) }
         if ($excludedBy) {
             & $set 'NotRun' 'ExcludedById' "Excluded by ID ($($excludedBy -join ', '))."
             [pscustomobject]$row; continue
@@ -118,11 +121,11 @@
             & $set 'NotRun' 'ExcludedByProduct' "Excluded by product ($($excludedBy -join ', '))."
             [pscustomobject]$row; continue
         }
-        if ($Selection.TestId.Count -gt 0) {
-            $includedBy = @(Test-MtIdMatch -Id $t.Id -Pattern $Selection.TestId)
+        if ($includeTestIds.Count -gt 0) {
+            $includedBy = @(Test-MtIdMatch -Id $t.Id -Pattern $includeTestIds)
             if (-not $includedBy -and $isFamily) {
-                $instancePatterns = @($Selection.TestId | Where-Object { $_ -like "$($t.Id).*" -and -not ($_.Contains('*') -and "$($t.Id).*" -like $_) })
-                $wholeFamily = @($Selection.TestId | Where-Object { $_.Contains('*') -and "$($t.Id).*" -like $_ })
+                $instancePatterns = @($includeTestIds | Where-Object { $_ -like "$($t.Id).*" -and -not ($_.Contains('*') -and "$($t.Id).*" -like $_) })
+                $wholeFamily = @($includeTestIds | Where-Object { $_.Contains('*') -and "$($t.Id).*" -like $_ })
                 $includedBy = @($wholeFamily) + @($instancePatterns)
                 if (-not $wholeFamily) { $row.InstancePatterns = $instancePatterns }
             }

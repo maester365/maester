@@ -222,7 +222,9 @@ The computer and domain-computer checks were consolidated in the same way. Histo
 | AD-SCH-02 | AD-SCH-01 (schema creation-year inventory) |
 | AD-SCH-04 | AD-SCH-03 (schema version and class inventory) |
 
-Both inventories now report **Investigate**. Historical IDs and legacy tags select the surviving check; review old exclusions because excluding a retired ID also excludes the combined result. AD-SCH-05 is still a separate check, now evaluating the base Windows LAPS schema pair and reporting legacy Microsoft LAPS separately.
+Both inventories now report **Investigate**. Exact retired IDs work with `-TestId` and `-ExcludeTestId` (and the corresponding `Selection` config fields). Legacy `-Tag` and `-ExcludeTag` selectors still work. Review old exclusions: excluding a retired ID excludes the entire combined check, even if you include it by its current ID. AD-SCH-05 remains separate and reports Windows LAPS and legacy Microsoft LAPS schema status.
+
+Use the surviving ID in `TestSettings` rows; the aliases above apply to selection only.
 
 These three checks share a cached `Invoke-MtADQuery` against the schema naming context of the validated domain controller. The query requires LDAPS or StartTLS; the checks do not fall back to unencrypted LDAP. The legacy `Get-MtADDomainState -Categories Schema` collector is unchanged.
 

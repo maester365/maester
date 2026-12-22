@@ -127,3 +127,54 @@
         $script:Details.Text | Should -BeLike '*Deployment and password rotation were not assessed*'
     }
 }
+
+Describe 'Retired AD schema ID selection' {
+    BeforeAll {
+        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
+        $script:SchemaPath = (Resolve-Path "$PSScriptRoot/../../../tests/ad/schema").Path
+    }
+
+    It 'resolves CLI includes and merged config/CLI exclusions before selection, preserving wildcards' {
+        $selection = InModuleScope Maester {
+            $config = Resolve-MtRunConfig -Config @{ Selection = @{ TestId = @('AD-SCH-05'); ExcludeTestId = @('ad-sch-04', 'AD-DC-*') } }
+            Resolve-MtSelection -RunConfig $config -TestId @('ad-sch-02', 'AD-SCH-*') -ExcludeTestId @('AD-SCH-03', 'AD-SCH-02')
+        }
+        ($selection.TestId -join ',') | Should -BeExactly 'AD-SCH-01,AD-SCH-*'
+        ($selection.ExcludeTestId -join ',') | Should -BeExactly 'AD-SCH-03,AD-DC-*,AD-SCH-01'
+    }
+
+    It 'selects the survivor of a config-only retired ID without keeping the retired ID for unknown-ID checks' {
+        $selection = InModuleScope Maester {
+            $config = Resolve-MtRunConfig -Config @{ Selection = @{ TestId = @('AD-SCH-04') } }
+            Resolve-MtSelection -RunConfig $config
+        }
+        ($selection.TestId -join ',') | Should -BeExactly 'AD-SCH-03'
+    }
+
+    It 'does not reinterpret retired IDs from other AD areas' {
+        $selection = InModuleScope Maester {
+            $config = Resolve-MtRunConfig -Config @{}
+            Resolve-MtSelection -RunConfig $config -TestId 'AD-COMP-02' -ExcludeTestId 'AD-GPOS-06'
+        }
+        ($selection.TestId -join ',') | Should -BeExactly 'AD-COMP-02'
+        ($selection.ExcludeTestId -join ',') | Should -BeExactly 'AD-GPOS-06'
+    }
+
+    It 'honors retired IDs in a directly supplied native plan and gives exclusion precedence' {
+        $plan = InModuleScope Maester -Parameters @{ SchemaPath = $script:SchemaPath } {
+            $config = Resolve-MtRunConfig -Config @{}
+            $selection = Resolve-MtSelection -RunConfig $config
+            $selection.TestId = @('AD-SCH-02', 'AD-SCH-04')
+            $selection.ExcludeTestId = @('AD-SCH-04')
+            $tests = @(Get-MtNativeTestInventory -Path $SchemaPath -Root (Split-Path -Parent $SchemaPath) -BuiltIn)
+            $context = [pscustomobject]@{ Services = [pscustomobject]@{ ActiveDirectory = $true } }
+            Resolve-MtNativePlan -Test $tests -Selection $selection -RunConfig $config -TenantContext $context
+        }
+        $included = $plan | Where-Object { $_.Test.Id -eq 'AD-SCH-01' }
+        $included.Test.BuiltIn | Should -BeTrue
+        $included.Disposition | Should -Be 'Run'
+        $included.ExactlyNamed | Should -BeTrue
+        ($plan | Where-Object { $_.Test.Id -eq 'AD-SCH-03' }).ReasonCode | Should -Be 'ExcludedById'
+        ($plan | Where-Object { $_.Test.Id -eq 'AD-SCH-05' }).ReasonCode | Should -Be 'NotSelected'
+    }
+}
