@@ -713,6 +713,7 @@ Describe 'Running a pack' {
         @{ Failure = 'Test throws'; Connect = ''; Probe = 'throw (Get-MtConnectionState).Tenant' }
         @{ Failure = 'Test writes an error'; Connect = ''; Probe = 'Write-Error (Get-MtConnectionState).Tenant; $true' }
         @{ Failure = 'Test emits extra output before false'; Connect = ''; Probe = '"extra"; $false' }
+        @{ Failure = 'Test emits true followed by extra output'; Connect = ''; Probe = '$true; "extra"' }
     ) {
         $withRenew = $_['Renew']
         $pack = Copy-SamplePack -Destination (Join-Path $script:root 'partial') -Edit {
