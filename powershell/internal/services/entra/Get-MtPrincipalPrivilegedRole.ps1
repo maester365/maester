@@ -99,7 +99,14 @@
                 if ($null -eq $group) { continue }
                 $groupId = [string]$group.id
                 if (-not $memberIdsByGroup.ContainsKey($groupId)) {
-                    $memberIdsByGroup[$groupId] = @(Get-MtGroupMember -GroupId $groupId | Where-Object { $_ } | ForEach-Object { [string]$_.id })
+                    $memberIdsByGroup[$groupId] = @()
+                    try {
+                        $memberIdsByGroup[$groupId] = @(Get-MtGroupMember -GroupId $groupId | Where-Object { $_ } | ForEach-Object { [string]$_.id })
+                    } catch {
+                        # One group that can't be read does not stop the others.
+                        Write-Verbose "Could not read the members of a role-assignable group: $($_.Exception.Message)"
+                        $groupsChecked = $false
+                    }
                 }
                 $roleName = "$($groupAssignment.RoleName) via group $([string]$group.displayName)"
                 foreach ($memberId in $memberIdsByGroup[$groupId]) {
@@ -112,7 +119,7 @@
             }
         } catch {
             # The direct roles are still correct, so return them and let the caller say that group roles may be missing.
-            Write-Verbose "Could not read role-assignable groups or their members: $($_.Exception.Message)"
+            Write-Verbose "Could not read role-assignable groups: $($_.Exception.Message)"
             $groupsChecked = $false
         }
     }

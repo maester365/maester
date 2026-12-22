@@ -222,5 +222,29 @@ Describe 'Get-MtPrincipalPrivilegedRole' -Tag 'Unit' {
             @($result.RolesByPrincipal['p-1']) | Should -Be @('Global Administrator')
             $result.GroupsChecked | Should -Be $false
         }
+
+        It 'still reads the other groups when the members of one group cannot be read' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                return @(
+                    [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000002'; displayName = 'Unreadable Admins' },
+                    [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000001'; displayName = 'Tier 0 Admins' }
+                )
+            } -ParameterFilter { $RelativeUri -eq 'groups' -and $Filter -eq 'isAssignableToRole eq true' }
+            Mock -ModuleName Maester Get-MtGroupMember { throw '403 Forbidden' } -ParameterFilter { $GroupId -eq 'fa4efa4e-0000-4000-8000-000000000002' }
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @(
+                        [pscustomobject]@{ principalId = 'fa4efa4e-0000-4000-8000-000000000002'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' },
+                        [pscustomobject]@{ principalId = 'fa4efa4e-0000-4000-8000-000000000001'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' }
+                    )
+                    EligibleChecked = $true
+                }
+            }
+
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'p-1'
+
+            @($result.RolesByPrincipal['p-1']) | Should -Be @('Global Administrator via group Tier 0 Admins')
+            $result.GroupsChecked | Should -Be $false
+        }
     }
 }
