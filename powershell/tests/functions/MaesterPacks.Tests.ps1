@@ -707,21 +707,31 @@ Describe 'Running a pack' {
         @{ Failure = 'Connect throws'; Connect = 'throw $Tenant'; Probe = '$true' }
         @{ Failure = 'Connect writes an error'; Connect = 'Write-Error $Tenant'; Probe = '$true' }
         @{ Failure = 'Connect continues after an error'; Connect = 'Write-Error $Tenant -ErrorAction Continue'; Probe = '$true' }
+        @{ Failure = 'Renew writes an error'; Connect = '(Get-MtConnectionState).ExpiresOn = [datetime]::UtcNow.AddMinutes(2)'; Probe = '$true'; Renew = $true }
         @{ Failure = 'Test returns false'; Connect = ''; Probe = '$false' }
         @{ Failure = 'Test returns the string False'; Connect = ''; Probe = '"False"' }
         @{ Failure = 'Test throws'; Connect = ''; Probe = 'throw (Get-MtConnectionState).Tenant' }
         @{ Failure = 'Test writes an error'; Connect = ''; Probe = 'Write-Error (Get-MtConnectionState).Tenant; $true' }
         @{ Failure = 'Test emits extra output before false'; Connect = ''; Probe = '"extra"; $false' }
     ) {
+        $withRenew = $_['Renew']
         $pack = Copy-SamplePack -Destination (Join-Path $script:root 'partial') -Edit {
             param($p)
             $file = Join-Path $p 'connector/Connect-CntSample.ps1'
             $source = Get-Content -LiteralPath $file -Raw
             $source = $source.Replace('-Account "admin@$Tenant.example"', "-Account `$Tenant -Verbose`n    $Connect")
             $source.Replace('[bool](Get-MtConnectionState)', "if (Get-MtConnectionState) { $Probe } else { `$false }") | Set-Content -LiteralPath $file
+            if ($withRenew) {
+                Set-Manifest -Pack $p -Change { param($m) $m.Connectors[0] | Add-Member Renew 'Update-CntSample' }
+                Add-Content -LiteralPath $file -Value 'function Update-CntSample {
+    Write-Verbose "Sample renewal attempted" -Verbose
+    Write-Error (Get-MtConnectionState).Tenant -ErrorAction Continue
+}'
+            }
         }
         $null = Invoke-MtTest -Path $pack
         $output = Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'MARK2889-partial' } -Verbose 2>&1 4>&1 6>&1
+        if ($withRenew) { ($output -join ' ') | Should -Match 'Sample renewal attempted' }
         $summary = (Get-MtSession).ConnectionSummary
         $summary.Status | Should -Be 'Failed'
         $summary.Details | Should -Not -Match 'MARK2889'
