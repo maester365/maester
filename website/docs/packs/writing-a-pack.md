@@ -391,6 +391,10 @@ attempt starts without the previous state for that service. Maester discards any
 attempt if `Connect`, `Renew` or `Test` reports an error, or if `Test` returns anything other than a single
 Boolean `$true`. Extra output from `Test` can make earlier builds accept a failed connection.
 
+Maester displays messages that native tools write to standard error, including progress and sign-in
+prompts. These messages alone do not fail a connection. Keep secrets out of this output. Check the
+tool's exit code and throw an error if the command failed.
+
 ## Publishing your pack
 
 Once the pack has a release, anyone can install it from its repository with `Install-MtPack <owner>/<repo>`. To

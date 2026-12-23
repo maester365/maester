@@ -134,7 +134,15 @@ function Invoke-MtPackConnector {
                 # Stop inside the pack's module and catch errors even if the connector specifies -ErrorAction Continue.
                 $ErrorActionPreference = 'Stop'
                 & $command @bound 2>&1 | ForEach-Object {
-                    if ($_ -is [System.Management.Automation.ErrorRecord]) { throw $_ }
+                    if ($_ -is [System.Management.Automation.ErrorRecord]) {
+                        # Native tools use stderr for progress and sign-in prompts. Keep these lines out of the probe result.
+                        if ($_.Exception -is [System.Management.Automation.RemoteException] -and
+                            $_.FullyQualifiedErrorId -in 'NativeCommandError', 'NativeCommandErrorMessage') {
+                            Write-Information -MessageData $_.Exception.Message -InformationAction Continue
+                            return
+                        }
+                        throw $_
+                    }
                     ,$_
                 }
             } else {

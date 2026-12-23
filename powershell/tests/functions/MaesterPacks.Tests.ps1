@@ -861,10 +861,35 @@ Describe 'Running a pack' {
         Test-MtConnection -Service CNT.Sample | Should -BeFalse
     }
 
+    It 'displays native stderr during <Stage> without failing the connection (#2889)' -ForEach @(
+        @{ Stage = 'Connect'; Anchor = 'Set-MtConnectionState -Value' }
+        @{ Stage = 'Test'; Anchor = '[bool](Get-MtConnectionState)' }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $script:root 'stderr') -Edit {
+            param($p)
+            $file = Join-Path $p 'connector/Connect-CntSample.ps1'
+            $source = Get-Content -LiteralPath $file -Raw
+            # Use a child process so PowerShell sees real native stderr on every platform.
+            $native = @'
+$null = & (Join-Path $PSHOME 'pwsh') -NoProfile -NonInteractive -Command '[Console]::Error.WriteLine("Sample progress"); [Console]::Error.WriteLine("Sample sign-in prompt")'
+'@
+            $source.Replace($Anchor, "$native`n    $Anchor") | Set-Content -LiteralPath $file
+        }
+        $null = Invoke-MtTest -Path $pack 6>$null
+        $output = Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'contoso' } 6>&1
+        (Get-MtSession).ConnectionSummary.Status | Should -Be 'Connected'
+        $messages = $output | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object MessageData
+        $messages | Should -Contain 'Sample progress'
+        $messages | Should -Contain 'Sample sign-in prompt'
+        (Get-MtConnectionState -Service CNT.Sample).Tenant | Should -Be 'contoso'
+        Test-MtConnection -Service CNT.Sample 6>$null | Should -BeTrue
+    }
+
     It 'discards partial state and protects diagnostics when <Failure> (#2889)' -ForEach @(
         @{ Failure = 'Connect throws'; Connect = 'throw $Tenant'; Probe = '$true' }
         @{ Failure = 'Connect writes an error'; Connect = 'Write-Error $Tenant'; Probe = '$true' }
         @{ Failure = 'Connect continues after an error'; Connect = 'Write-Error $Tenant -ErrorAction Continue'; Probe = '$true' }
+        @{ Failure = 'Connect writes a native error lookalike'; Connect = 'Write-Error -Exception ([System.Management.Automation.RemoteException]::new($Tenant)) -ErrorId NativeCommandErrorOther -ErrorAction Continue'; Probe = '$true' }
         @{ Failure = 'Renew writes an error'; Connect = '(Get-MtConnectionState).ExpiresOn = [datetime]::UtcNow.AddMinutes(2)'; Probe = '$true'; Renew = $true }
         @{ Failure = 'Test returns false'; Connect = ''; Probe = '$false' }
         @{ Failure = 'Test returns the string False'; Connect = ''; Probe = '"False"' }
