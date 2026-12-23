@@ -11,6 +11,7 @@ description: >-
   formatting, the MT, CIS, CISA, ASD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
   Exchange, SharePoint, Teams, Defender, Conditional Access, and the validation checklist
   for new checks.
+  Also covers the cached LDAP query API when a check needs Active Directory data.
 metadata:
   audience: "Contributors writing or reviewing checks"
   summary: "The full guide to writing a check: layout, templates, attributes, rubric, validation and remediation."
@@ -329,6 +330,8 @@ checked against the registry once before a run.
 
 ## Data Retrieval
 
+### Microsoft Graph
+
 **Always prefer `Invoke-MtGraphRequest` over `Invoke-MgGraphRequest` or `Get-Mg*` cmdlets.** It provides:
 
 - **Built-in caching** -- reduces API calls when multiple checks query the same endpoint.
@@ -356,6 +359,44 @@ Other helpers: `Get-MtConditionalAccessPolicy`, `Get-MtUser`, `Get-MtRole`, `Get
 through these helpers; never assign `$script:`, `$global:` or `$__MtSession` state in a check (lint).
 
 New Graph permission scopes go in `Get-MtGraphScope`.
+
+### Active Directory (LDAP)
+
+For **new LDAP retrieval** in built-in checks, custom collectors and packs, use the public
+`New-MtADQuery` / `Invoke-MtADQuery` layer rather than `Get-AD*`, private LDAP helpers or a new
+`LdapConnection`. First look for an existing check or collector that already provides the required
+result; do not duplicate its inventory. Existing collectors and the legacy query catalog are unchanged:
+migrating one is a separate opt-in change, not a prerequisite for new queries.
+
+```powershell
+# Inside a native test that declares Service = 'ActiveDirectory'. Connect outside the test.
+$query = New-MtADQuery -Name User -Attributes sAMAccountName,userAccountControl
+$entries = @(Invoke-MtADQuery -Query $query)
+# After checking the entry and attribute are present, read the useraccountcontrol array, not Enabled.
+```
+
+- Declare `Service = 'ActiveDirectory'`; the engine handles the opt-in connection gate and errors.
+  Do not add connection guards, blanket catches, or cache resets/refreshes inside a check.
+- Select explicit attributes. Use `ConvertTo-MtLdapFilterValue` for interpolated assertion values;
+  it escapes neither a DN nor an entire filter. Wildcards, OIDs, attribute options and known secret
+  attributes are rejected. Never assume the query layer gives permission to read an attribute.
+- Results have `DistinguishedName` plus an `Attributes` dictionary with array-valued attributes.
+  Known names are converted; unknown wire bytes and security descriptors stay binary. Do not assume
+  legacy properties such as `Enabled` exist. Verify required attributes before evaluating a result;
+  absent/unreadable data must not become a pass. Decide what a successful empty collection means for
+  this requirement. Retrieval or range failures throw and are not cached; let the engine report them.
+- Paging, range continuation, connection cleanup and result copying belong to the query layer.
+  Reuse its per-query cache; it is not an atomic directory snapshot or a whole-forest inventory.
+  Full AD/run resets and disconnect clear it; target, credential or connection changes invalidate it.
+  Legacy category-scoped resets do not clear these query results.
+- CIM, SYSVOL, SMB, remoting and parsed legacy GPO/DACL inventories still use their existing service
+  helpers. The query layer reads LDAP attributes; it does not replace those transports or projections.
+- If an existing collector is explicitly migrated, preserve its attributes, filters, controls,
+  projections, category dependencies and missing-data behavior, and coordinate query/aggregate
+  invalidation first. Compare old/new fixtures and test failure paths before switching callers.
+
+The full query contract and migration adapter are in
+[Modular Active Directory queries](../../../website/docs/advanced/ad-query-collection.md).
 
 ## Result Formatting
 
@@ -646,6 +687,9 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 - [ ] No blanket `try { } catch { Add-MtTestResultDetail -SkippedBecause Error ... }`.
 - [ ] `-SkippedBecause NotApplicable` (not `$null`) when the check does not apply.
 - [ ] Data retrieval uses `Invoke-MtGraphRequest` or Maester helpers.
+- [ ] New LDAP retrieval uses `New-MtADQuery` / `Invoke-MtADQuery`, declares `Service = 'ActiveDirectory'`,
+      selects explicit attributes and handles missing required data without a false pass. Existing
+      collectors are not implicitly migrated; no private transport or per-check cache reset is added.
 - [ ] No hard-coded GUIDs, tenant IDs or names; tunables are described parameters.
 - [ ] No writes to `$script:`, `$global:`, `$env:` or `$__MtSession`.
 - [ ] `Platform = 'Windows'` if it uses Windows-only commands.
@@ -714,6 +758,8 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 | Hard-coded thresholds or object IDs | Users cannot tune the check | Make them described parameters |
 | Multi-line `#` comment above a parameter | Only the last line is read as its description | One-line comment or `.PARAMETER` |
 | `Invoke-MgGraphRequest` / `Get-Mg*` | Bypasses caching | `Invoke-MtGraphRequest` |
+| New LDAP retrieval through `Get-AD*`, a private transport or a new connection | Duplicates query caching, paging and range handling; custom tests cannot call private helpers | Use `New-MtADQuery` / `Invoke-MtADQuery`; retain existing collectors unless migration was requested |
+| Reading `Enabled` or another legacy flat property from an AD query entry | The query layer returns `Attributes` arrays, so the value is missing | Read the requested attribute and explicitly project the legacy shape if needed |
 | Using `-Severity` or `-TestTitle` on `Add-MtTestResultDetail` | Ignored for single-result checks | Set them in the attribute |
 | Editing generated EIDSCA/ORCA files | Overwritten | Change the generator or the test files |
 | Adding the function to `FunctionsToExport` | Check functions are internal in 3.0 | Don't |
@@ -731,6 +777,7 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 - `tests/orca/Test.ORCA.100.ps1` -- generated ORCA check.
 - `website/docs/writing-tests/index.mdx` -- the full native test guide.
 - `website/docs/writing-tests/attribute-rubric.md` -- how to choose each attribute value.
+- `website/docs/advanced/ad-query-collection.md` -- the preferred new LDAP query layer and opt-in collector migration.
 - `powershell/assets/MaesterTaxonomy.psd1` -- the product, feature, area and resource type keys.
 - `website/docs/configuration/applicability.mdx` -- gate order and reason codes.
 

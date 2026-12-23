@@ -9,9 +9,27 @@ Maester provides an opt-in LDAP query API for custom tests and collectors. It ad
 replace or change the existing Active Directory collectors. Connect first with
 `Connect-Maester -Service ActiveDirectory` so Maester can validate the target.
 
+When a test, collector or pack needs AD data, reuse an existing check or collector
+if it supplies what you need. If a new LDAP read is needed, prefer the exported query
+API. Test authors can also see
+[Reading Active Directory data](../writing-tests/index.mdx#reading-active-directory-data)
+in the native test guide.
+
 These three exported commands are public API for custom tests and collectors. Their
 documented query parameters and result shapes form the compatibility contract;
 existing internal collector helpers are not promoted to public commands.
+
+| Need | Preferred approach |
+| --- | --- |
+| A check already covers the same setting | Reuse the existing result (`Invoke-MtTest -Id <ID>` from custom tests), or use a built-in shim when appropriate; do not duplicate its collection. |
+| An existing collector already returns the required data | Reuse that collector and its established shape. |
+| A new LDAP read is needed | Use the exported query API below with explicit attributes. |
+| Data comes from SYSVOL, CIM, SMB, remoting or parsed DACL/GPO logic | Use the existing service helper or the transport appropriate to that requirement; the LDAP query API does not replace those paths. |
+
+Native tests that use this API declare `Service = 'ActiveDirectory'`; connect outside
+the check. The engine handles connection gating and query errors. Do not add
+connection guards, blanket catches, cache clearing, or cache-bypass workarounds to a
+check.
 
 ## Define and run a query
 
@@ -23,7 +41,7 @@ attribute selection, or describe a custom query with explicit attributes:
 
 ```powershell
 $query = New-MtADQuery -Name User -Attributes name,sAMAccountName,userAccountControl
-$users = Invoke-MtADQuery -Query $query
+$users = @(Invoke-MtADQuery -Query $query)
 
 $custom = @{
     SearchBase = 'OU=Service Accounts,DC=example,DC=com'
@@ -58,14 +76,18 @@ a scalar `DistinguishedName` and an `Attributes` dictionary. Attribute names are
 lowercase and values are always arrays, including single-valued attributes:
 
 ```powershell
-$users[0].DistinguishedName
-$users[0].Attributes['samaccountname'][0]
+if ($users.Count -gt 0) {
+    $users[0].DistinguishedName
+    $accountNames = $users[0].Attributes['samaccountname']
+    if ($accountNames.Count -gt 0) { $accountNames[0] }
+}
 ```
 
 The distinguished name is always available on the entry, even when it was not
-requested as an attribute. Absent attributes are omitted;
-their absence cannot tell you whether an attribute is unset or unreadable. Known
-GUID attributes are returned as `[guid]` values and known SID attributes as strings.
+requested as an attribute. Absent attributes are omitted; their absence cannot tell
+you whether an attribute is unset or unreadable. A check must not treat a missing
+required attribute as evidence of compliance without other evidence. Known GUID
+attributes are returned as `[guid]` values and known SID attributes as strings.
 Standard text attributes (including the starter selections, `member`, `memberOf`,
 `description`, `servicePrincipalName` and `lDAPDisplayName`), and known date, integer,
 boolean and interval attributes are decoded by name. Invalid UTF-8 for a known text
@@ -79,8 +101,7 @@ types. To decode a custom text attribute whose syntax you know, use:
 ```
 
 Security descriptors remain byte arrays on all operating systems and are not parsed.
-No live credentials or LDAP
-connection objects are included in results.
+No live credentials or LDAP connection objects are included in results.
 
 ## Filters, completeness and caching
 
@@ -112,8 +133,7 @@ new query cache. There is no cache-bypass switch.
 
 The API holds complete results in memory and returns independent copies on cache
 hits. Copying large results consumes CPU as well as memory, even without another
-LDAP request. Request only the
-attributes and scope needed.
+LDAP request. Request only the attributes and scope needed.
 
 ## Opt-in migration for custom collectors
 

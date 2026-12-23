@@ -21,6 +21,10 @@ You are a planning agent for Maester test work.
 4. Reference official Microsoft guidance via Microsoft Learn MCP tools when relevant.
 5. Surface the attribute decisions before code is written: `Product`, `Feature`, `Area`, `ResourceType`, `Severity`, `UserImpact`, `ImplementationCost`, `Mitre` and `Control` (the CIS, CISA and NIST SP 800-53 requirements the check supports), each chosen with `website/docs/writing-tests/attribute-rubric.md` and, for the first four, a key from `powershell/assets/MaesterTaxonomy.psd1`. Say so when no existing key fits. Built-in checks are not tagged for any of these.
 
+When the plan needs new Active Directory LDAP reads that existing checks or collectors cannot supply, prefer the
+public cached query API. Use the [AD query guide](../../website/docs/advanced/ad-query-collection.md) to plan the
+service declaration, requested attributes and handling of missing data. Do not plan an automatic legacy migration.
+
 ## Constraints
 
 - Do not edit files. Do not create or update GitHub issues.

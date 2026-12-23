@@ -39,3 +39,9 @@ If anything in this agent file conflicts with the skill, the skill wins.
 - Use least-privilege changes and avoid unrelated edits.
 - Prefer actionable remediation guidance and clear pass/fail output.
 - Do not edit auto-generated EIDSCA/ORCA files directly; change the generators under `build/eidsca/` and `build/orca/` instead.
+
+## When a check needs Active Directory LDAP data
+
+Reuse an existing check or collector when it provides the required result. For new LDAP reads, prefer the public
+`New-MtADQuery` / `Invoke-MtADQuery` layer. Follow the skill's Active Directory section and the
+[query guide](../../website/docs/advanced/ad-query-collection.md) for filters, result handling and opt-in migration.

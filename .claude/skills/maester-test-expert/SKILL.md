@@ -10,7 +10,8 @@ description: >-
   attribute rubric and the taxonomy, Service/License gates, test parameters, families,
   Graph API data retrieval, Add-MtTestResultDetail formatting, the MT, CIS, CISA, ASD,
   EIDSCA and ORCA suites, remediation guidance, Entra ID, Exchange, SharePoint, Teams,
-  Defender, Conditional Access, and the validation checklist for new checks.
+  Defender, Conditional Access, and the validation checklist for new checks. Also covers
+  the cached LDAP query API when a check needs Active Directory data.
 ---
 
 <!-- Generated from .github/skills/maester-test-expert/SKILL.md by build/github/Update-AgentFiles.ps1. Edit that file, then run the script. -->

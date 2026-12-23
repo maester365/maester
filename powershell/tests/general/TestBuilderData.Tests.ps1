@@ -1,6 +1,18 @@
 ﻿# The test builder page on maester.dev reads website/src/data/test-builder.json, which is generated from the
 # schema, the registries and the rubric. This test fails when one of those changed and the file was not regenerated.
 Describe 'Test builder data' {
+    It 'uses the public AD query layer in generated AI guidance and scaffolds' {
+        $node = Get-Command node -ErrorAction SilentlyContinue
+        if (-not $node) {
+            Set-ItResult -Skipped -Because 'Node.js is required to exercise the website prompt generator.'
+            return
+        }
+        $root = (Resolve-Path "$PSScriptRoot/../../..").Path
+        $testPath = Join-Path $root 'website/src/components/TestBuilder/generate.test.js'
+        $output = & $node.Source --test $testPath 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0 -Because $output
+    }
+
     It 'has the Id and Control patterns of the schema written out in its code' {
         $root = (Resolve-Path "$PSScriptRoot/../../..").Path
         $schema = Import-PowerShellDataFile (Join-Path $root 'powershell/assets/MaesterTestSchema.psd1')

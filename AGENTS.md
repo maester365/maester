@@ -142,6 +142,15 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   `FunctionsToExport`, and give it full comment-based help (see "Making an internal helper public"
   in the contributing guide). Exporting a command makes it public API; flag a promotion in review.
 
+## Active Directory LDAP (when applicable)
+
+If a check needs a new AD LDAP read, prefer `New-MtADQuery` / `Invoke-MtADQuery` after checking whether an
+existing check or collector provides the data. Declare `Service = 'ActiveDirectory'`, connect outside the
+test, select explicit attributes and escape filter assertion values with `ConvertTo-MtLdapFilterValue`.
+Do not bypass the cache or treat missing required data as compliance. Other services, non-LDAP AD reads and
+existing collectors keep their current paths. See `website/docs/advanced/ad-query-collection.md` for result
+handling and opt-in migration.
+
 ## Reviewing a test for duplicates
 
 Benchmarks overlap, and a check that CIS, CISA, ASD and Maester each implement in their own way gives
