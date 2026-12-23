@@ -65,7 +65,7 @@ Describe 'MT.1103 Intune role assignments' {
             $null = New-MtGraphFixture @fixture -Uri ("beta/groups/$script:First" + '?$select=displayName, isManagementRestricted, isAssignableToRole, id') -Response @{}
         }
         if ($Status -or $Restricted -or $Assignable) {
-            Set-GroupFixture $fixture $script:First $Status ([bool]$Restricted) ([bool]$Assignable) 'Support | [east]'
+            Set-GroupFixture -Fixture $fixture -Id $script:First -Status $Status -Restricted ([bool]$Restricted) -Assignable ([bool]$Assignable) -Label 'Support | [east]'
         }
         if ($Second) {
             $one = @{ id = 'fa4efa4e-0000-4000-8000-000000110302'; members = @() }
@@ -80,7 +80,7 @@ Describe 'MT.1103 Intune role assignments' {
             }
             $null = New-MtGraphFixture @fixture -Uri $script:Assignments -Response $page
             $null = New-MtGraphFixture @fixture -Uri "beta/deviceManagement/roleAssignments/$($two.id)" -Response @{ id = $two.id; members = @($script:Other) }
-            Set-GroupFixture $fixture $script:Other $SecondStatus ([bool]$SecondProtected) $false 'West'
+            Set-GroupFixture -Fixture $fixture -Id $script:Other -Status $SecondStatus -Restricted ([bool]$SecondProtected) -Assignable $false -Label 'West'
         }
 
         $null = Enable-MtGraphFixture @fixture -Mode Replay
