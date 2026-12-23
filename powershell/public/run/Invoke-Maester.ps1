@@ -875,12 +875,20 @@
             # row for a built-in test is not unknown. An ID named by -TestId or -ExcludeTestId still is.
             $settingIds = @($runConfig.TestSettings | Where-Object { $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
             $settingOnlyIds = @($settingIds | Where-Object { $_ -notin @($selection.TestId) -and $_ -notin @($selection.ExcludeTestId) })
-            $skippedBuiltIn = if ($SkipBuiltIn -and $settingOnlyIds.Count -gt 0) { @(Get-MtTestCatalog) } else { @() }
+            # Indexed once: a shipped config can hold hundreds of rows, and the catalog has about a thousand tests.
+            $settingOnlySet = [System.Collections.Generic.HashSet[string]]::new([string[]]$settingOnlyIds, [System.StringComparer]::OrdinalIgnoreCase)
+            $skippedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $skippedFamilies = @()
+            if ($SkipBuiltIn -and $settingOnlySet.Count -gt 0) {
+                $catalog = @(Get-MtTestCatalog)
+                foreach ($test in $catalog) { $null = $skippedIds.Add([string]$test.Id) }
+                $skippedFamilies = @($catalog | Where-Object { $_.InstanceSource } | ForEach-Object { [string]$_.Id })
+            }
             $plan.UnknownIds = @($plan.UnknownIds | Where-Object {
                     $id = $_
                     $isTest = { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") }
                     -not ($nativeAll | Where-Object $isTest) -and
-                    -not ($id -in $settingOnlyIds -and ($skippedBuiltIn | Where-Object $isTest))
+                    -not ($settingOnlySet.Contains($id) -and ($skippedIds.Contains($id) -or ($skippedFamilies | Where-Object { $id -like "$_.*" })))
                 })
             if ($plan.UnknownIds.Count -gt 0) {
                 $unknownMessage = "These test IDs match no test: $($plan.UnknownIds -join ', ')"
