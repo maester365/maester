@@ -874,12 +874,13 @@
             # One config file serves runs with and without the built-in tests, so with -SkipBuiltIn a TestSettings
             # row for a built-in test is not unknown. An ID named by -TestId or -ExcludeTestId still is.
             $settingIds = @($runConfig.TestSettings | Where-Object { $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
-            $skippedBuiltIn = if ($SkipBuiltIn -and $settingIds.Count -gt 0) { @(Get-MtTestCatalog) } else { @() }
+            $settingOnlyIds = @($settingIds | Where-Object { $_ -notin @($selection.TestId) -and $_ -notin @($selection.ExcludeTestId) })
+            $skippedBuiltIn = if ($SkipBuiltIn -and $settingOnlyIds.Count -gt 0) { @(Get-MtTestCatalog) } else { @() }
             $plan.UnknownIds = @($plan.UnknownIds | Where-Object {
                     $id = $_
                     $isTest = { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") }
                     -not ($nativeAll | Where-Object $isTest) -and
-                    -not ($id -in $settingIds -and ($skippedBuiltIn | Where-Object $isTest))
+                    -not ($id -in $settingOnlyIds -and ($skippedBuiltIn | Where-Object $isTest))
                 })
             if ($plan.UnknownIds.Count -gt 0) {
                 $unknownMessage = "These test IDs match no test: $($plan.UnknownIds -join ', ')"
