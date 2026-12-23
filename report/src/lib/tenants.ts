@@ -34,17 +34,6 @@ export function crossTests(models: Model[]): CrossTest[] {
   return [...map.values()]
 }
 
-/** One test across the tenants, for its Tenants tab. A Secure Score row covered by a Maester test (markCovered) is named as covered, not counted as passing. */
-export function tenantsSummary(results: (Row | undefined)[]) {
-  const failed = results.filter((t) => t?.Result === "Failed").length
-  const ran = results.filter((t) => t?.Result === "Failed" || t?.Result === "Passed").length
-  const covered = results.filter((t) => t?.ReasonCode === "Covered").length
-  return [
-    failed ? `Fails in ${failed} of the ${ran} tenants it ran in.` : ran || !covered ? "Passes in every tenant it ran in." : "",
-    covered ? `Covered by a Maester test in ${covered} ${covered === 1 ? "tenant" : "tenants"}.` : "",
-  ].filter(Boolean).join(" ")
-}
-
 /** Failing in at least two tenants and in most of the tenants it ran in. */
 export const failingInMost = (all: CrossTest[]) =>
   all.filter((c) => c.failed >= 2 && c.failed * 2 >= c.ran).sort((a, b) => b.failed - a.failed || priority(b.test) - priority(a.test))

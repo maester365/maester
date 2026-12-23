@@ -17,10 +17,9 @@ when an action has no entry there or when a test's `Control` and the review disa
 an Entra recommendation in that instance's `Control`.
 
 MT.1264 reports Microsoft's own result for each action and names the action in its row's `Fields`
-(`SecureScoreAction`, with `SecureScorePoints`). When a test that names the same action in its `Control` passes or
-fails in the same run, the pages of the HTML report count that test's result and show the MT.1264 row as covered,
-so one gap is not counted twice. The JSON result, the report's pass-rate trend and its Print, Excel and Markdown
-exports keep every row's own result.
+(`SecureScoreAction`, with `SecureScorePoints`). The HTML report uses it to link that row and the tests that name the
+same action in their `Control`, under **Same check as** and **Also reported as**, the way it links a benchmark shim and
+the test it returns. Every row keeps its own result and is counted.
 
 ## Layout
 
