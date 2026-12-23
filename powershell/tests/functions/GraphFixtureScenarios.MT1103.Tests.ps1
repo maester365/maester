@@ -13,12 +13,14 @@ BeforeDiscovery {
         @{ Name = 'unprotected then forbidden'; Second = $true; SecondStatus = 403; Expected = 'Failed' }
         @{ Name = 'service unavailable'; Status = 503; Expected = 'Error' }
         @{ Name = 'service unavailable then unprotected'; Status = 503; Second = $true; Expected = 'Failed' }
-        @{ Name = 'missing group'; Status = 404; Expected = 'Skipped'; Skip = 'NotApplicable' }
+        @{ Name = 'missing group'; Status = 404; Expected = 'Skipped'; Skip = 'Custom' }
         @{ Name = 'missing group with a protected group'; Status = 404; Second = $true; SecondProtected = $true; Expected = 'Passed' }
         @{ Name = 'missing group and unprotected group'; Status = 404; Second = $true; Expected = 'Failed' }
         @{ Name = 'forbidden and protected group'; Status = 403; Second = $true; SecondProtected = $true; Expected = 'Skipped'; Skip = 'NotAuthorized' }
         @{ Name = 'forbidden and service unavailable'; Status = 403; Second = $true; SecondStatus = 503; Expected = 'Error' }
         @{ Name = 'empty group response'; EmptyGroup = $true; Expected = 'Error' }
+        @{ Name = 'forbidden assignment list'; DeniedRead = 'list'; Expected = 'Error' }
+        @{ Name = 'forbidden assignment details'; DeniedRead = 'details'; Expected = 'Error' }
         @{ Name = 'no assigned groups'; NoMembers = $true; Expected = 'Passed' }
         @{ Name = 'no assignments'; NoAssignments = $true; Expected = 'Passed' }
     )
@@ -54,11 +56,16 @@ Describe 'MT.1103 Intune role assignments' {
         $scenario = $Name.Replace(' ', '-')
         Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $scenario) -Recurse
         $fixture = @{ Path = $TestDrive; Scenario = $scenario }
+        $id = 'fa4efa4e-0000-4000-8000-000000110302'
+        if ($DeniedRead) {
+            $uri = if ($DeniedRead -eq 'list') { $script:Assignments } else { "beta/deviceManagement/roleAssignments/$id" }
+            $body = @{ error = @{ code = 'Forbidden'; message = 'Access denied.' } }
+            $null = New-MtGraphFixture @fixture -Uri $uri -StatusCode 403 -Response $body
+        }
         if ($NoAssignments) {
             $null = New-MtGraphFixture @fixture -Uri $script:Assignments -Response @{ value = @() }
         }
         if ($NoMembers) {
-            $id = 'fa4efa4e-0000-4000-8000-000000110302'
             $null = New-MtGraphFixture @fixture -Uri "beta/deviceManagement/roleAssignments/$id" -Response @{ id = $id; members = @() }
         }
         if ($EmptyGroup) {
@@ -89,6 +96,10 @@ Describe 'MT.1103 Intune role assignments' {
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $text = $row.ResultDetail.TestResult
         if ($Skip) { $row.ResultDetail.TestSkipped | Should -Be $Skip }
+        if ($Skip -eq 'Custom') {
+            $row.ReasonDetail | Should -BeExactly 'None of the groups assigned to Intune RBAC roles could be found.'
+        }
+        if ($DeniedRead) { $row.ReasonDetail | Should -Match '403|Forbidden' }
         if ($Expected -eq 'Error') { $text = $row.ReasonDetail }
         if ($Status) {
             $text | Should -Match $script:First

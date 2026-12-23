@@ -98,7 +98,7 @@
       return $null
     }
     if ($notes.Count -and -not $roleAssignmentsExpanded) {
-      Add-MtTestResultDetail -SkippedBecause NotApplicable -Result "Skipped. None of the assigned groups could be found.$noteText"
+      Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'None of the groups assigned to Intune RBAC roles could be found.' -Result "Skipped. None of the assigned groups could be found.$noteText"
       return $null
     }
 
