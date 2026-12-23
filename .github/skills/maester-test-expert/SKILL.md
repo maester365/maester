@@ -668,6 +668,9 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
       Secure Score improvement action that checks exactly what the check checks, and NIST SP 800-53 controls
       from `powershell/assets/MaesterNistControls.json` (none when a `cisa-scuba` reference already brings
       them). Left empty only when nothing applies.
+- [ ] `tests/secure-score/frameworks/secure-score.json` searched for improvement actions on the same setting, and the
+      check added to the entry of each one in `build/secure-score/secure-score-crosswalk.json` as `Same`, `Broader`
+      or `Narrower`, with the reason. Only `Same` also goes in `Control`.
 - [ ] `[CmdletBinding()]` and `[OutputType([bool])]`; comment-based help inside the function.
 - [ ] `Get-MtTest <ID>` (without `-Path`) reports no errors.
 

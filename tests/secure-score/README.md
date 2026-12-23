@@ -32,6 +32,25 @@ the test it returns. Every row keeps its own result and is counted.
 
 ## Updating the catalogue
 
+The maintainer runs a private workflow that reads the improvement actions Microsoft Graph lists once a month and
+compares them with this catalogue. Only the ID, service, category and status of a new or retired action leave it, and
+the maintainer looks at them before they are proposed here. To apply them, save them as `changes.json` and run:
+
+```powershell
+./build/secure-score/Update-SecureScoreFramework.ps1 -ChangesPath ./changes.json
+```
+
+```json
+{
+  "new": [{ "Id": "exo_example", "Service": "EXO", "Category": "Apps", "Status": "Current" }],
+  "retired": []
+}
+```
+
+This keeps every other action, so an action that Microsoft Graph no longer lists at all is removed by hand. Then
+review each new action, as described in [Reviewing an action](#reviewing-an-action).
+
+To rebuild the whole catalogue instead, read it from a tenant.
 `build/secure-score/Update-SecureScoreFramework.ps1` reads the improvement actions from Microsoft Graph
 (`GET /security/secureScoreControlProfiles`, permission `SecurityEvents.Read.All`) and rewrites the file and the
 version in `suite.json`:
@@ -45,6 +64,18 @@ Microsoft documents that Secure Score shows the improvement actions of the produ
 every action of such a product whatever the edition. Run the script in a tenant licensed for the products the
 catalogue covers, or actions that tests name can drop out of the list.
 
-Then add a review entry in `build/secure-score/secure-score-crosswalk.json` for each new action, remove the entry
-of each action the list no longer has, and run the unit tests. A `Control` that names an action the new list no
-longer has fails them.
+## Reviewing an action
+
+The unit tests fail until every new action has a review entry, in the catalogue's order, in
+`build/secure-score/secure-score-crosswalk.json`:
+
+1. Read what the action checks in its own remediation text in the Microsoft Defender portal and in Microsoft's documentation.
+2. Find the built-in tests that read the same setting, in every suite.
+3. List each one as `Same`, `Broader` or `Narrower`, with the reason. Leave `Tests` empty when no test qualifies.
+4. Add `secure-score:<id>` to the `Control` of each `Same` test, and of no other test.
+
+Remove the entry of each action the catalogue no longer has, and run the unit tests. A `Control` that names an action
+the catalogue no longer has fails them.
+
+A new test needs the same review from the other side: look in `frameworks/secure-score.json` for the actions on its
+setting, and add the test to the entry of each one it checks the same, more strictly or less strictly.
