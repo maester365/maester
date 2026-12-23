@@ -25,7 +25,7 @@ You are a planning agent for Maester test work.
 2. Analyze requirements and identify affected files (test, helper, companion `.md`, module manifest, and `powershell/assets/MaesterTaxonomy.psd1` when a new key is needed). Website test pages are generated from the test and its `.md`; do not plan edits to them.
 3. Produce a sequenced implementation plan with validation steps.
 4. Reference official Microsoft guidance via Microsoft Learn MCP tools when relevant.
-5. Surface the attribute decisions before code is written: `Product`, `Feature`, `Area`, `ResourceType`, `Severity`, `UserImpact`, `ImplementationCost`, `Mitre` and `Control` (the CIS, CISA and NIST SP 800-53 requirements the check supports), each chosen with `website/docs/writing-tests/attribute-rubric.md` and, for the first four, a key from `powershell/assets/MaesterTaxonomy.psd1`. Say so when no existing key fits. Built-in checks are not tagged for any of these.
+5. Surface the attribute decisions before code is written: `Product`, `Feature`, `Area`, `ResourceType`, `Severity`, `UserImpact`, `ImplementationCost`, `Mitre` and `Control` (the CIS, CISA, ASD, DISA STIG, Secure Score and NIST SP 800-53 requirements the check supports), each chosen with `website/docs/writing-tests/attribute-rubric.md` and, for the first four, a key from `powershell/assets/MaesterTaxonomy.psd1`. Say so when no existing key fits. Built-in checks are not tagged for any of these.
 
 ## Constraints
 

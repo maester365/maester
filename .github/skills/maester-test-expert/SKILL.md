@@ -6,9 +6,9 @@ description: >-
   Test.<ID>.ps1 with a [MaesterTest] attribute plus Test.<ID>.md), its attributes, or a
   user's custom test, including converting Pester-format tests. Covers the [MaesterTest]
   attribute, choosing Product, Feature, Area, ResourceType, Severity, UserImpact,
-  ImplementationCost, Mitre and Control (CIS, CISA and NIST SP 800-53 mappings) with the attribute rubric and the taxonomy, Service/License
+  ImplementationCost, Mitre and Control (CIS, CISA, ASD, DISA STIG, Secure Score and NIST SP 800-53 mappings) with the attribute rubric and the taxonomy, Service/License
   gates, test parameters, families, Graph API data retrieval, Add-MtTestResultDetail
-  formatting, the MT, CIS, CISA, ASD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
+  formatting, the MT, CIS, CISA, ASD, DISA, AD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
   Exchange, SharePoint, Teams, Defender, Conditional Access, and the validation checklist
   for new checks.
 metadata:
@@ -199,7 +199,7 @@ in [Choosing the attribute values](#choosing-the-attribute-values).
 | `UserImpact` | string | `Low`, `Medium`, `High` | Yes, unless `Severity` is `Info` | Leave it out of an `Info` check. |
 | `ImplementationCost` | string | `Low`, `Medium`, `High` | Yes, unless `Severity` is `Info` | Leave it out of an `Info` check. |
 | `Mitre` | string[] | ATT&CK technique IDs (`T1110`, `T1110.003`), or the single value `None` | Yes | At most five. Never a technique beside one of its own sub-techniques. |
-| `Control` | string[] | `<framework-key>:<requirement-id>` | CIS, CISA and ASD checks | The requirements the check implements or supports. A CIS check sets `Control = 'cis-m365:5.1.5.1'`, a CISA check `Control = 'cisa-scuba:MS.AAD.3.1'`, an ASD check `Control = 'essential-eight:ISM-1504'`; any other check may name the same requirements. The first one that a framework file knows becomes the `Benchmark` of the result. For a shipped framework the requirement must exist in its file. |
+| `Control` | string[] | `<framework-key>:<requirement-id>` | CIS, CISA, ASD and DISA checks | The requirements the check implements or supports. A CIS check sets `Control = 'cis-m365:5.1.5.1'`, a CISA check `Control = 'cisa-scuba:MS.AAD.3.1'`, an ASD check `Control = 'essential-eight:ISM-1504'`, a DISA check the STIG rule it checks, `Control = 'disa-stig-entra-id:V-270233'`; any other check may name the same requirements. The first one that a framework file knows becomes the `Benchmark` of the result. For a shipped framework the requirement must exist in its file. |
 | `Service` | string[] | `Graph`, `Azure`, `ExchangeOnline`, `SecurityCompliance`, `SharePointOnline`, `Teams`, `Dataverse`, `AzureDevOps`, `GitHub`, `ActiveDirectory`, or `None` | Yes | All listed must be connected. Registry: `powershell/assets/MaesterServiceRegistry.psd1`. |
 | `License` | string[] | Tokens from `powershell/assets/MaesterLicenseTable.psd1`; `A&B` = both | No | Tenant needs any one element. |
 | `Permission` | string[] | `<Service>:<Kind>:<Name>`; `\|` joins alternatives | No | The permissions the check needs, for example `'Graph:Scope:Policy.Read.All'`. Every element is needed; inside an element any one alternative is enough, least privileged first. The service must be in `Service`, the kind one the service registry lists for it. Recorded; not enforced in 3.0. See "Permission" in `website/docs/writing-tests/index.mdx`. |
@@ -223,8 +223,8 @@ Reserved names (rejected today): `OptionalService`, `TimeoutSeconds`.
 Licence tokens: `AAD_PREMIUM` (Entra ID P1 or better), `AAD_PREMIUM_P2`, `Entra_Identity_Governance`,
 `AAD_WRKLDID_P1`, `AAD_WRKLDID_P2`, `ATP_ENTERPRISE` (MDO P1 or P2), `THREAT_INTELLIGENCE` (MDO P2),
 `SAFEDOCS` (Safe Documents, which neither MDO plan includes),
-`EOP_ENTERPRISE`, `EXCHANGE_S_STANDARD`, `EXCHANGE_DLP`, `M365_ADVANCED_AUDITING`, `DEFENDER_XDR`,
-`LOCKBOX_ENTERPRISE`, `INTUNE_A`. Built-in checks use only these; add a token to the table if you need a new one.
+`EOP_ENTERPRISE`, `EXCHANGE_S_STANDARD`, `EXCHANGE_DLP`, `COMMUNICATIONS_DLP` (Teams DLP), `M365_ADVANCED_AUDITING`,
+`DEFENDER_XDR`, `LOCKBOX_ENTERPRISE`, `INTUNE_A`, `AGENT_365`. The table is the source of truth if this list falls behind. Built-in checks use only these; add a token to the table if you need a new one.
 
 ### Return values and outcomes
 
@@ -373,8 +373,9 @@ Add-MtTestResultDetail -Result $result -Investigate
 Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'All alerts have been suppressed.'
 ```
 
-`-GraphObjectType`: `Users`, `Groups`, `Devices`, `ConditionalAccess`, `AuthenticationMethod`,
-`AuthorizationPolicy`, `ConsentPolicy`, `Domains`, `IdentityProtection`, `UserRole`.
+`-GraphObjectType`: `Users`, `Groups`, `Devices`, `ServicePrincipals`, `ConditionalAccess`, `ConditionalAccessPlan`,
+`AuthenticationMethod`, `AuthorizationPolicy`, `ConsentPolicy`, `Domains`, `IdentityProtection`, `UserRole`,
+`AccessPackages`, `AccessPackageCatalogs`.
 
 Output messages: a pass message starts with "Well done." and describes the positive outcome; a fail message says
 what is wrong and what to change; tables have header and separator rows; link to the admin portal where possible.
@@ -440,7 +441,8 @@ Fill in `Control` on every new check. Do not leave it out because it is optional
 only when nothing applies. It is the only way a check is mapped to a framework. Work through these in order:
 
 1. **The requirement the check is written for.** A CIS check lists `cis-m365:<id>` or `cis-github:<id>`, a
-   CISA check lists `cisa-scuba:<id>` and an ASD check `essential-eight:<ISM id>` (or `ism:<ISM id>`), first. If the requirement is not in the suite's framework file yet, add it
+   CISA check lists `cisa-scuba:<id>`, an ASD check `essential-eight:<ISM id>` (or `ism:<ISM id>`) and a DISA check
+   `disa-stig-<benchmark>:<V-id>` (`disa-stig-entra-id`, `disa-stig-intune-mdm` or `disa-stig-intune-desktop`), first. If the requirement is not in the suite's framework file yet, add it
    there with its facts (level and profiles, or criticality) in the same pull request.
 2. **A CIS, CISA or ASD requirement that asks for the same setting, or a Secure Score improvement action that checks exactly the same.** A Maester check that verifies what
    `cisa-scuba:MS.AAD.3.1` asks for lists it. A check that checks everything a Microsoft Secure Score improvement
@@ -629,7 +631,8 @@ families. Once converted, delete the Pester file: the native test runs and the P
 longer does.
 
 A user's custom native test lives in their `custom/` folder, uses their own ID prefix (not `MT.`, `CISA.`, `CIS.`,
-`EIDSCA.`, `ORCA.`, `AD-`, `AZDO.`, `MT1060.`, or `MP.`, which is reserved for Maester Packs), needs a `.md`, and needs only `Id` and `Title` in its attribute.
+`EIDSCA.`, `ORCA.`, `AD-`, `AZDO.`, `MT1060.`, `ASD.`, `DISA.`, `ZTA.`, or `MP.`, which is reserved for Maester Packs;
+the list is `ReservedPrefixes` in `powershell/assets/MaesterTestSchema.psd1`), needs a `.md`, and needs only `Id` and `Title` in its attribute.
 It may set `Product`, `Feature`, `Area` and `ResourceType` to values of its own (a value that matches the taxonomy
 is stored as the key), may tag freely and may use `Control`; the rubric applies to it only if its owner wants it
 to. It can call only Maester's exported commands; to reuse a built-in check it calls `Invoke-MtTest -Id <ID>`.
@@ -662,8 +665,8 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
       the description or the remediation text.
 - [ ] No `Category` or `Preview`; no `Tag` for product, feature, area, suite, benchmark, licence,
       severity or the ID. `Lifecycle = 'Preview'` and the `LongRunning` flag where they apply.
-- [ ] A CIS, CISA or ASD check sets `Control` to its requirement (`cis-m365:<id>`, `cis-github:<id>`, `cisa-scuba:<id>`,
-      `essential-eight:<id>` or `ism:<id>`), first, and the requirement is in the suite's framework file.
+- [ ] A CIS, CISA, ASD or DISA check sets `Control` to its requirement (`cis-m365:<id>`, `cis-github:<id>`, `cisa-scuba:<id>`,
+      `essential-eight:<id>`, `ism:<id>` or `disa-stig-<benchmark>:<V-id>`), first, and the requirement is in the suite's framework file.
 - [ ] `Control` was considered for every check: a CIS or CISA requirement that asks for the same setting, a
       Secure Score improvement action that checks exactly what the check checks, and NIST SP 800-53 controls
       from `powershell/assets/MaesterNistControls.json` (none when a `cisa-scuba` reference already brings
@@ -729,7 +732,7 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 - `tests/maester/entra/Test.MT.1198.ps1` -- check with a `ValidateRange` parameter, `LongRunning`.
 - `tests/maester/drift/Test.MT.1060.ps1` -- family with `InstanceSource` and `$Instance`, `Service = 'None'`.
 - `tests/cisa/entra/Test.CISA.MS.AAD.3.5.ps1` -- CISA check.
-- `tests/cisa/exchange/Test.CISA.MS.EXO.14.1.ps1` -- check with a `RelatedProduct`.
+- `tests/cisa/exchange/Test.CISA.MS.SECURITYSUITE.6.1.ps1` -- check with a `RelatedProduct`.
 - `tests/maester/azure-devops/Test.AZDO.1045.ps1` -- `Info` check with `Mitre = 'None'` and `Lifecycle = 'Preview'`.
 - `tests/eidsca/Test.EIDSCA.AF01.ps1` -- generated thin check comparing a tenant value.
 - `tests/orca/Test.ORCA.100.ps1` -- generated ORCA check.
