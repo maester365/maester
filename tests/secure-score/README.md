@@ -16,6 +16,12 @@ every action, the built-in tests that check it the same (`Same`), more strictly 
 when an action has no entry there or when a test's `Control` and the review disagree. MT.1024 names the action of
 an Entra recommendation in that instance's `Control`.
 
+MT.1264 reports Microsoft's own result for each action and names the action in its row's `Fields`
+(`SecureScoreAction`, with `SecureScorePoints`). When a test that names the same action in its `Control` passes or
+fails in the same run, the pages of the HTML report count that test's result and show the MT.1264 row as covered,
+so one gap is not counted twice. The JSON result, the report's pass-rate trend and its Print, Excel and Markdown
+exports keep every row's own result.
+
 ## Layout
 
 - `suite.json` declares the suite (`SecureScore`) and its framework, `secure-score`. It has no `IdPattern`: no test
