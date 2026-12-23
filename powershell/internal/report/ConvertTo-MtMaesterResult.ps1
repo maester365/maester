@@ -59,8 +59,14 @@
 
     function GetTenantName() {
         if (Test-MtConnection Graph) {
-            $org = Invoke-MtGraphRequest -RelativeUri 'organization'
-            return $org.DisplayName
+            # Never fail the results conversion over the tenant name: the tests are already done.
+            try {
+                $org = Invoke-MtGraphRequest -RelativeUri 'organization'
+                return $org.DisplayName
+            } catch {
+                Write-Warning "Could not read the tenant name: $($_.Exception.Message)"
+                return $null
+            }
         } elseif (Test-MtConnection Teams) {
             $tenant = Get-CsTenant
             return $tenant.DisplayName
