@@ -23,6 +23,7 @@ Describe 'Sample' -Tag 'Sample' {
         FamilyInstance  = "-TestId 'FAM.1.b'"
         Unknown         = "-TestId 'S.1001','NOPE.1'"
         UnknownError    = "-TestId 'NOPE.1' -Config @{ Selection = @{ OnUnknownId = 'Error' } }"
+        UnknownSetting  = "-Config @{ TestSettings = @(@{ Id = 'S.1001'; Severity = 'Low' }, @{ Id = 'OLD.1'; Severity = 'High' }, @{ Id = 'MT.1001'; Severity = 'Low' }) }"
         ExcludeTestId   = "-ExcludeTestId 'S.1002'"
         Disabled        = "-Config @{ TestSettings = @(@{ Id = 'S.1002'; Enabled = `$false; Reason = 'Accepted' }) }"
         DisabledInstance = "-Config @{ TestSettings = @(@{ Id = 'FAM.1.a'; Enabled = `$false; Reason = 'Not ours' }) }"
@@ -188,6 +189,9 @@ Describe 'Invoke-Maester selection (Pester provider)' {
         It 'Lists unknown IDs and stops when OnUnknownId is Error' {
             $warn = Invoke-MaesterRun 'Unknown'
             $warn.Selection.UnknownIds | Should -Be @('NOPE.1')
+            # A row with only a Severity is checked too, so a renumbered or retired ID doesn't go unnoticed. A row for
+            # a built-in test (MT.1001) is not unknown when -SkipBuiltIn leaves the built-ins out.
+            (Invoke-MaesterRun 'UnknownSetting').Selection.UnknownIds | Should -Be @('OLD.1')
             $stopped = Invoke-MaesterRun 'UnknownError'
             $stopped | Should -BeNullOrEmpty
         }

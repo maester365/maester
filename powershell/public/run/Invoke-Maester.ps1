@@ -850,7 +850,7 @@
         # so tests that these rules deselect are excluded by line and reported as NotRun with a reason.
         $plan = $null
         $needsIdSelection = $selection.TestId.Count -gt 0 -or $selection.ExcludeTestId.Count -gt 0 -or (Test-MtSelectorInUse -Selection $selection) -or
-            $selection.DefaultAction -eq 'Skip' -or (@($runConfig.TestSettings) | Where-Object { $_ -and $_.PSObject.Properties['Enabled'] })
+            $selection.DefaultAction -eq 'Skip' -or (@($runConfig.TestSettings) | Where-Object { $_ -and $_.Id })
         if ($needsIdSelection) {
             Write-MtProgress -Activity 'Starting Maester' -Status 'Selecting tests by ID...' -Force
             if ($null -eq $builtInInventory) { $builtInInventory = if ($testSource.BuiltInFiles.Count -gt 0) { @(Get-MtPesterFileInventory -Path $testSource.BuiltInFiles) } else { @() } }
@@ -871,9 +871,15 @@
         # instances of a declared family).
         if ($needsIdSelection) {
             $nativeAll = @($nativeBuiltIn) + @($nativeCustom) + @($nativePack)
+            # One config file serves runs with and without the built-in tests, so with -SkipBuiltIn a TestSettings
+            # row for a built-in test is not unknown. An ID named by -TestId or -ExcludeTestId still is.
+            $settingIds = @($runConfig.TestSettings | Where-Object { $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
+            $skippedBuiltIn = if ($SkipBuiltIn -and $settingIds.Count -gt 0) { @(Get-MtTestCatalog) } else { @() }
             $plan.UnknownIds = @($plan.UnknownIds | Where-Object {
                     $id = $_
-                    -not ($nativeAll | Where-Object { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") })
+                    $isTest = { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") }
+                    -not ($nativeAll | Where-Object $isTest) -and
+                    -not ($id -in $settingIds -and ($skippedBuiltIn | Where-Object $isTest))
                 })
             if ($plan.UnknownIds.Count -gt 0) {
                 $unknownMessage = "These test IDs match no test: $($plan.UnknownIds -join ', ')"

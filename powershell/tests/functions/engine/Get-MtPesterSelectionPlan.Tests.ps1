@@ -157,4 +157,14 @@ Describe 'Get-MtPesterSelectionPlan' {
         $plan = Get-Plan -Selection @{ TestId = @('S.1001', 'NOPE.1', 'NOPE.*', 'FAM.1.zzz') ; ExcludeTestId = @('GONE.1') }
         $plan.UnknownIds | Sort-Object | Should -Be @('GONE.1', 'NOPE.1')
     }
+
+    It 'Lists TestSettings rows that match no test, with or without Enabled' {
+        $plan = Get-Plan -TestSettings @(
+            @{ Id = 'S.1001'; Severity = 'Low' }
+            @{ Id = 'OLD.1'; Severity = 'High' }
+            @{ Id = 'OLD.2'; Enabled = $false }
+            @{ Id = 'FAM.1.a'; Severity = 'Low' }
+        )
+        $plan.UnknownIds | Sort-Object | Should -Be @('OLD.1', 'OLD.2')
+    }
 }
