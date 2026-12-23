@@ -1,12 +1,16 @@
-This test checks whether Intune RBAC groups are protected either via Entra Restricted Management Administrative Unit or Role Assignable group.
+MT.1103 checks the groups assigned to each Intune RBAC role. A group is protected if it belongs to a restricted management administrative unit or can be assigned a Microsoft Entra role.
+
+The check fails if any group is unprotected, even when Microsoft Graph cannot read another group. The result lists those unreadable groups separately. If no unprotected group is found, a service error returns Error and an access denial returns Skipped. A group that Graph cannot find (HTTP 404) is noted and excluded from the assessment. If all referenced groups are missing, the check is skipped.
+
+When there are no role assignments or no assigned groups, the check passes and says what it found.
 
 #### Remediation action
 
-* Add unprotected Entra security groups to a Restricted Management Administrative Unit
+* Add unprotected groups to a restricted management administrative unit.
 
-Additional information:
+#### Related links
 
-* See [Restricted management administrative units in Microsoft Entra ID - Microsoft Learn](https://learn.microsoft.com/entra/identity/role-based-access-control/admin-units-restricted-management)
+* [Restricted management administrative units in Microsoft Entra ID](https://learn.microsoft.com/entra/identity/role-based-access-control/admin-units-restricted-management)
 
 <!--- Results --->
 %TestResult%

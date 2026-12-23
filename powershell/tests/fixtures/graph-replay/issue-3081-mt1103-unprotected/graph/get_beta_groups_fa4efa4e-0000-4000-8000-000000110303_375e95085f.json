@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-000000110303?$select=displayName, isManagementRestricted, isAssignableToRole, id",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-000000110303?$select=displayName, isManagementRestricted, isAssignableToRole, id"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Support | [east]",
+      "id": "fa4efa4e-0000-4000-8000-000000110303",
+      "isAssignableToRole": false,
+      "isManagementRestricted": false
+    }
+  }
+}
