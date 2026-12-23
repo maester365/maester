@@ -32,9 +32,13 @@ the test it returns. Every row keeps its own result and is counted.
 
 ## Updating the catalogue
 
-The maintainer runs a private workflow that reads the improvement actions Microsoft Graph lists once a month and
-compares them with this catalogue. Only the ID, service, category and status of a new or retired action leave it, and
-the maintainer looks at them before they are proposed here. To apply them, save them as `changes.json` and run:
+A private workflow that the maintainer runs compares the improvement actions Microsoft Graph lists with this
+catalogue once a month. When Microsoft adds or retires actions, it opens a pull request here as `maester-bot` with the
+updated catalogue, a review entry for each new action and the matching `Control` values. Claude suggests the matches
+from the action's remediation text and the code and guide of the tests. A person checks them, as described in
+[Reviewing an action](#reviewing-an-action), before the pull request is merged.
+
+To apply a list of changes by hand, save it as `changes.json`, run this, and then review each new action:
 
 ```powershell
 ./build/secure-score/Update-SecureScoreFramework.ps1 -ChangesPath ./changes.json
@@ -47,8 +51,7 @@ the maintainer looks at them before they are proposed here. To apply them, save 
 }
 ```
 
-This keeps every other action, so an action that Microsoft Graph no longer lists at all is removed by hand. Then
-review each new action, as described in [Reviewing an action](#reviewing-an-action).
+This keeps every other action, so an action that Microsoft Graph no longer lists at all is removed by hand.
 
 To rebuild the whole catalogue instead, read it from a tenant.
 `build/secure-score/Update-SecureScoreFramework.ps1` reads the improvement actions from Microsoft Graph
