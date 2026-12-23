@@ -670,7 +670,8 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
       them). Left empty only when nothing applies.
 - [ ] `tests/secure-score/frameworks/secure-score.json` searched for improvement actions on the same setting, and the
       check added to the entry of each one in `build/secure-score/secure-score-crosswalk.json` as `Same`, `Broader`
-      or `Narrower`, with the reason. Only `Same` also goes in `Control`.
+      or `Narrower`, with the reason. Only `Same` also goes in `Control`; leave out an action the check differs from
+      both ways.
 - [ ] `[CmdletBinding()]` and `[OutputType([bool])]`; comment-based help inside the function.
 - [ ] `Get-MtTest <ID>` (without `-Path`) reports no errors.
 

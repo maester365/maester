@@ -83,6 +83,7 @@ if ($ChangesPath) {
         if (-not $action.Service -or -not $action.Category -or $action.Status -cnotin 'Current', 'Deprecated') { throw "The new improvement action '$($action.Id)' needs a Service, a Category and a Status of Current or Deprecated. Nothing was written." }
     }
     $current = @((Get-Content -LiteralPath (Join-Path $SuitePath 'frameworks/secure-score.json') -Raw | ConvertFrom-Json).Requirements)
+    if ($retired | Where-Object { -not $_.Id }) { throw 'A retired improvement action has no Id. Nothing was written.' }
     $unknown = @($retired.Id | Where-Object { $_ -cnotin $current.Id })
     if ($unknown) { throw "The catalogue does not have these retired improvement actions: $($unknown -join ', '). Nothing was written." }
 

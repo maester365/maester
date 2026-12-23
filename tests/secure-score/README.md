@@ -78,4 +78,4 @@ Remove the entry of each action the catalogue no longer has, and run the unit te
 the catalogue no longer has fails them.
 
 A new test needs the same review from the other side: look in `frameworks/secure-score.json` for the actions on its
-setting, and add the test to the entry of each one it checks the same, more strictly or less strictly.
+setting, and add the test to the entry of each one it checks the same, more strictly or less strictly. Leave out an action the test differs from both ways.

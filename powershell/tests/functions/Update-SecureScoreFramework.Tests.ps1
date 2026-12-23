@@ -47,6 +47,7 @@
     It 'writes nothing when <Name>' -ForEach @(
         @{ Name = 'a new action is already listed'; Changes = @{ new = @(@{ Id = 'UserRiskPolicy'; Service = 'AzureAD'; Category = 'Identity'; Status = 'Current' }) }; Message = '*listed more than once*' }
         @{ Name = 'a retired action is not listed'; Changes = @{ retired = @(@{ Id = 'not_listed' }) }; Message = '*does not have these retired*not_listed*' }
+        @{ Name = 'a retired action has no ID'; Changes = @{ retired = @(@{ Service = 'AzureAD' }) }; Message = '*retired improvement action has no Id*' }
         @{ Name = 'a new action has no service'; Changes = @{ new = @(@{ Id = 'aad_a_new_action'; Category = 'Identity'; Status = 'Current' }) }; Message = '*needs a Service*' }
     ) {
         { Invoke-Update $Changes } | Should -Throw $Message
