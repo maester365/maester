@@ -6,7 +6,7 @@ import { Markdown } from "@/components/Markdown"
 import { Link, useLocation } from "@/lib/router"
 import { tenantInitials, tenantName } from "@/lib/tenants"
 import { getAttachmentPath, getTestAttachments } from "@/lib/reportAttachments"
-import { FRAMEWORK_LABEL, REASONS, RESULT_LABEL, TACTICS, outcomeOf, requirementsOf, splitGuide, type Row } from "@/lib/model"
+import { FRAMEWORK_LABEL, REASONS, RESULT_LABEL, TACTICS, alsoReportedAs, outcomeOf, requirementsOf, sameCheckAs, secureScorePoints, splitGuide, type Row } from "@/lib/model"
 import { useReport } from "./ReportContext"
 import { Cmd, FeatureMark, Icon, Pill, ProductMark, Sev, copyText, formatDate, type IconName } from "./ui"
 import { testAsMarkdown } from "./aiText"
@@ -24,6 +24,19 @@ function DetailRow({ icon, label, children }: { icon: IconName; label: string; c
 function TestLink({ id }: { id: string }) {
   const { openTest } = useReport()
   return <a href={`#${id}`} className="mt-link" onClick={(e) => { e.preventDefault(); openTest(id) }}>{id}</a>
+}
+
+/** Tests that report the same setting, each with its own result: Microsoft Secure Score can differ from Maester's. */
+function TestLinks({ tests }: { tests: Row[] }) {
+  return (
+    <span style={{ display: "grid", gap: 6 }}>
+      {tests.map((t) => (
+        <span key={t.Id} style={{ display: "inline-flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <TestLink id={t.Id} /><Pill result={t.Result} />{secureScorePoints(t) && <span className="mt-muted">{secureScorePoints(t)} points</span>}
+        </span>
+      ))}
+    </span>
+  )
 }
 
 export function DetailHeader({ test, inline }: { test: Row; inline?: boolean }) {
@@ -103,7 +116,8 @@ export function DetailBody({ test }: { test: Row }) {
   const outcome = test.Result === "Failed" ? outcomeOf(test) : undefined
   const pack = model.packOf(test)
   const reqs = requirementsOf(test)
-  const shims = model.rows.filter((t) => t.ShimOf === test.Id)
+  const sameAs = sameCheckAs(test, model.rows)
+  const alsoAs = alsoReportedAs(test, model.rows)
   const before = model.previous?.Results[test.Id]
 
   let body: ReactNode = null
@@ -146,8 +160,8 @@ export function DetailBody({ test }: { test: Row }) {
       <div className="mt-dgroup"><h4>Where it comes from</h4>
         <DetailRow icon="source" label="Suite">{test.Suite || test.Source}</DetailRow>
         <DetailRow icon="pack" label="Pack">{pack ? <>{pack.Name} <span className="mt-mono mt-muted">v{pack.Version}</span></> : null}</DetailRow>
-        <DetailRow icon="shim" label="Same check as">{test.ShimOf ? <TestLink id={test.ShimOf} /> : null}</DetailRow>
-        <DetailRow icon="shim" label="Also reported as">{shims.length ? shims.map((s, i) => <span key={s.Id}>{i ? ", " : ""}<TestLink id={s.Id} /></span>) : null}</DetailRow>
+        <DetailRow icon="shim" label="Same check as">{sameAs.length ? <TestLinks tests={sameAs} /> : test.ShimOf ? <TestLink id={test.ShimOf} /> : null}</DetailRow>
+        <DetailRow icon="shim" label="Also reported as">{alsoAs.length ? <TestLinks tests={alsoAs} /> : null}</DetailRow>
         <DetailRow icon="tag" label="Tags">{test.Tag.join(", ")}</DetailRow>
       </div>
     </>

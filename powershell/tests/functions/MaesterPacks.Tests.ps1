@@ -602,6 +602,164 @@ Describe 'Installing and loading a pack' {
         Get-MtPack contoso.sample | Should -BeNullOrEmpty
     }
 
+    It 'removes the pack named by its code or its source, as Install-MtPack takes them (#3053)' {
+        $read = { (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs }
+        $folders = @($script:fixture, "$($script:fixture)/", [System.IO.Path]::GetRelativePath((Get-Location).Path, $script:fixture))
+        if (-not $IsLinux) { $folders += $script:fixture.ToUpperInvariant() }
+        foreach ($name in @('cnt') + $folders) {
+            $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+            Uninstall-MtPack $name
+            & $read | Should -BeNullOrEmpty -Because "Uninstall-MtPack $name names contoso.sample"
+        }
+
+        # A pack from GitHub is named by its repository, with or without the folder it was installed from.
+        foreach ($name in 'Contoso/maester-packs/sample', 'https://github.com/contoso/maester-packs/tree/main/sample', 'contoso/maester-packs') {
+            $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+            $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+            $lock.Packs[0].Source = 'github.com/contoso/maester-packs/sample'
+            $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+            Uninstall-MtPack $name
+            & $read | Should -BeNullOrEmpty -Because "Uninstall-MtPack $name names contoso.sample"
+        }
+
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        Uninstall-MtPack 'FAB' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack FAB is not installed'
+        Uninstall-MtPack 'ZTA' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'maester.zero-trust-assessment ships with Maester'
+        @(& $read).Id | Should -Be 'contoso.sample'
+    }
+
+    It 'resolves a bare folder, a GitHub folder by its case, and a repository with several packs' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        $template = @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs)[0]
+        $null = New-Item -ItemType Directory -Path 'local/sample' -Force
+        $setPacks = {
+            param([hashtable[]] $Packs)
+            $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+            $lock.Packs = @(foreach ($p in $Packs) {
+                    $entry = $template | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+                    $entry.Id = $p.Id; $entry.Code = $p.Code; $entry.Source = $p.Source; $entry.Requires = @($p.Requires)
+                    $entry
+                })
+            $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+        }
+        $ids = { @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs).Id }
+
+        # A folder that exists is read as a folder, though 'local/sample' looks like owner/repo.
+        & $setPacks @(@{ Id = 'contoso.local'; Code = 'LOC'; Source = (Resolve-Path 'local/sample').Path })
+        Uninstall-MtPack 'local/sample'
+        & $ids | Should -BeNullOrEmpty
+
+        # On a case-sensitive volume (Linux), Alpha and alpha are two folders: alpha names no pack from Alpha.
+        $null = New-Item -ItemType Directory -Path 'case/Alpha' -Force
+        if (-not (Test-Path -LiteralPath 'case/alpha')) {
+            $null = New-Item -ItemType Directory -Path 'case/alpha'
+            & $setPacks @(@{ Id = 'contoso.alpha'; Code = 'ALP'; Source = (Resolve-Path 'case/Alpha').Path })
+            Uninstall-MtPack './case/alpha' -ErrorVariable failed -ErrorAction SilentlyContinue
+            "$failed" | Should -Match 'The pack ./case/alpha is not installed'
+            Uninstall-MtPack './case/Alpha'
+            & $ids | Should -BeNullOrEmpty
+        }
+
+        # A folder that exists but no pack came from is not read as owner/repo instead.
+        & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
+        Uninstall-MtPack 'local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack local/sample is not installed'
+        & $ids | Should -Be 'contoso.remote'
+        Uninstall-MtPack 'github.com/local/sample'
+        & $ids | Should -BeNullOrEmpty
+
+        # Nor is a folder that happens to be named like a GitHub source.
+        $null = New-Item -ItemType Directory -Path 'github.com/local/sample' -Force
+        & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
+        Uninstall-MtPack './github.com/local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack ./github.com/local/sample is not installed'
+        & $ids | Should -Be 'contoso.remote'
+        Remove-Item -LiteralPath 'github.com' -Recurse -Force
+
+        # A name that is one pack's code and the folder of another names neither; ./folder and the Id do.
+        $null = New-Item -ItemType Directory -Path 'nis2' -Force
+        & $setPacks @(
+            @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = 'github.com/contoso/reference' },
+            @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path })
+        Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'nis2 names more than one pack: contoso.reference by its code, and contoso.local'
+        (& $ids).Count | Should -Be 2
+        Uninstall-MtPack './nis2'
+        & $ids | Should -Be 'contoso.reference'
+        Uninstall-MtPack 'nis2'
+        & $ids | Should -BeNullOrEmpty
+
+        # Every pack installed from the folder is checked against the code, and a folder named after an Id
+        # does not hide the pack with that Id.
+        $null = New-Item -ItemType Directory -Path 'contoso.reference' -Force
+        & $setPacks @(
+            @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = (Resolve-Path 'nis2').Path },
+            @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path },
+            @{ Id = 'contoso.other'; Code = 'OTHER'; Source = (Resolve-Path 'contoso.reference').Path })
+        Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'nis2 names more than one pack: contoso.reference by its code, and contoso.local'
+        Uninstall-MtPack './nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from the folder .*: contoso.reference, contoso.local'
+        (& $ids).Count | Should -Be 3
+        Uninstall-MtPack 'contoso.reference'
+        & $ids | Should -Be 'contoso.local', 'contoso.other'
+
+        # Owner and repository match in any case; the folder must match its case.
+        & $setPacks @(
+            @{ Id = 'contoso.upper'; Code = 'UPA'; Source = 'github.com/contoso/packs/Alpha' },
+            @{ Id = 'contoso.lower'; Code = 'LOA'; Source = 'github.com/contoso/packs/alpha' })
+        Uninstall-MtPack 'Contoso/Packs/alpha'
+        & $ids | Should -Be 'contoso.upper'
+
+        # owner/repo/folder names no pack when more than one comes from that folder.
+        & $setPacks @(
+            @{ Id = 'contoso.first'; Code = 'FIR'; Source = 'github.com/contoso/packs/alpha' },
+            @{ Id = 'contoso.second'; Code = 'SEC'; Source = 'github.com/contoso/packs/alpha' })
+        Uninstall-MtPack 'contoso/packs/alpha' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from github.com/contoso/packs/alpha: contoso.first, contoso.second'
+        (& $ids).Count | Should -Be 2
+
+        # owner/repo names no pack when more than one comes from that repository, the root one included.
+        & $setPacks @(
+            @{ Id = 'contoso.root'; Code = 'ROO'; Source = 'github.com/contoso/packs' },
+            @{ Id = 'contoso.sub'; Code = 'SUB'; Source = 'github.com/contoso/packs/sample' })
+        Uninstall-MtPack 'contoso/packs' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from github.com/contoso/packs'
+        (& $ids).Count | Should -Be 2
+    }
+
+    It 'removes dependents before the packs they require, and keeps what a remaining pack requires' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        $template = @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs)[0]
+        $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+        $lock.Packs = @(foreach ($p in @(
+                    @{ Id = 'alpha.base'; Code = 'BASE'; Requires = @() },
+                    @{ Id = 'beta.client'; Code = 'CLIENT'; Requires = @('alpha.base') },
+                    @{ Id = 'gamma.top'; Code = 'TOP'; Requires = @('beta.client') })) {
+                $entry = $template | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+                $entry.Id = $p.Id; $entry.Code = $p.Code; $entry.Source = "github.com/contoso/$($p.Id)"; $entry.Requires = $p.Requires
+                $entry
+            })
+        $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+        $ids = { @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs).Id }
+
+        # gamma.top still requires beta.client, which requires alpha.base: neither is removed.
+        Uninstall-MtPack 'BASE', 'CLIENT' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'beta.client is required by gamma.top'
+        & $ids | Should -Be 'alpha.base', 'beta.client', 'gamma.top'
+
+        # -WhatIf previews the whole chain and changes nothing.
+        Uninstall-MtPack 'BASE', 'CLIENT', 'TOP' -WhatIf -ErrorVariable failed 6>$null
+        $failed | Should -BeNullOrEmpty
+        & $ids | Should -Be 'alpha.base', 'beta.client', 'gamma.top'
+
+        # Named together, in any order, the whole chain goes.
+        Uninstall-MtPack 'BASE', 'CLIENT', 'TOP'
+        & $ids | Should -BeNullOrEmpty
+    }
+
     It 'restores a pack from the lock file and refuses files that differ' {
         $entry = Install-MtPack $script:fixture -NonInteractive -PassThru 6>$null
         $stored = InModuleScope Maester -Parameters @{ Digest = $entry.Digest } { param($Digest) Get-MtPackStorePath -Digest $Digest }

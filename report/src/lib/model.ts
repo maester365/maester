@@ -234,6 +234,23 @@ export function tally(rows: Row[]): Tally {
   return c
 }
 
+/**
+ * The other rows of the run that report the same setting as a row, for its Details tab. A benchmark shim names the
+ * test it returns (ShimOf). A Microsoft Secure Score row (MT.1264) names its improvement action in
+ * Fields.SecureScoreAction, and a test that checks exactly the same names that action in its Control. Every row keeps
+ * its own result and is counted, as the CIS and CISA rows of one setting are.
+ */
+export function sameCheckAs(t: Row, rows: Row[]): Row[] {
+  const control = secureScoreControl(t)
+  return rows.filter((r) => r !== t && (r.Id === t.ShimOf || (!!control && !secureScoreControl(r) && r.Control.includes(control))))
+}
+export function alsoReportedAs(t: Row, rows: Row[]): Row[] {
+  return rows.filter((r) => r !== t && (r.ShimOf === t.Id || (!secureScoreControl(t) && !!secureScoreControl(r) && t.Control.includes(secureScoreControl(r)))))
+}
+const secureScoreControl = (t: Row) => { const action = list(t.Fields?.SecureScoreAction)[0]; return action ? `secure-score:${action}` : "" }
+/** The points Microsoft Secure Score gives the action a row reports, such as "3 of 8", or "". */
+export const secureScorePoints = (t: Row) => list(t.Fields?.SecureScorePoints)[0] || ""
+
 /** Severity first; within a severity, fixes that cost little and that users won't notice. */
 export function priority(t: Row) {
   return (SEVERITY_WEIGHT[t.Severity] ?? 2) * 4 + (LEVEL_EASE[t.UserImpact || ""] ?? 1) * 1.5 + (LEVEL_EASE[t.ImplementationCost || ""] ?? 1) * 1.5 +
