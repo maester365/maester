@@ -290,3 +290,4 @@ On GitHub Actions and Azure Pipelines, `Stream` also:
 - [Configuration overview](./overview.md)
 - [Run configuration reference](./run-configuration.md)
 - [Applicability and reason codes](./applicability.mdx)
+- [Follow a run live](./run-events.md)

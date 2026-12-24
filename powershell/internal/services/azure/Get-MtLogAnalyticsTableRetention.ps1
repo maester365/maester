@@ -42,7 +42,14 @@
     $pageCount = 1
     while (-not [string]::IsNullOrWhiteSpace($nextLink) -and $pageCount -lt 100) {
         $pageCount++
-        $rawPage = Invoke-AzRestMethod -Method GET -Uri $nextLink
+        $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+        $answered = $false
+        try {
+            $rawPage = Invoke-AzRestMethod -Method GET -Uri $nextLink
+            $answered = $true
+        } finally {
+            if ($requestClock) { Send-MtRunRequestEvent -Service Azure -Path $nextLink -Status $(if ($answered) { $rawPage.StatusCode }) -Failed:(-not $answered -or $rawPage.StatusCode -ge 400) -Clock $requestClock }
+        }
         if ($rawPage.StatusCode -in 401, 403) {
             return [pscustomobject]@{
                 Authorized = $false

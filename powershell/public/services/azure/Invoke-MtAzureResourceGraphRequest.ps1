@@ -66,7 +66,14 @@
 
         Write-Verbose "Querying Azure Resource Graph (skip: $currentSkip, top: $pageSize)"
 
-        $result = Invoke-AzRestMethod -Method POST -Uri $resourceGraphUrl -Payload $body
+        $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+        $answered = $false
+        try {
+            $result = Invoke-AzRestMethod -Method POST -Uri $resourceGraphUrl -Payload $body
+            $answered = $true
+        } finally {
+            if ($requestClock) { Send-MtRunRequestEvent -Service Azure -Method POST -Path $resourceGraphUrl -Status $(if ($answered) { $result.StatusCode }) -Failed:(-not $answered -or $result.StatusCode -ge 400) -Clock $requestClock }
+        }
 
         # Check if the request was successful (HTTP status codes 200-299)
         if ($result.StatusCode -ge 200 -and $result.StatusCode -lt 300) {
