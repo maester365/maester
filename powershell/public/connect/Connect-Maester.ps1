@@ -179,6 +179,7 @@
       # Settings for the connectors of Maester Packs, by service: @{ 'CNT.GoogleWorkspace' = @{ Domain = 'contoso.com' } }.
       # With one pack service in -Service, the settings can be given directly: @{ Domain = 'contoso.com' }. They win over
       # Connections.<Service> in maester-config.json and over MAESTER_<SERVICE>_<SETTING> environment variables.
+      # Reconnecting clears the previous state for that pack service. If the attempt fails, check the settings and reconnect.
       [hashtable]$ServiceSetting = @{},
 
       # The Tenant ID to connect to, if not specified the sign-in user's default tenant is used.
@@ -983,24 +984,35 @@
 
     # Maester Pack connectors (Maester Packs design, section 6.2), after Maester's own services so a connector can use them.
     if ($packServices.Count -gt 0) {
-       $packConfig = Resolve-MtRunConfig -Path (Get-Location).Path -WarningAction SilentlyContinue
+       $packConfig = $null
        foreach ($packService in $packServices) {
           $entry = (Get-MtServiceRegistry).Services[$packService]
           $displayName = ConvertTo-MtPackSafeText $entry.DisplayName
+          # Settings can fail to bind before the connector runs. Never fall back to the previous account.
+          $__MtSession.PackConnections.Remove($packService)
+          $connected = $false
+          $failure = 'Could not load the pack settings. Check -ServiceSetting and the Maester config.'
           try {
+             $packConfig ??= Resolve-MtRunConfig -Path (Get-Location).Path -WarningAction SilentlyContinue
              $explicit = if ($ServiceSetting.ContainsKey($packService)) { $ServiceSetting[$packService] } elseif ($packServices.Count -eq 1 -and -not ($ServiceSetting.Values | Where-Object { $_ -is [System.Collections.IDictionary] })) { $ServiceSetting } else { @{} }
              $settings = Get-MtPackConnectorSetting -Service $packService -RunConfig $packConfig -Explicit $explicit
+             $failure = 'The pack connector could not connect. Check the connection settings and try again.'
              Write-Verbose "Connecting to $displayName through the pack $($entry.Pack.Id)"
              $null = Invoke-MtPackConnector -Service $packService -Function Connect -Setting $settings
              if (Test-MtPackConnection -Service $packService) {
                 $state = $__MtSession.PackConnections[$packService]
                 Add-ConnectionResult -Name $displayName -Status 'Connected' -Details $(if ($state) { @($state.Account, $state.Tenant | Where-Object { $_ }) -join ', ' } else { '' })
+                $connected = $true
              } else {
-                Add-ConnectionResult -Name $displayName -Status 'Failed' -Details "The connector of $($entry.Pack.Id) did not connect"
+                Add-ConnectionResult -Name $displayName -Status 'Failed' -Details $failure
              }
           } catch {
-             Write-Verbose "Failed to connect to ${displayName}: $($_.Exception.Message)"
-             Add-ConnectionResult -Name $displayName -Status 'Failed' -Details (Get-ErrorSummary $_)
+             # Binding and connector exceptions can contain credentials, even on their first line.
+             Write-Verbose "Failed to connect to ${displayName}: $failure"
+             Add-ConnectionResult -Name $displayName -Status 'Failed' -Details $failure
+          } finally {
+             # Connect or Renew may have saved state before the failure.
+             if (-not $connected) { $__MtSession.PackConnections.Remove($packService) }
           }
        }
     }
