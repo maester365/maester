@@ -83,6 +83,15 @@
         }
     }
 
+    # The events of an Invoke-Maester -OnEvent run. A test that calls Invoke-MtTest comes here too: its tests are
+    # part of that test, not of the run.
+    $events = $null
+    if ($__MtSession.RunEvents -and -not $__MtSession.RunEvents.TestsStarted) {
+        $events = $__MtSession.RunEvents
+        $events.TestsStarted = $true
+        Send-MtRunPlanEvent -WorkItem $workItems.ToArray() -Row $rows.ToArray()
+    }
+
     if ($workItems.Count -gt 0) {
         # Console output (design section 5.4 and docs/proposals/maester-3.0-console-output.md): an interactive
         # run draws the live status region; Stream and Plain write lines, with a heartbeat and log groups in CI.
@@ -117,6 +126,10 @@
         $converted = @{}
         $starting = {
             param($item)
+            if ($events) {
+                $events.TestId = [string]$item.Id
+                Send-MtRunEvent 'test.started' @{ id = [string]$item.Id }
+            }
             # Console output must never fail a test run.
             try {
                 if (-not $renderer -and $writeStartLines) { Write-MtConsoleLine (Format-MtConsoleText "Running $(ConvertTo-MtConsoleSafeText $item.Id -Console $console)" -Style Dim -Console $console) }
@@ -149,6 +162,14 @@
                     $heartbeat.Last.Restart()
                 }
             } catch { Write-Debug "Console output failed for $($result.Id): $_" }
+            if ($events) {
+                foreach ($w in $result.Warnings) { Send-MtRunEvent 'log' ([ordered]@{ level = 'warning'; message = [string]$w.Message; testId = [string]$result.Id }) }
+                Send-MtRunEvent 'test.finished' ([ordered]@{
+                        id = [string]$result.Id; result = [string]$row.Result; severity = [string]$row.Severity
+                        seconds = [math]::Round($result.Duration.TotalSeconds, 3); reasonCode = [string]$row.ReasonCode; reason = [string]$row.ReasonDetail
+                    })
+                $events.TestId = $null
+            }
         }
 
         if ($ci) { Write-MtCIGroup -Name "Maester: $($workItems.Count) native tests" -Console $console }
@@ -305,9 +326,13 @@ function Expand-MtTestFamily {
     $sourceItem.Module = $Module
     $sourceItem.Lane = 'Main'
     if ($PlanRow.TimeoutSeconds -gt 0) { $sourceItem.TimeoutSeconds = $PlanRow.TimeoutSeconds }
+    # What the source writes and requests is sent to -OnEvent with the ID of the family.
+    $events = if ($__MtSession.RunEvents -and -not $__MtSession.RunEvents.TestsStarted) { $__MtSession.RunEvents }
+    if ($events) { $events.TestId = [string]$test.Id }
     $source = @(Invoke-MtEngineRun -WorkItem $sourceItem -Module $ExecutionContext.SessionState.Module) | Select-Object -First 1
     # The box of what the source wrote with Write-MtTestOutput closes with it.
     Write-MtTestOutput -Complete
+    if ($events) { $events.TestId = $null }
     $empty = @{ Instances = @(); PlanRows = @{} }
     switch ([string]$source.Status) {
         'Completed' { $instances = @($source.Output | Where-Object { $null -ne $_ }) }

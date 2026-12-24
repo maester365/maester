@@ -49,6 +49,7 @@
     $notFoundCache = if (!$DisableCache -and !$isBatch -and $isMethodGet) { Get-MtGraphNotFoundCache }
     if ($notFoundCache -and $notFoundCache.ContainsKey($cacheKey)) {
         Write-Verbose ("Using graph cache (not found): $($cacheKey)")
+        if ($__MtSession.RunEvents) { Send-MtRunRequestEvent -Service Graph -Method $Method -Path $uriString -Status 404 -Failed -FromCache }
         $PSCmdlet.ThrowTerminatingError($notFoundCache[$cacheKey])
     }
 
@@ -56,6 +57,7 @@
         # Don't read from cache for batch requests.
         Write-Verbose ("Using graph cache: $($cacheKey)")
         $results = $__MtSession.GraphCache[$cacheKey]
+        if ($results -and $__MtSession.RunEvents) { Send-MtRunRequestEvent -Service Graph -Method $Method -Path $uriString -Status 200 -FromCache }
     }
 
     if (!$results) {
@@ -66,16 +68,20 @@
         $maxRetries = 2
         $attempt = 0
         while ($true) {
+            # Only a run with -OnEvent reports its requests.
+            $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
             try {
                 if ($Method -eq 'GET') {
                     $results = Invoke-MtGraphTransport -Method $Method -Uri $Uri -Headers $Headers -OutputType $OutputType # -Body $Body # Cannot use Body with GET in PS 5.1
                 } else {
                     $results = Invoke-MtGraphTransport -Method $Method -Uri $Uri -Headers $Headers -OutputType $OutputType -Body $Body
                 }
+                if ($requestClock) { Send-MtRunRequestEvent -Service Graph -Method $Method -Path $uriString -Status 200 -Clock $requestClock -Retry $attempt -BatchCount $(if ($isBatch) { @($results.responses).Count }) }
                 break
             } catch {
                 $response = $_.Exception.Response
                 $statusCode = if ($response) { [int]$response.StatusCode } else { 0 }
+                if ($requestClock) { Send-MtRunRequestEvent -Service Graph -Method $Method -Path $uriString -Status $statusCode -Failed -Clock $requestClock -Retry $attempt }
                 if ($null -ne $notFoundCache -and (Test-MtGraphNotFoundError -ErrorRecord $_)) {
                     $notFoundCache[$cacheKey] = $_
                 }

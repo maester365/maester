@@ -106,6 +106,11 @@
     Runs only the Zero Trust Assessment pack.
 
     .EXAMPLE
+    Invoke-Maester -NonInteractive -OnEvent { param($e) $e | ConvertTo-Json -Depth 5 -Compress | Add-Content ./run-events.jsonl }
+
+    Writes each event of the run to a file as it happens, one JSON object per line. An app or a pipeline can follow the run from it.
+
+    .EXAMPLE
     Invoke-Maester -AllPacks
 
     Runs the tests that ship with Maester and every installed pack. Without -Pack or -AllPacks, installed packs do not run.
@@ -389,7 +394,13 @@
         [string] $PackLock,
 
         # Do not run any Maester Pack, installed or shipped with Maester.
-        [switch] $SkipPack
+        [switch] $SkipPack,
+
+        # A script block that is called with each event of the run as it happens: the phases, the tests that will
+        # run, each test that starts and finishes, each request to a Microsoft service, the output of long-running
+        # tests, and the warnings. Use it to show the run in your own app or pipeline.
+        # See https://maester.dev/docs/configuration/run-events
+        [scriptblock] $OnEvent
     )
 
     end {
@@ -478,6 +489,30 @@
         # Reset the graph cache and urls to avoid stale data.
         Clear-ModuleVariable
         $__MtSession.Console = $console
+
+        # What Write-Warning and Write-Error write in this command and its helpers is collected while the full-screen
+        # dashboard has the screen (see below), and from the start for -OnEvent, which sends it as log events.
+        # The lists exist before the first message: a list that -WarningVariable creates belongs to the scope of
+        # the helper that wrote the message, and is lost with it.
+        $mtDashboardWarnings = [System.Collections.ArrayList]::new()
+        $mtDashboardErrors = [System.Collections.ArrayList]::new()
+        $defaultParameterValues = $PSDefaultParameterValues
+        $collectDashboardMessages = $false
+        $collectingDefaults = $null
+        $__MtSession.RunEvents = $null
+        if ($OnEvent) {
+            $__MtSession.RunEvents = @{
+                Script = $OnEvent; Sequence = 0; Sending = $false; Failure = $null; Error = $null; TestId = $null; TestsStarted = $false
+                Clock = [System.Diagnostics.Stopwatch]::StartNew()
+                Messages = @(@{ Level = 'warning'; Records = $mtDashboardWarnings; Read = 0 }, @{ Level = 'error'; Records = $mtDashboardErrors; Read = 0 })
+            }
+            Send-MtRunEvent 'run.started' ([ordered]@{ maesterVersion = [string]$version; phases = [string[]]@('Prepare', 'Run tests', 'Results', 'Reports'); dryRun = $DryRun.IsPresent })
+            Send-MtRunEvent 'phase' @{ name = 'Prepare' }
+            $collectDashboardMessages = $true
+            $collectingDefaults = Get-MtDashboardMessageDefault -Default $PSDefaultParameterValues
+            $PSDefaultParameterValues = $collectingDefaults
+        }
+
         # Graph record and replay (Enable-MtGraphFixture, or MAESTER_GRAPH_FIXTURE_MODE): a new list of missing fixtures.
         Initialize-MtGraphFixture -NewRun
         $graphReplay = $__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -eq 'Replay'
@@ -723,15 +758,14 @@
         # While the full-screen dashboard owns the screen, a warning or error this command writes is drawn over
         # and lost when the screen is restored. Collect what Write-Warning and Write-Error write where it would
         # be shown (see Get-MtDashboardMessageDefault) and let Stop-MtConsoleOutput write it once the screen is back.
-        # The lists exist before the first message: a list that -WarningVariable creates belongs to the scope of
-        # the helper that wrote the message, and is lost with it.
-        $mtDashboardWarnings = [System.Collections.ArrayList]::new()
-        $mtDashboardErrors = [System.Collections.ArrayList]::new()
-        $collectDashboardMessages = [bool]($script:__MtConsoleRenderer -and $script:__MtConsoleRenderer.IsFullScreen)
-        $defaultParameterValues = $PSDefaultParameterValues
-        $collectingDefaults = $null
-        if ($collectDashboardMessages) {
-            $collectingDefaults = Get-MtDashboardMessageDefault -Default $PSDefaultParameterValues
+        if ($script:__MtConsoleRenderer -and $script:__MtConsoleRenderer.IsFullScreen) {
+            if ($OnEvent) {
+                # Collected before the dashboard was up: already shown, so not for Stop-MtConsoleOutput.
+                Send-MtRunMessageEvent
+                foreach ($list in $__MtSession.RunEvents.Messages) { $list.Records.Clear(); $list.Read = 0 }
+            }
+            $collectDashboardMessages = $true
+            $collectingDefaults = Get-MtDashboardMessageDefault -Default $defaultParameterValues
             $PSDefaultParameterValues = $collectingDefaults
         }
         Write-MtProgress -Activity 'Starting Maester' -Status 'Reading Maester config...' -Force
@@ -939,6 +973,12 @@
         if ($connections.Count -gt 0 -and -not $NonInteractive.IsPresent) {
             foreach ($line in @(Format-MtConnectionInfo -Connection $connections -Console $console)) { Write-MtConsoleLine $line }
         }
+        if ($OnEvent) {
+            Send-MtRunEvent 'tenant' ([ordered]@{
+                    id = [string]$tenantContext.TenantId; name = [string]$tenantContext.TenantName
+                    services = [object[]]@($connections | ForEach-Object { [pscustomobject][ordered]@{ name = $_.Name; connected = [bool]$_.Connected; detail = $_.Detail } })
+                })
+        }
 
         # CI test results (NUnit/JUnit XML): Maester writes one file for native and Pester rows, requested
         # through Output.TestResult in the config or a caller's PesterConfiguration.TestResult (appendix A.2).
@@ -1011,8 +1051,12 @@
             if ($pesterRunPath.Count -gt 0) {
                 # Pester writes its own output: give the screen back first.
                 Stop-MtConsoleOutput -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
-                $mtDashboardWarnings = $null; $mtDashboardErrors = $null
-                if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues; $collectDashboardMessages = $false }
+                # With -OnEvent the messages are collected to the end of the run. Without the dashboard they are not written again.
+                if (-not $OnEvent) {
+                    $mtDashboardWarnings = $null; $mtDashboardErrors = $null
+                    if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues; $collectDashboardMessages = $false }
+                }
+                Write-MtRunLogEvent "Running the Pester-format tests in $($pesterRunPath.Count) file(s). Their results come with the results of the run."
                 $provider = Invoke-MtPesterProvider -Filter $pesterFilter -Configuration $PesterConfiguration -Verbosity $Verbosity
                 if ($provider.Unavailable) {
                     # Pester is not installed: each Pester-format test becomes an Error row; native results stand.
@@ -1056,6 +1100,8 @@
             foreach ($param in $PSBoundParameters.GetEnumerator()) {
                 $paramName = $param.Key
                 $paramValue = $param.Value
+                # The script block says nothing about what ran.
+                if ($paramName -eq 'OnEvent') { continue }
                 if ($paramValue -is [switch]) {
                     if ($paramValue.IsPresent) {
                         $invokeMaesterCommand += " -$paramName"
@@ -1208,9 +1254,9 @@
 
             Write-MtProgress -Activity '🔥 Completed tests' -Completed
             # Restore the screen and write what was kept while the dashboard owned it, then the summary.
-            if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues; $collectDashboardMessages = $false }
+            if ($collectDashboardMessages -and -not $OnEvent) { $PSDefaultParameterValues = $defaultParameterValues; $collectDashboardMessages = $false }
             Stop-MtConsoleOutput -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
-            $mtDashboardWarnings = $null; $mtDashboardErrors = $null
+            if (-not $OnEvent) { $mtDashboardWarnings = $null; $mtDashboardErrors = $null }
             # The run is finished and its reports are written: the summary and the annotations are display
             # only, and a failure in them must not fail the command or keep -PassThru from returning.
             try {
@@ -1243,6 +1289,7 @@
             Write-Telemetry -EventName InvokeMaester -Run $telemetryRun -MaesterResults $maesterResults -PackSet $packSet
         }
         Reset-MtProgressView
+        if ($OnEvent) { Stop-MtRunEvent -MaesterResults $maesterResults -Completed }
         if ($PassThru) {
             return $maesterResults
         }
@@ -1259,6 +1306,10 @@
         # Always restore the console: the status line or live region of an interactive run must not
         # outlive the command, whether it returned early, failed or was stopped with Ctrl+C.
         Stop-MtConsoleOutput -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+        if ($OnEvent) {
+            # A run that got to its end already sent its last event: this is for one that did not.
+            Stop-MtRunEvent -MaesterResults $maesterResults
+        }
         Restore-MtConsoleEncoding
         # The console mode is this run's: a later Invoke-MtTest works out its own.
         $__MtSession.Console = $null
