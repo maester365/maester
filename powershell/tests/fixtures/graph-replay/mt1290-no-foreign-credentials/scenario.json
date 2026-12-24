@@ -1,0 +1,14 @@
+{
+  "name": "mt1290-no-foreign-credentials",
+  "description": "MT.1290 passes: the foreign service principals hold no sign-in credential. A vendor app has none, a foreign SAML app holds only the signing certificate it uses and the password of its private key, a managed identity holds a certificate and an app of this tenant holds a secret. Block foreign service principal credentials is enforced.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1290": "Passed"
+  }
+}
