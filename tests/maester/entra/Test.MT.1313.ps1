@@ -56,8 +56,9 @@
     param()
 
     # Redirect URI restrictions are only returned by the beta endpoint.
-    $Policy = Invoke-MtGraphRequest -RelativeUri 'policies/defaultAppManagementPolicy' -ApiVersion beta
-    $CustomPolicies = @(Invoke-MtGraphRequest -RelativeUri 'policies/appManagementPolicies' -ApiVersion beta)
+    # Without -IncludeUnknownEnumMembers, Microsoft Graph returns report mode (audit) as unknownFutureValue.
+    $Policy = Invoke-MtGraphRequest -RelativeUri 'policies/defaultAppManagementPolicy' -ApiVersion beta -IncludeUnknownEnumMembers
+    $CustomPolicies = @(Invoke-MtGraphRequest -RelativeUri 'policies/appManagementPolicies' -ApiVersion beta -IncludeUnknownEnumMembers)
 
     $EntraPortalUrl = $__MtSession.AdminPortalUrl.Entra
     $PolicyPortalLink = "$($EntraPortalUrl)#view/Microsoft_AAD_RegisteredApps/AppPolicies.ReactView"

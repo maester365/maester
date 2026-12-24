@@ -41,7 +41,8 @@ Some Microsoft tools add a credential on a Microsoft app on purpose, such as the
    ```powershell
    Connect-MgGraph -Scopes 'Policy.ReadWrite.ApplicationConfiguration'
    $uri = 'https://graph.microsoft.com/beta/policies/defaultAppManagementPolicy'
-   $policy = Invoke-MgGraphRequest -Method GET -Uri $uri
+   # The header returns report mode as audit instead of unknownFutureValue, so it is sent back unchanged.
+   $policy = Invoke-MgGraphRequest -Method GET -Uri $uri -Headers @{ Prefer = 'include-unknown-enum-members' }
    $restrictions = if ($policy.servicePrincipalRestrictions) { $policy.servicePrincipalRestrictions } else { @{} }
    if (-not $restrictions.credentials) { $restrictions.credentials = @{} }
    # Keep the exclusions and the creation date scope already set on the restriction.
