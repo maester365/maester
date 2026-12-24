@@ -21132,6 +21132,11 @@
       "tests": 3
     },
     {
+      "name": "ExcludedServicePrincipals",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "ExpiringWithinDays",
       "type": "int",
       "tests": 2

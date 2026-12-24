@@ -1,0 +1,47 @@
+{
+  "note": "MT.1290 fails: a vendor service principal holds a client secret added in this tenant.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals?$select=id,appId,displayName,appOwnerOrganizationId,servicePrincipalType,preferredSingleSignOnMode,preferredTokenSigningKeyThumbprint,passwordCredentials,keyCredentials",
+    "key": "GET v1.0/serviceprincipals?$select=id,appId,displayName,appOwnerOrganizationId,servicePrincipalType,preferredSingleSignOnMode,preferredTokenSigningKeyThumbprint,passwordCredentials,keyCredentials"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "appId": "fa4efa4e-0000-4000-8000-000000002001",
+          "appOwnerOrganizationId": "fa4efa4e-0000-4000-8000-0000000000f1",
+          "displayName": "Fabrikam CRM",
+          "id": "fa4efa4e-0000-4000-8000-000000001001",
+          "keyCredentials": [],
+          "passwordCredentials": [
+            {
+              "customKeyIdentifier": null,
+              "displayName": "backup access",
+              "endDateTime": "2099-06-01T00:00:00Z",
+              "hint": "xyz",
+              "keyId": "fa4efa4e-0000-4000-8000-000000003006",
+              "secretText": null,
+              "startDateTime": "2026-06-01T00:00:00Z"
+            }
+          ],
+          "preferredSingleSignOnMode": null,
+          "preferredTokenSigningKeyThumbprint": null,
+          "servicePrincipalType": "Application"
+        },
+        {
+          "appId": "00000003-0000-0000-c000-000000000000",
+          "appOwnerOrganizationId": "fa4efa4e-0000-4000-8000-0000000000f3",
+          "displayName": "Microsoft Graph",
+          "id": "fa4efa4e-0000-4000-8000-000000001005",
+          "keyCredentials": [],
+          "passwordCredentials": [],
+          "preferredSingleSignOnMode": null,
+          "preferredTokenSigningKeyThumbprint": null,
+          "servicePrincipalType": "Application"
+        }
+      ]
+    }
+  }
+}

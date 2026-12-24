@@ -1,0 +1,27 @@
+{
+  "note": "MT.1290: Microsoft Graph and the application permission it names Directory.ReadWrite.All.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001005?$select=id,appId,displayName,appRoles",
+    "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001005?$select=id,appId,displayName,appRoles"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "appId": "00000003-0000-0000-c000-000000000000",
+      "appRoles": [
+        {
+          "allowedMemberTypes": [
+            "Application"
+          ],
+          "displayName": "Read and write directory data",
+          "id": "19dbc75e-c2e2-444c-a770-ec69d8559fc7",
+          "isEnabled": true,
+          "value": "Directory.ReadWrite.All"
+        }
+      ],
+      "displayName": "Microsoft Graph",
+      "id": "fa4efa4e-0000-4000-8000-000000001005"
+    }
+  }
+}
