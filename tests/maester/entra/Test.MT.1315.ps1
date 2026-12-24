@@ -1,15 +1,17 @@
 ﻿function Test-MtTier0AccessPackageGroup {
     <#
     .SYNOPSIS
-    Checks groups used to request, approve or manage access packages that grant Tier 0 access.
+    Detects unprotected groups controlling Tier 0 access packages or catalogs that enable Tier 0 privilege escalation.
 
     .DESCRIPTION
-    Matches package resource scopes to Tier 0 roles and their assigned groups. Checks group subjects
-    in assignment policies and delegated administrators of the corresponding catalogs and packages.
+    Checks whether a compromised Tier 1 administrator or group owner could escalate to Tier 0 by
+    modifying unprotected groups used for Tier 0 access package request eligibility, on-behalf
+    requests, approval stages, or delegated Entitlement Management roles (Catalog owner, Access
+    package manager, and Access package assignment manager).
     #>
     [MaesterTest(
         Id                 = 'MT.1315',
-        Title              = 'Groups used for Tier 0 access package requests, approvals and delegated management should have restricted membership management.',
+        Title              = 'Groups controlling Tier 0 access packages and catalogs should be protected against Tier 0 privilege escalation.',
         Product            = 'entra',
         RelatedProduct     = 'azure',
         Feature            = 'identity-governance',
@@ -22,7 +24,7 @@
         Control            = 'nist-800-53-r5:AC-6(1)',
         Service            = 'Graph',
         License            = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
-        Permission         = ('Graph:Scope:Directory.Read.All', 'Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:RoleEligibilitySchedule.Read.Directory', 'Graph:Scope:EntitlementManagement.Read.All'),
+        Permission         = ('Graph:Scope:Directory.Read.All', 'Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:PrivilegedEligibilitySchedule.Read.AzureADGroup', 'Graph:Scope:EntitlementManagement.Read.All'),
         Lifecycle          = 'Preview',
         Author             = 'JeremyFinney-lgtm'
     )]
@@ -32,37 +34,105 @@
 
     $scope = Get-MtTier0Scope
     $base = 'identityGovernance/entitlementManagement'
-    $packages = Invoke-MtGraphRequest -RelativeUri "$base/accessPackages" -ErrorAction Stop `
-        -QueryParameters @{ '$expand' = 'catalog,resourceRoleScopes($expand=role,scope)' }
-    $managementScopes = @{}
-    $references = @(
-        foreach ($package in $packages) {
-            if (-not $package.id -or $null -eq $package.resourceRoleScopes -or $package.'resourceRoleScopes@odata.nextLink') {
-                throw 'Graph did not return complete access package resource scopes.'
+    $packages = @(Invoke-MtGraphRequest -RelativeUri "$base/accessPackages" `
+            -Select id, displayName -ErrorAction Stop)
+    $packageDetails = [System.Collections.Generic.List[object]]::new()
+    $detailUris = @($packages.id | Where-Object { $_ } | ForEach-Object { "$base/accessPackages/$_" })
+    if ($detailUris.Count) {
+        try {
+            $details = @(Invoke-MtGraphRequest -RelativeUri $detailUris -ErrorAction Stop `
+                    -QueryParameters @{ '$expand' = 'catalog,resourceRoleScopes($expand=role,scope)' })
+        } catch {
+            if (Test-MtGraphNotFoundError -ErrorRecord $_) { $details = @() } else { throw }
+        }
+        foreach ($detail in $details) {
+            if (-not $detail.id) { throw 'Graph returned an incomplete access package.' }
+            if ($null -eq $detail.resourceRoleScopes) {
+                throw "Graph did not return resource role scopes for access package $($detail.id)."
             }
-            $inScope = $false
-            foreach ($grant in $package.resourceRoleScopes) {
-                $resource = $grant.scope
+            $resourceRoleScopes = @($detail.resourceRoleScopes)
+            if ($detail.'resourceRoleScopes@odata.nextLink') {
+                $nextUri = [uri] $detail.'resourceRoleScopes@odata.nextLink'
+                $versionPrefix = '/v1.0/'
+                if (-not $nextUri.AbsolutePath.StartsWith($versionPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Unexpected access package resource scope continuation: $($nextUri.AbsoluteUri)"
+                }
+                $relativeUri = $nextUri.AbsolutePath.Substring($versionPrefix.Length) + $nextUri.Query
+                $resourceRoleScopes += @(Invoke-MtGraphRequest -RelativeUri $relativeUri -ApiVersion v1.0 `
+                        -ErrorAction Stop)
+            }
+            $null = $packageDetails.Add([pscustomobject]@{
+                    Id                 = $detail.id
+                    CatalogId          = $detail.catalogId ?? $detail.catalog.id
+                    ResourceRoleScopes = $resourceRoleScopes
+                })
+        }
+    }
+    $packageById = @{}
+    foreach ($package in $packageDetails) { $packageById[$package.Id] = $package }
+
+    $catalogs = @(Invoke-MtGraphRequest -RelativeUri "$base/catalogs" `
+            -Select id, displayName -ErrorAction Stop)
+    $catalogById = @{}
+    foreach ($catalog in $catalogs) {
+        if (-not $catalog.id) { throw 'Graph returned an incomplete access package catalog.' }
+        $catalogById[$catalog.id] = $catalog
+    }
+
+    $managementScopes = @{}
+    $tier0PackageCatalogs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $hasTier0Package = $false
+    $references = @(
+        $catalogResourcesById = Get-MtEntitlementManagementData `
+            -Id @($catalogs.id | Where-Object { $_ }) -Resource CatalogResource -ThrowUnlessNotFound
+        foreach ($catalog in $catalogs) {
+            $catalogResources = @($catalogResourcesById[$catalog.id])
+            foreach ($resource in $catalogResources) {
                 if (-not $resource.originSystem -or -not $resource.originId) {
+                    throw "Incomplete resource in catalog $($catalog.id)."
+                }
+                $inScope = switch ($resource.originSystem) {
+                    'DirectoryRole' { $scope.DirectoryRoles.ContainsKey($resource.originId) }
+                    'AadGroup' { $scope.GroupIds.Contains($resource.originId) }
+                    default { $false }
+                }
+                if ($inScope) {
+                    $managementScopes["/AccessPackageCatalog/$($catalog.id)"] =
+                        $catalog.displayName ?? $catalog.id
+                    break
+                }
+            }
+        }
+
+        foreach ($package in $packages) {
+            if (-not $package.id) { throw 'Graph returned an incomplete access package.' }
+            $detail = $packageById[$package.id]
+            if (-not $detail) { continue }
+            $inScope = $false
+            foreach ($grant in $detail.ResourceRoleScopes) {
+                $resource = $grant.scope
+                if (-not $resource -or -not $resource.originSystem -or -not $resource.originId) {
                     throw "Incomplete resource scope for access package $($package.id)."
                 }
                 $inScope = switch ($resource.originSystem) {
                     'DirectoryRole' { $scope.DirectoryRoles.ContainsKey($resource.originId) }
                     'AadGroup' { $scope.GroupIds.Contains($resource.originId) }
-                    'AzureResources' {
-                        $scope.AzureRoot -and $resource.originId -eq $scope.AzureRoot -and
-                        $scope.AzureRoles.ContainsKey(($grant.role.originId -split '/')[-1])
-                    }
                     default { $false }
                 }
                 if ($inScope) { break }
             }
             if (-not $inScope) { continue }
-            if (-not $package.catalog.id) { throw "Missing catalog for access package $($package.id)." }
+            $catalogId = $detail.CatalogId
+            if (-not $catalogId) { throw "Missing catalog for access package $($package.id)." }
+            $catalog = $catalogById[$catalogId]
+            $catalogName = $catalog.displayName ?? $catalogId
             $name = $package.displayName ?? $package.id
-            $managementScopes["/AccessPackageCatalog/$($package.catalog.id)"] = $package.catalog.displayName ?? $package.catalog.id
+            $managementScopes["/AccessPackageCatalog/$catalogId"] = $catalogName
             $managementScopes["/AccessPackage/$($package.id)"] = $name
-            $policies = Invoke-MtGraphRequest -RelativeUri "$base/assignmentPolicies" -Filter "accessPackage/id eq '$($package.id)'" -ErrorAction Stop
+            $null = $tier0PackageCatalogs.Add($catalogId)
+            $hasTier0Package = $true
+            $policies = Invoke-MtGraphRequest -RelativeUri "$base/assignmentPolicies" `
+                -Filter "accessPackage/id eq '$($package.id)'" -ErrorAction Stop
             foreach ($policy in $policies) {
                 Get-MtTier0PackagePolicyGroup -Policy $policy -PackageName $name
             }
@@ -82,10 +152,23 @@
                 if (-not $assignment.roleDefinitionId) { throw 'Missing entitlement management role definition.' }
                 $role = $managementRoles[$assignment.roleDefinitionId]
                 if (-not $role) { continue }
-                $scopeId = $assignment.appScopeId ?? $assignment.directoryScopeId
+                $scopeId = if ([string]::IsNullOrWhiteSpace($assignment.appScopeId)) {
+                    $assignment.directoryScopeId
+                } else {
+                    $assignment.appScopeId
+                }
                 if (-not $scopeId) { throw "Missing scope for $role." }
                 if (-not $managementScopes.ContainsKey($scopeId)) { continue }
-                if (-not $assignment.principal) { throw "Missing principal for $role." }
+                if ($role -eq 'Access package assignment manager') {
+                    $assignmentCatalogId = if ($scopeId -like '/AccessPackageCatalog/*') {
+                        ($scopeId -split '/')[-1]
+                    }
+                    if (($scopeId -eq '/' -and -not $hasTier0Package) -or
+                        ($assignmentCatalogId -and -not $tier0PackageCatalogs.Contains($assignmentCatalogId))) {
+                        continue
+                    }
+                }
+                if (-not $assignment.principal) { continue }
                 Get-MtTier0GroupReference -Subjects $assignment.principal -Use "$($managementScopes[$scopeId]): $role"
             }
         }
@@ -114,10 +197,13 @@ function Get-MtTier0PackagePolicyGroup {
     if (-not ($canAdd -or $canUpdate)) { return }
     $onBehalf = $request.enableOnBehalfRequestorsToAddAccess -or $request.enableOnBehalfRequestorsToUpdateAccess
 
-    Get-MtTier0GroupReference -Subjects $Policy.specificAllowedTargets -Use "${name}: request eligibility"
+    if ($Policy.allowedTargetScope -in 'specificDirectoryUsers', 'specificDirectoryServicePrincipals') {
+        Get-MtTier0GroupReference -Subjects $Policy.specificAllowedTargets -Use "${name}: request eligibility"
+    }
     if ($onBehalf) {
         Get-MtTier0GroupReference -Subjects $request.onBehalfRequestors -Use "${name}: on-behalf request"
     }
+    if (-not $approval) { return }
     if (($canAdd -and $approval.isApprovalRequiredForAdd -isnot [bool]) -or
         ($canUpdate -and $approval.isApprovalRequiredForUpdate -isnot [bool])) {
         throw "Missing approval settings for $name."

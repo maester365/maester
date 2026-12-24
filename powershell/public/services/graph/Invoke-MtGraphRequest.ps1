@@ -260,7 +260,12 @@
                         $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
                     }
                 }
-            } elseif ($QueryParameters) { [hashtable] $finalQueryParameters = $QueryParameters }
+            } elseif ($QueryParameters) {
+                [hashtable] $finalQueryParameters = @{}
+                foreach ($ParameterName in $QueryParameters.Keys) {
+                    $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
+                }
+            }
             else { [hashtable] $finalQueryParameters = @{ } }
             if ($Select) { $finalQueryParameters['$select'] = $Select -join ',' }
             if ($Filter) { $finalQueryParameters['$filter'] = $Filter }

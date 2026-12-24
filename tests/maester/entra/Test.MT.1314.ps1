@@ -1,16 +1,17 @@
 ﻿function Test-MtTier0PimGroup {
     <#
     .SYNOPSIS
-    Checks Tier 0 PIM groups and groups nested under active Azure root role assignments.
+    Detects unprotected groups in Tier 0 PIM and Azure root role paths that enable Tier 0 privilege escalation.
 
     .DESCRIPTION
-    Checks direct PIM member and owner eligibility and the enabled approval stages of role and group
-    activation policies. Only active Azure root RBAC assignments include transitive group membership.
-    Individual users are not assessed.
+    Checks whether a compromised Tier 1 administrator or group owner could escalate to Tier 0 by
+    modifying unprotected groups eligible as members or owners of Tier 0 PIM groups, groups used to
+    approve Tier 0 PIM activations, or groups assigned to (or nested under active) Azure tenant root
+    role assignments. Individual users are not assessed.
     #>
     [MaesterTest(
         Id                 = 'MT.1314',
-        Title              = 'Tier 0 PIM groups and groups nested under active Azure root role assignments should have restricted membership management.',
+        Title              = 'Groups in Tier 0 PIM and Azure root role paths should be protected against Tier 0 privilege escalation.',
         Product            = 'entra',
         RelatedProduct     = 'azure',
         Feature            = 'privileged-identity-management',
@@ -23,7 +24,7 @@
         Control            = 'nist-800-53-r5:AC-6(1)',
         Service            = 'Graph',
         License            = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
-        Permission         = ('Graph:Scope:Directory.Read.All', 'Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:RoleEligibilitySchedule.Read.Directory', 'Graph:Scope:PrivilegedEligibilitySchedule.Read.AzureADGroup', 'Graph:Scope:RoleManagementPolicy.Read.AzureADGroup'),
+        Permission         = ('Graph:Scope:Directory.Read.All', 'Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:PrivilegedEligibilitySchedule.Read.AzureADGroup', 'Graph:Scope:RoleManagementPolicy.Read.AzureADGroup'),
         Lifecycle          = 'Preview',
         Author             = 'JeremyFinney-lgtm'
     )]
@@ -61,48 +62,27 @@
             }
         }
 
-        # Unlike Entra roles, Azure roles can be assigned to groups that cannot use PIM for Groups.
-        if ($scope.AzureGroupIds) {
-            $targets = @(Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId $scope.AzureGroupIds -Select id, groupTypes, onPremisesSyncEnabled, isAssignableToRole -ErrorAction Stop)
-            if ($targets.Count -ne $scope.AzureGroupIds.Count) { throw 'Could not read all Azure root role groups.' }
-            foreach ($target in $targets) {
-                if (-not $target.id -or $null -eq $target.groupTypes) { throw 'Incomplete Azure root role group.' }
-                $dynamic = $target.groupTypes -contains 'DynamicMembership'
-                if ($target.onPremisesSyncEnabled -or $dynamic) {
-                    $null = $scope.GroupIds.Remove($target.id)
-                }
-
-                # Synced groups cannot use PIM for Groups but can still contain groups with active Azure access.
-                if (-not $scope.ActiveAzureGroupIds.Contains($target.id) -or $dynamic -or
-                    $target.isAssignableToRole -or $target.groupTypes -contains 'Unified') { continue }
-
-                $request = @{
-                    RelativeUri     = "groups/$($target.id)/transitiveMembers/microsoft.graph.group"
-                    Select          = 'id'
-                    QueryParameters = @{ '$count' = 'true'; '$top' = '999' }
-                    ErrorAction     = 'Stop'
-                }
-                foreach ($nested in Invoke-MtGraphRequest @request) {
-                    if (-not $nested.id) { throw "Missing nested group ID for Azure root role group $($target.id)." }
-                    [pscustomobject]@{ GroupId = $nested.id; Use = "Nested member of active Azure root role group $($target.id)" }
-                }
+        foreach ($groupId in $scope.AzureGroupIds) {
+            if (-not $scope.GroupsById.ContainsKey($groupId)) { continue }
+            foreach ($use in $scope.AzureGroupUses[$groupId]) {
+                [pscustomobject]@{ GroupId = $groupId; Use = $use }
             }
         }
-        foreach ($groupId in $scope.GroupIds) {
-            $eligibility = Invoke-MtGraphRequest -RelativeUri 'identityGovernance/privilegedAccess/group/eligibilityScheduleInstances' `
-                -Filter "groupId eq '$groupId'" -QueryParameters @{ '$expand' = 'principal' } -ErrorAction Stop
-            foreach ($instance in $eligibility) {
-                if ($instance.memberType -eq 'group') { continue }
-                if ($instance.accessId -notin 'member', 'owner' -or -not $instance.principal) {
-                    throw "Incomplete PIM eligibility for group $groupId."
-                }
-                Get-MtTier0GroupReference -Subjects $instance.principal -Use "Eligible $($instance.accessId) of $groupId"
+        $scope.NestedAzureGroupReferences
+        foreach ($groupId in $scope.PimGroupIds) {
+            $group = $scope.GroupsById[$groupId]
+            $groupName = $group.displayName ?? $groupId
+            foreach ($instance in $scope.PimGroupEligibility[$groupId]) {
+                if (-not $instance.principal) { continue }
+                Get-MtTier0GroupReference -Subjects $instance.principal `
+                    -Use "Eligible $($instance.accessId) of $groupName"
             }
 
             $policies = Invoke-MtGraphRequest @policyRequest -Filter "scopeId eq '$groupId' and scopeType eq 'Group'"
             foreach ($assignment in $policies) {
                 if ($assignment.roleDefinitionId -notin 'member', 'owner') { continue }
-                Get-MtTier0PimApprover -Rules $assignment.policy.rules -Name "$groupId ($($assignment.roleDefinitionId))"
+                Get-MtTier0PimApprover -Rules $assignment.policy.rules `
+                    -Name "$groupName ($($assignment.roleDefinitionId))"
             }
         }
     )

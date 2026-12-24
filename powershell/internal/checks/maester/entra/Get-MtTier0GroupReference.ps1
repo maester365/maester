@@ -14,7 +14,11 @@
         $type = $subject.'@odata.type' ?? $subject.userType
         if (-not $type) { throw "Missing principal type for $Use." }
         if ($type -notin '#microsoft.graph.groupMembers', '#microsoft.graph.group', 'Group') { continue }
-        $id = if ($type -eq '#microsoft.graph.groupMembers') { $subject.groupId } else { $subject.id }
+        $id = if ($type -eq '#microsoft.graph.groupMembers') {
+            $subject.groupId ?? $subject.id
+        } else {
+            $subject.id
+        }
         if (-not $id) { throw "Missing group ID for $Use." }
         [pscustomobject]@{ GroupId = $id; Use = $Use }
     }

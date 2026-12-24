@@ -44,6 +44,16 @@ Describe 'Invoke-MtGraphRequest' {
         Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 1 -Exactly
     }
 
+    It 'Does not add generated filters to the caller query parameter hashtable' {
+        InModuleScope Maester {
+            $parameters = @{ '$expand' = 'manager' }
+            $null = Invoke-MtGraphRequest -RelativeUri 'users' -QueryParameters $parameters `
+                -Filter "displayName eq 'Alex'" -DisablePaging
+            $parameters.Keys | Should -Contain '$expand'
+            $parameters.ContainsKey('$filter') | Should -BeFalse
+        }
+    }
+
     Context 'Endpoint selection' {
         It 'Sends a relative uri so Microsoft Graph PowerShell routes it to the connected environment' {
             InModuleScope Maester { $null = Invoke-MtGraphRequest -RelativeUri 'users' -DisablePaging }
