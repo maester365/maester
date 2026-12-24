@@ -650,7 +650,7 @@
             # Check if TeamChannelWebhookUri is a valid URL.
             $urlPattern = '^(https)://[^\s/$.?#].[^\s]*$'
             if (-not ($TeamChannelWebhookUri -match $urlPattern)) {
-                Write-Error -Message "⚠️  Invalid Webhook URL: $TeamChannelWebhookUri"
+                Write-Error -Message "⚠️  Invalid Webhook URL: TeamChannelWebhookUri must start with https:// and have no spaces."
                 return
             }
         }

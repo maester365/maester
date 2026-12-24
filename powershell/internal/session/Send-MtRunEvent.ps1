@@ -47,10 +47,12 @@
 
     $state.Sending = $true
     try {
-        # The loop contains a stray break or continue in the script block: without it, that would end a loop of the run.
-        do {
-            $output = & $state.Script ([pscustomobject]$runEvent) 2>&1 3>$null 4>$null 5>$null 6>&1
-        } while ($false)
+        # The loop contains a stray break or continue in the script block: without it, that would end a loop of the
+        # run. The assignment is around the loop, because a break skips one inside it and the output would then go
+        # to the caller, such as a function that returns the data of a request.
+        $output = @(do {
+                & $state.Script ([pscustomobject]$runEvent) 2>&1 3>$null 4>$null 5>$null 6>&1
+            } while ($false))
         $state.Sequence++
         foreach ($record in $output) {
             if ($record -is [System.Management.Automation.ErrorRecord]) {

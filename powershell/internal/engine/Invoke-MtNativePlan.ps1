@@ -27,6 +27,14 @@
     $rows = [System.Collections.Generic.List[object]]::new()
     $workItems = [System.Collections.Generic.List[object]]::new()
 
+    # The events of an Invoke-Maester -OnEvent run. A test or an instance source that calls Invoke-MtTest comes here
+    # too: its tests are part of that test, not of the run.
+    $events = $null
+    if ($__MtSession.RunEvents -and -not $__MtSession.RunEvents.TestsStarted) {
+        $events = $__MtSession.RunEvents
+        $events.TestsStarted = $true
+    }
+
     # Packs: one private module per pack, with its helpers, connectors and modules (Maester Packs design, section 4.4).
     $packModules = @{}
     foreach ($packGroup in ($Plan | Where-Object { $_.Disposition -eq 'Run' -and $_.Test.PSObject.Properties['PackId'] -and $_.Test.PackId } | Group-Object { $_.Test.PackId })) {
@@ -68,7 +76,7 @@
         }
 
         # A family: the instance source runs in the execute stage, never during discovery.
-        $expansion = Expand-MtTestFamily -PlanRow $p -Module $module -RunConfig $RunConfig -Selection $Selection
+        $expansion = Expand-MtTestFamily -PlanRow $p -Module $module -RunConfig $RunConfig -Selection $Selection -RunEvent $events
         foreach ($r in $expansion.Rows) { $rows.Add($r) }
         foreach ($instance in $expansion.Instances) {
             $instanceId = "$($p.Test.Id).$($instance.Id)"
@@ -83,14 +91,7 @@
         }
     }
 
-    # The events of an Invoke-Maester -OnEvent run. A test that calls Invoke-MtTest comes here too: its tests are
-    # part of that test, not of the run.
-    $events = $null
-    if ($__MtSession.RunEvents -and -not $__MtSession.RunEvents.TestsStarted) {
-        $events = $__MtSession.RunEvents
-        $events.TestsStarted = $true
-        Send-MtRunPlanEvent -WorkItem $workItems.ToArray() -Row $rows.ToArray()
-    }
+    if ($events) { Send-MtRunPlanEvent -WorkItem $workItems.ToArray() -Row $rows.ToArray() }
 
     if ($workItems.Count -gt 0) {
         # Console output (design section 5.4 and docs/proposals/maester-3.0-console-output.md): an interactive
@@ -303,7 +304,9 @@ function Expand-MtTestFamily {
         [Parameter(Mandatory)] [object] $PlanRow,
         [Parameter()] [AllowNull()] [psmoduleinfo] $Module,
         [Parameter(Mandatory)] [pscustomobject] $RunConfig,
-        [Parameter()] [AllowNull()] [pscustomobject] $Selection
+        [Parameter()] [AllowNull()] [pscustomobject] $Selection,
+        # The state of -OnEvent when this family is one of the run's own.
+        [Parameter()] [AllowNull()] [hashtable] $RunEvent
     )
 
     $test = $PlanRow.Test
@@ -327,12 +330,11 @@ function Expand-MtTestFamily {
     $sourceItem.Lane = 'Main'
     if ($PlanRow.TimeoutSeconds -gt 0) { $sourceItem.TimeoutSeconds = $PlanRow.TimeoutSeconds }
     # What the source writes and requests is sent to -OnEvent with the ID of the family.
-    $events = if ($__MtSession.RunEvents -and -not $__MtSession.RunEvents.TestsStarted) { $__MtSession.RunEvents }
-    if ($events) { $events.TestId = [string]$test.Id }
+    if ($RunEvent) { $RunEvent.TestId = [string]$test.Id }
     $source = @(Invoke-MtEngineRun -WorkItem $sourceItem -Module $ExecutionContext.SessionState.Module) | Select-Object -First 1
     # The box of what the source wrote with Write-MtTestOutput closes with it.
     Write-MtTestOutput -Complete
-    if ($events) { $events.TestId = $null }
+    if ($RunEvent) { $RunEvent.TestId = $null }
     $empty = @{ Instances = @(); PlanRows = @{} }
     switch ([string]$source.Status) {
         'Completed' { $instances = @($source.Output | Where-Object { $null -ne $_ }) }

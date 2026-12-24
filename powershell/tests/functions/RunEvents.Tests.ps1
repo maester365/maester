@@ -151,6 +151,21 @@ function Get-EventInstance {
         $plan.tests.severity | Should -Be @('Low', 'High')
     }
 
+    It 'Reports the tests of the run when an instance source runs a test of its own' {
+        $inner = Join-Path $TestDrive 'inner'
+        New-EventTest -Folder $inner -Id 'CONTOSO.8'
+        $folder = Join-Path $TestDrive 'nested'
+        New-EventTest -Folder $folder -Id 'CONTOSO.7' -Attribute ", InstanceSource = 'Get-NestedInstance'" -Extra @"
+function Get-NestedInstance {
+    `$null = Invoke-MtTest -Path '$inner' 6>`$null
+    [pscustomobject]@{ Id = 'A'; Title = 'First' }
+}
+"@
+        $events = (Invoke-EventRun -Folder $folder).Events
+        @($events | Where-Object type -EQ 'plan').tests.id | Should -Be 'CONTOSO.7.A'
+        @($events | Where-Object type -EQ 'test.finished').id | Should -Be 'CONTOSO.7.A'
+    }
+
     It 'Names the tests that have a result before the tests start' {
         $folder = Join-Path $TestDrive 'decided'
         New-EventTest -Folder $folder -Id 'CONTOSO.6'
@@ -232,6 +247,26 @@ Describe 'The request events of a run' {
         Mock -ModuleName Maester Invoke-MtGraphTransport { throw 'No answer' }
         { InModuleScope Maester { Invoke-MtGraphRequestCache -Uri 'v1.0/users' } } | Should -Throw 'No answer'
         $seen.Count | Should -Be 1
+        $seen[0].ok | Should -BeFalse
+        $seen[0].status | Should -BeNullOrEmpty
+    }
+
+    It 'Keeps what the script block writes out of the answer, also when it breaks out' {
+        Mock -ModuleName Maester Invoke-MtGraphTransport { [pscustomobject]@{ value = 1 } }
+        InModuleScope Maester {
+            $__MtSession.RunEvents.Script = { 'leak'; break }
+            @(Invoke-MtGraphRequestCache -Uri 'v1.0/organization' -OutputType PSObject).Count | Should -Be 1
+        }
+    }
+
+    It 'Has no status for an Azure request without an answer' {
+        InModuleScope Maester {
+            function Get-AzureAnswer { throw 'No answer' }
+            Set-Alias -Name Invoke-AzRest -Value Get-AzureAnswer -Scope Local
+            $result = [pscustomobject]@{ StatusCode = 200 }
+            { Invoke-MtAzureRequest -RelativeUri 'subscriptions' } | Should -Throw 'No answer'
+            $result.StatusCode | Should -Be 200
+        }
         $seen[0].ok | Should -BeFalse
         $seen[0].status | Should -BeNullOrEmpty
     }
