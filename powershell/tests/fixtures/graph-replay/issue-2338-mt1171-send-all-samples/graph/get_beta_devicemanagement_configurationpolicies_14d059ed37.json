@@ -1,0 +1,27 @@
+{
+  "note": "One assigned Microsoft Defender Antivirus policy for Windows.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies",
+    "key": "GET beta/devicemanagement/configurationpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0100",
+          "name": "Contoso Defender Antivirus",
+          "platforms": "windows10",
+          "technologies": "mdm,microsoftSense",
+          "templateReference": {
+            "templateDisplayName": "Microsoft Defender Antivirus",
+            "templateDisplayVersion": "Version 1",
+            "templateFamily": "endpointSecurityAntivirus",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0200_1"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -63,6 +63,46 @@ foreach ($perm in $getPerms){
 }
 ```
 
+## (Optional) Add Exchange Online and Security & Compliance
+
+With only Microsoft Graph connected, the tests that read Exchange Online or Security & Compliance (Purview), which
+include most of the CISA Exchange tests and all of ORCA, are skipped. To run them, give the managed identity two more
+things:
+
+- The `Exchange.ManageAsApp` application permission of **Office 365 Exchange Online**, which lets it sign in to
+  Exchange Online PowerShell, and the same permission of **Microsoft Exchange Online Protection**, which lets it sign
+  in to Security & Compliance PowerShell.
+- A Microsoft Entra role that says what it may read. **Security Reader** (or **Global Reader**) is read-only and
+  covers both Exchange Online and Security & Compliance PowerShell.
+
+Run this in the same session as the script above (it uses `$managedIdentityId`):
+
+```powershell
+Connect-MgGraph -Scopes Application.Read.All, AppRoleAssignment.ReadWrite.All, RoleManagement.ReadWrite.Directory
+
+# Exchange.ManageAsApp on Office 365 Exchange Online
+$exchange = Get-MgServicePrincipal -Filter "AppId eq '00000002-0000-0ff1-ce00-000000000000'"
+$manageAsApp = $exchange.AppRoles | Where-Object { $_.Value -eq 'Exchange.ManageAsApp' }
+New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $managedIdentityId `
+    -PrincipalId $managedIdentityId -ResourceId $exchange.Id -AppRoleId $manageAsApp.Id
+
+# Exchange.ManageAsApp on Microsoft Exchange Online Protection, for Security & Compliance PowerShell
+$eop = Get-MgServicePrincipal -Filter "AppId eq '00000007-0000-0ff1-ce00-000000000000'"
+$eopManageAsApp = $eop.AppRoles | Where-Object { $_.Value -eq 'Exchange.ManageAsApp' }
+New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $managedIdentityId `
+    -PrincipalId $managedIdentityId -ResourceId $eop.Id -AppRoleId $eopManageAsApp.Id
+
+# Security Reader, read-only, for Exchange Online and Security & Compliance PowerShell
+$securityReader = Get-MgRoleManagementDirectoryRoleDefinition -Filter "DisplayName eq 'Security Reader'"
+New-MgRoleManagementDirectoryRoleAssignment -PrincipalId $managedIdentityId `
+    -RoleDefinitionId $securityReader.Id -DirectoryScopeId '/'
+```
+
+Then add **ExchangeOnlineManagement** and **Az.Accounts** to the packages in the next step, and use the runbook in
+[Connect Exchange Online and Security & Compliance in the runbook](#connect-exchange-online-and-security--compliance-in-the-runbook).
+See [Roles for app-only access to Exchange Online and Security & Compliance](../connect-maester/connect-maester-advanced.mdx#roles-for-app-only-access-to-exchange-online-and-security--compliance)
+if a connection fails with a role error.
+
 ## Load the required PowerShell modules
 
 - Open **[Automation Accounts](https://portal.azure.com/#browse/Microsoft.Automation%2FAutomationAccounts)** blade.
@@ -114,6 +154,32 @@ if (!(Test-Path $TempOutputFolder -PathType Container)) {
 #Run Maester report (the built-in tests run from the Maester module)
 Invoke-Maester -MailUserId $MailRecipient -MailRecipient $MailRecipient -OutputFolder $TempOutputFolder
 ```
+
+### Connect Exchange Online and Security & Compliance in the runbook
+
+If you gave the managed identity the Exchange permission and role
+[above](#optional-add-exchange-online-and-security--compliance), connect both services before `Invoke-Maester`.
+Exchange Online accepts the managed identity directly. Security & Compliance PowerShell has no managed identity
+switch, so the runbook signs in to Azure with the managed identity and passes its token:
+
+```PowerShell
+Connect-MgGraph -Identity
+
+# The tenant's initial domain, for example contoso.onmicrosoft.com
+$Organization = ((Invoke-MgGraphRequest -Uri 'v1.0/domains').value | Where-Object isInitial).id
+
+Connect-ExchangeOnline -ManagedIdentity -Organization $Organization -ShowBanner:$false
+
+Connect-AzAccount -Identity | Out-Null
+$token = Get-AzAccessToken -ResourceUrl 'https://ps.compliance.protection.outlook.com' -AsSecureString
+Connect-IPPSSession -AccessToken (ConvertFrom-SecureString -SecureString $token.Token -AsPlainText) -Organization $Organization -ShowBanner:$false
+```
+
+Keep the rest of the runbook (the output folder and `Invoke-Maester`) as it is. This runbook is for the commercial
+cloud. In other clouds, changing the token URL is not enough: `Connect-ExchangeOnline` needs
+`-ExchangeEnvironmentName`, and `Connect-IPPSSession` needs `-ConnectionUri` and `-AzureADAuthorizationEndpointUri`
+for your environment, as [Microsoft's app-only guide](https://learn.microsoft.com/powershell/exchange/app-only-auth-powershell-v2)
+lists.
 
 - Click **Save**, then **Publish**.
 

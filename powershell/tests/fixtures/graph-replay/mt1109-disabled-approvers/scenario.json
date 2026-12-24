@@ -1,0 +1,14 @@
+{
+  "name": "mt1109-disabled-approvers",
+  "description": "The only direct member of the approval group is a disabled user.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "reader@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1109": "Failed"
+  }
+}

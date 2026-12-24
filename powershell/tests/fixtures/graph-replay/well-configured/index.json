@@ -12,6 +12,31 @@
       "status": 200
     },
     {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$select=id,accountEnabled",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_de19fc1cf4.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$select=id,accountEnabled&$skiptoken=maester-page-2",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_a950303988.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$skiptoken=maester-page-2&$top=1",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_2c5a7fe5f4.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$top=1",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_members_4e8f9406d8.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0040_233e1f54dc.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
       "status": 200
@@ -19,6 +44,11 @@
     {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackagecatalogs_abb0648881.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-000000001314/accesspackageresources",
+      "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackagecatalogs_fa4efa4e-000_33179b919e.json",
       "status": 200
     },
     {
@@ -37,6 +67,16 @@
       "status": 200
     },
     {
+      "key": "GET beta/policies/appmanagementpolicies",
+      "file": "graph/get_beta_policies_appmanagementpolicies_8205eb951e.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/policies/defaultappmanagementpolicy",
+      "file": "graph/get_beta_policies_defaultappmanagementpolicy_276fa13e41.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/directory/onpremisessynchronization",
       "file": "graph/get_v1.0_directory_onpremisessynchronization_8a773353e2.json",
       "status": 200
@@ -47,8 +87,23 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001311?$select=id,displayName,visibility,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001311_5af6134917.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001312?$select=id,displayName,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
       "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001312_bc80f1618d.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001312?$select=id,displayName,visibility,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001312_1594bcace9.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-000000001313?$expand=catalog,resourceRoleScopes($expand=role,scope)",
+      "file": "graph/get_v1.0_identitygovernance_entitlementmanagement_accesspackages_fa4efa4e-0000-4000_d005e8a47d.json",
       "status": 200
     },
     {
@@ -57,8 +112,18 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/identitygovernance/entitlementmanagement/accesspackages?$select=id,displayName",
+      "file": "graph/get_v1.0_identitygovernance_entitlementmanagement_accesspackages_f689c05fe1.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/identitygovernance/entitlementmanagement/assignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-000000001313'",
       "file": "graph/get_v1.0_identitygovernance_entitlementmanagement_assignmentpolicies_31cc3ef081.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identitygovernance/entitlementmanagement/catalogs?$select=id,displayName",
+      "file": "graph/get_v1.0_identitygovernance_entitlementmanagement_catalogs_1561a4ad3f.json",
       "status": 200
     },
     {
@@ -79,6 +144,11 @@
     {
       "key": "GET v1.0/organization",
       "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/policies/authorizationpolicy",
+      "file": "graph/get_v1.0_policies_authorizationpolicy_7b0307d04e.json",
       "status": 200
     },
     {

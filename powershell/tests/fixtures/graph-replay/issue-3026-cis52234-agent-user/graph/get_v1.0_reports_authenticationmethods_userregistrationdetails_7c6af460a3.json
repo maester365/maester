@@ -1,0 +1,25 @@
+{
+  "note": "Members that are not MFA capable.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/reports/authenticationmethods/userregistrationdetails?$filter=isMfaCapable eq false",
+    "key": "GET v1.0/reports/authenticationmethods/userregistrationdetails?$filter=isMfaCapable eq false"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000a0001",
+          "isAdmin": false,
+          "isMfaCapable": false,
+          "isMfaRegistered": false,
+          "methodsRegistered": [],
+          "userDisplayName": "Helpdesk agent",
+          "userPrincipalName": "agent-helpdesk@contoso.onmicrosoft.com",
+          "userType": "member"
+        }
+      ]
+    }
+  }
+}

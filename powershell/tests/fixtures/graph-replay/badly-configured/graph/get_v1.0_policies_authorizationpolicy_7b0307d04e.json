@@ -1,0 +1,21 @@
+{
+  "note": "CIS.M365.5.1.5.1 fails: users can still consent under microsoft-user-default-recommended (Let Microsoft manage your consent settings).",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/authorizationpolicy",
+    "key": "GET v1.0/policies/authorizationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "defaultUserRolePermissions": {
+        "permissionGrantPoliciesAssigned": [
+          "ManagePermissionGrantsForSelf.microsoft-user-default-recommended",
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-chat",
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+        ]
+      },
+      "id": "authorizationPolicy"
+    }
+  }
+}

@@ -380,15 +380,26 @@ function Test-CntGoogleWorkspace {
 - `Set-MtConnectionState` keeps what the tests need for the PowerShell session only; `Get-MtConnectionState`
   reads it back in a test or helper. A pack can read its own connection and those of packs it requires, never
   another pack's.
-- `Test` decides whether the tests that need the service run. With `ExpiresOn` in the state, Maester calls `Renew`
-  shortly before it expires.
+- `Test` decides whether the tests that need the service run. Return a single Boolean and send diagnostic
+  messages to `Write-Verbose`. Keep credentials and other sensitive settings out of those messages.
+  With `ExpiresOn` in the state, Maester calls `Renew` shortly before it expires.
 - The service name is `<Code>.<Name>`. Tests declare it like any service: `Service = 'CNT.GoogleWorkspace'`.
   `"OptIn": true` makes its tests not run, rather than skipped, while it is not connected.
+
+In builds with the [fix for #2889](https://github.com/maester365/maester/issues/2889), each `Connect-Maester`
+attempt starts without the previous state for that service. Maester discards any state saved during the
+attempt if `Connect`, `Renew` or `Test` reports an error, or if `Test` returns anything other than a single
+Boolean `$true`. Extra output from `Test` can make earlier builds accept a failed connection.
+
+Maester displays messages that native tools write to standard error, including progress and sign-in
+prompts. These messages alone do not fail a connection. Keep secrets out of this output. Check the
+tool's exit code and throw an error if the command failed.
 
 ## Publishing your pack
 
 Once the pack has a release, anyone can install it from its repository with `Install-MtPack <owner>/<repo>`. To
 help people find it, list it on a pack index: a site that collects packs, checks them and shows each one's page.
+Once it is listed on packs.maester.cloud, people can install it by its code alone: `Install-MtPack CNT`.
 An index only lists a pack. People still install it straight from your repository, and Maester runs the same checks
 at install whichever site they found it on.
 
@@ -406,6 +417,6 @@ at install whichever site they found it on.
    publish a pack with them, and queues the pack.
 
 Within about ten minutes the index runs `Test-MtPack`'s checks and its security scan on the release and lists the
-pack, with its page at `/p/<code>`. If the pack is not listed, its status page at `/status/<owner>/<repo>` says why
+pack, with its page at `/p/<code>`. From then on `Install-MtPack <code>` installs it. If the pack is not listed, its status page at `/status/<owner>/<repo>` says why
 and what to fix. Every later release is picked up on its own, so you publish only once. **My Packs** on the site
 shows your packs and how many tenants run them, and lets you hide one from the site for a while.

@@ -106,7 +106,7 @@ $HighPrivilegedAppsByApiPermissions = $UnifiedIdentityInfo | where-object { $_.A
         }
         $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
     }
-    Add-MtTestResultDetail -Result $testResultMarkdown -Severity "High"
+    Add-MtTestResultDetail -Result $testResultMarkdown
     $result = [string]::IsNullOrEmpty($SensitiveApiRolesOnAppsWithOwners)
     return $result
 }

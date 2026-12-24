@@ -1,0 +1,14 @@
+{
+  "name": "issue-3026-cis52234-agent-user",
+  "description": "Issue 3026: the only member that is not MFA capable is an agent user (Agent ID), which cannot register authentication methods. CIS.M365.5.2.3.4 must pass; it used to fail on it.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.2.3.4": "Passed"
+  }
+}

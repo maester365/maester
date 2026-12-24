@@ -32,6 +32,7 @@ Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol
 This test queries the SMB server configuration on each domain controller to check if SMBv1 protocol is enabled. It reports:
 - Number of DCs with SMBv1 enabled
 - Names of affected DCs
+- Names of DCs whose SMB configuration could not be read; when SMBv1 is disabled on every DC that was read, the result asks for a manual review of those DCs instead of passing
 - Overall security status
 
 #### Related Tests

@@ -10,9 +10,13 @@
   },
   "expectations": {
     "CIS.M365.1.1.3": "Failed",
+    "CIS.M365.5.1.5.1": "Failed",
+    "CISA.MS.AAD.5.2": "Failed",
     "MT.1073": "Failed",
     "MT.1107": "Failed",
+    "MT.1109": "Failed",
     "MT.1273.leakedCredentials": "Failed",
+    "MT.1313": "Failed",
     "MT.1314": "Failed",
     "MT.1315": "Failed"
   }

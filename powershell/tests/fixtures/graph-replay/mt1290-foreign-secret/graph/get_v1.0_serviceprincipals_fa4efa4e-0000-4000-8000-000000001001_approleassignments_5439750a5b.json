@@ -1,0 +1,20 @@
+{
+  "note": "MT.1290: the vendor service principal holds Directory.ReadWrite.All on Microsoft Graph.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001001/approleassignments?$select=appRoleId,resourceId,resourceDisplayName",
+    "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001001/approleassignments?$select=appRoleId,resourceId,resourceDisplayName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "appRoleId": "19dbc75e-c2e2-444c-a770-ec69d8559fc7",
+          "resourceDisplayName": "Microsoft Graph",
+          "resourceId": "fa4efa4e-0000-4000-8000-000000001005"
+        }
+      ]
+    }
+  }
+}

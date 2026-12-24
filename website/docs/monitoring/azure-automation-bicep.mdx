@@ -377,6 +377,11 @@ Invoke-Maester -MailUserId $MailRecipient -MailRecipient $MailRecipient -OutputF
 ```
 
 
+The template connects Microsoft Graph only, so the Exchange Online and Security & Compliance tests (most of the CISA
+Exchange tests and ORCA) are skipped. To run them, give the managed identity the Exchange permission and role and
+connect both services in the runbook, as described in
+[Setup Maester in Azure Automation](./azure-automation.mdx#optional-add-exchange-online-and-security--compliance).
+
 ## Deployment
 
 - You have the flexibility to deploy either based on deployment stacks or directly to the Azure Subscription.

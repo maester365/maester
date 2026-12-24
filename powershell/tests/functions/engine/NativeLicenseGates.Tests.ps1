@@ -74,6 +74,8 @@
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $script:Cases = foreach ($id in $converted.Keys) {
         $testId = if ($replacements.ContainsKey($id)) { $replacements[$id] } else { $id }
+        # A test retired with no replacement has no licence gate left to check.
+        if ($testId -eq 'retired') { continue }
         if ($seen.Add($testId)) { @{ Id = $testId; License = $converted[$id].License; Legacy = $converted[$id].Legacy } }
     }
 }

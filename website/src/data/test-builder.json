@@ -21044,7 +21044,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 14
+      "tests": 16
     },
     {
       "name": "EvaluationPeriodDays",
@@ -21055,6 +21055,11 @@
       "name": "ExcludedResourceIds",
       "type": "string[]",
       "tests": 3
+    },
+    {
+      "name": "ExcludedServicePrincipals",
+      "type": "string[]",
+      "tests": 1
     },
     {
       "name": "ExpiringWithinDays",

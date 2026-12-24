@@ -22,7 +22,7 @@ Installing a pack adds its tests to your project. A run includes them when you n
 installed pack with `-AllPacks`), and its results appear in the report beside Maester's own, marked as the pack's.
 
 ```powershell
-Install-MtPack contoso/maester-google-workspace
+Install-MtPack CNT
 Connect-Maester -Service Graph, CNT.GoogleWorkspace
 Invoke-Maester -Pack CNT
 ```
@@ -34,7 +34,8 @@ no install and run as soon as they are turned on (see [Packs that ship with Maes
 
 A public pack lives in a public GitHub repository, so anyone can install it with `Install-MtPack <owner>/<repo>`.
 The publisher does not need to register it anywhere or ask anyone: a public repository with a
-[valid pack](./writing-a-pack.md) and a release is enough.
+[valid pack](./writing-a-pack.md) and a release is enough. A pack listed on packs.maester.cloud (below) can also be
+installed by its code, such as `Install-MtPack CNT`.
 
 To help people find a pack, its publisher can list it on a pack index, a site that collects packs and shows a page
 for each one. [packs.maester.cloud](https://packs.maester.cloud/) is the index the Maester team runs: it reads and
@@ -110,8 +111,9 @@ writing or one you keep outside GitHub. It is treated like a private pack: Maest
 
 ## Installing a pack
 
-`Install-MtPack` takes the pack's GitHub repository (`owner/repo`, `owner/repo/folder`, `owner/repo@ref` or a
-github.com URL) or a local folder. Before anything is saved, Maester:
+`Install-MtPack` takes the pack's code, for a pack listed on packs.maester.cloud (`Install-MtPack CNT`, see
+[Installing a pack by its code](#installing-a-pack-by-its-code)), its GitHub repository (`owner/repo`,
+`owner/repo/folder`, `owner/repo@ref` or a github.com URL), or a local folder. Before anything is saved, Maester:
 
 1. downloads the pack and reads it without running any of its code: its manifest, every file and what its
    scripts call;
@@ -141,12 +143,36 @@ Commit both. Without a project config, packs are installed for your user, in `~/
 
 | Command | What it does |
 | --- | --- |
-| `Install-MtPack <source>` | Installs a pack, after the checks above. `-Version` picks a release, `-IncludeRecent` one newer than the cooldown. |
+| `Install-MtPack <code or source>` | Installs a pack by its code, its repository or a folder, after the checks above. `-Version` picks a release, `-IncludeRecent` one newer than the cooldown. |
 | `Get-MtPack` | Lists the packs this folder runs and whether each can run (`Status`, `Reason`). |
 | `Update-MtPack [<id>]` | Installs each pack's newest release that has met the cooldown, showing what changed since you approved it. |
 | `Restore-MtPack` | Installs exactly what the lock file records, on another computer or in a pipeline. Nothing is asked: the lock file is the approval. |
-| `Uninstall-MtPack <id>` | Removes the pack from the lock file and the config. |
+| `Uninstall-MtPack <id, code or source>` | Removes the pack from the lock file and the config. |
 | `Get-MtConnector` | Lists the services that installed packs connect to, and whether each is connected. |
+
+### Installing a pack by its code
+
+A pack listed on [packs.maester.cloud](https://packs.maester.cloud/) can be installed by its code, the start of its
+test IDs, without typing its repository:
+
+```powershell
+Install-MtPack VBR
+```
+
+Maester downloads the site's list of packs (the whole list, so the code you typed is not sent), finds the GitHub
+repository and folder listed for that code, and installs the pack from there with the same checks as any other
+install. The site gives each code to one publisher when the pack is published, so a code names one pack. The pack
+must have the code you typed, or nothing is installed. The lock file and `maester-config.json` record the
+repository, so `Restore-MtPack` and `Update-MtPack` do not need the site.
+
+A code is looked up in this order:
+
+1. the packs that ship with Maester (`Install-MtPack ZTA`);
+2. the packs already installed, which are installed again from where they came from;
+3. the packs listed on packs.maester.cloud.
+
+A folder with the same name in the current folder wins over the code. A pack that is not listed on the site, such as
+a private pack, is installed by its repository.
 
 ### In a pipeline
 
@@ -157,7 +183,7 @@ Restore-MtPack
 Invoke-Maester -AllPacks -NonInteractive
 ```
 
-To install without a prompt, say which risk you accept: `Install-MtPack contoso/pack -NonInteractive -AcceptRisk Medium`.
+To install without a prompt, say which risk you accept: `Install-MtPack CNT -NonInteractive -AcceptRisk Medium`.
 
 ## Running pack tests
 
@@ -220,6 +246,14 @@ is not connected, with the command that connects it:
 Connect-Maester -Service Graph, CNT.GoogleWorkspace -ServiceSetting @{ 'CNT.GoogleWorkspace' = @{ Domain = 'contoso.com' } }
 Test-MtConnection -Service CNT.GoogleWorkspace
 ```
+
+In builds with the [fix for #2889](https://github.com/maester365/maester/issues/2889), reconnecting clears
+the previous state for that pack service. If the attempt fails, Maester discards any state saved during the
+attempt. Check the settings and run `Connect-Maester` again.
+
+On earlier builds, including Maester 3.0.0, a failed reconnect can leave the previous account active.
+Before switching accounts, clear the service's state with `Clear-MtConnectionState -Service CNT.GoogleWorkspace`.
+This leaves other services connected.
 
 A connector's settings come from `-ServiceSetting`, then from environment variables named
 `MAESTER_<SERVICE>_<SETTING>` (for example `MAESTER_CNT_GOOGLEWORKSPACE_DOMAIN`), then from the config:

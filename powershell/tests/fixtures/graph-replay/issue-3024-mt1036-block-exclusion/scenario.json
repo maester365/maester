@@ -1,0 +1,14 @@
+{
+  "name": "issue-3024-mt1036-block-exclusion",
+  "description": "Issue 3024: the only exclusion is an allowed group excluded from a policy that blocks Linux and macOS. A block policy's exclusion needs no fallback, so MT.1036 must pass; it used to fail.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1036": "Passed"
+  }
+}

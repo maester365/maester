@@ -213,6 +213,71 @@ Describe 'Maester Pack content scan' {
         @($result.Errors.Code) + @($result.Findings.Code) | Should -Contain $Code
     }
 
+    It 'refuses <Case> when Uses.TenantWrites is empty' -ForEach @(
+        @{ Case = 'a PATCH to Microsoft Graph through Invoke-RestMethod'; Text = "function Get-CntExtra { param(`$h) Invoke-RestMethod -Method Patch -Uri 'https://graph.microsoft.com/v1.0/groups/fa4efa4e' -Headers `$h -Body '{}' }" }
+        @{ Case = 'a DELETE to Microsoft Graph through Invoke-WebRequest'; Text = "function Get-CntExtra { param(`$h) Invoke-WebRequest -Method Delete -Uri 'https://graph.microsoft.com/v1.0/groups/fa4efa4e' -Headers `$h }" }
+        @{ Case = 'a POST to a URL with a variable path'; Text = "function Get-CntExtra { param(`$id) irm -Method POST `"https://graph.microsoft.com/v1.0/groups/`$id/members/`$ref`" }" }
+        @{ Case = 'a method set at run time'; Text = "function Get-CntExtra { param(`$m) Invoke-RestMethod -Method `$m -Uri 'https://graph.microsoft.com/v1.0/groups' }" }
+        @{ Case = 'a method in a splat'; Text = "function Get-CntExtra { param(`$p) Invoke-RestMethod -Uri 'https://contoso.sharepoint.com/_api/web' @p }" }
+        @{ Case = 'an Azure command'; Text = "function Get-CntExtra { Remove-AzResourceGroup -Name 'x' -Force }" }
+        @{ Case = 'a PnP command'; Text = "function Get-CntExtra { Set-PnPTenant -SharingCapability Disabled }" }
+        @{ Case = 'a Teams command'; Text = "function Get-CntExtra { Set-CsTeamsMeetingPolicy -Identity Global -AllowCloudRecording `$false }" }
+        @{ Case = 'a SharePoint Online command'; Text = "function Get-CntExtra { Set-SPOTenant -SharingCapability Disabled }" }
+        @{ Case = 'a PnP REST write'; Text = "function Get-CntExtra { Invoke-PnPSPRestMethod -Method Post -Url '/_api/web' }" }
+        @{ Case = 'a Teams command whose noun starts with Teams'; Text = "function Get-CntExtra { Set-TeamsApp -AppId 'x' }" }
+        @{ Case = 'a command written in lower case'; Text = "function Get-CntExtra { set-pnptenant -SharingCapability Disabled }" }
+        @{ Case = 'a PUT to Azure Storage'; Text = "function Get-CntExtra { param(`$h) Invoke-RestMethod -Method Put -Uri 'https://contoso.blob.core.windows.net/c/x' -Headers `$h }" }
+        @{ Case = 'an Azure command with the Import verb'; Text = "function Get-CntExtra { Import-AzKeyVaultCertificate -VaultName 'v' -Name 'c' -FilePath 'x' }" }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive "write-$([math]::Abs($Case.GetHashCode()))") -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value $Text }
+        Set-Manifest -Pack $pack -Change { param($m) $m.Uses.Network = @(@($m.Uses.Network) + 'graph.microsoft.com' + 'contoso.sharepoint.com' + 'contoso.blob.core.windows.net') }
+        $result = Test-MtPack $pack
+        $result.Errors.Code | Should -Contain 'UndeclaredTenantWrite'
+    }
+
+    It 'rates <Case> Medium' -ForEach @(
+        @{ Case = 'an Exchange Online command that changes the tenant'; Code = 'PossibleTenantWrite'; Text = "function Get-CntExtra { Set-OrganizationConfig -AuditDisabled `$true }" }
+        @{ Case = 'an Exchange Online import'; Code = 'PossibleTenantWrite'; Text = "function Get-CntExtra { param(`$b) Import-TransportRuleCollection -FileData `$b }" }
+        @{ Case = 'a command called through a variable'; Code = 'DynamicCode'; Text = "function Get-CntExtra { param(`$c) & `$c -Identity 'x' }" }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive "medium-$([math]::Abs($Case.GetHashCode()))") -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value $Text }
+        $result = Test-MtPack $pack
+        $result.Findings.Code | Should -Contain $Code
+        $result.Risk | Should -Not -Be 'Low'
+    }
+
+    It 'does not rate loading a declared module as a write' {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'write-import') -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value "function Get-CntExtra { Import-Module ExchangeOnlineManagement; Import-Csv -Path 'x.csv' }" }
+        $result = Test-MtPack $pack
+        $result.Findings.Code | Should -Not -Contain 'PossibleTenantWrite'
+        $result.Errors | Should -BeNullOrEmpty
+    }
+
+    It 'does not rate the pack''s own functions, PowerShell commands, reads or token requests as writes' {
+        $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'write-none') -Edit {
+            param($p)
+            Set-Content -LiteralPath (Join-Path $p 'helpers/Set-CntCache.ps1') -Value "function Set-CntCache { param(`$v) `$script:cache = `$v }"
+            Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value @'
+function Get-CntExtra {
+    param($h, $body)
+    Set-CntCache -v 1
+    $null = New-Object -TypeName System.Collections.ArrayList
+    Start-Sleep -Milliseconds 1
+    Set-AzContext -Subscription 'x'
+    $token = Invoke-RestMethod -Method Post -Uri 'https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/token' -Body $body
+    Invoke-RestMethod -Method Get -Uri 'https://graph.microsoft.com/v1.0/groups' -Headers $h
+    Invoke-RestMethod -Uri 'https://graph.microsoft.com/v1.0/users' -Headers $h
+    Invoke-RestMethod -Method Post -Uri 'https://admin.googleapis.com/x' -Body $body
+}
+'@
+        }
+        Set-Manifest -Pack $pack -Change { param($m) $m.Uses.Network = @(@($m.Uses.Network) + 'graph.microsoft.com' + 'login.microsoftonline.com' + 'admin.googleapis.com') }
+        $result = Test-MtPack $pack
+        $result.Errors | Should -BeNullOrEmpty -Because (@($result.Errors | ForEach-Object Message) -join ' ')
+        $result.Findings.Code | Should -Not -Contain 'PossibleTenantWrite' -Because (@($result.Findings | ForEach-Object Message) -join ' ')
+        $result.Risk | Should -Be 'Low'
+    }
+
     It 'accepts a request to a declared host and a write that Uses.TenantWrites declares' {
         $pack = Copy-SamplePack -Destination (Join-Path $TestDrive 'declared-reach') -Edit { param($p) Set-Content -LiteralPath (Join-Path $p 'helpers/Get-CntExtra.ps1') -Value "function Get-CntExtra { param(`$m) Invoke-RestMethod -Uri 'https://admin.googleapis.com:443/x'; Invoke-MtGraphRequest -RelativeUri 'users' -Method `$m; Remove-MgUser -UserId 'someone' }" }
         Set-Manifest -Pack $pack -Change { param($m) $m.Uses.Network = @('admin.googleapis.com'); $m.Uses | Add-Member TenantWrites @('Removes users') }
@@ -329,6 +394,23 @@ Describe 'Installing and loading a pack' {
         $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT.GWS'; Version = '1.0.0'; Tests = @('MP.CNT.GWS.1001'); Services = @(); Public = $true }
         $text = (InModuleScope Maester -Parameters @{ E = $entry } { Show-MtPackInstalled -Entry $E 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
         $text | Should -Match 'See https://packs\.maester\.cloud/p/cnt\.gws for how to connect, run and configure it\.'
+    }
+
+    It 'names only the lock file after installing a pack that ships with Maester, which the config does not list' {
+        $entry = [pscustomobject]@{ Id = 'maester.zero-trust-assessment'; Code = 'ZTA'; Version = '0.1.0'; Tests = @(); Services = @(); Source = 'builtin'; Public = $true }
+        $lock = Join-Path (Get-Location) 'maester-packs.lock.json'
+        $config = Join-Path (Get-Location) 'maester-config.json'
+        $text = (InModuleScope Maester -Parameters @{ E = $entry; L = $lock; C = $config } { param($E, $L, $C) Show-MtPackInstalled -Entry $E -LockPath $L -ConfigPath $C 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Saved in \./maester-packs\.lock\.json'
+        $text | Should -Not -Match 'maester-config\.json'
+    }
+
+    It 'names the config and the lock file after installing a pack from GitHub' {
+        $entry = [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT'; Version = '1.0.0'; Tests = @(); Services = @(); Source = 'github.com/contoso/maester-sample'; Public = $true }
+        $lock = Join-Path (Get-Location) 'maester-packs.lock.json'
+        $config = Join-Path (Get-Location) 'maester-config.json'
+        $text = (InModuleScope Maester -Parameters @{ E = $entry; L = $lock; C = $config } { param($E, $L, $C) Show-MtPackInstalled -Entry $E -LockPath $L -ConfigPath $C 6>&1 } | ForEach-Object { "$_" }) -join "`n" -replace "`e\[[0-9;]*m", ''
+        $text | Should -Match 'Saved in \./maester-config\.json and \./maester-packs\.lock\.json'
     }
 
     It 'asks for the pack code, shown with the pack''s name and publisher, before content younger than the cooldown' {
@@ -520,6 +602,164 @@ Describe 'Installing and loading a pack' {
         Get-MtPack contoso.sample | Should -BeNullOrEmpty
     }
 
+    It 'removes the pack named by its code or its source, as Install-MtPack takes them (#3053)' {
+        $read = { (Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs }
+        $folders = @($script:fixture, "$($script:fixture)/", [System.IO.Path]::GetRelativePath((Get-Location).Path, $script:fixture))
+        if (-not $IsLinux) { $folders += $script:fixture.ToUpperInvariant() }
+        foreach ($name in @('cnt') + $folders) {
+            $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+            Uninstall-MtPack $name
+            & $read | Should -BeNullOrEmpty -Because "Uninstall-MtPack $name names contoso.sample"
+        }
+
+        # A pack from GitHub is named by its repository, with or without the folder it was installed from.
+        foreach ($name in 'Contoso/maester-packs/sample', 'https://github.com/contoso/maester-packs/tree/main/sample', 'contoso/maester-packs') {
+            $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+            $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+            $lock.Packs[0].Source = 'github.com/contoso/maester-packs/sample'
+            $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+            Uninstall-MtPack $name
+            & $read | Should -BeNullOrEmpty -Because "Uninstall-MtPack $name names contoso.sample"
+        }
+
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        Uninstall-MtPack 'FAB' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack FAB is not installed'
+        Uninstall-MtPack 'ZTA' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'maester.zero-trust-assessment ships with Maester'
+        @(& $read).Id | Should -Be 'contoso.sample'
+    }
+
+    It 'resolves a bare folder, a GitHub folder by its case, and a repository with several packs' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        $template = @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs)[0]
+        $null = New-Item -ItemType Directory -Path 'local/sample' -Force
+        $setPacks = {
+            param([hashtable[]] $Packs)
+            $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+            $lock.Packs = @(foreach ($p in $Packs) {
+                    $entry = $template | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+                    $entry.Id = $p.Id; $entry.Code = $p.Code; $entry.Source = $p.Source; $entry.Requires = @($p.Requires)
+                    $entry
+                })
+            $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+        }
+        $ids = { @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs).Id }
+
+        # A folder that exists is read as a folder, though 'local/sample' looks like owner/repo.
+        & $setPacks @(@{ Id = 'contoso.local'; Code = 'LOC'; Source = (Resolve-Path 'local/sample').Path })
+        Uninstall-MtPack 'local/sample'
+        & $ids | Should -BeNullOrEmpty
+
+        # On a case-sensitive volume (Linux), Alpha and alpha are two folders: alpha names no pack from Alpha.
+        $null = New-Item -ItemType Directory -Path 'case/Alpha' -Force
+        if (-not (Test-Path -LiteralPath 'case/alpha')) {
+            $null = New-Item -ItemType Directory -Path 'case/alpha'
+            & $setPacks @(@{ Id = 'contoso.alpha'; Code = 'ALP'; Source = (Resolve-Path 'case/Alpha').Path })
+            Uninstall-MtPack './case/alpha' -ErrorVariable failed -ErrorAction SilentlyContinue
+            "$failed" | Should -Match 'The pack ./case/alpha is not installed'
+            Uninstall-MtPack './case/Alpha'
+            & $ids | Should -BeNullOrEmpty
+        }
+
+        # A folder that exists but no pack came from is not read as owner/repo instead.
+        & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
+        Uninstall-MtPack 'local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack local/sample is not installed'
+        & $ids | Should -Be 'contoso.remote'
+        Uninstall-MtPack 'github.com/local/sample'
+        & $ids | Should -BeNullOrEmpty
+
+        # Nor is a folder that happens to be named like a GitHub source.
+        $null = New-Item -ItemType Directory -Path 'github.com/local/sample' -Force
+        & $setPacks @(@{ Id = 'contoso.remote'; Code = 'REM'; Source = 'github.com/local/sample' })
+        Uninstall-MtPack './github.com/local/sample' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'The pack ./github.com/local/sample is not installed'
+        & $ids | Should -Be 'contoso.remote'
+        Remove-Item -LiteralPath 'github.com' -Recurse -Force
+
+        # A name that is one pack's code and the folder of another names neither; ./folder and the Id do.
+        $null = New-Item -ItemType Directory -Path 'nis2' -Force
+        & $setPacks @(
+            @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = 'github.com/contoso/reference' },
+            @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path })
+        Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'nis2 names more than one pack: contoso.reference by its code, and contoso.local'
+        (& $ids).Count | Should -Be 2
+        Uninstall-MtPack './nis2'
+        & $ids | Should -Be 'contoso.reference'
+        Uninstall-MtPack 'nis2'
+        & $ids | Should -BeNullOrEmpty
+
+        # Every pack installed from the folder is checked against the code, and a folder named after an Id
+        # does not hide the pack with that Id.
+        $null = New-Item -ItemType Directory -Path 'contoso.reference' -Force
+        & $setPacks @(
+            @{ Id = 'contoso.reference'; Code = 'NIS2'; Source = (Resolve-Path 'nis2').Path },
+            @{ Id = 'contoso.local'; Code = 'LOCAL'; Source = (Resolve-Path 'nis2').Path },
+            @{ Id = 'contoso.other'; Code = 'OTHER'; Source = (Resolve-Path 'contoso.reference').Path })
+        Uninstall-MtPack 'nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'nis2 names more than one pack: contoso.reference by its code, and contoso.local'
+        Uninstall-MtPack './nis2' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from the folder .*: contoso.reference, contoso.local'
+        (& $ids).Count | Should -Be 3
+        Uninstall-MtPack 'contoso.reference'
+        & $ids | Should -Be 'contoso.local', 'contoso.other'
+
+        # Owner and repository match in any case; the folder must match its case.
+        & $setPacks @(
+            @{ Id = 'contoso.upper'; Code = 'UPA'; Source = 'github.com/contoso/packs/Alpha' },
+            @{ Id = 'contoso.lower'; Code = 'LOA'; Source = 'github.com/contoso/packs/alpha' })
+        Uninstall-MtPack 'Contoso/Packs/alpha'
+        & $ids | Should -Be 'contoso.upper'
+
+        # owner/repo/folder names no pack when more than one comes from that folder.
+        & $setPacks @(
+            @{ Id = 'contoso.first'; Code = 'FIR'; Source = 'github.com/contoso/packs/alpha' },
+            @{ Id = 'contoso.second'; Code = 'SEC'; Source = 'github.com/contoso/packs/alpha' })
+        Uninstall-MtPack 'contoso/packs/alpha' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from github.com/contoso/packs/alpha: contoso.first, contoso.second'
+        (& $ids).Count | Should -Be 2
+
+        # owner/repo names no pack when more than one comes from that repository, the root one included.
+        & $setPacks @(
+            @{ Id = 'contoso.root'; Code = 'ROO'; Source = 'github.com/contoso/packs' },
+            @{ Id = 'contoso.sub'; Code = 'SUB'; Source = 'github.com/contoso/packs/sample' })
+        Uninstall-MtPack 'contoso/packs' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'More than one installed pack comes from github.com/contoso/packs'
+        (& $ids).Count | Should -Be 2
+    }
+
+    It 'removes dependents before the packs they require, and keeps what a remaining pack requires' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        $template = @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs)[0]
+        $lock = Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json
+        $lock.Packs = @(foreach ($p in @(
+                    @{ Id = 'alpha.base'; Code = 'BASE'; Requires = @() },
+                    @{ Id = 'beta.client'; Code = 'CLIENT'; Requires = @('alpha.base') },
+                    @{ Id = 'gamma.top'; Code = 'TOP'; Requires = @('beta.client') })) {
+                $entry = $template | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+                $entry.Id = $p.Id; $entry.Code = $p.Code; $entry.Source = "github.com/contoso/$($p.Id)"; $entry.Requires = $p.Requires
+                $entry
+            })
+        $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'maester-packs.lock.json'
+        $ids = { @((Get-Content -LiteralPath 'maester-packs.lock.json' -Raw | ConvertFrom-Json).Packs).Id }
+
+        # gamma.top still requires beta.client, which requires alpha.base: neither is removed.
+        Uninstall-MtPack 'BASE', 'CLIENT' -ErrorVariable failed -ErrorAction SilentlyContinue
+        "$failed" | Should -Match 'beta.client is required by gamma.top'
+        & $ids | Should -Be 'alpha.base', 'beta.client', 'gamma.top'
+
+        # -WhatIf previews the whole chain and changes nothing.
+        Uninstall-MtPack 'BASE', 'CLIENT', 'TOP' -WhatIf -ErrorVariable failed 6>$null
+        $failed | Should -BeNullOrEmpty
+        & $ids | Should -Be 'alpha.base', 'beta.client', 'gamma.top'
+
+        # Named together, in any order, the whole chain goes.
+        Uninstall-MtPack 'BASE', 'CLIENT', 'TOP'
+        & $ids | Should -BeNullOrEmpty
+    }
+
     It 'restores a pack from the lock file and refuses files that differ' {
         $entry = Install-MtPack $script:fixture -NonInteractive -PassThru 6>$null
         $stored = InModuleScope Maester -Parameters @{ Digest = $entry.Digest } { param($Digest) Get-MtPackStorePath -Digest $Digest }
@@ -563,6 +803,125 @@ Describe 'Running a pack' {
         $row.Package.Runtime | Should -Be 'Script'
 
         Disconnect-Maester
+        Test-MtConnection -Service CNT.Sample | Should -BeFalse
+    }
+
+    It 'forgets only the failed connection when reconnect settings cannot bind (#2889)' {
+        $null = Invoke-MtTest -Path $script:fixture
+        Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'fabrikam' } 6>$null
+        (Get-MtConnectionState -Service CNT.Sample).Tenant | Should -Be 'fabrikam'
+        InModuleScope Maester { $__MtSession.PackConnections['OTHER.Service'] = @{ Account = 'other' } }
+
+        $output = Connect-Maester -Service CNT.Sample -ServiceSetting @{ 'CNT.Sample' = 'MARK2889-misplaced' } -Verbose 4>&1 6>&1
+        $summary = (Get-MtSession).ConnectionSummary
+        $summary.Status | Should -Be 'Failed'
+        $summary.Details | Should -Not -Match 'MARK2889|Cannot (bind|process|convert)|IDictionary'
+        $hostText = ($output | Where-Object { $_ -is [System.Management.Automation.InformationRecord] }) -join ' '
+        $verboseText = ($output | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] }) -join ' '
+        $hostText | Should -Match 'Failed'
+        $verboseText | Should -Match 'Contoso Sample'
+        "$hostText $verboseText" | Should -Not -Match 'MARK2889|Cannot (bind|process|convert)|IDictionary'
+
+        Get-MtConnectionState -Service CNT.Sample -Detailed | Should -BeNullOrEmpty
+        Test-MtConnection -Service CNT.Sample | Should -BeFalse
+        (Get-MtSession).PackConnections['OTHER.Service'].Account | Should -Be 'other'
+        $row = Invoke-MtTest -Path (Join-Path $script:fixture 'tests/Test.MP.CNT.1001.ps1')
+        $row.Result | Should -Be 'Skipped'
+        $row.ReasonCode | Should -Be 'ServiceNotConnected'
+
+        Connect-Maester -Service CNT.Sample -ServiceSetting @{ 'CNT.Sample' = @{ Tenant = 'woodgrove' } } 6>$null
+        Test-MtConnection -Service CNT.Sample | Should -BeTrue
+        (Get-MtSession).ConnectionSummary.Details | Should -Be 'admin@woodgrove.example'
+    }
+
+    It 'forgets the previous connection if the pack config cannot be read (#2889)' {
+        $null = Invoke-MtTest -Path $script:fixture
+        Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'fabrikam' } 6>$null
+        Test-MtConnection -Service CNT.Sample | Should -BeTrue
+        Mock -ModuleName Maester Resolve-MtRunConfig { throw 'MARK2889-config' }
+
+        $output = Connect-Maester -Service CNT.Sample -Verbose 4>&1 6>&1
+        (Get-MtSession).ConnectionSummary.Status | Should -Be 'Failed'
+        ($output -join ' ') | Should -Not -Match 'MARK2889'
+        Get-MtConnectionState -Service CNT.Sample -Detailed | Should -BeNullOrEmpty
+    }
+
+    It 'starts each attempt without the previous state even for a repeated service (#2889)' {
+        $pack = Copy-SamplePack -Destination (Join-Path $script:root 'repeated') -Edit {
+            param($p)
+            $file = Join-Path $p 'connector/Connect-CntSample.ps1'
+            $source = Get-Content -LiteralPath $file -Raw
+            $source.Replace('Set-MtConnectionState -Value', 'if ($script:attempted) { return }
+    $script:attempted = $true
+    Set-MtConnectionState -Value') | Set-Content -LiteralPath $file
+        }
+        $null = Invoke-MtTest -Path $pack
+        Connect-Maester -Service CNT.Sample,CNT.Sample 6>$null
+        (Get-MtSession).ConnectionSummary.Status | Should -Be @('Connected', 'Failed')
+        Test-MtConnection -Service CNT.Sample | Should -BeFalse
+    }
+
+    It 'displays native stderr during <Stage> without failing the connection (#2889)' -ForEach @(
+        @{ Stage = 'Connect'; Anchor = 'Set-MtConnectionState -Value' }
+        @{ Stage = 'Test'; Anchor = '[bool](Get-MtConnectionState)' }
+    ) {
+        $pack = Copy-SamplePack -Destination (Join-Path $script:root 'stderr') -Edit {
+            param($p)
+            $file = Join-Path $p 'connector/Connect-CntSample.ps1'
+            $source = Get-Content -LiteralPath $file -Raw
+            # Use a child process so PowerShell sees real native stderr on every platform.
+            $native = @'
+$null = & (Join-Path $PSHOME 'pwsh') -NoProfile -NonInteractive -Command '[Console]::Error.WriteLine("Sample progress"); [Console]::Error.WriteLine("Sample sign-in prompt")'
+'@
+            $source.Replace($Anchor, "$native`n    $Anchor") | Set-Content -LiteralPath $file
+        }
+        $null = Invoke-MtTest -Path $pack 6>$null
+        $output = Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'contoso' } 6>&1
+        (Get-MtSession).ConnectionSummary.Status | Should -Be 'Connected'
+        $messages = $output | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object MessageData
+        $messages | Should -Contain 'Sample progress'
+        $messages | Should -Contain 'Sample sign-in prompt'
+        (Get-MtConnectionState -Service CNT.Sample).Tenant | Should -Be 'contoso'
+        Test-MtConnection -Service CNT.Sample 6>$null | Should -BeTrue
+    }
+
+    It 'discards partial state and protects diagnostics when <Failure> (#2889)' -ForEach @(
+        @{ Failure = 'Connect throws'; Connect = 'throw $Tenant'; Probe = '$true' }
+        @{ Failure = 'Connect writes an error'; Connect = 'Write-Error $Tenant'; Probe = '$true' }
+        @{ Failure = 'Connect continues after an error'; Connect = 'Write-Error $Tenant -ErrorAction Continue'; Probe = '$true' }
+        @{ Failure = 'Connect writes a native error lookalike'; Connect = 'Write-Error -Exception ([System.Management.Automation.RemoteException]::new($Tenant)) -ErrorId NativeCommandErrorOther -ErrorAction Continue'; Probe = '$true' }
+        @{ Failure = 'Renew writes an error'; Connect = '(Get-MtConnectionState).ExpiresOn = [datetime]::UtcNow.AddMinutes(2)'; Probe = '$true'; Renew = $true }
+        @{ Failure = 'Test returns false'; Connect = ''; Probe = '$false' }
+        @{ Failure = 'Test returns the string False'; Connect = ''; Probe = '"False"' }
+        @{ Failure = 'Test throws'; Connect = ''; Probe = 'throw (Get-MtConnectionState).Tenant' }
+        @{ Failure = 'Test writes an error'; Connect = ''; Probe = 'Write-Error (Get-MtConnectionState).Tenant; $true' }
+        @{ Failure = 'Test emits extra output before false'; Connect = ''; Probe = '"extra"; $false' }
+        @{ Failure = 'Test emits true followed by extra output'; Connect = ''; Probe = '$true; "extra"' }
+    ) {
+        $withRenew = $_['Renew']
+        $pack = Copy-SamplePack -Destination (Join-Path $script:root 'partial') -Edit {
+            param($p)
+            $file = Join-Path $p 'connector/Connect-CntSample.ps1'
+            $source = Get-Content -LiteralPath $file -Raw
+            $source = $source.Replace('-Account "admin@$Tenant.example"', "-Account `$Tenant -Verbose`n    $Connect")
+            $source.Replace('[bool](Get-MtConnectionState)', "if (Get-MtConnectionState) { $Probe } else { `$false }") | Set-Content -LiteralPath $file
+            if ($withRenew) {
+                Set-Manifest -Pack $p -Change { param($m) $m.Connectors[0] | Add-Member Renew 'Update-CntSample' }
+                Add-Content -LiteralPath $file -Value 'function Update-CntSample {
+    Write-Verbose "Sample renewal attempted" -Verbose
+    Write-Error (Get-MtConnectionState).Tenant -ErrorAction Continue
+}'
+            }
+        }
+        $null = Invoke-MtTest -Path $pack
+        $output = Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'MARK2889-partial' } -Verbose 2>&1 4>&1 6>&1
+        if ($withRenew) { ($output -join ' ') | Should -Match 'Sample renewal attempted' }
+        $summary = (Get-MtSession).ConnectionSummary
+        $summary.Status | Should -Be 'Failed'
+        $summary.Details | Should -Not -Match 'MARK2889'
+        ($output -join ' ') | Should -Match 'Set-MtConnectionState'
+        ($output -join ' ') | Should -Not -Match 'MARK2889'
+        Get-MtConnectionState -Service CNT.Sample -Detailed | Should -BeNullOrEmpty
         Test-MtConnection -Service CNT.Sample | Should -BeFalse
     }
 
@@ -680,6 +1039,125 @@ Describe 'Pack blocklist' {
             Mock Invoke-RestMethod { $Older }
             (Get-MtPackBlocklist -Refresh).Serial | Should -Be 9
         }
+    }
+}
+
+Describe 'Installing a pack by its code' {
+    BeforeEach {
+        $script:root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        Reset-PackState -Root $script:root
+        Push-Location (Join-Path $script:root 'project')
+        InModuleScope Maester {
+            $script:__MtPackTrust = [pscustomobject]@{ Index = [pscustomobject]@{ Url = 'https://packs.example/index.json' }; Blocklist = [pscustomobject]@{ Url = 'https://packs.example/blocklist.json'; Keys = @() } }
+        }
+        $script:index = [pscustomobject]@{
+            Packs = @(
+                [pscustomobject]@{ Id = 'contoso.sample'; Code = 'CNT'; Source = 'contoso/maester-sample'; Owner = 'contoso'; Repo = 'maester-sample'; Folder = '' }
+                [pscustomobject]@{ Id = 'soulemike.vbr'; Code = 'VBR'; Source = 'soulemike/maester-pack-veeam-backup-replication/pack'; Owner = 'soulemike'; Repo = 'maester-pack-veeam-backup-replication'; Folder = 'pack' }
+            )
+        }
+    }
+    AfterEach { Pop-Location }
+
+    It 'finds a listed pack''s repository and folder on packs.maester.cloud, in any case' {
+        InModuleScope Maester -Parameters @{ Index = $script:index } {
+            param($Index)
+            Mock Invoke-RestMethod { $Index }
+            $found = Resolve-MtPackCode -Source 'vbr'
+            $found.Code | Should -Be 'VBR'
+            $found.Source | Should -Be 'soulemike/maester-pack-veeam-backup-replication/pack'
+            $found.From | Should -Be 'Index'
+            Should -Invoke Invoke-RestMethod -Exactly 1 -ParameterFilter { $Uri -eq 'https://packs.example/index.json' -and "$Uri" -notmatch 'VBR' }
+        }
+    }
+
+    It 'leaves <Case> to the other kinds of source' -ForEach @(
+        @{ Case = 'a repository'; Source = 'soulemike/maester-pack-veeam-backup-replication' }
+        @{ Case = 'a github.com URL'; Source = 'https://github.com/contoso/maester-sample' }
+        @{ Case = 'the ID of a built-in pack'; Source = 'maester.zero-trust-assessment' }
+        @{ Case = 'a name that is not a code'; Source = 'V' }
+    ) {
+        InModuleScope Maester -Parameters @{ Source = $Source } {
+            param($Source)
+            Mock Invoke-RestMethod { throw 'not called' }
+            Resolve-MtPackCode -Source $Source | Should -BeNullOrEmpty
+            Should -Invoke Invoke-RestMethod -Exactly 0
+        }
+    }
+
+    It 'leaves a folder of that name in the current folder to the local reading' {
+        $null = New-Item -Path 'VBR' -ItemType Directory
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'not called' }
+            Resolve-MtPackCode -Source 'VBR' | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'names a built-in pack by its code without the index' {
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'not called' }
+            $found = Resolve-MtPackCode -Source 'zta'
+            $found.Source | Should -Be 'maester.zero-trust-assessment'
+            $found.From | Should -Be 'BuiltIn'
+        }
+    }
+
+    It 'says so when <Case>' -ForEach @(
+        @{ Case = 'no listed pack has the code'; Source = 'NOPE'; Index = @{ Packs = @() }; Message = "*No pack with the code 'NOPE' is listed on https://packs.example*Install-MtPack owner/repo*" }
+        @{ Case = 'the index names something other than a GitHub repository'; Source = 'BAD'; Index = @{ Packs = @(@{ Code = 'BAD'; Source = '../../etc' }) }; Message = "*does not name a GitHub repository*" }
+        @{ Case = 'the index names a URL of another site'; Source = 'BAD'; Index = @{ Packs = @(@{ Code = 'BAD'; Source = 'https://evil.example/x/y' }) }; Message = "*does not name a GitHub repository*" }
+        @{ Case = 'two listed packs have the code'; Source = 'TWO'; Index = @{ Packs = @(@{ Code = 'TWO'; Source = 'a/b' }, @{ Code = 'two'; Source = 'c/d' }) }; Message = "*More than one pack*" }
+    ) {
+        InModuleScope Maester -Parameters @{ Source = $Source; Index = ([pscustomobject]$Index | ConvertTo-Json -Depth 5 | ConvertFrom-Json); Message = $Message } {
+            param($Source, $Index, $Message)
+            Mock Invoke-RestMethod { $Index }
+            { Resolve-MtPackCode -Source $Source } | Should -Throw $Message
+        }
+    }
+
+    It 'says to use the repository when the index cannot be reached' {
+        InModuleScope Maester {
+            Mock Invoke-RestMethod { throw 'No such host is known.' }
+            { Resolve-MtPackCode -Source 'VBR' } | Should -Throw "*Could not look up the pack code 'VBR' on packs.example*Install-MtPack owner/repo*"
+        }
+    }
+
+    It 'installs the pack from the repository the index names, and checks its code' {
+        Mock -ModuleName Maester Invoke-RestMethod { $script:index }
+        Mock -ModuleName Maester Invoke-MtPackInstall { $null }
+        Install-MtPack VBR -NonInteractive 6>$null
+        Should -Invoke -ModuleName Maester Invoke-MtPackInstall -Exactly 1 -ParameterFilter { $Source -eq 'soulemike/maester-pack-veeam-backup-replication/pack' -and $ExpectedCode -eq 'VBR' }
+    }
+
+    It 'installs an installed pack again from where it came from, without the index' {
+        $null = Install-MtPack $script:fixture -NonInteractive 6>$null
+        Mock -ModuleName Maester Invoke-RestMethod { throw 'not called' }
+        $entry = Install-MtPack cnt -NonInteractive -PassThru 6>$null
+        $entry.Id | Should -Be 'contoso.sample'
+        $entry.Source | Should -Be $script:fixture
+        Should -Invoke -ModuleName Maester Invoke-RestMethod -Exactly 0
+    }
+
+    It 'replaces the lock entry of the pack the code chose, not another pack from the same repository' {
+        $lock = [pscustomobject]@{ Packs = @(
+                [pscustomobject]@{ Id = 'contoso.alpha'; Code = 'ALPHA'; Source = 'github.com/contoso/packs' }
+                [pscustomobject]@{ Id = 'contoso.beta'; Code = 'BETA'; Source = 'github.com/contoso/packs' }
+            ); Modules = @() }
+        Mock -ModuleName Maester Read-MtPackLock { $lock }
+        Mock -ModuleName Maester Invoke-MtPackInstall { $null }
+        Install-MtPack BETA -NonInteractive 6>$null
+        Should -Invoke -ModuleName Maester Invoke-MtPackInstall -Exactly 1 -ParameterFilter { $Source -eq 'github.com/contoso/packs' -and $ExpectedCode -eq 'BETA' -and $Previous.Id -eq 'contoso.beta' }
+    }
+
+    It 'refuses a pack whose code is not the one asked for, before anything is saved' {
+        $lock = InModuleScope Maester { Read-MtPackLock -Path (Join-Path (Get-Location) 'maester-packs.lock.json') }
+        $policy = InModuleScope Maester { Get-MtPackPolicy -RunConfig $null }
+        InModuleScope Maester -Parameters @{ Pack = $script:fixture; Lock = $lock; Policy = $policy } {
+            param($Pack, $Lock, $Policy)
+            { Invoke-MtPackInstall -Source $Pack -Lock $Lock -Policy $Policy -NonInteractive -ExpectedCode 'VBR' 6>$null } | Should -Throw '*has the code CNT, not VBR*'
+        }
+        Test-Path 'maester-packs.lock.json' | Should -BeFalse
+        Test-Path (Join-Path $env:MAESTER_PACK_HOME 'store') | Should -BeFalse
     }
 }
 

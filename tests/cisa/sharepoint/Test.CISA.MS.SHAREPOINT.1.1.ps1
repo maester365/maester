@@ -44,7 +44,7 @@
         $testResultMarkdown = "Your tenant does not restrict SharePoint Online sharing.`n`n* Current setting: ``$($spoTenant.SharingCapability)``"
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Severity High
+    Add-MtTestResultDetail -Result $testResultMarkdown
 
     return $testResult
 }

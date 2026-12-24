@@ -4,7 +4,7 @@
 
     .DESCRIPTION
     Reads build/golden/native-test-replacements/<old ID>.txt, one file per replaced ID, each holding the ID of
-    the test that took its place. One file per ID keeps pull requests that retire different tests from
+    the test that took its place, or the word retired for a test removed with no replacement. One file per ID keeps pull requests that retire different tests from
     conflicting with each other. The result is a dictionary sorted by old ID, with case-insensitive keys.
 
     .EXAMPLE

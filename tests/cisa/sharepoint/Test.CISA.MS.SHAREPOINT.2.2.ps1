@@ -45,7 +45,7 @@
         $testResultMarkdown = "Your tenant default sharing permission is not set to View.`n`n* Current setting: ``$($spoTenant.DefaultLinkPermission)``"
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown -Severity Low
+    Add-MtTestResultDetail -Result $testResultMarkdown
 
     return $testResult
 }
