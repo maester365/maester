@@ -1,17 +1,12 @@
 ﻿function Test-MtPurviewAiSensitivityLabelsForFiles {
     <#
     .SYNOPSIS
-    Ensure Microsoft Purview sensitivity labels are published so Microsoft 365 Copilot and DSPM for AI honor and inherit them on AI-generated content.
+    Check whether a Microsoft Purview policy publishes a file-scoped label to users or groups.
 
     .DESCRIPTION
-    Checks that at least one sensitivity label policy is published, and that at least one published label is
-    scoped to files (the scope that governs SharePoint, OneDrive and Office files used by Microsoft 365 Copilot).
-
-    Microsoft 365 Copilot only respects sensitivity labels and inherits the most restrictive label onto generated
-    content if labels are actually published to users. When no label is published or no published label targets
-    files, Copilot has no labelling signal to apply and DSPM for AI cannot report on label-based oversharing.
-
-    The test passes if at least one label policy is published AND at least one file-scoped label is included in a published label policy.
+    Checks for an enforced policy that publishes a sensitivity label for files used by Microsoft 365 Copilot.
+    A targeted publication is sufficient. The report describes the configured audience without testing
+    policy delivery or label inheritance in Copilot.
 
     .EXAMPLE
     Test-MtPurviewAiSensitivityLabelsForFiles
@@ -58,50 +53,94 @@
         # ContentType is a multi-valued field including 'File', 'Email', 'Site', 'UnifiedGroup', 'PurviewAssets' etc.
         $fileLabels = @($labels | Where-Object { $_.ContentType -match 'File' })
 
-        # Build the set of label identifiers actually published by the enforced (and enabled when supported) policies.
-        # LabelPolicy.Labels is a multi-valued collection of label IDs (GUIDs); fall back to ImmutableId/Name when available.
-        $publishedLabelIds = @()
-        foreach ($policy in $publishedPolicies) {
-            if ($policy.Labels) { $publishedLabelIds += @($policy.Labels) }
+        # Resolve technical names across the whole inventory before checking File scope.
+        # A label for another workload can share a file label's display name.
+        $byId = @{}
+        $byName = @{}
+        $fileIds = @{}
+        foreach ($label in $labels) {
+            $ids = @($label.Guid, $label.ImmutableId | ForEach-Object { $_ -as [guid] } |
+                    Where-Object { $_ -and $_ -ne [guid]::Empty } | Select-Object -Unique)
+            $id = $ids[0]
+            foreach ($aliasId in $ids) {
+                if (!$byId.ContainsKey($aliasId)) { $byId[$aliasId] = $id }
+                elseif ($byId[$aliasId] -ne $id) { $byId[$aliasId] = $null }
+            }
+            if ($label.Name) {
+                if (!$byName.ContainsKey($label.Name)) { $byName[$label.Name] = $id }
+                elseif ($byName[$label.Name] -ne $id) { $byName[$label.Name] = $null }
+            }
+            if ($id -and $label.ContentType -match 'File') { $fileIds[$id] = $true }
         }
-        $publishedLabelIds = @($publishedLabelIds | Where-Object { $_ } | Select-Object -Unique)
 
-        # Cross-reference: a file-scoped label is only "published" when it appears in at least one published policy.
-        $publishedFileLabels = @($fileLabels | Where-Object {
-                $label = $_
-                $publishedLabelIds | Where-Object {
-                    $_ -eq $label.Guid -or $_ -eq $label.ImmutableId -or $_ -eq $label.Name -or $_ -eq $label.DisplayName
+        $publishedFileLabels = @{}
+        $audiences = @()
+        $unknown = $false
+        foreach ($policy in $publishedPolicies) {
+            # Prefer the IDs supplied by this policy. Older responses can expose only Labels.
+            $references = if ($policy.ScopedLabels) { $policy.ScopedLabels } else { $policy.Labels }
+            $policyFileIds = foreach ($reference in $references) {
+                $guid = $reference -as [guid]
+                $id = if ($guid) { $byId[$guid] } elseif (!$policy.ScopedLabels) { $byName[[string]$reference] }
+                if (!$id) { $unknown = $true }
+                elseif ($fileIds[$id]) { $id }
+            }
+            if (!$policyFileIds) { continue }
+
+            # Keep the audience with its own policy. A different policy may publish only email labels.
+            $targets = @($policy.ExchangeLocation | ForEach-Object {
+                    if ($_ -is [string]) { $_ }
+                    else { $_.ImmutableIdentity ?? $_.Identity ?? $_.Name }
+                } | Where-Object { $_ })
+            if (!$targets.Count -and !$policy.ModernGroupLocation) {
+                if ($policy.ExchangeLocation -or $null -eq $policy.ExchangeLocation -or $null -eq $policy.ModernGroupLocation) {
+                    $unknown = $true
                 }
-            })
+                continue
+            }
+            $audience = if ($policy.ExchangeLocationException -or $policy.ModernGroupLocationException -or $policy.PolicyRBACScopes) {
+                'Restricted'
+            } elseif ($targets -notcontains 'All') {
+                'Selected users or groups'
+            } elseif ($null -eq $policy.ExchangeLocationException -or $null -eq $policy.ModernGroupLocationException -or $null -eq $policy.PolicyRBACScopes) {
+                'Restrictions not verified'
+            } else {
+                'All users'
+            }
+            $audiences += $audience
+            foreach ($id in $policyFileIds) { $publishedFileLabels[$id] = $true }
+        }
 
         $hasPublishedPolicy = $publishedPolicies.Count -ge 1
         $hasFileLabel = $fileLabels.Count -ge 1
         $hasPublishedFileLabel = $publishedFileLabels.Count -ge 1
-        $testResult = $hasPublishedPolicy -and $hasPublishedFileLabel
-
+        $investigate = $unknown -and $hasFileLabel -and !$hasPublishedFileLabel
         $portalLink = "https://purview.microsoft.com/informationprotection/labels"
-
-        if ($testResult) {
-            $testResultMarkdown = "Well done. Your tenant publishes [sensitivity labels]($portalLink) scoped to files, "
-            $testResultMarkdown += "so Microsoft 365 Copilot honors and inherits them on AI-generated content.`n`n%TestResult%"
+        $testResultMarkdown = if ($hasPublishedFileLabel) {
+            "Well done. At least one [sensitivity label]($portalLink) is published for files."
+        } elseif ($investigate) {
+            "Check the [sensitivity label policies]($portalLink). The file label or its publishing audience could not be verified."
         } else {
-            $testResultMarkdown = "Your tenant does not have [sensitivity labels]($portalLink) published for files.`n`n"
-            $testResultMarkdown += "> **Risk:** Microsoft 365 Copilot cannot honor or inherit sensitivity labels onto AI-generated content "
-            $testResultMarkdown += "if no published label targets files. DSPM for AI oversharing reports based on labels will also be empty.`n`n%TestResult%"
+            "No policy publishes a file-scoped [sensitivity label]($portalLink) to users or groups."
+        }
+        if ($unknown -and $hasPublishedFileLabel) {
+            $testResultMarkdown += " Some other label references or audiences could not be verified."
         }
 
         $passResult = "✅ Pass"
         $failResult = "❌ Fail"
+        $status = if ($hasPublishedFileLabel) { $passResult } elseif ($investigate) { 'Investigate' } else { $failResult }
+        $details = if ($investigate) { 'Unknown' } else { "$($publishedFileLabels.Count) published file-scoped label(s)" }
+        if ($audiences) { $details += " · $(($audiences | Sort-Object -Unique) -join ', ')" }
         $result = "| Check | Status | Details |`n"
         $result += "| --- | --- | --- |`n"
         $result += "| Published label policy exists | $(if ($hasPublishedPolicy) { $passResult } else { $failResult }) | $($publishedPolicies.Count) policy(ies) published |`n"
         $result += "| Label with File scope exists | $(if ($hasFileLabel) { $passResult } else { $failResult }) | $($fileLabels.Count) label(s) scoped to files |`n"
-        $result += "| File-scoped label is published | $(if ($hasPublishedFileLabel) { $passResult } else { $failResult }) | $($publishedFileLabels.Count) published file-scoped label(s) |`n"
+        $result += "| File-scoped label is published | $status | $details |`n"
 
-        $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
-
-        Add-MtTestResultDetail -Result $testResultMarkdown
-        return $testResult
+        Add-MtTestResultDetail -Result "$testResultMarkdown`n`n$result" -Investigate:$investigate
+        if ($investigate) { return $null }
+        return $hasPublishedFileLabel
     } catch {
         if ($_.Exception.Response -and $_.Exception.Response.StatusCode -in @(401, 403)) {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized

@@ -1,0 +1,19 @@
+{
+  "note": "MT.1290: Block foreign service principal credentials is not set yet.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/defaultappmanagementpolicy",
+    "key": "GET beta/policies/defaultappmanagementpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Default app management tenant policy",
+      "id": "00000000-0000-0000-0000-000000000000",
+      "isEnabled": true,
+      "servicePrincipalRestrictions": {
+        "credentials": {}
+      }
+    }
+  }
+}

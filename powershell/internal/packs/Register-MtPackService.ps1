@@ -126,12 +126,29 @@ function Invoke-MtPackConnector {
     $script:__MtActivePackService = $Service
     try {
         & $module {
-            param($__name, $__setting)
+            param($__name, $__setting, $__function)
             $command = Get-Command -Name $__name -CommandType Function -ErrorAction Stop
             $bound = @{}
             foreach ($k in $__setting.Keys) { if ($command.Parameters.ContainsKey($k)) { $bound[$k] = $__setting[$k] } }
-            & $command @bound
-        } $name $Setting
+            if ($__function -in 'Connect', 'Test', 'Renew') {
+                # Stop inside the pack's module and catch errors even if the connector specifies -ErrorAction Continue.
+                $ErrorActionPreference = 'Stop'
+                & $command @bound 2>&1 | ForEach-Object {
+                    if ($_ -is [System.Management.Automation.ErrorRecord]) {
+                        # Native tools use stderr for progress and sign-in prompts. Keep these lines out of the probe result.
+                        if ($_.Exception -is [System.Management.Automation.RemoteException] -and
+                            $_.FullyQualifiedErrorId -in 'NativeCommandError', 'NativeCommandErrorMessage') {
+                            Write-Information -MessageData $_.Exception.Message -InformationAction Continue
+                            return
+                        }
+                        throw $_
+                    }
+                    ,$_
+                }
+            } else {
+                & $command @bound
+            }
+        } $name $Setting $Function
     } finally {
         $script:__MtActivePackService = $previous
     }
@@ -152,9 +169,11 @@ function Test-MtPackConnection {
             $expires = [datetime]$state.Value['ExpiresOn']
             if ($expires.ToUniversalTime() -lt [datetime]::UtcNow.AddMinutes(10)) { $null = Invoke-MtPackConnector -Service $Service -Function Renew }
         }
-        [bool](Invoke-MtPackConnector -Service $Service -Function Test)
+        # A non-empty string like 'False' and any multi-item array would cast to true.
+        $result = @(Invoke-MtPackConnector -Service $Service -Function Test)
+        $result.Count -eq 1 -and $result[0] -is [bool] -and $result[0]
     } catch {
-        Write-Verbose "The connector of $Service failed its test: $($_.Exception.Message)"
+        Write-Verbose "The connector of $Service failed its connection test."
         $false
     }
 }

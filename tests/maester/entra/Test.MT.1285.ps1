@@ -82,7 +82,7 @@
                 -Filter "riskLevel eq 'medium'"
         )
     } catch {
-        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+        if ($_.Exception.Message -match '(?i)403|Forbidden|Authorization_RequestDenied') {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return $null
         }
