@@ -13,6 +13,12 @@
     Redaction is best effort: only users that were captured in the affected objects can be
     redacted. Text that names a user without the run referencing that object is not detected.
 
+    A display name that is also an ordinary word of the report itself (a user called "Admin" while a
+    test title says "global admin") is left out of the map, because replacing it would rewrite the
+    report's own text, not only the places that name the user. The user's object id and UPN are
+    still redacted. A word counts as the report's own when it occurs, as a whole word, in the title,
+    name or description of a test that did not report that user.
+
     With -IncludeSessionCache the users in the cached Graph responses of the current session are
     added too (top-level objects and list 'value' items that carry both id and userPrincipalName).
     This covers users that a check only read as part of a list, such as the member users that
@@ -41,6 +47,8 @@
     }
 
     $replacements = @{}
+    # Display name -> ids of the tests that reported a user with that name.
+    $displayNames = @{}
     $addUserObject = {
         param($affectedObject, [switch] $KeepExisting)
         $uniqueId = $affectedObject.UniqueId
@@ -53,7 +61,14 @@
         # Very short display names would match unrelated substrings across the whole
         # report (a user called "Ed" would corrupt every word containing "ed"), so only
         # values long enough to be specific are redacted by substring replacement.
-        if ($affectedObject.DisplayName -and ([string]$affectedObject.DisplayName).Length -ge 4) { $values += [string]$affectedObject.DisplayName }
+        if ($affectedObject.DisplayName -and ([string]$affectedObject.DisplayName).Length -ge 4) {
+            $displayName = [string]$affectedObject.DisplayName
+            $values += $displayName
+            # A UPN or id can stand in for a missing name. It always stays in the map.
+            if (-not $displayName.Contains('@') -and -not ($displayName -as [guid])) {
+                $displayNames[$displayName] += @($affectedObject.Tests | Where-Object { $_ })
+            }
+        }
         if ($affectedObject.Id) { $values += [string]$affectedObject.Id }
         $userPrincipalName = Get-ObjectProperty $affectedObject 'UserPrincipalName'
         if ($userPrincipalName) { $values += [string]$userPrincipalName }
@@ -96,6 +111,26 @@
 
     foreach ($affectedObject in $upnKeyedUsers) {
         & $addUserObject $affectedObject -KeepExisting
+    }
+
+    # A display name that is also an ordinary word of the report cannot be told apart from it once the
+    # report is a string, so it is not redacted. Tests that reported the user do not count: a check that
+    # runs once per user can have the user's name in its title.
+    $testTexts = @(foreach ($test in @($tenants.Tests)) {
+            if ($null -eq $test) { continue }
+            [PSCustomObject]@{ Id = $test.Id; Text = @($test.Title, $test.Name, $test.ResultDetail.TestDescription) -join "`n" }
+        })
+    $words = [System.Collections.Generic.HashSet[string]]::new([string[]][regex]::Split(($testTexts.Text -join "`n"), '\W+'), [System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($displayName in $displayNames.Keys) {
+        # Most names start with a word that no test uses, so only a few are searched for in every test.
+        if (-not $words.Contains([regex]::Match($displayName, '\w+').Value)) { continue }
+        $wholeWord = "(?<![\w-])$([regex]::Escape($displayName))(?![\w-])"
+        foreach ($testText in $testTexts) {
+            if ($testText.Text -match $wholeWord -and $displayNames[$displayName] -notcontains $testText.Id) {
+                $replacements.Remove($displayName)
+                break
+            }
+        }
     }
 
     foreach ($tenant in $tenants) {
