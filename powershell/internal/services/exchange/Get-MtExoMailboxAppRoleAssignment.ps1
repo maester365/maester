@@ -18,6 +18,10 @@
     permissions: a role such as User.Read.All or MailboxItem.Read.All comes back with PolicyRestrictable set to $false.
     PolicyRestrictable is $true only for the permissions an application access policy can restrict.
 
+    Without -ServicePrincipal, the assignments are read from the two APIs (appRoleAssignedTo), which takes a few
+    requests however many apps the tenant has. Microsoft Graph leaves some roles out of that list, such as
+    AgentIdentity.CreateAsManager, so don't use this function to find permissions that are not mailbox permissions.
+
     .PARAMETER ServicePrincipal
     The service principals to read assignments for, each with Id, AppId and DisplayName. When omitted, every service principal in the tenant is read.
 
@@ -61,7 +65,7 @@
     }
 
     # An app role ID is defined by the API the assignment points to (its resourceId), so it is resolved there.
-    $apis = @{}
+    $apis = [ordered]@{}
     foreach ($appId in $ApiAppId) {
         foreach ($api in @(Invoke-MtGraphRequest -RelativeUri 'servicePrincipals' -Filter "appId eq '$appId'")) {
             $roleValues = @{}
@@ -77,13 +81,26 @@
         }
     }
 
-    if (-not $PSBoundParameters.ContainsKey('ServicePrincipal')) {
+    if ($PSBoundParameters.ContainsKey('ServicePrincipal')) {
+        $assignmentsByApp = @{}
+        foreach ($sp in @($ServicePrincipal)) {
+            if (-not $sp) { continue }
+            $assignmentsByApp[[string]$sp.Id] = @(Invoke-MtGraphRequest -RelativeUri "servicePrincipals/$($sp.Id)/appRoleAssignments")
+        }
+    } else {
+        # Reading the assignments of each app takes a request per service principal, which is minutes in a large
+        # tenant. Each API lists every assignment made on it. The list can't be filtered by app role.
         $ServicePrincipal = @(Invoke-MtGraphRequest -RelativeUri 'servicePrincipals')
+        $assignmentsByApp = @(foreach ($apiId in $apis.Keys) {
+                Invoke-MtGraphRequest -RelativeUri "servicePrincipals/$apiId/appRoleAssignedTo" -QueryParameters @{ '$top' = '999' }
+            }) | Group-Object -Property PrincipalId -AsHashTable -AsString
+        if (-not $assignmentsByApp) { return }
     }
 
     foreach ($sp in @($ServicePrincipal)) {
         if (-not $sp) { continue }
-        foreach ($assignment in @(Invoke-MtGraphRequest -RelativeUri "servicePrincipals/$($sp.Id)/appRoleAssignments")) {
+        foreach ($assignment in @($assignmentsByApp[[string]$sp.Id])) {
+            if (-not $assignment) { continue }
             $api = $apis[[string]$assignment.ResourceId]
             # Other APIs, and the default access role (empty GUID), grant no mailbox permission.
             if (-not $api -or $assignment.AppRoleId -eq [guid]::Empty) {

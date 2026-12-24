@@ -67,20 +67,24 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
             [pscustomobject]@{ Id = 'app-sp'; AppId = 'mail-app'; DisplayName = 'Contoso Mail App' }
         }
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
     }
 
     It 'Resolves each role on the API the assignment points to' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
-            [pscustomobject]@{ AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
-            # Microsoft Graph's Mail.Read role ID, but assigned on another API: it is not Mail.Read there.
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'other-api-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+                # Microsoft Graph's Mail.Read role ID, but assigned on another API: it is not Mail.Read there.
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'other-api-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $results = @(Get-MtExoMailboxAppRoleAssignment)
@@ -99,9 +103,11 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
 
     It 'Returns a role the API does not define as unresolved instead of dropping it' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $results = @(Get-MtExoMailboxAppRoleAssignment)
@@ -116,9 +122,11 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
 
     It 'Leaves out the default access role' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = '00000000-0000-0000-0000-000000000000'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = '00000000-0000-0000-0000-000000000000'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         @(Get-MtExoMailboxAppRoleAssignment) | Should -HaveCount 0
@@ -129,9 +137,11 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
         @{ Permission = 'Exchange.ManageAsApp'; RoleId = 'exchange-manage-role'; ResourceId = 'exchange-sp' }
     ) {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = $RoleId; ResourceId = $ResourceId }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = $RoleId; ResourceId = $ResourceId }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $results = @(Get-MtExoMailboxAppRoleAssignment)
@@ -140,6 +150,38 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
         $results[0].Permission | Should -Be $Permission
         $results[0].Resolved | Should -BeTrue
         $results[0].PolicyRestrictable | Should -BeFalse
+    }
+
+    It 'Reads the assignments from the two APIs instead of from each service principal' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
+            $RelativeUri -eq 'servicePrincipals' -and -not $Filter
+        } {
+            [pscustomobject]@{ Id = 'app-sp'; AppId = 'mail-app'; DisplayName = 'Contoso Mail App' }
+            [pscustomobject]@{ Id = 'no-grants-sp'; AppId = 'no-grants-app'; DisplayName = 'No Grants App' }
+            [pscustomobject]@{ Id = 'second-sp'; AppId = 'second-app'; DisplayName = 'Second App' }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
+        } {
+            @(
+                [pscustomobject]@{ PrincipalId = 'second-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+                [pscustomobject]@{ PrincipalId = 'second-sp'; AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+                # A user or group assigned to the API is not a service principal, so it is left out.
+                [pscustomobject]@{ PrincipalId = 'user-1'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
+        }
+
+        $results = @(Get-MtExoMailboxAppRoleAssignment)
+
+        $results | ForEach-Object { "$($_.ServicePrincipal.AppId): $($_.Permission)" } |
+            Should -Be @('mail-app: Mail.Read', 'second-app: Mail.Read', 'second-app: full_access_as_app')
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 2 -Exactly -ParameterFilter {
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
+        }
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0 -Exactly -ParameterFilter {
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignments'
+        }
     }
 
     It 'Reads only the service principals it is given' {
@@ -169,9 +211,11 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
 
     It 'Returns an unresolved role on Office 365 Exchange Online with that API name' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'unknown-role'; ResourceId = 'exchange-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'unknown-role'; ResourceId = 'exchange-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $results = @(Get-MtExoMailboxAppRoleAssignment)
@@ -184,10 +228,12 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
 
     It 'Resolves roles only on the APIs it is asked for' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
-            [pscustomobject]@{ AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $results = @(Get-MtExoMailboxAppRoleAssignment -ApiAppId $script:GraphAppId)
@@ -212,7 +258,7 @@ Describe 'Get-MtExoMailboxAppRoleAssignment' {
 
     It 'Propagates Graph errors instead of treating unreadable assignments as empty' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } { throw 'Graph unavailable' }
 
         { Get-MtExoMailboxAppRoleAssignment } | Should -Throw '*Graph unavailable*'

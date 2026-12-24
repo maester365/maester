@@ -57,9 +57,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
             [pscustomobject]@{ Id = 'app-sp'; AppId = 'mail-app'; DisplayName = 'Contoso Mail App' }
         }
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
     }
 
@@ -172,7 +174,7 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Propagates Graph errors instead of treating unreadable assignments as empty' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } { throw 'Graph unavailable' }
 
         { Test-MtSpExchangeAppAccessPolicy } | Should -Throw '*Graph unavailable*'
@@ -181,9 +183,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
     It 'Resolves an app role against the API the assignment points to' {
         # Microsoft Graph's Mail.Read role ID, but assigned on another API: it is not Mail.Read there.
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'other-api-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'other-api-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         Test-MtSpExchangeAppAccessPolicy | Should -BeTrue
@@ -192,10 +196,12 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Lists an assignment whose role the API does not define instead of dropping it' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
-            [pscustomobject]@{ AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         Test-MtSpExchangeAppAccessPolicy | Should -BeFalse
@@ -207,9 +213,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Asks for investigation instead of passing when the only finding is an assignment the API does not define' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $returned = Test-MtSpExchangeAppAccessPolicy
@@ -221,9 +229,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Does not list the default access role as not evaluated' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = '00000000-0000-0000-0000-000000000000'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = '00000000-0000-0000-0000-000000000000'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         Test-MtSpExchangeAppAccessPolicy | Should -BeTrue
@@ -232,9 +242,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Counts an app whose only mailbox permission is full_access_as_app' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         Test-MtSpExchangeAppAccessPolicy | Should -BeFalse
@@ -244,9 +256,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Passes for full_access_as_app when a RestrictAccess policy includes the app' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
         Mock -ModuleName Maester Get-ApplicationAccessPolicy {
             [pscustomobject]@{ AppId = @('mail-app'); AccessRight = 'RestrictAccess' }
@@ -257,10 +271,12 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Lists the Microsoft Graph and EWS permissions of one app together' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
-            [pscustomobject]@{ AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'ews-role'; ResourceId = 'exchange-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         Test-MtSpExchangeAppAccessPolicy | Should -BeFalse
@@ -269,9 +285,11 @@ Describe 'Test-MtSpExchangeAppAccessPolicy' {
 
     It 'Does not count an Exchange Online app role other than full_access_as_app' {
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'exchange-manage-role'; ResourceId = 'exchange-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'exchange-manage-role'; ResourceId = 'exchange-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         Test-MtSpExchangeAppAccessPolicy | Should -BeTrue
@@ -299,8 +317,8 @@ Describe 'MT.1058 native engine results' {
                 @()
             } elseif ($RelativeUri -eq 'servicePrincipals') {
                 [pscustomobject]@{ Id = 'app-sp'; AppId = 'mail-app'; DisplayName = 'Contoso Mail App' }
-            } elseif ($RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments') {
-                [pscustomobject]@{ AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
+            } elseif ($RelativeUri -eq 'servicePrincipals/graph-sp/appRoleAssignedTo') {
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'mail-read-role'; ResourceId = 'graph-sp' }
             } else {
                 throw "Unexpected Graph request: $RelativeUri"
             }
@@ -331,9 +349,11 @@ Describe 'MT.1058 native engine results' {
     It 'Records an assignment the API does not define as Investigate through Invoke-MtTest' {
         Mock -ModuleName Maester Get-ApplicationAccessPolicy { @() }
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter {
-            $RelativeUri -eq 'servicePrincipals/app-sp/appRoleAssignments'
+            $RelativeUri -like 'servicePrincipals/*/appRoleAssignedTo'
         } {
-            [pscustomobject]@{ AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            @(
+                [pscustomobject]@{ PrincipalId = 'app-sp'; AppRoleId = 'unknown-role'; ResourceId = 'graph-sp' }
+            ) | Where-Object { $RelativeUri -eq "servicePrincipals/$($_.ResourceId)/appRoleAssignedTo" }
         }
 
         $rows = @(Invoke-MtTest -Id 'MT.1058' -Config $script:config)
