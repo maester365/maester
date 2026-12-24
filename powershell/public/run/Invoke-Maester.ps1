@@ -884,7 +884,7 @@
         # so tests that these rules deselect are excluded by line and reported as NotRun with a reason.
         $plan = $null
         $needsIdSelection = $selection.TestId.Count -gt 0 -or $selection.ExcludeTestId.Count -gt 0 -or (Test-MtSelectorInUse -Selection $selection) -or
-            $selection.DefaultAction -eq 'Skip' -or (@($runConfig.TestSettings) | Where-Object { $_ -and $_.PSObject.Properties['Enabled'] })
+            $selection.DefaultAction -eq 'Skip' -or (@($runConfig.TestSettings) | Where-Object { $_ -and $_.Id })
         if ($needsIdSelection) {
             Write-MtProgress -Activity 'Starting Maester' -Status 'Selecting tests by ID...' -Force
             if ($null -eq $builtInInventory) { $builtInInventory = if ($testSource.BuiltInFiles.Count -gt 0) { @(Get-MtPesterFileInventory -Path $testSource.BuiltInFiles) } else { @() } }
@@ -905,9 +905,24 @@
         # instances of a declared family).
         if ($needsIdSelection) {
             $nativeAll = @($nativeBuiltIn) + @($nativeCustom) + @($nativePack)
+            # One config file serves runs with and without the built-in tests, so with -SkipBuiltIn a TestSettings
+            # row for a built-in test is not unknown. An ID named by -TestId or -ExcludeTestId still is.
+            $settingIds = @($runConfig.TestSettings | Where-Object { $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
+            $settingOnlyIds = @($settingIds | Where-Object { $_ -notin @($selection.TestId) -and $_ -notin @($selection.ExcludeTestId) })
+            # Indexed once: a shipped config can hold hundreds of rows, and the catalog has about a thousand tests.
+            $settingOnlySet = [System.Collections.Generic.HashSet[string]]::new([string[]]$settingOnlyIds, [System.StringComparer]::OrdinalIgnoreCase)
+            $skippedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $skippedFamilies = @()
+            if ($SkipBuiltIn -and $settingOnlySet.Count -gt 0) {
+                $catalog = @(Get-MtTestCatalog)
+                foreach ($test in $catalog) { $null = $skippedIds.Add([string]$test.Id) }
+                $skippedFamilies = @($catalog | Where-Object { $_.InstanceSource } | ForEach-Object { [string]$_.Id })
+            }
             $plan.UnknownIds = @($plan.UnknownIds | Where-Object {
                     $id = $_
-                    -not ($nativeAll | Where-Object { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") })
+                    $isTest = { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") }
+                    -not ($nativeAll | Where-Object $isTest) -and
+                    -not ($settingOnlySet.Contains($id) -and ($skippedIds.Contains($id) -or ($skippedFamilies | Where-Object { $id -like "$_.*" })))
                 })
             if ($plan.UnknownIds.Count -gt 0) {
                 $unknownMessage = "These test IDs match no test: $($plan.UnknownIds -join ', ')"

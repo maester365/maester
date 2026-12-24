@@ -191,7 +191,7 @@ Which tests run. Every key has a command-line equivalent.
 | `ExcludeTestId` | array | `[]` | Do not run these IDs (like `-ExcludeTestId`). Wins over `TestId`. |
 | `IncludePreview` | bool | `false` | Run preview tests (like `-IncludePreview`). |
 | `IncludeLongRunning` | bool | `false` | Run long-running tests (like `-IncludeLongRunning`). |
-| `OnUnknownId` | `Warn`, `Ignore`, `Error` | `Warn` | What to do when an ID you named matches no test. `Error` stops the run before any test runs. |
+| `OnUnknownId` | `Warn`, `Ignore`, `Error` | `Warn` | What to do when an ID you named, in a selector or a `TestSettings` row, matches no test. `Error` stops the run before any test runs. |
 
 Rules:
 
@@ -256,6 +256,9 @@ Deselected and disabled tests still appear in the result as `NotRun` rows with a
 ## TestSettings
 
 One row per test you want to change, built-in or custom, native or Pester-format.
+
+A row whose `Id` matches no test is listed with the other unknown IDs (see `OnUnknownId` under [Selection](#selection)),
+so a row for a test that was renumbered or removed doesn't go unnoticed.
 
 | Key | Type | Effect |
 | --- | --- | --- |
