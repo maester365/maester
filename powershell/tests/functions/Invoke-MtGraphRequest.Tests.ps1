@@ -33,6 +33,17 @@ Describe 'Invoke-MtGraphRequest' {
         Remove-Variable -Name MtTestTenant -Scope Script -ErrorAction SilentlyContinue
     }
 
+    It 'Can read the same cached PSObject collection twice without adding duplicate context properties' {
+        Mock Invoke-MgGraphRequest -ModuleName Maester {
+            [pscustomobject]@{ value = @([pscustomobject]@{ id = 'sku' }) }
+        }
+        InModuleScope Maester {
+            $null = Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -ErrorAction Stop
+            (Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -ErrorAction Stop).id | Should -Be 'sku'
+        }
+        Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 1 -Exactly
+    }
+
     Context 'Endpoint selection' {
         It 'Sends a relative uri so Microsoft Graph PowerShell routes it to the connected environment' {
             InModuleScope Maester { $null = Invoke-MtGraphRequest -RelativeUri 'users' -DisablePaging }

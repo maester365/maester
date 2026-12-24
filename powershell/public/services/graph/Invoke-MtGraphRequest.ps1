@@ -207,7 +207,7 @@
                             $result.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
                         }
                     } else {
-                        if (![bool]$results.PSObject.Properties[$dataContextName]) {
+                        if (!$result.PSObject.Properties[$dataContextName]) {
                             $result | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
                         }
                     }
