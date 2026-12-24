@@ -80,6 +80,7 @@
         $state = $script:__MtTestOutput
         if ($Title -and $Title -ne $state.Title) {
             $state.Title = $Title
+            if ($__MtSession.RunEvents) { Send-MtRunOutputEvent -Kind title -Text $Title }
             if ($dashboard) { $renderer.StartOutput($Title) }
             else {
                 $heading = ConvertTo-MtConsoleSafeText ([Maester.Engine.MtConsoleRenderer]::OutputText($Title)) -Console $console
@@ -102,6 +103,7 @@
                 if ($null -eq $kept) { return }
                 $text = @($kept) -join "`n"
             }
+            if ($__MtSession.RunEvents) { Send-MtRunOutputEvent -Kind $(if ($Progress) { 'status' } else { 'text' }) -Text $text }
             if ($dashboard) {
                 $renderer.WriteOutput($text, [bool]$Progress)
                 return

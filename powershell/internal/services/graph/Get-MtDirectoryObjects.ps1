@@ -23,7 +23,14 @@
     } | ConvertTo-Json
 
     $graphUrl = 'beta/directoryObjects/getByIds?$select=id,displayName'
-    $result = Invoke-MtGraphTransport -Uri $graphUrl -Method POST -Body $postBody -OutputType PSObject
+    $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+    $answered = $false
+    try {
+        $result = Invoke-MtGraphTransport -Uri $graphUrl -Method POST -Body $postBody -OutputType PSObject
+        $answered = $true
+    } finally {
+        if ($requestClock) { Send-MtRunRequestEvent -Service Graph -Method POST -Path $graphUrl -Status $(if ($answered) { 200 }) -Failed:(-not $answered) -Clock $requestClock }
+    }
     $values = Get-ObjectProperty $result 'value'
     if($AsMarkdown) {
         $values = Get-GraphObjectMarkdown -GraphObjects $values

@@ -133,11 +133,19 @@
                 $commands.$Request = "$exoModuleName\Get-AdminAuditLogConfig"
             }
         }
-        $response = Invoke-Expression $commands.$Request -ErrorAction Stop
+        $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+        $answered = $false
+        try {
+            $response = Invoke-Expression $commands.$Request -ErrorAction Stop
+            $answered = $true
+        } finally {
+            if ($requestClock) { Send-MtRunRequestEvent -Service Exchange -Method PS -Path (($commands.$Request -split '\s', 2)[0] -replace '^.*\\') -Failed:(-not $answered) -Clock $requestClock }
+        }
         $__MtSession.ExoCache.$Request = $response
     }
     else {
         Write-Verbose "$request in cache."
+        if ($__MtSession.RunEvents) { Send-MtRunRequestEvent -Service Exchange -Method PS -Path (($commands.$Request -split '\s', 2)[0]) -FromCache }
         $response = $__MtSession.ExoCache.$Request
     }
 

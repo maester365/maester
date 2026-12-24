@@ -21,17 +21,21 @@
     $digest = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($payload)))
     $key = "GraphQL|$uri|$digest"
     if (-not $DisableCache -and $__MtSession.GitHubCache.ContainsKey($key)) {
+        if ($__MtSession.RunEvents) { Send-MtRunRequestEvent -Service GitHub -Method POST -Path "graphql ($OperationName)" -Status 200 -FromCache }
         return $__MtSession.GitHubCache[$key]
     }
     $headers = @{} + $__MtSession.GitHubAuthHeader
     $headers.Remove('X-GitHub-Api-Version')
     $started = [DateTimeOffset]::UtcNow
     Invoke-MtGitHubRateLimitGuard -Api GraphQL
+    $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
     try {
         # Match connection probes: bound header waiting and each stalled body read.
         $response = Invoke-WebRequest -Uri $uri -Method POST -Headers $headers -ContentType 'application/json' -Body $payload -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 30 -ErrorAction Stop
+        if ($requestClock) { Send-MtRunRequestEvent -Service GitHub -Method POST -Path "graphql ($OperationName)" -Status $response.StatusCode -Clock $requestClock; $requestClock = $null }
         Invoke-MtGitHubRateLimitGuard -Api GraphQL -Headers $response.Headers
     } catch {
+        if ($requestClock) { Send-MtRunRequestEvent -Service GitHub -Method POST -Path "graphql ($OperationName)" -Status $(if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode }) -Failed -Clock $requestClock }
         Invoke-MtGitHubRateLimitGuard -Api GraphQL -ErrorRecord $_
         throw
     }
