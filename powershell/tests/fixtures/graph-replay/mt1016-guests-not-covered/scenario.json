@@ -1,0 +1,14 @@
+{
+  "name": "mt1016-guests-not-covered",
+  "description": "MFA is required for members and for the guests of one partner tenant. Guests from any other tenant sign in without MFA, so MT.1016 must fail; it used to pass.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1016": "Failed"
+  }
+}

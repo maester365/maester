@@ -37,6 +37,16 @@
       "status": 200
     },
     {
+      "key": "GET beta/identity/conditionalaccess/plans",
+      "file": "graph/get_beta_identity_conditionalaccess_plans_2052c6b92d.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identity/conditionalaccess/policies",
+      "file": "graph/get_beta_identity_conditionalaccess_policies_2da3dd5e05.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
       "status": 200
