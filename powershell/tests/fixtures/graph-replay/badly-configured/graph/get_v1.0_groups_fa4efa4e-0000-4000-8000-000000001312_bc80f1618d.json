@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-000000001312?$select=id,displayName,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001312?$select=id,displayName,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Eligibility group",
+      "groupTypes": [
+        "DynamicMembership"
+      ],
+      "id": "fa4efa4e-0000-4000-8000-000000001312",
+      "isAssignableToRole": false,
+      "isManagementRestricted": true,
+      "mailEnabled": false,
+      "onPremisesSyncEnabled": null,
+      "securityEnabled": true
+    }
+  }
+}

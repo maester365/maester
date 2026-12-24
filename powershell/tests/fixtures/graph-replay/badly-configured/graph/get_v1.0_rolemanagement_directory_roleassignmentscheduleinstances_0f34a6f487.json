@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=assignmentType eq 'Assigned'&expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=assignmentType eq 'Assigned'&expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

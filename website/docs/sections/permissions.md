@@ -42,6 +42,14 @@ To run preview tests, also grant these application permissions:
 - **IdentityRiskyUser.Read.All**
 - **SecurityEvents.Read.All**
 
+To run the preview Tier 0 PIM group check (MT.1314), also grant these read permissions:
+
+- **PrivilegedEligibilitySchedule.Read.AzureADGroup**
+- **RoleManagementPolicy.Read.AzureADGroup**
+
+`Connect-Maester -IncludePreview` requests both delegated permissions. MT.1314 and MT.1315 also check
+the tenant root management group when Azure is connected to the same tenant. Graph-only runs check Entra ID only.
+
 To run the preview Tenant Configuration Management drift test (MT.1254), also grant this application permission:
 
 - **ConfigurationMonitoring.Read.All**

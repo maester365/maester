@@ -1,0 +1,55 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/identitygovernance/entitlementmanagement/assignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-000000001313'",
+    "key": "GET v1.0/identitygovernance/entitlementmanagement/assignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-000000001313'"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "Privileged requests",
+          "requestApprovalSettings": {
+            "isApprovalRequiredForAdd": true,
+            "isApprovalRequiredForUpdate": false,
+            "stages": [
+              {
+                "primaryApprovers": [
+                  {
+                    "@odata.type": "#microsoft.graph.singleUser",
+                    "userId": "fa4efa4e-0000-4000-8000-000000001315"
+                  }
+                ]
+              },
+              {
+                "escalationApprovers": [
+                  {
+                    "@odata.type": "#microsoft.graph.groupMembers",
+                    "groupId": "fa4efa4e-0000-4000-8000-000000001312"
+                  }
+                ],
+                "isEscalationEnabled": true,
+                "primaryApprovers": [
+                  {
+                    "@odata.type": "#microsoft.graph.groupMembers",
+                    "groupId": "fa4efa4e-0000-4000-8000-000000001311"
+                  }
+                ]
+              }
+            ]
+          },
+          "requestorSettings": {
+            "enableTargetsToSelfAddAccess": true
+          },
+          "specificAllowedTargets": [
+            {
+              "@odata.type": "#microsoft.graph.groupMembers",
+              "groupId": "fa4efa4e-0000-4000-8000-000000001312"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

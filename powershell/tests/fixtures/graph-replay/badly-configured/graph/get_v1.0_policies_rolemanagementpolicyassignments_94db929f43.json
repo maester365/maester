@@ -1,0 +1,38 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/rolemanagementpolicyassignments?$expand=policy($expand=rules)&$filter=scopeId eq '/' and scopeType eq 'DirectoryRole'",
+    "key": "GET v1.0/policies/rolemanagementpolicyassignments?$expand=policy($expand=rules)&$filter=scopeId eq '/' and scopeType eq 'DirectoryRole'"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "policy": {
+            "rules": [
+              {
+                "id": "Approval_EndUser_Assignment",
+                "setting": {
+                  "approvalStages": [
+                    {
+                      "isEscalationEnabled": false,
+                      "primaryApprovers": [
+                        {
+                          "@odata.type": "#microsoft.graph.groupMembers",
+                          "groupId": "fa4efa4e-0000-4000-8000-000000001311"
+                        }
+                      ]
+                    }
+                  ],
+                  "isApprovalRequired": true
+                }
+              }
+            ]
+          },
+          "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10"
+        }
+      ]
+    }
+  }
+}
