@@ -1,0 +1,14 @@
+{
+  "name": "mt1290-foreign-secret",
+  "description": "MT.1290 fails: the service principal of a vendor app owned by another tenant holds a client secret that has not expired, and Directory.ReadWrite.All on Microsoft Graph, so it is rated High. Block foreign service principal credentials is not set.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1290": "Failed"
+  }
+}

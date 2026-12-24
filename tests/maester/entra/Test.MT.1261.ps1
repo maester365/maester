@@ -62,7 +62,7 @@
                 -Select @('id', 'isDeleted', 'userPrincipalName', 'userDisplayName', 'riskLevel', 'riskState', 'riskDetail', 'riskLastUpdatedDateTime')
         )
     } catch {
-        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+        if ($_.Exception.Message -match '(?i)403|Forbidden|Authorization_RequestDenied') {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return $null
         }
@@ -121,9 +121,8 @@
         $Upn = Get-MtSafeMarkdown ([string]$Item.userPrincipalName)
         $State = [string]$Item.riskState
         $Detail = Get-MtSafeMarkdown ([string]$Item.riskDetail)
-        $Updated = if ($Item.riskLastUpdatedDateTime) {
-            ($Item.riskLastUpdatedDateTime -as [datetime]).ToUniversalTime().ToString('yyyy-MM-dd')
-        } else { 'Unknown' }
+        $UpdatedDate = $Item.riskLastUpdatedDateTime -as [datetime]
+        $Updated = if ($UpdatedDate) { $UpdatedDate.ToUniversalTime().ToString('yyyy-MM-dd') } else { 'Unknown' }
         $Roles = if ($PrivilegedRolesByUser.ContainsKey([string]$Item.id)) {
             Get-MtSafeMarkdown ($PrivilegedRolesByUser[[string]$Item.id] -join ', ')
         } else { 'None' }

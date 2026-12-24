@@ -221,6 +221,28 @@
         { Test-MtEntraUnremediatedHighRiskUser } | Should -Throw '*Service unavailable*'
     }
 
+    It 'lets a failure that only mentions authorization throw, because it is not a 403' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Authorization service unavailable' }
+
+        { Test-MtEntraUnremediatedHighRiskUser } | Should -Throw '*Authorization service unavailable*'
+        $script:SkippedBecause | Should -BeNullOrEmpty
+    }
+
+    It 'shows Unknown for a risk date that does not parse' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            return @(
+                [pscustomobject]@{
+                    id = 'user-1'; userPrincipalName = 'alice@contoso.com'; userDisplayName = 'Alice'
+                    riskLevel = 'high'; riskState = 'atRisk'; riskDetail = 'none'
+                    riskLastUpdatedDateTime = 'not a date'
+                }
+            )
+        } -ParameterFilter { $RelativeUri -eq 'identityProtection/riskyUsers' }
+
+        Test-MtEntraUnremediatedHighRiskUser | Should -BeFalse
+        $script:TestResult | Should -Match '\| atRisk \| none \| Unknown \| None \|'
+    }
+
     Context 'Privileged users at risk' {
         BeforeEach {
             Mock -ModuleName Maester Invoke-MtGraphRequest {

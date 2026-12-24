@@ -90,6 +90,13 @@
             # The service (MDO, AzureAD, EXO...) and category (Apps, Identity...) as tags, so -Tag can pick
             # out one service's actions.
             Tag      = @(@($controlProfile.service, $controlProfile.controlCategory) | Where-Object { $_ } | Select-Object -Unique)
+            # The action's ID as tests/secure-score/frameworks/secure-score.json writes it (the profile id; the
+            # instance ID can differ, see ConvertTo-MtSecureScoreInstanceId) and its points. The report links this
+            # row to the tests that name secure-score:<id> in their Control, and shows the points beside the link.
+            Fields   = [ordered]@{
+                SecureScoreAction = [string]$controlProfile.id
+                SecureScorePoints = "$([double]$controlScore.score) of $([double]$controlProfile.maxScore)"
+            }
             Data     = [pscustomobject]@{
                 ControlScore = $controlScore
                 Profile      = $controlProfile
