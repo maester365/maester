@@ -74,10 +74,11 @@
 
     # Block foreign service principal credentials refuses new credentials only, so it does not change the result.
     # The default app management policy is read from beta, where the restriction is exposed.
+    # Without -IncludeUnknownEnumMembers, Microsoft Graph returns report mode (audit) as unknownFutureValue.
     $PolicyDoc = 'https://learn.microsoft.com/entra/identity-platform/service-principal-credential-restrictions'
     $PolicyState = 'Unknown'
     try {
-        $AppPolicy = Invoke-MtGraphRequest -ApiVersion 'beta' -RelativeUri 'policies/defaultAppManagementPolicy' -ErrorAction Stop
+        $AppPolicy = Invoke-MtGraphRequest -ApiVersion 'beta' -RelativeUri 'policies/defaultAppManagementPolicy' -IncludeUnknownEnumMembers -ErrorAction Stop
         if ($null -ne $AppPolicy) {
             $Restriction = $AppPolicy.servicePrincipalRestrictions.credentials.foreignServicePrincipalCredentialAddition
             $PolicyState = switch ([string]$Restriction.state) {
