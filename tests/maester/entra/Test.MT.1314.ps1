@@ -1,15 +1,16 @@
 ﻿function Test-MtTier0PimGroup {
     <#
     .SYNOPSIS
-    Checks group eligibility and activation approvers for Tier 0 roles and groups.
+    Checks Tier 0 PIM groups and groups nested under active Azure root role assignments.
 
     .DESCRIPTION
     Checks direct PIM member and owner eligibility and the enabled approval stages of role and group
-    activation policies. Only group references are assessed, not users or transitive membership.
+    activation policies. Only active Azure root RBAC assignments include transitive group membership.
+    Individual users are not assessed.
     #>
     [MaesterTest(
         Id                 = 'MT.1314',
-        Title              = 'Groups used for Tier 0 PIM eligibility and activation approval should have restricted membership management.',
+        Title              = 'Tier 0 PIM groups and groups nested under active Azure root role assignments should have restricted membership management.',
         Product            = 'entra',
         RelatedProduct     = 'azure',
         Feature            = 'privileged-identity-management',
@@ -62,12 +63,28 @@
 
         # Unlike Entra roles, Azure roles can be assigned to groups that cannot use PIM for Groups.
         if ($scope.AzureGroupIds) {
-            $targets = @(Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId $scope.AzureGroupIds -Select id, groupTypes, onPremisesSyncEnabled -ErrorAction Stop)
+            $targets = @(Invoke-MtGraphRequest -RelativeUri 'groups' -UniqueId $scope.AzureGroupIds -Select id, groupTypes, onPremisesSyncEnabled, isAssignableToRole -ErrorAction Stop)
             if ($targets.Count -ne $scope.AzureGroupIds.Count) { throw 'Could not read all Azure root role groups.' }
             foreach ($target in $targets) {
                 if (-not $target.id -or $null -eq $target.groupTypes) { throw 'Incomplete Azure root role group.' }
-                if ($target.onPremisesSyncEnabled -or $target.groupTypes -contains 'DynamicMembership') {
+                $dynamic = $target.groupTypes -contains 'DynamicMembership'
+                if ($target.onPremisesSyncEnabled -or $dynamic) {
                     $null = $scope.GroupIds.Remove($target.id)
+                }
+
+                # Synced groups cannot use PIM for Groups but can still contain groups with active Azure access.
+                if (-not $scope.ActiveAzureGroupIds.Contains($target.id) -or $dynamic -or
+                    $target.isAssignableToRole -or $target.groupTypes -contains 'Unified') { continue }
+
+                $request = @{
+                    RelativeUri     = "groups/$($target.id)/transitiveMembers/microsoft.graph.group"
+                    Select          = 'id'
+                    QueryParameters = @{ '$count' = 'true'; '$top' = '999' }
+                    ErrorAction     = 'Stop'
+                }
+                foreach ($nested in Invoke-MtGraphRequest @request) {
+                    if (-not $nested.id) { throw "Missing nested group ID for Azure root role group $($target.id)." }
+                    [pscustomobject]@{ GroupId = $nested.id; Use = "Nested member of active Azure root role group $($target.id)" }
                 }
             }
         }

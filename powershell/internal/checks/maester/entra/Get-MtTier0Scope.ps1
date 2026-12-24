@@ -37,6 +37,7 @@
     $root = $null
     $azureRoles = @{}
     $azureGroups = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $activeAzureGroups = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $coverage = 'Entra ID only. Azure was not assessed because it is not connected.'
     if ($context.Services.Azure) {
         $tenantId = $context.TenantId
@@ -56,7 +57,9 @@
                 if (-not $assignment.principalType -or -not $assignment.principalId) {
                     throw 'Could not determine the principal of an Azure root role assignment.'
                 }
-                if ($assignment.principalType -eq 'Group') { $null = $azureGroups.Add($assignment.principalId) }
+                if ($assignment.principalType -ne 'Group') { continue }
+                $null = $azureGroups.Add($assignment.principalId)
+                if ($collection -eq 'roleAssignments') { $null = $activeAzureGroups.Add($assignment.principalId) }
             }
         }
         $groupIds.UnionWith($azureGroups)
@@ -64,11 +67,12 @@
     }
 
     [pscustomobject]@{
-        DirectoryRoles = $roles
-        GroupIds       = $groupIds
-        AzureRoot      = $root
-        AzureRoles     = $azureRoles
-        AzureGroupIds  = @($azureGroups)
-        Coverage       = $coverage
+        DirectoryRoles      = $roles
+        GroupIds            = $groupIds
+        AzureRoot           = $root
+        AzureRoles          = $azureRoles
+        AzureGroupIds       = @($azureGroups)
+        ActiveAzureGroupIds = $activeAzureGroups
+        Coverage            = $coverage
     }
 }

@@ -70,6 +70,91 @@ Describe 'Tier 0 group protection' {
         }
     }
 
+    Context 'Nested groups under active Azure root assignments' {
+        BeforeEach {
+            InModuleScope Maester {
+                Mock Invoke-MtAzureRequest {
+                    $ids = switch -Wildcard ($RelativeUri) {
+                        '*/roleAssignments' { 'active', 'synced', 'active', 'unified', 'dynamic', 'role-assignable' }
+                        '*/roleEligibilityScheduleInstances' { 'eligible', 'active' }
+                        '*/roleManagementPolicyAssignments' { }
+                        default { throw "Unexpected Azure request: $RelativeUri" }
+                    }
+                    $items = foreach ($id in $ids) {
+                        @{ properties = @{
+                                scope            = '/providers/Microsoft.Management/managementGroups/tenant'
+                                roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/f58310d9-a9f6-439a-9e8d-f62e7b41a168'
+                                principalType    = 'Group'
+                                principalId      = $id
+                            } }
+                    }
+                    @{ value = @($items | Where-Object { $_ }) }
+                }
+                Mock Invoke-MtGraphRequest {
+                    if ($Filter -like "*scopeType eq 'DirectoryRole'") { @{ roleDefinitionId = 'unrelated' } }
+                } -ParameterFilter { $RelativeUri -eq 'policies/roleManagementPolicyAssignments' }
+                Mock Invoke-MtGraphRequest { @() } -ParameterFilter { $RelativeUri -like '*/eligibilityScheduleInstances' }
+                Mock Invoke-MtGraphRequest {
+                    foreach ($id in $UniqueId) {
+                        $group = @{ id = $id; groupTypes = @(); isAssignableToRole = $id -eq 'role-assignable'; onPremisesSyncEnabled = $id -eq 'synced' }
+                        if ($id -eq 'dynamic') { $group.groupTypes = @('DynamicMembership') }
+                        if ($id -eq 'unified') { $group.groupTypes = @('Unified') }
+                        $group
+                    }
+                } -ParameterFilter { $RelativeUri -eq 'groups' -and $Select -notcontains 'isManagementRestricted' }
+            }
+        }
+
+        It 'Assesses nested groups once across overlapping active assignments, preserving each parent in the report' {
+            InModuleScope Maester {
+                Mock Invoke-MtGraphRequest {
+                    @{ id = 'protected' }
+                    @{ id = 'unprotected' }
+                } -ParameterFilter {
+                    $RelativeUri -in 'groups/active/transitiveMembers/microsoft.graph.group', 'groups/synced/transitiveMembers/microsoft.graph.group' -and
+                    $Select -contains 'id' -and $QueryParameters['$count'] -eq 'true' -and -not $DisablePaging
+                }
+                Mock Invoke-MtGraphRequest {
+                    @{ id = 'protected'; groupTypes = @(); securityEnabled = $true; mailEnabled = $false; isManagementRestricted = $true }
+                    @{ id = 'unprotected'; groupTypes = @(); securityEnabled = $true; mailEnabled = $false; isManagementRestricted = $false }
+                } -ParameterFilter { $RelativeUri -eq 'groups' -and $Select -contains 'isManagementRestricted' }
+
+                Test-MtTier0PimGroup | Should -BeFalse
+                Should -Invoke Invoke-MtGraphRequest -Times 2 -Exactly -ParameterFilter { $RelativeUri -like '*/transitiveMembers/*' }
+                Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter {
+                    $RelativeUri -eq 'groups' -and $UniqueId.Count -eq 2 -and $UniqueId -contains 'protected' -and $UniqueId -contains 'unprotected'
+                }
+                Should -Not -Invoke Invoke-MtGraphRequest -ParameterFilter { $Filter -match 'protected|synced|dynamic' }
+                Should -Invoke Add-MtTestResultDetail -ParameterFilter {
+                    $Result -match 'Nested member of active Azure root role group active' -and
+                    $Result -match 'Nested member of active Azure root role group synced' -and
+                    $Result -match '\[unprotected\]' -and $Result -notmatch '\[protected\]'
+                }
+            }
+        }
+
+        It 'Accepts a protected nested group and empty membership on another active assignment' {
+            InModuleScope Maester {
+                Mock Invoke-MtGraphRequest { @{ id = 'protected' } } -ParameterFilter { $RelativeUri -eq 'groups/active/transitiveMembers/microsoft.graph.group' }
+                Mock Invoke-MtGraphRequest { @() } -ParameterFilter { $RelativeUri -eq 'groups/synced/transitiveMembers/microsoft.graph.group' }
+                Mock Invoke-MtGraphRequest {
+                    @{ id = 'protected'; groupTypes = @(); securityEnabled = $true; mailEnabled = $false; isManagementRestricted = $true }
+                } -ParameterFilter { $RelativeUri -eq 'groups' -and $Select -contains 'isManagementRestricted' }
+
+                Test-MtTier0PimGroup | Should -BeTrue
+                Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -like 'Well done.*' }
+            }
+        }
+
+        It 'Does not pass when a nested membership page cannot be read' {
+            InModuleScope Maester {
+                Mock Invoke-MtGraphRequest { throw 'Membership page denied' } -ParameterFilter { $RelativeUri -like '*/transitiveMembers/*' }
+                { Test-MtTier0PimGroup } | Should -Throw '*Membership page denied*'
+                Should -Not -Invoke Add-MtTestResultDetail
+            }
+        }
+    }
+
     It 'Checks root PIM approver groups from the next ARM page without treating users as groups' {
         InModuleScope Maester {
             Mock Invoke-MtAzureRequest { @{ value = @() } }
