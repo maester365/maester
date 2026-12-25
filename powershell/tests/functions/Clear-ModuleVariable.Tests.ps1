@@ -113,3 +113,17 @@ Describe 'Clear-ModuleVariable - Teams API cache lifecycle' {
         }
     }
 }
+
+Describe 'Clear-ModuleVariable - Azure session cache lifecycle' {
+    It 'Clears $__MtSession.AzureCache on Clear-ModuleVariable and Clear-MtGraphCache' {
+        InModuleScope Maester {
+            $__MtSession.AzureCache = @{ 'ARM|GET|subscriptions?api-version=2024-11-01' = [pscustomobject]@{ value = @() } }
+            Clear-ModuleVariable
+            $__MtSession.AzureCache.Count | Should -Be 0
+
+            $__MtSession.AzureCache = @{ 'ARM|GET|subscriptions?api-version=2024-11-01' = [pscustomobject]@{ value = @() } }
+            Clear-MtGraphCache
+            $__MtSession.AzureCache.Count | Should -Be 0
+        }
+    }
+}

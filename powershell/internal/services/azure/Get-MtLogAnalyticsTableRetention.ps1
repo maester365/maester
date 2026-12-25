@@ -38,37 +38,6 @@
         }
     }
 
-    $nextLink = if ($response.PSObject.Properties['nextLink']) { [string]$response.nextLink } else { '' }
-    $pageCount = 1
-    while (-not [string]::IsNullOrWhiteSpace($nextLink) -and $pageCount -lt 100) {
-        $pageCount++
-        $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
-        $answered = $false
-        try {
-            $rawPage = Invoke-AzRestMethod -Method GET -Uri $nextLink
-            $answered = $true
-        } finally {
-            if ($requestClock) { Send-MtRunRequestEvent -Service Azure -Path $nextLink -Status $(if ($answered) { $rawPage.StatusCode }) -Failed:(-not $answered -or $rawPage.StatusCode -ge 400) -Clock $requestClock }
-        }
-        if ($rawPage.StatusCode -in 401, 403) {
-            return [pscustomobject]@{
-                Authorized = $false
-                Tables     = @{}
-            }
-        }
-        $pageBody = if ($rawPage.Content) { $rawPage.Content | ConvertFrom-Json } else { $null }
-        if ($rawPage.StatusCode -lt 200 -or $rawPage.StatusCode -ge 300 -or ($pageBody -and $pageBody.PSObject.Properties['error'] -and $pageBody.error)) {
-            $errMsg = if ($pageBody -and $pageBody.error) { "$($pageBody.error.code): $($pageBody.error.message)" } else { "HTTP $($rawPage.StatusCode)" }
-            throw "Failed to paginate Log Analytics tables: $errMsg"
-        }
-        if ($pageBody -and $pageBody.PSObject.Properties['value']) {
-            foreach ($row in @($pageBody.value)) {
-                if ($null -ne $row) { $allRows.Add($row) }
-            }
-        }
-        $nextLink = if ($pageBody -and $pageBody.PSObject.Properties['nextLink']) { [string]$pageBody.nextLink } else { '' }
-    }
-
     $tableMap = @{}
     foreach ($t in $allRows) {
         if (-not $t.name -or -not $t.properties) { continue }

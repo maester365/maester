@@ -1,11 +1,11 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
 
-    $script:createdAzRestStub = -not (Get-Command Invoke-AzRestMethod -ErrorAction SilentlyContinue)
+    $script:createdAzRestStub = -not (Get-Command Invoke-AzRest -ErrorAction SilentlyContinue)
     if ($script:createdAzRestStub) {
-        function global:Invoke-AzRestMethod {
+        function global:Invoke-AzRest {
             [CmdletBinding()]
-            param([string] $Method, [string] $Path)
+            param([string] $Method, [string] $Path, [string] $Uri)
             $null = $PSBoundParameters
         }
     }
@@ -37,17 +37,18 @@
 }
 
 AfterAll {
-    if ($script:createdAzRestStub) { Remove-Item -Path function:Invoke-AzRestMethod }
+    if ($script:createdAzRestStub) { Remove-Item -Path function:Invoke-AzRest }
 }
 
 Describe 'Issue 2963 - Entra diagnostic settings' {
     BeforeEach {
+        Clear-MtGraphCache
         $script:catalog = @{ value = @($script:categories | ForEach-Object { @{ name = $_; properties = @{ categoryType = 'Logs' } } }) }
         $script:settings = @{ value = @((New-DiagnosticSetting)) }
         $script:categoryStatus = 200
         $script:invalidJson = $false
         $script:settingsStatus = 200
-        Mock Invoke-AzRestMethod -ModuleName Maester {
+        Mock Invoke-AzRest -ModuleName Maester {
             if ($Path -like '*/diagnosticSettingsCategories?api-version=*') {
                 return [pscustomobject]@{ StatusCode = $script:categoryStatus; Content = ($script:catalog | ConvertTo-Json -Depth 6) }
             }
@@ -152,5 +153,53 @@ Describe 'Issue 2963 - Entra diagnostic settings' {
     ) {
         & $Change
         (Invoke-LogCheck).Result | Should -Be 'Error'
+    }
+
+    It 'shares the session cache between CISA.MS.AAD.4.1 and DISA.V-270227' {
+        (Invoke-LogCheck 'CISA.MS.AAD.4.1').Result | Should -Be 'Passed'
+        (Invoke-LogCheck 'DISA.V-270227').Result | Should -Be 'Passed'
+        Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
+    }
+}
+
+Describe 'Test-MtIntuneDiagnosticSettings (MT.1100)' {
+    BeforeEach {
+        Clear-MtGraphCache
+    }
+
+    It 'passes when AuditLogs is enabled and reuses the session cache across repeated runs' {
+        Mock Invoke-AzRest -ModuleName Maester {
+            [pscustomobject]@{
+                StatusCode = 200
+                Content    = '{"value":[{"name":"intune-law","properties":{"workspaceId":"/sub/rg/law","logs":[{"category":"AuditLogs","enabled":true}]}}]}'
+            }
+        }
+
+        (Invoke-LogCheck 'MT.1100').Result | Should -Be 'Passed'
+        (Invoke-LogCheck 'DISA.V-267334').Result | Should -Be 'Passed'
+        Should -Invoke Invoke-AzRest -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'fails when no Intune diagnostic setting enables AuditLogs' {
+        Mock Invoke-AzRest -ModuleName Maester {
+            [pscustomobject]@{
+                StatusCode = 200
+                Content    = '{"value":[{"name":"intune-law","properties":{"workspaceId":"/sub/rg/law","logs":[{"category":"OperationalLogs","enabled":true}]}}]}'
+            }
+        }
+
+        (Invoke-LogCheck 'MT.1100').Result | Should -Be 'Failed'
+    }
+
+    It 'skips when Azure returns 403 and errors on HTTP 500' {
+        Mock Invoke-AzRest -ModuleName Maester {
+            [pscustomobject]@{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' }
+        }
+        (Invoke-LogCheck 'MT.1100').Result | Should -Be 'Skipped'
+
+        Mock Invoke-AzRest -ModuleName Maester {
+            [pscustomobject]@{ StatusCode = 500; Content = '{"error":{"code":"InternalServerError"}}' }
+        }
+        (Invoke-LogCheck 'MT.1100').Result | Should -Be 'Error'
     }
 }

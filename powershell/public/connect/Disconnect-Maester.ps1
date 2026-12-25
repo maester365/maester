@@ -40,6 +40,7 @@
       } catch {
          Write-Verbose "Disconnect-AzAccount encountered an error: $($_.Exception.Message)"
       }
+      $__MtSession.AzureCache = @{}
    }
 
    if ($__MtSession.Connections -contains "ExchangeOnline" -or $__MtSession.Connections -contains "SecurityCompliance" -or $__MtSession.Connections -contains "All") {

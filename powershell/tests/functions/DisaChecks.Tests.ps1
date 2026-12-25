@@ -58,11 +58,11 @@ Describe 'DISA STIG checks' {
             Mock Add-MtTestResultDetail {}
             $disa = 'SignInLogs', 'AuditLogs', 'ServicePrincipalSignInLogs', 'ManagedIdentitySignInLogs', 'UserRiskEvents', 'RiskyUsers', 'RiskyServicePrincipals', 'ServicePrincipalRiskEvents'
             $all = $disa + 'NonInteractiveUserSignInLogs', 'MicrosoftGraphActivityLogs'
-            Mock Invoke-AzRestMethod {
-                if ($Path -like '*diagnosticSettingsCategories*') {
-                    [pscustomobject]@{ StatusCode = 200; Content = (@{ value = @($all | ForEach-Object { @{ name = $_; properties = @{ categoryType = 'Logs' } } }) } | ConvertTo-Json -Depth 5) }
+            Mock Invoke-MtAzureRequest {
+                if ($RelativeUri -like '*diagnosticSettingsCategories*') {
+                    [pscustomobject]@{ value = @($all | ForEach-Object { [pscustomobject]@{ name = $_; properties = [pscustomobject]@{ categoryType = 'Logs' } } }) }
                 } else {
-                    [pscustomobject]@{ StatusCode = 200; Content = (@{ value = @(@{ name = 'sentinel'; properties = @{ logs = @($disa | ForEach-Object { @{ category = $_; enabled = $true } }) } }) } | ConvertTo-Json -Depth 6) }
+                    [pscustomobject]@{ value = @([pscustomobject]@{ name = 'sentinel'; properties = [pscustomobject]@{ logs = @($disa | ForEach-Object { [pscustomobject]@{ category = $_; enabled = $true } }) } }) }
                 }
             }
             Test-MtDisaEntraLogExport | Should -BeTrue

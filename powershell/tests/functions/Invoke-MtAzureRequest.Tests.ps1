@@ -2,11 +2,17 @@
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 
     $script:createdStubs = @()
-    foreach ($cmd in 'Invoke-AzRest', 'Get-AzContext') {
-        if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
-            New-Item -Path "function:global:$cmd" -Value { } | Out-Null
-            $script:createdStubs += $cmd
+    if (-not (Get-Command 'Invoke-AzRest' -ErrorAction SilentlyContinue)) {
+        function global:Invoke-AzRest {
+            [CmdletBinding()]
+            param([string] $Method, [string] $Path, [object] $Uri, [string] $Payload)
+            $null = $PSBoundParameters
         }
+        $script:createdStubs += 'Invoke-AzRest'
+    }
+    if (-not (Get-Command 'Get-AzContext' -ErrorAction SilentlyContinue)) {
+        New-Item -Path 'function:global:Get-AzContext' -Value { } | Out-Null
+        $script:createdStubs += 'Get-AzContext'
     }
 }
 
@@ -17,6 +23,10 @@ AfterAll {
 }
 
 Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
+    BeforeEach {
+        Clear-MtGraphCache
+    }
+
     Context 'Azure Resource Manager requests' {
         It 'returns the parsed body for a successful response' {
             Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"a"}]}' } }
@@ -35,6 +45,126 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
             }.GetNewClosure()
 
             Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' | Should -BeNullOrEmpty
+        }
+
+        It 'throws on non-2xx ARM GET responses other than 401 and 403' {
+            Mock -ModuleName Maester Invoke-AzRest {
+                [pscustomobject]@{ StatusCode = 500; Content = '{"error":{"code":"InternalServerError","message":"Backend failed"}}' }
+            }
+
+            { Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' } | Should -Throw '*HTTP 500*InternalServerError*'
+        }
+    }
+
+    Context 'Session caching' {
+        It 'caches ARM GET responses by normalized path and API version' {
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"cached"}]}' } }
+
+            $first = Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' -ApiVersion '2022-04-01'
+            $second = Invoke-MtAzureRequest -RelativeUri '/providers/Microsoft.Authorization/roleAssignments' -ApiVersion '2022-04-01'
+
+            $first.value[0].id | Should -Be 'cached'
+            $second.value[0].id | Should -Be 'cached'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 1 -Exactly
+        }
+
+        It 'uses distinct cache entries for different API versions and filters' {
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"ok"}]}' } }
+
+            $null = Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' -ApiVersion '2022-04-01'
+            $null = Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' -ApiVersion '2024-11-01'
+            $null = Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' -ApiVersion '2022-04-01' -Filter 'atScope()'
+
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
+        }
+
+        It 're-queries Azure after Clear-MtGraphCache or with -DisableCache' {
+            $script:callCount = 0
+            Mock -ModuleName Maester Invoke-AzRest {
+                $script:callCount++
+                [pscustomobject]@{ StatusCode = 200; Content = "{`"value`":[{`"id`":`"$($script:callCount)`"}]}" }
+            }
+
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '1'
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '1'
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions' -DisableCache).value[0].id | Should -Be '2'
+            Clear-MtGraphCache
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '3'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
+        }
+
+        It 'does not cache 401/403 responses or non-GET requests' {
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' } }
+
+            Invoke-MtAzureRequest -RelativeUri 'subscriptions' | Should -BeNullOrEmpty
+            Invoke-MtAzureRequest -RelativeUri 'subscriptions' | Should -BeNullOrEmpty
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
+
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"ok":true}' } }
+            $null = Invoke-MtAzureRequest -RelativeUri 'subscriptions' -Method POST -Payload '{}'
+            $null = Invoke-MtAzureRequest -RelativeUri 'subscriptions' -Method POST -Payload '{}'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly -ParameterFilter { $Method -eq 'POST' }
+        }
+
+        It 'caches -Graph GET responses and clears them with Clear-MtGraphCache' {
+            Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ExtendedProperties = @{ MicrosoftGraphUrl = 'https://graph.microsoft.com' } } } }
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"app1"}]}' } }
+
+            $null = Invoke-MtAzureRequest -RelativeUri 'applications' -Graph
+            $null = Invoke-MtAzureRequest -RelativeUri 'applications' -Graph
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 1 -Exactly
+
+            Clear-MtGraphCache
+            $null = Invoke-MtAzureRequest -RelativeUri 'applications' -Graph
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
+        }
+    }
+
+    Context 'ARM nextLink pagination' {
+        It 'follows nextLink across pages, merges values and caches the combined response' {
+            Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
+            Mock -ModuleName Maester Invoke-AzRest {
+                if ($Uri -eq 'https://management.azure.com/page2') {
+                    return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"b"}]}' }
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"a"}],"nextLink":"https://management.azure.com/page2"}' }
+            }
+
+            $first = Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/providers/Microsoft.SecurityInsights/alertRules'
+            $second = Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/providers/Microsoft.SecurityInsights/alertRules'
+
+            $first.value.id | Should -Be @('a', 'b')
+            $first.PSObject.Properties['nextLink'] | Should -BeNullOrEmpty
+            $second.value.id | Should -Be @('a', 'b')
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
+        }
+
+        It 'returns $null and does not cache when a paginated page returns 403' {
+            Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
+            Mock -ModuleName Maester Invoke-AzRest {
+                if ($Uri -eq 'https://management.azure.com/page2') {
+                    return [pscustomobject]@{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' }
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"a"}],"nextLink":"https://management.azure.com/page2"}' }
+            }
+
+            Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/tables' | Should -BeNullOrEmpty
+            Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/tables' | Should -BeNullOrEmpty
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 4 -Exactly
+        }
+
+        It 'rejects non-HTTPS or cross-host nextLink values' {
+            Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
+
+            Mock -ModuleName Maester Invoke-AzRest {
+                [pscustomobject]@{ StatusCode = 200; Content = '{"value":[],"nextLink":"http://management.azure.com/page2"}' }
+            }
+            { Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/bad-scheme' } | Should -Throw '*Invalid Azure Resource Manager nextLink*'
+
+            Mock -ModuleName Maester Invoke-AzRest {
+                [pscustomobject]@{ StatusCode = 200; Content = '{"value":[],"nextLink":"https://evil.example/page2"}' }
+            }
+            { Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/bad-host' } | Should -Throw '*unexpected host*'
         }
     }
 
