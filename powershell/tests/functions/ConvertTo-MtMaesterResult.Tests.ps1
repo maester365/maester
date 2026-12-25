@@ -272,4 +272,22 @@ Describe 'ConvertTo-MtMaesterResult' {
             $result.PassedCount | Should -Be 1
         }
     }
+
+    It 'Keeps the results when the tenant name cannot be read' {
+        Mock Test-MtConnection -ModuleName Maester { $Service -eq 'Graph' }
+        Mock Get-MgContext -ModuleName Maester { [PSCustomObject]@{ TenantId = 'tenant-1' } }
+        Mock Invoke-MgGraphRequest -ModuleName Maester { throw [System.Threading.Tasks.TaskCanceledException]::new('HttpClient.Timeout') }
+        Mock Invoke-MtGraphRequest -ModuleName Maester { throw [System.Threading.Tasks.TaskCanceledException]::new('HttpClient.Timeout') }
+        $pesterResults = Get-PesterResultsFixture -TestName 'MT.1068: Finished' -Result 'Passed'
+        InModuleScope Maester -Parameters @{ PesterResults = $pesterResults } {
+            $warnings = @()
+            $result = ConvertTo-MtMaesterResult -PesterResults $PesterResults -WarningVariable warnings -WarningAction SilentlyContinue
+
+            $warnings | Should -HaveCount 1
+            $warnings[0].Message | Should -Match 'Could not read the tenant name'
+            $result.TenantName | Should -BeNullOrEmpty
+            $result.TenantId | Should -Be 'tenant-1'
+            $result.PassedCount | Should -Be 1
+        }
+    }
 }
