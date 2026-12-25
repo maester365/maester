@@ -81,7 +81,7 @@
         PSTypeName = 'Maester.AD.Query'
         NamingContext = if ($PSBoundParameters.ContainsKey('SearchBase')) { $null } else { $NamingContext }
         SearchBase = if ($PSBoundParameters.ContainsKey('SearchBase')) { $SearchBase } else { $null }
-        Scope = $Scope
+        Scope = ([System.DirectoryServices.Protocols.SearchScope]$Scope).ToString()
         Filter = $Filter
         Attributes = [string[]]@($Attributes | ForEach-Object { $_.ToLowerInvariant() } | Sort-Object -Unique)
     }
