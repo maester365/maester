@@ -110,6 +110,16 @@ The `-DeviceCode` switch allows you to sign in using the device code flow. This 
 Connect-Maester -UseDeviceCode
 ```
 
+If sign-in is blocked with error `53003`, a Conditional Access policy in the tenant stopped it. Many tenants block the device code flow because it is used in phishing attacks. If the policy blocks only the device code flow, run `Connect-Maester` without `-UseDeviceCode` instead of excluding your account from the policy. Otherwise, open the failed sign-in in the Microsoft Entra sign-in logs and check the **Conditional Access** tab to see which policy blocked it.
+
+#### Sign-in window fails on Windows
+
+On Windows, Microsoft Graph PowerShell signs in through Web Account Manager (WAM). This can fail with `InteractiveBrowserCredential authentication failed` in an elevated PowerShell window, or in one started as a different user from the one signed in to Windows. See [microsoftgraph/msgraph-sdk-powershell#3489](https://github.com/microsoftgraph/msgraph-sdk-powershell/issues/3489).
+
+Run `Connect-Maester` in a normal PowerShell window instead. Maester doesn't need an elevated window to connect to Microsoft Graph. If you installed Maester with `-Scope CurrentUser` as a different user, install it again in the normal window.
+
+`Set-MgGraphOption -DisableLoginByWAM $true` has no effect with the default Microsoft Graph PowerShell application. It only works when you [connect using a custom application](#connect-using-a-custom-application), and it requires `Microsoft.Graph.Authentication` 2.35.1 or later. For the steps, see [Web Account Manager (WAM)](https://github.com/microsoftgraph/msgraph-sdk-powershell/blob/main/docs/authentication.md#web-account-manager-wam) in the Microsoft Graph PowerShell documentation.
+
 ### Connect to SharePoint Online (optional)
 
 Maester includes SharePoint Online security tests that use the [PnP PowerShell](https://pnp.github.io/powershell/) module.
