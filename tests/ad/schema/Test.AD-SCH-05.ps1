@@ -1,90 +1,70 @@
 ﻿function Test-MtAdLapsInstalledStatus {
     <#
     .SYNOPSIS
-    Checks whether Local Administrator Password Solution (LAPS) is installed in Active Directory.
+    Checks for the base Windows LAPS schema pair and reports legacy Microsoft LAPS separately.
 
     .DESCRIPTION
-    This test checks if the Local Administrator Password Solution (LAPS) schema extensions
-    are present in Active Directory. LAPS is a Microsoft solution that manages local
-    administrator passwords on domain-joined computers, storing them securely in AD
-    and automatically rotating them on a scheduled basis.
+    Checks the attributeSchema definitions for the Windows LAPS password and
+    expiration fields used by Active Directory backup. Both definitions must be
+    visible for the check to pass. The legacy pair is reported for migration
+    context and does not satisfy the check. No computer password values are read,
+    and schema presence does not establish client policy, encryption, or rotation.
 
     .EXAMPLE
-    Test-MtAdLapsInstalledStatus
+    Invoke-Maester -TestId AD-SCH-05
 
-    Returns $true if LAPS is installed, $false if not installed or unable to determine.
-    The test result includes LAPS installation status.
+    After connecting to Active Directory over LDAPS or StartTLS, shows separate base schema statuses for Windows LAPS and legacy Microsoft LAPS.
 
     .LINK
-    https://maester.dev/docs/commands/Test-MtAdLapsInstalledStatus
+    https://maester.dev/docs/tests/AD-SCH-05
     #>
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Clarity in using plural')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'LAPS is a product acronym.')]
     [MaesterTest(
         Id = 'AD-SCH-05',
-        Title = 'LAPS should be installed in Active Directory',
+        Title = 'The base Windows LAPS schema pair should be present in Active Directory',
         Product = 'ad',
         Feature = 'schema',
         Area = 'privileged-access',
         ResourceType = 'Tenant',
-        Severity = 'Medium',
+        Severity = 'Low',
         UserImpact = 'Low',
         ImplementationCost = 'Medium',
-        Mitre = ('T1078.003', 'T1550.002'),
-        Control = ('nist-800-53-r5:IA-5', 'nist-800-53-r5:AC-6(2)'),
+        Mitre = 'None',
         Service = 'ActiveDirectory',
-        Permission = ('ActiveDirectory:Ldap:Schema/*:ReadProperty'),
+        Permission = 'ActiveDirectory:Ldap:Schema/*:ReadProperty',
         Author = 'soulemike'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    Write-Verbose "Starting Test-MtAdLapsInstalledStatus"
-
-    # Get AD domain state data (uses cached data if available)
-    $adState = Get-MtADDomainState -Categories @('Schema')
-
-    # If unable to retrieve AD data, skip the test
-    if ($null -eq $adState) {
-        Add-MtTestResultDetail -SkippedBecause NotConnectedActiveDirectory
-        return $null
+    $state = Get-MtAdSchemaInventory
+    if ($null -eq $state.SchemaContainer) {
+        throw 'Active Directory schema container is unavailable; Windows LAPS schema presence cannot be assessed.'
     }
 
-    # Check LAPS installation status
-    $lapsInstalled = $adState.LapsInstalled
+    # Match LDAP display names, not schema CNs (for example, ms-LAPS-Password).
+    $names = @($state.SchemaObjects | Where-Object { $_.ObjectClass -contains 'attributeSchema' } | ForEach-Object { $_.LdapDisplayName })
+    $windowsPassword = $names -contains 'msLAPS-Password'
+    $windowsExpiration = $names -contains 'msLAPS-PasswordExpirationTime'
+    $legacyPassword = $names -contains 'ms-Mcs-AdmPwd'
+    $legacyExpiration = $names -contains 'ms-Mcs-AdmPwdExpirationTime'
+    $windowsPair = $windowsPassword -and $windowsExpiration
+    $legacyPair = $legacyPassword -and $legacyExpiration
 
-    # Test passes if LAPS is installed (compliance test)
-    $testResult = $lapsInstalled -eq $true
-
-    # Generate markdown results
-    $result = "| Property | Value |" + "`n"
-    $result += "| --- | --- |" + "`n"
-    $result += "| LAPS Installed | $(if ($lapsInstalled) { "Yes" } else { "No" }) |" + "`n"
-    $result += "| Status | $(if ($lapsInstalled) { "✅ Compliant" } else { "❌ Not Installed" }) |" + "`n" + "`n"
-
-    if ($lapsInstalled) {
-        $result += "**LAPS Schema Attributes:**" + "`n" + "`n"
-        $result += "The following LAPS attributes are present in the schema:" + "`n" + "`n"
-        $result += "| Attribute | Description |" + "`n"
-        $result += "| --- | --- |" + "`n"
-        $result += "| ms-Mcs-AdmPwd | Stores the local administrator password |" + "`n"
-        $result += "| ms-Mcs-AdmPwdExpirationTime | Stores the password expiration timestamp |" + "`n"
-
-        $testResultMarkdown = "✅ Local Administrator Password Solution (LAPS) is installed and configured in Active Directory. Local administrator passwords are being managed and rotated automatically.`n`n%TestResult%"
+    $windowsStatus = if ($windowsPair) { 'Base schema ready' } elseif ($windowsPassword -or $windowsExpiration) { 'Incomplete base schema' } else { 'Schema not detected' }
+    $legacyStatus = if ($legacyPair) { 'Base schema ready' } elseif ($legacyPassword -or $legacyExpiration) { 'Incomplete base schema' } else { 'Schema not detected' }
+    $summary = if ($windowsPair) {
+        'Well done. The Windows LAPS base schema prerequisite for Active Directory backup is met.'
     } else {
-        $result += "**Recommendation:**" + "`n" + "`n"
-        $result += "LAPS is not installed. Consider deploying LAPS to improve security by:" + "`n"
-        $result += "- Automatically rotating local administrator passwords" + "`n"
-        $result += "- Storing passwords securely in Active Directory" + "`n"
-        $result += "- Preventing lateral movement using shared local credentials" + "`n" + "`n"
-        $result += "Download LAPS from: https://www.microsoft.com/download/details.aspx?id=46899"
-
-        $testResultMarkdown = "❌ Local Administrator Password Solution (LAPS) is not installed. Local administrator passwords may be shared across multiple systems, creating a security risk.`n`n%TestResult%"
+        'The Windows LAPS base schema prerequisite for Active Directory backup is not met. If AD backup is intended, verify schema read access and review the Windows LAPS schema extension. The legacy schema cannot satisfy this prerequisite.'
     }
+    $result = "$summary`n`n| LAPS variant | AD backup schema status |`n| --- | --- |`n"
+    $result += "| Windows LAPS | $windowsStatus |`n| Legacy Microsoft LAPS | $legacyStatus |`n`n"
+    $result += "Deployment and password rotation were not assessed for either variant. No password values were read.`n`n"
+    $result += "| Schema evidence | Definition visible |`n| --- | --- |`n| msLAPS-Password | $windowsPassword |`n| msLAPS-PasswordExpirationTime | $windowsExpiration |`n"
+    $result += "| ms-Mcs-AdmPwd | $legacyPassword |`n| ms-Mcs-AdmPwdExpirationTime | $legacyExpiration |`n"
 
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
-
-    Add-MtTestResultDetail -Result $testResultMarkdown
-
-    return $testResult
+    Add-MtTestResultDetail -Result $result
+    return $windowsPair
 }

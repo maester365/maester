@@ -1,42 +1,41 @@
-The Active Directory schema version indicates the functional level and capabilities of your directory. Different schema versions correspond to different Windows Server releases:
+Reports the forest schema's `objectVersion` and lists every visible `classSchema` definition, including custom classes. This combines the version and details formerly reported by **AD-SCH-03** and **AD-SCH-04**.
 
-| Schema Version | Windows Server Version |
-|----------------|----------------------|
-| 13 | Windows 2000 |
-| 30 | Windows Server 2003 |
-| 44 | Windows Server 2008 |
-| 47 | Windows Server 2008 R2 |
-| 56 | Windows Server 2012 |
-| 69 | Windows Server 2012 R2 |
-| 87 | Windows Server 2016 |
-| 88 | Windows Server 2019/2022 |
+The schema defines which object types and attributes Active Directory can store and the constraints that apply to them. This inventory helps you:
 
-Knowing your schema version is important for:
-- **Compatibility**: Ensuring applications support your schema version
-- **Feature availability**: Understanding what AD features are available
-- **Upgrade planning**: Determining if schema updates are needed
-- **Security**: Newer schema versions support enhanced security features
+- Verify application prerequisites and plan upgrades.
+- Compare standard and custom classes with the approved schema baseline.
+- Investigate unexpected or missing definitions.
 
-#### Control Type
+#### Control type
 
-**Operational**
+**Operational** — inventory for compatibility, upgrade planning, and change review.
 
-#### Security Recommendation
+#### How the test works
 
-Keep your schema version current with your domain functional level:
-- **Regular updates**: Update schema when upgrading domain controllers
-- **Feature enablement**: Newer schemas enable security features like Authentication Policies
-- **Application support**: Modern applications may require newer schema versions
+This check requires an Active Directory connection over LDAPS or StartTLS.
 
-#### How the Test Works
+The report includes:
 
-This test retrieves the objectVersion attribute from the schema container to determine the current schema version and maps it to the corresponding Windows Server version.
+- **Version:** `objectVersion` and its Windows Server release when known. **91** corresponds to Windows Server 2025; **89** and **90** are intermediate revisions introduced with that release. An unmapped value is reported as observed, not judged unsupported.
+- **Container:** schema naming context and, when available, creation date, last modification date, and GUID. The container's modification date does not track edits to individual definitions.
+- **Class inventory:** name, LDAP display name, and distinguished name of every visible class definition, with no top-N limit. Attribute definitions are counted separately. The total can also include objects that are neither class nor attribute definitions.
 
-#### Related Tests
+The result is **Investigate**. Schema revision is not a functional level or the OS version of each domain controller. The inventory reflects only what the querying account can see on the selected controller.
 
-- `Test-MtAdSchemaVersionDetails` - Provides comprehensive schema details
-- `Test-MtAdSchemaModificationYearCount` - Shows schema modification timeline
-- `Test-MtAdDomainFunctionalLevel` - Shows domain functional level
+#### Remediation action
+
+1. Compare the version and class definitions with documented schema extensions and application requirements. Investigate unexpected classes through change records and audit logs before drawing conclusions.
+2. If expected definitions are missing, confirm schema read access and replication on the selected controller. Do not upgrade solely on the basis of this result.
+3. Keep Schema Admins membership limited and monitored, and approve, test, and document schema extensions before rollout.
+
+#### Related tests
+
+- [AD-SCH-01](https://maester.dev/docs/tests/AD-SCH-01) groups schema objects by creation year.
+- [AD-DOM-01](https://maester.dev/docs/tests/AD-DOM-01) and [AD-FOR-01](https://maester.dev/docs/tests/AD-FOR-01) report domain and forest functional levels, respectively.
+
+#### Related links
+
+- [Schema updates in Windows Server](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/schema-updates)
 
 <!--- Results --->
 %TestResult%

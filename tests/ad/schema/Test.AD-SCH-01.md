@@ -1,39 +1,38 @@
-Understanding when your Active Directory schema has been modified provides important visibility into the evolution of your directory infrastructure. Schema modifications typically occur during:
+Inventories the visible Active Directory schema objects by creation year. This check combines the counts and details formerly reported by **AD-SCH-01** and **AD-SCH-02**.
 
-- **Domain upgrades**: When upgrading to newer Windows Server versions
-- **Application installations**: Products like Exchange, Skype for Business, and third-party applications extend the schema
-- **Custom developments**: Organizations may add custom attributes or classes
+Common reasons for new schema objects include:
 
-Tracking schema modification years helps:
-- **Audit trail**: Understand when major changes occurred
-- **Compliance**: Document directory evolution for compliance purposes
-- **Troubleshooting**: Correlate issues with schema change timeframes
-- **Planning**: Identify when the directory was last updated
+- **Windows Server upgrades** that introduce new definitions.
+- **Application deployments**, such as Exchange, that extend the schema.
+- **Custom extensions** that add classes or attributes.
 
-#### Control Type
+A spike can help narrow a troubleshooting or change-control review, but is not evidence of unauthorized activity on its own.
 
-**Operational**
+#### Control type
 
-#### Security Recommendation
+**Operational** — inventory for change review and troubleshooting.
 
-While schema modifications are normal and necessary, they should be:
-- **Documented**: All schema changes should be recorded with business justification
-- **Planned**: Schema changes should go through change control processes
-- **Tested**: Schema extensions should be tested in a lab environment first
-- **Authorized**: Only privileged administrators should have schema admin rights
+#### How the test works
 
-#### How the Test Works
+This check requires an Active Directory connection over LDAPS or StartTLS.
 
-This test retrieves all schema objects and analyzes their creation dates to identify:
-- How many different years have had schema modifications
-- The total number of schema objects
-- The first and most recent schema changes
+The check groups visible schema objects by the year in `whenCreated` and reports:
 
-#### Related Tests
+- **Summary:** total visible objects, number of creation years, and objects without a usable date.
+- **Year counts:** how many objects were created in each year.
+- **Object details:** the name and distinguished name of each dated object. Undated objects still count toward the total.
 
-- `Test-MtAdSchemaModificationYearDetails` - Provides detailed breakdown by year
-- `Test-MtAdSchemaVersionEntryCount` - Shows the current schema version
-- `Test-MtAdSchemaVersionDetails` - Provides comprehensive schema information
+The result is **Investigate**, not pass or fail. Creation dates do not show later edits, who made them, or whether they were approved. Use change records and directory audit logs for that.
+
+#### Remediation action
+
+1. Compare unexplained clusters of new objects with approved schema extensions, upgrade records, and application rollout dates.
+2. If the inventory is unavailable or unexpectedly sparse, verify schema read access on the queried domain controller before drawing conclusions.
+3. Document and test planned schema extensions through change control. Review Schema Admins membership and use directory change auditing to monitor edits that this inventory cannot show.
+
+#### Related tests
+
+- [AD-SCH-03](https://maester.dev/docs/tests/AD-SCH-03) reports the schema version and lists the visible class definitions.
 
 <!--- Results --->
 %TestResult%

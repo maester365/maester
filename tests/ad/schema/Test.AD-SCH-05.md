@@ -1,40 +1,36 @@
-The Local Administrator Password Solution (LAPS) is a critical security tool that:
+Checks whether the base **Windows Local Administrator Password Solution (Windows LAPS)** schema is ready for Active Directory backup. When configured, Windows LAPS manages and rotates unique local administrator passwords, reducing the risk that a password compromised on one device can be reused on others.
 
-- **Manages local admin passwords**: Automatically rotates passwords on domain-joined computers
-- **Prevents lateral movement**: Eliminates shared local administrator passwords
-- **Secure storage**: Stores passwords securely in Active Directory attributes
-- **Access control**: Controls who can retrieve local administrator passwords
-- **Audit trail**: Logs password access for compliance
+#### Control type
 
-Without LAPS, organizations commonly face these risks:
-- **Pass-the-hash attacks**: Attackers use shared local credentials to move laterally
-- **Persistent access**: Compromised local accounts provide ongoing access
-- **Credential stuffing**: Shared passwords reused across multiple systems
-- **Compliance failures**: Many frameworks require unique local admin passwords
+**Preventive** — checks a prerequisite for the control, not whether the control is deployed.
 
-#### Control Type
+#### How the test works
 
-**Preventive**
+This check requires an Active Directory connection over LDAPS or StartTLS.
 
-#### Security Recommendation
+The report shows the Active Directory backup schema status for **Windows LAPS** and **legacy Microsoft LAPS** separately:
 
-Deploy LAPS across your entire domain:
+- **Base schema ready:** both definitions for that variant were visible.
+- **Incomplete base schema:** only one definition was visible.
+- **Schema not detected:** neither definition was visible to the querying account.
 
-1. **Install LAPS**: Download from Microsoft and extend the AD schema
-2. **Group Policy**: Configure password rotation policies (recommended: every 30 days)
-3. **Access controls**: Limit who can read the ms-Mcs-AdmPwd attribute
-4. **Monitoring**: Alert on password retrieval events
-5. **Legacy LAPS**: Consider upgrading to Windows LAPS (built into Windows 11/Server 2022)
+The individual definitions appear below the statuses as evidence:
 
-#### How the Test Works
+- **Windows LAPS** — `msLAPS-Password` and `msLAPS-PasswordExpirationTime`. Only this pair determines the verdict.
+- **Legacy Microsoft LAPS** — `ms-Mcs-AdmPwd` and `ms-Mcs-AdmPwdExpirationTime`. These can remain after migration and do not prove legacy clients are active.
 
-This test checks for the presence of LAPS schema attributes (ms-Mcs-AdmPwd) to determine if LAPS has been installed and configured in the Active Directory environment.
+A pass does not verify computer class links, encryption extensions, client policy, backup, or rotation. No password values are read. Microsoft Entra ID–only backup does not need the Active Directory schema extension.
 
-#### Related Tests
+#### Remediation action
 
-- `Test-MtAdComputerUnconstrainedDelegationCount` - Check for delegation risks
-- `Test-MtAdUserPasswordNeverExpiresCount` - Identify password policy gaps
-- `Test-MtAdPasswordComplexityRequired` - Verify password policies
+1. Confirm that Windows LAPS is intended to back up passwords to Active Directory and verify schema read access on the queried domain controller.
+2. If the definitions are missing and AD backup is intended, follow Microsoft's [Windows LAPS deployment guide for Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory) to extend the schema.
+3. Verify the deployment separately: confirm the intended backup and rotation policy, review encryption settings, limit password retrieval to authorized administrators, and monitor retrieval through your auditing process.
+4. If legacy Microsoft LAPS is still in use, plan the [migration to Windows LAPS](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-migration).
+
+#### Related links
+
+- [Windows LAPS schema and rights extensions](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-technical-reference)
 
 <!--- Results --->
 %TestResult%

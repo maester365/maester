@@ -215,6 +215,19 @@ The computer and domain-computer checks were consolidated in the same way. Histo
 
 `AD-GPOL-04` retains its no-enforced-links pass/fail rule with a default severity of **Low**. Review any configuration that deliberately overrides its earlier **Info** severity.
 
+## Retired schema test IDs
+
+| Retired ID | Consolidated into |
+|---|---|
+| AD-SCH-02 | AD-SCH-01 (schema creation-year inventory) |
+| AD-SCH-04 | AD-SCH-03 (schema version and class inventory) |
+
+Both inventories now report **Investigate**. Exact retired IDs work with `-TestId` and `-ExcludeTestId` (and the corresponding `Selection` config fields). Legacy `-Tag` and `-ExcludeTag` selectors still work. Review old exclusions: excluding a retired ID excludes the entire combined check, even if you include it by its current ID. AD-SCH-05 remains separate and reports Windows LAPS and legacy Microsoft LAPS schema status.
+
+Use the surviving ID in `TestSettings` rows; the aliases above apply to selection only.
+
+These three checks share a cached `Invoke-MtADQuery` against the schema naming context of the validated domain controller. The query requires LDAPS or StartTLS; the checks do not fall back to unencrypted LDAP. The legacy `Get-MtADDomainState -Categories Schema` collector is unchanged.
+
 ## Known Misleading Outcomes
 
 The following behaviors can hide incomplete access. They are documented here so operators do not misinterpret empty or partial results as proof of a clean configuration.
