@@ -523,7 +523,7 @@
                   }
                   $exchangeUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
                      Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |
-                     Select-Object -ExpandProperty UserPrincipalName -First 1 -ErrorAction SilentlyContinue
+                     Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
                   Add-ConnectionResult -Name 'Exchange Online' -Status 'Connected' -Details $exchangeUpn
                } catch [Management.Automation.CommandNotFoundException] {
                   Write-Verbose 'The Exchange Online module is not installed. For more information see https://learn.microsoft.com/powershell/exchange/exchange-online-powershell-v2'
@@ -548,7 +548,7 @@
                }
                'O365Default'      = @{
                   ConnectionUri    = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'
-                  AuthZEndpointUri = 'https://login.microsoftonline.com/common'
+                  AuthZEndpointUri = 'https://login.microsoftonline.com/organizations'
                }
                # Microsoft documents the organizations endpoint for the US Government clouds:
                # https://learn.microsoft.com/powershell/exchange/connect-to-scc-powershell
@@ -562,7 +562,7 @@
                }
                Default            = @{
                   ConnectionUri    = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'
-                  AuthZEndpointUri = 'https://login.microsoftonline.com/common'
+                  AuthZEndpointUri = 'https://login.microsoftonline.com/organizations'
                }
             }
             Write-Verbose 'Connecting to Microsoft Security & Compliance PowerShell'
@@ -589,42 +589,50 @@
             } elseif (-not $exchangeModuleInstalled) {
                Add-ConnectionResult -Name 'Security & Compliance' -Status 'Not installed' -Details 'Run: Install-Module ExchangeOnlineManagement -Scope CurrentUser'
             } else {
-               try {
-                  # Both attempts below use the endpoints of the chosen cloud, so a retry never falls back to Commercial.
-                  $securityComplianceEnvironment = if ($Environments.ContainsKey($ExchangeEnvironmentName)) { $Environments[$ExchangeEnvironmentName] } else { $Environments['Default'] }
-                  $securityComplianceEndpoint = @{
-                     ConnectionUri                   = $securityComplianceEnvironment.ConnectionUri
-                     AzureADAuthorizationEndpointUri = $securityComplianceEnvironment.AuthZEndpointUri
+               # Every attempt uses the endpoints of the chosen cloud, so a retry never falls back to Commercial.
+               $securityComplianceEnvironment = if ($Environments.ContainsKey($ExchangeEnvironmentName)) { $Environments[$ExchangeEnvironmentName] } else { $Environments['Default'] }
+               $securityComplianceParams = @{
+                  ConnectionUri                   = $securityComplianceEnvironment.ConnectionUri
+                  AzureADAuthorizationEndpointUri = $securityComplianceEnvironment.AuthZEndpointUri
+                  BypassMailboxAnchoring          = $true
+                  ShowBanner                      = $false
+                  ErrorAction                     = 'Stop'
+               }
+               # Sign in as the user of the newest Exchange Online session: without a UPN, the Windows sign-in
+               # broker (WAM) can time out. App-only sessions report a placeholder, OAuthUser@<organization>. #875
+               $exchangeUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
+                  Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |
+                  Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
+               $signInAttempts = @(
+                  if ($exchangeUpn -and $exchangeUpn -notlike 'OAuthUser@*') { @{ UserPrincipalName = $exchangeUpn } }
+                  @{}
+               )
+               $securityComplianceError = $null
+               foreach ($signIn in $signInAttempts) {
+                  try {
+                     Write-Verbose "Signing in to Security & Compliance $(if ($signIn.Count) { 'with the Exchange Online UPN' } else { 'without a UPN' })"
+                     Connect-IPPSSession @securityComplianceParams @signIn
+                     $securityComplianceConnected = $true
+                     break
+                  } catch {
+                     Write-Verbose "Failed to connect to the Security & Compliance PowerShell: $($_.Exception.Message)"
+                     # Report the first error; the verbose output has them all.
+                     if (-not $securityComplianceError) { $securityComplianceError = $_ }
+                     if ($_.Exception -is [Management.Automation.CommandNotFoundException]) { break }
                   }
-                  Connect-IPPSSession -BypassMailboxAnchoring @securityComplianceEndpoint -ShowBanner:$false -ErrorAction Stop
-                  $securityComplianceConnected = $true
+               }
+               if ($securityComplianceConnected) {
                   # The Exchange Online check above may have cached the session list before this connection existed.
                   $__MtSession.ExoCache.Remove('ConnectionInformation')
                   $securityComplianceUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
                      Where-Object { $_.IsEopSession -eq $true -and $_.State -eq 'Connected' } |
-                     Select-Object -ExpandProperty UserPrincipalName -First 1 -ErrorAction SilentlyContinue
+                     Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
                   Add-ConnectionResult -Name 'Security & Compliance' -Status 'Connected' -Details $securityComplianceUpn
-               } catch [Management.Automation.CommandNotFoundException] {
+               } elseif ($securityComplianceError.Exception -is [Management.Automation.CommandNotFoundException]) {
                   Write-Verbose 'The Exchange Online module is not installed. For more information see https://learn.microsoft.com/powershell/exchange/exchange-online-powershell-v2'
                   Add-ConnectionResult -Name 'Security & Compliance' -Status 'Not installed' -Details 'Run: Install-Module ExchangeOnlineManagement -Scope CurrentUser'
-               } catch {
-                  Write-Verbose "The first Security & Compliance connection attempt failed: $($_.Exception.Message)"
-                  # Cache the connection information to avoid multiple calls to Get-ConnectionInformation. See https://github.com/maester365/maester/pull/1207
-                  $ExoUPN = Get-MtExo -Request ConnectionInformation | Select-Object -ExpandProperty UserPrincipalName -First 1 -ErrorAction SilentlyContinue
-                  if ($ExoUPN) {
-                     Write-Verbose "Attempting to connect to the Security & Compliance PowerShell using UPN '$ExoUPN' derived from the ExchangeOnline connection."
-                     try {
-                        Connect-IPPSSession -BypassMailboxAnchoring @securityComplianceEndpoint -UserPrincipalName $ExoUPN -ShowBanner:$false -ErrorAction Stop
-                        $securityComplianceConnected = $true
-                        $__MtSession.ExoCache.Remove('ConnectionInformation')
-                        Add-ConnectionResult -Name 'Security & Compliance' -Status 'Connected' -Details "Using UPN $ExoUPN from Exchange Online"
-                     } catch {
-                        Write-Verbose "Failed to connect to the Security & Compliance PowerShell: $($_.Exception.Message)"
-                        Add-ConnectionResult -Name 'Security & Compliance' -Status 'Failed' -Details (Get-ErrorSummary $_)
-                     }
-                  } else {
-                     Add-ConnectionResult -Name 'Security & Compliance' -Status 'Failed' -Details 'Connect to Exchange Online first'
-                  }
+               } else {
+                  Add-ConnectionResult -Name 'Security & Compliance' -Status 'Failed' -Details (Get-ErrorSummary $securityComplianceError)
                }
             }
 
