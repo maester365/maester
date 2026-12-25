@@ -40,6 +40,21 @@
         return
     }
 
+    # Azure Automation runbooks do not display Write-Progress or Write-Host in the job Output pane.
+    # Emit top-level phase progress through Write-MtConsoleLine (skipping per-test calls while tests run
+    # so test return values are never affected).
+    if ($__MtSession -and $__MtSession.Console -and $__MtSession.Console.PSObject.Properties['AzureAutomation'] -and $__MtSession.Console.AzureAutomation) {
+        if (-not $Completed -and -not $script:__MtInTestRun) {
+            $statusText = if ($Status) {
+                $raw = if ($Status -is [string]) { $Status } else { Out-String -InputObject $Status }
+                $raw.Trim()
+            } else { '' }
+            $line = if ($statusText) { "${Activity}: $statusText" } else { $Activity }
+            Write-MtConsoleLine $line
+        }
+        return
+    }
+
     try {
         $Activity = "🔥 $Activity"
 

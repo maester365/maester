@@ -489,6 +489,11 @@
         # Reset the graph cache and urls to avoid stale data.
         Clear-ModuleVariable
         $__MtSession.Console = $console
+        $__MtSession.ConsoleOutputStream = if ($console.PSObject.Properties['AzureAutomation'] -and $console.AzureAutomation) {
+            if ($PassThru) { 'Verbose' } else { 'Output' }
+        } else {
+            'Host'
+        }
 
         # What Write-Warning and Write-Error write in this command and its helpers is collected while the full-screen
         # dashboard has the screen (see below), and from the start for -OnEvent, which sends it as log events.
@@ -561,6 +566,11 @@
                 $console = Get-MtConsoleMode -Requested $configConsoleMode -NonInteractive:$NonInteractive
             }
             $__MtSession.Console = $console
+            $__MtSession.ConsoleOutputStream = if ($console.PSObject.Properties['AzureAutomation'] -and $console.AzureAutomation) {
+                if ($PassThru) { 'Verbose' } else { 'Output' }
+            } else {
+                'Host'
+            }
         }
         # The logo comes after the config, so that Output.ConsoleMode (Plain, for example) applies to it too.
         if ( $NonInteractive.IsPresent -or $NoLogo.IsPresent ) {
@@ -636,7 +646,8 @@
         $graphChecked = $false
         if ($SkipGraphConnect) {
             if (-not $NonInteractive.IsPresent) {
-                Write-Host '🔥 Skipping graph connection check' -ForegroundColor Yellow
+                $skipMsg = "$(if ($console.Unicode) { '🔥 ' })Skipping graph connection check"
+                Write-MtConsoleLine (Format-MtConsoleText $skipMsg -Style Error -Console $console)
             }
         } elseif ($isMail -or $isTeamsChannelMessage) {
             Test-MtContext -SendMail:$isMail -SendTeamsMessage:$isTeamsChannelMessage `
@@ -1043,7 +1054,13 @@
                 Write-MtProgress -Activity 'Running tests' -Status "$(@($nativePlan | Where-Object Disposition -EQ 'Run').Count) native test(s)" -Force
                 # Not while the tests run: what a test writes is kept with its result.
                 if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues }
-                $nativeRows = @(Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity)
+                if ($__MtSession.ConsoleOutputStream -eq 'Output') {
+                    $nativeRowList = [System.Collections.Generic.List[object]]::new()
+                    Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity -ResultList $nativeRowList
+                    $nativeRows = $nativeRowList.ToArray()
+                } else {
+                    $nativeRows = @(Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity)
+                }
                 if ($collectDashboardMessages) { $PSDefaultParameterValues = $collectingDefaults }
             }
             $nativeTimer.Stop()
@@ -1057,7 +1074,13 @@
                     if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues; $collectDashboardMessages = $false }
                 }
                 Write-MtRunLogEvent "Running the Pester-format tests in $($pesterRunPath.Count) file(s). Their results come with the results of the run."
-                $provider = Invoke-MtPesterProvider -Filter $pesterFilter -Configuration $PesterConfiguration -Verbosity $Verbosity
+                $previousInTestRun = $script:__MtInTestRun
+                $script:__MtInTestRun = $true
+                try {
+                    $provider = Invoke-MtPesterProvider -Filter $pesterFilter -Configuration $PesterConfiguration -Verbosity $Verbosity
+                } finally {
+                    $script:__MtInTestRun = $previousInTestRun
+                }
                 if ($provider.Unavailable) {
                     # Pester is not installed: each Pester-format test becomes an Error row; native results stand.
                     Write-Warning 'This run includes Pester-format tests, but Pester 5.7.1 or later is not installed, so they were not run. Install it with: Install-Module Pester -MinimumVersion 5.7.1 -Scope CurrentUser'
@@ -1313,6 +1336,7 @@
         Restore-MtConsoleEncoding
         # The console mode is this run's: a later Invoke-MtTest works out its own.
         $__MtSession.Console = $null
+        $__MtSession.ConsoleOutputStream = $null
         # Telemetry is sent in the background; give the end event a moment in case PowerShell exits next.
         Wait-MtTelemetry
     }

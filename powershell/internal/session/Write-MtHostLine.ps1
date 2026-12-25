@@ -17,5 +17,11 @@
 
     $renderer = $script:__MtConsoleRenderer
     if ($renderer) { $renderer.Pause() }
-    try { $Host.UI.WriteLine($Text) } finally { if ($renderer) { $renderer.Resume() } }
+    try {
+        if ($__MtSession -and $__MtSession.Console -and $__MtSession.Console.PSObject.Properties['AzureAutomation'] -and $__MtSession.Console.AzureAutomation) {
+            Write-Verbose $Text
+        } else {
+            $Host.UI.WriteLine($Text)
+        }
+    } finally { if ($renderer) { $renderer.Resume() } }
 }
