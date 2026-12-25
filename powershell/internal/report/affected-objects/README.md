@@ -277,7 +277,12 @@ With `-JsonEncoded` only json string values are rewritten, never property names,
 named like a property (`Severity`) cannot leave the report unparseable. Object ids and UPNs are
 found by their shape and looked up in a dictionary, and only the remaining values (display names
 and escaped forms) go into a regex alternation, so a tenant with tens of thousands of cached users
-does not slow redaction down. `Get-MtAffectedObjectUniqueId` is the
+does not slow redaction down. A display name that is also a whole word of the report's own text
+(a user called `Admin` while a test title says `global admin`) is left out of the map, because it
+could not be told apart from that text once the report is a string; the user's id and UPN are still
+redacted. `Get-MtUserIdentityReplacementMap` checks the title, name and description of the tests that
+did not report that user, because a check that runs once per user can have the name in its title.
+`Get-MtAffectedObjectUniqueId` is the
 single place the id is derived, so the html report, the json/markdown exports and the objects
 files all use the same token. It lower-cases the `System|Type|Id` identity before hashing,
 because the grouping that feeds it is case-insensitive while URL casing is not stable across
