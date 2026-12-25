@@ -1,4 +1,4 @@
-Ensure at least one **assigned** iOS app protection policy acts on the device threat level.
+﻿Ensure at least one **assigned** iOS app protection policy acts on the device threat level.
 
 A device compliance policy can refuse a jailbroken iPhone, but it only evaluates a device the organization **enrolled**. On an unenrolled phone the equivalent signal reaches the organization through the app protection policy: a mobile threat defense partner such as Microsoft Defender reports a threat level for the device, and the policy decides what the managed app does about it.
 
@@ -11,7 +11,7 @@ A level of **high** accepts every threat the partner reports, so this test treat
 
 This check has a prerequisite: a mobile threat defense connector must be set up and the app protection policy must be enabled for it, otherwise no threat level ever arrives.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 

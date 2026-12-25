@@ -1,4 +1,4 @@
-Ensure at least one **assigned** iOS app protection policy keeps organization data inside managed apps.
+﻿Ensure at least one **assigned** iOS app protection policy keeps organization data inside managed apps.
 
 **This is the control a device compliance policy cannot provide.** A tenant can require a compliant, passcode-protected, up-to-date iPhone and still let a user forward an attachment from Outlook into a personal cloud drive, paste a customer list into a note-taking app, or let iCloud back the whole mailbox up to a personal Apple account. Compliance evaluates the device; app protection evaluates what the app may do with the data.
 
@@ -11,7 +11,7 @@ Four settings decide whether organization data can leave the managed boundary:
 
 Any one of them left open is a route out, so all four are read from the **same** policy.
 
-Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user.
+Policies that are **not assigned** to any group are reported by this test but do not count towards a pass, because an app protection policy with no assignment is never applied to a user. When some assigned policies meet the requirement and others do not, the result is **Investigate** rather than a pass: which users are protected depends on which policy reaches them, and where a user receives both, Intune leaves the stricter policy in conflict.
 
 #### Remediation action
 
