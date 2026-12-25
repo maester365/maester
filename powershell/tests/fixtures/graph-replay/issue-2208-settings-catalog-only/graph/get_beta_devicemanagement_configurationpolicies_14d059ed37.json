@@ -1,0 +1,39 @@
+{
+  "note": "An assigned settings catalog policy that sets only Disable local admin merge, and a firewall policy; no Defender Antivirus policy and no security baseline.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies",
+    "key": "GET beta/devicemanagement/configurationpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0110",
+          "name": "Defender local admin merge",
+          "platforms": "windows10",
+          "technologies": "mdm",
+          "templateReference": {
+            "templateDisplayName": null,
+            "templateDisplayVersion": null,
+            "templateFamily": "none",
+            "templateId": ""
+          }
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0120",
+          "name": "Windows Firewall",
+          "platforms": "windows10",
+          "technologies": "mdm,microsoftSense",
+          "templateReference": {
+            "templateDisplayName": "Windows Firewall",
+            "templateDisplayVersion": "Version 1",
+            "templateFamily": "endpointSecurityFirewall",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0220_1"
+          }
+        }
+      ]
+    }
+  }
+}
