@@ -43,7 +43,7 @@
         if ($index -ge 0) { $path = $path.Substring(0, $index) }
         if ([string]::IsNullOrEmpty($path)) { continue }
         $version = if ($read.apiVersion) { [string]$read.apiVersion } else { $defaultVersion }
-        $patterns.Add(('^[a-z][a-z0-9+.-]*://[^/]+(?:/[^/?_]+)*?/{0}/{1}(?:[/?(]|_\[|$)' -f @([regex]::Escape($version), [regex]::Escape($path))))
+        $patterns.Add(('^[a-z][a-z0-9+.-]*://[^/]+(?:/(?:[^/?_]|_(?!\[))+)*?/{0}/{1}(?:[/?(]|_\[|$)' -f @([regex]::Escape($version), [regex]::Escape($path))))
     }
     if ($patterns.Count -eq 0) { return $false }
     $pattern = [regex]::new(($patterns -join '|'), [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
