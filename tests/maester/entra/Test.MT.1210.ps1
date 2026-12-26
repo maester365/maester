@@ -29,7 +29,7 @@
         Lifecycle = 'Preview',
         LongRunning,
         Author = 'agnivesh',
-        Contributor = 'FiraSenax'
+        Contributor = ('Dfrank77', 'FiraSenax')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
