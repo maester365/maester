@@ -93,7 +93,12 @@ Rules:
 
 Objects are written once and never changed, so an unchanged policy costs nothing in a new snapshot.
 A snapshot is complete only once its manifest exists; the manifest is written last, to a temp file
-renamed into place.
+renamed into place, and an existing manifest is never replaced.
+
+A snapshot id names the UTC second its run started in. `Backup-MtTenant` chooses it after it takes
+the tenant's lock: a run that finished earlier in the same second has written its manifest by then,
+so when `store.SnapshotExists(id)` is true the run waits for the next second and takes that id
+instead (it gives up after five tries). Two runs of one tenant therefore never share an id.
 
 ### Object envelope
 
@@ -147,7 +152,14 @@ level) removed. The object's file name is the SHA-256 of the whole envelope's by
 `status` per type: `complete`, `partial` (some children failed), `failed`, `skipped` (not enabled or
 not selected), `notLicensed`, `forbidden`. The snapshot `status` is `complete` when every selected
 type is `complete`, `skipped` or `notLicensed`, otherwise `partial`. Every failure is a `gap`, never
-silent.
+silent. Every catalogue entry that the run did not read is listed as `skipped`, with no objects, so
+a manifest names every type of the catalogue it was written with.
+
+A type is `partial` only after its list read succeeded: a child read failed for some objects (each
+kept without that child), or an object had no value for its key property and was left out (it has
+no key, so it cannot be matched in any snapshot). The list of keyed objects of a `partial` type is
+therefore whole, and comparison treats it as it treats `complete`. A failed list read makes the
+type `failed`, `forbidden` or `notLicensed`, with no objects.
 
 ## 3. Engine API (C#, `Maester.Engine.Backup`, in Maester.Engine.dll)
 
@@ -160,11 +172,24 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
 - `store.AcquireLock(string tenantId) : IDisposable` (fails when another run holds it; stale after 6 h)
 - `store.WriteObject(string type, string apiVersion, string source, string key, string name, string objectJson, string[] volatileProperties) : MtBackupObjectRef` (`Sha256`, `ContentHash`, `Key`, `Name`)
 - `store.WriteManifest(string manifestJson) : string` (returns the path)
-- `store.ListSnapshots(string tenantId = null) : MtBackupSnapshotInfo[]`
+- `store.ListSnapshots(string tenantId = null) : MtBackupSnapshotInfo[]` (null or empty lists every
+  tenant; PowerShell passes `$null` to a string parameter as `""`)
+- `store.SnapshotExists(string snapshotId) : bool`
 - `store.ReadManifest(string snapshotId) : string`, `store.ReadObject(string sha256) : string`
 - `MtBackupDiff.Compare(MtBackupStore store, string fromSnapshotId, string toSnapshotId) : MtBackupChange[]`
-  (`Type`, `Key`, `Name`, `Change` = Added | Removed | Changed, `Paths` = JSON paths of changed values,
-  ignoring `volatile` ones)
+  (`Type`, `Key`, `Name`, `Change` = Added | Removed | Changed | NotCompared, `Paths` = JSON paths of
+  changed values, ignoring `volatile` ones, `FromStatus` and `ToStatus` = the type's status in each
+  manifest, or `absent` when it does not list the type, and `Detail` = `"<from> → <to>"` for
+  NotCompared)
+
+  Only the objects of a type that is `complete` or `partial` in both snapshots are compared. Any
+  other pair of statuses gives one `NotCompared` change for the type (empty `Key`, no `Paths`)
+  instead of reporting each of its objects as Added or Removed: `entra/x: not compared (complete →
+  forbidden)`. No change is given when neither snapshot read the type (`skipped` or `absent` on both
+  sides) or it is `notLicensed` in both, so the skipped entries every manifest lists add nothing to
+  a comparison. A type that is `forbidden` or `failed` in both is reported, since its gap is still
+  there to fix. An object whose child read failed in one snapshot is compared as stored, so it can
+  show as Changed at that child's property; the manifest's gap for its key says why.
 
 ## 4. Commands (PowerShell)
 
@@ -176,7 +201,9 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
   returns the snapshot summary. Default path: `./maester-backup`.
 - `Get-MtBackup [-Path] [-TenantId] [-SnapshotId] [-Type]`: lists snapshots, or the objects of one.
 - `Compare-MtBackup [-Path] [-From <snapshotId>] [-To <snapshotId>]`: changes between two snapshots
-  (default: the last two for the connected tenant).
+  (default: the last two for the connected tenant). Rows carry `Change`, `Type`, `Key`, `Name`,
+  `Paths`, `Detail`, `FromStatus`, `ToStatus`, `From` and `To`; a type that was not compared is one
+  `NotCompared` row with its two statuses in `Detail`.
 - `Get-MtBackupCatalogue [-Service] [-Type]`: the catalogue entries.
 
 Mock data: a Graph replay scenario `backup-basic` under `powershell/tests/fixtures/graph-replay`.

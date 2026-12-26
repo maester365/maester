@@ -63,7 +63,9 @@
     "lastModifiedDateTime",
     "modifiedDateTime"
   ],
-  "redact": [],
+  "redact": [
+    "clientSecret"
+  ],
   "references": [],
   "permissions": [
     "IdentityUserFlow.Read.All"

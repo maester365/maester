@@ -53,4 +53,16 @@ Describe 'Compare-MtBackup' {
         Mock -ModuleName Maester Get-MgContext { $null }
         { Compare-MtBackup -Path $TestDrive } | Should -Throw '*-From and -To*'
     }
+
+    It 'passes on a type that was not compared, with its two statuses' {
+        Mock -ModuleName Maester Compare-MtBackupSnapshot {
+            [pscustomobject]@{ Type = 'entra/named-location'; Key = ''; Name = $null; Change = 'NotCompared'; Paths = @(); FromStatus = 'complete'; ToStatus = 'forbidden'; Detail = "complete $([char]0x2192) forbidden" }
+        }
+        $change = Compare-MtBackup -Path $TestDrive
+        $change.Change | Should -Be 'NotCompared'
+        $change.Type | Should -Be 'entra/named-location'
+        $change.FromStatus | Should -Be 'complete'
+        $change.ToStatus | Should -Be 'forbidden'
+        $change.Detail | Should -Be "complete $([char]0x2192) forbidden"
+    }
 }

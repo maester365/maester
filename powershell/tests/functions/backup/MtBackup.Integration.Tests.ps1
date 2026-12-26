@@ -20,9 +20,8 @@ Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEng
         Clear-MtGraphCache
         $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-basic'
         $script:Store = Join-Path $TestDrive 'store'
+        # Snapshot ids are named after the second the run started in: the second run waits for a free one.
         $script:First = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath
-        # Snapshot ids are named after the second the run started in.
-        Start-Sleep -Milliseconds 1100
         $script:Second = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath
     }
 
@@ -57,5 +56,20 @@ Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEng
 
     It 'finds no change between two snapshots of the same configuration' {
         @(Compare-MtBackup -Path $script:Store) | Should -BeNullOrEmpty
+    }
+
+    It 'gives the second of two quick runs its own snapshot id' {
+        $script:Second.SnapshotId | Should -Not -Be $script:First.SnapshotId
+        $script:Second.SnapshotId | Should -BeGreaterThan $script:First.SnapshotId
+    }
+
+    It 'reports a type a later run skipped as not compared, not its objects as removed' {
+        $third = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -Service entra
+        $changes = @(Compare-MtBackup -Path $script:Store -From $script:Second.SnapshotId -To $third.SnapshotId)
+        $changes | Should -Not -BeNullOrEmpty
+        $changes.Change | Should -Not -Contain 'Removed'
+        @($changes | Where-Object Change -ne 'NotCompared') | Should -BeNullOrEmpty
+        $changes.Type | ForEach-Object { $_ | Should -BeLike 'intune/*' }
+        $changes[0].Detail | Should -Be "complete $([char]0x2192) skipped"
     }
 }

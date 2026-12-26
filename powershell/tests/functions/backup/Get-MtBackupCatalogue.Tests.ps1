@@ -39,4 +39,15 @@ Describe 'Get-MtBackupCatalogue' {
         $null = Get-MtBackupCatalogue -WarningVariable warnings -WarningAction SilentlyContinue
         Should -Invoke -ModuleName Maester Test-Path -Times 1 -ParameterFilter { $LiteralPath -eq $expected }
     }
+
+    It 'redacts the secret <Property> of <Type> in the shipped catalogue' -ForEach @(
+        @{ Type = 'entra/identity-b2x-user-flow'; Property = 'clientSecret' }
+        @{ Type = 'entra/social-identity-provider'; Property = 'clientSecret' }
+        @{ Type = 'intune/azure-network-connection-windows365'; Property = 'adDomainPassword' }
+        @{ Type = 'intune/device-configuration'; Property = 'kioskModeExitCode' }
+    ) {
+        $entry = Get-MtBackupCatalogue -Type $Type
+        $entry | Should -Not -BeNullOrEmpty
+        @($entry.redact) | Should -Contain $Property
+    }
 }

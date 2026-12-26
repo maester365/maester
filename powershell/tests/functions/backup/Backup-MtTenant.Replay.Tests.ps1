@@ -28,6 +28,7 @@ Describe 'Backup-MtTenant in Graph replay (backup-basic)' {
         }
         Mock -ModuleName Maester Write-MtBackupManifest { $script:Manifest = $ManifestJson | ConvertFrom-Json; 'manifest.json' }
         Mock -ModuleName Maester Protect-MtBackupJson { $Json }
+        Mock -ModuleName Maester Test-MtBackupSnapshot { $false }
 
         $script:Summary = Backup-MtTenant -Path (Join-Path $TestDrive 'store') -CataloguePath $script:CataloguePath
         $script:Status = Get-MtGraphFixtureStatus

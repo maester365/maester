@@ -35,6 +35,25 @@
         $manifest | ConvertTo-Json -Depth 10
     }
 
+    # A manifest with several types, each @{ Type; Status; Objects }.
+    function New-TestTypedManifest {
+        param([string] $SnapshotId, [object[]] $Types)
+        $manifest = [ordered]@{
+            formatVersion = '1.0.0'; snapshotId = $SnapshotId; tenantId = $SnapshotId.Substring(17)
+            startedAt = '2026-12-26T01:45:00Z'; completedAt = '2026-12-26T01:46:10Z'; maesterVersion = '3.1.0'; status = 'partial'
+            types = @($Types | ForEach-Object {
+                    [ordered]@{
+                        type = $_.Type; status = $_.Status; count = @($_.Objects).Count
+                        objects = @($_.Objects | Where-Object { $_ } | ForEach-Object {
+                                [ordered]@{ key = $_.Key; name = $_.Name; sha256 = $_.Sha256; contentHash = $_.ContentHash }
+                            })
+                    }
+                })
+            gaps = @()
+        }
+        $manifest | ConvertTo-Json -Depth 10
+    }
+
     function Write-TestPolicy {
         param($Store, [string] $Key, [string] $Json, [string[]] $Volatile = @('modifiedDateTime'))
         $Store.WriteObject('entra/conditional-access-policy', 'beta', '/identity/conditionalAccess/policies', $Key, "Policy $Key", $Json, $Volatile)
@@ -203,6 +222,23 @@ Describe 'MtBackupStore' {
             "20261226T010000Z_$script:tenant", "20261226T030000Z_$script:tenant")
     }
 
+    It 'Lists every tenant for an empty tenant ID, as for null' {
+        foreach ($id in "20261226T010000Z_$script:tenant", "20261225T010000Z_$script:otherTenant") {
+            $null = $script:store.WriteManifest((New-TestManifest -SnapshotId $id))
+        }
+        $script:store.ListSnapshots('').SnapshotId | Should -Be @("20261225T010000Z_$script:otherTenant", "20261226T010000Z_$script:tenant")
+        $script:store.ListSnapshots([NullString]::Value).SnapshotId | Should -Be @("20261225T010000Z_$script:otherTenant", "20261226T010000Z_$script:tenant")
+    }
+
+    It 'Tells whether it holds a snapshot ID' {
+        $id = "20261226T010000Z_$script:tenant"
+        $script:store.SnapshotExists($id) | Should -BeFalse
+        $null = $script:store.WriteManifest((New-TestManifest -SnapshotId $id))
+        $script:store.SnapshotExists($id) | Should -BeTrue
+        $script:store.SnapshotExists("20261226T010001Z_$script:tenant") | Should -BeFalse
+        { $script:store.SnapshotExists('../x') } | Should -Throw '*not a valid snapshot ID*'
+    }
+
     It 'Holds the lock against a second run and releases it on Dispose' {
         $lock = $script:store.AcquireLock($script:tenant)
         $lockPath = Join-Path $script:root "locks/$script:tenant.lock"
@@ -291,5 +327,73 @@ Describe 'MtBackupDiff.Compare' {
 
     It 'Returns nothing when a snapshot is compared with itself' {
         [Maester.Engine.Backup.MtBackupDiff]::Compare($script:store, $script:toId, $script:toId) | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'MtBackupDiff.Compare with types that were not read in full' {
+    BeforeAll {
+        $script:store = [Maester.Engine.Backup.MtBackupStore]::Open((Join-Path $TestDrive 'status'))
+        $a1 = Write-TestPolicy -Store $script:store -Key 'a1' -Json '{"id":"a1"}'
+        $b1 = Write-TestPolicy -Store $script:store -Key 'b1' -Json '{"id":"b1","state":"on"}'
+        $b1Edited = Write-TestPolicy -Store $script:store -Key 'b1' -Json '{"id":"b1","state":"off"}'
+        $c1 = Write-TestPolicy -Store $script:store -Key 'c1' -Json '{"id":"c1"}'
+        $e1 = Write-TestPolicy -Store $script:store -Key 'e1' -Json '{"id":"e1"}'
+        $e2 = Write-TestPolicy -Store $script:store -Key 'e2' -Json '{"id":"e2"}'
+        $h1 = Write-TestPolicy -Store $script:store -Key 'h1' -Json '{"id":"h1"}'
+
+        $script:fromId = "20261225T010000Z_$script:tenant"
+        $script:toId = "20261226T010000Z_$script:tenant"
+        $null = $script:store.WriteManifest((New-TestTypedManifest -SnapshotId $script:fromId -Types @(
+                    @{ Type = 'test/a-now-forbidden'; Status = 'complete'; Objects = @($a1) }
+                    @{ Type = 'test/b-changed'; Status = 'complete'; Objects = @($b1) }
+                    @{ Type = 'test/c-was-skipped'; Status = 'skipped'; Objects = @() }
+                    @{ Type = 'test/d-skipped'; Status = 'skipped'; Objects = @() }
+                    @{ Type = 'test/e-partial'; Status = 'partial'; Objects = @($e1, $e2) }
+                    @{ Type = 'test/f-not-licensed'; Status = 'notLicensed'; Objects = @() }
+                    @{ Type = 'test/g-forbidden'; Status = 'forbidden'; Objects = @() }
+                    @{ Type = 'test/i-failed'; Status = 'failed'; Objects = @() }
+                )))
+        $null = $script:store.WriteManifest((New-TestTypedManifest -SnapshotId $script:toId -Types @(
+                    @{ Type = 'test/a-now-forbidden'; Status = 'forbidden'; Objects = @() }
+                    @{ Type = 'test/b-changed'; Status = 'complete'; Objects = @($b1Edited) }
+                    @{ Type = 'test/c-was-skipped'; Status = 'complete'; Objects = @($c1) }
+                    @{ Type = 'test/d-skipped'; Status = 'skipped'; Objects = @() }
+                    @{ Type = 'test/e-partial'; Status = 'partial'; Objects = @($e1) }
+                    @{ Type = 'test/f-not-licensed'; Status = 'notLicensed'; Objects = @() }
+                    @{ Type = 'test/g-forbidden'; Status = 'forbidden'; Objects = @() }
+                    @{ Type = 'test/h-new-type'; Status = 'complete'; Objects = @($h1) }
+                    @{ Type = 'test/i-failed'; Status = 'complete'; Objects = @() }
+                )))
+        $script:changes = [Maester.Engine.Backup.MtBackupDiff]::Compare($script:store, $script:fromId, $script:toId)
+    }
+
+    It 'Gives one NotCompared row for each type not read in full on both sides, instead of its objects' {
+        $script:changes.Type | Should -Be @(
+            'test/a-now-forbidden', 'test/b-changed', 'test/c-was-skipped', 'test/e-partial', 'test/g-forbidden', 'test/h-new-type', 'test/i-failed')
+        $script:changes.Change | Should -Be @('NotCompared', 'Changed', 'NotCompared', 'Removed', 'NotCompared', 'NotCompared', 'NotCompared')
+        $script:changes.Detail | Should -Be @(
+            "complete $([char]0x2192) forbidden", $null, "skipped $([char]0x2192) complete", $null,
+            "forbidden $([char]0x2192) forbidden", "absent $([char]0x2192) complete", "failed $([char]0x2192) complete")
+    }
+
+    It 'Names both statuses of a NotCompared type, with an empty key and no paths' {
+        $row = $script:changes[0]
+        $row.Key | Should -BeExactly ''
+        $row.FromStatus | Should -Be 'complete'
+        $row.ToStatus | Should -Be 'forbidden'
+        $row.Paths.Count | Should -Be 0
+        $row.FromSha256 | Should -BeNullOrEmpty
+    }
+
+    It 'Reports an object missing from a partial type as Removed, since its list read succeeded' {
+        $removed = $script:changes | Where-Object Type -eq 'test/e-partial'
+        $removed.Key | Should -Be 'e2'
+        $removed.FromStatus | Should -Be 'partial'
+        $removed.ToStatus | Should -Be 'partial'
+    }
+
+    It 'Says nothing of a type skipped in both, or notLicensed in both' {
+        $script:changes.Type | Should -Not -Contain 'test/d-skipped'
+        $script:changes.Type | Should -Not -Contain 'test/f-not-licensed'
     }
 }

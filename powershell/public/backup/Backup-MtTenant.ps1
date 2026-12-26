@@ -125,8 +125,18 @@
     $lock = Enter-MtBackupStoreLock -Store $store -TenantId $tenantId
     try {
         $invariant = [cultureinfo]::InvariantCulture
+        # The id names the second the run starts in, so it is chosen inside the lock: a run that finished in this
+        # same second has written its manifest by now, and this run waits for the next second rather than reuse its id.
+        $tenantId = $tenantId.ToLowerInvariant()
         $startedAt = [datetime]::UtcNow
         $snapshotId = '{0}_{1}' -f $startedAt.ToString('yyyyMMddTHHmmssZ', $invariant), $tenantId
+        for ($attempt = 1; Test-MtBackupSnapshot -Store $store -SnapshotId $snapshotId; $attempt++) {
+            if ($attempt -gt 5) { throw "The backup store already has snapshot '$snapshotId', and no free snapshot id was found." }
+            Write-Verbose "Backup: the store already has snapshot $snapshotId. Waiting for the next second."
+            Start-Sleep -Milliseconds ([Math]::Max(1, 1001 - $startedAt.Millisecond))
+            $startedAt = [datetime]::UtcNow
+            $snapshotId = '{0}_{1}' -f $startedAt.ToString('yyyyMMddTHHmmssZ', $invariant), $tenantId
+        }
         $typeRecords = [System.Collections.Generic.List[object]]::new()
         $gaps = [System.Collections.Generic.List[object]]::new()
         $objectCount = 0

@@ -35,17 +35,51 @@ namespace Maester.Engine.Backup
         /// <c>$</c>.</item>
         /// </list>
         /// <para>Numbers compare by their stored token text. Paths are returned in ordinal order without
-        /// duplicates. A manifest that lists the same (type, key) twice is rejected.</para>
+        /// duplicates. A manifest that lists the same (type, key), or the same type, twice is rejected.</para>
+        /// <para>Only the objects of a type whose status is <c>complete</c> or <c>partial</c> in both manifests
+        /// are compared (<see cref="IsComparable"/>): a partial type's list read succeeded and only child reads
+        /// failed, so its object list is whole and an object missing from it was removed. A type with any other
+        /// status on either side (<c>failed</c>, <c>forbidden</c>, <c>notLicensed</c>, <c>skipped</c>, or
+        /// <c>absent</c> when a manifest does not list it) gives one <c>NotCompared</c> change with an empty key,
+        /// the two statuses in <c>FromStatus</c> and <c>ToStatus</c> and <c>Detail</c> such as
+        /// <c>complete &#8594; forbidden</c>, instead of reporting every object as Added or Removed. No row is
+        /// given when neither snapshot read the type (skipped or absent on both sides) or it is notLicensed in both.</para>
         /// </remarks>
         public static MtBackupChange[] Compare(MtBackupStore store, string fromSnapshotId, string toSnapshotId)
         {
             if (store == null) throw new ArgumentNullException(nameof(store));
-            var from = ReadEntries(store, fromSnapshotId);
-            var to = ReadEntries(store, toSnapshotId);
+            var fromSnapshot = ReadSnapshot(store, fromSnapshotId);
+            var toSnapshot = ReadSnapshot(store, toSnapshotId);
+            var from = fromSnapshot.Entries;
+            var to = toSnapshot.Entries;
 
             var changes = new List<MtBackupChange>();
+
+            // Types that were not read in full in both snapshots: one NotCompared row each (or none, when
+            // neither snapshot holds data for the type and nothing about it changed), and their objects are left out.
+            var types = new SortedSet<string>(StringComparer.Ordinal);
+            types.UnionWith(fromSnapshot.Statuses.Keys);
+            types.UnionWith(toSnapshot.Statuses.Keys);
+            var notCompared = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string type in types)
+            {
+                string fromStatus = StatusOf(fromSnapshot, type);
+                string toStatus = StatusOf(toSnapshot, type);
+                if (IsComparable(fromStatus) && IsComparable(toStatus)) continue;
+                notCompared.Add(type);
+                if (IsQuiet(fromStatus, toStatus)) continue;
+                changes.Add(new MtBackupChange
+                {
+                    Type = type, Key = string.Empty, Name = null,
+                    Change = MtBackupChangeKind.NotCompared, Paths = Array.Empty<string>(),
+                    FromStatus = fromStatus, ToStatus = toStatus,
+                    Detail = fromStatus + " \u2192 " + toStatus,
+                });
+            }
+
             foreach (var pair in from)
             {
+                if (notCompared.Contains(pair.Value.Type ?? string.Empty)) continue;
                 MtBackupStore.ManifestObject later;
                 if (!to.TryGetValue(pair.Key, out later))
                 {
@@ -53,6 +87,7 @@ namespace Maester.Engine.Backup
                     {
                         Type = pair.Value.Type, Key = pair.Value.Key, Name = pair.Value.Name,
                         Change = MtBackupChangeKind.Removed, Paths = Array.Empty<string>(),
+                        FromStatus = StatusOf(fromSnapshot, pair.Value.Type), ToStatus = StatusOf(toSnapshot, pair.Value.Type),
                         FromSha256 = pair.Value.Sha256,
                     });
                     continue;
@@ -63,16 +98,19 @@ namespace Maester.Engine.Backup
                     Type = later.Type, Key = later.Key, Name = later.Name ?? pair.Value.Name,
                     Change = MtBackupChangeKind.Changed,
                     Paths = ChangedPaths(store.ReadObject(pair.Value.Sha256), store.ReadObject(later.Sha256)),
+                    FromStatus = StatusOf(fromSnapshot, later.Type), ToStatus = StatusOf(toSnapshot, later.Type),
                     FromSha256 = pair.Value.Sha256, ToSha256 = later.Sha256,
                 });
             }
             foreach (var pair in to)
             {
+                if (notCompared.Contains(pair.Value.Type ?? string.Empty)) continue;
                 if (from.ContainsKey(pair.Key)) continue;
                 changes.Add(new MtBackupChange
                 {
                     Type = pair.Value.Type, Key = pair.Value.Key, Name = pair.Value.Name,
                     Change = MtBackupChangeKind.Added, Paths = Array.Empty<string>(),
+                    FromStatus = StatusOf(fromSnapshot, pair.Value.Type), ToStatus = StatusOf(toSnapshot, pair.Value.Type),
                     ToSha256 = pair.Value.Sha256,
                 });
             }
@@ -83,6 +121,38 @@ namespace Maester.Engine.Backup
                 return c != 0 ? c : string.CompareOrdinal(a.Key, b.Key);
             });
             return changes.ToArray();
+        }
+
+        /// <summary>Status of a type that a manifest does not list.</summary>
+        public const string AbsentStatus = "absent";
+
+        /// <summary>
+        /// True when a type with this manifest status was read in full: its list read succeeded, so every
+        /// object it has is in the snapshot (<c>complete</c>, or <c>partial</c>, where only child reads failed
+        /// or an object without a key was left out).
+        /// </summary>
+        public static bool IsComparable(string status)
+        {
+            return string.Equals(status, "complete", StringComparison.Ordinal) ||
+                string.Equals(status, "partial", StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// True when a type that is not compared needs no row: neither snapshot read it (skipped or absent on
+        /// both sides), or the tenant had no licence for it in both.
+        /// </summary>
+        private static bool IsQuiet(string fromStatus, string toStatus)
+        {
+            bool fromNone = fromStatus == "skipped" || fromStatus == AbsentStatus;
+            bool toNone = toStatus == "skipped" || toStatus == AbsentStatus;
+            if (fromNone && toNone) return true;
+            return fromStatus == "notLicensed" && toStatus == "notLicensed";
+        }
+
+        private static string StatusOf(Snapshot snapshot, string type)
+        {
+            string status;
+            return snapshot.Statuses.TryGetValue(type ?? string.Empty, out status) ? status : AbsentStatus;
         }
 
         /// <summary>
@@ -115,22 +185,45 @@ namespace Maester.Engine.Backup
             }
         }
 
-        private static Dictionary<string, MtBackupStore.ManifestObject> ReadEntries(MtBackupStore store, string snapshotId)
+        private sealed class Snapshot
         {
-            var map = new Dictionary<string, MtBackupStore.ManifestObject>(StringComparer.Ordinal);
+            public readonly Dictionary<string, MtBackupStore.ManifestObject> Entries =
+                new Dictionary<string, MtBackupStore.ManifestObject>(StringComparer.Ordinal);
+
+            public readonly Dictionary<string, string> Statuses = new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+
+        private static Snapshot ReadSnapshot(MtBackupStore store, string snapshotId)
+        {
+            var snapshot = new Snapshot();
             using (var doc = MtBackupJson.Parse(store.ReadManifest(snapshotId)))
             {
+                JsonElement types;
+                if (doc.RootElement.TryGetProperty("types", out types) && types.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var t in types.EnumerateArray())
+                    {
+                        string type = MtBackupStore.GetString(t, "type");
+                        if (type == null) continue;
+                        if (snapshot.Statuses.ContainsKey(type))
+                        {
+                            throw new InvalidDataException("Snapshot " + snapshotId + " lists type " + type + " twice.");
+                        }
+                        // A type record without a status is from no known writer: it is not compared.
+                        snapshot.Statuses.Add(type, MtBackupStore.GetString(t, "status") ?? "unknown");
+                    }
+                }
                 foreach (var o in MtBackupStore.EnumerateManifestObjects(doc.RootElement))
                 {
                     string id = o.Type + "\n" + o.Key;
-                    if (map.ContainsKey(id))
+                    if (snapshot.Entries.ContainsKey(id))
                     {
                         throw new InvalidDataException("Snapshot " + snapshotId + " lists " + o.Type + " '" + o.Key + "' twice.");
                     }
-                    map.Add(id, o);
+                    snapshot.Entries.Add(id, o);
                 }
             }
-            return map;
+            return snapshot;
         }
 
         private static void AddVolatile(JsonElement envelope, HashSet<string> skip)
