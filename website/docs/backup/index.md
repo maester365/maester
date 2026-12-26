@@ -137,6 +137,30 @@ Compare-MtBackup -From '20261220T014500Z_<tenant id>' -To '20261226T014500Z_<ten
 With `-To` alone it compares that snapshot with the one before it. With `-From` alone it compares that snapshot with
 the latest one.
 
+### Browse backups in the console
+
+`Show-MtBackup` opens the store full screen in the console, so you can look around with the keyboard or the mouse
+instead of piping commands:
+
+```powershell
+Show-MtBackup
+Show-MtBackup -Path ~/backups/contoso -TenantId '<tenant id>'
+```
+
+It has three screens:
+
+- **Browse** (`1`): the types of a backup with their object counts and gaps, the objects of the selected type, and the
+  selected object's JSON. `b` chooses another backup and `/` filters the types or objects.
+- **Compare** (`2`): what was added, removed and changed between two backups (by default the one you are browsing and
+  the one before it; `f` and `t` choose others), with the diff of each change. `s` switches to a side-by-side diff.
+- **History** (`h` on an object): the object's versions, each a run of backups in which it did not change, diffed
+  with the version before. `l` shows line blame: each line of the object with the backup in which it last changed.
+
+Volatile properties, such as timestamps the service changes on its own, are hidden; `v` shows them. Move with the
+arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's JSON with `y`, and press `?` for every key
+and `q` to quit. Click to select and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in scripts
+use `Get-MtBackupObject` and `Compare-MtBackup`.
+
 ## Large data sets
 
 Some types hold a lot of objects: every user, every group with its members, every service principal. They are the

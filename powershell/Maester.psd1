@@ -140,6 +140,7 @@
         'Send-MtMail',
         'Send-MtTeamsMessage',
         'Set-MtConnectionState',
+        'Show-MtBackup',
         'Test-MtConditionalAccessWhatIf',
         'Test-MtConnection',
         'Test-MtPack',
