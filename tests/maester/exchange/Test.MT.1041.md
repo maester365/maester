@@ -27,18 +27,23 @@ Get-ManagementRoleAssignment -RoleAssignee $policy.Name | Where-Object { $_.Role
 
 ```powershell
 $policy = Get-RoleAssignmentPolicy | Where-Object { $_.IsDefault }
+$addInRoles = 'My Custom Apps', 'My Marketplace Apps', 'My ReadWriteMailbox Apps'
 if ($policy) {
-    Get-ManagementRoleAssignment -RoleAssignee $policy.Name | Where-Object { $_.Role -like "My*Apps" } | Remove-ManagementRoleAssignment -Confirm:$false
+    Get-ManagementRoleAssignment -RoleAssignee $policy.Name | Where-Object { $_.Role -in $addInRoles } | Remove-ManagementRoleAssignment -Confirm:$false
+} else {
+    Write-Warning 'No default role assignment policy was returned, so nothing was removed.'
 }
 ```
 
 1. Verify the changes:
 
 ```powershell
-Get-ManagementRoleAssignment -RoleAssignee $policy.Name | Where-Object { $_.Role -like "My*Apps" }
+$policy = Get-RoleAssignmentPolicy | Where-Object { $_.IsDefault }
+$policy.Name
+$policy.AssignedRoles
 ```
 
-The result should return no assignments.
+The result should show the name of the default policy, and the roles listed below it should not include **My Custom Apps**, **My Marketplace Apps** or **My ReadWriteMailbox Apps**.
 
 #### Related links
 
