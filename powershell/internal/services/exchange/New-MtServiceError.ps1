@@ -11,7 +11,7 @@
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object only.')]
     [CmdletBinding()]
-    [OutputType([System.Exception])]
+    [OutputType([System.InvalidOperationException])]
     param(
         [Parameter(Mandatory)] [string] $Command,
         [Parameter(Mandatory)] [int] $StatusCode,

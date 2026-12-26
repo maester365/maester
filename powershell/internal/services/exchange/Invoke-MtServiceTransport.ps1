@@ -13,7 +13,7 @@
     Returns one string per page, exactly as the service sent it.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string[]], [object[]])]
     param(
         # The connection kept by Set-MtServiceToken.
         [Parameter(Mandatory)]

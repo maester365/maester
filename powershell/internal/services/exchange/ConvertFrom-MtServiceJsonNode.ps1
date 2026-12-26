@@ -5,6 +5,7 @@
     annotation. Used by ConvertFrom-MtServiceJson.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject], [object[]], [hashtable], [string], [bool], [datetime], [decimal], [guid], [int16], [int32], [int64], [uint32], [uint64], [timespan])]
     param(
         [Parameter()] [AllowNull()] [object] $Node,
         [Parameter()] [AllowNull()] [string] $Type
