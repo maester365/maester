@@ -49,7 +49,10 @@
     "lastModifiedDateTime",
     "modifiedDateTime"
   ],
-  "redact": [],
+  "redact": [
+    "key",
+    "secretText"
+  ],
   "references": [
     "$.owners[*]",
     "$.appRoleAssignedTo[*].principalId",

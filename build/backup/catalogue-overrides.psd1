@@ -529,7 +529,7 @@
             Permissions = @('Group.Read.All', 'Member.Read.Hidden')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/group' }
             Notes = 'Direct members and owners, as sorted ids (GET /groups/{id}/members and /owners, batched twenty groups to a request and paged at 999). A dynamic group''s members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership.' }
-        @{ Kind = 'graph'; Service = 'entra'; Path = '/servicePrincipals'; ApiVersion = 'v1.0'; Name = 'service-principal'; DisplayName = 'Service principal (enterprise app)'; Tier = 'directory'; Category = 'ServicePrincipals'; M365Dsc = @('AADServicePrincipal'); Top = 999
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/servicePrincipals'; ApiVersion = 'v1.0'; Name = 'service-principal'; DisplayName = 'Service principal (enterprise app)'; Tier = 'directory'; Category = 'ServicePrincipals'; M365Dsc = @('AADServicePrincipal'); Top = 999; Redact = @('secretText', 'key')
             Children = @(
                 @{ Property = 'owners'; Path = '/servicePrincipals/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 }
                 @{ Property = 'appRoleAssignedTo'; Path = '/servicePrincipals/{id}/appRoleAssignedTo'; Top = 999 }
@@ -538,7 +538,7 @@
             Permissions = @('Application.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/serviceprincipal' }
             Notes = 'Every service principal, Microsoft''s own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo.' }
-        @{ Kind = 'graph'; Service = 'entra'; Path = '/applications'; ApiVersion = 'v1.0'; Group = 'graph:applications#directory'; EntraExporter = $true; Maester = $true; Name = 'application'; DisplayName = 'App registration'; Tier = 'directory'; Category = 'Applications'; M365Dsc = @('AADApplication'); Top = 999
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/applications'; ApiVersion = 'v1.0'; Group = 'graph:applications#directory'; EntraExporter = $true; Maester = $true; Name = 'application'; DisplayName = 'App registration'; Tier = 'directory'; Category = 'Applications'; M365Dsc = @('AADApplication'); Top = 999; Redact = @('secretText', 'key')
             Children = @(@{ Property = 'owners'; Path = '/applications/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 })
             References = @('$.owners[*]')
             Permissions = @('Application.Read.All')
