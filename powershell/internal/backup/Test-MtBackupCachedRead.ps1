@@ -37,12 +37,13 @@
     $reads = @([pscustomobject]@{ path = $source.path; apiVersion = $defaultVersion }) + @($Entry.children | Where-Object { $_ })
     foreach ($read in $reads) {
         $path = ([string]$read.path).Trim('/')
-        # The collection: the path up to its first {id}.
+        # The collection: the path up to its first {id}. A registered endpoint can have a base path of its own
+        # (https://proxy.example/graph/v1.0/...), so any path segments may come before the version.
         $index = $path.IndexOf('/{')
         if ($index -ge 0) { $path = $path.Substring(0, $index) }
         if ([string]::IsNullOrEmpty($path)) { continue }
         $version = if ($read.apiVersion) { [string]$read.apiVersion } else { $defaultVersion }
-        $patterns.Add(('^[a-z][a-z0-9+.-]*://[^/]+/{0}/{1}(?:[/?(]|_\[|$)' -f @([regex]::Escape($version), [regex]::Escape($path))))
+        $patterns.Add(('^[a-z][a-z0-9+.-]*://[^/]+(?:/[^/?_]+)*?/{0}/{1}(?:[/?(]|_\[|$)' -f @([regex]::Escape($version), [regex]::Escape($path))))
     }
     if ($patterns.Count -eq 0) { return $false }
     $pattern = [regex]::new(($patterns -join '|'), [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
