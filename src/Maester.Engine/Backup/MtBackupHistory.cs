@@ -24,7 +24,8 @@ namespace Maester.Engine.Backup
         /// <see cref="MtBackupDiff.IsComparable"/>) say anything about it. In such a snapshot an object that is not
         /// listed was removed: the version before ends, and its <see cref="MtBackupObjectVersion.RemovedInSnapshotId"/>
         /// names that snapshot. A snapshot that did not read the type (a gap, a skipped type, or a manifest that does
-        /// not list it) neither ends nor extends a version; it is listed in
+        /// not list it), or read it in another <c>scope</c> than the snapshot that last held the object (such as
+        /// <c>cloudOnly</c> users after a run that read every user) and does not hold it, neither ends nor extends a version; it is listed in
         /// <see cref="MtBackupObjectHistory.UnreadSnapshotIds"/>. Manifests that cannot be read are left out.</para>
         /// </remarks>
         public static MtBackupObjectHistory GetHistory(MtBackupStore store, string tenantId, string type, string key,
@@ -46,6 +47,7 @@ namespace Maester.Engine.Backup
             var unread = new List<string>();
             MtBackupObjectVersion current = null;
             bool removedSinceCurrent = false;
+            string lastSeenScope = null;
             string name = null;
             int read = 0;
 
@@ -54,11 +56,11 @@ namespace Maester.Engine.Backup
                 if (upTo != null && string.CompareOrdinal(info.SnapshotId, upTo) > 0) break;
                 if (info.Status == "invalid") continue;
 
-                string status;
+                string status, scope;
                 MtBackupStore.ManifestObject found;
                 try
                 {
-                    found = FindObject(store.ReadManifest(info.SnapshotId), type, objectKey, out status);
+                    found = FindObject(store.ReadManifest(info.SnapshotId), type, objectKey, out status, out scope);
                 }
                 catch (Exception ex) when (ex is IOException || ex is FormatException || ex is InvalidDataException)
                 {
@@ -73,6 +75,13 @@ namespace Maester.Engine.Backup
                 }
                 if (found == null)
                 {
+                    // A snapshot that read the type in another scope (such as cloud-only users after a run that read
+                    // them all) says nothing about an object outside that scope: it is unread, not a removal.
+                    if (current != null && !removedSinceCurrent && !string.Equals(scope, lastSeenScope, StringComparison.Ordinal))
+                    {
+                        unread.Add(info.SnapshotId);
+                        continue;
+                    }
                     if (current != null && !removedSinceCurrent)
                     {
                         current.RemovedInSnapshotId = info.SnapshotId;
@@ -82,6 +91,7 @@ namespace Maester.Engine.Backup
                 }
 
                 if (found.Name != null) name = found.Name;
+                lastSeenScope = scope;
                 if (current != null && !removedSinceCurrent &&
                     string.Equals(current.ContentHash, found.ContentHash, StringComparison.Ordinal))
                 {
@@ -141,15 +151,22 @@ namespace Maester.Engine.Backup
         /// <param name="type">Catalogue type.</param>
         /// <param name="key">Object key; null or empty for a singleton.</param>
         /// <param name="atSnapshotId">Blame the object as it was in this snapshot. Null: the newest snapshot that holds it.</param>
-        /// <returns>The lines, in order. Empty when the object is not in the snapshot (or in no snapshot).</returns>
+        /// <returns>
+        /// The lines, in order. Empty when no snapshot holds the object, or when <paramref name="atSnapshotId"/> is given
+        /// and that snapshot does not hold it (it was removed, the snapshot did not read the type, or there is no such snapshot).
+        /// </returns>
         /// <remarks>See <see cref="Blame(MtBackupStore, MtBackupObjectHistory)"/>.</remarks>
         public static MtBackupBlameLine[] Blame(MtBackupStore store, string tenantId, string type, string key, string atSnapshotId = null)
         {
             var history = GetHistory(store, tenantId, type, key, atSnapshotId);
             if (history.Versions.Length == 0) return Array.Empty<MtBackupBlameLine>();
             var last = history.Versions[history.Versions.Length - 1];
-            // Removed by the snapshot asked for: there is nothing to blame.
-            if (atSnapshotId != null && last.RemovedInSnapshotId != null) return Array.Empty<MtBackupBlameLine>();
+            // A snapshot asked for must hold the object itself: not when it was removed by then, when that snapshot did
+            // not read its type, or when there is no such snapshot. Blame never stands in older text for unknown state.
+            if (!string.IsNullOrEmpty(atSnapshotId) && !string.Equals(last.LastSnapshotId, atSnapshotId, StringComparison.Ordinal))
+            {
+                return Array.Empty<MtBackupBlameLine>();
+            }
             return Blame(store, history);
         }
 
@@ -224,73 +241,91 @@ namespace Maester.Engine.Backup
 
         /// <summary>
         /// The lines of two texts that a shortest edit script keeps, as (index in <paramref name="a"/>, index in
-        /// <paramref name="b"/>) pairs in order. Myers' O((N+M)D) algorithm, after the common head and tail are matched.
+        /// <paramref name="b"/>) pairs in order. Myers' O((N+M)D) algorithm in its linear-space form (divide and
+        /// conquer on the middle snake), so memory stays proportional to the number of lines however many differ.
         /// </summary>
         internal static List<KeyValuePair<int, int>> MatchLines(string[] a, string[] b)
         {
             var matches = new List<KeyValuePair<int, int>>();
-            int head = 0;
-            while (head < a.Length && head < b.Length && string.Equals(a[head], b[head], StringComparison.Ordinal)) head++;
-            int tail = 0;
-            while (tail < a.Length - head && tail < b.Length - head &&
-                string.Equals(a[a.Length - 1 - tail], b[b.Length - 1 - tail], StringComparison.Ordinal)) tail++;
-
-            for (int i = 0; i < head; i++) matches.Add(new KeyValuePair<int, int>(i, i));
-            matches.AddRange(Myers(a, b, head, a.Length - tail, head, b.Length - tail));
-            for (int i = tail; i > 0; i--) matches.Add(new KeyValuePair<int, int>(a.Length - i, b.Length - i));
+            if (a == null || b == null) return matches;
+            int size = a.Length + b.Length + 3;
+            var forward = new int[size];
+            var backward = new int[size];
+            MatchRange(a, 0, a.Length, b, 0, b.Length, matches, forward, backward);
             return matches;
         }
 
-        private static List<KeyValuePair<int, int>> Myers(string[] a, string[] b, int aStart, int aEnd, int bStart, int bEnd)
+        private static void MatchRange(string[] a, int aLo, int aHi, string[] b, int bLo, int bHi,
+            List<KeyValuePair<int, int>> matches, int[] forward, int[] backward)
         {
-            int n = aEnd - aStart, m = bEnd - bStart;
-            var result = new List<KeyValuePair<int, int>>();
-            if (n == 0 || m == 0) return result;
-
-            int max = n + m;
-            int offset = max;
-            var v = new int[2 * max + 2];
-            var trace = new List<int[]>();
-            int d;
-            for (d = 0; d <= max; d++)
+            while (aLo < aHi && bLo < bHi && string.Equals(a[aLo], b[bLo], StringComparison.Ordinal))
             {
-                trace.Add((int[])v.Clone());
-                bool done = false;
+                matches.Add(new KeyValuePair<int, int>(aLo, bLo));
+                aLo++; bLo++;
+            }
+            int aEnd = aHi, bEnd = bHi;
+            while (aEnd > aLo && bEnd > bLo && string.Equals(a[aEnd - 1], b[bEnd - 1], StringComparison.Ordinal)) { aEnd--; bEnd--; }
+
+            if (aLo < aEnd && bLo < bEnd)
+            {
+                // The first lines differ, so the edit distance is at least 1 and both halves are smaller than this range.
+                int x, y, u, v;
+                MiddleSnake(a, aLo, aEnd, b, bLo, bEnd, forward, backward, out x, out y, out u, out v);
+                MatchRange(a, aLo, x, b, bLo, y, matches, forward, backward);
+                for (int i = x, j = y; i < u; i++, j++) matches.Add(new KeyValuePair<int, int>(i, j));
+                MatchRange(a, u, aEnd, b, v, bEnd, matches, forward, backward);
+            }
+
+            for (int i = aEnd, j = bEnd; i < aHi; i++, j++) matches.Add(new KeyValuePair<int, int>(i, j));
+        }
+
+        /// <summary>
+        /// Finds the middle snake of an optimal edit path between a[aLo..aHi) and b[bLo..bHi) (Myers 1986, section 4b):
+        /// the diagonal run from (x, y) to (u, v), in absolute indexes, where the forward and backward searches meet.
+        /// </summary>
+        private static void MiddleSnake(string[] a, int aLo, int aHi, string[] b, int bLo, int bHi, int[] vf, int[] vb,
+            out int x, out int y, out int u, out int v)
+        {
+            int n = aHi - aLo, m = bHi - bLo;
+            int delta = n - m;
+            bool odd = (delta & 1) != 0;
+            int max = (n + m + 1) / 2;
+            int offset = max + 1;
+            vf[offset + 1] = 0;
+            vb[offset + 1] = 0;
+
+            for (int d = 0; d <= max; d++)
+            {
                 for (int k = -d; k <= d; k += 2)
                 {
-                    int x = (k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1])) ? v[offset + k + 1] : v[offset + k - 1] + 1;
-                    int y = x - k;
-                    while (x < n && y < m && string.Equals(a[aStart + x], b[bStart + y], StringComparison.Ordinal)) { x++; y++; }
-                    v[offset + k] = x;
-                    if (x >= n && y >= m) { done = true; break; }
+                    int px = (k == -d || (k != d && vf[offset + k - 1] < vf[offset + k + 1])) ? vf[offset + k + 1] : vf[offset + k - 1] + 1;
+                    int py = px - k;
+                    int sx = px, sy = py;
+                    while (px < n && py < m && string.Equals(a[aLo + px], b[bLo + py], StringComparison.Ordinal)) { px++; py++; }
+                    vf[offset + k] = px;
+                    int back = delta - k;
+                    if (odd && back >= -(d - 1) && back <= d - 1 && px + vb[offset + back] >= n)
+                    {
+                        x = aLo + sx; y = bLo + sy; u = aLo + px; v = bLo + py;
+                        return;
+                    }
                 }
-                if (done) break;
-            }
-
-            // Walk back through the saved frontiers; each diagonal step is a kept line.
-            int cx = n, cy = m;
-            for (int step = d; step > 0; step--)
-            {
-                int[] vPrev = trace[step];
-                int k = cx - cy;
-                int prevK = (k == -step || (k != step && vPrev[offset + k - 1] < vPrev[offset + k + 1])) ? k + 1 : k - 1;
-                int prevX = vPrev[offset + prevK];
-                int prevY = prevX - prevK;
-                while (cx > prevX && cy > prevY)
+                for (int k = -d; k <= d; k += 2)
                 {
-                    cx--; cy--;
-                    result.Add(new KeyValuePair<int, int>(aStart + cx, bStart + cy));
+                    int px = (k == -d || (k != d && vb[offset + k - 1] < vb[offset + k + 1])) ? vb[offset + k + 1] : vb[offset + k - 1] + 1;
+                    int py = px - k;
+                    int sx = px, sy = py;
+                    while (px < n && py < m && string.Equals(a[aHi - 1 - px], b[bHi - 1 - py], StringComparison.Ordinal)) { px++; py++; }
+                    vb[offset + k] = px;
+                    int ahead = delta - k;
+                    if (!odd && ahead >= -d && ahead <= d && px + vf[offset + ahead] >= n)
+                    {
+                        x = aHi - px; y = bHi - py; u = aHi - sx; v = bHi - sy;
+                        return;
+                    }
                 }
-                cx = prevX;
-                cy = prevY;
             }
-            while (cx > 0 && cy > 0)
-            {
-                cx--; cy--;
-                result.Add(new KeyValuePair<int, int>(aStart + cx, bStart + cy));
-            }
-            result.Reverse();
-            return result;
+            throw new InvalidOperationException("The line diff found no middle snake.");
         }
 
         private static string[] SplitLines(string canonical)
@@ -315,9 +350,10 @@ namespace Maester.Engine.Backup
         }
 
         /// <summary>The type's status in a manifest (<c>absent</c> when not listed) and the object with the key, or null.</summary>
-        private static MtBackupStore.ManifestObject FindObject(string manifestJson, string type, string key, out string status)
+        private static MtBackupStore.ManifestObject FindObject(string manifestJson, string type, string key, out string status, out string scope)
         {
             status = MtBackupDiff.AbsentStatus;
+            scope = string.Empty;
             using (var doc = MtBackupJson.Parse(manifestJson))
             {
                 JsonElement types;
@@ -326,6 +362,7 @@ namespace Maester.Engine.Backup
                 {
                     if (t.ValueKind != JsonValueKind.Object || !string.Equals(MtBackupStore.GetString(t, "type"), type, StringComparison.Ordinal)) continue;
                     status = MtBackupStore.GetString(t, "status") ?? "unknown";
+                    scope = MtBackupStore.GetString(t, "scope") ?? string.Empty;
                     JsonElement objects;
                     if (!t.TryGetProperty("objects", out objects) || objects.ValueKind != JsonValueKind.Array) return null;
                     foreach (var o in objects.EnumerateArray())
