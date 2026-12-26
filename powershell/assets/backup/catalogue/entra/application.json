@@ -14,7 +14,12 @@
     "expand": null,
     "filter": null,
     "headers": null,
-    "top": 999
+    "top": 999,
+    "delta": {
+      "select": [
+        "owners"
+      ]
+    }
   },
   "key": "id",
   "name": "displayName",
@@ -58,7 +63,7 @@
       "method": "PATCH",
       "path": "/applications/{id}"
     },
-    "notes": "Every app registration, with its owners as sorted ids. Graph never returns a client secret, so a restored app gets new ones (POST /applications/{id}/addPassword). An app deleted in the last 30 days is restored with its id from /directory/deletedItems. entra/application-federated-identity-credential keeps the federated credentials."
+    "notes": "Every app registration, with its owners as sorted ids (read for every app at once, GET /applications/delta?$select=owners). Graph never returns a client secret, so a restored app gets new ones (POST /applications/{id}/addPassword). An app deleted in the last 30 days is restored with its id from /directory/deletedItems. entra/application-federated-identity-credential keeps the federated credentials."
   },
   "enabled": true,
   "m365dsc": [

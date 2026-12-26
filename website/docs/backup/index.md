@@ -137,6 +137,38 @@ Compare-MtBackup -From '20261220T014500Z_<tenant id>' -To '20261226T014500Z_<ten
 With `-To` alone it compares that snapshot with the one before it. With `-From` alone it compares that snapshot with
 the latest one.
 
+### Browse backups in the console
+
+`Show-MtBackup` opens the store full screen in the console, so you can look around with the keyboard or the mouse
+instead of piping commands:
+
+```powershell
+Show-MtBackup
+Show-MtBackup -Path ~/backups/contoso -TenantId '<tenant id>'
+```
+
+It has four screens:
+
+- **Browse** (`1`): three panes. On the left, the backup's products (Entra ID, Intune and the rest), each opening to
+  its types with their object counts and gaps; in the middle, the objects of the selected type; on the right, the
+  selected object's JSON. The objects pane draws only the rows on screen, so a type with 100,000 users scrolls as
+  quickly as one with ten. `→` or `Enter` moves right (open a product, then its objects, then the JSON), `←` moves
+  back, `/` filters the types or the objects by name, and `b` chooses another backup.
+- **Search** (`s` or `Ctrl+F`): looks for text inside the objects, not only their names, so a user's UPN, an app ID or
+  a group ID finds the objects that hold it. It searches the selected type, its product or the whole backup (`Tab`
+  switches), shows each match with the property that holds the text, and lists results while it reads. `Enter` opens
+  the match in Browse.
+- **Compare** (`2`): what was added, removed and changed between two backups (by default the one you are browsing and
+  the one before it; `f` and `t` choose others), with the diff of each change. `s` switches to a side-by-side diff.
+- **History** (`h` on an object): the object's versions, each a run of backups in which it did not change, diffed
+  with the version before. `l` shows line blame: each line of the object with the backup in which it last changed.
+
+Above each object's JSON is the Graph address it was read from (`u` copies it). A details panel along the bottom, off until `i` turns it on, shows what else the backup recorded about the selected object: the address, its ID, API version, volatile properties, content hash, the file it is stored in and how many versions it has. For a type it shows the service's error when the type was not read. The header shows how long the backup took and which Maester version made it. Times are shown in the computer's time zone. Volatile properties, such as timestamps the service changes on its own,
+are hidden; `v` shows them. Move with the arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's
+JSON with `y`, and press `?` for every key and `q` to quit. Click to select (a click on a product opens it, a second
+click on an object moves to its JSON) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in
+scripts use `Get-MtBackupObject` and `Compare-MtBackup`.
+
 ## Large data sets
 
 Some types hold a lot of objects: every user, every group with its members, every service principal. They are the
@@ -169,7 +201,7 @@ Invoke-Maester -Backup -BackupAll
 | --- | --- | --- |
 | `Config` | every config-tier type | The configuration: what `Backup-MtTenant` backs up with no options. |
 | `Users` | `entra/user` | Each user's directory object: identity (UPN, names, mail, proxy addresses), account settings (enabled, user type, password policies, usage location), organisation details, licence assignment as the user holds it (`assignedLicenses`), on-premises sync attributes, and the id of the user's manager. |
-| `Groups` | `entra/group` | Each group's settings (type, membership rule, visibility, role-assignable, licences) and its direct `members` and `owners`, as sorted ids. |
+| `Groups` | `entra/group` | Each group's settings (type, membership rule, visibility, role-assignable, licences) and its direct `members` and `owners`, as sorted ids. Members include the service principals in a group, which Graph's delta query returns and v1.0 `GET /groups/{id}/members` leaves out, so a group with one shows as changed (`members`) when compared with a snapshot from a Maester version before delta queries. |
 | `ServicePrincipals` | `entra/service-principal` | Each service principal (enterprise app), Microsoft's own included, with its `owners` as sorted ids and `appRoleAssignedTo`: the users, groups and apps that have been given its roles, application permissions included. |
 | `Applications` | `entra/application` | Each app registration, with its `owners` as sorted ids. |
 | `Devices` | `entra/device` | Each Entra device object (not Intune's managed devices), with the ids of its registered owners. |
@@ -194,7 +226,11 @@ How the options combine:
 and to nothing else; with neither in the run it warns and changes nothing.
 
 - **Groups** are filtered by Graph (`$filter=onPremisesSyncEnabled ne true`, an advanced query), so the members and
-  owners of a synced group are never read: in a tenant that syncs most of its groups, that is most of the run.
+  owners of a synced group are never read: in a tenant that syncs most of its groups, that is most of the run. The
+  delta query, which Graph cannot filter that way, gives only the link for the next run's changes, so a full read
+  takes each cloud group's members and owners from a read of its own (v1.0 `GET /groups/{id}/members`, which leaves
+  out service principal members); an incremental run applies the member changes the delta query reports, service
+  principals included.
 - **Users** are read in full and the synced ones are left out before they are stored. Graph rejects that filter on a
   read that also asks for each user's manager (`$expand=manager`), and the users are one page of 999 per request
   either way, so leaving them out afterwards costs little.
@@ -226,29 +262,80 @@ Compare-MtBackup -From $runs[0].SnapshotId -To $runs[1].SnapshotId
 
 A common pattern is a daily backup of the configuration and a weekly one with `-All`.
 
+### Incremental runs
+
+Users and groups are read with Graph **delta queries**. The first run that reads them reads every one and keeps, in its
+manifest, the `@odata.deltaLink` Graph gives at the end of the read. The next run reads only what changed since then
+(new, changed and deleted users and groups, members added and taken out), reads each changed object again as a full
+read would, and writes a complete snapshot: the users and groups that did not change keep the files they already have,
+so the snapshot is as self-contained as one from a full read and compares the same way.
+
+```powershell
+# The first run reads every user and group; the next ones read what changed since the last one
+Backup-MtTenant -All
+
+# Read everything in full, even when the last snapshot could be continued
+Backup-MtTenant -All -Full
+```
+
+A run reads a type in full instead, and says why with `-Verbose`, when:
+
+- no snapshot of the tenant in the last seven days read it, or the last one that did has it `partial` or failed;
+- that snapshot read it with or without `-CloudUsersAndGroupsOnly` where this run does the other, or the catalogue
+  entry has changed since (a property added, say);
+- its delta link is not the type's delta query on the connected Graph endpoint (a manifest is a file in your folder,
+  so its link is checked before it is used, and never followed anywhere else);
+- Graph no longer knows the delta token (Graph keeps one for seven days, and may ask for a fresh start sooner: `410
+  Gone`, `syncStateNotFound`), or the read of the changes fails in any other way;
+- the full read that the chain of incremental runs started from is more than seven days old. Graph does not track every
+  property through delta (a few are kept outside the directory), so a full read comes at least once a week;
+- the store lacks the file of an object that did not change (a store copied in part);
+- `-Full` is given, or the same PowerShell session has already backed the type up. Maester's session cache answers the
+  second run's reads with what the first one saw, so the second run reads the type in full, mostly from that cache, and
+  keeps no delta link (those responses can be older than a new link, and a change between the two would be missed), so
+  the run after it reads the type in full again. `Clear-MtGraphCache` starts afresh. The cache of the checks that
+  `Invoke-Maester` runs does not count: `Invoke-Maester -Backup` keeps its links.
+- the Graph endpoint of the connection cannot be resolved (`Get-MgEnvironment`), so the delta link cannot be checked.
+
+The manifest records how each type with a delta query was read: `delta.read` is `full` or `incremental`, and the
+summary `Backup-MtTenant` returns lists the types it read incrementally (`Incremental`).
+
+Service principals and app registrations are not read incrementally: their list reads each whole object, and a delta
+query without a property list tracks only some of their properties. Devices and permission grants are read in full
+every time.
+
 ### Size and time
 
 Users, groups, devices and grants are read in pages of 999 (service principals come in smaller pages, since Microsoft's
-own carry large app role lists). A group's members and owners, and the owners and app role assignments of every
-service principal and app, are one read per object each, batched twenty objects to a Graph request, and a group with
-more than 999 members is paged. For a large tenant, with 100,000 users and devices, 50,000 groups, 10,000 service
-principals and 5,000 app registrations, that is about:
+own carry large app role lists). The members and owners of every group come from one delta query
+(`/groups/delta` with `$select=...,members,owners`), many groups to a page, and the owners of every service
+principal and app registration from theirs (`$select=owners`), instead of one read per object. That leaves one read per
+object for the app role assignments of each service principal (`appRoleAssignedTo`, which delta does not return),
+batched twenty to a Graph request, and for the members and owners of a group created while the run reads.
+
+For a large tenant, with 100,000 users and devices, 50,000 groups, 10,000 service principals and 5,000 app
+registrations, a full run is about:
 
 | Reads | Requests |
 | --- | --- |
 | Lists of users, groups, devices, service principals, apps and grants | about 450 pages |
-| Members and owners of 50,000 groups | 100,000 reads in 5,000 batch requests, plus the extra pages of the largest groups |
-| Owners and app role assignments of service principals and apps | 25,000 reads in 1,250 batch requests |
-| **In all** | **about 7,000 HTTP requests (125,000 Graph reads)** |
+| Members and owners of 50,000 groups (delta query) | about 500 pages, plus more for groups with very large memberships |
+| Owners of service principals and apps (delta queries) | about 100 pages |
+| App role assignments of 10,000 service principals | 10,000 reads in 500 batch requests |
+| **In all** | **about 1,550 HTTP requests**, down from 7,000 (125,000 Graph reads) one read per group |
 
-The batches are sent one after another, so the time is mostly their round trips. On a test tenant a batch of twenty
-child reads took about 2.5 seconds, which puts a run at that size at **four to five hours**, nearly all of it the
-members and owners of the groups; expect Graph to throttle now and then too (Maester waits and retries). A tenant of a
-few thousand users and groups takes minutes. Reading only what changed since the last run (Graph delta queries) is
-planned, and will make later runs much shorter. The first snapshot
-stores every object, a few hundred megabytes for a tenant this size; later snapshots store only the objects that
-changed. A run holds Graph's responses in Maester's session cache until it ends, so give it memory to match (about a
-gigabyte at this size): a GitHub-hosted runner is fine, an Azure Automation cloud sandbox is not.
+On the demo tenant a page took about half a second and a batch of twenty reads about 2.5 seconds, which puts a full run
+at that size at **about 35 minutes**, down from four to five hours; expect Graph to throttle now and then too (Maester
+waits and retries). An incremental run reads the users and groups that changed (a delta page of changes, then each
+changed object again, twenty to a request) instead of 150 list pages and 500 delta pages; the service principals,
+apps, devices and grants are read as in a full run, so their 500 batches of app role assignments are most of what is
+left. Measured on the demo tenant (61 users, 98 groups, 879 service principals, 178 apps, with the configuration):
+`-All` took 492 seconds and 354 requests before, 325 seconds and 302 requests (58 batches instead of 121) with delta
+queries, most of it the configuration and the app role assignments.
+
+The first snapshot stores every object, a few hundred megabytes for a tenant this size; later snapshots store only
+the objects that changed. A run holds Graph's responses in Maester's session cache until it ends, so give it memory to
+match (up to a gigabyte at this size): a GitHub-hosted runner is fine, an Azure Automation cloud sandbox is not.
 
 `-WhatIf` lists the reads, and says which option adds each large data set (`[added by -All]`,
 `[added by -Type Users]`) and what `-CloudUsersAndGroupsOnly` changes:
@@ -372,8 +459,8 @@ welcome on [GitHub](https://github.com/maester365/maester/issues) or [Discord](h
 These are planned. They are not in Maester yet:
 
 - **Exchange Online, Purview, Teams and SharePoint**, through the REST transport.
-- **Faster directory backups** with Graph delta queries, so a run reads only the users and groups that changed since
-  the last one, and the group PIM schedules, which need the PIM-enabled groups first.
+- **Faster directory backups**: the app role assignments of service principals still take one read each, and batches
+  are sent one after another; the group PIM schedules need the PIM-enabled groups first.
 - **Targeted, AI-assisted restores** (`New-MtRestorePlan`): from the difference between a backup and the live tenant,
   a short script that puts back only what you choose.
 - **Exporting a snapshot** (`Export-MtBackup`).
