@@ -191,6 +191,7 @@ Describe 'Product of the built-in tests' {
             'maester/exchange'             = 'exchange'
             'maester/global-secure-access' = 'entra'
             'maester/intune'               = 'intune'
+            'maester/pki'                  = 'pki'
             'maester/purview'              = 'purview'
             'maester/teams'                = 'teams'
             'maester/xspm'                 = 'defender'

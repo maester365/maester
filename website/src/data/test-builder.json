@@ -666,6 +666,10 @@
           "name": "Access management"
         },
         {
+          "key": "key-vault",
+          "name": "Key Vault"
+        },
+        {
           "key": "management-groups",
           "name": "Management groups"
         },
@@ -830,6 +834,27 @@
         {
           "key": "printers",
           "name": "Printers"
+        }
+      ]
+    },
+    {
+      "key": "pki",
+      "name": "PKI and TLS",
+      "aliases": [
+        "PKI"
+      ],
+      "features": [
+        {
+          "key": "certificate-inventory",
+          "name": "Certificate inventory"
+        },
+        {
+          "key": "revocation-publication",
+          "name": "Certificate publication and revocation"
+        },
+        {
+          "key": "tls",
+          "name": "TLS"
         }
       ]
     },
@@ -1022,6 +1047,14 @@
     {
       "key": "Permission",
       "description": "Access control entries and delegations on directory objects."
+    },
+    {
+      "key": "Certificate",
+      "description": "Public certificates inventoried independently of a specific product."
+    },
+    {
+      "key": "Endpoint",
+      "description": "Individual certificate publication and revocation URLs, including AIA, CDP and OCSP endpoints."
     },
     {
       "key": "CertificateAuthority",
@@ -1343,6 +1376,7 @@
         "entra",
         "exchange",
         "intune",
+        "pki",
         "purview",
         "teams"
       ]
@@ -21032,6 +21066,11 @@
       "tests": 1
     },
     {
+      "name": "CertificatePaths",
+      "type": "string[]",
+      "tests": 4
+    },
+    {
       "name": "ComplianceLogic",
       "type": "string",
       "tests": 24
@@ -21045,6 +21084,16 @@
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
       "tests": 16
+    },
+    {
+      "name": "EnableLdapsInventory",
+      "type": "bool",
+      "tests": 1
+    },
+    {
+      "name": "Endpoints",
+      "type": "string[]",
+      "tests": 1
     },
     {
       "name": "EvaluationPeriodDays",
@@ -21064,7 +21113,7 @@
     {
       "name": "ExpiringWithinDays",
       "type": "int",
-      "tests": 2
+      "tests": 4
     },
     {
       "name": "HardDeletionProtectedObjects",
@@ -21079,6 +21128,11 @@
     {
       "name": "IncludeTenantDiscovery",
       "type": "bool",
+      "tests": 1
+    },
+    {
+      "name": "IssuerCertificatePaths",
+      "type": "string[]",
       "tests": 1
     },
     {
@@ -21115,6 +21169,11 @@
       "name": "MaximumExternalRecipientsPerHour",
       "type": "int",
       "tests": 1
+    },
+    {
+      "name": "MaximumHandshakeSeconds",
+      "type": "int",
+      "tests": 2
     },
     {
       "name": "MaximumIdleTimeoutHours",
@@ -21202,9 +21261,24 @@
       "tests": 1
     },
     {
+      "name": "MaximumRequestSeconds",
+      "type": "int",
+      "tests": 3
+    },
+    {
       "name": "MaximumResources",
       "type": "int",
       "tests": 3
+    },
+    {
+      "name": "MaximumResponseAgeHours",
+      "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "MaximumResponseBytes",
+      "type": "int",
+      "tests": 2
     },
     {
       "name": "MaximumSignatureUpdateIntervalHours",
@@ -21229,7 +21303,7 @@
     {
       "name": "MaximumValidityDays",
       "type": "int",
-      "tests": 2
+      "tests": 3
     },
     {
       "name": "MaximumValueLength",
@@ -21245,6 +21319,11 @@
       "name": "MinimumCpuLoadFactorPercent",
       "type": "int",
       "tests": 1
+    },
+    {
+      "name": "MinimumEcKeyBits",
+      "type": "int",
+      "tests": 6
     },
     {
       "name": "MinimumIPv4PrefixLength",
@@ -21282,6 +21361,11 @@
       "tests": 1
     },
     {
+      "name": "MinimumRsaKeyBits",
+      "type": "int",
+      "tests": 6
+    },
+    {
       "name": "MinimumScorePercentage",
       "type": "int",
       "tests": 1
@@ -21295,6 +21379,11 @@
       "name": "MinimumUserRiskLevel",
       "type": "string",
       "tests": 1
+    },
+    {
+      "name": "OpenSslPath",
+      "type": "string",
+      "tests": 4
     },
     {
       "name": "ParkedDomains",
@@ -21355,6 +21444,16 @@
       "name": "Strict",
       "type": "switch",
       "tests": 3
+    },
+    {
+      "name": "TrustedCaFile",
+      "type": "string",
+      "tests": 2
+    },
+    {
+      "name": "VaultUris",
+      "type": "string[]",
+      "tests": 7
     }
   ],
   "rubric": {

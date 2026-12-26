@@ -117,6 +117,7 @@ export default defineConfig({
 								{ label: 'Back up', items: [{ autogenerate: { directory: 'docs/backup' } }] },
 								{ label: 'Many tenants', items: [{ autogenerate: { directory: 'docs/multi-tenant' } }] },
 								{ label: 'Active Directory', items: ['docs/advanced/active-directory', 'docs/advanced/domain-controller-configuration-state', 'docs/advanced/ad-query-collection'] },
+								{ label: 'PKI and PQC', items: ['docs/advanced/pki'] },
 								{
 									label: 'Maester Packs',
 									items: [

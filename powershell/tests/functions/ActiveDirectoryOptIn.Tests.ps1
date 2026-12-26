@@ -197,18 +197,25 @@ Describe 'Active Directory test source safety' {
         # Thin native AD tests call a shared helper in powershell/internal/checks/ad/ instead of a collector.
         # A helper counts as guarded when it calls a guarded collector itself; helpers are scanned like checks.
         $adHelperFiles = @(Get-ChildItem (Join-Path $repositoryRoot 'powershell/internal/checks/ad') -Recurse -Filter '*.ps1' -ErrorAction SilentlyContinue)
-        $guardedHelpers = @()
-        foreach ($helperFile in $adHelperFiles) {
-            $helperAst = [System.Management.Automation.Language.Parser]::ParseFile($helperFile.FullName, [ref]$null, [ref]$null)
-            $helperFunctions = $helperAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
-            foreach ($helperFunction in $helperFunctions) {
-                $callsCollector = $helperFunction.Body.FindAll({
-                        param($node)
-                        $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -in $guardedCollectors
-                    }, $true) | Select-Object -First 1
-                if ($null -ne $callsCollector) { $guardedHelpers += $helperFunction.Name }
-            }
+        # PKI projections are reusable service helpers; follow their chain back to the same guarded collector.
+        foreach ($name in 'Get-MtAdPkiConfiguration', 'Get-MtAdPublishedCertificateTemplate', 'Get-MtAdCaCertificate', 'Get-MtAdPkiPublicationContent', 'Get-MtAdDcTlsCertificate') {
+            $adHelperFiles += Get-Item (Join-Path $repositoryRoot "powershell/internal/services/ad/$name.ps1")
         }
+        $guardedHelpers = @()
+        do {
+            $previousCount = $guardedHelpers.Count
+            foreach ($helperFile in $adHelperFiles) {
+                $helperAst = [System.Management.Automation.Language.Parser]::ParseFile($helperFile.FullName, [ref]$null, [ref]$null)
+                $helperFunctions = $helperAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+                foreach ($helperFunction in $helperFunctions) {
+                    $callsCollector = $helperFunction.Body.FindAll({
+                            param($node)
+                            $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -in ($guardedCollectors + $guardedHelpers)
+                        }, $true) | Select-Object -First 1
+                    if ($null -ne $callsCollector -and $helperFunction.Name -notin $guardedHelpers) { $guardedHelpers += $helperFunction.Name }
+                }
+            }
+        } while ($guardedHelpers.Count -gt $previousCount)
         $adCommandFiles += $adHelperFiles
         $issues = @()
 

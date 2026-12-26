@@ -174,6 +174,7 @@
             Aliases  = @('Azure', 'Microsoft Azure')
             Features = @(
                 @{ Key = 'access-management'; Name = 'Access management' }
+                @{ Key = 'key-vault'; Name = 'Key Vault' }
                 @{ Key = 'management-groups'; Name = 'Management groups' }
                 @{ Key = 'backup'; Name = 'Backup' }
                 @{ Key = 'subscriptions'; Name = 'Subscriptions' }
@@ -232,6 +233,16 @@
             )
         }
         @{
+            Key      = 'pki'
+            Name     = 'PKI and TLS'
+            Aliases  = @('PKI')
+            Features = @(
+                @{ Key = 'certificate-inventory'; Name = 'Certificate inventory' }
+                @{ Key = 'revocation-publication'; Name = 'Certificate publication and revocation' }
+                @{ Key = 'tls'; Name = 'TLS' }
+            )
+        }
+        @{
             Key      = 'copilot-studio'
             Name     = 'Copilot Studio'
             Aliases  = @('Copilot Studio')
@@ -285,6 +296,8 @@
         @{ Key = 'AdSite'; Description = 'Active Directory sites, subnets and site links.' }
         @{ Key = 'Trust'; Description = 'Active Directory domain and forest trusts.' }
         @{ Key = 'Permission'; Description = 'Access control entries and delegations on directory objects.' }
+        @{ Key = 'Certificate'; Description = 'Public certificates inventoried independently of a specific product.' }
+        @{ Key = 'Endpoint'; Description = 'Individual certificate publication and revocation URLs, including AIA, CDP and OCSP endpoints.' }
         @{ Key = 'CertificateAuthority'; Description = 'Certification authorities, certificate templates and published CA certificates.' }
     )
 
