@@ -131,6 +131,8 @@
 
         # Rows are made as each test finishes, so the live counts use the same result as the report.
         $converted = @{}
+        $streamedLines = $null
+        if ($streamOutput) { $streamedLines = [System.Collections.Concurrent.ConcurrentQueue[string]]::new() }
         $starting = {
             param($item)
             if ($events) {
@@ -141,8 +143,8 @@
             try {
                 if (-not $renderer -and $writeStartLines) {
                     $startLine = Format-MtConsoleText "Running $(ConvertTo-MtConsoleSafeText $item.Id -Console $console)" -Style Dim -Console $console
-                    # Inside Invoke-MtEngineRun, ScriptBlock.Invoke discards Stream 1; use Write-Verbose when streaming to Output.
-                    if ($streamOutput) { Write-Verbose $startLine } else { Write-MtConsoleLine $startLine }
+                    # Inside Invoke-MtEngineRun, ScriptBlock.Invoke discards Stream 1; queue for the outer streaming consumer.
+                    if ($streamOutput) { $streamedLines.Enqueue($startLine) } else { Write-MtConsoleLine $startLine }
                 }
             } catch { Write-Debug "Console output failed for $($item.Id): $_" }
         }
@@ -189,7 +191,9 @@
         $results = [System.Collections.Generic.List[object]]::new()
         $engineFailure = $null
         $previousInTestRun = $script:__MtInTestRun
+        $previousStreamedQueue = $script:__MtStreamedOutputQueue
         $script:__MtInTestRun = $true
+        if ($streamOutput) { $script:__MtStreamedOutputQueue = $streamedLines }
         try {
             if ($renderer) {
                 # The attributes of the tests, once: the insight panels of the dashboard count the results by them.
@@ -205,6 +209,8 @@
                         $results.Add($r)
                         $row = if ($converted.ContainsKey($r)) { $converted[$r] } else { ConvertTo-MtNativeRow -PlanRow $r.Tag.PlanRow -RunResult $r -Instance $r.Tag.Instance }
                         try {
+                            $dequeued = [ref]([string]$null)
+                            while ($streamedLines.TryDequeue($dequeued)) { Write-MtConsoleLine $dequeued.Value }
                             if ($writeResultLines) { Write-MtNativeResultLine -Row $row -Console $console }
                             $heartbeat.Done++
                             if ($row.Result -in 'Failed', 'Error') { $heartbeat.Failed++ }
@@ -227,6 +233,13 @@
             }
         } finally {
             $script:__MtInTestRun = $previousInTestRun
+            $script:__MtStreamedOutputQueue = $previousStreamedQueue
+            if ($streamedLines) {
+                try {
+                    $dequeued = [ref]([string]$null)
+                    while ($streamedLines.TryDequeue($dequeued)) { Write-MtConsoleLine $dequeued.Value }
+                } catch { Write-Debug "Failed draining queued console line: $_" }
+            }
             if ($renderer) {
                 try { $renderer.Stop() } catch { Write-Debug "Console renderer stop failed: $_" }
                 if ($ownRenderer) { $script:__MtConsoleRenderer = $null }
@@ -234,7 +247,8 @@
             if ($ci) { Write-MtCIGroup -End -Console $console }
         }
         if ($engineFailure) {
-            # No result objects came back: use the rows made as each test finished, in the order of the work items.
+            # Recover rows made as each test finished, in the order of the work items (mutually exclusive with $results
+            # so results already streamed before the failure are not appended twice).
             foreach ($item in $workItems) {
                 $done = $converted.Keys | Where-Object { [object]::ReferenceEquals($_.Tag, $item.Tag) -or $_.Id -eq $item.Id } | Select-Object -First 1
                 if ($done) { $rows.Add($converted[$done]) }
@@ -242,11 +256,12 @@
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                     [System.InvalidOperationException]::new("The test run stopped early: $($engineFailure.Exception.Message) $($rows.Count) result(s) were kept.", $engineFailure.Exception),
                     'MaesterEngineRunFailed', [System.Management.Automation.ErrorCategory]::OperationStopped, $null))
-        }
-        foreach ($result in $results) {
-            # Items the run never started (Ctrl+C) get a result but no OnItemFinished call.
-            $row = if ($converted.ContainsKey($result)) { $converted[$result] } else { ConvertTo-MtNativeRow -PlanRow $result.Tag.PlanRow -RunResult $result -Instance $result.Tag.Instance }
-            $rows.Add($row)
+        } else {
+            foreach ($result in $results) {
+                # Items the run never started (Ctrl+C) get a result but no OnItemFinished call.
+                $row = if ($converted.ContainsKey($result)) { $converted[$result] } else { ConvertTo-MtNativeRow -PlanRow $result.Tag.PlanRow -RunResult $result -Instance $result.Tag.Instance }
+                $rows.Add($row)
+            }
         }
     }
     if ($null -ne $ResultList) {
@@ -369,7 +384,13 @@ function Expand-MtTestFamily {
     if ($PlanRow.TimeoutSeconds -gt 0) { $sourceItem.TimeoutSeconds = $PlanRow.TimeoutSeconds }
     # What the source writes and requests is sent to -OnEvent with the ID of the family.
     if ($RunEvent) { $RunEvent.TestId = [string]$test.Id }
-    $source = @(Invoke-MtEngineRun -WorkItem $sourceItem -Module $ExecutionContext.SessionState.Module) | Select-Object -First 1
+    $previousInTestRun = $script:__MtInTestRun
+    $script:__MtInTestRun = $true
+    try {
+        $source = @(Invoke-MtEngineRun -WorkItem $sourceItem -Module $ExecutionContext.SessionState.Module) | Select-Object -First 1
+    } finally {
+        $script:__MtInTestRun = $previousInTestRun
+    }
     # The box of what the source wrote with Write-MtTestOutput closes with it.
     Write-MtTestOutput -Complete
     if ($RunEvent) { $RunEvent.TestId = $null }

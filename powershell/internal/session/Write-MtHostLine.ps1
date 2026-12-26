@@ -19,7 +19,11 @@
     if ($renderer) { $renderer.Pause() }
     try {
         if ($__MtSession -and $__MtSession.Console -and $__MtSession.Console.PSObject.Properties['AzureAutomation'] -and $__MtSession.Console.AzureAutomation) {
-            Write-Verbose $Text
+            if ($__MtSession.ConsoleOutputStream -eq 'Output' -and $script:__MtStreamedOutputQueue) {
+                $script:__MtStreamedOutputQueue.Enqueue($Text)
+            } else {
+                Write-Verbose $Text
+            }
         } else {
             $Host.UI.WriteLine($Text)
         }
