@@ -39,9 +39,9 @@
 Describe 'MtBackupHistory.GetHistory' {
     It 'groups snapshots with the same content hash into one version, whatever the volatile properties' {
         $store = New-TestStore
-        $s1 = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled' '2026-12-01T00:00:00Z') })
-        $s2 = Write-TestSnapshot $store '20261202T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled' '2026-12-02T00:00:00Z') })
-        $s3 = Write-TestSnapshot $store '20261203T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled') })
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled' -Modified '2026-12-01T00:00:00Z') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled' -Modified '2026-12-02T00:00:00Z') })
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled') })
 
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
         $history.Versions.Count | Should -Be 2
@@ -63,9 +63,9 @@ Describe 'MtBackupHistory.GetHistory' {
 
     It 'starts a new version when an earlier content hash comes back' {
         $store = New-TestStore
-        $null = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $null = Write-TestSnapshot $store '20261202T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled') })
-        $null = Write-TestSnapshot $store '20261203T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
         $history.Versions.Count | Should -Be 3
         $history.Versions[0].ContentHash | Should -Be $history.Versions[2].ContentHash
@@ -73,10 +73,10 @@ Describe 'MtBackupHistory.GetHistory' {
 
     It 'ends a version where the object was removed, and starts afresh when it comes back' {
         $store = New-TestStore
-        $null = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $s2 = Write-TestSnapshot $store '20261202T010000Z' @()
-        $null = Write-TestSnapshot $store '20261203T010000Z' @()
-        $s4 = Write-TestSnapshot $store '20261204T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @()
+        $null = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @()
+        $s4 = Write-TestSnapshot -Store $store -Time '20261204T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
         $history.Versions.Count | Should -Be 2
         $history.Versions[0].RemovedInSnapshotId | Should -Be $s2
@@ -87,9 +87,9 @@ Describe 'MtBackupHistory.GetHistory' {
 
     It 'neither ends nor extends a version across a snapshot that did not read the type' {
         $store = New-TestStore
-        $s1 = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $s2 = Write-TestSnapshot $store '20261202T010000Z' -Status 'forbidden'
-        $s3 = Write-TestSnapshot $store '20261203T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Status 'forbidden'
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
         $history.Versions.Count | Should -Be 1
         $history.Versions[0].SnapshotIds | Should -Be @($s1, $s3)
@@ -99,8 +99,8 @@ Describe 'MtBackupHistory.GetHistory' {
 
     It 'reads only the snapshots up to the one asked for' {
         $store = New-TestStore
-        $s1 = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $null = Write-TestSnapshot $store '20261202T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled') })
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled') })
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $null, $script:type, 'p1', $s1)
         $history.Versions.Count | Should -Be 1
         $history.SnapshotCount | Should -Be 1
@@ -109,7 +109,7 @@ Describe 'MtBackupHistory.GetHistory' {
 
     It 'returns no versions for an object no snapshot holds' {
         $store = New-TestStore
-        $null = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $null, $script:type, 'other', $null)
         $history.Versions.Count | Should -Be 0
         [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'other', $null).Count | Should -Be 0
@@ -117,8 +117,8 @@ Describe 'MtBackupHistory.GetHistory' {
 
     It 'keeps tenants apart, and needs a tenant when the store holds several' {
         $store = New-TestStore
-        $null = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $null = Write-TestSnapshot $store '20261202T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled') }) -Tenant 'fa4efa4e-0000-4000-8000-000000000001'
+        $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled') }) -Tenant 'fa4efa4e-0000-4000-8000-000000000001'
         { [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $null, $script:type, 'p1', $null) } | Should -Throw '*several tenants*'
         $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
         $history.Versions.Count | Should -Be 1
@@ -130,9 +130,9 @@ Describe 'MtBackupHistory.GetHistory' {
 Describe 'MtBackupHistory.Blame' {
     It 'gives each line the snapshot where it last changed, without the volatile properties' {
         $store = New-TestStore
-        $s1 = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled' -Exclude 'a', 'b') })
-        $s2 = Write-TestSnapshot $store '20261202T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled' -Exclude 'a', 'b') })
-        $s3 = Write-TestSnapshot $store '20261203T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled' '2026-12-03T00:00:00Z' -Exclude 'a', 'x', 'b') })
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled' -Exclude 'a', 'b') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled' -Exclude 'a', 'b') })
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled' -Modified '2026-12-03T00:00:00Z' -Exclude 'a', 'x', 'b') })
 
         $lines = [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $script:tenant, $script:type, 'p1', $null)
         ($lines | ForEach-Object Text) -join "`n" | Should -BeExactly "{`n  `"excludeUsers`": [`n    `"a`",`n    `"x`",`n    `"b`"`n  ],`n  `"id`": `"p1`",`n  `"state`": `"disabled`"`n}"
@@ -147,9 +147,9 @@ Describe 'MtBackupHistory.Blame' {
 
     It 'blames the object as it was in an earlier snapshot, and gives nothing where it was removed' {
         $store = New-TestStore
-        $s1 = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $s2 = Write-TestSnapshot $store '20261202T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'disabled') })
-        $s3 = Write-TestSnapshot $store '20261203T010000Z' @()
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'disabled') })
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @()
         $lines = [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'p1', $s1)
         ($lines | Where-Object Text -Match 'state').Text | Should -Match 'enabled'
         @($lines.SnapshotId | Sort-Object -Unique) | Should -Be @($s1)
@@ -160,9 +160,9 @@ Describe 'MtBackupHistory.Blame' {
 
     It 'gives every line of an object that came back after a removal the snapshot it came back in' {
         $store = New-TestStore
-        $null = Write-TestSnapshot $store '20261201T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
-        $null = Write-TestSnapshot $store '20261202T010000Z' @()
-        $s3 = Write-TestSnapshot $store '20261203T010000Z' @(@{ Key = 'p1'; Json = (Get-Policy 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $null = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @()
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
         $lines = [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'p1', $null)
         @($lines.SnapshotId | Sort-Object -Unique) | Should -Be @($s3)
     }
