@@ -130,8 +130,33 @@ Or for one service:
 Get-MtBackupCatalogue -Service intune | Where-Object enabled | Select-Object type, permissions
 ```
 
-The permissions Maester asks for by default cover many of these types, but not all of them. You don't need every
-permission to start. A type the connection cannot read becomes a **gap** in the snapshot, not a failure: the run
+The permissions Maester asks for by default cover many of these types, but not all of them. To sign in with all of
+them, add `-Backup`. It is opt-in: without it, `Connect-Maester` asks for the same scopes as before.
+
+```powershell
+Connect-Maester -Backup
+
+# The same, with Connect-MgGraph
+Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)
+```
+
+`-Backup` adds the permissions of every enabled Microsoft Graph type of the catalogue, read from the catalogue itself,
+so it follows the catalogue when types are added. It adds only read permissions (`*.Read`, `*.Read.*` or
+`*.ReadBasic.*`), never a `ReadWrite` one. Each of them needs admin consent once in the tenant, like Maester's other
+scopes.
+
+For a pipeline, give the Maester app the same permissions when you create it, or add them to an app you already have:
+
+```powershell
+New-MtMaesterApp -Name 'Maester Backup' -Backup
+Update-MtMaesterApp -AppId '<application id>' -Backup
+```
+
+An app signs in without a user, so it gets the application form of each permission. Microsoft Graph offers
+**CopilotSettings-LimitedMode.Read** (the `copilot/limited-mode` type) only as a delegated permission: the app skips it
+with a warning, and that type stays a gap when the backup runs as the app.
+
+You don't need every permission to start. A type the connection cannot read becomes a **gap** in the snapshot, not a failure: the run
 carries on and backs up everything else. Gaps are reported with a reason: `forbidden` (a permission is missing),
 `notLicensed` (the tenant has no licence for the feature) or `failed` (the read failed for another reason).
 

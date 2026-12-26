@@ -86,7 +86,8 @@
     It 'Returns no scope twice with <Name>' -ForEach @(
         @{ Name = 'no switches'; Parameters = @{} }
         @{ Name = 'IncludePreview'; Parameters = @{ IncludePreview = $true } }
-        @{ Name = 'all switches'; Parameters = @{ IncludePreview = $true; Privileged = $true; SendMail = $true; SendTeamsMessage = $true } }
+        @{ Name = 'Backup'; Parameters = @{ Backup = $true } }
+        @{ Name = 'all switches'; Parameters = @{ IncludePreview = $true; Privileged = $true; SendMail = $true; SendTeamsMessage = $true; Backup = $true } }
     ) {
         $scopes = @(Get-MtGraphScope @Parameters)
 
@@ -118,5 +119,65 @@
 
         $roleManagementIndex | Should -BeLessThan $roleManagementAlertIndex
         $roleManagementAlertIndex | Should -BeLessThan $securityIdentitiesSensorsIndex
+    }
+    Context 'Backup' {
+        BeforeAll {
+            $script:defaultScopes = @(Get-MtGraphScope)
+            $script:backupScopes = @(Get-MtGraphScope -Backup)
+            $script:cataloguePermissions = @(Get-MtBackupCatalogue |
+                    Where-Object { $_.enabled -eq $true -and $_.source.kind -eq 'graph' } |
+                    ForEach-Object { $_.permissions } | Sort-Object -Unique)
+        }
+
+        It 'Includes every read permission of the enabled Graph types of the backup catalogue' {
+            $script:cataloguePermissions.Count | Should -BeGreaterThan 0
+            foreach ($permission in $script:cataloguePermissions) {
+                $script:backupScopes | Should -Contain $permission
+            }
+        }
+
+        It 'Keeps every default scope, in order, ahead of the backup permissions' {
+            $script:backupScopes[0..($script:defaultScopes.Count - 1)] | Should -Be $script:defaultScopes
+        }
+
+        It 'Adds only read permissions' {
+            @($script:backupScopes | Where-Object { $_ -match 'ReadWrite' }) | Should -BeNullOrEmpty
+            $added = @($script:backupScopes | Where-Object { $_ -notin $script:defaultScopes })
+            $added.Count | Should -BeGreaterThan 0
+            @($added | Where-Object { $_ -notmatch '^[\w-]+\.Read(Basic)?(\.[\w-]+)*$' }) | Should -BeNullOrEmpty
+        }
+
+        It 'Adds no permission of a type that is not enabled or not read from Graph' {
+            $others = @(Get-MtBackupCatalogue |
+                    Where-Object { -not ($_.enabled -eq $true -and $_.source.kind -eq 'graph') } |
+                    ForEach-Object { $_.permissions } | Sort-Object -Unique |
+                    Where-Object { $_ -notin $script:cataloguePermissions -and $_ -notin $script:defaultScopes })
+            foreach ($permission in $others) {
+                $script:backupScopes | Should -Not -Contain $permission
+            }
+        }
+
+        It 'Leaves out a ReadWrite permission even if the catalogue lists one' {
+            Mock Get-MtBackupCatalogue -ModuleName Maester {
+                [pscustomobject]@{ enabled = $true; source = [pscustomobject]@{ kind = 'graph' }; permissions = @('Fake.Read.All', 'Fake.ReadWrite.All') }
+                [pscustomobject]@{ enabled = $false; source = [pscustomobject]@{ kind = 'graph' }; permissions = @('Disabled.Read.All') }
+                [pscustomobject]@{ enabled = $true; source = [pscustomobject]@{ kind = 'cmdlet' }; permissions = @('Exchange.ManageAsApp') }
+            }
+
+            $scopes = @(Get-MtGraphScope -Backup)
+
+            $scopes | Should -Contain 'Fake.Read.All'
+            $scopes | Should -Not -Contain 'Fake.ReadWrite.All'
+            $scopes | Should -Not -Contain 'Disabled.Read.All'
+            $scopes | Should -Not -Contain 'Exchange.ManageAsApp'
+        }
+
+        It 'Leaves the default scopes unchanged without -Backup' {
+            Mock Get-MtBackupCatalogue -ModuleName Maester { throw 'The catalogue is read only with -Backup.' }
+
+            { Get-MtGraphScope } | Should -Not -Throw
+            Should -Invoke Get-MtBackupCatalogue -ModuleName Maester -Times 0 -Exactly
+            @(Get-MtGraphScope) | Should -Be $script:defaultScopes
+        }
     }
 }

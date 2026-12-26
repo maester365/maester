@@ -75,6 +75,16 @@ Describe 'Maester Backup catalogue' {
         $offenders | Should -BeNullOrEmpty -Because 'they wait for the shared REST transport (phase 1 runs Graph entries only)'
     }
 
+    It 'asks only for read permissions in enabled Graph entries' {
+        # Get-MtGraphScope -Backup requests these permissions for a sign-in, so a backup never asks for one that can change data.
+        $offenders = @($script:Entries | Where-Object { $_.Entry.enabled -and $_.Entry.source.kind -eq 'graph' } | ForEach-Object {
+                $entry = $_
+                @($entry.Entry.permissions) | Where-Object { $_ -match 'ReadWrite' -or $_ -notmatch '^[\w-]+\.Read(Basic)?(\.[\w-]+)*$' } |
+                    ForEach-Object { "$($entry.Relative): $_" }
+            })
+        $offenders | Should -BeNullOrEmpty -Because 'a backup only reads; use the read permission Graph offers for the same data'
+    }
+
     It 'gives a singleton an empty key and every other entry a key' {
         $offenders = @($script:Entries | Where-Object { [bool]$_.Entry.source.singleton -ne ($_.Entry.key -eq '') } | ForEach-Object Relative)
         $offenders | Should -BeNullOrEmpty

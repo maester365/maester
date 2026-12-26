@@ -36,8 +36,7 @@
   "redact": [],
   "references": [],
   "permissions": [
-    "EngagementRole.Read.All",
-    "User.ReadBasic.All"
+    "EngagementRole.Read.All"
   ],
   "restore": {
     "docs": "https://learn.microsoft.com/graph/api/resources/engagementrole?view=graph-rest-beta",

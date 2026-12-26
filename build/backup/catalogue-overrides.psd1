@@ -86,7 +86,7 @@
     }
 
     # Permissions Microsoft365DSC asks for only to turn ids into names; left out when another permission remains.
-    ResolutionOnlyPermissions = @('Group.Read.All', 'GroupMember.Read.All', 'User.Read.All')
+    ResolutionOnlyPermissions = @('Group.Read.All', 'GroupMember.Read.All', 'User.Read.All', 'User.ReadBasic.All')
 
     # Properties left out of contentHash for every entry of a kind.
     Volatile                  = @{

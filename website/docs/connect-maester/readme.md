@@ -102,6 +102,22 @@ Connecting with privileged scopes is optional. To connect with privileged scopes
 Connect-Maester -Privileged
 ```
 
+#### Maester Backup permissions
+
+[Maester Backup](/docs/backup) (`Backup-MtTenant`) reads more configuration types than the tests do. To sign in with
+the read permissions it needs, use the `-Backup` switch. It adds the read permissions of every enabled Microsoft Graph
+type of the backup catalogue, and never a `ReadWrite` permission.
+
+```powershell
+Connect-Maester -Backup
+```
+
+This is the same as running
+
+```powershell
+Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)
+```
+
 #### Device code
 
 The `-DeviceCode` switch allows you to sign in using the device code flow. This will open a browser window to prompt for authentication and is useful on Windows when you want to avoid single signing on as the current user.
