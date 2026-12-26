@@ -114,10 +114,10 @@ Describe 'MtBackupBrowser' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
         $browser.CurrentSnapshot.SnapshotId | Should -Be $script:ids[2]
         $browser.SelectedType.Type | Should -Be 'entra/conditional-access-policy'
-        $frame = Get-Frame -Browser $browser
+        $frame = Get-Frame -Browser $browser -Height 36
         $frame | Should -Match 'Require MFA'
         $frame | Should -Match '"state": "enabled"'
-        $frame | Should -Not -Match 'modifiedDateTime'
+        $frame | Should -Not -Match '"modifiedDateTime"'
         $frame | Should -Match 'forbidden'
     }
 
@@ -127,14 +127,19 @@ Describe 'MtBackupBrowser' {
         Get-Frame -Browser $browser | Should -Match 'modifiedDateTime'
     }
 
-    It 'shows where an object was read from, and its details on i' {
+    It 'shows where an object was read from, and a details panel that i turns off' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
-        Get-Frame -Browser $browser -Width 180 | Should -Match 'GET https://graph\.microsoft\.com/v1\.0/identity/conditionalAccess/policies'
-        Send-Key -Browser $browser -Key 'I' -Char 'i'
-        $frame = Get-Frame -Browser $browser -Width 180
+        $frame = Get-Frame -Browser $browser -Width 180 -Height 30
+        $frame | Should -Match 'GET https://graph\.microsoft\.com/v1\.0/identity/conditionalAccess/policies'
+        $frame | Should -Match '◆ Details'
         $frame | Should -Match 'API version\s+v1\.0'
         $frame | Should -Match 'Volatile\s+modifiedDateTime'
         $frame | Should -Match 'History\s+2 versions'
+        Send-Key -Browser $browser -Key 'I' -Char 'i'
+        $frame = Get-Frame -Browser $browser -Width 180 -Height 30
+        $frame | Should -Not -Match '◆ Details'
+        # With the panel off, the address shows above the JSON.
+        $frame | Should -Match '│ GET https://graph\.microsoft\.com/v1\.0/identity/conditionalAccess/policies'
         Send-Key -Browser $browser -Key 'U' -Char 'u'
         $browser.PendingCopy | Should -Be 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies'
     }

@@ -23,7 +23,8 @@ namespace Maester.Engine.Backup.Browser
         private int _snapshot;
         private bool _showSkipped;
         private bool _showVolatile;
-        private bool _showInfo;
+        private bool _showInfo = true;
+        private bool _detailsDrawn;
         private MtBrowserObjectInfo _info;
         private int _focus; // 0 tree, 1 objects, 2 JSON
         private readonly ListState _tree = new ListState();
@@ -239,7 +240,7 @@ namespace Maester.Engine.Backup.Browser
                     return;
                 case 'i':
                     _showInfo = !_showInfo;
-                    _message = _showInfo ? "Showing where the object was read from and how it is stored" : "Showing the object's JSON";
+                    _message = _showInfo ? "Showing the details panel" : "Hiding the details panel";
                     return;
                 case 'u':
                     if (_info != null && _info.Url != null) { PendingCopy = _info.Url; _message = "Copied " + _info.Url; }
@@ -961,6 +962,14 @@ namespace Maester.Engine.Backup.Browser
         private void RenderBrowse(MtScreenBuffer f, int y, int h)
         {
             int w = f.Width;
+            // The details panel along the bottom, when it is on (i) and the screen has room for it.
+            const int detailsH = 6;
+            _detailsDrawn = _showInfo && h >= detailsH + 10;
+            if (_detailsDrawn)
+            {
+                h -= detailsH;
+                RenderDetails(f, 0, y + h, w, detailsH);
+            }
             int treeW = Math.Max(26, Math.Min(42, w * 26 / 100));
             int listW = Math.Max(26, Math.Min(52, w * 28 / 100));
             if (treeW + listW + 24 > w) { treeW = Math.Max(16, w / 4); listW = Math.Max(16, w / 3); }
@@ -1035,7 +1044,8 @@ namespace Maester.Engine.Backup.Browser
             }
             // Where it was read from, above the JSON.
             int top = y + 1;
-            if (_info != null && _info.Url != null)
+            bool detailsShown = _detailsDrawn;
+            if (_info != null && _info.Url != null && !detailsShown)
             {
                 int n = f.Put(contentX + 2, top, "GET ", MtStyle.Diamond);
                 f.Put(contentX + 2 + n, top, _info.Url, MtStyle.Dim, innerW - n);
@@ -1050,12 +1060,6 @@ namespace Maester.Engine.Backup.Browser
                 f.Put(contentX + 2, top, "\u26a0 Not all of it was read: " + gap, MtStyle.Gap, innerW);
                 top++;
                 innerH--;
-            }
-            if (_showInfo)
-            {
-                RenderObjectInfo(f, contentX + 2, top, innerW, innerH, obj);
-                _hits.Add(new HitArea(contentX, y, w - contentX, h, row => { _focus = 2; }, null));
-                return;
             }
             _json.Clamp(_jsonLines.Count, innerH);
             for (int r = 0; r < innerH && _json.Top + r < _jsonLines.Count; r++)
@@ -1073,38 +1077,63 @@ namespace Maester.Engine.Backup.Browser
             return s == null ? string.Empty : "\u00b7 backup of " + MtBackupBrowserModel.FormatTime(s.Timestamp);
         }
 
-        /// <summary>Everything the backup recorded about the object besides its JSON (i toggles it).</summary>
-        private void RenderObjectInfo(MtScreenBuffer f, int x, int y, int w, int h, MtBrowserObjectRow obj)
+        /// <summary>
+        /// The details panel (i turns it on and off): what the backup recorded about the selected object besides its
+        /// JSON, or about the selected type, in two columns.
+        /// </summary>
+        private void RenderDetails(MtScreenBuffer f, int x, int y, int w, int h)
         {
-            var rows = new List<KeyValuePair<string, string>>
+            DrawFrame(f, x, y, w, h, "Details", false);
+            var left = new List<KeyValuePair<string, string>>();
+            var right = new List<KeyValuePair<string, string>>();
+            var obj = SelectedObject;
+            var type = SelectedType;
+            if (obj != null)
             {
-                new KeyValuePair<string, string>("Name", obj.Label),
-                new KeyValuePair<string, string>("Type", obj.Type),
-                new KeyValuePair<string, string>("ID", string.IsNullOrEmpty(obj.Key) ? "(one per tenant)" : obj.Key),
-            };
-            if (_info != null)
-            {
-                rows.Add(new KeyValuePair<string, string>("Read from", _info.Url ?? "(not recorded)"));
-                rows.Add(new KeyValuePair<string, string>("API version", _info.ApiVersion ?? "(not recorded)"));
-                rows.Add(new KeyValuePair<string, string>("Volatile", _info.Volatile.Count == 0 ? "none" : string.Join(", ", _info.Volatile)));
-                rows.Add(new KeyValuePair<string, string>("Content hash", _info.ContentHash ?? string.Empty));
+                left.Add(new KeyValuePair<string, string>("Read from", _info == null || _info.Url == null ? "(not recorded)" : "GET " + _info.Url));
+                left.Add(new KeyValuePair<string, string>("Volatile", _info == null || _info.Volatile.Count == 0 ? "none" : string.Join(", ", _info.Volatile)));
+                left.Add(new KeyValuePair<string, string>("Stored as", "objects/" + obj.Sha256));
+                string gap;
+                if (type != null && type.ObjectGaps.TryGetValue(obj.Key ?? string.Empty, out gap)) left.Add(new KeyValuePair<string, string>("Not read", gap));
+                right.Add(new KeyValuePair<string, string>("ID", string.IsNullOrEmpty(obj.Key) ? "(one per tenant)" : obj.Key));
+                right.Add(new KeyValuePair<string, string>("API version", _info == null || _info.ApiVersion == null ? "(not recorded)" : _info.ApiVersion));
+                right.Add(new KeyValuePair<string, string>("Content hash", _info == null ? string.Empty : _info.ContentHash ?? string.Empty));
+                var versions = _model.GetHistory(obj.Type, obj.Key);
+                if (versions.Count > 0)
+                {
+                    right.Add(new KeyValuePair<string, string>("History", Plural(versions.Count, "version") + ", first backed up " + MtBackupBrowserModel.FormatTime(versions[0].First)));
+                }
             }
-            rows.Add(new KeyValuePair<string, string>("Stored as", "objects/" + obj.Sha256));
-            var versions = _model.GetHistory(obj.Type, obj.Key);
-            if (versions.Count > 0)
+            else if (type != null)
             {
-                var first = versions[0];
-                rows.Add(new KeyValuePair<string, string>("History", Plural(versions.Count, "version") + ", first backed up " + MtBackupBrowserModel.FormatTime(first.First) + "  (h shows them)"));
+                left.Add(new KeyValuePair<string, string>("Type", type.Type));
+                left.Add(new KeyValuePair<string, string>("Status", StatusLabel(type.Status)));
+                if (!string.IsNullOrEmpty(type.GapDetail)) left.Add(new KeyValuePair<string, string>("Why", type.GapDetail));
+                right.Add(new KeyValuePair<string, string>("Objects", Count(type.Count)));
+                if (type.ObjectGaps.Count > 0) right.Add(new KeyValuePair<string, string>("Part read", Plural(type.ObjectGaps.Count, "object")));
             }
-            int r = y + 1;
-            foreach (var kv in rows)
+            else
             {
-                if (r >= y + h) break;
-                f.Put(x, r, kv.Key, MtStyle.Dim, 14);
-                f.Put(x + 14, r, kv.Value, kv.Key == "Name" ? MtStyle.Title : MtStyle.Normal, w - 14);
-                r++;
+                var s = CurrentSnapshot;
+                left.Add(new KeyValuePair<string, string>("Backup", s == null ? string.Empty : s.SnapshotId));
+                left.Add(new KeyValuePair<string, string>("Run", RunDetails(s)));
+                right.Add(new KeyValuePair<string, string>("Objects", s == null ? string.Empty : Count(s.ObjectCount)));
+                right.Add(new KeyValuePair<string, string>("Gaps", s == null ? string.Empty : Count(s.GapCount)));
             }
-            if (r + 1 < y + h) f.Put(x, r + 1, "Volatile properties change on their own (timestamps) and are left out of the content hash, Compare and History. i shows the JSON again; u copies the address.", MtStyle.Dim, w);
+            int inner = h - 2;
+            int colW = (w - 4) * 3 / 5;
+            PutDetailRows(f, x + 2, y + 1, colW - 2, inner, left);
+            PutDetailRows(f, x + 2 + colW, y + 1, w - 4 - colW, inner, right);
+        }
+
+        private static void PutDetailRows(MtScreenBuffer f, int x, int y, int w, int h, List<KeyValuePair<string, string>> rows)
+        {
+            const int labelW = 13;
+            for (int r = 0; r < rows.Count && r < h; r++)
+            {
+                f.Put(x, y + r, rows[r].Key, MtStyle.Dim, labelW);
+                f.Put(x + labelW, y + r, rows[r].Value, rows[r].Key == "Not read" || rows[r].Key == "Why" ? MtStyle.Gap : MtStyle.Normal, Math.Max(0, w - labelW));
+            }
         }
 
         private static string Count(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
@@ -1408,7 +1437,7 @@ namespace Maester.Engine.Backup.Browser
                 "v            show or hide volatile properties",
                 "a            also list empty and skipped types",
                 "y            copy the object's JSON",
-                "i            details: where it was read from, hashes",
+                "i            details panel on or off (source, hashes...)",
                 "u            copy the Graph address it was read from",
                 "q  Ctrl+C    quit",
                 "",
