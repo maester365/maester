@@ -1,6 +1,9 @@
 ﻿# Backup-MtTenant with the engine seam mocked: no Maester.Engine.Backup types are needed. Graph is answered by
 # mocks of Invoke-MtGraphRequest, so each test sets exactly the responses and errors it is about.
 BeforeAll {
+    # The console view of Backup-MtTenant as in CI: lines, never the live dashboard, even when the tests run in a terminal.
+    $script:OutputModeBefore = $env:MAESTER_OUTPUT_MODE
+    $env:MAESTER_OUTPUT_MODE = 'Stream'
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
     $script:CataloguePath = (Resolve-Path "$PSScriptRoot/../../fixtures/backup/catalogue").Path
     $script:TenantId = 'fa4efa4e-0000-4000-8000-000000000000'
@@ -10,6 +13,10 @@ BeforeAll {
         $body = @{ error = @{ code = $Code; message = $Message } } | ConvertTo-Json -Compress
         & (Get-Module Maester) { param($s, $b) New-MtGraphFixtureError -Status $s -Body $b -Method GET -Uri 'https://graph.microsoft.com/beta/x' } $Status $body
     }
+}
+
+AfterAll {
+    $env:MAESTER_OUTPUT_MODE = $script:OutputModeBefore
 }
 
 Describe 'Backup-MtTenant' {
@@ -212,7 +219,9 @@ Describe 'Backup-MtTenant' {
         $list[0].Query['$top'] | Should -Be '999'
         # The child reads are batched across the groups, then each is read on its own, at the child's page size.
         @($script:GraphCalls | Where-Object { $_.Uri -like 'groups/*/members' -and $_.Count -gt 1 }).Count | Should -Be 2
-        @($script:GraphCalls | Where-Object { $_.Uri -like 'groups/*' } | ForEach-Object { $_.Query['$top'] } | Select-Object -Unique) | Should -Be @('999')
+        # (groups/$count is the total of the progress, Get-MtBackupTypeCount: not a page of the read.)
+        @($script:GraphCalls | Where-Object { $_.Uri -like 'groups/*' -and $_.Uri -ne 'groups/$count' } | ForEach-Object { $_.Query['$top'] } | Select-Object -Unique) | Should -Be @('999')
+        @($script:GraphCalls | Where-Object { $_.Uri -eq 'groups/$count' -and $_.ConsistencyLevel -eq 'eventual' }).Count | Should -Be 1
 
         $staff = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000a001').Json | ConvertFrom-Json -AsHashtable
         $staff.members | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01', 'fa4efa4e-0000-4000-8000-000000000c03')

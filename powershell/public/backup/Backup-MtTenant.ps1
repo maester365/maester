@@ -43,6 +43,14 @@
     The types a run does not read are listed in the manifest as skipped, so a comparison with a snapshot that has them
     reports them as not compared, not every user as removed. The manifest records what was selected (selection).
 
+    While it runs, Backup-MtTenant shows its progress in the console the way Invoke-Maester shows its tests: on a terminal,
+    a live dashboard with the type being backed up, its objects against the total (Graph counts the large directory
+    types first; an incremental read shows the changes its delta query returned), the object being written, and the
+    objects added, changed, removed and unchanged since the last snapshot that read each type; in CI, with redirected
+    output or with MAESTER_OUTPUT_MODE set to Stream or Plain, a few plain lines instead. A summary follows. All of it is
+    written to the host, so the summary object is the only output. The summary has the same counts: NewFiles,
+    ComparedTypes, Added, Changed, Removed, Unchanged, Duration, and TypeResults with one row per type.
+
     Backup-MtTenant needs a Microsoft Graph connection (Connect-Maester) with the read permissions the catalogue
     entries list (Get-MtGraphScope -Backup). Use -WhatIf to see what would be read without reading or writing anything.
 
@@ -132,7 +140,13 @@
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
-        [string] $CataloguePath
+        [string] $CataloguePath,
+
+        # How the run is shown in the console. Auto: the live view and the summary. Embedded: the live view without
+        # the summary (Invoke-Maester -Backup writes it under the summary of the tests). None: nothing.
+        [Parameter(DontShow)]
+        [ValidateSet('Auto', 'Embedded', 'None')]
+        [string] $ConsoleView = 'Auto'
     )
 
     $root = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
@@ -276,6 +290,12 @@
 
     $store = Get-MtBackupStore -Path $root
     $lock = Enter-MtBackupStoreLock -Store $store -TenantId $tenantId
+    # The console view (Start-MtBackupView). While a dashboard it opened has the screen, the warnings and errors of the
+    # run are kept and written after it, as Invoke-Maester does with its own.
+    $completed = $false
+    $mtDashboardWarnings = [System.Collections.ArrayList]::new()
+    $mtDashboardErrors = [System.Collections.ArrayList]::new()
+    $defaultParameterValues = $PSDefaultParameterValues
     try {
         $invariant = [cultureinfo]::InvariantCulture
         # The id names the second the run starts in, so it is chosen inside the lock: a run that finished in this
@@ -293,17 +313,36 @@
         $typeRecords = [System.Collections.Generic.List[object]]::new()
         $gaps = [System.Collections.Generic.List[object]]::new()
         $objectCount = 0
+        # What the console view and the summary show: new files, and the changes since the last snapshot that read each type.
+        $newFileCount = 0
+        $changeTotals = @{ Added = 0; Changed = 0; Removed = 0; Unchanged = 0; Compared = 0 }
+        $typeResults = [System.Collections.Generic.List[object]]::new()
         $incrementalTypes = [System.Collections.Generic.List[string]]::new()
         # Incremental reads: the previous manifests, read once for every type, and the Graph endpoint a delta link
         # kept in one must name before it is used.
         $manifestCache = @{}
         $graphEndpoint = $null
         if ($null -eq $__MtSession.BackupDeltaRead) { $__MtSession.BackupDeltaRead = @{} }
+        # The tenant's snapshots before this one, listed once: the changes of each type are counted against the last
+        # one that read it (Get-MtBackupPreviousType), with the manifests in the same cache as the delta reads.
+        [string[]] $earlierSnapshots = @()
+        try {
+            $earlierSnapshots = @(Get-MtBackupSnapshot -Store $store -TenantId $tenantId)
+        } catch {
+            Write-Verbose "Backup: the earlier snapshots could not be listed ($($_.Exception.Message)). The changes are not counted."
+        }
+
+        $viewParameters = @{
+            TenantId = $tenantId; Path = $root; Selection = (Format-MtBackupSelection -Selection ([pscustomobject]$selection)); Type = [object[]]$selected.ToArray()
+            SnapshotId = $snapshotId; Read = $(if ($Full) { 'full' } else { 'incremental' }); View = $ConsoleView
+            PreviousSnapshotId = $(if ($earlierSnapshots.Count) { $earlierSnapshots[-1] } else { $null })
+        }
+        $view = Start-MtBackupView @viewParameters
+        if ($view.OwnsRenderer -and $view.Mode -eq 'Dashboard') { $PSDefaultParameterValues = Get-MtDashboardMessageDefault -Default $defaultParameterValues }
 
         for ($i = 0; $i -lt $selected.Count; $i++) {
             $entry = $selected[$i]
             $typeName = [string]$entry.type
-            Write-Progress -Activity 'Backing up the tenant configuration' -Status "$typeName ($($i + 1) of $($selected.Count))" -PercentComplete ([int](100 * $i / $selected.Count))
             $isCloudOnly = [bool]($CloudUsersAndGroupsOnly -and $entry.source.cloudOnly)
             $isIncremental = [bool]($entry.source.delta -and $entry.source.delta.incremental -eq $true)
             $deltaBase = $null
@@ -329,6 +368,18 @@
                     if (-not $deltaBase) { Write-Verbose "Backup: $typeName is read in full: $($found.Reason)." }
                 }
             }
+            # The changes of the type are counted against the last snapshot that read it, in the same scope.
+            $previousType = Get-MtBackupPreviousType -Store $store -TenantId $tenantId -Type $typeName -Scope $(if ($isCloudOnly) { 'cloudOnly' } else { 'all' }) `
+                -SnapshotId $earlierSnapshots -ManifestCache $manifestCache
+            $counter = New-MtBackupChangeCounter -Previous $previousType
+            Start-MtBackupViewType -Entry $entry -Index ($i + 1) -Read $(if ($deltaBase) { 'incremental' } else { 'full' }) -From $(if ($deltaBase) { $deltaBase.SnapshotId }) -Counter $counter
+            # The total of a large data set, before it is read, where Graph can count it cheaply. An incremental read's
+            # total is the changes its delta query returns, which Read-MtBackupType gives the view.
+            if (-not $deltaBase -and [string]$entry.tier -eq 'directory' -and $view.Mode -ne 'None') {
+                Update-MtBackupView -Phase count
+                $total = Get-MtBackupTypeCount -Entry $entry -CloudOnly:$isCloudOnly
+                if ($null -ne $total) { Update-MtBackupView -Total $total -TotalKind objects }
+            }
             try {
                 $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly -DeltaBase $deltaBase -Store $store
             } catch {
@@ -337,6 +388,9 @@
             if ($isIncremental) { $__MtSession.BackupDeltaRead["$tenantId|$typeName"] = $true }
 
             $refs = [System.Collections.Generic.List[object]]::new()
+            $isIncrementalRead = [bool]($read.Delta -and $read.Delta.read -eq 'incremental')
+            $typeNewFiles = 0
+            Update-MtBackupView -Phase write -Total @($read.Objects).Count -TotalKind $(if ($isIncrementalRead) { 'changes' } else { 'objects' })
             foreach ($object in $read.Objects) {
                 $json = ConvertTo-MtBackupJson -InputObject $object.Value
                 # Written once, so the parsed object is let go now: a large data set is not held twice.
@@ -346,10 +400,23 @@
                 $ref = Write-MtBackupObject -Store $store -Type $typeName -ApiVersion $apiVersion -Source ([string]$entry.source.path) `
                     -Key $object.Key -Name $object.Name -ObjectJson $json -VolatileProperty ([string[]]@($entry.volatile | Where-Object { $_ }))
                 $refs.Add([ordered]@{ key = [string]$ref.Key; name = [string]$ref.Name; sha256 = [string]$ref.Sha256; contentHash = [string]$ref.ContentHash })
+                if ($ref.PSObject.Properties['Written'] -and $ref.Written) { $typeNewFiles++ }
+                $null = Add-MtBackupTypeChange -Counter $counter -Key ([string]$ref.Key) -ContentHash ([string]$ref.ContentHash)
+                Update-MtBackupView -Name ([string]$ref.Name)
             }
             # An incremental read: the objects that did not change, as the previous snapshot lists them. Their files are
             # in the store already, and the engine checks that each one is when it writes the manifest.
-            foreach ($ref in @($read.Refs)) { if ($ref) { $refs.Add($ref) } }
+            foreach ($ref in @($read.Refs)) {
+                if (-not $ref) { continue }
+                $refs.Add($ref)
+                $null = Add-MtBackupTypeChange -Counter $counter -Key ([string]$ref.key) -ContentHash ([string]$ref.contentHash)
+            }
+            $null = Complete-MtBackupTypeChange -Counter $counter -Comparable:([string]$read.Status -in 'complete', 'partial')
+            $newFileCount += $typeNewFiles
+            if ($counter.Compared) {
+                $changeTotals.Compared++
+                foreach ($kind in 'Added', 'Changed', 'Removed', 'Unchanged') { $changeTotals[$kind] += $counter[$kind] }
+            }
             $refs.Sort([System.Comparison[object]] { param($left, $right) [string]::CompareOrdinal($left.key, $right.key) })
             $objectCount += $refs.Count
             foreach ($gap in @($read.Gaps)) { $gaps.Add($gap) }
@@ -375,6 +442,24 @@
                 $typeRecord.Insert(0, 'delta', $deltaRecord)
             }
             $typeRecords.Add($typeRecord)
+            $typeGaps = @($read.Gaps | Where-Object { $_ })
+            Complete-MtBackupViewType -Status ([string]$read.Status) -Objects $refs.Count -NewFiles $typeNewFiles -Gaps $typeGaps
+            $typeResults.Add([pscustomobject]@{
+                    Type         = $typeName
+                    Service      = Get-MtBackupServiceName -Service ([string]$entry.service)
+                    Status       = [string]$read.Status
+                    Read         = if ($isIncrementalRead) { 'incremental' } else { 'full' }
+                    Changes      = if ($isIncrementalRead) { [int]$read.Delta.changes } else { $null }
+                    Objects      = $refs.Count
+                    NewFiles     = $typeNewFiles
+                    Compared     = [bool]$counter.Compared
+                    ComparedWith = if ($counter.Compared) { $counter.SnapshotId } else { $null }
+                    Added        = $counter.Added
+                    Changed      = $counter.Changed
+                    Removed      = $counter.Removed
+                    Unchanged    = $counter.Unchanged
+                    Gaps         = $typeGaps.Count
+                })
             $read = $null
         }
         foreach ($entry in $skipped) {
@@ -398,12 +483,15 @@
             gaps             = [object[]]@($gaps)
         }
         $manifestPath = Write-MtBackupManifest -Store $store -ManifestJson (ConvertTo-Json -InputObject $manifest -Depth 20 -Compress)
+        $completed = $true
     } finally {
-        Write-Progress -Activity 'Backing up the tenant configuration' -Completed
+        $PSDefaultParameterValues = $defaultParameterValues
         if ($lock) { $lock.Dispose() }
+        # A run that failed or was stopped gives the console back, without a summary.
+        if (-not $completed) { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) }
     }
 
-    [pscustomobject]@{
+    $snapshotSummary = [pscustomobject]@{
         PSTypeName              = 'Maester.BackupSnapshotSummary'
         SnapshotId              = $snapshotId
         TenantId                = $tenantId
@@ -417,5 +505,19 @@
         Incremental             = [string[]]@($incrementalTypes)
         Objects                 = $objectCount
         Gaps                    = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
+        # The objects whose file the store did not have yet; the others reused a file an earlier snapshot wrote.
+        NewFiles                = $newFileCount
+        # The changes since the last snapshot that read each type, for the types that could be compared with one
+        # (ComparedTypes): none for a first backup, or a type read in another scope (-CloudUsersAndGroupsOnly).
+        ComparedTypes           = $changeTotals.Compared
+        Added                   = $changeTotals.Added
+        Changed                 = $changeTotals.Changed
+        Removed                 = $changeTotals.Removed
+        Unchanged               = $changeTotals.Unchanged
+        Duration                = $completedAt - $startedAt
+        # One row per type read: its status, how it was read, its objects, new files, changes and gaps.
+        TypeResults             = [object[]]$typeResults.ToArray()
     }
+    Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+    $snapshotSummary
 }
