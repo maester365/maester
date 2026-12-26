@@ -2,6 +2,20 @@
     BeforeAll {
         Import-Module $PSScriptRoot/../../Maester.psd1 -Force -WarningAction SilentlyContinue
 
+        $script:createdAzStubs = @()
+        if (-not (Get-Command 'Invoke-AzRest' -ErrorAction SilentlyContinue)) {
+            function global:Invoke-AzRest {
+                [CmdletBinding()]
+                param([string] $Method, [string] $Path, [string] $Uri, [string] $Payload)
+                $null = $PSBoundParameters
+            }
+            $script:createdAzStubs += 'Invoke-AzRest'
+        }
+        if (-not (Get-Command 'Get-AzContext' -ErrorAction SilentlyContinue)) {
+            New-Item -Path 'function:global:Get-AzContext' -Value { } | Out-Null
+            $script:createdAzStubs += 'Get-AzContext'
+        }
+
         function Invoke-SentinelCheck {
             param(
                 [Parameter(Mandatory)]
@@ -84,31 +98,47 @@
             $row.Result | Should -Be 'Failed'
             $row.ResultDetail.TestResult | Should -Match 'AuditLogs \(30 days\)'
         }
+
+        It 'skips as unauthorized when table retention pagination returns a partial response with nextLink preserved' {
+            Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { $script:WorkspaceRow }
+            Mock Invoke-MtAzureRequest -ModuleName Maester {
+                [pscustomobject]@{
+                    value    = @([pscustomobject]@{ name = 'Heartbeat'; properties = [pscustomobject]@{ retentionInDays = -1; retentionInDaysAsDefault = $true } })
+                    nextLink = 'https://management.azure.com/page2'
+                }
+            }
+            $row = Invoke-SentinelCheck -Id 'MT.1296'
+            $row.Result | Should -Be 'Skipped'
+        }
     }
 
     Context 'MT.1297 analytics rules and ARM nextLink pagination' {
         It 'follows nextLink across pages and counts distinct MITRE tactics on enabled rules only' {
+            Clear-MtGraphCache
             Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { $script:WorkspaceRow }
-            Mock Invoke-MtAzureRequest -ModuleName Maester {
-                [pscustomobject]@{
+            Mock Get-AzContext -ModuleName Maester { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
+            Mock Invoke-AzRest -ModuleName Maester {
+                if ($Uri -eq 'https://management.azure.com/page2') {
+                    $body = [pscustomobject]@{
+                        value = @(
+                            [pscustomobject]@{ kind = 'NRT'; properties = [pscustomobject]@{ enabled = $true; tactics = @('PrivilegeEscalation', 'DefenseEvasion', 'CredentialAccess') } }
+                        )
+                    } | ConvertTo-Json -Depth 10
+                    return [pscustomobject]@{ StatusCode = 200; Content = $body }
+                }
+                $body = [pscustomobject]@{
                     value    = @(
                         [pscustomobject]@{ kind = 'Scheduled'; properties = [pscustomobject]@{ enabled = $true; tactics = @('InitialAccess', 'Execution', 'Persistence') } }
                         [pscustomobject]@{ kind = 'Scheduled'; properties = [pscustomobject]@{ enabled = $false; tactics = @('Exfiltration') } }
                     )
                     nextLink = 'https://management.azure.com/page2'
-                }
-            }
-            Mock Invoke-AzRestMethod -ModuleName Maester {
-                $body = [pscustomobject]@{
-                    value = @(
-                        [pscustomobject]@{ kind = 'NRT'; properties = [pscustomobject]@{ enabled = $true; tactics = @('PrivilegeEscalation', 'DefenseEvasion', 'CredentialAccess') } }
-                    )
                 } | ConvertTo-Json -Depth 10
                 [pscustomobject]@{ StatusCode = 200; Content = $body }
             }
 
             $row = Invoke-SentinelCheck -Id 'MT.1297'
             $row.Result | Should -Be 'Passed'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
         }
 
         It 'fails when enabled analytics rules cover fewer than MinimumMitreTactics' {
@@ -235,6 +265,12 @@
 
             Mock Invoke-MtAzureRequest -ModuleName Maester { [pscustomobject]@{ value = @() } }
             (Invoke-SentinelCheck -Id 'MT.1295').Result | Should -Be 'Failed'
+        }
+    }
+
+    AfterAll {
+        foreach ($cmd in $script:createdAzStubs) {
+            Remove-Item -Path "function:global:$cmd" -ErrorAction SilentlyContinue
         }
     }
 }
