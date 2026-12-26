@@ -1,0 +1,112 @@
+﻿function Invoke-MtServiceTransport {
+    <#
+    .SYNOPSIS
+    Runs one Exchange Online or Security & Compliance cmdlet through the admin REST API and returns the raw
+    JSON of each page.
+
+    .DESCRIPTION
+    The single place Maester sends these requests, so record and replay, request events and throttling
+    live here. Posts the cmdlet to {host}/adminapi/beta/{tenantId}/InvokeCommand, the endpoint the
+    ExchangeOnlineManagement module uses, and follows @odata.nextLink until the last page. A 429, 503 or 504
+    is retried up to three times, waiting for Retry-After when the service sends it.
+
+    Returns one string per page, exactly as the service sent it.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]], [object[]])]
+    param(
+        # The connection kept by Set-MtServiceToken.
+        [Parameter(Mandatory)]
+        [object] $Connection,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[A-Za-z]+-[A-Za-z0-9]+$')]
+        [string] $Command,
+
+        [Parameter()]
+        [hashtable] $Parameters = @{}
+    )
+
+    $token = ConvertFrom-SecureString -SecureString $Connection.AccessToken -AsPlainText
+    $baseUri = [uri]$Connection.BaseUri
+    $authority = $baseUri.GetLeftPart([System.UriPartial]::Authority)
+    if ($Connection.Service -eq 'Teams') {
+        # Teams: one GET per configuration type, which returns every policy of that type.
+        $configurationType = Get-MtTeamsConfigurationType -Command $Command
+        if (-not $configurationType) { throw "$Command has no REST form that Maester knows." }
+        $method = 'Get'
+        $body = $null
+        $eventService = 'Teams'
+        $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json' }
+        $uri = '{0}/Skype.Policy/configurations/{1}' -f $authority, $configurationType
+    } else {
+        $method = 'Post'
+        $body = @{ CmdletInput = @{ CmdletName = $Command; Parameters = $Parameters } } |
+            ConvertTo-Json -Depth 10 -Compress
+        $eventService = 'Exchange'
+        $headers = @{
+            Authorization      = "Bearer $token"
+            'X-AnchorMailbox'  = "UPN:SystemMailbox{bb558c35-97f1-4cb9-8ff7-d53741dc928c}@$($Connection.Organization)"
+            'X-ResponseFormat' = 'json'
+            Accept             = 'application/json; odata.metadata=minimal'
+        }
+        $uri = '{0}/adminapi/beta/{1}/InvokeCommand' -f $authority, [uri]::EscapeDataString($Connection.TenantId)
+    }
+    $request = @{ Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; ErrorAction = 'Stop' }
+    if ($body) { $request['Body'] = $body; $request['ContentType'] = 'application/json' }
+
+    $pages = [System.Collections.Generic.List[string]]::new()
+    $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+    $answered = $false
+    $status = 0
+    try {
+        while ($uri) {
+            $attempt = 0
+            while ($true) {
+                $attempt++
+                $response = Invoke-WebRequest -Uri $uri @request
+                $status = [int]$response.StatusCode
+                if ($status -in 429, 503, 504 -and $attempt -lt 4) {
+                    $wait = 0
+                    $retryAfter = @($response.Headers['Retry-After'])[0]
+                    if (-not [int]::TryParse([string]$retryAfter, [ref]$wait)) { $wait = [math]::Pow(2, $attempt) }
+                    $wait = [math]::Min([math]::Max($wait, 1), 60)
+                    Write-Verbose "$Command`: the service answered $status, retrying in $wait s."
+                    Start-Sleep -Seconds $wait
+                    continue
+                }
+                break
+            }
+
+            $content = [string]$response.Content
+            if ($status -lt 200 -or $status -ge 300) {
+                throw (New-MtServiceError -Command $Command -StatusCode $status -Content $content)
+            }
+            $pages.Add($content)
+
+            $next = $null
+            try {
+                # Teams answers with a bare array, which has no next page.
+                $json = $content | ConvertFrom-Json -Depth 5 -ErrorAction Stop
+                if ($json -isnot [array]) { $next = [string]$json.'@odata.nextLink' }
+            } catch { $next = $null }
+            if ($next) {
+                $nextUri = [uri]$next
+                # Never send the token to another host than the one the connection names.
+                if (-not $nextUri.IsAbsoluteUri -or $nextUri.Scheme -ne 'https' -or
+                    -not [string]::Equals($nextUri.Host, $baseUri.Host, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    throw "$Command`: the service returned a next page on another host ($($nextUri.Host)); Maester did not follow it."
+                }
+                $uri = $nextUri.AbsoluteUri
+            } else {
+                $uri = $null
+            }
+        }
+        $answered = $true
+    } finally {
+        if ($requestClock) {
+            Send-MtRunRequestEvent -Service $eventService -Method $method.ToUpperInvariant() -Path $Command -Status $status -Failed:(-not $answered) -Clock $requestClock
+        }
+    }
+    return , $pages.ToArray()
+}

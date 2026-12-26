@@ -1,0 +1,111 @@
+﻿function Connect-MtServiceRest {
+    <#
+    .SYNOPSIS
+    Signs in to Exchange Online, Security & Compliance and Teams with Maester's own sign-in, so Maester reads
+    them over REST without their PowerShell modules. Used by Connect-Maester -UseRest.
+
+    .DESCRIPTION
+    A user signs in in the browser, or with a device code, with the public client IDs of the Exchange Online
+    and Teams modules, so no app registration is needed. An app signs in with a certificate (client ID,
+    tenant ID and a certificate with its private key). Each token goes to Set-MtServiceToken.
+
+    Returns one result per service: Name, Status (Connected or Failed) and Details, for the connection summary.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
+        [string[]] $Service,
+
+        [Parameter()]
+        [ValidateSet('O365China', 'O365Default', 'O365GermanyCloud', 'O365USGovDoD', 'O365USGovGCCHigh')]
+        [string] $Environment = 'O365Default',
+
+        [Parameter()]
+        [string] $TenantId,
+
+        [Parameter()]
+        [switch] $UseDeviceCode,
+
+        # App-only sign-in: the app's client ID, with -Certificate and -TenantId.
+        [Parameter()]
+        [string] $ClientId,
+
+        [Parameter()]
+        [System.Security.Cryptography.X509Certificates.X509Certificate2] $Certificate,
+
+        # The tenant's initial domain, for Exchange Online and Security & Compliance. Read from Microsoft Graph
+        # when not given.
+        [Parameter()]
+        [string] $Organization,
+
+        # The Security & Compliance host, when the tenant does not answer on the default one.
+        [Parameter()]
+        [uri] $ComplianceEndpointUri
+    )
+
+    # The Exchange Online module's client ID also serves Security & Compliance (Connect-IPPSSession).
+    $publicClientIds = @{
+        ExchangeOnline     = 'fb78d390-0c51-40cd-8e17-fdbfab77341b'
+        SecurityCompliance = 'fb78d390-0c51-40cd-8e17-fdbfab77341b'
+        Teams              = '12128f48-ec9e-42f0-b203-ea49fb6af367'
+    }
+    $displayNames = @{ ExchangeOnline = 'Exchange Online'; SecurityCompliance = 'Security & Compliance'; Teams = 'Microsoft Teams' }
+    $restEnvironment = if ($Environment -eq 'O365GermanyCloud') { 'O365Default' } else { $Environment }
+    $loginHost = @{
+        O365Default      = 'https://login.microsoftonline.com'
+        O365USGovGCCHigh = 'https://login.microsoftonline.us'
+        O365USGovDoD     = 'https://login.microsoftonline.us'
+        O365China        = 'https://login.chinacloudapi.cn'
+    }[$restEnvironment]
+
+    if ($ComplianceEndpointUri -and ($ComplianceEndpointUri.Scheme -ne 'https' -or -not $ComplianceEndpointUri.IsAbsoluteUri)) {
+        throw 'The Security & Compliance endpoint must be an https address.'
+    }
+
+    $appOnly = [bool]$Certificate
+    if ($appOnly -and ([string]::IsNullOrWhiteSpace($ClientId) -or [string]::IsNullOrWhiteSpace($TenantId))) {
+        throw 'App-only sign-in needs the app''s client ID and the tenant ID with the certificate.'
+    }
+    $authority = '{0}/{1}' -f $loginHost, $(if ($TenantId) { $TenantId } else { 'organizations' })
+    $broker = Get-MtAuthBroker
+    $account = $null
+
+    foreach ($name in $Service) {
+        try {
+            $endpoint = if ($name -eq 'SecurityCompliance' -and $ComplianceEndpointUri) {
+                $ComplianceEndpointUri.GetLeftPart([System.UriPartial]::Authority)
+            } else {
+                Get-MtServiceEndpoint -Service $name -Environment $restEnvironment
+            }
+            # Exchange Online and Security & Compliance tokens are for their host; Teams has one resource in
+            # every cloud.
+            $resource = if ($name -eq 'Teams') { '48ac35b8-9aa8-4d74-927d-1f4a14a0b239' } else { $endpoint }
+            $scopes = [string[]]@("$resource/.default")
+
+            $result = if ($appOnly) {
+                $broker::AcquireAppTokenWithCertificate($ClientId, $authority, $scopes, $Certificate)
+            } else {
+                $broker::AcquireUserToken($publicClientIds[$name], $authority, $scopes, [bool]$UseDeviceCode, $account)
+            }
+            if (-not $account -and $result['Account']) { $account = $result['Account'] }
+
+            $tokenParams = @{ Service = $name; AccessToken = (ConvertTo-MtSecureString -Text $result['AccessToken']) }
+            if ($endpoint -and $name -ne 'Teams') { $tokenParams['EndpointUri'] = $endpoint }
+            if ($name -ne 'Teams') {
+                if (-not $Organization) { $Organization = Get-MtInitialDomain }
+                if (-not $Organization) {
+                    throw 'Maester could not find the tenant''s initial domain. Connect to Microsoft Graph too, or pass -RestOrganization contoso.onmicrosoft.com.'
+                }
+                $tokenParams['Organization'] = $Organization
+            }
+            Set-MtServiceToken @tokenParams
+            [pscustomobject]@{ Name = "$($displayNames[$name]) (REST)"; Status = 'Connected'; Details = $(if ($appOnly) { "App $ClientId" } else { $result['Account'] }) }
+        } catch {
+            $message = if ($_.Exception.InnerException) { $_.Exception.InnerException.Message } else { $_.Exception.Message }
+            Write-Verbose "Maester could not sign in to $name`: $message"
+            [pscustomobject]@{ Name = "$($displayNames[$name]) (REST)"; Status = 'Failed'; Details = ("$message" -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1) }
+        }
+    }
+}

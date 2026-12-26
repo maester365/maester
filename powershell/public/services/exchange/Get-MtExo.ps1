@@ -4,7 +4,11 @@
     Retrieves cached response or requests from cmdlet
 
     .DESCRIPTION
-    Manages the EXO cmdlet caching
+    Manages the EXO cmdlet caching.
+
+    When Set-MtServiceToken has given Maester a token for the service, the cmdlet runs over the service's
+    admin REST API with no PowerShell module (Invoke-MtServiceCommand). Otherwise, or when the REST call fails
+    and the module is connected, it runs through the ExchangeOnlineManagement module.
 
     .PARAMETER Request
     Provide the name of the EXO Cmdlet without the Get- prepended (e.g. Get-AcceptedDomain = -Request AcceptedDomain)
@@ -72,6 +76,7 @@
         "MalwareFilterRule"              = "Get-MalwareFilterRule"
         "AntiPhishRule"                  = "Get-AntiPhishRule"
         "QuarantinePolicy"               = "Get-QuarantinePolicy"
+        "QuarantinePolicyGlobal"         = "Get-QuarantinePolicy -QuarantinePolicyType 'GlobalQuarantinePolicy'"
         "HostedOutboundSpamFilterRule"   = "Get-HostedOutboundSpamFilterRule"
         "HostedContentFilterRule"        = "Get-HostedContentFilterRule"
         "OwaMailboxPolicy"               = "Get-OwaMailboxPolicy"
@@ -85,9 +90,68 @@
         "EmailTenantSettings"            = "Get-EmailTenantSettings"
         "VipUser"                        = "Get-User -IsVIP -ResultSize 'Unlimited'"
         "LabelPolicy"                    = "Get-LabelPolicy -WarningAction 'SilentlyContinue'"
+        "Label"                          = "Get-Label"
         "EXOMailboxRoleAssignmentPolicy" = "Get-EXOMailbox -RecipientTypeDetails 'UserMailbox' -Properties 'RoleAssignmentPolicy' -ResultSize 'Unlimited'"
     }
 
+
+    # The same reads over REST (Invoke-MtServiceCommand). Service is where the cmdlet lives; the module's
+    # Get-EXOMailbox has no REST command of the same name, so Get-Mailbox stands in for it. A request that is
+    # not listed (ConnectionInformation) is about the module itself and always runs through it.
+    $restCommands = @{
+        "AcceptedDomain"                 = @{ Command = 'Get-AcceptedDomain'; Parameters = @{ ResultSize = 'Unlimited' } }
+        "RemoteDomain"                   = @{ Command = 'Get-RemoteDomain' }
+        "TransportConfig"                = @{ Command = 'Get-TransportConfig' }
+        "TransportRule"                  = @{ Command = 'Get-TransportRule' }
+        "OrganizationConfig"             = @{ Command = 'Get-OrganizationConfig' }
+        "DkimSigningConfig"              = @{ Command = 'Get-DkimSigningConfig' }
+        "SharingPolicy"                  = @{ Command = 'Get-SharingPolicy' }
+        "DlpComplianceRule"              = @{ Command = 'Get-DlpComplianceRule'; Service = 'SecurityCompliance' }
+        "DlpCompliancePolicy"            = @{ Command = 'Get-DlpCompliancePolicy'; Service = 'SecurityCompliance' }
+        "RetentionCompliancePolicy"      = @{ Command = 'Get-RetentionCompliancePolicy'; Service = 'SecurityCompliance' }
+        "AppRetentionCompliancePolicy"   = @{ Command = 'Get-AppRetentionCompliancePolicy'; Service = 'SecurityCompliance' }
+        "MalwareFilterPolicy"            = @{ Command = 'Get-MalwareFilterPolicy' }
+        "HostedContentFilterPolicy"      = @{ Command = 'Get-HostedContentFilterPolicy' }
+        "HostedConnectionFilterPolicy"   = @{ Command = 'Get-HostedConnectionFilterPolicy' }
+        "AntiPhishPolicy"                = @{ Command = 'Get-AntiPhishPolicy' }
+        "SafeAttachmentPolicy"           = @{ Command = 'Get-SafeAttachmentPolicy' }
+        "SafeLinksPolicy"                = @{ Command = 'Get-SafeLinksPolicy' }
+        "HostedOutboundSpamFilterPolicy" = @{ Command = 'Get-HostedOutboundSpamFilterPolicy' }
+        "AtpPolicyForO365"               = @{ Command = 'Get-AtpPolicyForO365' }
+        "ATPBuiltInProtectionRule"       = @{ Command = 'Get-ATPBuiltInProtectionRule' }
+        "EOPProtectionPolicyRule"        = @{ Command = 'Get-EOPProtectionPolicyRule' }
+        "ATPProtectionPolicyRule"        = @{ Command = 'Get-ATPProtectionPolicyRule' }
+        "ProtectionAlert"                = @{ Command = 'Get-ProtectionAlert'; Service = 'SecurityCompliance' }
+        "TeamsProtectionPolicy"          = @{ Command = 'Get-TeamsProtectionPolicy' }
+        "TeamsProtectionPolicyRule"      = @{ Command = 'Get-TeamsProtectionPolicyRule' }
+        "ReportSubmissionPolicy"         = @{ Command = 'Get-ReportSubmissionPolicy' }
+        "EXOMailbox"                     = @{ Command = 'Get-Mailbox'; Parameters = @{ ResultSize = 'Unlimited' } }
+        "EXOSharedMailbox"               = @{ Command = 'Get-Mailbox'; Parameters = @{ RecipientTypeDetails = 'SharedMailbox'; ResultSize = 'Unlimited' } }
+        "ArcConfig"                      = @{ Command = 'Get-ArcConfig' }
+        "ExternalInOutlook"              = @{ Command = 'Get-ExternalInOutlook' }
+        "InboundConnector"               = @{ Command = 'Get-InboundConnector' }
+        "SafeLinksRule"                  = @{ Command = 'Get-SafeLinksRule' }
+        "SafeAttachmentRule"             = @{ Command = 'Get-SafeAttachmentRule' }
+        "MalwareFilterRule"              = @{ Command = 'Get-MalwareFilterRule' }
+        "AntiPhishRule"                  = @{ Command = 'Get-AntiPhishRule' }
+        "QuarantinePolicy"               = @{ Command = 'Get-QuarantinePolicy' }
+        "QuarantinePolicyGlobal"         = @{ Command = 'Get-QuarantinePolicy'; Parameters = @{ QuarantinePolicyType = 'GlobalQuarantinePolicy' } }
+        "HostedOutboundSpamFilterRule"   = @{ Command = 'Get-HostedOutboundSpamFilterRule' }
+        "HostedContentFilterRule"        = @{ Command = 'Get-HostedContentFilterRule' }
+        "OwaMailboxPolicy"               = @{ Command = 'Get-OwaMailboxPolicy' }
+        "RoleAssignmentPolicy"           = @{ Command = 'Get-RoleAssignmentPolicy' }
+        "ManagementRoleAssignment"       = @{ Command = 'Get-ManagementRoleAssignment' }
+        # Always Exchange Online's copy: the Security & Compliance one reports ingestion as off (#1802).
+        "AdminAuditLogConfig"            = @{ Command = 'Get-AdminAuditLogConfig' }
+        "UnifiedAuditLogRetentionPolicy" = @{ Command = 'Get-UnifiedAuditLogRetentionPolicy' }
+        "EXOMailboxAudit"                = @{ Command = 'Get-Mailbox'; Parameters = @{ RecipientTypeDetails = 'UserMailbox'; ResultSize = 'Unlimited' } }
+        "MailboxAuditBypassAssociation"  = @{ Command = 'Get-MailboxAuditBypassAssociation'; Parameters = @{ ResultSize = 'Unlimited' } }
+        "EmailTenantSettings"            = @{ Command = 'Get-EmailTenantSettings' }
+        "VipUser"                        = @{ Command = 'Get-User'; Parameters = @{ IsVIP = $true; ResultSize = 'Unlimited' } }
+        "LabelPolicy"                    = @{ Command = 'Get-LabelPolicy'; Service = 'SecurityCompliance' }
+        "Label"                          = @{ Command = 'Get-Label'; Service = 'SecurityCompliance' }
+        "EXOMailboxRoleAssignmentPolicy" = @{ Command = 'Get-Mailbox'; Parameters = @{ RecipientTypeDetails = 'UserMailbox'; ResultSize = 'Unlimited' } }
+    }
 
     if ($Request -eq "Exo") {
         Write-Error "$($MyInvocation.InvocationName) called with invalid -Request, specify value (e.g., AcceptedDomain)"
@@ -100,6 +164,23 @@
 
     if ($null -eq $__MtSession.ExoCache.$Request) {
         Write-Verbose "$request not in cache, requesting."
+        $restCommand = $restCommands[$Request]
+        if ($restCommand) {
+            $restService = if ($restCommand.Service) { $restCommand.Service } else { 'ExchangeOnline' }
+            if (Get-MtServiceConnection -Service $restService) {
+                $restParameters = if ($restCommand.Parameters) { $restCommand.Parameters } else { @{} }
+                try {
+                    $response = Invoke-MtServiceCommand -Service $restService -Command $restCommand.Command -Parameters $restParameters
+                    $__MtSession.ExoCache.$Request = $response
+                    return $response
+                } catch {
+                    # The module, when it is connected, can still answer: the REST API is not documented and can change.
+                    $moduleCommand = ($commands.$Request -split '\s', 2)[0]
+                    if (-not (Get-Command -Name $moduleCommand -ListImported -ErrorAction SilentlyContinue)) { throw }
+                    Write-Warning "$($restCommand.Command) failed over REST, so Maester read it through the Exchange Online module. $($_.Exception.Message)"
+                }
+            }
+        }
         if ($Request -eq "VipUser") {
             $exoModule = Get-MtExo -Request ConnectionInformation |
                 Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |

@@ -373,6 +373,23 @@ Describe 'Connect-Maester connection summary' {
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
     }
 
+    It 'signs in to Exchange Online, Security & Compliance and Teams itself with -UseRest, after Graph and without the modules' {
+        Mock Connect-MtServiceRest -ModuleName Maester {
+            foreach ($name in $Service) { [pscustomobject]@{ Name = "$name (REST)"; Status = 'Connected'; Details = 'admin@contoso.com' } }
+        }
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance, Teams -UseRest -UseDeviceCode 6>$null
+
+        Should -Invoke Connect-MtServiceRest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Service -join ',') -eq 'ExchangeOnline,SecurityCompliance,Teams' -and $UseDeviceCode
+        }
+        Should -Invoke Connect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        ($script:connectionSummaryRows | Where-Object Service -like '*(REST)').Status | Should -Be @('Connected', 'Connected', 'Connected')
+    }
+
     It 'Passes the Teams environment together with -UseDeviceCode' {
         Mock Get-MgContext -ModuleName Maester {
             [pscustomobject]@{

@@ -34,7 +34,7 @@
     [OutputType([bool])]
     param()
 
-    $ExternalSenderIdentification = Get-ExternalInOutlook
+    $ExternalSenderIdentification = Get-MtExo -Request ExternalInOutlook
 
     if ($ExternalSenderIdentification.Enabled -eq $true) {
         $testResult = $true
