@@ -445,7 +445,28 @@ Describe 'Applicability gates' {
     It 'Skips a test for another platform' { (Get-Gate @{ Platform = @('Windows') }).ReasonCode | Should -Be 'PlatformMismatch' }
     It 'Skips a test for an unregistered service' { (Get-Gate @{ UnregisteredServices = @('X') }).ReasonCode | Should -Be 'ServiceNotRegistered' }
     It 'Skips a test the tenant is not licensed for' { (Get-Gate @{ License = @('AAD_PREMIUM') }).ReasonCode | Should -Be 'LicenseNotFound' }
-    It 'Does not enforce tenant type unless asked' { Get-Gate @{ TenantType = @('External') } | Should -BeNullOrEmpty }
+    It 'Skips External-only tests on detected Workforce tenants even when TenantType enforcement is off' {
+        $g = Get-Gate @{ TenantType = @('External') }
+        $g.ReasonCode | Should -Be 'TenantTypeMismatch'
+        $g.LegacySkipCode | Should -Be 'NotSupported'
+    }
+    It 'Does not skip External-only tests when TenantType is Unknown' {
+        $script:context.TenantType = 'Unknown'
+        try {
+            Get-Gate @{ TenantType = @('External') } | Should -BeNullOrEmpty
+        } finally {
+            $script:context.TenantType = 'Workforce'
+        }
+    }
+    It 'Does not enforce implicit Workforce tenant type on External tenants unless asked' {
+        $script:context.TenantType = 'External'
+        try {
+            Get-Gate @{ TenantType = @() } | Should -BeNullOrEmpty
+            (Get-Gate @{ TenantType = @() } -Enforce @{ Service = $true; License = $true; TenantType = $true; Cloud = $false }).ReasonCode | Should -Be 'TenantTypeMismatch'
+        } finally {
+            $script:context.TenantType = 'Workforce'
+        }
+    }
     It 'Enforces tenant type when asked' {
         (Get-Gate @{ TenantType = @('External') } -Enforce @{ Service = $true; License = $true; TenantType = $true; Cloud = $false }).ReasonCode | Should -Be 'TenantTypeMismatch'
     }
