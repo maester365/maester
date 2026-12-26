@@ -1,0 +1,61 @@
+﻿# Backup-MtTenant, Get-MtBackup and Compare-MtBackup end to end, with the real backup store of Maester.Engine.dll and
+# Graph replay of backup-basic. Skipped while the engine that is loaded has no Maester.Engine.Backup types.
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
+    $script:HasBackupEngine = [bool]('Maester.Engine.Backup.MtBackupStore' -as [type])
+}
+
+BeforeAll {
+    Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
+    $script:FixtureRoot = (Resolve-Path "$PSScriptRoot/../../fixtures/graph-replay").Path
+    $script:CataloguePath = (Resolve-Path "$PSScriptRoot/../../fixtures/backup/catalogue").Path
+}
+
+AfterAll {
+    $null = Disable-MtGraphFixture
+}
+
+Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEngine) {
+    BeforeAll {
+        Clear-MtGraphCache
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-basic'
+        $script:Store = Join-Path $TestDrive 'store'
+        $script:First = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath
+        # Snapshot ids are named after the second the run started in.
+        Start-Sleep -Milliseconds 1100
+        $script:Second = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath
+    }
+
+    It 'writes a complete snapshot with every object of the test catalogue' {
+        $script:First.Status | Should -Be 'complete'
+        $script:First.Objects | Should -Be 6
+        Test-Path -LiteralPath $script:First.ManifestPath | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $script:Store 'maester-backup.json') | Should -BeTrue
+    }
+
+    It 'stores an unchanged object once' {
+        @(Get-ChildItem -Path (Join-Path $script:Store 'objects') -Filter '*.json' -File -Recurse).Count | Should -Be 6
+    }
+
+    It 'lists both snapshots and the objects of one' {
+        $snapshots = @(Get-MtBackup -Path $script:Store)
+        @($snapshots.SnapshotId) | Should -Be @($script:First.SnapshotId, $script:Second.SnapshotId)
+        $objects = @(Get-MtBackup -Path $script:Store -SnapshotId $script:Second.SnapshotId -Type 'intune/*')
+        $objects.Count | Should -Be 2
+        $objects[0].Sha256 | Should -Match '^[0-9a-f]{64}$'
+    }
+
+    It 'stores the object in its envelope' {
+        $object = Get-MtBackup -Path $script:Store -SnapshotId $script:First.SnapshotId -Type 'entra/named-location'
+        $envelope = InModuleScope Maester -Parameters @{ Root = $script:Store; Sha = $object.Sha256 } {
+            Read-MtBackupObject -Store (Get-MtBackupStore -Path $Root) -Sha256 $Sha
+        } | ConvertFrom-Json -AsHashtable
+        $envelope['$maester'].type | Should -Be 'entra/named-location'
+        $envelope['$maester'].key | Should -Be 'fa4efa4e-0000-4000-8000-00000000b001'
+        $envelope.object.displayName | Should -Be 'Contoso offices'
+    }
+
+    It 'finds no change between two snapshots of the same configuration' {
+        @(Compare-MtBackup -Path $script:Store) | Should -BeNullOrEmpty
+    }
+}

@@ -1,0 +1,32 @@
+{
+  "type": "entra/conditional-access-policy",
+  "displayName": "Conditional Access policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identity/conditionalAccess/policies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": ["modifiedDateTime"],
+  "redact": [],
+  "references": [],
+  "permissions": ["Policy.Read.All"],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/conditionalaccesspolicy",
+    "create": { "method": "POST", "path": "/identity/conditionalAccess/policies" },
+    "update": { "method": "PATCH", "path": "/identity/conditionalAccess/policies/{id}" },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": ["AADConditionalAccessPolicy"],
+  "learnedFrom": ["m365dsc"]
+}

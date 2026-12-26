@@ -1,0 +1,33 @@
+{
+  "note": "Backup: two device configurations.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/deviceconfigurations",
+    "key": "GET beta/devicemanagement/deviceconfigurations"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceConfigurations",
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.windows10GeneralConfiguration",
+          "displayName": "Windows baseline",
+          "id": "fa4efa4e-0000-4000-8000-00000000d001",
+          "lastModifiedDateTime": "2026-10-01T07:00:00Z",
+          "passwordMinimumLength": 14,
+          "passwordRequired": true,
+          "version": 3
+        },
+        {
+          "@odata.type": "#microsoft.graph.iosGeneralDeviceConfiguration",
+          "cameraBlocked": false,
+          "displayName": "iOS restrictions",
+          "id": "fa4efa4e-0000-4000-8000-00000000d002",
+          "lastModifiedDateTime": "2026-09-01T07:00:00Z",
+          "version": 1
+        }
+      ]
+    }
+  }
+}

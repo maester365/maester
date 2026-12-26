@@ -56,6 +56,7 @@ powershell/
     report/                         Reports and result files (Get-MtHtmlReport, Send-MtMail, Merge-MtMaesterResult, ...)
     app/                            The Maester Entra app (New-MtMaesterApp, ...)
     packs/                          Install, restore, check and create Maester Packs (Install-MtPack, Get-MtPack, ...)
+    backup/                         Back up and compare tenant configuration (Backup-MtTenant, Get-MtBackup, ...)
     services/<service>/             Data helpers that custom tests call (Get-MtUser, Get-MtExo, Invoke-MtGraphRequest, ...)
   internal/                         Not exported
     engine/                         Discovery, selection, planning and execution of tests
@@ -64,6 +65,7 @@ powershell/
     report/                         Result conversion, Markdown reports, affected objects
     app/                            Helpers for the Maester Entra app
     packs/                          Pack manifests, the lock file and store, the loader gate and connectors
+    backup/                         The backup catalogue, collector and the seam to the engine's backup store
     services/<service>/             Reusable data access for one service (the GitHub client, Graph caching, ...)
     checks/<suite>/<service>/       Helpers used by the checks of one suite
     generated/eidsca/  orca/        Generated; regenerate, never edit
