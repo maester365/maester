@@ -90,4 +90,35 @@ Describe 'Invoke-MtAzureResourceGraphRequest' -Tag 'Unit' {
 
         { Invoke-MtAzureResourceGraphRequest -Query 'Resources' } | Should -Throw "*Status code: $Status*"
     }
+
+    It 'throws and does not cache when a 200 response contains invalid JSON, while still caching valid empty data' {
+        $script:attempt = 0
+        Mock -ModuleName Maester Invoke-AzRestMethod {
+            $script:attempt++
+            if ($script:attempt -eq 1) {
+                return [pscustomobject]@{ StatusCode = 200; Content = 'not-json' }
+            }
+            [pscustomobject]@{ StatusCode = 200; Content = '{"data":[{"name":"recovered"}]}' }
+        }
+
+        { Invoke-MtAzureResourceGraphRequest -Query 'Resources | take 1' } | Should -Throw
+        (Invoke-MtAzureResourceGraphRequest -Query 'Resources | take 1').name | Should -Be @('recovered')
+        Should -Invoke Invoke-AzRestMethod -ModuleName Maester -Times 2 -Exactly
+
+        Mock -ModuleName Maester Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"data":[]}' } }
+        @(Invoke-MtAzureResourceGraphRequest -Query 'Resources | where false').Count | Should -Be 0
+        @(Invoke-MtAzureResourceGraphRequest -Query 'Resources | where false').Count | Should -Be 0
+        Should -Invoke Invoke-AzRestMethod -ModuleName Maester -Times 3 -Exactly
+    }
+
+    It 'returns independent copies so mutating a cached row does not affect subsequent calls' {
+        Mock -ModuleName Maester Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"data":[{"name":"vm1","tags":{"env":"prod"}}]}' } }
+
+        $first = Invoke-MtAzureResourceGraphRequest -Query 'Resources | project name, tags'
+        $first[0].tags.env = 'mutated'
+        $second = Invoke-MtAzureResourceGraphRequest -Query 'Resources | project name, tags'
+
+        $second[0].tags.env | Should -Be 'prod'
+        Should -Invoke Invoke-AzRestMethod -ModuleName Maester -Times 1 -Exactly
+    }
 }

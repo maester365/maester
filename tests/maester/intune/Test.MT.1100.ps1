@@ -37,7 +37,7 @@
 
     Write-Verbose 'Retrieving Intune Diagnostic Settings status...'
     $diagnosticSettingsResponse = Invoke-MtAzureRequest -RelativeUri '/providers/microsoft.intune/diagnosticSettings' -ApiVersion '2017-04-01-preview'
-    if ($null -eq $diagnosticSettingsResponse) {
+    if ($null -eq $diagnosticSettingsResponse -or ($diagnosticSettingsResponse.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$diagnosticSettingsResponse.nextLink))) {
         Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'Insufficient permissions to read Intune diagnostic settings in Azure.'
         return $null
     }

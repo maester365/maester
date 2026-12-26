@@ -158,6 +158,41 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
             Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
         }
 
+        It 'normalizes lowercase -Method get so writes invalidate the cached entry' {
+            Mock -ModuleName Maester Get-AzContext {
+                [pscustomobject]@{
+                    Tenant      = [pscustomobject]@{ Id = 'tenant-a' }
+                    Account     = [pscustomobject]@{ Id = 'admin@contoso.com' }
+                    Environment = [pscustomobject]@{ ExtendedProperties = @{ MicrosoftGraphUrl = 'https://graph.microsoft.com' } }
+                }
+            }
+            $script:version = 1
+            Mock -ModuleName Maester Invoke-AzRest {
+                if ($Method -eq 'POST') {
+                    $script:version++
+                    return [pscustomobject]@{ StatusCode = 201; Content = '{"ok":true}' }
+                }
+                [pscustomobject]@{ StatusCode = 200; Content = "{`"value`":[{`"v`":$($script:version)}]}" }
+            }
+
+            (Invoke-MtAzureRequest -RelativeUri 'applications/app-1/federatedIdentityCredentials' -Method get -Graph).value[0].v | Should -Be 1
+            $null = Invoke-MtAzureRequest -RelativeUri 'applications/app-1/federatedIdentityCredentials' -Method POST -Payload '{}' -Graph
+            (Invoke-MtAzureRequest -RelativeUri 'applications/app-1/federatedIdentityCredentials' -Method get -Graph).value[0].v | Should -Be 2
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
+        }
+
+        It 'returns independent copies so caller mutations do not corrupt cached responses' {
+            Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ExtendedProperties = @{ MicrosoftGraphUrl = 'https://graph.microsoft.com' } } } }
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"id":"app-1","tags":["original"]}' } }
+
+            $first = Invoke-MtAzureRequest -RelativeUri 'applications/app-1' -Graph
+            $first.tags[0] = 'mutated-by-caller'
+            $second = Invoke-MtAzureRequest -RelativeUri 'applications/app-1' -Graph
+
+            $second.tags[0] | Should -Be 'original'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 1 -Exactly
+        }
+
         It 'does not cache 401/403 responses or non-GET requests' {
             Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' } }
 

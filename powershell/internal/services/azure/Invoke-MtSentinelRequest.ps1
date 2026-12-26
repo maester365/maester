@@ -27,7 +27,7 @@
     $trimmed = $RelativePath.TrimStart('/')
     $uri = "subscriptions/$($Workspace.SubscriptionId)/resourceGroups/$($Workspace.ResourceGroup)/providers/Microsoft.OperationalInsights/workspaces/$($Workspace.WorkspaceName)/providers/Microsoft.SecurityInsights/$trimmed"
     $response = Invoke-MtAzureRequest -RelativeUri $uri -ApiVersion $ApiVersion
-    if ($null -eq $response) {
+    if ($null -eq $response -or ($response.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$response.nextLink))) {
         return [pscustomobject]@{
             Authorized = $false
             Items      = @()

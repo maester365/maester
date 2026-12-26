@@ -112,6 +112,7 @@
         $params['Path'] = $path
     }
 
+    $normalizedMethod = $Method.ToUpperInvariant()
     $eventService = if ($Graph) { 'Graph' } else { 'Azure' }
     $eventPath = if ($Graph) { [string]$params['Uri'] } else { $params['Path'] }
     $cacheNamespace = if ($Graph) {
@@ -120,17 +121,23 @@
         "ARM|$contextTenant|$contextAccount|$contextArmEndpoint|"
     }
     $cacheKey = if ($Graph) {
-        "${cacheNamespace}$Method|$($params['Uri'].AbsoluteUri)"
+        "${cacheNamespace}$normalizedMethod|$($params['Uri'].AbsoluteUri)"
     } else {
-        "${cacheNamespace}$Method|$($params['Path'].TrimStart('/'))"
+        "${cacheNamespace}$normalizedMethod|$($params['Path'].TrimStart('/'))"
     }
 
-    if ($Method -eq 'GET' -and -not $DisableCache -and $__MtSession -and $__MtSession.AzureCache -and $__MtSession.AzureCache.ContainsKey($cacheKey)) {
+    if ($normalizedMethod -eq 'GET' -and -not $DisableCache -and $__MtSession -and $__MtSession.AzureCache -and $__MtSession.AzureCache.ContainsKey($cacheKey)) {
         Write-Verbose "Returning cached Azure response for $cacheKey"
         if ($__MtSession.RunEvents) {
-            Send-MtRunRequestEvent -Service $eventService -Method $Method -Path $eventPath -Status 200 -FromCache
+            Send-MtRunRequestEvent -Service $eventService -Method $normalizedMethod -Path $eventPath -Status 200 -FromCache
         }
-        return $__MtSession.AzureCache[$cacheKey]
+        $cachedEntry = $__MtSession.AzureCache[$cacheKey]
+        if ($null -eq $cachedEntry) { return $null }
+        if ($cachedEntry -is [string]) {
+            if ([string]::IsNullOrWhiteSpace($cachedEntry)) { return $null }
+            return ConvertFrom-Json -InputObject $cachedEntry -NoEnumerate -ErrorAction Stop
+        }
+        return $cachedEntry
     }
 
     Write-Verbose "Invoking REST method: $Method $eventPath"
@@ -173,7 +180,9 @@
 
     # Follow ARM nextLink pagination for GET list responses so callers receive all pages from one cached snapshot.
     $paginationComplete = $true
-    if (-not $Graph -and $Method -eq 'GET' -and $parsed -is [pscustomobject] -and $parsed.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$parsed.nextLink)) {
+    $wasPaginated = $false
+    if (-not $Graph -and $normalizedMethod -eq 'GET' -and $parsed -is [pscustomobject] -and $parsed.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$parsed.nextLink)) {
+        $wasPaginated = $true
         $allValues = [System.Collections.Generic.List[object]]::new()
         if ($parsed.PSObject.Properties['value'] -and $null -ne $parsed.value) {
             foreach ($item in @($parsed.value)) {
@@ -263,10 +272,17 @@
 
     $isSuccessBody = $result.StatusCode -ge 200 -and $result.StatusCode -lt 300 -and
         -not ($parsed -is [pscustomobject] -and $parsed.PSObject.Properties['error'] -and $parsed.error)
-    if ($Method -eq 'GET') {
+    if ($normalizedMethod -eq 'GET') {
         if (-not $DisableCache -and $paginationComplete -and $isSuccessBody -and $__MtSession) {
             if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
-            $__MtSession.AzureCache[$cacheKey] = $parsed
+            # Store an immutable JSON snapshot so caller mutations cannot corrupt subsequent cache hits.
+            $__MtSession.AzureCache[$cacheKey] = if ($null -eq $parsed) {
+                $null
+            } elseif ($wasPaginated) {
+                ConvertTo-Json -InputObject $parsed -Depth 100 -Compress
+            } else {
+                [string]$result.Content
+            }
         }
     } elseif ($isSuccessBody -and $__MtSession -and $__MtSession.AzureCache) {
         # Keep read-after-write behavior consistent for app/management commands (e.g. Add-MtMaesterAppFederatedCredential).

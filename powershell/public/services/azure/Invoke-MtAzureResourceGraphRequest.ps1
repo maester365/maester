@@ -53,7 +53,12 @@
         if ($__MtSession.RunEvents) {
             Send-MtRunRequestEvent -Service Azure -Method POST -Path $resourceGraphUrl -Status 200 -FromCache
         }
-        return $__MtSession.AzureCache[$cacheKey]
+        $cachedEntry = $__MtSession.AzureCache[$cacheKey]
+        if ($cachedEntry -is [string]) {
+            if ([string]::IsNullOrWhiteSpace($cachedEntry) -or $cachedEntry -eq '[]') { return @() }
+            return @(ConvertFrom-Json -InputObject $cachedEntry -ErrorAction Stop)
+        }
+        return $cachedEntry
     }
 
     Write-Verbose "Resource Graph URL: $resourceGraphUrl"
@@ -96,7 +101,7 @@
 
         # Check if the request was successful (HTTP status codes 200-299)
         if ($result.StatusCode -ge 200 -and $result.StatusCode -lt 300) {
-            $response = $result.Content | ConvertFrom-Json
+            $response = ConvertFrom-Json -InputObject $result.Content -ErrorAction Stop
 
             # Check if the response contains data and handle different response formats from Azure Resource Graph
             if ($response.data) {
@@ -124,11 +129,15 @@
 
     Write-Verbose "Total results retrieved: $($allResults.Count)"
 
-    # Convert the Generic List to a PowerShell array and cache for the session unless bypassed
+    # Convert the Generic List to a PowerShell array and cache an immutable JSON snapshot unless bypassed
     $output = $allResults.ToArray()
     if (-not $DisableCache -and $__MtSession) {
         if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
-        $__MtSession.AzureCache[$cacheKey] = $output
+        $__MtSession.AzureCache[$cacheKey] = if ($output.Count -eq 0) {
+            '[]'
+        } else {
+            ConvertTo-Json -InputObject $output -Depth 100 -Compress -AsArray
+        }
     }
     return $output
 }

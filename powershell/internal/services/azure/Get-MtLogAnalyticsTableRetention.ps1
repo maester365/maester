@@ -18,7 +18,7 @@
 
     $uri = "subscriptions/$($Workspace.SubscriptionId)/resourceGroups/$($Workspace.ResourceGroup)/providers/Microsoft.OperationalInsights/workspaces/$($Workspace.WorkspaceName)/tables"
     $response = Invoke-MtAzureRequest -RelativeUri $uri -ApiVersion '2023-09-01'
-    if ($null -eq $response) {
+    if ($null -eq $response -or ($response.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$response.nextLink))) {
         return [pscustomobject]@{
             Authorized = $false
             Tables     = @{}

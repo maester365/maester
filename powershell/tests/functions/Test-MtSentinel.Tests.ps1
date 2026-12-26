@@ -98,6 +98,18 @@
             $row.Result | Should -Be 'Failed'
             $row.ResultDetail.TestResult | Should -Match 'AuditLogs \(30 days\)'
         }
+
+        It 'skips as unauthorized when table retention pagination returns a partial response with nextLink preserved' {
+            Mock Invoke-MtAzureResourceGraphRequest -ModuleName Maester { $script:WorkspaceRow }
+            Mock Invoke-MtAzureRequest -ModuleName Maester {
+                [pscustomobject]@{
+                    value    = @([pscustomobject]@{ name = 'Heartbeat'; properties = [pscustomobject]@{ retentionInDays = -1; retentionInDaysAsDefault = $true } })
+                    nextLink = 'https://management.azure.com/page2'
+                }
+            }
+            $row = Invoke-SentinelCheck -Id 'MT.1296'
+            $row.Result | Should -Be 'Skipped'
+        }
     }
 
     Context 'MT.1297 analytics rules and ARM nextLink pagination' {
