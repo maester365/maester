@@ -18,6 +18,8 @@
     "MT.1107": "Passed",
     "MT.1109": "Passed",
     "MT.1273.leakedCredentials": "Passed",
-    "MT.1313": "Passed"
+    "MT.1313": "Passed",
+    "MT.1314": "Passed",
+    "MT.1315": "Passed"
   }
 }

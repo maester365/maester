@@ -224,7 +224,7 @@
                             $result.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
                         }
                     } else {
-                        if (![bool]$results.PSObject.Properties[$dataContextName]) {
+                        if (!$result.PSObject.Properties[$dataContextName]) {
                             $result | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
                         }
                     }
@@ -277,7 +277,12 @@
                         $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
                     }
                 }
-            } elseif ($QueryParameters) { [hashtable] $finalQueryParameters = $QueryParameters }
+            } elseif ($QueryParameters) {
+                [hashtable] $finalQueryParameters = @{}
+                foreach ($ParameterName in $QueryParameters.Keys) {
+                    $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
+                }
+            }
             else { [hashtable] $finalQueryParameters = @{ } }
             if ($Select) { $finalQueryParameters['$select'] = $Select -join ',' }
             if ($Filter) { $finalQueryParameters['$filter'] = $Filter }
