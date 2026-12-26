@@ -28,7 +28,7 @@
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        # The catalogue child: property, path ({id} = the parent's key), apiVersion, select, top, single, ids, ignoreErrors.
+        # The catalogue child: property, path ({id} = the parent's key), apiVersion, select, expand, top, single, ids, ignoreErrors.
         [Parameter(Mandatory)]
         [object] $Child,
 
@@ -52,7 +52,11 @@
     if ($Child.select) { $request.Select = [string[]]@($Child.select) }
     # The page size of a large relationship, such as a group's members. A response with more pages is followed when
     # each uri is read on its own below (the batch caches the first page).
-    if ($Child.top) { $request.QueryParameters = @{ '$top' = [string]$Child.top } }
+    $query = @{}
+    if ($Child.top) { $query['$top'] = [string]$Child.top }
+    # A relationship read with the object, such as a user's manager when a changed user is read again by its id.
+    if ($Child.expand) { $query['$expand'] = (@($Child.expand) -join ',') }
+    if ($query.Count) { $request.QueryParameters = $query }
 
     $uriByKey = [ordered]@{}
     foreach ($key in $ParentKey) {

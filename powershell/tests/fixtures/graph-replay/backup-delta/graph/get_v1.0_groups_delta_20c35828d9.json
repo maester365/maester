@@ -1,0 +1,32 @@
+{
+  "note": "Backup delta, full read: the last page, with more members of All staff (Graph splits a membership over pages), a group deleted before the read (@removed) and the delta link.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/delta?$skiptoken=fa4efa4e-groups-page-2",
+    "key": "GET v1.0/groups/delta?$skiptoken=fa4efa4e-groups-page-2"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups",
+      "@odata.deltaLink": "https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=fa4efa4e-groups-1",
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-00000000a001",
+          "members@delta": [
+            {
+              "@odata.type": "#microsoft.graph.user",
+              "id": "fa4efa4e-0000-4000-8000-000000000c02"
+            }
+          ]
+        },
+        {
+          "@removed": {
+            "reason": "changed"
+          },
+          "id": "fa4efa4e-0000-4000-8000-00000000a009"
+        }
+      ]
+    }
+  }
+}

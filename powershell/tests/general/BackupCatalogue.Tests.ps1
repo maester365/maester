@@ -155,6 +155,35 @@ Describe 'Maester Backup catalogue' {
         @($user.source.expand) | Should -Contain 'manager($select=id)'
     }
 
+    It 'reads the members and owners of groups, and the owners of apps and service principals, with a delta query' {
+        $expected = [ordered]@{
+            'entra/group'             = @('members', 'owners')
+            'entra/service-principal' = @('owners')
+            'entra/application'       = @('owners')
+            'entra/user'              = @('manager')
+        }
+        @($script:Entries | Where-Object { $_.Entry.source.delta } | ForEach-Object { $_.Entry.type } | Sort-Object) | Should -Be @($expected.Keys | Sort-Object)
+        foreach ($type in $expected.Keys) {
+            $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry
+            @($entry.source.delta.select) | Should -Be $expected[$type] -Because $type
+            # A relationship read from the delta query is stored as sorted ids, as Graph returns only the ids.
+            foreach ($child in @($entry.children | Where-Object { @($entry.source.delta.select) -contains $_.property })) {
+                $child.ids | Should -BeTrue -Because "$type $($child.property) comes from the delta query"
+            }
+        }
+    }
+
+    It 'reads only users and groups incrementally, which list the properties the delta query tracks' {
+        $incremental = @($script:Entries | Where-Object { $_.Entry.source.delta.incremental -eq $true })
+        @($incremental | ForEach-Object { $_.Entry.type } | Sort-Object) | Should -Be @('entra/group', 'entra/user')
+        foreach ($item in $incremental) {
+            # Without $select a delta query tracks only some properties (service principals and apps), so the entry needs one.
+            @($item.Entry.source.select) | Should -Not -BeNullOrEmpty -Because $item.Entry.type
+            # A changed object is read again by its id, without the cloud-only filter: the property says whether it is synced.
+            if ($item.Entry.source.cloudOnly) { $item.Entry.source.cloudOnly.property | Should -Be 'onPremisesSyncEnabled' -Because $item.Entry.type }
+        }
+    }
+
     It 'keeps the users, groups and devices of the directory tier to their configuration with $select' {
         foreach ($type in 'entra/user', 'entra/group', 'entra/device') {
             $select = @(($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry.source.select)
@@ -222,5 +251,26 @@ Describe 'Maester Backup catalogue' {
         $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $Type }).Entry
         $entry | Should -Not -BeNullOrEmpty
         & $Check $entry | Should -BeTrue
+    }
+}
+
+Describe 'Maester Backup catalogue: properties Graph changes on every read' {
+    BeforeAll {
+        $repoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
+        if (-not ('Maester.Engine.Backup.MtBackupJson' -as [type])) {
+            Add-Type -LiteralPath (Join-Path $repoRoot 'powershell/lib/Maester.Engine.dll')
+        }
+        $file = Join-Path $repoRoot 'powershell/assets/backup/catalogue/intune/apple-mdm-push-notification-certificate.json'
+        $script:ApnsEntry = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+    }
+
+    It 'gives the Apple MDM push certificate the same content hash when Graph returns a new id for the same certificate' {
+        # GET /deviceManagement/applePushNotificationCertificate answers with a new random id on each read
+        # (seen three reads in a row on a demo tenant), so a backup followed by a drift check showed a false change.
+        $read1 = '{"id":"fa4efa4e-0000-0000-0000-000000000001","appleIdentifier":"admin@contoso.example","topicIdentifier":"com.apple.mgmt.External.fa4efa4e","expirationDateTime":"2027-06-01T00:00:00Z","certificateSerialNumber":"0A1B2C"}'
+        $read2 = '{"id":"fa4efa4e-0000-0000-0000-000000000002","appleIdentifier":"admin@contoso.example","topicIdentifier":"com.apple.mgmt.External.fa4efa4e","expirationDateTime":"2027-06-01T00:00:00Z","certificateSerialNumber":"0A1B2C"}'
+        $volatile = [string[]]@($script:ApnsEntry.volatile)
+        $script:ApnsEntry.source.singleton | Should -BeTrue -Because 'a singleton is stored with an empty key, so the id is not part of its identity'
+        [Maester.Engine.Backup.MtBackupJson]::ContentHash($read1, $volatile) | Should -Be ([Maester.Engine.Backup.MtBackupJson]::ContentHash($read2, $volatile))
     }
 }
