@@ -68,6 +68,9 @@ still need a fixture, and `New-MtGraphFixture` writes one.
   `website/scripts/update-license-service-plans.mjs`. `powershell/assets/ConsoleContributors.json` (the dashboard's
   Featured contributor list) is written by `./build/Update-ConsoleContributors.ps1` from
   the website's contributor data.
+- The Maester Backup catalogue, `powershell/assets/backup/catalogue/`, is generated: edit
+  `build/backup/catalogue-overrides.psd1` and rerun `./build/backup/New-MtBackupCatalogue.ps1` (guide:
+  `website/docs/backup/catalogue.md`).
 - Never commit the website data that each build generates: the command pages in `website/docs/commands/`
   (everything but `readme.mdx`), `website/src/data/test-catalog.json`, `contributors.json`, `sponsors.json`,
   `community-packs.json` and `catalog-history.json`. They are ignored by git. `website/scripts/prepare-data.mjs`
@@ -126,8 +129,8 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   `secure-score/` (no tests: the Secure Score catalogue that other suites' tests name), and `custom/`
   (reserved for users; never commit tests there).
 - `powershell/public/` (exported) is grouped by job: `run/`, `connect/`, `report/`, `app/`,
-  `packs/`, `services/<service>/`. `powershell/internal/` uses `engine/`, `session/`, `connect/`,
-  `report/`, `app/`, `packs/`, `services/<service>/`, `checks/<suite>/<service>/`, `generated/`,
+  `packs/`, `backup/`, `services/<service>/`. `powershell/internal/` uses `engine/`, `session/`, `connect/`,
+  `report/`, `app/`, `packs/`, `backup/`, `services/<service>/`, `checks/<suite>/<service>/`, `generated/`,
   `utility/`. Nothing sits directly in `public/` or `internal/`.
 - `packs/<name>/` at the repository root holds the Maester Packs that ship with Maester (ID `maester.<name>`,
   a code of the pack's own such as `ZTA`, test IDs `<Code>.<n>` without the `MP.` that installed packs use). They are not under `tests/`: a pack loads into its own private
