@@ -25,7 +25,8 @@ before it reaches a stable release.
 ## What it is, and what it isn't
 
 - **Configuration, not data.** Maester Backup keeps the settings and policies of your tenant. It does not back up
-  mail, files, chats, users or groups.
+  mail, files or chats. Users, groups and the other large directory data sets are backed up only when you ask for
+  them (see [Large data sets](#large-data-sets)).
 - **Plain JSON in a folder you own.** Each object is the API's own JSON, with keys sorted so that the same
   configuration always gives the same file. You can read it, search it, diff it and keep it in git.
 - **Versioned.** Every snapshot is kept. Compare any two of them.
@@ -56,6 +57,9 @@ Today `Backup-MtTenant` reads the types that come from Microsoft Graph:
 The Exchange Online, Purview (Security & Compliance), Teams and most SharePoint types are already in the catalogue,
 but they are not read yet. They need Maester's REST transport, which reads these services without loading their
 PowerShell modules. They will be switched on when it ships.
+
+The large directory data sets (users, groups and their members, service principals, app registrations, devices and
+consent grants) are read only when you ask for them: see [Large data sets](#large-data-sets).
 
 To see exactly what your version reads:
 
@@ -133,6 +137,134 @@ Compare-MtBackup -From '20261220T014500Z_<tenant id>' -To '20261226T014500Z_<ten
 With `-To` alone it compares that snapshot with the one before it. With `-From` alone it compares that snapshot with
 the latest one.
 
+## Large data sets
+
+Some types hold a lot of objects: every user, every group with its members, every service principal. They are the
+**directory tier** of the catalogue. `Backup-MtTenant` with no options backs up the configuration only; you ask for
+the large data sets with `-All` (all of them) or `-Type` (some of them):
+
+```powershell
+# The configuration only (the default)
+Backup-MtTenant
+
+# The configuration and every large data set
+Backup-MtTenant -All
+
+# The configuration, the users and the groups
+Backup-MtTenant -Type Config, Users, Groups
+
+# Only the service principals and app registrations
+Backup-MtTenant -Type ServicePrincipals, Applications
+
+# The configuration, and the users and groups created in the cloud
+Backup-MtTenant -Type Config, Users, Groups -CloudUsersAndGroupsOnly
+
+# In a monitoring run: everything
+Invoke-Maester -Backup -BackupAll
+```
+
+`-Type` takes catalogue types, such as `entra/conditional-access-policy` (wildcards allowed), and these categories:
+
+| Category | Types | What is stored |
+| --- | --- | --- |
+| `Config` | every config-tier type | The configuration: what `Backup-MtTenant` backs up with no options. |
+| `Users` | `entra/user` | Each user's directory object: identity (UPN, names, mail, proxy addresses), account settings (enabled, user type, password policies, usage location), organisation details, licence assignment as the user holds it (`assignedLicenses`), on-premises sync attributes, and the id of the user's manager. |
+| `Groups` | `entra/group` | Each group's settings (type, membership rule, visibility, role-assignable, licences) and its direct `members` and `owners`, as sorted ids. |
+| `ServicePrincipals` | `entra/service-principal` | Each service principal (enterprise app), Microsoft's own included, with its `owners` as sorted ids and `appRoleAssignedTo`: the users, groups and apps that have been given its roles, application permissions included. |
+| `Applications` | `entra/application` | Each app registration, with its `owners` as sorted ids. |
+| `Devices` | `entra/device` | Each Entra device object (not Intune's managed devices), with the ids of its registered owners. |
+| `PermissionGrants` | `entra/oauth2-permission-grant` | Each delegated permission consent, for all users or for one. |
+
+How the options combine:
+
+- A value of `-Type` with a `/` is a type; a value without one is a category. An unknown category is an error that
+  lists the valid ones. Categories match in any case (`users` is `Users`).
+- A large data set is read when `-Type` names its category or its exact type (`-Type entra/user`), with no other
+  switch. A wildcard picks config types only: `-Type 'entra/*'` backs up the Entra configuration, not every user.
+- `-Type` without `Config` leaves out the rest of the configuration: `-Type Users` backs up the users and nothing else.
+- `-All` is everything, so it cannot be used with `-Type` (PowerShell refuses the pair). `-Service` narrows either:
+  `-All -Service entra` is the Entra configuration and every large data set.
+- `Invoke-Maester` has `-BackupAll` only. For anything finer, run `Backup-MtTenant` after `Invoke-Maester` in the same
+  script.
+
+### Cloud users and groups only
+
+`-CloudUsersAndGroupsOnly` leaves out the users and groups synced from on-premises Active Directory
+(`onPremisesSyncEnabled`), for a tenant whose AD is backed up on its own. It applies to `entra/user` and `entra/group`
+and to nothing else; with neither in the run it warns and changes nothing.
+
+- **Groups** are filtered by Graph (`$filter=onPremisesSyncEnabled ne true`, an advanced query), so the members and
+  owners of a synced group are never read: in a tenant that syncs most of its groups, that is most of the run.
+- **Users** are read in full and the synced ones are left out before they are stored. Graph rejects that filter on a
+  read that also asks for each user's manager (`$expand=manager`), and the users are one page of 999 per request
+  either way, so leaving them out afterwards costs little.
+
+The manifest records the option, and a type read with it carries `scope: cloudOnly`. A comparison between a run with
+it and one without gives one `NotCompared` row for each of the two types (`complete (all) → complete (cloud only)`),
+never each synced user or group as removed. Compare two runs made the same way to follow changes.
+
+**Each relationship is stored once, on the side that owns it.** A group's members are stored on the group, never as
+a user's `memberOf`; app role assignments are stored on the service principal that grants the role. Transitive
+membership and the other reverse views are not read: they follow from the snapshot. Objects refer to each other by
+id, and the snapshot itself turns an id into a name (`Get-MtBackupObject -Type entra/user -Key <id>`).
+
+**What is left out.** Each type keeps to configuration. Sign-in activity, the last password change and directory sync
+times are not read, since they change on their own. A few values that change by themselves but still say something
+(a group's renewal date, a device's OS version and compliance state) are stored but marked volatile, so they never
+show as a change. Mailbox, OneDrive and Teams content is never read. Graph never returns passwords or client secrets.
+
+**A run without them does not lose them.** The manifest records what the run selected (`selection`: `all`, `type`,
+`service`, the large data sets it read as `categories`, and `cloudUsersAndGroupsOnly`; `Selection` and
+`CloudUsersAndGroupsOnly` on the rows of `Get-MtBackup`), and lists every type the run did not read as `skipped`.
+When you compare a snapshot that has them with one that does not, each of those types is one `NotCompared` row, never
+every user reported as removed. To follow changes to users and groups, compare two snapshots that both include them:
+
+```powershell
+$runs = @(Get-MtBackup | Where-Object Selection -EQ 'All' | Select-Object -Last 2)
+Compare-MtBackup -From $runs[0].SnapshotId -To $runs[1].SnapshotId
+```
+
+A common pattern is a daily backup of the configuration and a weekly one with `-All`.
+
+### Size and time
+
+Users, groups, devices and grants are read in pages of 999 (service principals come in smaller pages, since Microsoft's
+own carry large app role lists). A group's members and owners, and the owners and app role assignments of every
+service principal and app, are one read per object each, batched twenty objects to a Graph request, and a group with
+more than 999 members is paged. For a large tenant, with 100,000 users and devices, 50,000 groups, 10,000 service
+principals and 5,000 app registrations, that is about:
+
+| Reads | Requests |
+| --- | --- |
+| Lists of users, groups, devices, service principals, apps and grants | about 450 pages |
+| Members and owners of 50,000 groups | 100,000 reads in 5,000 batch requests, plus the extra pages of the largest groups |
+| Owners and app role assignments of service principals and apps | 25,000 reads in 1,250 batch requests |
+| **In all** | **about 7,000 HTTP requests (125,000 Graph reads)** |
+
+The batches are sent one after another, so the time is mostly their round trips. On a test tenant a batch of twenty
+child reads took about 2.5 seconds, which puts a run at that size at **four to five hours**, nearly all of it the
+members and owners of the groups; expect Graph to throttle now and then too (Maester waits and retries). A tenant of a
+few thousand users and groups takes minutes. Reading only what changed since the last run (Graph delta queries) is
+planned, and will make later runs much shorter. The first snapshot
+stores every object, a few hundred megabytes for a tenant this size; later snapshots store only the objects that
+changed. A run holds Graph's responses in Maester's session cache until it ends, so give it memory to match (about a
+gigabyte at this size): a GitHub-hosted runner is fine, an Azure Automation cloud sandbox is not.
+
+`-WhatIf` lists the reads, and says which option adds each large data set (`[added by -All]`,
+`[added by -Type Users]`) and what `-CloudUsersAndGroupsOnly` changes:
+
+```powershell
+Backup-MtTenant -All -WhatIf
+Backup-MtTenant -Type Users, Groups -CloudUsersAndGroupsOnly -WhatIf
+```
+
+### Privacy
+
+With `-All` or `-Type Users`, the store holds personal data: the names, email addresses, phone numbers, job titles,
+office locations and managers of everyone in your directory. Keep it as private as the directory itself, apply your
+retention rules to it, and remember that a snapshot in git keeps that data for as long as the history does. Run
+`Backup-MtTenant` with no options if you only need the configuration.
+
 ## Permissions
 
 `Backup-MtTenant` only reads. It needs a Microsoft Graph connection with the read permissions of the types it backs
@@ -159,7 +291,10 @@ Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)
 ```
 
 `-Backup` adds the permissions of every enabled Microsoft Graph type of the catalogue, read from the catalogue itself,
-so it follows the catalogue when types are added. It adds only read permissions (`*.Read`, `*.Read.*` or
+so it follows the catalogue when types are added. They include the permissions of the large data sets, so the same
+sign-in can run `-All`: **User.Read.All**, **Group.Read.All**, **Member.Read.Hidden** (the members of
+groups with hidden membership), **Application.Read.All**, **Device.Read.All** and
+**DelegatedPermissionGrant.Read.All**. It adds only read permissions (`*.Read`, `*.Read.*` or
 `*.ReadBasic.*`), never a `ReadWrite` one. Each of them needs admin consent once in the tenant, like Maester's other
 scopes.
 
@@ -197,8 +332,9 @@ the tests, it takes a snapshot with the same connection and session cache:
 Invoke-Maester -Backup -BackupPath ./maester-backup
 ```
 
-`-Backup` is off by default. `-BackupPath` defaults to `./maester-backup`. A backup that fails writes a warning and
-does not fail the test run. To control the backup yourself (`-Type`, `-Service`, or its summary), run
+`-Backup` is off by default. `-BackupPath` defaults to `./maester-backup`. Add `-BackupAll` to back up every one of the
+[large data sets](#large-data-sets) too; to pick some of them, or to leave out synced users and groups, use
+`Backup-MtTenant -Type` and `-CloudUsersAndGroupsOnly`. A backup that fails writes a warning and does not fail the test run. To control the backup yourself (`-Type`, `-Service`, or its summary), run
 `Backup-MtTenant` after `Invoke-Maester` in the same script instead:
 
 ```powershell
@@ -236,8 +372,8 @@ welcome on [GitHub](https://github.com/maester365/maester/issues) or [Discord](h
 These are planned. They are not in Maester yet:
 
 - **Exchange Online, Purview, Teams and SharePoint**, through the REST transport.
-- **The Directory tier**: an opt-in backup of users, groups and service principals, and the relationships between
-  them, such as group members.
+- **Faster directory backups** with Graph delta queries, so a run reads only the users and groups that changed since
+  the last one, and the group PIM schedules, which need the PIM-enabled groups first.
 - **Targeted, AI-assisted restores** (`New-MtRestorePlan`): from the difference between a backup and the live tenant,
   a short script that puts back only what you choose.
 - **Exporting a snapshot** (`Export-MtBackup`).

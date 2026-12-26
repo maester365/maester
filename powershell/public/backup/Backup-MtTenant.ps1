@@ -20,8 +20,23 @@
     The store is a folder: maester-backup.json, objects/, snapshots/ and locks/. A run holds the tenant's lock while it
     writes, so two runs for the same tenant cannot write at once.
 
+    With no options it backs up the configuration (the config tier). The large data sets of the directory tier (users,
+    groups with their members and owners, service principals with their owners and app role assignments, app
+    registrations, devices and delegated permission grants) are read only when the run asks for them:
+
+    - -All reads every type: the configuration and every large data set.
+    - -Type picks some. It takes catalogue types (entra/conditional-access-policy, wildcards allowed) and categories:
+      Config (every config-tier type) and one per large data set, Users, Groups, ServicePrincipals, Applications,
+      Devices and PermissionGrants. -Type Config, Users backs up the configuration and the users. A large data set is
+      read when -Type names its category or its exact type (entra/user); a wildcard (entra/*) picks config types only.
+    - -All and -Type cannot be used together: -All is everything. -Service narrows either of them.
+    - -CloudUsersAndGroupsOnly leaves out the users and groups synced from on-premises Active Directory.
+
+    The types a run does not read are listed in the manifest as skipped, so a comparison with a snapshot that has them
+    reports them as not compared, not every user as removed. The manifest records what was selected (selection).
+
     Backup-MtTenant needs a Microsoft Graph connection (Connect-Maester) with the read permissions the catalogue
-    entries list. Use -WhatIf to see what would be read without reading or writing anything.
+    entries list (Get-MtGraphScope -Backup). Use -WhatIf to see what would be read without reading or writing anything.
 
     .EXAMPLE
     Connect-Maester
@@ -40,6 +55,23 @@
     Lists the Graph reads that would back up Conditional Access policies and named locations.
 
     .EXAMPLE
+    Backup-MtTenant -All
+
+    Backs up the configuration and every large data set of the directory tier: users, groups and their members and
+    owners, service principals, app registrations, devices and delegated permission grants.
+
+    .EXAMPLE
+    Backup-MtTenant -Type Config, Users, Groups -CloudUsersAndGroupsOnly
+
+    Backs up the configuration, and the users and groups that were created in the cloud, with the groups' members and
+    owners. Users and groups synced from on-premises Active Directory are left out.
+
+    .EXAMPLE
+    Backup-MtTenant -Type ServicePrincipals, Applications -WhatIf
+
+    Lists the Graph reads that would back up the service principals and app registrations, without the configuration.
+
+    .EXAMPLE
     $snapshot = Backup-MtTenant
     $snapshot.Gaps | Format-Table type, key, reason, detail
 
@@ -48,20 +80,36 @@
     .LINK
     https://maester.dev/docs/commands/Backup-MtTenant
     #>
-    [CmdletBinding(SupportsShouldProcess)]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Type')]
     [OutputType([pscustomobject])]
     param(
         # The folder of the backup store. It is created when it does not exist. Defaults to ./maester-backup.
         [Parameter(Position = 0)]
         [string] $Path = './maester-backup',
 
-        # Only these types, such as entra/conditional-access-policy. Wildcards are allowed.
-        [Parameter()]
+        # Only these types or categories. A value with a / is a catalogue type, such as entra/conditional-access-policy;
+        # wildcards are allowed and pick config-tier types. A value without one is a category: Config (every config-tier
+        # type), or a large data set: Users, Groups, ServicePrincipals, Applications, Devices or PermissionGrants. A large
+        # data set is read when its category or its exact type is named. Cannot be used with -All.
+        [Parameter(ParameterSetName = 'Type')]
         [string[]] $Type,
+
+        # Read every type: the configuration and every large data set of the directory tier (users, groups with their
+        # members and owners, service principals, app registrations, devices and delegated permission grants). Cannot be
+        # used with -Type.
+        [Parameter(Mandatory, ParameterSetName = 'All')]
+        [switch] $All,
 
         # Only the types of these services, such as entra or intune. Wildcards are allowed.
         [Parameter()]
         [string[]] $Service,
+
+        # Leave out the users and groups synced from on-premises Active Directory (onPremisesSyncEnabled). Graph leaves
+        # out the synced groups, so their members and owners are not read; the synced users are read and then left out,
+        # since Graph cannot filter the users' read with the manager it includes. The manifest records it, and a
+        # comparison with a run without it reports users and groups as not compared.
+        [Parameter()]
+        [switch] $CloudUsersAndGroupsOnly,
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
@@ -73,30 +121,92 @@
     if ($CataloguePath) { $catalogueParameters.CataloguePath = $CataloguePath }
     $catalogue = @(Get-MtBackupCatalogue @catalogueParameters)
 
-    foreach ($pattern in @($Type)) {
-        if ($pattern -and -not ($catalogue | Where-Object { [string]$_.type -like $pattern })) {
-            throw "The backup catalogue has no type '$pattern'. Get-MtBackupCatalogue lists the types."
+    # The categories -Type accepts: Config (the config tier) and the category of each large data set.
+    $categoryNames = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($entry in $catalogue) { if ([string]$entry.category) { $null = $categoryNames.Add([string]$entry.category) } }
+    $validCategories = @('Config') + @($categoryNames)
+
+    # A -Type value with a / or a wildcard is a type pattern; any other value is a category.
+    $typePatterns = [System.Collections.Generic.List[string]]::new()
+    $categories = [System.Collections.Generic.List[string]]::new()
+    foreach ($value in @($Type | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+        if ($value.Contains('/') -or [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($value)) {
+            if (-not ($catalogue | Where-Object { [string]$_.type -like $value })) {
+                throw "The backup catalogue has no type '$value'. Get-MtBackupCatalogue lists the types."
+            }
+            $typePatterns.Add($value)
+        } else {
+            $category = @($validCategories | Where-Object { $_ -eq $value })[0]
+            if (-not $category) {
+                throw [System.Management.Automation.ParameterBindingException]::new(
+                    "'$value' is not a backup category. -Type takes a category ($($validCategories -join ', ')) or a catalogue type such as entra/conditional-access-policy (Get-MtBackupCatalogue lists the types).")
+            }
+            if (-not $categories.Contains($category)) { $categories.Add($category) }
         }
+    }
+
+    # Why a type is read: the option that selects it, shown by -WhatIf; $null when it is not selected.
+    $selectedBy = {
+        param($Entry)
+        if ($Service -and -not ($Service | Where-Object { [string]$Entry.service -like $_ })) { return $null }
+        $typeName = [string]$Entry.type
+        if ([string]$Entry.tier -eq 'directory') {
+            # A large data set is read only when the run asks for it by name: -All, its category or its exact type.
+            if ($All) { return '-All' }
+            if ($categories -contains [string]$Entry.category) { return "-Type $([string]$Entry.category)" }
+            $exact = @($typePatterns | Where-Object { -not [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($_) -and $_ -eq $typeName })[0]
+            if ($exact) { return "-Type $typeName" }
+            return $null
+        }
+        # The configuration is read by every run that names no -Type: -All adds only the large data sets.
+        if ($All -or -not $Type) { return 'default' }
+        if ($categories -contains 'Config') { return '-Type Config' }
+        if ($typePatterns | Where-Object { $typeName -like $_ }) { return '-Type' }
+        return $null
     }
 
     $selected = [System.Collections.Generic.List[object]]::new()
     $skipped = [System.Collections.Generic.List[object]]::new()
+    $reasons = @{}
+    $wildcardDirectory = 0
     foreach ($entry in $catalogue) {
-        $isSelected = (-not $Type -or ($Type | Where-Object { [string]$entry.type -like $_ })) -and
-        (-not $Service -or ($Service | Where-Object { [string]$entry.service -like $_ }))
-        if ($isSelected -and $entry.enabled -eq $true -and [string]$entry.source.kind -eq 'graph') {
+        $reason = & $selectedBy $entry
+        if ($reason -and $entry.enabled -eq $true -and [string]$entry.source.kind -eq 'graph') {
             $selected.Add($entry)
-        } else {
-            if ($isSelected -and $entry.enabled -eq $true) {
-                Write-Verbose "Backup: $($entry.type) is read with a $($entry.source.kind) source, which Backup-MtTenant does not run yet. It is skipped."
-            }
-            $skipped.Add($entry)
+            $reasons[[string]$entry.type] = $reason
+            continue
         }
+        if ($reason -and $entry.enabled -eq $true) {
+            Write-Verbose "Backup: $($entry.type) is read with a $($entry.source.kind) source, which Backup-MtTenant does not run yet. It is skipped."
+        } elseif (-not $reason -and [string]$entry.tier -eq 'directory' -and $entry.enabled -eq $true -and
+            ($typePatterns | Where-Object { [string]$entry.type -like $_ })) {
+            $wildcardDirectory++
+            Write-Verbose "Backup: $($entry.type) is a large data set, which a wildcard does not select. Name its category ($($entry.category)) or its type, or use -All. It is skipped."
+        }
+        $skipped.Add($entry)
     }
 
     if ($selected.Count -eq 0) {
-        Write-Warning 'No enabled backup catalogue entry matches the -Type and -Service given. Nothing was backed up.'
+        if ($wildcardDirectory -gt 0) {
+            Write-Warning 'The types that match the -Type and -Service given are large data sets of the directory tier, which a wildcard does not select. Name their category (such as Users) or exact type, or use -All. Nothing was backed up.'
+        } else {
+            Write-Warning 'No enabled backup catalogue entry matches the -Type and -Service given. Nothing was backed up.'
+        }
         return
+    }
+
+    # The selected types that -CloudUsersAndGroupsOnly narrows: users and groups (catalogue entries with cloudOnly).
+    $cloudOnlyTypes = @($selected | Where-Object { $_.source.cloudOnly } | ForEach-Object { [string]$_.type })
+    if ($CloudUsersAndGroupsOnly -and $cloudOnlyTypes.Count -eq 0) {
+        Write-Warning '-CloudUsersAndGroupsOnly applies to users and groups, which this run does not read. Add -Type Users, Groups or -All to read them.'
+    }
+    $selection = [ordered]@{
+        all                     = [bool]$All
+        type                    = if ($Type) { [string[]]@($Type) } else { $null }
+        service                 = if ($Service) { [string[]]@($Service) } else { $null }
+        # The large data sets the run read, by category.
+        categories              = [string[]]@($selected | Where-Object { [string]$_.category } | ForEach-Object { [string]$_.category } | Sort-Object -Unique -Culture 'en-US')
+        cloudUsersAndGroupsOnly = [bool]$CloudUsersAndGroupsOnly
     }
 
     if ($WhatIfPreference) {
@@ -105,9 +215,22 @@
             $apiVersion = if ($source.apiVersion) { $source.apiVersion } else { 'v1.0' }
             $sourceKeys = @($source.keys | Where-Object { $_ })
             $target = if ($sourceKeys) { "GET $apiVersion$($source.path)/{key} for each of $($sourceKeys.Count) keys" } else { "GET $apiVersion$($source.path)" }
+            $isCloudOnly = $CloudUsersAndGroupsOnly -and $source.cloudOnly
+            if ($isCloudOnly -and $source.cloudOnly.filter) { $target = "${target}?`$filter=$($source.cloudOnly.filter)" }
+            if ([string]$entry.tier -eq 'directory') { $target = "$target (large data set, paged)" }
             foreach ($child in @($entry.children | Where-Object { $_ })) {
                 $childVersion = if ($child.apiVersion) { $child.apiVersion } else { $apiVersion }
                 $target += ", then GET $childVersion$($child.path) for each object"
+            }
+            # What adds the read: -All, -Type and the category or type it names, and what -CloudUsersAndGroupsOnly changes.
+            $reason = $reasons[[string]$entry.type]
+            if ($reason -ne 'default') { $target = "$target [added by $reason]" }
+            if ($isCloudOnly) {
+                $target += if ($source.cloudOnly.filter) {
+                    ' [-CloudUsersAndGroupsOnly: Graph leaves out the objects synced from on-premises AD, and their children are not read]'
+                } else {
+                    " [-CloudUsersAndGroupsOnly: the objects synced from on-premises AD are read, then left out ($($source.cloudOnly.property) is true)]"
+                }
             }
             $null = $PSCmdlet.ShouldProcess($target, "Read $($entry.type)")
         }
@@ -146,8 +269,9 @@
             $entry = $selected[$i]
             $typeName = [string]$entry.type
             Write-Progress -Activity 'Backing up the tenant configuration' -Status "$typeName ($($i + 1) of $($selected.Count))" -PercentComplete ([int](100 * $i / $selected.Count))
+            $isCloudOnly = [bool]($CloudUsersAndGroupsOnly -and $entry.source.cloudOnly)
             try {
-                $read = Read-MtBackupType -Entry $entry
+                $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly
             } catch {
                 $read = [pscustomobject]@{ Type = $typeName; Status = 'failed'; Objects = @(); Gaps = @([ordered]@{ type = $typeName; key = $null; reason = 'failed'; detail = $_.Exception.Message }) }
             }
@@ -155,6 +279,8 @@
             $refs = [System.Collections.Generic.List[object]]::new()
             foreach ($object in $read.Objects) {
                 $json = ConvertTo-MtBackupJson -InputObject $object.Value
+                # Written once, so the parsed object is let go now: a large data set is not held twice.
+                $object.Value = $null
                 $json = Protect-MtBackupJson -Json $json -PropertyName ([string[]]@($entry.redact | Where-Object { $_ }))
                 $apiVersion = if ($entry.source.apiVersion) { [string]$entry.source.apiVersion } else { 'v1.0' }
                 $ref = Write-MtBackupObject -Store $store -Type $typeName -ApiVersion $apiVersion -Source ([string]$entry.source.path) `
@@ -164,7 +290,12 @@
             $refs.Sort([System.Comparison[object]] { param($left, $right) [string]::CompareOrdinal($left.key, $right.key) })
             $objectCount += $refs.Count
             foreach ($gap in @($read.Gaps)) { $gaps.Add($gap) }
-            $typeRecords.Add([ordered]@{ type = $typeName; status = [string]$read.Status; count = $refs.Count; objects = [object[]]$refs.ToArray() })
+            $typeRecord = [ordered]@{ type = $typeName; status = [string]$read.Status; count = $refs.Count; objects = [object[]]$refs.ToArray() }
+            # The scope of a type read with a narrower filter than every object: a comparison with a run that read it
+            # in another scope reports it as not compared, not each object left out as removed.
+            if ($isCloudOnly) { $typeRecord.Insert(3, 'scope', 'cloudOnly') }
+            $typeRecords.Add($typeRecord)
+            $read = $null
         }
         foreach ($entry in $skipped) {
             $typeRecords.Add([ordered]@{ type = [string]$entry.type; status = 'skipped'; count = 0; objects = @() })
@@ -173,15 +304,18 @@
         $status = if (@($typeRecords | Where-Object { $_.status -notin 'complete', 'skipped', 'notLicensed' }).Count -eq 0) { 'complete' } else { 'partial' }
         $completedAt = [datetime]::UtcNow
         $manifest = [ordered]@{
-            formatVersion  = '1.0.0'
-            snapshotId     = $snapshotId
-            tenantId       = $tenantId
-            startedAt      = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
-            completedAt    = $completedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
-            maesterVersion = [string](Get-MtModuleVersion)
-            status         = $status
-            types          = [object[]]$typeRecords.ToArray()
-            gaps           = [object[]]@($gaps)
+            formatVersion    = '1.0.0'
+            snapshotId       = $snapshotId
+            tenantId         = $tenantId
+            startedAt        = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
+            completedAt      = $completedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
+            maesterVersion   = [string](Get-MtModuleVersion)
+            status           = $status
+            # What the run selected: -All, -Type (as given), -Service, the large data sets read and
+            # -CloudUsersAndGroupsOnly. The types it did not read are listed as skipped.
+            selection        = $selection
+            types            = [object[]]$typeRecords.ToArray()
+            gaps             = [object[]]@($gaps)
         }
         $manifestPath = Write-MtBackupManifest -Store $store -ManifestJson (ConvertTo-Json -InputObject $manifest -Depth 20 -Compress)
     } finally {
@@ -190,14 +324,16 @@
     }
 
     [pscustomobject]@{
-        PSTypeName   = 'Maester.BackupSnapshotSummary'
-        SnapshotId   = $snapshotId
-        TenantId     = $tenantId
-        Path         = $root
-        ManifestPath = $manifestPath
-        Status       = $status
-        Types        = @($typeRecords | Where-Object { $_.status -ne 'skipped' }).Count
-        Objects      = $objectCount
-        Gaps         = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
+        PSTypeName              = 'Maester.BackupSnapshotSummary'
+        SnapshotId              = $snapshotId
+        TenantId                = $tenantId
+        Path                    = $root
+        ManifestPath            = $manifestPath
+        Status                  = $status
+        Selection               = Format-MtBackupSelection -Selection ([pscustomobject]$selection)
+        CloudUsersAndGroupsOnly = [bool]$CloudUsersAndGroupsOnly
+        Types                   = @($typeRecords | Where-Object { $_.status -ne 'skipped' }).Count
+        Objects                 = $objectCount
+        Gaps                    = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
     }
 }

@@ -20,8 +20,14 @@
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },
     "tier": {
-      "description": "config: always collected; directory: opt-in (phase 2).",
+      "description": "config: collected by every run (the Config category of Backup-MtTenant -Type); directory: a large data set (users, groups, service principals...), collected only when the run asks for it (Backup-MtTenant -All, or -Type with its category or type).",
       "enum": ["config", "directory"]
+    },
+    "category": {
+      "description": "Directory tier only: the large data set the entry belongs to, a name Backup-MtTenant -Type accepts (Users, Groups, ServicePrincipals...). Several entries may share one. Config is reserved for the config tier.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "not": { "const": "Config" }
     },
     "source": {
       "oneOf": [
@@ -48,7 +54,7 @@
         "notes": { "type": "string" }
       }
     },
-    "enabled": { "description": "false: catalogued but not collected yet.", "type": "boolean" },
+    "enabled": { "description": "false: catalogued but not collected yet. A directory-tier entry that is enabled is collected only when the run asks for it (-All, or -Type with its category or type).", "type": "boolean" },
     "m365dsc": { "description": "The Microsoft365DSC resources the entry covers.", "$ref": "#/$defs/uniqueStrings" },
     "learnedFrom": {
       "type": "array",
@@ -61,6 +67,11 @@
     {
       "if": { "properties": { "source": { "properties": { "kind": { "enum": ["cmdlet", "rest"] } } } } },
       "then": { "properties": { "enabled": { "const": false } } }
+    },
+    {
+      "if": { "properties": { "tier": { "const": "directory" } } },
+      "then": { "required": ["category"] },
+      "else": { "not": { "required": ["category"] } }
     }
   ],
   "$defs": {
@@ -92,7 +103,19 @@
         "headers": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
         "keys": { "description": "Optional, for an API with no list operation: the keys of the objects, each read as path/{key}. The read of a key that fails with an error in ignoreErrors is left out.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
         "ignoreErrors": { "description": "Optional: errors of this source's own read that mean nothing is configured, so the type is stored empty instead of a gap. Each is an HTTP status and Graph error code (404 NotFound), an HTTP status, a Graph error code, or text of the error message.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
-        "notLicensedErrors": { "description": "Optional: errors of this source's own read that mean the tenant has no licence for the feature, so the gap is notLicensed rather than forbidden or failed. Same forms as ignoreErrors; prefer an HTTP status with a Graph error code (403 accessDenied).", "$ref": "#/$defs/uniqueStrings", "minItems": 1 }
+        "notLicensedErrors": { "description": "Optional: errors of this source's own read that mean the tenant has no licence for the feature, so the gap is notLicensed rather than forbidden or failed. Same forms as ignoreErrors; prefer an HTTP status with a Graph error code (403 accessDenied).", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
+        "top": { "description": "Optional: the page size asked for with $top, for a large list (Graph allows up to 999 on most directory objects; it may still send smaller pages).", "type": "integer", "minimum": 1, "maximum": 999 },
+        "cloudOnly": {
+          "description": "Optional: how Backup-MtTenant -CloudUsersAndGroupsOnly leaves out the objects synced from on-premises Active Directory. filter: a $filter Graph applies (sent as an advanced query, with $count=true and ConsistencyLevel: eventual), so the left-out objects and their children are never read. property: a boolean property of each object (it must be in select); the objects where it is true are left out after the read, for an entry whose query Graph cannot filter (an advanced query does not allow $expand=manager).",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "filter": { "type": "string", "minLength": 1 },
+            "property": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" }
+          }
+        }
       }
     },
     "cmdletSource": {
@@ -143,7 +166,8 @@
         "single": { "description": "true: the path returns one object.", "type": "boolean" },
         "ids": { "description": "true: store only the sorted ids of the entries.", "type": "boolean" },
         "ignoreErrors": { "description": "Error codes or messages that mean not configured.", "$ref": "#/$defs/uniqueStrings" },
-        "query": { "description": "REST children: query parameters.", "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+        "query": { "description": "REST children: query parameters.", "type": ["object", "null"], "additionalProperties": { "type": "string" } },
+        "top": { "description": "Optional, Graph children: the page size asked for with $top, for a large relationship such as a group's members.", "type": "integer", "minimum": 1, "maximum": 999 }
       }
     },
     "operation": {

@@ -46,7 +46,7 @@ Describe 'Backup-MtTenant in Graph replay (backup-basic)' {
         $script:Summary.Objects | Should -Be 6
         $script:Summary.Gaps | Should -BeNullOrEmpty
         @($script:Manifest.types | ForEach-Object { "$($_.type)=$($_.count)" }) | Should -Be @(
-            'entra/authorization-policy=1', 'entra/conditional-access-policy=2', 'entra/named-location=1', 'intune/device-configuration=2')
+            'entra/authorization-policy=1', 'entra/conditional-access-policy=2', 'entra/group=0', 'entra/named-location=1', 'intune/device-configuration=2')
     }
 
     It 'keeps the object as Graph sent it, with @odata.type and without @odata.context' {
@@ -80,5 +80,52 @@ Describe 'Backup-MtTenant in Graph replay (backup-basic)' {
         $cached = @(Invoke-MtGraphRequest -RelativeUri 'deviceManagement/deviceConfigurations' -ApiVersion beta)
         $cached.Count | Should -Be 2
         $cached[0].PSObject.Properties.Name | Should -Not -Contain 'assignments'
+    }
+}
+
+Describe 'Backup-MtTenant -All in Graph replay (backup-basic)' {
+    BeforeAll {
+        Clear-MtGraphCache
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-basic'
+
+        $script:Written = [System.Collections.Generic.List[object]]::new()
+        Mock -ModuleName Maester Get-MtBackupStore { [pscustomobject]@{ Root = $Path } }
+        Mock -ModuleName Maester Enter-MtBackupStoreLock {
+            $lock = [pscustomobject]@{}
+            $lock | Add-Member -MemberType ScriptMethod -Name Dispose -Value { }
+            $lock
+        }
+        Mock -ModuleName Maester Write-MtBackupObject {
+            $script:Written.Add([pscustomobject]@{ Type = $Type; Key = $Key; Name = $Name; Object = ($ObjectJson | ConvertFrom-Json -AsHashtable) })
+            [pscustomobject]@{ Key = $Key; Name = $Name; Sha256 = "sha-$Key"; ContentHash = "hash-$Key" }
+        }
+        Mock -ModuleName Maester Write-MtBackupManifest { $script:Manifest = $ManifestJson | ConvertFrom-Json; 'manifest.json' }
+        Mock -ModuleName Maester Protect-MtBackupJson { $Json }
+        Mock -ModuleName Maester Test-MtBackupSnapshot { $false }
+
+        $script:Summary = Backup-MtTenant -Path (Join-Path $TestDrive 'store') -CataloguePath $script:CataloguePath -All
+        $script:Status = Get-MtGraphFixtureStatus
+    }
+
+    It 'answers every request, the second page of a group''s members included, from the fixture set' {
+        $missing = @($script:Status.Missing | ForEach-Object { "$($_.Key) ($($_.File))" }) -join '; '
+        $script:Status.MissingCount | Should -Be 0 -Because "every request needs a fixture in backup-basic. Missing: $missing"
+    }
+
+    It 'backs up the groups of the directory tier with the configuration' {
+        $script:Summary.Status | Should -Be 'complete'
+        $script:Summary.Types | Should -Be 5
+        $script:Summary.Objects | Should -Be 8
+        $script:Manifest.selection.all | Should -BeTrue
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').count | Should -Be 2
+    }
+
+    It 'stores every member of a group whose members come in two pages, as sorted ids' {
+        $staff = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000a001').Object
+        $staff.members | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01', 'fa4efa4e-0000-4000-8000-000000000c02', 'fa4efa4e-0000-4000-8000-000000000c03')
+        $staff.owners | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01')
+        $admins = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000a002').Object
+        $admins.members | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01')
+        $admins.owners.Count | Should -Be 0
     }
 }
