@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/sec-ops-override-rule",
+  "displayName": "Sec ops override rule",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-EXOSecOpsOverrideRule",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-exosecopsoverriderule",
+    "create": {
+      "command": "New-EXOSecOpsOverrideRule"
+    },
+    "update": {
+      "command": "Set-EXOSecOpsOverrideRule"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOSecOpsOverrideRule"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/outbound-connector",
+  "displayName": "Outbound connector",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-OutboundConnector",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-outboundconnector",
+    "create": {
+      "command": "New-OutboundConnector"
+    },
+    "update": {
+      "command": "Set-OutboundConnector"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOOutboundConnector"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

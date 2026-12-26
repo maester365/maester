@@ -1,0 +1,44 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/accepted-domain",
+  "displayName": "Accepted domain",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-AcceptedDomain",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-accepteddomain",
+    "create": null,
+    "update": {
+      "command": "Set-AcceptedDomain"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOAcceptedDomain",
+    "EXOSmtpDaneInbound"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

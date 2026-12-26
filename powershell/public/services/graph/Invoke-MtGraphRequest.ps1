@@ -27,6 +27,12 @@
 
     Get all users with a display name of "John Doe" and return the first 10 results.
 
+    .Example
+    Invoke-MtGraphRequest -RelativeUri "identity/conditionalAccess/policies" -OutputType Json
+
+    Returns the JSON text of each Conditional Access policy exactly as Microsoft Graph sent it, so a date such as
+    "2026-01-01T00:00:00.1200000Z" keeps its trailing zeros.
+
     .LINK
     https://maester.dev/docs/commands/Invoke-MtGraphRequest
     #>
@@ -80,10 +86,14 @@
         [Parameter(Mandatory = $false)]
         [switch] $DisableCache,
         # The shape of the response. Keep the default (PSObject) unless your code cannot work without another type.
-        # Responses are cached per output type, so a request for Hashtable or PSCustomObject misses the response
-        # that other checks already cached as PSObject and makes its own call to Microsoft Graph.
+        # Responses are cached per output type, so a request for Hashtable, PSCustomObject or Json misses the
+        # response that other checks already cached as PSObject and makes its own call to Microsoft Graph.
+        # Json returns each object as the JSON text Graph sent, one string per item of a collection (after paging,
+        # with -DisablePaging the items of the first page) or the whole object for a single object, even one with a
+        # "value" property of its own. Nothing in it is parsed, so dates and text that looks like a date keep their
+        # exact form. Items carry no @odata.context of their own.
         [Parameter(Mandatory = $false)]
-        [ValidateSet('PSObject', 'PSCustomObject', 'Hashtable')]
+        [ValidateSet('PSObject', 'PSCustomObject', 'Hashtable', 'Json')]
         [string] $OutputType = 'PSObject'
     )
 
@@ -197,6 +207,13 @@
         }
 
         function Format-Result ($results, $RawOutput) {
+            if ($OutputType -eq 'Json') {
+                # ConvertFrom-MtGraphJsonResponse gave a collection as an object whose value holds the text of each
+                # item, and a single object as its text. The items are written as they are, with no @odata.context.
+                if ($results -is [string]) { Write-Output $results }
+                elseif ($null -ne $results) { foreach ($item in @($results.value)) { Write-Output $item } }
+                return
+            }
             # Check if 'value' property exists (not just truthy) to handle empty arrays
             $hasValueProperty = $null -ne $results -and $results.PSObject.Properties.Match('value').Count -gt 0
             if (!$RawOutput -and $hasValueProperty) {

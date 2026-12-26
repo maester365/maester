@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/compliance-recording-policy",
+  "displayName": "Compliance recording policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsComplianceRecordingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamscompliancerecordingpolicy",
+    "create": {
+      "command": "New-CsTeamsComplianceRecordingPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsComplianceRecordingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsComplianceRecordingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

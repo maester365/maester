@@ -233,6 +233,10 @@
             }
         }
         $errors = @($ErrorMessage | Where-Object { $_ })
+        if ($__MtSession.RunEvents) {
+            if ($progress) { Send-MtRunOutputEvent -Kind progress -Progress $progress.Clean() }
+            foreach ($e in $errors) { Send-MtRunOutputEvent -Kind error -Text $e }
+        }
 
         if ($dashboard) {
             if ($progress) { $renderer.SetOutputProgress($progress) }

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/mobile-device-mailbox-policy",
+  "displayName": "Mobile device mailbox policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-MobileDeviceMailboxPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-mobiledevicemailboxpolicy",
+    "create": {
+      "command": "New-MobileDeviceMailboxPolicy"
+    },
+    "update": {
+      "command": "Set-MobileDeviceMailboxPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOActiveSyncMailboxPolicy",
+    "EXOMobileDeviceMailboxPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

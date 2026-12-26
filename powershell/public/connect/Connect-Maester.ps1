@@ -93,6 +93,11 @@
    Connects to Microsoft Graph with the additional scopes required by preview tests.
 
 .EXAMPLE
+   Connect-Maester -Backup
+
+   Connects to Microsoft Graph with the Maester scopes and the read permissions that Maester Backup (Backup-MtTenant) needs to read every enabled Microsoft Graph type of the backup catalogue. Only read permissions are requested.
+
+.EXAMPLE
    Connect-Maester -Environment USGov -AzureEnvironment AzureUSGovernment -ExchangeEnvironmentName O365USGovGCCHigh
 
    Connects to US Government environments for Microsoft Graph, Azure, and Exchange Online.
@@ -150,6 +155,9 @@
 
       # If specified, the cmdlet will include scopes required by preview tests.
       [switch] $IncludePreview,
+
+      # If specified, the cmdlet will include the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled Microsoft Graph types of the backup catalogue. Only read permissions are requested.
+      [switch] $Backup,
 
       # If specified, the cmdlet will use the device code flow to authenticate to Graph and Azure.
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
@@ -656,7 +664,7 @@
             try {
 
                $scopes = Get-MtGraphScope -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage `
-                  -Privileged:$Privileged -IncludePreview:$IncludePreview
+                  -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup
 
                $connectParams = @{
                   Scopes        = $scopes
@@ -685,7 +693,7 @@
                   if ($graphConnectError) {
                      $null = Write-MtGraphConsentHelp -ErrorRecord $graphConnectError -GraphClientId $GraphClientId `
                         -TenantId $TenantId -Environment $Environment `
-                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview
+                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup
                   }
                }
 

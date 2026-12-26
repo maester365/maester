@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/hosted-outbound-spam-filter-policy",
+  "displayName": "Hosted outbound spam filter policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-HostedOutboundSpamFilterPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-hostedoutboundspamfilterpolicy",
+    "create": {
+      "command": "New-HostedOutboundSpamFilterPolicy"
+    },
+    "update": {
+      "command": "Set-HostedOutboundSpamFilterPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOHostedOutboundSpamFilterPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}
