@@ -1,0 +1,17 @@
+{
+  "note": "Backup delta: an expired delta token, so the groups are read in full.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/delta?$deltatoken=fa4efa4e-groups-2",
+    "key": "GET v1.0/groups/delta?$deltatoken=fa4efa4e-groups-2"
+  },
+  "response": {
+    "status": 410,
+    "body": {
+      "error": {
+        "code": "syncStateNotFound",
+        "message": "The sync state is not found or has expired."
+      }
+    }
+  }
+}

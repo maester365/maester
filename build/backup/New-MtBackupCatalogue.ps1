@@ -326,7 +326,7 @@ foreach ($groupKey in $groups.Keys) {
     $type = if ($overrides.Types.ContainsKey($groupKey)) { Copy-Hashtable $overrides.Types[$groupKey] } else { [ordered]@{} }
     # An extra source (no Microsoft365DSC resource) can carry its type's facts itself; a Types entry still wins.
     if (-not $primary.Resource) {
-        foreach ($property in 'Expand', 'Headers', 'Tier', 'Category', 'CloudOnly', 'Enabled', 'Notes', 'Volatile', 'Restore', 'References', 'NoAssignments', 'Assignments') {
+        foreach ($property in 'Expand', 'Headers', 'Tier', 'Category', 'CloudOnly', 'Delta', 'Enabled', 'Notes', 'Volatile', 'Restore', 'References', 'NoAssignments', 'Assignments') {
             if (-not $type.Contains($property) -and $primary.Contains($property)) { $type[$property] = Copy-Hashtable $primary[$property] }
         }
     }
@@ -375,6 +375,14 @@ foreach ($groupKey in $groups.Keys) {
                 $cloudOnly = [ordered]@{}
                 foreach ($cloudKey in @($type.CloudOnly.Keys | Sort-Object)) { $cloudOnly[$cloudKey] = [string]$type.CloudOnly[$cloudKey] }
                 $source.cloudOnly = $cloudOnly
+            }
+            # Opt-in too: a Graph delta query on path/delta. select: the relationships it adds to $select (members, owners,
+            # manager), whose changes it tracks; the children with those names are read from it, not one read per object.
+            # incremental: a run can read only the changes since the last one, from the delta link kept in the manifest.
+            if ($type.Contains('Delta')) {
+                $delta = [ordered]@{ select = [string[]]@($type.Delta.Select) }
+                if ($type.Delta.Contains('Incremental')) { $delta.incremental = [bool]$type.Delta.Incremental }
+                $source.delta = $delta
             }
             $defaultKey = 'id'; $defaultName = 'displayName'
         }

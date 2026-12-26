@@ -14,7 +14,12 @@
     "expand": null,
     "filter": null,
     "headers": null,
-    "top": 999
+    "top": 999,
+    "delta": {
+      "select": [
+        "owners"
+      ]
+    }
   },
   "key": "id",
   "name": "displayName",
@@ -71,7 +76,7 @@
       "method": "PATCH",
       "path": "/servicePrincipals/{id}"
     },
-    "notes": "Every service principal, Microsoft's own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo."
+    "notes": "Owners are read for every service principal at once (GET /servicePrincipals/delta?$select=owners), the app role assignments one service principal at a time. Every service principal, Microsoft's own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo."
   },
   "enabled": true,
   "m365dsc": [

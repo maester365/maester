@@ -1,0 +1,12 @@
+{
+  "name": "backup-delta",
+  "description": "Backup-MtTenant reads the delta test catalogue (powershell/tests/fixtures/backup/catalogue-delta): groups with their members and owners from /groups/delta (two pages, one group split over both, one removed), a group the delta query did not return (read on its own), the users' delta link ($deltatoken=latest) and list; then an incremental run (a group renamed with a member taken out and one added, a group deleted, a group created, a user's manager taken away), and a third run whose groups' delta token has expired (410). Not a test scenario: it has no expectations; Backup-MtTenant.Delta.Tests.ps1 runs it.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {}
+}

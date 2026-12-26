@@ -106,14 +106,23 @@
         "notLicensedErrors": { "description": "Optional: errors of this source's own read that mean the tenant has no licence for the feature, so the gap is notLicensed rather than forbidden or failed. Same forms as ignoreErrors; prefer an HTTP status with a Graph error code (403 accessDenied).", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
         "top": { "description": "Optional: the page size asked for with $top, for a large list (Graph allows up to 999 on most directory objects; it may still send smaller pages).", "type": "integer", "minimum": 1, "maximum": 999 },
         "cloudOnly": {
-          "description": "Optional: how Backup-MtTenant -CloudUsersAndGroupsOnly leaves out the objects synced from on-premises Active Directory. filter: a $filter Graph applies (sent as an advanced query, with $count=true and ConsistencyLevel: eventual), so the left-out objects and their children are never read. property: a boolean property of each object (it must be in select); the objects where it is true are left out after the read, for an entry whose query Graph cannot filter (an advanced query does not allow $expand=manager).",
+          "description": "Optional: how Backup-MtTenant -CloudUsersAndGroupsOnly leaves out the objects synced from on-premises Active Directory. filter: a $filter Graph applies (sent as an advanced query, with $count=true and ConsistencyLevel: eventual), so the left-out objects and their children are never read. property: a boolean property of each object (it must be in select); the objects where it is true are left out after the read, for an entry whose query Graph cannot filter (an advanced query does not allow $expand=manager). An entry with both filters its list read and checks the property on the objects it reads without the filter (the changed objects of an incremental run, read by id).",
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "maxProperties": 1,
           "properties": {
             "filter": { "type": "string", "minLength": 1 },
             "property": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" }
+          }
+        },
+        "delta": {
+          "description": "Optional: Backup-MtTenant reads the entry through a Graph delta query on path/delta as well. select: the relationships added to the delta query's $select (members, owners, manager); Graph returns their ids inline (members@delta) and tracks their changes. A child whose property is in select is read from the delta query, not once per object (it is read per object only for an object the delta query did not return). incremental: a run can read only what changed since the last snapshot, from the @odata.deltaLink its manifest keeps, and reuse the stored objects that did not change; the entry must have select, so the delta query tracks every property the list reads.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["select"],
+          "properties": {
+            "select": { "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
+            "incremental": { "type": "boolean" }
           }
         }
       }

@@ -41,6 +41,8 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     "headers": null                             // optional object, e.g. { "ConsistencyLevel": "eventual" }: an advanced
                                                 //   query, so the collector also sends $count=true
     // "top": 999                               // only when set: the page size ($top) of a large list
+    // "delta": { "select": ["members"], "incremental": true }  // only when set: also read <path>/delta; the ids
+                                                //   children named in select come from it (section 5)
     // "keys": [...]                            // only when set: an API with no list operation; each key is read as
                                                 //   path/{key} (copilot/policy-setting)
     // "ignoreErrors": ["404 NotFound"]         // only when set: errors of this read that mean nothing is configured
@@ -251,9 +253,10 @@ covers comparison, history and blame; tools that read a store test against the s
 `powershell/public/backup/` (new job group) and `powershell/internal/backup/`.
 
 - `Backup-MtTenant [-Path <folder>] [-Type <type or category[]> | -All] [-Service <service[]>]
-  [-CloudUsersAndGroupsOnly] [-WhatIf]`: reads the selected enabled catalogue entries through `Invoke-MtGraphRequest`
+  [-CloudUsersAndGroupsOnly] [-Full] [-WhatIf]`: reads the selected enabled catalogue entries through `Invoke-MtGraphRequest`
   (session cache, batching, paging, throttling; children batched across all parents of a type), writes objects and
-  the manifest, returns the snapshot summary (with `Selection` and `CloudUsersAndGroupsOnly`). Default path:
+  the manifest, returns the snapshot summary (with `Selection`, `CloudUsersAndGroupsOnly` and `Incremental`, the types
+  read only for their changes; `-Full` reads every type in full, section 5). Default path:
   `./maester-backup`. With no options it reads the config tier; section 5 has the selection rules.
 - `Get-MtBackup [-Path] [-TenantId] [-SnapshotId] [-Type]`: lists snapshots (with `Selection` and
   `CloudUsersAndGroupsOnly`), or the objects of one.
@@ -296,7 +299,8 @@ categories, `-CloudUsersAndGroupsOnly`); the code is Maester's own.
   by naming it.
 - `-CloudUsersAndGroupsOnly` leaves out the users and groups synced from on-premises AD. The entries say how, in
   `source.cloudOnly`: groups with `filter` (`onPremisesSyncEnabled ne true`, sent as an advanced query with
-  `$count=true` and `ConsistencyLevel: eventual`), so a synced group's members and owners are never read; users with
+  `$count=true` and `ConsistencyLevel: eventual`), so a synced group's members and owners are never read (and with
+  `property` too, checked on a group an incremental run reads again by id, without the filter); users with
   `property` (`onPremisesSyncEnabled`), left out after the read, because Graph answers `$filter=onPremisesSyncEnabled
   ne true` with `$expand=manager` with `400 Request_UnsupportedQuery` (checked on the demo tenant: the filter alone
   and `$count` work, with the expand every form of it fails). The user read is a page of 999 per request either way.
@@ -310,9 +314,9 @@ categories, `-CloudUsersAndGroupsOnly`); the code is Maester's own.
 | Category | Type | Read | Children / expand |
 | --- | --- | --- | --- |
 | `Users` | `entra/user` | `GET v1.0/users?$select=<configuration properties>&$top=999` | `$expand=manager($select=id)` |
-| `Groups` | `entra/group` | `GET v1.0/groups?$select=...&$top=999` | `members`, `owners`: `ids`, `$top=999` |
-| `ServicePrincipals` | `entra/service-principal` | `GET v1.0/servicePrincipals?$top=999` (whole object) | `owners` (`ids`), `appRoleAssignedTo` |
-| `Applications` | `entra/application` | `GET v1.0/applications?$top=999` (whole object) | `owners` (`ids`) |
+| `Groups` | `entra/group` | `GET v1.0/groups?$select=...&$top=999` | `members`, `owners` (`ids`) from `GET v1.0/groups/delta?$select=...,members,owners` |
+| `ServicePrincipals` | `entra/service-principal` | `GET v1.0/servicePrincipals?$top=999` (whole object) | `owners` (`ids`) from `GET v1.0/servicePrincipals/delta?$select=owners`; `appRoleAssignedTo` per object |
+| `Applications` | `entra/application` | `GET v1.0/applications?$top=999` (whole object) | `owners` (`ids`) from `GET v1.0/applications/delta?$select=owners` |
 | `Devices` | `entra/device` | `GET v1.0/devices?$select=...&$top=999` | `$expand=registeredOwners($select=id)` |
 | `PermissionGrants` | `entra/oauth2-permission-grant` | `GET v1.0/oauth2PermissionGrants?$top=999` | none |
 
@@ -336,14 +340,103 @@ Rules:
 - Not in this tier yet: org contacts (Exchange-managed; with the Exchange types), the group PIM schedules (need the
   PIM-onboarded groups), per-user authentication methods, directory role assignments outside PIM.
 
-Scale, for 100,000 users and devices, 50,000 groups, 10,000 service principals, 5,000 apps: about 450 list pages;
-100,000 member and owner reads of groups in 5,000 batch requests (plus the extra pages of groups over 999 members);
-25,000 owner and assignment reads of service principals and apps in 1,250 batches. About 7,000 HTTP requests
-(125,000 Graph reads), sent one after another. Measured on the demo tenant (98 groups, 879 service principals): about
-2.5 s per batch of twenty child reads, so four to five hours at that size, nearly all of it group members and owners. The session cache holds the
-responses until the run ends (about a gigabyte at this size); each type's parsed objects are released once they are
-written.
+### Delta queries
 
-Next: Graph delta queries (`/users/delta`, and `/groups/delta?$select=members,owners`, which returns the members
-of every group in the same paged read instead of one read per group) so a run reads only what changed since the last
-one, from a delta token kept with the store; sending batches in parallel; the group PIM schedules.
+Entries with `source.delta` are read through a Graph delta query (`<path>/delta`) as well as their list (checked
+against Microsoft's documentation and on the demo tenant):
+
+- What delta returns inline. `/groups/delta` returns any directoryObject-collection relationship named in `$select`
+  (`members@delta`, `owners@delta`), as ids with `@odata.type`; it also returns the service principals in a group,
+  which v1.0 `GET /groups/{id}/members` leaves out (one group on the demo tenant). `/users/delta` returns `manager`
+  (`manager@delta`, one object). `/servicePrincipals/delta` and `/applications/delta` return `owners`. `/devices/delta`
+  returns `registeredOwners`, but the device list already expands them, so devices do not use delta.
+- What it does not allow. User and group delta take no `$expand`, `$top` or `$orderby`, and `$filter` only by id, so
+  `-CloudUsersAndGroupsOnly` cannot filter a delta query: the list read applies the filter, and a cloud-only full read
+  takes no relationship from the delta query (it would read the members of every synced group too). It asks the
+  delta query only for its link (`$deltatoken=latest`) and reads the children of the cloud-only groups the filtered
+  list returned per object; an incremental cloud-only run reads the changes of every group and leaves out the synced
+  ones by `cloudOnly.property`, so the scope is kept, and a base is used only by a run of the same `scope`. Pages are as large as Graph decides (98 groups with
+  their members in a page on the demo tenant, about 200 service principals).
+- Its shape. A delta entry leaves out what was never set (`"jobTitle": null` in a list read is missing from it), and
+  without `$select` a service principal or app has fewer properties than in the list. So objects are always stored as
+  the list (or, for an incremental read, a read by id with the list's `$select` and `$expand`) returns them, never from
+  the delta entry: on the demo tenant a delta snapshot and a snapshot taken without delta had the same contentHash for
+  every user, service principal and app, and for every group but the one with a service principal member.
+- Duplicates. An object can come back on more than one page (Graph splits a large membership over pages, and the
+  service principals came 1,345 times for 879), and an owner twice in one entry: entries are added up as sets.
+- Removal. A deleted object is `{ "id": ..., "@removed": { "reason": "changed" | "deleted" } }`, a member taken out is
+  an entry of `members@delta` with `@removed`. Both can appear in a full read too, and are ignored there.
+
+`Read-MtBackupType` reads the delta query first, then the list, so a change made while the list is read shows in the
+next incremental run; an object the delta query did not return gets its children read per object.
+
+### Incremental runs
+
+Entries with `delta.incremental` (users and groups) can be read for their changes only. The state lives in the
+manifest, on the type's record, so nothing is written outside the engine-validated snapshot file:
+`delta: { read, link, fingerprint, baseline, from, changes }` (`read` is `full` or `incremental`; `link`,
+`fingerprint` and `baseline` only for a `complete` read). A full read of users asks only for the delta link
+(`$deltatoken=latest`, one request) before the list; groups take it from the last page of their delta query.
+
+A run reads a type incrementally when the newest snapshot of the tenant that read it (status other than `skipped`)
+was taken in the last seven days, has it `complete`, with a `link` that `Test-MtBackupDeltaLink` accepts (an absolute
+https URI on the connected Graph endpoint's host and default port, path `/<apiVersion><path>/delta`, one non-empty
+`$deltatoken` and nothing else; only the token is sent, to the connected endpoint), the same `scope` and the same
+`fingerprint` (SHA-256 of the API version, path, select, expand, filter, delta relationships, children, cloud-only
+scope, and the rules the stored objects follow: key, name, sorted volatile and redact properties, since an incremental
+run reuses the files of the objects that did not change), and a `baseline` (the start of the full read the chain began with) less than seven days old: Graph keeps a
+directory delta token for seven days, and does not track properties kept outside the directory, so a full read comes
+at least weekly. `-Full` forces a full read. The link is checked against the endpoint `Get-MgEnvironment` gives for
+the connection's environment, as `Invoke-MtGraphRequest` resolves it; when it cannot be resolved the type is read in
+full, and no cloud is assumed.
+
+The incremental read: read the delta link's pages; leave out each `@removed` object; read every other object it names
+again by id (`GET <path>/{id}` with the list's `$select` and `$expand`, batched; a 404 means deleted, a synced object
+is left out with `-CloudUsersAndGroupsOnly` by `cloudOnly.property`); a delta child of an object the previous snapshot
+has is its previous ids with the `members@delta` adds and removes applied, of an object new to the snapshot is read per
+object (a delta entry for an object that only came into scope lists its member changes, not all its members); every
+object the delta query did not name keeps its previous manifest entry (`key`, `name`, `sha256`, `contentHash`) once
+`Test-MtBackupObject` finds its file in the store; a missing file makes the type read in full (the engine would
+otherwise refuse the manifest and end the whole run). Any failure of the delta read (`410 Gone`,
+`syncStateNotFound`, a malformed token's `400`) or of a re-read other than 404 makes the run read the type in full.
+
+The session cache. Every read goes through `Invoke-MtGraphRequest` and the session cache, which no backup read
+bypasses (`-DisableCache` is reserved to the transport helpers). The delta query is cached like any read
+(`-DeltaLink [ref]` gives the last page's `@odata.deltaLink`): a delta link names its own state token, so it is a new
+request each time a run continues from a new link, and reading the same link again in a session returns the same
+changes with the same next link.
+
+The invariant a stored link must keep: every change made after the link's point in time is either in the objects
+stored with it or returned by the next delta call. Changes before the link are not returned again, so each stored
+object must be at least as new as the link:
+
+- Order. A full read asks for the link (the delta query, or `$deltatoken=latest`) before the list; an incremental
+  read reads the changes, and so gets its new link, before it reads the changed objects again. Objects that come from
+  Graph in that read are therefore newer than the link. A change made after the link and before an object's read is
+  in the object and comes back in the next delta read too, which only reads that object again: harmless.
+- Unchanged objects keep the previous snapshot's files, which met the invariant for the previous link, and the delta
+  read says nothing changed for them since.
+- The cache. A response cached earlier in the session can be older than the link, and the cache keeps no time. So
+  before a type is read, `Test-MtBackupCachedRead` looks for a cached response (or a remembered 404) a backup read of
+  the type could be answered with: an `-OutputType Json` key (only backup reads ask for that shape, and responses are
+  cached per shape) under the type's collection, `/<apiVersion>/groups` for the list, the delta query, the reads by id
+  and `/groups/{id}/members`. If there is one, the run reads the type in full, from the cache where it can, and keeps
+  no link; the next run reads it in full again. This covers a second backup run in the session (which replaced a
+  per-session flag) and a script that read the same way. The checks' responses are cached in other shapes and do not
+  count, so `Invoke-Maester -Backup` keeps its links.
+
+### Scale
+
+For 100,000 users and devices, 50,000 groups, 10,000 service principals, 5,000 apps, a full run is about 450 list
+pages, about 500 pages of the groups' delta query (more for very large memberships), about 100 pages of the service
+principals' and apps' delta queries, and 10,000 app role assignment reads in 500 batches: about 1,550 HTTP requests,
+down from 7,000 (125,000 Graph reads) when members and owners took one read per object. At the demo tenant's half a
+second a page and 2.5 s a batch, about 35 minutes, down from four to five hours. An incremental run replaces the user
+and group lists and the groups' delta pages with a delta page of changes and a read of each changed object (twenty to
+a batch); service principals, apps, devices and grants are read as in a full run, so their app role assignments are
+most of what is left. Measured with `-All` on the demo tenant (61 users, 98 groups, 879 service principals, 178 apps,
+plus the configuration): 492 s and 354 requests (121 batches) before delta queries; 325 s and 302 requests (58
+batches) for a full run with them. The session cache holds the responses until the run ends (up to about a gigabyte at
+this size); each type's parsed objects are released once they are written.
+
+Next: sending batches in parallel (the app role assignments); the group PIM schedules.

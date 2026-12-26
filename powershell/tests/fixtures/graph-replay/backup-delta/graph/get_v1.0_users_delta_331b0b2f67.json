@@ -1,0 +1,16 @@
+{
+  "note": "Backup delta, full read: $deltatoken=latest, the users' delta link with no users.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/delta?$deltatoken=latest&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled,manager",
+    "key": "GET v1.0/users/delta?$deltatoken=latest&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled,manager"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users",
+      "@odata.deltaLink": "https://graph.microsoft.com/v1.0/users/delta?$deltatoken=fa4efa4e-users-1",
+      "value": []
+    }
+  }
+}
