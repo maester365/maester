@@ -242,7 +242,7 @@ namespace Maester.Engine.Backup.Browser
             {
                 bool back = (input.Modifiers & ConsoleModifiers.Shift) != 0;
                 _focus = (_focus + (back ? 2 : 1)) % 3;
-                if (_focus > 0 && SelectedType == null) _focus = back ? 0 : 0;
+                if (_focus > 0 && SelectedType == null) _focus = 0;
                 return;
             }
             if (_focus == 2)
@@ -278,7 +278,14 @@ namespace Maester.Engine.Backup.Browser
                 case ConsoleKey.RightArrow:
                 case ConsoleKey.Enter:
                     if (row == null) return;
-                    if (row.Type != null) { if (_objects.Count > 0) _focus = 1; return; }
+                    if (row.Type != null)
+                    {
+                        if (_objects.Count > 0)
+                        {
+                            _focus = 1;
+                        }
+                        return;
+                    }
                     if (!row.Open) { Toggle(row, true); return; }
                     // An open product moves to its first type.
                     if (_tree.Selected + 1 < _treeRows.Count && _treeRows[_tree.Selected + 1].Level > row.Level) Select(_tree.Selected + 1);
