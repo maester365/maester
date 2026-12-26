@@ -74,6 +74,8 @@
       $__MtSession.TeamsCache = @{}
       $__MtSession.ServiceTokens = @{}
       $__MtSession.ServiceCache = @{}
+      # Forget the accounts and tokens of Maester's own sign-in (Connect-Maester -UseRest).
+      if ($__MtSession.AuthBroker) { $__MtSession.AuthBroker::Clear() }
       $__MtSession.TeamsUnifiedSettingsAccessToken = $null
       $__MtSession.TeamsUnifiedSettingsTenantId = $null
       $__MtSession.TeamsEnvironmentName = $null
