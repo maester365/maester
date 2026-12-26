@@ -1161,7 +1161,7 @@
                     $jsonResults = $maesterResults | Select-Object -Property * -ExcludeProperty Attachments
                     $jsonResults | Add-Member -MemberType NoteProperty -Name 'Attachments' -Value @($maesterResults.Attachments | Select-Object -Property * -ExcludeProperty Content)
                 }
-                $output = $jsonResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
+                $output = $jsonResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements -JsonEncoded
                 }
@@ -1170,7 +1170,7 @@
 
             if (![string]::IsNullOrEmpty($out.OutputAffectedObjectsJsonFile) -and $maesterResults.AffectedObjects) {
                 Write-MtProgress -Activity 'Creating affected objects'
-                $output = ConvertTo-Json -InputObject @($maesterResults.AffectedObjects) -Depth 5 -WarningAction SilentlyContinue
+                $output = ConvertTo-Json -InputObject @($maesterResults.AffectedObjects) -Depth 5 -WarningAction SilentlyContinue | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements -JsonEncoded
                 }

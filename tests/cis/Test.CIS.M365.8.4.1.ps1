@@ -49,6 +49,11 @@
     try {
         $tenantSettings = @(Get-M365UnifiedTenantSettings -SettingNames GlobalApp, PrivateApp -ErrorAction Stop)
     } catch {
+        # The module is imported (or auto-loaded) but not connected: a Teams connection over REST alone.
+        if ($_.Exception.Message -match 'Connect-MicrosoftTeams') {
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'This test reads the org-wide app settings through the MicrosoftTeams module. Connect to Teams with Connect-Maester -Service Teams.'
+            return $null
+        }
         if ($_.Exception.Message -match '(?i)(application[- ]based|app[- ]only|application authentication).{0,100}(not supported|unsupported)|(not supported|unsupported).{0,100}(application[- ]based|app[- ]only|application authentication)') {
             Add-MtTestResultDetail -SkippedBecause NotSupportedAppPermission
             return $null

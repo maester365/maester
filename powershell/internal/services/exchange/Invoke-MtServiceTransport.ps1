@@ -76,9 +76,15 @@
                 $attempt++
                 try {
                     $response = Invoke-WebRequest -Uri $uri @request
-                } catch [System.InvalidOperationException] {
-                    if ($_.Exception.Message -notmatch 'redirection') { throw }
-                    throw "$Command`: $(([uri]$uri).Host) redirected the request, and Maester does not follow redirects."
+                } catch {
+                    # A new error with the message only: Invoke-WebRequest's error keeps the request, with the
+                    # Authorization header, as its target, and the results file would keep the token.
+                    $reason = $_.Exception.GetBaseException().Message
+                    if ($reason -match 'redirect') { $reason = 'the service redirected the request, and Maester does not follow redirects' }
+                    throw [System.Net.Http.HttpRequestException]::new("$Command`: the request to $(([uri]$uri).Host) failed: $reason")
+                }
+                if ([int]$response.StatusCode -in 301, 302, 303, 307, 308) {
+                    throw [System.Net.Http.HttpRequestException]::new("$Command`: $(([uri]$uri).Host) redirected the request, and Maester does not follow redirects.")
                 }
                 $status = [int]$response.StatusCode
                 if ($status -in 429, 503, 504 -and $attempt -lt 4) {

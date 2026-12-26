@@ -388,3 +388,42 @@ Describe 'Security & Compliance regional host' {
     }
 }
 
+Describe 'Access tokens stay out of errors and reports' {
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
+    }
+
+    It 'throws a new error, without the request, when Invoke-WebRequest fails' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-WebRequest {
+            $request = [System.Net.Http.HttpRequestMessage]::new('Post', 'https://outlook.office365.com/x')
+            $null = $request.Headers.TryAddWithoutValidation('Authorization', 'Bearer eyJhbGciOiJub25lIn0.c2VjcmV0c2VjcmV0.sig')
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Operation is not valid due to the current state of the object.'), 'WebCmdletWebResponseException', 'InvalidOperation', $request))
+        }
+        $caught = $null
+        try { Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-ArcConfig } catch { $caught = $_ }
+        $caught | Should -Not -BeNullOrEmpty
+        $caught.Exception.Message | Should -BeLike '*Get-ArcConfig*outlook.office365.com*'
+        $caught.TargetObject | Should -Not -BeOfType [System.Net.Http.HttpRequestMessage]
+        ($caught | Select-Object * | ConvertTo-Json -Depth 6 -WarningAction Ignore) | Should -Not -Match 'c2VjcmV0c2VjcmV0'
+    }
+
+    It 'fails on a redirect instead of following it' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-WebRequest { [pscustomobject]@{ StatusCode = 302; Headers = @{ Location = 'https://elsewhere.example:446/' }; Content = '' } }
+        { Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-ArcConfig } | Should -Throw '*does not follow redirects*'
+    }
+
+    It 'redacts bearer values and JSON Web Tokens from report text' {
+        InModuleScope Maester {
+            $text = '{"Authorization":"Bearer abc.def-ghi","raw":"eyJhbGciOiJub25lIn0.eyJ0aWQiOiJ4In0.c2ln","Message":"keep me"}'
+            $redacted = ConvertTo-MtRedactedSecret -Content $text
+            $redacted | Should -Not -Match 'abc\.def'
+            $redacted | Should -Not -Match 'eyJhbGci'
+            $redacted | Should -Match 'keep me'
+            $redacted | Should -Match 'Bearer \[redacted token\]'
+        }
+    }
+}
+

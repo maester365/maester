@@ -44,6 +44,8 @@ Describe 'Connect-MtServiceRest' {
         $calls[0].DeviceCode | Should -BeTrue
         foreach ($service in 'ExchangeOnline', 'SecurityCompliance', 'Teams') { Test-MtConnection -Service $service | Should -BeTrue }
         InModuleScope Maester { $__MtSession.ServiceTokens['ExchangeOnline'].Organization | Should -Be 'contoso.onmicrosoft.com' }
+        # The first Security & Compliance request finds the tenant's regional host.
+        InModuleScope Maester { $__MtSession.ServiceTokens['SecurityCompliance'].ResolveRegion | Should -BeTrue }
     }
 
     It 'signs an app in with its certificate, in the tenant and cloud asked for' {

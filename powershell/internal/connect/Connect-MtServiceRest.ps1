@@ -92,7 +92,12 @@
             if (-not $account -and $result['Account']) { $account = $result['Account'] }
 
             $tokenParams = @{ Service = $name; AccessToken = (ConvertTo-MtSecureString -Text $result['AccessToken']) }
-            if ($endpoint -and $name -ne 'Teams') { $tokenParams['EndpointUri'] = $endpoint }
+            $tokenParams['Environment'] = $restEnvironment
+            # Security & Compliance keeps the global host unless the caller named one, so the first request finds
+            # the tenant's regional host (Resolve-MtComplianceEndpoint).
+            if ($name -eq 'ExchangeOnline' -or ($name -eq 'SecurityCompliance' -and $ComplianceEndpointUri)) {
+                $tokenParams['EndpointUri'] = $endpoint
+            }
             if ($name -ne 'Teams') {
                 if (-not $Organization) { $Organization = Get-MtInitialDomain }
                 if (-not $Organization) {
