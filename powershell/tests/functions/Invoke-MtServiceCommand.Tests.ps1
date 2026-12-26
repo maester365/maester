@@ -426,4 +426,3 @@ Describe 'Access tokens stay out of errors and reports' {
         }
     }
 }
-
