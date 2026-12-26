@@ -189,7 +189,7 @@
         # The header, as lines: the tenant, the store, what is read and how.
         $c = $Console
         $dot = if ($c.Unicode) { ' · ' } else { ', ' }
-        $tenant = (@($state.TenantName, $state.Domain) | Where-Object { $_ }) -join $dot
+        $tenant = (@($state.TenantName, $state.Domain) | Where-Object { $_ } | ForEach-Object { ConvertTo-MtConsoleSafeText ([string]$_) -Console $c }) -join $dot
         if (-not $tenant) { $tenant = $TenantId }
         Write-MtConsoleLine ''
         Write-MtConsoleLine " $(Format-MtConsoleText 'Maester Backup' -Style Bold -Console $c)  $tenant"

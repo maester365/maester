@@ -87,7 +87,7 @@
         if ($Status -ne 'complete') {
             $first = @($gapList | Select-Object -First 1)
             # notLicensed says it all; for the rest the first line of the reason, short enough for one line of the log.
-            $why = if ($first -and $Status -ne 'notLicensed') { ([string]$first.detail -split "`r?`n")[0] } else { '' }
+            $why = if ($first -and $Status -ne 'notLicensed') { ConvertTo-MtConsoleSafeText -Text (([string]$first.detail -split "`r?`n")[0]) -Console $c } else { '' }
             if ($why.Length -gt 60) { $why = $why.Substring(0, 57) + '...' }
             $text += "  $Status$(if ($gapList.Count -gt 1) { " ($($gapList.Count) gaps)" })$(if ($why) { ": $why" })"
         }

@@ -83,7 +83,10 @@
         if ($null -ne $Read -and $current.Phase -in 'list', 'delta', 'changes') {
             $current.Read = [int]$Read
             # The total of a list that Graph counted, when the type had none: not for the changes of a delta query.
-            if ($null -ne $ReadTotal -and "$ReadTotal" -ne '' -and $null -eq $current.Total -and $current.Phase -eq 'list') { $current.Total = [int]$ReadTotal }
+            if ($null -ne $ReadTotal -and "$ReadTotal" -ne '' -and $null -eq $current.Total -and $current.Phase -eq 'list') {
+                $count = 0
+                if ([int]::TryParse("$ReadTotal", [ref]$count)) { $current.Total = $count }
+            }
         }
         if ($PSBoundParameters.ContainsKey('Name')) {
             $current.Done++
