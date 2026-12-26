@@ -51,7 +51,7 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
       "ignoreErrors": []                        // error codes/messages that mean "not configured"
     }
   ],
-  "volatile": ["modifiedDateTime"],             // left out of contentHash (still stored)
+  "volatile": ["modifiedDateTime"],             // names or dotted paths left out of contentHash (still stored)
   "redact": [],                                 // property names whose values are replaced with "[redacted]"
   "references": [],                             // JSON paths whose values are directory object ids (phase 2)
   "permissions": ["Policy.Read.All"],           // application read permissions
@@ -105,26 +105,30 @@ instead (it gives up after five tries). Two runs of one tenant therefore never s
 ```json
 {
   "$maester": {
-    "type": "entra/conditional-access-policy",
     "apiVersion": "beta",
-    "source": "/identity/conditionalAccess/policies",
+    "contentHash": "<sha256 hex>",
     "key": "fa4efa4e-....",
     "name": "Block legacy authentication",
-    "contentHash": "<sha256 hex>"
+    "source": "/identity/conditionalAccess/policies",
+    "type": "entra/conditional-access-policy",
+    "volatile": ["createdDateTime", "modifiedDateTime"]
   },
   "object": { "...": "the API's own object, children merged under their property" }
 }
 ```
 
 No time or run id goes in an envelope (it would defeat de-duplication); those live in the manifest.
+`volatile` records the names left out of `contentHash`, so two stored objects can be compared without
+the catalogue that wrote them. `object` is Graph's JSON as Graph sent it (read with
+`Invoke-MtGraphRequest -OutputType Json`): dates, numbers and strings are never reparsed.
 
 ### Canonical JSON
 
 All JSON the store writes is canonical: UTF-8 without BOM, LF line endings, 2-space indent, a final
 newline, object keys sorted by ordinal comparison at every level, array order kept except for
 `"ids": true` children, which are sorted. Redacted values are replaced before hashing.
-`contentHash` is the SHA-256 of the canonical JSON of `object` with the `volatile` properties (top
-level) removed. The object's file name is the SHA-256 of the whole envelope's bytes.
+`contentHash` is the SHA-256 of the canonical JSON of `object` with the `volatile` properties removed:
+names, or dotted paths through objects such as `scheduleInfo.startDateTime`. The object's file name is the SHA-256 of the whole envelope's bytes.
 
 ### Manifest
 

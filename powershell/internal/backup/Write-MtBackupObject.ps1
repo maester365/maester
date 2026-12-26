@@ -47,7 +47,7 @@
         [Parameter(Mandatory)]
         [string] $ObjectJson,
 
-        # Top-level properties left out of contentHash.
+        # Properties (names or dotted paths through objects) left out of contentHash.
         [Parameter()]
         [AllowNull()]
         [AllowEmptyCollection()]
