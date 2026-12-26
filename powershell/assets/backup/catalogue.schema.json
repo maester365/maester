@@ -33,7 +33,7 @@
     "key": { "description": "The property that identifies an object; empty for a singleton.", "type": "string" },
     "name": { "description": "The property shown to people; empty for a singleton.", "type": "string" },
     "children": { "type": "array", "items": { "$ref": "#/$defs/child" } },
-    "volatile": { "description": "Top-level properties left out of contentHash.", "$ref": "#/$defs/uniqueStrings" },
+    "volatile": { "description": "Properties left out of contentHash: names, or dotted paths through objects such as scheduleInfo.startDateTime (Graph returns the read time for a permanent assignment).", "$ref": "#/$defs/uniqueStrings" },
     "redact": { "description": "Property names whose values are replaced with [redacted], at any depth.", "$ref": "#/$defs/uniqueStrings" },
     "references": { "description": "JSON paths whose values are directory object ids (phase 2).", "$ref": "#/$defs/uniqueStrings" },
     "permissions": { "description": "Application read permissions.", "$ref": "#/$defs/uniqueStrings" },

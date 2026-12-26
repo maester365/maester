@@ -88,8 +88,8 @@
     "docs": null,
     "create": null,
     "update": {
-      "path": "/organization/{id}",
-      "method": "PATCH"
+      "method": "PATCH",
+      "path": "/organization/{id}"
     },
     "notes": ""
   },

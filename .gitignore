@@ -246,9 +246,8 @@ Generated_Code/
 # to a newer Visual Studio version. Backup files are not needed,
 # because we have git ;-)
 _UpgradeReport_Files/
-Backup*/
-# ...but the engine's Maester Backup source folder is source, not a Visual Studio upgrade backup.
-!src/Maester.Engine/Backup/
+# Root only: Maester Backup has source folders named backup/ (git ignores case on Windows and macOS).
+/Backup*/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

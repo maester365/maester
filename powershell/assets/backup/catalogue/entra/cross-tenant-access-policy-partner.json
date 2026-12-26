@@ -26,7 +26,8 @@
       "single": true,
       "ids": false,
       "ignoreErrors": [
-        "Request_ResourceNotFound"
+        "Request_ResourceNotFound",
+        "Directory_ObjectNotFound"
       ]
     }
   ],

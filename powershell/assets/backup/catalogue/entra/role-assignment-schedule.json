@@ -20,7 +20,8 @@
   "volatile": [
     "createdDateTime",
     "lastModifiedDateTime",
-    "modifiedDateTime"
+    "modifiedDateTime",
+    "scheduleInfo.startDateTime"
   ],
   "redact": [],
   "references": [
@@ -33,8 +34,8 @@
   "restore": {
     "docs": "https://learn.microsoft.com/graph/api/resources/unifiedroleassignmentschedule?view=graph-rest-beta",
     "create": {
-      "path": "/roleManagement/directory/roleAssignmentScheduleRequests",
-      "method": "POST"
+      "method": "POST",
+      "path": "/roleManagement/directory/roleAssignmentScheduleRequests"
     },
     "update": null,
     "notes": ""

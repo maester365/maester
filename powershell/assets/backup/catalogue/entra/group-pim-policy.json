@@ -33,8 +33,8 @@
     "docs": "https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicyrule?view=graph-rest-beta",
     "create": null,
     "update": {
-      "path": "/policies/roleManagementPolicies/{id}/rules/{ruleId}",
-      "method": "PATCH"
+      "method": "PATCH",
+      "path": "/policies/roleManagementPolicies/{id}/rules/{ruleId}"
     },
     "notes": "Graph needs a filter on one group: scopeId eq '<group id>' and scopeType eq 'Group'. Reading it needs the ids of the PIM-enabled groups first."
   },

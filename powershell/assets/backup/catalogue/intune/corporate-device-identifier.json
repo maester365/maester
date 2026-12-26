@@ -31,8 +31,8 @@
   "restore": {
     "docs": null,
     "create": {
-      "path": "/deviceManagement/importedDeviceIdentities/importDeviceIdentityList",
-      "method": "POST"
+      "method": "POST",
+      "path": "/deviceManagement/importedDeviceIdentities/importDeviceIdentityList"
     },
     "update": null,
     "notes": ""

@@ -25,7 +25,9 @@
       "expand": null,
       "single": false,
       "ids": false,
-      "ignoreErrors": []
+      "ignoreErrors": [
+        "Request_ResourceNotFound"
+      ]
     }
   ],
   "volatile": [

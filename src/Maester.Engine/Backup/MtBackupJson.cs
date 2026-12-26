@@ -58,11 +58,11 @@ namespace Maester.Engine.Backup
         }
 
         /// <summary>
-        /// SHA-256 (lowercase hex) of the canonical JSON of an object with its top-level volatile properties
+        /// SHA-256 (lowercase hex) of the canonical JSON of an object with its volatile properties
         /// removed. Two objects that differ only in volatile properties have the same content hash.
         /// </summary>
         /// <param name="objectJson">The API's object.</param>
-        /// <param name="volatileProperties">Top-level property names to leave out (case-insensitive). Null: none.</param>
+        /// <param name="volatileProperties">Property names or dotted paths through objects (such as <c>scheduleInfo.startDateTime</c>) to leave out (case-insensitive). Null: none.</param>
         public static string ContentHash(string objectJson, string[] volatileProperties)
         {
             return Sha256Hex(CanonicalizeWithout(objectJson, volatileProperties));
@@ -102,7 +102,7 @@ namespace Maester.Engine.Backup
             return Convert.ToHexString(hash).ToLowerInvariant();
         }
 
-        /// <summary>Canonical JSON with the given top-level properties removed (when the root is an object).</summary>
+        /// <summary>Canonical JSON with the given properties (names or dotted paths through objects) removed.</summary>
         internal static string CanonicalizeWithout(string json, string[] topLevelProperties)
         {
             using (var doc = Parse(json))
@@ -149,14 +149,15 @@ namespace Maester.Engine.Backup
 
         // path is the dotted path of property names from the root, used only for sortedArrayPaths; it is
         // null once the walk is inside an array (sorted paths go through objects only).
-        // skipTopLevel: property names left out of the root object. redact: property names to redact.
+        // skipTopLevel: dotted property paths from the root (such as "modifiedDateTime" or
+        // "scheduleInfo.startDateTime") left out; paths go through objects only, never into arrays. redact: property names to redact.
         private static void WriteValue(StringBuilder sb, JsonElement e, int depth, HashSet<string> sortPaths,
             string path, HashSet<string> skipTopLevel, HashSet<string> redact)
         {
             switch (e.ValueKind)
             {
                 case JsonValueKind.Object:
-                    WriteObject(sb, e, depth, sortPaths, path, depth == 0 ? skipTopLevel : null, redact);
+                    WriteObject(sb, e, depth, sortPaths, path, skipTopLevel, redact);
                     break;
                 case JsonValueKind.Array:
                     WriteArray(sb, e, depth, sortPaths, path, redact);
@@ -200,7 +201,7 @@ namespace Maester.Engine.Backup
             foreach (var p in e.EnumerateObject())
             {
                 if (!seen.Add(p.Name)) throw new FormatException("Duplicate JSON property name: " + p.Name);
-                if (skip != null && skip.Contains(p.Name)) continue;
+                if (skip != null && path != null && skip.Contains(path.Length == 0 ? p.Name : path + "." + p.Name)) continue;
                 props.Add(p);
             }
             if (props.Count == 0) { sb.Append("{}"); return; }
@@ -220,7 +221,7 @@ namespace Maester.Engine.Backup
                 else
                 {
                     string childPath = path == null ? null : (path.Length == 0 ? p.Name : path + "." + p.Name);
-                    WriteValue(sb, p.Value, depth + 1, sortPaths, childPath, null, redact);
+                    WriteValue(sb, p.Value, depth + 1, sortPaths, childPath, skip, redact);
                 }
                 if (i < props.Count - 1) sb.Append(',');
                 sb.Append('\n');

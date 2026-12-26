@@ -83,6 +83,16 @@ Describe 'MtBackupJson.Canonicalize' {
 }
 
 Describe 'MtBackupJson.ContentHash and Redact' {
+    It 'Ignores volatile dotted paths through objects' {
+        $a = [Maester.Engine.Backup.MtBackupJson]::ContentHash('{"id":"1","scheduleInfo":{"startDateTime":"2026-01-01","type":"x"}}', [string[]] @('scheduleInfo.startDateTime'))
+        $b = [Maester.Engine.Backup.MtBackupJson]::ContentHash('{"id":"1","scheduleInfo":{"startDateTime":"2026-12-26","type":"x"}}', [string[]] @('scheduleInfo.startDateTime'))
+        $c = [Maester.Engine.Backup.MtBackupJson]::ContentHash('{"id":"1","scheduleInfo":{"startDateTime":"2026-01-01","type":"y"}}', [string[]] @('scheduleInfo.startDateTime'))
+        $d = [Maester.Engine.Backup.MtBackupJson]::ContentHash('{"id":"1","startDateTime":"2026-12-26","scheduleInfo":{"startDateTime":"2026-01-01","type":"x"}}', [string[]] @('scheduleInfo.startDateTime'))
+        $a | Should -Be $b
+        $c | Should -Not -Be $a
+        $d | Should -Not -Be $a
+    }
+
     It 'Ignores top-level volatile properties and key order' {
         $a = [Maester.Engine.Backup.MtBackupJson]::ContentHash('{"id":"1","state":"on","modifiedDateTime":"2026-01-01"}', [string[]] @('modifiedDateTime'))
         $b = [Maester.Engine.Backup.MtBackupJson]::ContentHash('{"modifiedDateTime":"2026-12-26","state":"on","id":"1"}', [string[]] @('modifiedDateTime'))

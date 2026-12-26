@@ -120,7 +120,10 @@ function Copy-Hashtable {
     param($Value)
     if ($Value -is [System.Collections.IDictionary]) {
         $copy = [ordered]@{}
-        foreach ($key in $Value.Keys) { $copy[$key] = Copy-Hashtable $Value[$key] }
+        # A plain hashtable from the overrides file has no fixed key order (string hashes differ per
+        # process), so its keys are sorted to keep the output the same on every run.
+        $keys = if ($Value -is [System.Collections.Specialized.OrderedDictionary]) { @($Value.Keys) } else { @($Value.Keys | Sort-Object { [string] $_ } -CaseSensitive -Culture 'en-US') }
+        foreach ($key in $keys) { $copy[$key] = Copy-Hashtable $Value[$key] }
         return $copy
     }
     if ($Value -is [array]) { return , @($Value | ForEach-Object { Copy-Hashtable $_ }) }

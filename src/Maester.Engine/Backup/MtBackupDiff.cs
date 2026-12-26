@@ -21,7 +21,7 @@ namespace Maester.Engine.Backup
         /// <c>Removed</c>, and one in both whose <c>contentHash</c> differs is <c>Changed</c>. Objects whose
         /// content hashes are equal are not reported, even when their volatile properties differ.</para>
         /// <para>For a Changed object both stored envelopes are read and their <c>object</c> values compared,
-        /// leaving out the top-level properties named in either envelope's <c>$maester.volatile</c>.
+        /// leaving out the properties (dotted paths through objects) named in either envelope's <c>$maester.volatile</c>.
         /// <c>Paths</c> lists every place where the values differ:</para>
         /// <list type="bullet">
         /// <item>a property present on one side only, or whose values differ in kind or value, gives the path
@@ -87,7 +87,7 @@ namespace Maester.Engine.Backup
 
         /// <summary>
         /// JSON paths of the values that differ between the <c>object</c> of two envelopes, leaving out the
-        /// top-level properties either envelope names as volatile. See <see cref="Compare"/>.
+        /// properties (dotted paths) either envelope names as volatile. See <see cref="Compare"/>.
         /// </summary>
         public static string[] ChangedPaths(string fromEnvelopeJson, string toEnvelopeJson)
         {
@@ -107,7 +107,7 @@ namespace Maester.Engine.Backup
                 }
                 else
                 {
-                    CompareValues(left, right, string.Empty, paths);
+                    CompareValues(left, right, string.Empty, paths, null);
                 }
                 var result = new string[paths.Count];
                 paths.CopyTo(result);
@@ -153,11 +153,11 @@ namespace Maester.Engine.Backup
             return envelope;
         }
 
-        private static void CompareValues(JsonElement a, JsonElement b, string path, SortedSet<string> paths)
+        private static void CompareValues(JsonElement a, JsonElement b, string path, SortedSet<string> paths, HashSet<string> skip)
         {
             if (a.ValueKind == JsonValueKind.Object && b.ValueKind == JsonValueKind.Object)
             {
-                CompareObjects(a, b, path, paths, null);
+                CompareObjects(a, b, path, paths, skip);
                 return;
             }
             if (a.ValueKind == JsonValueKind.Array && b.ValueKind == JsonValueKind.Array)
@@ -168,7 +168,7 @@ namespace Maester.Engine.Backup
                 {
                     string p = path + "[" + i + "]";
                     if (i >= la || i >= lb) { paths.Add(p); continue; }
-                    CompareValues(a[i], b[i], p, paths);
+                    CompareValues(a[i], b[i], p, paths, null);
                 }
                 return;
             }
@@ -184,15 +184,15 @@ namespace Maester.Engine.Backup
 
             foreach (var kv in left)
             {
-                if (skip != null && skip.Contains(kv.Key)) continue;
                 string p = Append(path, kv.Key);
+                if (skip != null && skip.Contains(p)) continue;
                 JsonElement other;
                 if (!right.TryGetValue(kv.Key, out other)) { paths.Add(p); continue; }
-                CompareValues(kv.Value, other, p, paths);
+                CompareValues(kv.Value, other, p, paths, skip);
             }
             foreach (var kv in right)
             {
-                if (skip != null && skip.Contains(kv.Key)) continue;
+                if (skip != null && skip.Contains(Append(path, kv.Key))) continue;
                 if (!left.ContainsKey(kv.Key)) paths.Add(Append(path, kv.Key));
             }
         }
