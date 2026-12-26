@@ -856,18 +856,39 @@ namespace Maester.Engine.Backup.Browser
                 int bx = wx + Wordmark[0].Length + 2;
                 f.Put(bx, 0, "\u2588\u2580\u2584 \u2584\u2580\u2588 \u2588\u2580\u2580 \u2588\u2584\u2580 \u2588 \u2588 \u2588\u2580\u2588", MtStyle.Title);
                 f.Put(bx, 1, "\u2588\u2580\u2584 \u2588\u2580\u2588 \u2588\u2584\u2584 \u2588 \u2588 \u2588\u2584\u2588 \u2588\u2580\u2580", MtStyle.Title);
-                f.Put(wx, 2, "Tenant ", MtStyle.Dim);
-                PutTenant(f, wx + 7, 2, f.Width - wx - 8);
-                f.Put(wx, 3, "Backup ", MtStyle.Dim);
-                int n = f.Put(wx + 7, 3, backup, MtStyle.Normal, f.Width - wx - 8);
-                _hits.Add(new HitArea(wx + 7, 3, n, 1, row => OpenPicker(PickerPurpose.Browse, _snapshot), null));
+                // The tenant and the backup at the top right, clear of the title.
+                int minX = bx + 30;
+                string name = _model.TenantName, domain = _model.TenantDomain;
+                var first = new List<KeyValuePair<string, MtStyle>>();
+                if (!string.IsNullOrEmpty(name)) first.Add(new KeyValuePair<string, MtStyle>(name, MtStyle.Title));
+                if (!string.IsNullOrEmpty(domain)) first.Add(new KeyValuePair<string, MtStyle>((first.Count > 0 ? "  " : string.Empty) + domain, MtStyle.Normal));
+                if (first.Count == 0) first.Add(new KeyValuePair<string, MtStyle>(_model.TenantId, MtStyle.Title));
+                PutRight(f, 0, minX, first);
+                bool named = !string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(domain);
                 string run = RunDetails(s);
-                if (run.Length > 0 && wx + 7 + n + 4 < f.Width) f.Put(wx + 7 + n, 3, "  \u00b7  " + run, MtStyle.Dim, f.Width - wx - 8 - n);
-                tabsRow = 4;
-                // The rule under the tabs runs the width of the screen; the active tab's stretch of it is bright.
-                f.Put(0, tabsRow + 1, new string('\u2500', f.Width), MtStyle.TabLine);
+                var backupLine = new List<KeyValuePair<string, MtStyle>> { new KeyValuePair<string, MtStyle>("Backup  ", MtStyle.Dim), new KeyValuePair<string, MtStyle>(backup, MtStyle.Normal) };
+                var runLine = new List<KeyValuePair<string, MtStyle>> { new KeyValuePair<string, MtStyle>(run, MtStyle.Dim) };
+                int backupRow;
+                if (named)
+                {
+                    // Name, then the tenant ID, then the backup with its run details.
+                    PutRight(f, 1, minX, new List<KeyValuePair<string, MtStyle>> { new KeyValuePair<string, MtStyle>(_model.TenantId, MtStyle.Dim) });
+                    if (run.Length > 0) backupLine.Add(new KeyValuePair<string, MtStyle>("  \u00b7  " + run, MtStyle.Dim));
+                    backupRow = 2;
+                }
+                else
+                {
+                    backupRow = 1;
+                    if (run.Length > 0) PutRight(f, 2, wx, runLine);
+                }
+                int bstart = PutRight(f, backupRow, backupRow < 2 ? minX : wx, backupLine);
+                _hits.Add(new HitArea(bstart + 8, backupRow, backup.Length, 1, row => OpenPicker(PickerPurpose.Browse, _snapshot), null));
+
+                // A line's gap under the title, then the tabs and their rule (beside the flame, which runs to row 4).
+                tabsRow = 3;
+                f.Put(wx - 1, tabsRow + 1, new string('\u2500', f.Width - wx + 1), MtStyle.TabLine);
                 RenderTabs(f, wx, tabsRow, true);
-                return 6;
+                return 5;
             }
             int x = 1;
             x += f.Put(x, 0, "\u25c6 ", MtStyle.Diamond);
@@ -878,6 +899,21 @@ namespace Maester.Engine.Backup.Browser
             tabsRow = 1;
             RenderTabs(f, 1, tabsRow, false);
             return 2;
+        }
+
+        /// <summary>Writes pieces of text ending at the right edge, starting no further left than minX (cutting the end when they don't fit). Returns where they start.</summary>
+        private static int PutRight(MtScreenBuffer f, int y, int minX, List<KeyValuePair<string, MtStyle>> parts)
+        {
+            int len = 0;
+            foreach (var p in parts) len += p.Key.Length;
+            int x = Math.Max(minX, f.Width - 2 - len);
+            int start = x;
+            foreach (var p in parts)
+            {
+                if (x >= f.Width - 1) break;
+                x += f.Put(x, y, p.Key, p.Value, f.Width - 1 - x);
+            }
+            return start;
         }
 
         /// <summary>How long the backup took and the Maester version that made it, such as "took 3m 44s  ·  Maester 3.1.0".</summary>

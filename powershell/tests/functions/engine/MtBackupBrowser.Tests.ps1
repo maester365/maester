@@ -168,7 +168,8 @@ Describe 'MtBackupBrowser' {
         $namedModel.TenantName | Should -Be 'Fabrikam Test'
         $namedModel.TenantDomain | Should -Be 'fabrikam.example'
         $frame = Get-Frame -Browser ([Maester.Engine.Backup.Browser.MtBackupBrowser]::new($namedModel))
-        $frame | Should -Match "Tenant Fabrikam Test  fabrikam\.example  $($script:tenant)"
+        $frame | Should -Match 'Fabrikam Test  fabrikam\.example\s*\n'
+        $frame | Should -Match "$($script:tenant)\s*\n"
         $script:model.TenantName | Should -BeNullOrEmpty
     }
 
