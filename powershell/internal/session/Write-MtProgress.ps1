@@ -40,6 +40,26 @@
         return
     }
 
+    # Azure Automation runbooks do not display Write-Progress or Write-Host in the job Output pane.
+    # Emit top-level phase progress through Write-MtConsoleLine, skipping per-test and instance-source
+    # calls while native engine items run so their captured Stream 1 output is never polluted.
+    if ($__MtSession -and $__MtSession.Console -and $__MtSession.Console.PSObject.Properties['AzureAutomation'] -and $__MtSession.Console.AzureAutomation) {
+        $inNativeItem = [bool]$script:__MtInTestRun
+        if (-not $inNativeItem) {
+            $mtSessionType = 'Maester.Engine.MtSession' -as [type]
+            if ($mtSessionType -and $mtSessionType::GetCurrentTest()) { $inNativeItem = $true }
+        }
+        if (-not $Completed -and -not $inNativeItem) {
+            $statusText = if ($Status) {
+                $raw = if ($Status -is [string]) { $Status } else { Out-String -InputObject $Status }
+                $raw.Trim()
+            } else { '' }
+            $line = if ($statusText) { "${Activity}: $statusText" } else { $Activity }
+            Write-MtConsoleLine $line
+        }
+        return
+    }
+
     try {
         $Activity = "🔥 $Activity"
 

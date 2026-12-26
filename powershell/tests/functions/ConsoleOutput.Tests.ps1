@@ -2,7 +2,7 @@
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
 
     # Environment variables the detection reads; each test sets what it needs and the rest are cleared.
-    $script:envNames = 'GITHUB_ACTIONS', 'TF_BUILD', 'CI', 'NO_COLOR', 'TERM', 'MAESTER_OUTPUT_MODE', 'COLORTERM', 'WT_SESSION', 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'ConEmuANSI', 'VTE_VERSION'
+    $script:envNames = 'GITHUB_ACTIONS', 'TF_BUILD', 'CI', 'NO_COLOR', 'TERM', 'MAESTER_OUTPUT_MODE', 'COLORTERM', 'WT_SESSION', 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'ConEmuANSI', 'VTE_VERSION', 'AUTOMATION_ASSET_ACCOUNTID', 'AZUREPS_HOST_ENVIRONMENT'
     $script:savedEnv = @{}
     foreach ($n in $script:envNames) { $script:savedEnv[$n] = [System.Environment]::GetEnvironmentVariable($n) }
 
@@ -106,6 +106,56 @@ Describe 'Get-MtConsoleMode' {
         $m = InModuleScope Maester { Get-MtConsoleMode }
         $m.Taskbar | Should -BeFalse
         $m.Hyperlink | Should -BeFalse
+    }
+
+    It 'Detects Azure Automation from AUTOMATION_ASSET_ACCOUNTID and uses Plain mode without colour or Unicode' {
+        Set-TestEnvironment @{ AUTOMATION_ASSET_ACCOUNTID = '00000000-0000-0000-0000-000000000000' }
+        $m = InModuleScope Maester { Get-MtConsoleMode }
+        $m.AzureAutomation | Should -BeTrue
+        $m.Mode | Should -Be 'Plain'
+        $m.Ansi | Should -BeFalse
+        $m.Unicode | Should -BeFalse
+    }
+
+    It 'Detects Azure Automation from AZUREPS_HOST_ENVIRONMENT' {
+        Set-TestEnvironment @{ AZUREPS_HOST_ENVIRONMENT = 'AzureAutomation/7.4' }
+        $m = InModuleScope Maester { Get-MtConsoleMode }
+        $m.AzureAutomation | Should -BeTrue
+        $m.Mode | Should -Be 'Plain'
+        $m.Ansi | Should -BeFalse
+    }
+
+    It 'Detects Azure Automation from global PSPrivateMetadata.JobId' {
+        Set-TestEnvironment
+        $existing = Get-Variable -Name PSPrivateMetadata -Scope Global -ErrorAction SilentlyContinue
+        $hasExisting = $null -ne $existing
+        $savedValue = if ($hasExisting) { $existing.Value } else { $null }
+        try {
+            Set-Variable -Name PSPrivateMetadata -Scope Global -Value ([pscustomobject]@{ JobId = [guid]::NewGuid() })
+            $m = InModuleScope Maester { Get-MtConsoleMode }
+            $m.AzureAutomation | Should -BeTrue
+            $m.Mode | Should -Be 'Plain'
+            $m.Ansi | Should -BeFalse
+        } finally {
+            if ($hasExisting) {
+                Set-Variable -Name PSPrivateMetadata -Scope Global -Value $savedValue
+            } else {
+                Remove-Variable -Name PSPrivateMetadata -Scope Global -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    It 'Reports AzureAutomation as false outside Azure Automation' {
+        Set-TestEnvironment
+        $existing = Get-Variable -Name PSPrivateMetadata -Scope Global -ErrorAction SilentlyContinue
+        $hasExisting = $null -ne $existing
+        $savedValue = if ($hasExisting) { $existing.Value } else { $null }
+        try {
+            if ($hasExisting) { Remove-Variable -Name PSPrivateMetadata -Scope Global -ErrorAction SilentlyContinue }
+            (InModuleScope Maester { Get-MtConsoleMode }).AzureAutomation | Should -BeFalse
+        } finally {
+            if ($hasExisting) { Set-Variable -Name PSPrivateMetadata -Scope Global -Value $savedValue }
+        }
     }
 }
 
@@ -1351,5 +1401,223 @@ Describe 'Write-MtTestProgress' {
         }
         $lines[0] | Should -Be '    Testing'
         $lines[1] | Should -BeLike '*1 / 4*1 done ::set-env name=X::*'
+    }
+}
+
+Describe 'Azure Automation output routing' {
+    AfterEach {
+        Set-TestEnvironment
+        InModuleScope Maester {
+            $__MtSession.Console = $null
+            $__MtSession.ConsoleOutputStream = $null
+            $script:__MtConsoleRenderer = $null
+            $script:__MtInTestRun = $false
+        }
+    }
+
+    It 'Routes Write-MtConsoleLine to Output, Verbose or Host based on ConsoleOutputStream' {
+        $result = InModuleScope Maester {
+            $__MtSession.ConsoleOutputStream = 'Output'
+            $toOutput = @(Write-MtConsoleLine 'line-output')
+
+            $__MtSession.ConsoleOutputStream = 'Verbose'
+            $toVerboseAll = @(Write-MtConsoleLine 'line-verbose' -Verbose 4>&1)
+            $verboseStrings = @($toVerboseAll | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] } | ForEach-Object { $_.Message })
+            $verbosePipeline = @($toVerboseAll | Where-Object { $_ -isnot [System.Management.Automation.VerboseRecord] })
+
+            $__MtSession.ConsoleOutputStream = 'Host'
+            $toHost = @(Write-MtConsoleLine 'line-host' 6>&1 | ForEach-Object { "$_" })
+
+            [pscustomobject]@{
+                Output          = $toOutput
+                Verbose         = $verboseStrings
+                VerbosePipeline = $verbosePipeline
+                Host            = $toHost
+            }
+        }
+        $result.Output | Should -Be @('line-output')
+        $result.Verbose | Should -Be @('line-verbose')
+        $result.VerbosePipeline | Should -BeNullOrEmpty
+        $result.Host | Should -Be @('line-host')
+    }
+
+    It 'Routes Show-MtLogo to the output stream when ConsoleOutputStream is Output' {
+        $aa = $script:stream.PSObject.Copy()
+        $aa.Mode = 'Plain'; $aa.Ansi = $false; $aa.Unicode = $false
+        $aa | Add-Member -NotePropertyName AzureAutomation -NotePropertyValue $true -Force
+        $lines = @(InModuleScope Maester -Parameters @{ c = $aa } {
+                param($c)
+                $__MtSession.Console = $c
+                $__MtSession.ConsoleOutputStream = 'Output'
+                Show-MtLogo -Console $c
+            })
+        $lines.Count | Should -Be 1
+        $lines[0] | Should -Match '^Maester v\d'
+    }
+
+    It 'Emits phase lines from Write-MtProgress in Azure Automation and skips completed and in-test calls' {
+        $aa = $script:stream.PSObject.Copy()
+        $aa.Mode = 'Plain'; $aa.Ansi = $false; $aa.Unicode = $false
+        $aa | Add-Member -NotePropertyName AzureAutomation -NotePropertyValue $true -Force
+        $lines = @(InModuleScope Maester -Parameters @{ c = $aa } {
+                param($c)
+                $__MtSession.Console = $c
+                $__MtSession.ConsoleOutputStream = 'Output'
+                Write-MtProgress -Activity 'Starting Maester' -Status 'Reading config...' -Force
+                Write-MtProgress -Activity 'Creating html report'
+                Write-MtProgress -Activity 'Completed tests' -Completed
+                $script:__MtInTestRun = $true
+                Write-MtProgress -Activity 'Running tests' -Status 'Inside a test'
+                $script:__MtInTestRun = $false
+            })
+        $lines | Should -Be @(
+            'Starting Maester: Reading config...'
+            'Creating html report'
+        )
+    }
+
+    It 'Routes Write-MtHostLine to Verbose in Azure Automation without writing to the output stream' {
+        $aa = $script:stream.PSObject.Copy()
+        $aa.Mode = 'Plain'; $aa.Ansi = $false; $aa.Unicode = $false
+        $aa | Add-Member -NotePropertyName AzureAutomation -NotePropertyValue $true -Force
+        $captured = InModuleScope Maester -Parameters @{ c = $aa } {
+            param($c)
+            $__MtSession.Console = $c
+            $all = @(Write-MtHostLine 'tool progress line' -Verbose 4>&1)
+            [pscustomobject]@{
+                Verbose  = @($all | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] } | ForEach-Object { $_.Message })
+                Pipeline = @($all | Where-Object { $_ -isnot [System.Management.Automation.VerboseRecord] })
+            }
+        }
+        $captured.Verbose | Should -Be @('tool progress line')
+        $captured.Pipeline | Should -BeNullOrEmpty
+    }
+
+    Context 'End-to-end Invoke-Maester in Azure Automation' {
+        BeforeAll {
+            $script:aaTestFolder = Join-Path $TestDrive 'aa-tests'
+            $null = New-Item -ItemType Directory -Path $script:aaTestFolder -Force
+            @'
+function Test-AA001 {
+    [MaesterTest(Id = 'AA.1', Title = 'Passing Azure Automation test', Severity = 'High', Service = 'None')]
+    [CmdletBinding()]
+    param()
+    Add-MtTestResultDetail -Result 'Everything looks good'
+    'tool status line' | Write-MtTestOutput -Title 'Helper tool'
+    $true
+}
+'@ | Set-Content (Join-Path $script:aaTestFolder 'Test.AA.1.ps1')
+            "Passing test.`n`n<!--- Results --->`n%TestResult%" | Set-Content (Join-Path $script:aaTestFolder 'Test.AA.1.md')
+
+            @'
+function Test-AA002 {
+    [MaesterTest(Id = 'AA.2', Title = 'Failing Azure Automation test', Severity = 'Medium', Service = 'None')]
+    [CmdletBinding()]
+    param()
+    Add-MtTestResultDetail -Result 'Expected failure'
+    $false
+}
+'@ | Set-Content (Join-Path $script:aaTestFolder 'Test.AA.2.ps1')
+            "Failing test.`n`n<!--- Results --->`n%TestResult%" | Set-Content (Join-Path $script:aaTestFolder 'Test.AA.2.md')
+
+            @'
+function Get-AAFamilyInstances {
+    Add-MtTestResultDetail -Description 'Enumerating' -Result 'Enumerating'
+    [pscustomobject]@{ Id = 'one'; Title = 'Instance one' }
+}
+
+function Test-AA003Family {
+    [MaesterTest(Id = 'AA.3', Title = 'Family test in Azure Automation', Severity = 'Low', Service = 'None', InstanceSource = 'Get-AAFamilyInstances')]
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $Instance)
+    Add-MtTestResultDetail -Result "Checked $($Instance.Id)"
+    $true
+}
+'@ | Set-Content (Join-Path $script:aaTestFolder 'Test.AA.3.ps1')
+            "Family test.`n`n<!--- Results --->`n%TestResult%" | Set-Content (Join-Path $script:aaTestFolder 'Test.AA.3.md')
+        }
+
+        It 'Writes banner, phase progress, start lines, tool output, family tests and summary to Output without ANSI codes when -PassThru is not set' {
+            Set-TestEnvironment @{ AUTOMATION_ASSET_ACCOUNTID = '00000000-0000-0000-0000-000000000000' }
+            $outDir = Join-Path $TestDrive 'aa-out-default'
+            $output = @(Invoke-Maester -Path $script:aaTestFolder -SkipBuiltIn -SkipPack -SkipGraphConnect -DisableTelemetry -SkipVersionCheck -Verbosity Detailed -OutputFolder $outDir)
+            $text = $output -join "`n"
+            $text | Should -Match 'Maester v\d'
+            $text | Should -Match 'Starting Maester:'
+            $text | Should -Match 'Running tests: 3 native test\(s\)'
+            $text | Should -Match 'Running AA\.1'
+            $text | Should -Match 'tool status line'
+            $text | Should -Match '\[PASS\].*AA\.1'
+            $text | Should -Match '\[FAIL\].*AA\.2'
+            $text | Should -Match '\[PASS\].*AA\.3\.one'
+            $text | Should -Match 'Passed: 2, Failed: 1'
+            $text | Should -Not -Match "$([char]27)\["
+            InModuleScope Maester { $__MtSession.ConsoleOutputStream } | Should -BeNullOrEmpty
+        }
+
+        It 'Keeps the Output stream clean for -PassThru and routes progress lines to Verbose' {
+            Set-TestEnvironment @{ AUTOMATION_ASSET_ACCOUNTID = '00000000-0000-0000-0000-000000000000' }
+            $outDir = Join-Path $TestDrive 'aa-out-passthru'
+            $all = @(Invoke-Maester -Path $script:aaTestFolder -SkipBuiltIn -SkipPack -SkipGraphConnect -DisableTelemetry -SkipVersionCheck -Verbosity Detailed -OutputFolder $outDir -PassThru -Verbose 4>&1)
+            $verboseLines = @($all | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] } | ForEach-Object { $_.Message })
+            $pipelineObjects = @($all | Where-Object { $_ -isnot [System.Management.Automation.VerboseRecord] })
+
+            $pipelineObjects.Count | Should -Be 1
+            $pipelineObjects[0].PassedCount | Should -Be 2
+            $pipelineObjects[0].FailedCount | Should -Be 1
+            $pipelineObjects[0].TotalCount | Should -Be 3
+
+            $verboseText = $verboseLines -join "`n"
+            $verboseText | Should -Match 'Maester v\d'
+            $verboseText | Should -Match 'Running tests: 3 native test\(s\)'
+            $verboseText | Should -Match 'Running AA\.1'
+            $verboseText | Should -Match '\[PASS\].*AA\.1'
+            $verboseText | Should -Match '\[FAIL\].*AA\.2'
+            $verboseText | Should -Match '\[PASS\].*AA\.3\.one'
+            $verboseText | Should -Match 'Passed: 2, Failed: 1'
+            $verboseText | Should -Not -Match "$([char]27)\["
+            InModuleScope Maester { $__MtSession.ConsoleOutputStream } | Should -BeNullOrEmpty
+        }
+
+        It 'Does not duplicate streamed results when Invoke-MtEngineRun fails after emitting a completed test' {
+            Set-TestEnvironment @{ AUTOMATION_ASSET_ACCOUNTID = '00000000-0000-0000-0000-000000000000' }
+            $resultList = [System.Collections.Generic.List[object]]::new()
+            $streamed = @(InModuleScope Maester -Parameters @{ list = $resultList } {
+                    param($list)
+                    $__MtSession.Console = Get-MtConsoleMode
+                    $__MtSession.ConsoleOutputStream = 'Output'
+                    $planRowA = [pscustomobject]@{
+                        Disposition = 'Run'; ReasonCode = $null; ReasonDetail = $null; Parameters = @{}; EffectiveParameters = @(); TimeoutSeconds = 0
+                        Test = [pscustomobject]@{ Id = 'AA.A'; Title = 'First'; FunctionName = 'Test-A'; BuiltIn = $true; Product = 'entra'; Severity = 'High'; Tag = @(); Block = ''; File = ''; HelpUrl = ''; Source = 'BuiltIn'; Suite = 'Maester'; InstanceSource = $null; Exclusive = $false }
+                    }
+                    $planRowB = [pscustomobject]@{
+                        Disposition = 'Run'; ReasonCode = $null; ReasonDetail = $null; Parameters = @{}; EffectiveParameters = @(); TimeoutSeconds = 0
+                        Test = [pscustomobject]@{ Id = 'AA.B'; Title = 'Second'; FunctionName = 'Test-B'; BuiltIn = $true; Product = 'entra'; Severity = 'High'; Tag = @(); Block = ''; File = ''; HelpUrl = ''; Source = 'BuiltIn'; Suite = 'Maester'; InstanceSource = $null; Exclusive = $false }
+                    }
+                    function Invoke-MtEngineRun {
+                        param($WorkItem, $Module, $OnItemStarting, $OnItemFinished, $Renderer)
+                        $null = $Module, $Renderer
+                        $firstItem = $WorkItem[0]
+                        if ($OnItemStarting) { $OnItemStarting.Invoke($firstItem) }
+                        $resA = [pscustomobject]@{
+                            Id = $firstItem.Id; Tag = $firstItem.Tag; Status = 'Completed'; ReturnKind = 'True'
+                            Duration = [timespan]::FromMilliseconds(10); Warnings = @(); Errors = @(); Verbose = @(); Debug = @(); Information = @(); TerminatingError = $null
+                        }
+                        if ($OnItemFinished) { $OnItemFinished.Invoke($resA) }
+                        $resA
+                        if ($OnItemStarting) { $OnItemStarting.Invoke($WorkItem[1]) }
+                        throw 'Simulated mid-run engine error'
+                    }
+                    $localErr = @()
+                    Invoke-MtNativePlan -Plan @($planRowA, $planRowB) -RunConfig ([pscustomobject]@{}) -Verbosity Detailed -ResultList $list -ErrorAction SilentlyContinue -ErrorVariable localErr
+                    $null = $localErr
+                })
+            $resultList.Count | Should -Be 1
+            $resultList[0].Id | Should -Be 'AA.A'
+            $resultList[0].Result | Should -Be 'Passed'
+            ($streamed -join "`n") | Should -Match 'Running AA\.A'
+            ($streamed -join "`n") | Should -Match 'Running AA\.B'
+            ($streamed -join "`n") | Should -Match '\[PASS\].*AA\.A'
+        }
     }
 }
