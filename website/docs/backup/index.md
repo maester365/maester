@@ -90,7 +90,10 @@ Compare-MtBackup -Path ./maester-backup
 folder.
 
 `Backup-MtTenant` returns a summary of the run: `SnapshotId`, `TenantId`, `Path`, `ManifestPath`, `Status`
-(`complete` or `partial`), `Types` (how many types were read), `Objects` and `Gaps`.
+(`complete` or `partial`), `Types` (how many types were read), `Objects` and `Gaps`, and what changed since the last
+snapshot: `NewFiles` (objects the store had no file for yet), `ComparedTypes`, `Added`, `Changed`, `Removed`,
+`Unchanged`, `Duration`, and `TypeResults`, one row per type with the same counts. See
+[What you see while it runs](#what-you-see-while-it-runs).
 
 Narrow a run with `-Service` or `-Type` (both take wildcards), and use `-WhatIf` to see the Graph reads it would make
 without reading or writing anything:
@@ -136,6 +139,66 @@ Compare-MtBackup -From '20261220T014500Z_<tenant id>' -To '20261226T014500Z_<ten
 
 With `-To` alone it compares that snapshot with the one before it. With `-From` alone it compares that snapshot with
 the latest one.
+
+## What you see while it runs
+
+On a terminal, `Backup-MtTenant` shows the same live dashboard as `Invoke-Maester` does while it runs the tests:
+
+- **The header**: the tenant, and a Snapshot panel with the store, what was selected (`Config`, `Users`, a type, cloud
+  only), whether users and groups are read for their changes (incremental) or in full, and the snapshot it compares
+  with.
+- **The type being backed up**: its service and name (`Entra ID · User`), its place in the run (`Stage 20 of 174`), what
+  it is doing (counting, reading from Graph, reading the members of 98 groups, writing), and the name of each object
+  as it is written, with a bar of the objects done against the total.
+- **Totals**: for users, groups, service principals, app registrations and devices, Graph counts the objects first
+  (one `$count` request), so the bar has a total from the start; it also moves while the pages of a large list are
+  read. Other types are small: their total is known once they are read. An incremental read shows the *changes* the
+  delta query returned since the last snapshot, not every user in the tenant, and says so.
+- **Changes as it goes**: each object is compared with the last snapshot of the store that backed up its type, by
+  its content hash. The type shows how many objects were added, changed and unchanged; when it is done, the objects
+  the earlier snapshot had and this one does not are counted as removed. A Changes panel adds them up for the run,
+  with the gaps so far. The first backup of a type, or one read in another scope (`-CloudUsersAndGroupsOnly`), has
+  nothing to compare with and says so.
+- **The run so far**: types done of the total, objects written, new files, gaps and the time, and a line for each
+  type that finished.
+
+The dashboard is redrawn at most ten times a second, so it does not slow a large backup down. When the run ends it
+gives the screen back and writes a summary:
+
+```text
+ Maester Backup · partial
+ Service               Types  Objects  New files    Added  Changed  Removed   Gaps
+ Entra ID                 76      734         15        0        0        0      3
+ Exchange Online           7      106          0        0        0        0      0
+ Intune                   56       80          2        0        1        0      8
+ Global Secure Access     16       21          0        0        0        0      0
+ Graph                    11       11          0        0        0        0      1
+ Copilot                   5        6          0        0        0        0      2
+ SharePoint                1        1          0        0        0        0      0
+ Defender                  2        0          0        0        0        0      0
+ ─────────────────────────────────────────────────────────────────────────────────
+ ! 174 types  959 objects (17 new files, 942 already in the store)  +0 added  ~1 changed  -0 removed  958 unchanged  (3:19)
+ Changes     against the last snapshot that read each type; 14 types were not compared (first backup of it, another scope, or not read in full)
+ Incremental entra/group (0 changes), entra/user (0 changes)
+ Gaps        10 notLicensed: copilot/catalog-package, entra/identity-governance-lifecycle-workflow, entra/identity-governance-lifecycle-workflow-custom-task-extension, entra/lifecycle-workflow-settings, intune/alert-rule-windows365, intune/azure-network-connection-windows365 and 4 more
+             3 forbidden: copilot/limited-mode, intune/device-enrollment-scope-configuration-mam, intune/device-enrollment-scope-configuration-mdm
+             1 failed: graph/todo-settings
+ Snapshot    20261226T200730Z_<tenant-id>
+ Manifest    ./backup/snapshots/20261226T200730Z_<tenant-id>.json
+ Compare-MtBackup -Path './backup' shows each change
+```
+
+`Compare-MtBackup` lists each change with the properties that changed.
+
+In CI, with output redirected to a file or a pipe, or with `MAESTER_OUTPUT_MODE` set to `Stream` or `Plain` (the
+same switches as `Invoke-Maester -OutputMode`), nothing is redrawn: the run writes its header, a line for each large
+data set, each type with a gap and each type with changes, a progress line every ten seconds, and the summary.
+`NO_COLOR` turns the colours off. With `-Verbose` the dashboard gives way to a status line, so the verbose messages
+can scroll. All of it goes to the host, never to the pipeline: the summary object is still the only output.
+
+With `Invoke-Maester -Backup`, the backup shows its progress in a box of the run's dashboard, after the reports, and
+its summary is written under the summary of the tests, without the table of services. With `-OnEvent` the progress
+also comes as `backup.*` [run events](../configuration/run-events.md#backup), for an app of your own to show.
 
 ## Large data sets
 
