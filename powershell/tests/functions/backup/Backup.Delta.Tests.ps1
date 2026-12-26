@@ -183,6 +183,8 @@ Describe 'Test-MtBackupCachedRead' {
         @{ Name = 'a check''s read of the list (another shape)'; Key = 'https://graph.microsoft.com/v1.0/groups?$select=id_{t}'; Expected = $false }
         @{ Name = 'a backup read of another collection'; Key = 'https://graph.microsoft.com/v1.0/groupLifecyclePolicies_[Json]_{t}'; Expected = $false }
         @{ Name = 'a backup read in another API version'; Key = 'https://graph.microsoft.com/beta/groups_[Json]_{t}'; Expected = $false }
+        @{ Name = 'a backup read through an endpoint with a base path'; Key = 'https://proxy.contoso.example/graph/v1.0/groups?$select=id_[Json]_{t}'; Expected = $true }
+        @{ Name = 'a backup read of a user''s groups (another collection)'; Key = 'https://graph.microsoft.com/v1.0/users/u1/groups_[Json]_{t}'; Expected = $false }
     ) {
         InModuleScope Maester -Parameters @{ Key = $Key; Expected = $Expected } {
             if ($Key) { $__MtSession.GraphCache[$Key] = '{}' }

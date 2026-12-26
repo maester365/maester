@@ -378,7 +378,7 @@
             if ($entry.source.delta) {
                 $deltaInfo = $read.Delta
                 $deltaRecord = [ordered]@{ read = if ($deltaInfo) { [string]$deltaInfo.read } else { 'full' } }
-                if ($isIncremental -and $keepLink -and $deltaInfo -and [string]$read.Status -eq 'complete' -and -not [string]::IsNullOrEmpty([string]$deltaInfo.link)) {
+                if ($isIncremental -and $keepLink -and $read.KeepLink -ne $false -and $deltaInfo -and [string]$read.Status -eq 'complete' -and -not [string]::IsNullOrEmpty([string]$deltaInfo.link)) {
                     $deltaRecord.link = [string]$deltaInfo.link
                     $deltaRecord.fingerprint = $fingerprint
                     $deltaRecord.baseline = if ($deltaInfo.read -eq 'incremental') { [string]$deltaInfo.baseline } else { $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant) }

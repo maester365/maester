@@ -68,7 +68,7 @@
     $objects = [System.Collections.Generic.List[object]]::new()
     # Refs: the objects of an incremental read that did not change, as the previous snapshot lists them (written already).
     $refs = [System.Collections.Generic.List[object]]::new()
-    $result = [pscustomobject]@{ Type = $type; Status = 'complete'; Objects = $objects; Gaps = $gaps; Refs = $refs; Delta = $null }
+    $result = [pscustomobject]@{ Type = $type; Status = 'complete'; Objects = $objects; Gaps = $gaps; Refs = $refs; Delta = $null; KeepLink = $true }
 
     $request = @{ RelativeUri = ([string]$source.path).TrimStart('/'); ApiVersion = $apiVersion; OutputType = 'Json' }
     if ($source.select) { $request.Select = [string[]]@($source.select) }
@@ -160,8 +160,11 @@
     $deltaRead = $null
 
     if ($deltaSpec -and $DeltaBase -and $deltaSpec.incremental -eq $true) {
+        $filledCache = $false
         try {
             $changeRead = Read-MtBackupDelta -Entry $Entry -Link $DeltaBase.Link
+            # From here on the attempt reads objects and their children by id, which the session cache keeps.
+            $filledCache = $true
             if ([string]::IsNullOrEmpty($changeRead.DeltaLink)) { throw 'Graph sent no delta link on the last page.' }
 
             $previous = @{}
@@ -251,6 +254,10 @@
         } catch {
             Write-Verbose "Backup: $type could not be read incrementally ($($_.Exception.Message)). It is read in full."
             $objects.Clear(); $refs.Clear(); $gaps.Clear(); $result.Status = 'complete'
+            # The full read that follows can be answered from responses the incremental attempt just cached, which are
+            # older than the link it gets: that link could skip a change those responses miss, so it is not kept. A
+            # delta query that failed (an expired token) cached nothing the full read asks for, so its link is kept.
+            if ($filledCache) { $result.KeepLink = $false }
         }
     }
 

@@ -70,8 +70,9 @@ themselves are always stored as the list reads them, never from the delta query,
 were never set: a snapshot taken with delta queries compares with one taken without them and shows no change, but for
 one exception: a group with a service principal member shows a `members` change, because the delta query returns that
 member and v1.0 `GET /groups/{id}/members` does not (see [Large data sets](./index.md#large-data-sets)). With
-`-CloudUsersAndGroupsOnly`, groups take no members or owners from the delta query, which Graph cannot filter to
-cloud-only groups: they are read for each group the filtered list returns, as without delta queries.
+`-CloudUsersAndGroupsOnly`, a full read of groups takes no members or owners from the delta query, which Graph cannot filter to
+cloud-only groups: they are read for each group the filtered list returns, as without delta queries. An incremental
+read applies the delta query's member and owner changes to the groups the previous snapshot holds.
 
 An entry with `delta.incremental` (users and groups) can be read for what changed only. A full read keeps the delta
 query's `@odata.deltaLink` in the manifest; users need no relationship from it, so their full read asks for the link

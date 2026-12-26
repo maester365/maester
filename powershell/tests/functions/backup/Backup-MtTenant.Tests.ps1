@@ -569,6 +569,18 @@ Describe 'Backup-MtTenant: the Graph endpoint a delta link is checked against' {
         ($script:Manifest.types | Where-Object type -EQ 'entra/group').delta.link | Should -Be 'https://graph.microsoft.us/v1.0/groups/delta?$deltatoken=t'
     }
 
+    It 'keeps no delta link when the read fell back from an incremental attempt that filled the cache' {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000'; Environment = 'Global' } }
+        Mock -ModuleName Maester Read-MtBackupType {
+            [pscustomobject]@{ Type = [string]$Entry.type; Status = 'complete'; Objects = @(); Gaps = @(); Refs = @(); KeepLink = $false
+                Delta = [ordered]@{ read = 'full'; link = 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=t'; baseline = $null; changes = $null; from = $null } }
+        }
+        $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:DeltaCatalogue -Type Groups -Confirm:$false
+        $record = $script:Manifest.types | Where-Object type -EQ 'entra/group'
+        $record.delta.read | Should -Be 'full'
+        $record.delta.PSObject.Properties.Name | Should -Not -Contain 'link'
+    }
+
     It 'keeps no delta link when the session cache could answer the read with older responses' {
         Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000'; Environment = 'Global' } }
         Mock -ModuleName Maester Test-MtBackupCachedRead { $true }
