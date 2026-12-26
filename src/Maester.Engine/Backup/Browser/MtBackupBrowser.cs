@@ -23,7 +23,7 @@ namespace Maester.Engine.Backup.Browser
         private int _snapshot;
         private bool _showSkipped;
         private bool _showVolatile;
-        private bool _showInfo = true;
+        private bool _showInfo;
         private bool _detailsDrawn;
         private MtBrowserObjectInfo _info;
         private int _focus; // 0 tree, 1 objects, 2 JSON

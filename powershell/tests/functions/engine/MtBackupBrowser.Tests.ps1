@@ -127,19 +127,18 @@ Describe 'MtBackupBrowser' {
         Get-Frame -Browser $browser | Should -Match 'modifiedDateTime'
     }
 
-    It 'shows where an object was read from, and a details panel that i turns off' {
+    It 'shows where an object was read from, and a details panel that i turns on' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
-        $frame = Get-Frame -Browser $browser -Width 180 -Height 30
-        $frame | Should -Match 'GET https://graph\.microsoft\.com/v1\.0/identity/conditionalAccess/policies'
-        $frame | Should -Match '◆ Details'
-        $frame | Should -Match 'API version\s+v1\.0'
-        $frame | Should -Match 'Volatile\s+modifiedDateTime'
-        $frame | Should -Match 'History\s+2 versions'
-        Send-Key -Browser $browser -Key 'I' -Char 'i'
         $frame = Get-Frame -Browser $browser -Width 180 -Height 30
         $frame | Should -Not -Match '◆ Details'
         # With the panel off, the address shows above the JSON.
         $frame | Should -Match '│ GET https://graph\.microsoft\.com/v1\.0/identity/conditionalAccess/policies'
+        Send-Key -Browser $browser -Key 'I' -Char 'i'
+        $frame = Get-Frame -Browser $browser -Width 180 -Height 30
+        $frame | Should -Match '◆ Details'
+        $frame | Should -Match 'API version\s+v1\.0'
+        $frame | Should -Match 'Volatile\s+modifiedDateTime'
+        $frame | Should -Match 'History\s+2 versions'
         Send-Key -Browser $browser -Key 'U' -Char 'u'
         $browser.PendingCopy | Should -Be 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies'
     }

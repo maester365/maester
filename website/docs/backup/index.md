@@ -163,7 +163,7 @@ It has four screens:
 - **History** (`h` on an object): the object's versions, each a run of backups in which it did not change, diffed
   with the version before. `l` shows line blame: each line of the object with the backup in which it last changed.
 
-A details panel along the bottom (`i` turns it on and off) shows what else the backup recorded about the selected object: the Graph address it was read from (`u` copies it), its ID, API version, volatile properties, content hash, the file it is stored in and how many versions it has. For a type it shows the service's error when the type was not read. The header shows how long the backup took and which Maester version made it. Times are shown in the computer's time zone. Volatile properties, such as timestamps the service changes on its own,
+Above each object's JSON is the Graph address it was read from (`u` copies it). A details panel along the bottom, off until `i` turns it on, shows what else the backup recorded about the selected object: the address, its ID, API version, volatile properties, content hash, the file it is stored in and how many versions it has. For a type it shows the service's error when the type was not read. The header shows how long the backup took and which Maester version made it. Times are shown in the computer's time zone. Volatile properties, such as timestamps the service changes on its own,
 are hidden; `v` shows them. Move with the arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's
 JSON with `y`, and press `?` for every key and `q` to quit. Click to select (a click on a product opens it, a second
 click on an object moves to its JSON) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in
