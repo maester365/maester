@@ -8,6 +8,16 @@ namespace Maester.Engine.Backup.Browser
     public enum MtStyle : byte
     {
         Normal, Dim, Bar, BarKey, Title, TitleActive, Selected, SelectedInactive, Added, Removed, Gap, Accent, Tab, TabActive, Changed,
+        /// <summary>The Maester red outline of a pane, and of the focused pane.</summary>
+        Border, BorderFocus,
+        /// <summary>The \u25c6 before a title.</summary>
+        Diamond,
+        /// <summary>The flame logo's rows, top to bottom.</summary>
+        Flame0, Flame1, Flame2, Flame3, Flame4,
+        /// <summary>The wordmark's gradient, left to right.</summary>
+        Word0, Word1, Word2, Word3, Word4, Word5, Word6, Word7,
+        /// <summary>The rule under the tabs, and the active tab's stretch of it.</summary>
+        TabLine, TabLineActive,
     }
 
     /// <summary>
@@ -335,24 +345,66 @@ namespace Maester.Engine.Backup.Browser
         }
 
         /// <summary>The SGR sequence of a style. Only the 16 basic colours, so every terminal theme keeps its own palette.</summary>
+        /// <summary>True when the terminal shows 24-bit colour; the Maester colours then match the dashboard exactly.</summary>
+        public static bool TrueColor { get; set; }
+
+        /// <summary>Whether the terminal shows 24-bit colour, by the same rules as Invoke-Maester's dashboard.</summary>
+        public static bool DetectTrueColor()
+        {
+            string colorTerm = Environment.GetEnvironmentVariable("COLORTERM") ?? string.Empty;
+            if (colorTerm.Equals("truecolor", StringComparison.OrdinalIgnoreCase) || colorTerm.Equals("24bit", StringComparison.OrdinalIgnoreCase)) return true;
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION"))) return true;
+            string program = Environment.GetEnvironmentVariable("TERM_PROGRAM") ?? string.Empty;
+            foreach (var p in new[] { "vscode", "iTerm.app", "WezTerm", "WarpTerminal", "ghostty" })
+            {
+                if (program.Equals(p, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        // The flame's gradient (top 247,148,29 to bottom 214,40,47) and the wordmark's (229,36,59 > 255,106,61 > 255,181,71).
+        private static readonly int[][] FlameRgb = { new[] { 247, 148, 29 }, new[] { 239, 121, 33 }, new[] { 231, 94, 38 }, new[] { 222, 67, 42 }, new[] { 214, 40, 47 } };
+        private static readonly int[] FlameAnsi = { 214, 208, 202, 196, 160 };
+        private static readonly int[][] WordRgb = { new[] { 229, 36, 59 }, new[] { 236, 56, 59 }, new[] { 244, 76, 60 }, new[] { 251, 96, 61 }, new[] { 255, 117, 63 }, new[] { 255, 138, 66 }, new[] { 255, 160, 68 }, new[] { 255, 181, 71 } };
+        private static readonly int[] WordAnsi = { 197, 203, 203, 209, 209, 215, 215, 221 };
+
+        private static string Rgb(int[] c, int fallback, string prefix = "0") =>
+            TrueColor ? Esc + "[" + prefix + ";38;2;" + c[0] + ";" + c[1] + ";" + c[2] + "m" : Esc + "[" + prefix + ";38;5;" + fallback + "m";
+
         internal static string Sgr(MtStyle style)
         {
             switch (style)
             {
+                case MtStyle.Border: return Rgb(new[] { 170, 38, 48 }, 124);
+                case MtStyle.BorderFocus: return Rgb(new[] { 255, 106, 61 }, 209);
+                case MtStyle.Diamond: return Rgb(new[] { 255, 106, 61 }, 209, "0;1");
+                case MtStyle.Flame0: case MtStyle.Flame1: case MtStyle.Flame2: case MtStyle.Flame3: case MtStyle.Flame4:
+                    {
+                        int i = style - MtStyle.Flame0;
+                        return Rgb(FlameRgb[i], FlameAnsi[i]);
+                    }
+                case MtStyle.Word0: case MtStyle.Word1: case MtStyle.Word2: case MtStyle.Word3:
+                case MtStyle.Word4: case MtStyle.Word5: case MtStyle.Word6: case MtStyle.Word7:
+                    {
+                        int i = style - MtStyle.Word0;
+                        return Rgb(WordRgb[i], WordAnsi[i], "0;1");
+                    }
                 case MtStyle.Dim: return Esc + "[0;90m";
                 case MtStyle.Bar: return Esc + "[0;30;47m";
                 case MtStyle.BarKey: return Esc + "[0;1;30;47m";
                 case MtStyle.Title: return Esc + "[0;1m";
-                case MtStyle.TitleActive: return Esc + "[0;1;36m";
-                case MtStyle.Selected: return Esc + "[0;30;46m";
-                case MtStyle.SelectedInactive: return Esc + "[0;7m";
+                case MtStyle.TitleActive: return Rgb(new[] { 255, 106, 61 }, 209, "0;1");
+                case MtStyle.Selected: return TrueColor ? Esc + "[0;1;38;2;255;255;255;48;2;170;38;48m" : Esc + "[0;1;97;48;5;124m";
+                case MtStyle.SelectedInactive: return TrueColor ? Esc + "[0;48;2;68;38;40m" : Esc + "[0;48;5;237m";
                 case MtStyle.Added: return Esc + "[0;32m";
                 case MtStyle.Removed: return Esc + "[0;31m";
-                case MtStyle.Gap: return Esc + "[0;33m";
-                case MtStyle.Accent: return Esc + "[0;36m";
-                case MtStyle.Tab: return Esc + "[0;37;100m";
-                case MtStyle.TabActive: return Esc + "[0;1;30;46m";
-                case MtStyle.Changed: return Esc + "[0;33m";
+                case MtStyle.Gap: return Esc + "[0;38;5;215m";
+                case MtStyle.Accent: return Rgb(new[] { 255, 106, 61 }, 209);
+                case MtStyle.Tab: return Esc + "[0;38;5;247m";
+                case MtStyle.TabActive: return Esc + "[0;1;97m";
+                case MtStyle.TabLine: return Esc + "[0;38;5;238m";
+                case MtStyle.TabLineActive: return Rgb(new[] { 255, 106, 61 }, 209, "0;1");
+                case MtStyle.Changed: return Esc + "[0;38;5;215m";
                 default: return Esc + "[0m";
             }
         }

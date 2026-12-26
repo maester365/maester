@@ -149,8 +149,10 @@ Show-MtBackup -Path ~/backups/contoso -TenantId '<tenant id>'
 
 It has three screens:
 
-- **Browse** (`1`): the types of a backup with their object counts and gaps, the objects of the selected type, and the
-  selected object's JSON. `b` chooses another backup and `/` filters the types or objects.
+- **Browse** (`1`): a tree of the backup, with its products (Entra ID, Intune and the rest) at the top level, the types
+  of each product below them and the objects of each type below those, with object counts and gaps; the selected
+  object's JSON is on the right. `→` or `Enter` opens a product or type, `←` closes it, `e` opens or closes them all,
+  `b` chooses another backup and `/` filters the whole tree.
 - **Compare** (`2`): what was added, removed and changed between two backups (by default the one you are browsing and
   the one before it; `f` and `t` choose others), with the diff of each change. `s` switches to a side-by-side diff.
 - **History** (`h` on an object): the object's versions, each a run of backups in which it did not change, diffed
@@ -158,7 +160,7 @@ It has three screens:
 
 Volatile properties, such as timestamps the service changes on its own, are hidden; `v` shows them. Move with the
 arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's JSON with `y`, and press `?` for every key
-and `q` to quit. Click to select and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in scripts
+and `q` to quit. Click to select (a click on a product or type opens it) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in scripts
 use `Get-MtBackupObject` and `Compare-MtBackup`.
 
 ## Large data sets

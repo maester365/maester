@@ -125,7 +125,22 @@ Describe 'MtBackupBrowser' {
         Get-Frame -Browser $browser | Should -Match 'modifiedDateTime'
     }
 
-    It 'filters the types with /' {
+    It 'lists the products first, with their types and objects below' {
+        $names = [System.Collections.Generic.Dictionary[string, string]]::new()
+        $names['entra'] = 'Entra ID'
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model, $names)
+        $frame = Get-Frame -Browser $browser
+        $frame | Should -Match '▾ Entra ID'
+        $frame | Should -Match 'Maester Backup|█▀▄ ▄▀█ █▀▀ █▄▀'
+        # Left moves from the object to its type, closes the type, moves to the product and closes it.
+        foreach ($i in 1..4) { Send-Key -Browser $browser -Key 'LeftArrow' }
+        $browser.SelectedType | Should -BeNullOrEmpty
+        Get-Frame -Browser $browser | Should -Match '▸ Entra ID'
+        Send-Key -Browser $browser -Key 'E' -Char 'e'
+        Get-Frame -Browser $browser -Height 40 | Should -Match 'Head office'
+    }
+
+    It 'filters the tree with /' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
         Send-Key -Browser $browser -Key 'Oem2' -Char '/'
         foreach ($c in 'named'.ToCharArray()) { Send-Key -Browser $browser -Key 'A' -Char $c }
@@ -170,13 +185,16 @@ Describe 'MtBackupBrowser' {
         Get-Frame -Browser $browser | Should -Match '2026-12-21 01:00 v2 │   "state": "enabled"'
     }
 
-    It 'selects with a mouse click and quits on q' {
+    It 'opens a type with a mouse click and quits on q' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
-        $null = Get-Frame -Browser $browser
-        # The second row of the types list: the frame starts on row 2, its first row is row 3.
-        $click = [Maester.Engine.Backup.Browser.MtInput]@{ Kind = 'Mouse'; Mouse = 'Press'; X = 3; Y = 4; Button = 0 }
+        $lines = (Get-Frame -Browser $browser) -split "`n"
+        $row = [array]::FindIndex($lines, [Predicate[string]] { param($line) $line -match '▸ named-location' })
+        $row | Should -BeGreaterThan 0
+        $click = [Maester.Engine.Backup.Browser.MtInput]@{ Kind = 'Mouse'; Mouse = 'Press'; X = 6; Y = $row; Button = 0 }
         $browser.Handle($click) | Should -BeTrue
         $browser.SelectedType.Type | Should -Be 'entra/named-location'
+        Get-Frame -Browser $browser | Should -Match '▾ named-location'
+        Get-Frame -Browser $browser | Should -Match 'Head office'
         $browser.Handle([Maester.Engine.Backup.Browser.MtInput]::FromKey('Q', 'q', 0)) | Should -BeFalse
     }
 }

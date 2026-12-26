@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 
 namespace Maester.Engine.Backup.Browser
@@ -22,16 +23,16 @@ namespace Maester.Engine.Backup.Browser
         private int _snapshot;
         private bool _showSkipped;
         private bool _showVolatile;
-        private int _focus; // 0 types, 1 objects, 2 content
-        private readonly ListState _types = new ListState();
-        private readonly ListState _objects = new ListState();
+        private int _focus; // 0 tree, 1 content
+        private readonly ListState _tree = new ListState();
         private readonly ListState _json = new ListState();
-        private string _typeFilter = string.Empty;
-        private string _objectFilter = string.Empty;
-        private List<MtBrowserTypeRow> _typeRows = new List<MtBrowserTypeRow>();
-        private List<MtBrowserObjectRow> _objectRows = new List<MtBrowserObjectRow>();
+        private string _filter = string.Empty;
+        private List<TreeRow> _treeRows = new List<TreeRow>();
+        private readonly HashSet<string> _openProducts = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _openTypes = new HashSet<string>(StringComparer.Ordinal);
         private List<MtBrowserJsonLine> _jsonLines = new List<MtBrowserJsonLine>();
         private bool _filtering;
+        private readonly IDictionary<string, string> _productNames;
 
         // Compare.
         private int _from = -1, _to = -1;
@@ -58,10 +59,15 @@ namespace Maester.Engine.Backup.Browser
         private bool _help;
         private string _message;
 
-        public MtBackupBrowser(MtBackupBrowserModel model)
+        public MtBackupBrowser(MtBackupBrowserModel model) : this(model, null) { }
+
+        /// <param name="model">The store's data.</param>
+        /// <param name="productNames">The name to show for each product key (entra: Entra ID); a key without one shows as itself.</param>
+        public MtBackupBrowser(MtBackupBrowserModel model, IDictionary<string, string> productNames)
         {
             if (model == null) throw new ArgumentNullException(nameof(model));
             _model = model;
+            _productNames = productNames ?? new Dictionary<string, string>();
             if (model.Snapshots.Length > 0) LoadSnapshot(0);
         }
 
@@ -73,11 +79,16 @@ namespace Maester.Engine.Backup.Browser
         /// <summary>The backup Browse shows.</summary>
         public MtBackupSnapshotInfo CurrentSnapshot { get { return _model.Snapshots.Length > 0 ? _model.Snapshots[_snapshot] : null; } }
 
-        /// <summary>The selected type in Browse, or null.</summary>
-        public MtBrowserTypeRow SelectedType { get { return _types.Valid(_typeRows.Count) ? _typeRows[_types.Selected] : null; } }
+        /// <summary>The selected tree row's type in Browse (the type row, or an object's type), or null.</summary>
+        public MtBrowserTypeRow SelectedType { get { var row = SelectedRow; return row == null ? null : row.Type; } }
 
-        /// <summary>The selected object in Browse, or null.</summary>
-        public MtBrowserObjectRow SelectedObject { get { return _objects.Valid(_objectRows.Count) ? _objectRows[_objects.Selected] : null; } }
+        /// <summary>The selected object in Browse, or null when a product or type row is selected.</summary>
+        public MtBrowserObjectRow SelectedObject { get { var row = SelectedRow; return row == null ? null : row.Object; } }
+
+        /// <summary>The rows of the Browse tree as they are shown, indented by level: products, the types of open products, the objects of open types.</summary>
+        public List<string> TreeLabels { get { return _treeRows.ConvertAll(r => new string(' ', r.Level * 2) + r.Label); } }
+
+        private TreeRow SelectedRow { get { return _tree.Valid(_treeRows.Count) ? _treeRows[_tree.Selected] : null; } }
 
         /// <summary>The changes Compare shows, or null before a comparison.</summary>
         public MtBackupChange[] Changes { get { return _changes; } }
@@ -86,11 +97,15 @@ namespace Maester.Engine.Backup.Browser
         public List<MtBrowserVersion> Versions { get { return _versions; } }
 
         /// <summary>Opens the browser on the console and returns when the user quits.</summary>
-        public static void Run(MtBackupStore store, string tenantId)
+        public static void Run(MtBackupStore store, string tenantId) { Run(store, tenantId, null); }
+
+        /// <summary>Opens the browser on the console, with the display name of each product, and returns when the user quits.</summary>
+        public static void Run(MtBackupStore store, string tenantId, IDictionary<string, string> productNames)
         {
             var model = new MtBackupBrowserModel(store, tenantId);
             if (model.Snapshots.Length == 0) throw new InvalidOperationException("The store holds no backups" + (string.IsNullOrEmpty(tenantId) ? "." : " of tenant " + tenantId + "."));
-            var browser = new MtBackupBrowser(model);
+            var browser = new MtBackupBrowser(model, productNames);
+            MtConsoleScreen.TrueColor = MtConsoleScreen.DetectTrueColor();
             using (var screen = new MtConsoleScreen())
             {
                 var frame = new MtScreenBuffer(screen.Width, screen.Height);
@@ -163,12 +178,12 @@ namespace Maester.Engine.Backup.Browser
             switch (input.Char)
             {
                 case '/':
-                    if (_focus == 2) _focus = 1;
+                    _focus = 0;
                     _filtering = true;
                     return;
                 case 'a':
                     _showSkipped = !_showSkipped;
-                    ReloadTypes(SelectedType == null ? null : SelectedType.Type);
+                    RebuildTree();
                     _message = _showSkipped ? "Showing every type, also empty and skipped ones" : "Showing types with objects and gaps";
                     return;
                 case 'h':
@@ -177,40 +192,61 @@ namespace Maester.Engine.Backup.Browser
                 case 'y':
                     if (SelectedObject != null) { PendingCopy = _model.ReadEnvelope(SelectedObject.Sha256); _message = "Copied the object's JSON"; }
                     return;
+                case 'e':
+                    ExpandAll(!_openAll);
+                    return;
                 default: break;
             }
+            if (input.Key == ConsoleKey.Tab) { _focus = 1 - _focus; return; }
+            if (_focus == 1)
+            {
+                if (input.Key == ConsoleKey.LeftArrow || input.Key == ConsoleKey.Escape || input.Key == ConsoleKey.Backspace) { _focus = 0; return; }
+                _json.Scroll(input, _jsonLines.Count, Math.Max(1, _lastPaneHeight - 1));
+                return;
+            }
+            var row = SelectedRow;
             switch (input.Key)
             {
-                case ConsoleKey.Tab:
-                    _focus = (input.Modifiers & ConsoleModifiers.Shift) != 0 ? (_focus + 2) % 3 : (_focus + 1) % 3;
-                    return;
                 case ConsoleKey.RightArrow:
                 case ConsoleKey.Enter:
-                    if (_focus < 2) _focus++;
+                    if (row == null) return;
+                    if (row.Object != null) { _focus = 1; return; }
+                    if (!row.Open) { Toggle(row, true); return; }
+                    // An open row moves to its first child.
+                    if (_tree.Selected + 1 < _treeRows.Count && _treeRows[_tree.Selected + 1].Level > row.Level) Select(_tree.Selected + 1);
                     return;
                 case ConsoleKey.LeftArrow:
                 case ConsoleKey.Backspace:
-                    if (_focus > 0) _focus--;
+                    if (row == null) return;
+                    if (row.Object == null && row.Open) { Toggle(row, false); return; }
+                    // Otherwise to the parent row.
+                    for (int i = _tree.Selected - 1; i >= 0; i--) { if (_treeRows[i].Level < row.Level) { Select(i); break; } }
+                    return;
+                case ConsoleKey.Spacebar:
+                    if (row != null && row.Object == null) Toggle(row, !row.Open);
                     return;
                 default: break;
             }
-            int page = Math.Max(1, _lastPaneHeight - 1);
-            if (_focus == 0) { if (_types.Navigate(input, _typeRows.Count, page)) LoadObjects(); }
-            else if (_focus == 1) { if (_objects.Navigate(input, _objectRows.Count, page)) LoadJson(); }
-            else _json.Scroll(input, _jsonLines.Count, page);
+            if (_tree.Navigate(input, _treeRows.Count, Math.Max(1, _lastPaneHeight - 1))) LoadJson();
         }
+
+        private bool _openAll;
 
         private void HandleFilter(MtInput input)
         {
-            ref string filter = ref (_focus == 0 ? ref _typeFilter : ref _objectFilter);
-            if (input.Key == ConsoleKey.Escape) { filter = string.Empty; _filtering = false; }
-            else if (input.Key == ConsoleKey.Enter) { _filtering = false; }
-            else if (input.Key == ConsoleKey.Backspace) { if (filter.Length > 0) filter = filter.Substring(0, filter.Length - 1); }
+            if (input.Key == ConsoleKey.Escape) { _filter = string.Empty; _filtering = false; }
+            else if (input.Key == ConsoleKey.Enter) { _filtering = false; return; }
+            else if (input.Key == ConsoleKey.Backspace) { if (_filter.Length > 0) _filter = _filter.Substring(0, _filter.Length - 1); }
             else if (input.Key == ConsoleKey.UpArrow || input.Key == ConsoleKey.DownArrow) { _filtering = false; HandleBrowse(input); return; }
-            else if (input.Char >= ' ') filter += input.Char;
+            else if (input.Char >= ' ') _filter += input.Char;
             else return;
-            if (_focus == 0) ReloadTypes(SelectedType == null ? null : SelectedType.Type);
-            else ReloadObjects(SelectedObject == null ? null : SelectedObject.Key);
+            RebuildTree();
+            if (_filter.Length > 0)
+            {
+                // Land on the first object that matches, else the first row.
+                int first = _treeRows.FindIndex(r => r.Object != null);
+                Select(Math.Max(0, first));
+            }
         }
 
         private void HandleCompare(MtInput input)
@@ -275,11 +311,8 @@ namespace Maester.Engine.Backup.Browser
             switch (purpose)
             {
                 case PickerPurpose.Browse:
-                    string type = SelectedType == null ? null : SelectedType.Type;
-                    string key = SelectedObject == null ? null : SelectedObject.Key;
-                    LoadSnapshot(i);
-                    ReloadTypes(type);
-                    ReloadObjects(key);
+                    _snapshot = i;
+                    RebuildTree();
                     break;
                 case PickerPurpose.CompareFrom: _from = i; RunCompare(); break;
                 case PickerPurpose.CompareTo: _to = i; RunCompare(); break;
@@ -315,30 +348,134 @@ namespace Maester.Engine.Backup.Browser
         private void LoadSnapshot(int index)
         {
             _snapshot = index;
-            ReloadTypes(null);
+            // Open the first product and type that hold objects, so the first screen shows an object.
+            var first = OrderedTypes(false).Find(t => t.Count > 0);
+            if (first != null)
+            {
+                _openProducts.Add(first.Service);
+                _openTypes.Add(first.Type);
+            }
+            RebuildTree();
+            int obj = _treeRows.FindIndex(r => r.Object != null);
+            Select(Math.Max(0, obj));
         }
 
-        private void ReloadTypes(string keepType)
+        /// <summary>The backup's types, products in the report's order (the order of the names given) and then the rest by name; types keep their order within a product.</summary>
+        private List<MtBrowserTypeRow> OrderedTypes(bool includeEmpty)
         {
-            var all = _model.GetTypes(CurrentSnapshot.SnapshotId, _showSkipped);
-            _typeRows = all.FindAll(t => _typeFilter.Length == 0 || t.Type.IndexOf(_typeFilter, StringComparison.OrdinalIgnoreCase) >= 0);
-            int keep = keepType == null ? -1 : _typeRows.FindIndex(t => t.Type == keepType);
-            if (keep < 0) keep = _typeRows.FindIndex(t => t.Count > 0);
-            _types.Select(Math.Max(0, keep), _typeRows.Count);
-            LoadObjects();
+            return _model.GetTypes(CurrentSnapshot.SnapshotId, includeEmpty)
+                .Select((t, index) => new { t, index })
+                .OrderBy(x => ProductRank(x.t.Service))
+                .ThenBy(x => ProductName(x.t.Service), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(x => x.index)
+                .Select(x => x.t)
+                .ToList();
         }
 
-        private void LoadObjects() { ReloadObjects(null); }
-
-        private void ReloadObjects(string keepKey)
+        /// <summary>
+        /// Builds the rows of the tree from the backup, the open products and types and the filter, and keeps the
+        /// selection on the same product, type or object where it is still shown.
+        /// </summary>
+        private void RebuildTree()
         {
-            var type = SelectedType;
-            var all = type == null ? new List<MtBrowserObjectRow>() : _model.GetObjects(CurrentSnapshot.SnapshotId, type.Type);
-            _objectRows = all.FindAll(o => _objectFilter.Length == 0 || o.Label.IndexOf(_objectFilter, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                (o.Key ?? string.Empty).IndexOf(_objectFilter, StringComparison.OrdinalIgnoreCase) >= 0);
-            int keep = keepKey == null ? 0 : Math.Max(0, _objectRows.FindIndex(o => string.Equals(o.Key, keepKey, StringComparison.OrdinalIgnoreCase)));
-            _objects.Select(keep, _objectRows.Count);
+            var keep = SelectedRow;
+            var rows = new List<TreeRow>();
+            var types = OrderedTypes(_showSkipped);
+            bool filtered = _filter.Length > 0;
+            int i = 0;
+            while (i < types.Count)
+            {
+                string product = types[i].Service;
+                var productTypes = new List<MtBrowserTypeRow>();
+                while (i < types.Count && types[i].Service == product) productTypes.Add(types[i++]);
+
+                var productRow = new TreeRow { Level = 0, Product = product, Label = ProductName(product), Open = filtered || _openProducts.Contains(product) };
+                var children = new List<TreeRow>();
+                foreach (var t in productTypes)
+                {
+                    var objects = _model.GetObjects(CurrentSnapshot.SnapshotId, t.Type);
+                    bool typeMatches = !filtered || Matches(t.Type) || Matches(productRow.Label);
+                    var matching = typeMatches ? objects : objects.FindAll(o => Matches(o.Label) || Matches(o.Key));
+                    if (!typeMatches && matching.Count == 0) continue;
+                    var typeRow = new TreeRow { Level = 1, Product = product, Type = t, Label = TypeName(t.Type), Open = (filtered && matching.Count > 0) || _openTypes.Contains(t.Type) };
+                    children.Add(typeRow);
+                    if (!typeRow.Open) continue;
+                    foreach (var o in matching) children.Add(new TreeRow { Level = 2, Product = product, Type = t, Object = o, Label = o.Label });
+                }
+                if (filtered && children.Count == 0) continue;
+                foreach (var t in productTypes) { productRow.Count += t.Count; if (t.IsGap) productRow.Gaps++; }
+                rows.Add(productRow);
+                if (productRow.Open) rows.AddRange(children);
+            }
+            _treeRows = rows;
+
+            int index = keep == null ? -1 : rows.FindIndex(r => r.SameAs(keep));
+            if (index < 0 && keep != null) index = rows.FindIndex(r => r.Product == keep.Product && (keep.Type == null || (r.Type != null && r.Type.Type == keep.Type.Type)) && r.Object == null);
+            if (index < 0 && keep != null) index = rows.FindIndex(r => r.Product == keep.Product);
+            Select(Math.Max(0, index));
+        }
+
+        private bool Matches(string text)
+        {
+            return !string.IsNullOrEmpty(text) && text.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private void Toggle(TreeRow row, bool open)
+        {
+            if (row.Object != null) return;
+            var set = row.Type == null ? _openProducts : _openTypes;
+            string key = row.Type == null ? row.Product : row.Type.Type;
+            if (open) set.Add(key); else set.Remove(key);
+            RebuildTree();
+        }
+
+        private void ExpandAll(bool open)
+        {
+            _openAll = open;
+            _openProducts.Clear();
+            _openTypes.Clear();
+            if (open)
+            {
+                foreach (var t in _model.GetTypes(CurrentSnapshot.SnapshotId, _showSkipped)) { _openProducts.Add(t.Service); _openTypes.Add(t.Type); }
+            }
+            RebuildTree();
+        }
+
+        private void Select(int index)
+        {
+            _tree.Select(index, _treeRows.Count);
             LoadJson();
+        }
+
+        private string ProductName(string key)
+        {
+            string name;
+            if (_productNames.TryGetValue(key, out name) && !string.IsNullOrEmpty(name)) return name;
+            // A product the taxonomy does not name: global-secure-access is shown as Global Secure Access.
+            var words = (key ?? string.Empty).Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int w = 0; w < words.Length; w++) words[w] = char.ToUpperInvariant(words[w][0]) + words[w].Substring(1);
+            return words.Length == 0 ? "Other" : string.Join(" ", words);
+        }
+
+        private static string Plural(int count, string noun) =>
+            count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + noun + (count == 1 ? string.Empty : "s");
+
+        private int ProductRank(string key)
+        {
+            int rank = 0;
+            foreach (var name in _productNames.Keys)
+            {
+                if (string.Equals(name, key, StringComparison.OrdinalIgnoreCase)) return rank;
+                rank++;
+            }
+            return int.MaxValue;
+        }
+
+        /// <summary>A type without its product: entra/conditional-access-policy is conditional-access-policy.</summary>
+        private static string TypeName(string type)
+        {
+            int i = type.IndexOf('/');
+            return i > 0 ? type.Substring(i + 1) : type;
         }
 
         private void LoadJson()
@@ -441,10 +578,10 @@ namespace Maester.Engine.Backup.Browser
         {
             _hits.Clear();
             frame.Clear();
-            int w = frame.Width, h = frame.Height;
-            RenderHeader(frame);
-            int top = 2, bottom = h - 1;
-            _lastPaneHeight = Math.Max(1, bottom - top - 1);
+            int h = frame.Height;
+            int top = RenderHeader(frame);
+            int bottom = h - 1;
+            _lastPaneHeight = Math.Max(1, bottom - top - 2);
             switch (Tab)
             {
                 case MtBrowserTab.Browse: RenderBrowse(frame, top, bottom - top); break;
@@ -457,35 +594,82 @@ namespace Maester.Engine.Backup.Browser
             if (_help) RenderHelp(frame);
         }
 
-        private void RenderHeader(MtScreenBuffer f)
-        {
-            f.Fill(0, 0, f.Width, 1, MtStyle.Bar);
-            int x = f.Put(1, 0, "Maester Backup", MtStyle.BarKey) + 1;
-            x += f.Put(x + 1, 0, " tenant " + _model.TenantId, MtStyle.Bar) + 1;
-            var s = CurrentSnapshot;
-            if (s != null)
-            {
-                string label = "  backup " + MtBackupBrowserModel.FormatTime(s.Timestamp) + " UTC" + (s.Status == "complete" ? string.Empty : " (" + s.Status + ")") +
-                    "  " + (_snapshot + 1) + "/" + _model.Snapshots.Length;
-                f.Put(x + 1, 0, label, MtStyle.Bar);
-            }
+        // The small Maester flame and wordmark, as Invoke-Maester's dashboard shows them while tests run.
+        private static readonly string[] Flame = { "  \u2584\u259f   ", "\u2597\u259f\u2588\u2588 \u2596 ", "\u259f\u2588\u2588\u2580\u2588\u2588\u2599", "\u2588\u2588\u2580 \u259d\u259c\u2588", "\u259d\u2580   \u259d\u2598" };
+        private static readonly string[] Wordmark = { "\u2588\u2580\u2584\u2580\u2588 \u2584\u2580\u2588 \u2588\u2580\u2580 \u2588\u2580 \u2580\u2588\u2580 \u2588\u2580\u2580 \u2588\u2580\u2588", "\u2588 \u2580 \u2588 \u2588\u2580\u2588 \u2588\u2588\u2584 \u2584\u2588  \u2588  \u2588\u2588\u2584 \u2588\u2580\u2584" };
 
-            int tx = 0;
-            tx += TabLabel(f, tx, "1 Browse", MtBrowserTab.Browse);
-            tx += TabLabel(f, tx, "2 Compare", MtBrowserTab.Compare);
-            if (_historyObject != null) TabLabel(f, tx, "3 History: " + Trim(_historyObject.Label, 40), MtBrowserTab.History);
+        /// <summary>The header: the flame, the wordmark and "Backup" at the left, the tenant and backup beside it, and the tabs. Returns the first row below it.</summary>
+        private int RenderHeader(MtScreenBuffer f)
+        {
+            var s = CurrentSnapshot;
+            string backup = s == null ? string.Empty : MtBackupBrowserModel.FormatTime(s.Timestamp) + " UTC" + (s.Status == "complete" ? string.Empty : "  " + s.Status) +
+                "  \u00b7  " + (_snapshot + 1) + " of " + _model.Snapshots.Length;
+            int tabsRow;
+            if (f.Height >= 20 && f.Width >= 60)
+            {
+                for (int r = 0; r < Flame.Length; r++)
+                    f.Put(1, r, Flame[r], (MtStyle)((int)MtStyle.Flame0 + r));
+                int wx = 10;
+                for (int r = 0; r < Wordmark.Length; r++)
+                {
+                    string line = Wordmark[r];
+                    for (int c = 0; c < line.Length; c++)
+                        f.Put(wx + c, r, line[c].ToString(), (MtStyle)((int)MtStyle.Word0 + c * 8 / line.Length));
+                }
+                int bx = wx + Wordmark[0].Length + 2;
+                f.Put(bx, 0, "\u2588\u2580\u2584 \u2584\u2580\u2588 \u2588\u2580\u2580 \u2588\u2584\u2580 \u2588 \u2588 \u2588\u2580\u2588", MtStyle.Title);
+                f.Put(bx, 1, "\u2588\u2580\u2584 \u2588\u2580\u2588 \u2588\u2584\u2584 \u2588 \u2588 \u2588\u2584\u2588 \u2588\u2580\u2580", MtStyle.Title);
+                f.Put(wx, 2, "Tenant ", MtStyle.Dim);
+                f.Put(wx + 7, 2, _model.TenantId, MtStyle.Normal, f.Width - wx - 8);
+                f.Put(wx, 3, "Backup ", MtStyle.Dim);
+                int n = f.Put(wx + 7, 3, backup, MtStyle.Normal, f.Width - wx - 8);
+                _hits.Add(new HitArea(wx + 7, 3, n, 1, row => OpenPicker(PickerPurpose.Browse, _snapshot), null));
+                tabsRow = 4;
+                // The rule under the tabs runs the width of the screen; the active tab's stretch of it is bright.
+                f.Put(0, tabsRow + 1, new string('\u2500', f.Width), MtStyle.TabLine);
+                RenderTabs(f, wx, tabsRow, true);
+                return 6;
+            }
+            int x = 1;
+            x += f.Put(x, 0, "\u25c6 ", MtStyle.Diamond);
+            x += f.Put(x, 0, "Maester Backup", MtStyle.Title);
+            f.Put(x + 2, 0, _model.TenantId + "  \u00b7  " + backup, MtStyle.Dim, f.Width - x - 3);
+            tabsRow = 1;
+            RenderTabs(f, 1, tabsRow, false);
+            return 2;
         }
 
-        private int TabLabel(MtScreenBuffer f, int x, string text, MtBrowserTab tab)
+        /// <summary>The tab strip: an icon, the name and the key of each screen, the active one bright and underlined, and the help key at the right.</summary>
+        private void RenderTabs(MtScreenBuffer f, int x, int y, bool underline)
         {
-            string label = " " + text + " ";
-            int n = f.Put(x, 1, label, Tab == tab ? MtStyle.TabActive : MtStyle.Tab);
+            x += TabLabel(f, x, y, "\u2261", "Browse", "1", MtBrowserTab.Browse, underline);
+            x += TabLabel(f, x, y, "\u21c4", "Compare", "2", MtBrowserTab.Compare, underline);
+            if (_historyObject != null)
+                TabLabel(f, x, y, "\u21ba", "History \u00b7 " + Trim(_historyObject.Label, Math.Max(8, Math.Min(40, f.Width - x - 24))), "3", MtBrowserTab.History, underline);
+            const string help = "? help ";
+            if (f.Width - help.Length > x + 2)
+            {
+                f.Put(f.Width - help.Length, y, "?", MtStyle.TabActive);
+                f.Put(f.Width - help.Length + 1, y, " help", MtStyle.Dim);
+                _hits.Add(new HitArea(f.Width - help.Length, y, help.Length, 1, row => { _help = true; }, null));
+            }
+        }
+
+        private int TabLabel(MtScreenBuffer f, int x, int y, string icon, string name, string key, MtBrowserTab tab, bool underline)
+        {
+            bool active = Tab == tab;
+            int n = 0;
+            n += f.Put(x + n, y, " ", MtStyle.Normal);
+            n += f.Put(x + n, y, icon, active ? MtStyle.Diamond : MtStyle.Dim);
+            n += f.Put(x + n, y, " " + name, active ? MtStyle.TabActive : MtStyle.Tab);
+            n += f.Put(x + n, y, " " + key + " ", MtStyle.Dim);
+            if (underline && active) f.Put(x, y + 1, new string('\u2501', n), MtStyle.TabLineActive);
             var target = tab;
-            _hits.Add(new HitArea(x, 1, n, 1, row =>
+            _hits.Add(new HitArea(x, y, n, underline ? 2 : 1, row =>
             {
                 if (target == MtBrowserTab.Compare) OpenCompare(); else Tab = target;
             }, null));
-            return n + 1;
+            return n + 2;
         }
 
         private void RenderFooter(MtScreenBuffer f)
@@ -494,8 +678,8 @@ namespace Maester.Engine.Backup.Browser
             f.Fill(0, y, f.Width, 1, MtStyle.Bar);
             string text;
             if (_message != null) text = _message;
-            else if (_filtering) text = "Filter " + (_focus == 0 ? "types" : "objects") + ": " + (_focus == 0 ? _typeFilter : _objectFilter) + "_   Enter keep  Esc clear";
-            else if (Tab == MtBrowserTab.Browse) text = "Tab/\u2190\u2192 pane  \u2191\u2193 move  / filter  b backup  h history  2 compare  v volatile  a all types  y copy  ? help  q quit";
+            else if (_filtering) text = "Filter: " + _filter + "_   Enter keep  Esc clear";
+            else if (Tab == MtBrowserTab.Browse) text = "\u2191\u2193 move  \u2192 open  \u2190 close  e open all  / filter  Tab pane  b backup  h history  2 compare  v volatile  y copy  ? help  q quit";
             else if (Tab == MtBrowserTab.Compare) text = "f from  t to  \u2191\u2193 move  Tab pane  s side by side  h history  v volatile  Esc browse  q quit";
             else text = "\u2191\u2193 version  Tab pane  l line blame  v volatile  Esc browse  q quit";
             f.Put(1, y, text, MtStyle.Bar, f.Width - 2);
@@ -504,46 +688,89 @@ namespace Maester.Engine.Backup.Browser
         private void RenderBrowse(MtScreenBuffer f, int y, int h)
         {
             int w = f.Width;
-            int typesW = Math.Max(20, Math.Min(40, w / 4));
-            int objectsW = Math.Max(20, Math.Min(44, w / 4));
-            if (typesW + objectsW + 20 > w) { typesW = w / 3; objectsW = w / 3; }
-            int contentX = typesW + objectsW;
+            int treeW = Math.Max(28, Math.Min(56, w * 2 / 5));
+            if (treeW + 20 > w) treeW = w / 2;
 
-            // Types.
-            string typesTitle = "Types" + (_typeFilter.Length > 0 ? " /" + _typeFilter : string.Empty);
-            DrawList(f, 0, y, typesW, h, typesTitle, _focus == 0, _types, _typeRows.Count, (i, x, row, width, style) =>
+            string title = "Backup" + (_filter.Length > 0 ? "  /" + _filter : string.Empty);
+            DrawList(f, 0, y, treeW, h, title, _focus == 0, _tree, _treeRows.Count, (i, x, row, width, style) =>
             {
-                var t = _typeRows[i];
-                string count = t.IsGap ? StatusLabel(t.Status) : t.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                f.Put(x, row, Trim(t.Type, width - count.Length - 1), style, width);
-                f.Put(x + width - count.Length, row, count, style == MtStyle.Normal ? (t.IsGap ? MtStyle.Gap : MtStyle.Dim) : style);
-            }, row => { _focus = 0; _types.Select(_types.Top + row, _typeRows.Count); LoadObjects(); });
+                var r = _treeRows[i];
+                int indent = r.Level * 2;
+                string arrow = r.Object != null ? "  " : r.Open ? "\u25be " : "\u25b8 ";
+                string right;
+                MtStyle rightStyle = MtStyle.Dim;
+                if (r.Level == 0) { right = r.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + (r.Gaps > 0 ? "  \u26a0" + r.Gaps : string.Empty); if (r.Gaps > 0) rightStyle = MtStyle.Gap; }
+                else if (r.Object == null) { right = r.Type.IsGap ? StatusLabel(r.Type.Status) : r.Type.Count.ToString(System.Globalization.CultureInfo.InvariantCulture); if (r.Type.IsGap) rightStyle = MtStyle.Gap; }
+                else right = string.Empty;
+                MtStyle labelStyle = style != MtStyle.Normal ? style : r.Level == 0 ? MtStyle.Title : MtStyle.Normal;
+                f.Put(x + indent, row, arrow, style != MtStyle.Normal ? style : MtStyle.Diamond);
+                f.Put(x + indent + 2, row, Trim(r.Label, width - indent - 3 - right.Length), labelStyle);
+                if (right.Length > 0) f.Put(x + width - right.Length, row, right, style == MtStyle.Normal ? rightStyle : style);
+            }, row =>
+            {
+                _focus = 0;
+                int index = _tree.Top + row;
+                bool again = index == _tree.Selected;
+                Select(index);
+                var r = SelectedRow;
+                // A click on a product or type opens or closes it; a second click on an object moves to its JSON.
+                if (r != null && r.Object == null) Toggle(r, !r.Open);
+                else if (again) _focus = 1;
+            });
 
-            // Objects.
-            var type = SelectedType;
-            string objectsTitle = (type == null ? "Objects" : Trim(type.Type, objectsW - 12)) + (_objectFilter.Length > 0 ? " /" + _objectFilter : string.Empty);
-            DrawList(f, typesW, y, objectsW, h, objectsTitle, _focus == 1, _objects, _objectRows.Count, (i, x, row, width, style) =>
-            {
-                f.Put(x, row, _objectRows[i].Label, style, width);
-            }, row => { _focus = 1; _objects.Select(_objects.Top + row, _objectRows.Count); LoadJson(); });
-            if (_objectRows.Count == 0 && type != null)
-            {
-                string why = type.IsGap ? "Not read: " + StatusLabel(type.Status) : "No objects";
-                f.Put(typesW + 2, y + 2, why, type.IsGap ? MtStyle.Gap : MtStyle.Dim, objectsW - 3);
-            }
-
-            // Content.
+            int contentX = treeW;
+            var current = SelectedRow;
             var obj = SelectedObject;
-            string title = obj == null ? "Object" : Trim(obj.Label, w - contentX - 20) + (_showVolatile ? "" : "  (volatile hidden)");
-            DrawFrame(f, contentX, y, w - contentX, h, title, _focus == 2);
-            int innerH = h - 2;
+            string contentTitle = obj != null ? Trim(obj.Label, w - contentX - 24) + (_showVolatile ? string.Empty : "  \u00b7 volatile hidden")
+                : current == null ? "Object" : current.Type != null ? current.Type.Type : current.Label;
+            DrawFrame(f, contentX, y, w - contentX, h, contentTitle, _focus == 1);
+            int innerH = h - 2, innerW = w - contentX - 4;
+            if (obj == null)
+            {
+                RenderSummary(f, contentX + 2, y + 1, innerW, innerH, current);
+                return;
+            }
             _json.Clamp(_jsonLines.Count, innerH);
             for (int r = 0; r < innerH && _json.Top + r < _jsonLines.Count; r++)
             {
                 var line = _jsonLines[_json.Top + r];
-                PutJson(f, contentX + 1, y + 1 + r, line.Text, line.Volatile ? MtStyle.Dim : MtStyle.Normal, w - contentX - 2);
+                PutJson(f, contentX + 2, y + 1 + r, line.Text, line.Volatile ? MtStyle.Dim : MtStyle.Normal, innerW);
             }
-            _hits.Add(new HitArea(contentX, y, w - contentX, h, row => { _focus = 2; }, input => _json.Scroll(input, _jsonLines.Count, innerH)));
+            ScrollThumb(f, contentX + (w - contentX) - 1, y, innerH, _json.Top, _jsonLines.Count, _focus == 1);
+            _hits.Add(new HitArea(contentX, y, w - contentX, h, row => { _focus = 1; }, input => _json.Scroll(input, _jsonLines.Count, innerH)));
+        }
+
+        /// <summary>What the content pane shows for a product or a type: what it holds, and the gaps.</summary>
+        private void RenderSummary(MtScreenBuffer f, int x, int y, int w, int h, TreeRow row)
+        {
+            if (row == null) { f.Put(x, y + 1, "This backup holds no objects.", MtStyle.Dim, w); return; }
+            int r = y + 1;
+            if (row.Type == null)
+            {
+                f.Put(x, r++, row.Label, MtStyle.Title, w);
+                var types = _model.GetTypes(CurrentSnapshot.SnapshotId, _showSkipped).FindAll(t => t.Service == row.Product);
+                f.Put(x, r++, Plural(types.Count, "type") + ", " + Plural(row.Count, "object") + (row.Gaps > 0 ? ", " + row.Gaps + " not read in full" : string.Empty), MtStyle.Dim, w);
+                r++;
+                foreach (var t in types)
+                {
+                    if (r >= y + h) break;
+                    string right = t.IsGap ? StatusLabel(t.Status) : t.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    f.Put(x, r, Trim(TypeName(t.Type), w - right.Length - 2), MtStyle.Normal);
+                    f.Put(x + w - right.Length, r, right, t.IsGap ? MtStyle.Gap : MtStyle.Dim);
+                    r++;
+                }
+            }
+            else
+            {
+                f.Put(x, r++, row.Type.Type, MtStyle.Title, w);
+                if (row.Type.IsGap)
+                {
+                    f.Put(x, r++, "Not read in this backup: " + StatusLabel(row.Type.Status) + ".", MtStyle.Gap, w);
+                    f.Put(x, r++, "Its objects are not in the backup, and Compare does not report them as removed.", MtStyle.Dim, w);
+                }
+                else f.Put(x, r++, Plural(row.Type.Count, "object"), MtStyle.Dim, w);
+            }
+            if (r + 1 < y + h) f.Put(x, Math.Min(y + h - 1, r + 1), "\u2192 or Enter opens it.", MtStyle.Dim, w);
         }
 
         private void RenderCompare(MtScreenBuffer f, int y, int h)
@@ -671,9 +898,12 @@ namespace Maester.Engine.Backup.Browser
                 "Maester Backup browser",
                 "",
                 "1 2 3        Browse, Compare, History",
-                "Tab \u2190 \u2192      move between panes",
+                "Tab          move between panes",
                 "\u2191 \u2193 j k      move;  PgUp PgDn Home End",
-                "/            filter types or objects",
+                "\u2192 Enter      open a product or type",
+                "\u2190 Backspace  close it, or go to its parent",
+                "Space        open or close;  e  open or close all",
+                "/            filter the tree",
                 "b            choose the backup to browse",
                 "h            history of the selected object",
                 "l            line blame (in History)",
@@ -684,7 +914,7 @@ namespace Maester.Engine.Backup.Browser
                 "y            copy the object's JSON",
                 "q  Ctrl+C    quit",
                 "",
-                "Mouse: click to select, wheel to scroll.",
+                "Mouse: click to select or open, wheel to scroll.",
                 "Press any key to close.",
             };
             int w = Math.Min(f.Width - 2, 54), h = Math.Min(f.Height - 2, lines.Length + 2);
@@ -709,12 +939,7 @@ namespace Maester.Engine.Backup.Browser
                 if (style != MtStyle.Normal) f.Fill(x + 1, y + 1 + r, innerW, 1, style);
                 paint(i, x + 2, y + 1 + r, innerW - 2, style);
             }
-            if (count > innerH && innerH > 0)
-            {
-                // A scroll bar thumb on the right border.
-                int thumb = (int)((long)state.Top * (innerH - 1) / Math.Max(1, count - innerH));
-                f.Put(x + w - 1, y + 1 + Math.Min(innerH - 1, thumb), "\u2588", focused ? MtStyle.TitleActive : MtStyle.Dim);
-            }
+            ScrollThumb(f, x + w - 1, y, innerH, state.Top, count, focused);
             _hits.Add(new HitArea(x + 1, y + 1, innerW, innerH, row => { if (state.Top + row < count) click(row); },
                 input => { if (state.Navigate(input, count, innerH)) click(state.Selected - state.Top); }));
         }
@@ -765,18 +990,31 @@ namespace Maester.Engine.Backup.Browser
             _hits.Add(new HitArea(x, y, w, h, null, input => view.Scroll(input, rows.Count, innerH)));
         }
 
+        /// <summary>A rounded box in the dashboard's style: a Maester red outline (bright when focused) with "\u25c6 title" in the top border.</summary>
         private static void DrawFrame(MtScreenBuffer f, int x, int y, int w, int h, string title, bool focused)
         {
             if (w < 2 || h < 2) return;
-            MtStyle border = focused ? MtStyle.Accent : MtStyle.Dim;
-            f.Put(x, y, "\u250c" + new string('\u2500', w - 2) + "\u2510", border);
+            MtStyle border = focused ? MtStyle.BorderFocus : MtStyle.Border;
+            f.Put(x, y, "\u256d" + new string('\u2500', w - 2) + "\u256e", border);
             for (int r = 1; r < h - 1; r++)
             {
                 f.Put(x, y + r, "\u2502", border);
                 f.Put(x + w - 1, y + r, "\u2502", border);
             }
-            f.Put(x, y + h - 1, "\u2514" + new string('\u2500', w - 2) + "\u2518", border);
-            if (!string.IsNullOrEmpty(title)) f.Put(x + 2, y, " " + title + " ", focused ? MtStyle.TitleActive : MtStyle.Title, w - 4);
+            f.Put(x, y + h - 1, "\u2570" + new string('\u2500', w - 2) + "\u256f", border);
+            if (!string.IsNullOrEmpty(title) && w > 8)
+            {
+                int n = f.Put(x + 2, y, " \u25c6 ", focused ? MtStyle.Diamond : MtStyle.Border);
+                n += f.Put(x + 2 + n, y, Trim(title, w - 8), MtStyle.Title);
+                f.Put(x + 2 + n, y, " ", border);
+            }
+        }
+
+        private static void ScrollThumb(MtScreenBuffer f, int x, int y, int innerH, int top, int count, bool focused)
+        {
+            if (count <= innerH || innerH <= 0) return;
+            int thumb = (int)((long)top * (innerH - 1) / Math.Max(1, count - innerH));
+            f.Put(x, y + 1 + Math.Min(innerH - 1, thumb), "\u2503", focused ? MtStyle.BorderFocus : MtStyle.Border);
         }
 
         /// <summary>Writes a JSON line with property names in the accent colour.</summary>
@@ -833,6 +1071,27 @@ namespace Maester.Engine.Backup.Browser
         #endregion
 
         private enum PickerPurpose { None, Browse, CompareFrom, CompareTo }
+
+        /// <summary>A row of the Browse tree: a product (level 0), a type (1) or an object (2).</summary>
+        private sealed class TreeRow
+        {
+            public int Level;
+            public string Product;
+            public MtBrowserTypeRow Type;
+            public MtBrowserObjectRow Object;
+            public string Label;
+            public bool Open;
+            public int Count;
+            public int Gaps;
+
+            public bool SameAs(TreeRow other)
+            {
+                if (other == null || other.Level != Level || other.Product != Product) return false;
+                if (Level == 0) return true;
+                if (other.Type.Type != Type.Type) return false;
+                return Level == 1 || string.Equals(other.Object.Key, Object.Key, StringComparison.OrdinalIgnoreCase);
+            }
+        }
 
         private sealed class HitArea
         {

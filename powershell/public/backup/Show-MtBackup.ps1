@@ -71,5 +71,10 @@
         throw 'Show-MtBackup needs an interactive console. In a script, read backups with Get-MtBackup, Get-MtBackupObject and Compare-MtBackup.'
     }
 
-    [Maester.Engine.Backup.Browser.MtBackupBrowser]::Run($store, $TenantId)
+    # Show each product by the name the report uses (entra is Entra ID).
+    $productNames = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($product in @((Get-MtTaxonomy).Products)) {
+        if ($product.Key -and $product.Name) { $productNames[$product.Key] = $product.Name }
+    }
+    [Maester.Engine.Backup.Browser.MtBackupBrowser]::Run($store, $TenantId, $productNames)
 }
