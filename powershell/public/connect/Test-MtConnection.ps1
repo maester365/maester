@@ -246,6 +246,13 @@
                     Write-Debug "Teams: $false"
                 }
             }
+            if (-not $IsConnected) {
+                $restConnection = Get-MtServiceRestConnectionSummary -Service Teams
+                if ($restConnection) {
+                    $MtConnections.Teams = $restConnection
+                    $IsConnected = $true
+                }
+            }
             Write-Verbose "Teams: $IsConnected"
             if (!$IsConnected) { $ConnectionState = $false }
         }

@@ -11,7 +11,7 @@
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('ExchangeOnline', 'SecurityCompliance')]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
         [string] $Service,
 
         [Parameter()]
@@ -31,6 +31,13 @@
             O365USGovGCCHigh = 'https://ps.compliance.protection.office365.us'
             O365USGovDoD     = 'https://l5.ps.compliance.protection.office365.us'
             O365China        = 'https://ps.compliance.protection.partner.outlook.cn'
+        }
+        # The Teams configuration API the MicrosoftTeams module calls (Skype.Policy).
+        Teams              = @{
+            O365Default      = 'https://api.interfaces.records.teams.microsoft.com'
+            O365USGovGCCHigh = 'https://api.interfaces.records.gov.teams.microsoft.us'
+            O365USGovDoD     = 'https://api.interfaces.records.dod.teams.microsoft.us'
+            O365China        = 'https://api.interfaces.records.teams.microsoftonline.cn'
         }
     }
     return $endpoints[$Service][$Environment]

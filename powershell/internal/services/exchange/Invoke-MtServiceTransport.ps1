@@ -27,17 +27,33 @@
         [hashtable] $Parameters = @{}
     )
 
-    $body = @{ CmdletInput = @{ CmdletName = $Command; Parameters = $Parameters } } |
-        ConvertTo-Json -Depth 10 -Compress
     $token = ConvertFrom-SecureString -SecureString $Connection.AccessToken -AsPlainText
-    $headers = @{
-        Authorization      = "Bearer $token"
-        'X-AnchorMailbox'  = "UPN:SystemMailbox{bb558c35-97f1-4cb9-8ff7-d53741dc928c}@$($Connection.Organization)"
-        'X-ResponseFormat' = 'json'
-        Accept             = 'application/json; odata.metadata=minimal'
-    }
     $baseUri = [uri]$Connection.BaseUri
-    $uri = '{0}/adminapi/beta/{1}/InvokeCommand' -f $baseUri.GetLeftPart([System.UriPartial]::Authority), [uri]::EscapeDataString($Connection.TenantId)
+    $authority = $baseUri.GetLeftPart([System.UriPartial]::Authority)
+    if ($Connection.Service -eq 'Teams') {
+        # Teams: one GET per configuration type, which returns every policy of that type.
+        $configurationType = Get-MtTeamsConfigurationType -Command $Command
+        if (-not $configurationType) { throw "$Command has no REST form that Maester knows." }
+        $method = 'Get'
+        $body = $null
+        $eventService = 'Teams'
+        $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json' }
+        $uri = '{0}/Skype.Policy/configurations/{1}' -f $authority, $configurationType
+    } else {
+        $method = 'Post'
+        $body = @{ CmdletInput = @{ CmdletName = $Command; Parameters = $Parameters } } |
+            ConvertTo-Json -Depth 10 -Compress
+        $eventService = 'Exchange'
+        $headers = @{
+            Authorization      = "Bearer $token"
+            'X-AnchorMailbox'  = "UPN:SystemMailbox{bb558c35-97f1-4cb9-8ff7-d53741dc928c}@$($Connection.Organization)"
+            'X-ResponseFormat' = 'json'
+            Accept             = 'application/json; odata.metadata=minimal'
+        }
+        $uri = '{0}/adminapi/beta/{1}/InvokeCommand' -f $authority, [uri]::EscapeDataString($Connection.TenantId)
+    }
+    $request = @{ Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; ErrorAction = 'Stop' }
+    if ($body) { $request['Body'] = $body; $request['ContentType'] = 'application/json' }
 
     $pages = [System.Collections.Generic.List[string]]::new()
     $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
@@ -48,8 +64,7 @@
             $attempt = 0
             while ($true) {
                 $attempt++
-                $response = Invoke-WebRequest -Uri $uri -Method Post -Headers $headers -Body $body `
-                    -ContentType 'application/json' -SkipHttpErrorCheck -ErrorAction Stop
+                $response = Invoke-WebRequest -Uri $uri @request
                 $status = [int]$response.StatusCode
                 if ($status -in 429, 503, 504 -and $attempt -lt 4) {
                     $wait = 0
@@ -70,7 +85,11 @@
             $pages.Add($content)
 
             $next = $null
-            try { $next = ($content | ConvertFrom-Json -Depth 5 -ErrorAction Stop).'@odata.nextLink' } catch { $next = $null }
+            try {
+                # Teams answers with a bare array, which has no next page.
+                $json = $content | ConvertFrom-Json -Depth 5 -ErrorAction Stop
+                if ($json -isnot [array]) { $next = [string]$json.'@odata.nextLink' }
+            } catch { $next = $null }
             if ($next) {
                 $nextUri = [uri]$next
                 # Never send the token to another host than the one the connection names.
@@ -86,7 +105,7 @@
         $answered = $true
     } finally {
         if ($requestClock) {
-            Send-MtRunRequestEvent -Service Exchange -Method POST -Path $Command -Status $status -Failed:(-not $answered) -Clock $requestClock
+            Send-MtRunRequestEvent -Service $eventService -Method $method.ToUpperInvariant() -Path $Command -Status $status -Failed:(-not $answered) -Clock $requestClock
         }
     }
     return , $pages.ToArray()

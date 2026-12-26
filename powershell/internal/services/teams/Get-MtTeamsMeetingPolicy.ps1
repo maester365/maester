@@ -7,7 +7,7 @@
     )
 
     if (-not $__MtSession.TeamsCache.ContainsKey('MeetingPolicies')) {
-        $__MtSession.TeamsCache['MeetingPolicies'] = @(Get-CsTeamsMeetingPolicy -ErrorAction Stop)
+        $__MtSession.TeamsCache['MeetingPolicies'] = @(Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy)
     }
 
     $allPolicies = @($__MtSession.TeamsCache['MeetingPolicies'])

@@ -47,7 +47,7 @@
 
     Write-Verbose 'Test-MtCisThirdPartyFileSharing: Checking that only approved third-party cloud storage services are turned on in Teams'
 
-    $clientConfig = Get-CsTeamsClientConfiguration -Identity Global
+    $clientConfig = Invoke-MtTeamsCommand -Command Get-CsTeamsClientConfiguration -Identity Global
     if ($null -eq $clientConfig) {
         Add-MtTestResultDetail -Result 'The Global Teams client configuration was not returned, so the third-party cloud storage settings could not be confirmed.'
         return $false

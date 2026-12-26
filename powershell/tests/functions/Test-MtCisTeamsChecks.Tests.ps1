@@ -1,7 +1,7 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
     . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
-    Use-MtModuleFunction -Name Test-MtCisZAP, Test-MtCisThirdPartyFileSharing, Test-MtCisThirdPartyAndCustomApps, Test-MtCisTeamsReportSecurityConcerns
+    Use-MtModuleFunction -Name Test-MtCisZAP, Test-MtCisThirdPartyFileSharing, Test-MtCisThirdPartyAndCustomApps, Test-MtCisTeamsReportSecurityConcerns, Invoke-MtTeamsCommand
 
     # MicrosoftTeams is optional; stubs let its cmdlets be mocked when it is not installed.
     $script:stubs = @()
@@ -85,8 +85,9 @@ Describe 'CIS unmanaged Teams user settings' {
         }
         $script:GlobalPolicy = $null
         Mock Add-MtTestResultDetail { param($Result) $script:Result = $Result }
-        Mock Get-CsTenantFederationConfiguration { $script:Federation }
-        Mock Get-CsExternalAccessPolicy {
+        # The tests read Teams through Invoke-MtTeamsCommand, which runs the cmdlet in the module's scope.
+        Mock -ModuleName Maester Get-CsTenantFederationConfiguration { $script:Federation }
+        Mock -ModuleName Maester Get-CsExternalAccessPolicy {
             if ($null -eq $script:GlobalPolicy) { throw 'The Global policy lookup should not run.' }
             $script:GlobalPolicy
         }
@@ -95,13 +96,13 @@ Describe 'CIS unmanaged Teams user settings' {
     It 'passes 8.2.2 without looking up the Global policy when the organization setting is false' {
         Test-MtCisCommunicateWithUnmanagedTeamsUsers | Should -BeTrue
         $script:Result | Should -Match ([regex]::Escape('| AllowTeamsConsumer (organization settings) | False | ✅ Pass |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 0 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 0 -Exactly
     }
 
     It 'passes 8.2.3 without looking up the Global policy when the organization setting is false' {
         Test-MtCisCommunicateInitiateExternalTeamsUsers | Should -BeTrue
         $script:Result | Should -Match ([regex]::Escape('| AllowTeamsConsumerInbound (organization settings) | False | ✅ Pass |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 0 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 0 -Exactly
     }
 
     It 'uses the Global policy fallback and reports pass/fail for 8.2.2 when the organization setting is enabled' {
@@ -114,7 +115,7 @@ Describe 'CIS unmanaged Teams user settings' {
         $script:GlobalPolicy.EnableTeamsConsumerAccess = $true
         Test-MtCisCommunicateWithUnmanagedTeamsUsers | Should -BeFalse
         $script:Result | Should -Match ([regex]::Escape('| EnableTeamsConsumerAccess (Global external access policy) | True | ❌ Fail |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 2 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 2 -Exactly
     }
 
     It 'uses the Global policy fallback and reports pass/fail for 8.2.3 when the organization setting is enabled' {
@@ -127,7 +128,7 @@ Describe 'CIS unmanaged Teams user settings' {
         $script:GlobalPolicy.EnableTeamsConsumerInbound = $true
         Test-MtCisCommunicateInitiateExternalTeamsUsers | Should -BeFalse
         $script:Result | Should -Match ([regex]::Escape('| EnableTeamsConsumerInbound (Global external access policy) | True | ❌ Fail |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 2 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 2 -Exactly
     }
 }
 

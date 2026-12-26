@@ -28,7 +28,7 @@
         }
     } else {
         if (-not $__MtSession.TeamsCache.ContainsKey('AppPermissionPolicies')) {
-            $__MtSession.TeamsCache['AppPermissionPolicies'] = @(Get-CsTeamsAppPermissionPolicy -ErrorAction Stop)
+            $__MtSession.TeamsCache['AppPermissionPolicies'] = @(Invoke-MtTeamsCommand -Command Get-CsTeamsAppPermissionPolicy)
         }
         $policies = @($__MtSession.TeamsCache['AppPermissionPolicies'])
         if ($policies.Count -eq 0) {

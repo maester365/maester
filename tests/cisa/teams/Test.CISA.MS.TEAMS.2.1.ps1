@@ -52,12 +52,14 @@
             }
 
             $domainPolicy = $allowedDomains.Value
-            $allowAllKnownDomains = ($domainPolicy.PSObject.TypeNames -join ' ') -match 'AllowAllKnownDomains'
+            $allowAllKnownDomains = Test-MtTeamsAllowAllKnownDomain -AllowedDomains $domainPolicy
             if ($allowAllKnownDomains) {
                 $domainDisplay = 'AllowAllKnownDomains'
             }
             elseif ($domainPolicy.PSObject.Properties['AllowedDomain']) {
-                $domainDisplay = @($domainPolicy.AllowedDomain) -join ', '
+                $domainDisplay = @($domainPolicy.AllowedDomain | ForEach-Object {
+                        if ($_.PSObject.Properties['Domain']) { $_.Domain } else { "$_" }
+                    }) -join ', '
             }
             else {
                 $domainDisplay = "$domainPolicy"

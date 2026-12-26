@@ -252,3 +252,90 @@ Describe 'Test-MtOrcaMdoAvailable' {
         InModuleScope Maester { Test-MtOrcaMdoAvailable } | Should -BeFalse
     }
 }
+
+Describe 'Teams over REST' {
+    BeforeAll {
+        if (-not (Get-Command Get-CsTeamsMeetingPolicy -ErrorAction SilentlyContinue)) {
+            function global:Get-CsTeamsMeetingPolicy { [CmdletBinding()] param($Identity) }
+            $script:removeTeamsStub = $true
+        }
+    }
+    AfterAll {
+        if ($script:removeTeamsStub) { Remove-Item -Path Function:\Get-CsTeamsMeetingPolicy -ErrorAction SilentlyContinue }
+    }
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.TeamsCache = @{} }
+    }
+
+    It 'keeps a Teams token without an organization, on the Teams host' {
+        Set-MtServiceToken -Service Teams -AccessToken (New-TestToken)
+        InModuleScope Maester { $__MtSession.ServiceTokens['Teams'].BaseUri | Should -Be 'https://api.interfaces.records.teams.microsoft.com' }
+        Test-MtConnection -Service Teams | Should -BeTrue
+    }
+
+    It 'still needs an organization for Exchange Online' {
+        { Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) } | Should -Throw '*Organization*'
+    }
+
+    It 'reads the policy type with a GET and picks the Identity from it' {
+        Set-MtServiceToken -Service Teams -AccessToken (New-TestToken)
+        Mock -ModuleName Maester Invoke-WebRequest {
+            [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = '[{"Identity":"Global","AllowAnonymousUsersToJoinMeeting":false},{"Identity":"Tag:Guests","AllowAnonymousUsersToJoinMeeting":true}]' }
+        }
+        $global = Invoke-MtServiceCommand -Service Teams -Command Get-CsTeamsMeetingPolicy -Parameters @{ Identity = 'Global' }
+        @($global).Count | Should -Be 1
+        $global.AllowAnonymousUsersToJoinMeeting | Should -BeFalse
+        $tag = Invoke-MtServiceCommand -Service Teams -Command Get-CsTeamsMeetingPolicy -Parameters @{ Identity = 'Guests' }
+        $tag.Identity | Should -Be 'Tag:Guests'
+        @(Invoke-MtServiceCommand -Service Teams -Command Get-CsTeamsMeetingPolicy).Count | Should -Be 2
+        # One request: the type is read once and cached, whatever the Identity.
+        Should -Invoke -ModuleName Maester Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+            $Method -eq 'Get' -and $Uri -eq 'https://api.interfaces.records.teams.microsoft.com/Skype.Policy/configurations/TeamsMeetingPolicy'
+        }
+    }
+
+    It 'refuses a Teams cmdlet with no REST form, and parameters other than Identity' {
+        Set-MtServiceToken -Service Teams -AccessToken (New-TestToken)
+        { Invoke-MtServiceCommand -Service Teams -Command Get-CsTeamsSettingsCustomApp } | Should -Throw '*no REST form*'
+        { Invoke-MtServiceCommand -Service Teams -Command Get-CsTeamsMeetingPolicy -Parameters @{ Filter = 'x' } } | Should -Throw '*only -Identity*'
+    }
+
+    It 'Invoke-MtTeamsCommand reads over REST with a token' {
+        Set-MtServiceToken -Service Teams -AccessToken (New-TestToken)
+        Mock -ModuleName Maester Invoke-MtServiceTransport { , @('[{"Identity":"Global","AllowPSTNUsersToBypassLobby":false}]') }
+        Mock -ModuleName Maester Get-CsTeamsMeetingPolicy { throw 'should not be called' }
+        $policy = InModuleScope Maester { Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global }
+        $policy.Identity | Should -Be 'Global'
+    }
+
+    It 'Invoke-MtTeamsCommand runs the module''s command without a token' {
+        Mock -ModuleName Maester Get-CsTeamsMeetingPolicy { [pscustomobject]@{ Identity = $Identity } }
+        $policy = InModuleScope Maester { Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global }
+        $policy.Identity | Should -Be 'Global'
+    }
+}
+
+Describe 'Test-MtTeamsAllowAllKnownDomain' {
+    It 'reads the module form: a type name with AllowAllKnownDomains' {
+        $value = [pscustomobject]@{}
+        $value.PSObject.TypeNames.Insert(0, 'Deserialized.Microsoft.Rtc.Management.WritableConfig.Policy.Edge.AllowAllKnownDomains')
+        InModuleScope Maester -Parameters @{ Value = $value } { param($Value) Test-MtTeamsAllowAllKnownDomain -AllowedDomains $Value } | Should -BeTrue
+    }
+
+    It 'reads the REST form: an empty object' {
+        $value = InModuleScope Maester { (ConvertFrom-MtServiceJson -Page '[{"Identity":"Global","AllowedDomains":{}}]')[0].AllowedDomains }
+        InModuleScope Maester -Parameters @{ Value = $value } { param($Value) Test-MtTeamsAllowAllKnownDomain -AllowedDomains $Value } | Should -BeTrue
+    }
+
+    It 'is false for a list of domains, from the module or over REST' {
+        $rest = InModuleScope Maester { (ConvertFrom-MtServiceJson -Page '[{"Identity":"Global","AllowedDomains":{"AllowedDomain":[{"Domain":"contoso.example"}]}}]')[0].AllowedDomains }
+        $module = [pscustomobject]@{ AllowedDomain = @('Domain=contoso.example') }
+        foreach ($value in $rest, $module) {
+            InModuleScope Maester -Parameters @{ Value = $value } { param($Value) Test-MtTeamsAllowAllKnownDomain -AllowedDomains $Value } | Should -BeFalse
+        }
+    }
+
+    It 'is false when there is no value' {
+        InModuleScope Maester { Test-MtTeamsAllowAllKnownDomain -AllowedDomains $null } | Should -BeFalse
+    }
+}

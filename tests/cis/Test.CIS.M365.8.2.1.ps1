@@ -36,18 +36,15 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsExternalDomainsRestricted: Checking the external access and federation settings'
-    $externalAccessPolicy = Get-CsExternalAccessPolicy -Identity Global
-    $federation = Get-CsTenantFederationConfiguration
+    $externalAccessPolicy = Invoke-MtTeamsCommand -Command Get-CsExternalAccessPolicy -Identity Global
+    $federation = Invoke-MtTeamsCommand -Command Get-CsTenantFederationConfiguration
 
     $enableFederation = $externalAccessPolicy.EnableFederationAccess
     $allowFederatedUsers = $federation.AllowFederatedUsers
     $allowedDomains = $federation.AllowedDomains
 
-    # The Teams module returns AllowedDomains as a deserialized object. For "allow all known domains" the type name
-    # and the string value contain AllowAllKnownDomains and the JSON is empty ({}). A list of domains has an
-    # AllowedDomain property and a string value such as Domain=contoso.com.
-    $allowAllKnownDomains = ($null -ne $allowedDomains) -and
-        ("$($allowedDomains.PSObject.TypeNames -join ' ') $allowedDomains" -match 'AllowAllKnownDomains')
+    # "Allow all known domains" reads differently from the module and over REST; the helper knows both.
+    $allowAllKnownDomains = Test-MtTeamsAllowAllKnownDomain -AllowedDomains $allowedDomains
 
     $testResult = ($enableFederation -eq $false) -or
         ($allowFederatedUsers -eq $false) -or
