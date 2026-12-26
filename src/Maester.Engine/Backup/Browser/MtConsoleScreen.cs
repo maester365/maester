@@ -18,6 +18,8 @@ namespace Maester.Engine.Backup.Browser
         Word0, Word1, Word2, Word3, Word4, Word5, Word6, Word7,
         /// <summary>The rule under the tabs, and the active tab's stretch of it.</summary>
         TabLine, TabLineActive,
+        /// <summary>JSON in the colours of VS Code's Dark+ theme.</summary>
+        JsonKey, JsonString, JsonNumber, JsonLiteral, JsonPunctuation,
     }
 
     /// <summary>
@@ -377,6 +379,13 @@ namespace Maester.Engine.Backup.Browser
         private static readonly string[] TrueColorPrograms = { "vscode", "iTerm.app", "WezTerm", "WarpTerminal", "ghostty" };
         private static readonly int[] MaesterRed = { 170, 38, 48 };
         private static readonly int[] MaesterAccent = { 255, 106, 61 };
+        private static readonly int[] AddedRgb = { 137, 209, 133 };
+        private static readonly int[] RemovedRgb = { 244, 135, 113 };
+        private static readonly int[] JsonKeyRgb = { 156, 220, 254 };
+        private static readonly int[] JsonStringRgb = { 206, 145, 120 };
+        private static readonly int[] JsonNumberRgb = { 181, 206, 168 };
+        private static readonly int[] JsonLiteralRgb = { 86, 156, 214 };
+        private static readonly int[] JsonPunctuationRgb = { 212, 212, 212 };
 
         // The flame's gradient (top 247,148,29 to bottom 214,40,47) and the wordmark's (229,36,59 > 255,106,61 > 255,181,71).
         private static readonly int[][] FlameRgb = { new[] { 247, 148, 29 }, new[] { 239, 121, 33 }, new[] { 231, 94, 38 }, new[] { 222, 67, 42 }, new[] { 214, 40, 47 } };
@@ -413,13 +422,20 @@ namespace Maester.Engine.Backup.Browser
                 // A dark Maester red behind the selected row, with soft white text that stays easy to read.
                 case MtStyle.Selected: return TrueColor ? Esc + "[0;38;2;255;236;230;48;2;84;28;34m" : Esc + "[0;97;48;5;52m";
                 case MtStyle.SelectedInactive: return TrueColor ? Esc + "[0;38;2;214;206;204;48;2;46;36;38m" : Esc + "[0;37;48;5;236m";
-                case MtStyle.Added: return Esc + "[0;32m";
-                case MtStyle.Removed: return Esc + "[0;31m";
+                // Diff lines in VS Code's softer green and red, which read better on a dark background than the basic ones.
+                case MtStyle.Added: return Rgb(AddedRgb, 114);
+                case MtStyle.Removed: return Rgb(RemovedRgb, 210);
                 case MtStyle.Gap: return Esc + "[0;38;5;215m";
                 case MtStyle.Accent: return Rgb(MaesterAccent, 209);
                 case MtStyle.Tab: return Esc + "[0;38;5;247m";
                 case MtStyle.TabActive: return Esc + "[0;1;97m";
                 case MtStyle.TabLine: return Esc + "[0;38;5;238m";
+                // VS Code Dark+: keys #9CDCFE, strings #CE9178, numbers #B5CEA8, true/false/null #569CD6, punctuation #D4D4D4.
+                case MtStyle.JsonKey: return Rgb(JsonKeyRgb, 117);
+                case MtStyle.JsonString: return Rgb(JsonStringRgb, 180);
+                case MtStyle.JsonNumber: return Rgb(JsonNumberRgb, 151);
+                case MtStyle.JsonLiteral: return Rgb(JsonLiteralRgb, 74);
+                case MtStyle.JsonPunctuation: return Rgb(JsonPunctuationRgb, 252);
                 case MtStyle.TabLineActive: return Rgb(MaesterAccent, 209, "0;1");
                 case MtStyle.Changed: return Esc + "[0;38;5;215m";
                 default: return Esc + "[0m";

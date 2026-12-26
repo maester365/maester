@@ -1426,30 +1426,44 @@ namespace Maester.Engine.Backup.Browser
         }
 
         /// <summary>Writes a JSON line with property names in the accent colour.</summary>
+        /// <summary>
+        /// Writes one line of pretty-printed JSON in the colours of VS Code's Dark+ theme: property names light blue,
+        /// strings orange, numbers pale green, true, false and null blue, punctuation grey.
+        /// </summary>
         private static void PutJson(MtScreenBuffer f, int x, int y, string text, MtStyle style, int width)
         {
             if (style != MtStyle.Normal) { f.Put(x, y, text, style, width); return; }
-            int indent = 0;
-            while (indent < text.Length && text[indent] == ' ') indent++;
-            int colon = -1;
-            if (indent < text.Length && text[indent] == '"')
+            int i = 0, col = 0;
+            while (i < text.Length && col < width)
             {
-                // The end of the quoted name, skipping escaped quotes.
-                int i = indent + 1;
-                while (i < text.Length)
+                char c = text[i];
+                int start = i;
+                MtStyle token;
+                if (c == '"')
                 {
-                    if (text[i] == '\\') { i += 2; continue; }
-                    if (text[i] == '"')
-                    {
-                        if (i + 1 < text.Length && text[i + 1] == ':') { colon = i + 1; }
-                        break;
-                    }
+                    // A quoted string, skipping escaped quotes; a property name when a colon follows.
                     i++;
+                    while (i < text.Length && text[i] != '"') i += text[i] == '\\' ? 2 : 1;
+                    i = Math.Min(text.Length, i + 1);
+                    token = i < text.Length && text[i] == ':' ? MtStyle.JsonKey : MtStyle.JsonString;
                 }
+                else if (c == '-' || char.IsDigit(c))
+                {
+                    while (i < text.Length && (char.IsDigit(text[i]) || "+-.eE".IndexOf(text[i]) >= 0)) i++;
+                    token = MtStyle.JsonNumber;
+                }
+                else if (char.IsLetter(c))
+                {
+                    while (i < text.Length && char.IsLetter(text[i])) i++;
+                    token = MtStyle.JsonLiteral;
+                }
+                else
+                {
+                    while (i < text.Length && text[i] != '"' && text[i] != '-' && !char.IsLetterOrDigit(text[i])) i++;
+                    token = MtStyle.JsonPunctuation;
+                }
+                col += f.Put(x + col, y, text.Substring(start, i - start), token, width - col);
             }
-            if (colon < 0) { f.Put(x, y, text, MtStyle.Normal, width); return; }
-            int n = f.Put(x, y, text.Substring(0, colon), MtStyle.Accent, width);
-            if (n < width) f.Put(x + n, y, text.Substring(colon), MtStyle.Normal, width - n);
         }
 
         private static string StatusLabel(string status)
