@@ -140,6 +140,38 @@ Compare-MtBackup -From '20261220T014500Z_<tenant id>' -To '20261226T014500Z_<ten
 With `-To` alone it compares that snapshot with the one before it. With `-From` alone it compares that snapshot with
 the latest one.
 
+### Browse backups in the console
+
+`Show-MtBackup` opens the store full screen in the console, so you can look around with the keyboard or the mouse
+instead of piping commands:
+
+```powershell
+Show-MtBackup
+Show-MtBackup -Path ~/backups/contoso -TenantId '<tenant id>'
+```
+
+It has four screens:
+
+- **Browse** (`1`): three panes. On the left, the backup's products (Entra ID, Intune and the rest), each opening to
+  its types with their object counts and gaps; in the middle, the objects of the selected type; on the right, the
+  selected object's JSON. The objects pane draws only the rows on screen, so a type with 100,000 users scrolls as
+  quickly as one with ten. `→` or `Enter` moves right (open a product, then its objects, then the JSON), `←` moves
+  back, `/` filters the types or the objects by name, and `b` chooses another backup.
+- **Search** (`s` or `Ctrl+F`): looks for text inside the objects, not only their names, so a user's UPN, an app ID or
+  a group ID finds the objects that hold it. It searches the selected type, its product or the whole backup (`Tab`
+  switches), shows each match with the property that holds the text, and lists results while it reads. `Enter` opens
+  the match in Browse.
+- **Compare** (`2`): what was added, removed and changed between two backups (by default the one you are browsing and
+  the one before it; `f` and `t` choose others), with the diff of each change. `s` switches to a side-by-side diff.
+- **History** (`h` on an object): the object's versions, each a run of backups in which it did not change, diffed
+  with the version before. `l` shows line blame: each line of the object with the backup in which it last changed.
+
+Above each object's JSON is the Graph address it was read from (`u` copies it). A details panel along the bottom, off until `i` turns it on, shows what else the backup recorded about the selected object: the address, its ID, API version, volatile properties, content hash, the file it is stored in and how many versions it has. For a type it shows the service's error when the type was not read. The header shows how long the backup took and which Maester version made it. Times are shown in the computer's time zone. Volatile properties, such as timestamps the service changes on its own,
+are hidden; `v` shows them. Move with the arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's
+JSON with `y`, and press `?` for every key and `q` to quit. Click to select (a click on a product opens it, a second
+click on an object moves to its JSON) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in
+scripts use `Get-MtBackupObject` and `Compare-MtBackup`.
+
 ## What you see while it runs
 
 On a terminal, `Backup-MtTenant` shows the same live dashboard as `Invoke-Maester` does while it runs the tests:
