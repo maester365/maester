@@ -11,7 +11,7 @@
     "singleton": false,
     "select": null,
     "expand": null,
-    "filter": null,
+    "filter": "scopeId eq '/' and scopeType eq 'DirectoryRole'",
     "headers": null
   },
   "key": "id",
@@ -37,7 +37,7 @@
       "method": "PATCH",
       "path": "/identityGovernance/roleManagementAlerts/alertConfigurations/{id}"
     },
-    "notes": ""
+    "notes": "Graph needs the filter scopeId eq '/' and scopeType eq 'DirectoryRole' (400 without it)."
   },
   "enabled": true,
   "m365dsc": [

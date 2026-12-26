@@ -242,6 +242,10 @@
         'graph:grouplifecyclepolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'id' }
         'graph:settings' = @{ Name = 'directory-setting'; Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/directorysetting?view=graph-rest-beta' } }
         'graph:organization' = @{ Name = 'organization'; Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/organization/{id}' } }; Volatile = @('onPremisesLastSyncDateTime', 'onPremisesLastPasswordSyncDateTime') }
+        'graph:identitygovernance/rolemanagementalerts/alertconfigurations' = @{
+            Filter = "scopeId eq '/' and scopeType eq 'DirectoryRole'"
+            Notes = 'Graph needs the filter scopeId eq ''/'' and scopeType eq ''DirectoryRole'' (400 without it).'
+        }
         'graph:directory/administrativeunits' = @{
             EntraExporter = $true
             Children = @(
@@ -324,7 +328,8 @@
         'graph:devicemanagement/windowsautopilotdeploymentprofiles' = @{ Name = 'windows-autopilot-deployment-profile' }
         'graph:devicemanagement/windowsdriverupdateprofiles' = @{ Assignments = $true }
         'graph:devicemanagement/windowsqualityupdatepolicies' = @{ Assignments = $true }
-        'graph:deviceappmanagement/policysets' = @{ Expand = @('items'); Assignments = $true }
+        # The list rejects $expand=items (400); the items are read for each policy set instead.
+        'graph:deviceappmanagement/policysets' = @{ Assignments = $true; Children = @(@{ Property = 'items'; Path = '/deviceAppManagement/policySets/{id}/items' }) }
         'graph:deviceappmanagement/mdmwindowsinformationprotectionpolicies' = @{ Assignments = $true }
         'graph:devicemanagement/virtualendpoint/onpremisesconnections' = @{ Redact = @('adDomainPassword') }
         'graph:devicemanagement/virtualendpoint/provisioningpolicies' = @{ Assignments = $true }
@@ -342,7 +347,16 @@
         'rest:fabric:v1/admin/tenantsettings' = @{ Notes = 'The response lists the settings under tenantSettings, not value.' }
 
         # Copilot
-        'graph:copilot/admin/policysettings' = @{ Name = 'policy-setting'; DisplayName = 'Copilot policy setting' }
+        # Graph has no list of these settings: each supported setting is read by its friendly id, a 404 (an id Graph no
+        # longer supports) is not configured. CopilotPolicySettings.Read is delegated only, so an app cannot read them.
+        # https://learn.microsoft.com/microsoft-365/copilot/extensibility/api/admin-settings/resources/copilotpolicysetting
+        'graph:copilot/admin/policysettings' = @{
+            Name = 'policy-setting'; DisplayName = 'Copilot policy setting'; NameProperty = 'id'
+            KeyList = @('microsoft.copilot.copilotchatpinning', 'microsoft.copilot.blockaccesstoopenfiles', 'microsoft.copilot.imagegeneration', 'microsoft.copilot.allowwebsearch', 'microsoft.copilot.allowinadmincenters')
+            IgnoreErrors = @('404 notFound'); Permissions = @('CopilotPolicySettings.Read')
+            Restore = @{ docs = 'https://learn.microsoft.com/microsoft-365/copilot/extensibility/api/admin-settings/resources/copilotpolicysetting'; create = $null; update = @{ method = 'PATCH'; path = '/copilot/admin/policySettings/{id}' } }
+            Notes = 'Graph has no list operation: each supported setting is read by its id (GET /copilot/admin/policySettings/{id}), and only tenant-level policies are returned. CopilotPolicySettings.Read is a delegated permission only, so an app sign-in cannot read this type.'
+        }
 
         # Exchange Online
         'cmdlet:exchange:get-mobiledevicemailboxpolicy' = @{ Name = 'mobile-device-mailbox-policy' }
@@ -361,8 +375,8 @@
 
     # Configuration endpoints that Microsoft365DSC does not read: those CIPP reads (Cipp; URLs only, CIPP is AGPL) and
     # those Maester's checks and the Zero Trust Assessment read (Maester, Zta). An extra source can carry its type's
-    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Enabled); Group gives a
-    # second type on a path another type reads its own group key.
+    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Enabled, IgnoreErrors, KeyList);
+    # Group gives a second type on a path another type reads its own group key.
     Extras                    = @(
         @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
         @{ Kind = 'graph'; Cipp = $true; Service = 'graph'; Path = '/admin/forms/settings' }
@@ -441,8 +455,9 @@
             Notes = 'Only the app registrations Global Secure Access made for Quick Access and Private Access apps (by tag), with their segments and connector group. A restore patches onPremisesPublishing and adds segments with POST .../applicationSegments.' }
         @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/tlsInspectionPolicies'; Name = 'tls-inspection-policy'; DisplayName = 'TLS inspection policy'; NameProperty = 'name'; Expand = @('policyRules'); Permissions = @('NetworkAccess.Read.All') }
         @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/tls/externalCertificateAuthorityCertificates'; Name = 'tls-certificate'; DisplayName = 'TLS inspection CA certificate'; NameProperty = 'name'; Volatile = @('status'); Permissions = @('NetworkAccess.Read.All')
+            IgnoreErrors = @('404 NotFound')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/networkaccess-externalcertificateauthoritycertificate?view=graph-rest-beta'; update = $null }
-            Notes = 'Holds only public material: the signed certificate, its chain and the CSR. The private key never leaves the service, so a restore creates a new CA (POST), which returns a new CSR to sign and upload (PATCH).' }
+            Notes = 'Holds only public material: the signed certificate, its chain and the CSR. The private key never leaves the service, so a restore creates a new CA (POST), which returns a new CSR to sign and upload (PATCH). Graph answers 404 NotFound when TLS inspection was never set up in the tenant, which is read as none configured.' }
         @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/filePolicies'; Name = 'file-policy'; DisplayName = 'File policy'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }
         @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/promptPolicies'; Name = 'prompt-policy'; DisplayName = 'Prompt policy'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }
         @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/privateNetworks'; Name = 'private-network'; DisplayName = 'Private network'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }

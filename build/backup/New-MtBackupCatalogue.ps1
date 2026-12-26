@@ -352,6 +352,13 @@ foreach ($groupKey in $groups.Keys) {
                 headers    = if ($type.Contains('Headers')) { $type.Headers } else { $null }
             }
             if ($type.Contains('ApiVersion')) { $source.apiVersion = $type.ApiVersion }
+            # Opt-in, so the other entries stay as they are: keys, for an API with no list operation (each object is read
+            # as path/{key}; the override says KeyList, since a hashtable key named Keys hides the hashtable's own Keys),
+            # and ignoreErrors, the errors of the source's own read that mean nothing is configured.
+            foreach ($pair in @(@('KeyList', 'keys'), @('IgnoreErrors', 'ignoreErrors'))) {
+                $values = if ($type.Contains($pair[0])) { @($type[$pair[0]]) } elseif ($primary.Contains($pair[0])) { @($primary[$pair[0]]) } else { @() }
+                if ($values) { $source[$pair[1]] = [string[]] $values }
+            }
             $defaultKey = 'id'; $defaultName = 'displayName'
         }
         'cmdlet' {

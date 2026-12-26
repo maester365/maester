@@ -35,6 +35,9 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     "filter": null,                             // optional OData filter
     "headers": null                             // optional object, e.g. { "ConsistencyLevel": "eventual" }: an advanced
                                                 //   query, so the collector also sends $count=true
+    // "keys": [...]                            // only when set: an API with no list operation; each key is read as
+                                                //   path/{key} (copilot/policy-setting)
+    // "ignoreErrors": ["404 NotFound"]         // only when set: errors of this read that mean nothing is configured
   },
   // cmdlet source instead: { "kind": "cmdlet", "endpoint": "exchange" | "compliance" | "teams" |
   //   "sharepoint", "command": "Get-HostedContentFilterPolicy", "parameters": { } }

@@ -70,6 +70,19 @@ Describe 'Test-MtBackupIgnoredError' {
             Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError @() | Should -BeFalse
         }
     }
+
+    It 'matches a status and code entry only when both match' {
+        InModuleScope Maester {
+            $info = [pscustomobject]@{ Status = 404; Code = 'NotFound'; Text = 'Tenant TLS Tenant Settings does not exist.' }
+            Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError '404 NotFound' | Should -BeTrue
+            Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError '404 notfound' | Should -BeTrue
+            Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError '403 NotFound' | Should -BeFalse
+            $other = [pscustomobject]@{ Status = 404; Code = 'UnknownError'; Text = 'NotFound somewhere in the text.' }
+            Test-MtBackupIgnoredError -ErrorInfo $other -IgnoreError '404 NotFound' | Should -BeFalse
+            $noCode = [pscustomobject]@{ Status = 404; Code = $null; Text = '404 NotFound' }
+            Test-MtBackupIgnoredError -ErrorInfo $noCode -IgnoreError '404 NotFound' | Should -BeFalse
+        }
+    }
 }
 
 Describe 'Read-MtBackupType' {
@@ -107,6 +120,132 @@ Describe 'Read-MtBackupType' {
             }
             $null = Read-MtBackupType -Entry $entry
             Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter { -not $QueryParameters }
+        }
+    }
+
+    Context 'a source with ignoreErrors' {
+        BeforeAll {
+            function script:New-ReadTestError {
+                param([int] $Status, [string] $Code)
+                $body = @{ error = @{ code = $Code; message = 'Tenant TLS Tenant Settings does not exist in the DB.' } } | ConvertTo-Json -Compress
+                & (Get-Module Maester) { param($s, $b) New-MtGraphFixtureError -Status $s -Body $b -Method GET -Uri 'https://graph.microsoft.com/beta/x' } $Status $body
+            }
+            $script:TlsEntry = [pscustomobject]@{
+                type = 'global-secure-access/tls-certificate'; displayName = 'x'; key = 'id'; name = 'name'; children = @()
+                source = [pscustomobject]@{
+                    kind = 'graph'; apiVersion = 'beta'; path = '/networkAccess/tls/externalCertificateAuthorityCertificates'; singleton = $false
+                    select = $null; expand = $null; filter = $null; headers = $null; ignoreErrors = @('404 NotFound')
+                }
+            }
+        }
+
+        It 'reads an error it lists as nothing configured: complete, no objects, no gap' {
+            $graphError = New-ReadTestError -Status 404 -Code 'NotFound'
+            InModuleScope Maester -Parameters @{ Entry = $script:TlsEntry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { throw $GraphError }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'complete'
+                $read.Objects.Count | Should -Be 0
+                $read.Gaps.Count | Should -Be 0
+            }
+        }
+
+        It 'still records an error it does not list as a gap' {
+            $graphError = New-ReadTestError -Status 404 -Code 'UnknownError'
+            InModuleScope Maester -Parameters @{ Entry = $script:TlsEntry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { throw $GraphError }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'failed'
+                $read.Gaps.Count | Should -Be 1
+                $read.Gaps[0].detail | Should -Match '^404 UnknownError'
+            }
+        }
+
+        It 'reads an error as a gap when the source lists none' {
+            $graphError = New-ReadTestError -Status 404 -Code 'NotFound'
+            $entry = $script:TlsEntry | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+            $entry.source.PSObject.Properties.Remove('ignoreErrors')
+            InModuleScope Maester -Parameters @{ Entry = $entry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { throw $GraphError }
+                (Read-MtBackupType -Entry $Entry).Status | Should -Be 'failed'
+            }
+        }
+    }
+
+    Context 'a source with keys (no list operation)' {
+        BeforeAll {
+            $script:KeysEntry = [pscustomobject]@{
+                type = 'copilot/policy-setting'; displayName = 'Copilot policy setting'; key = 'id'; name = 'id'; children = @()
+                source = [pscustomobject]@{
+                    kind = 'graph'; apiVersion = 'beta'; path = '/copilot/admin/policySettings'; singleton = $false
+                    select = $null; expand = $null; filter = $null; headers = $null
+                    keys = @('fa4efa4e.setting.one', 'fa4efa4e.setting.two', 'fa4efa4e.setting.retired'); ignoreErrors = @('404 notFound')
+                }
+            }
+            function script:New-KeyTestError {
+                param([int] $Status, [string] $Code)
+                $body = @{ error = @{ code = $Code; message = 'x' } } | ConvertTo-Json -Compress
+                & (Get-Module Maester) { param($s, $b) New-MtGraphFixtureError -Status $s -Body $b -Method GET -Uri 'https://graph.microsoft.com/beta/x' } $Status $body
+            }
+        }
+
+        It 'reads each key by id, never the collection, and leaves out a key that is not configured' {
+            $notFound = New-KeyTestError -Status 404 -Code 'notFound'
+            InModuleScope Maester -Parameters @{ Entry = $script:KeysEntry; NotFound = $notFound } {
+                param($Entry, $NotFound)
+                $script:KeyCalls = [System.Collections.Generic.List[string]]::new()
+                Mock Invoke-MtGraphRequest {
+                    foreach ($uri in $RelativeUri) { $script:KeyCalls.Add($uri) }
+                    if ($RelativeUri.Count -gt 1) { return }
+                    switch ($RelativeUri[0]) {
+                        'copilot/admin/policySettings/fa4efa4e.setting.one' { '{"@odata.context":"ctx","id":"fa4efa4e.setting.one","value":"1","policyId":"fa4efa4e-0000-4000-8000-0000000000c1"}' }
+                        'copilot/admin/policySettings/fa4efa4e.setting.two' { '{"id":"fa4efa4e.setting.two","value":null,"policyId":null}' }
+                        default { throw $NotFound }
+                    }
+                }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'complete'
+                $read.Gaps.Count | Should -Be 0
+                @($read.Objects.Key) | Should -Be @('fa4efa4e.setting.one', 'fa4efa4e.setting.two')
+                $read.Objects[0].Name | Should -Be 'fa4efa4e.setting.one'
+                $read.Objects[0].Value.ContainsKey('@odata.context') | Should -BeFalse
+                $read.Objects[0].Value['value'].GetValue[string]() | Should -Be '1'
+                $script:KeyCalls | Should -Not -Contain 'copilot/admin/policySettings'
+            }
+        }
+
+        It 'gives the type one forbidden gap when every key is forbidden' {
+            $forbidden = New-KeyTestError -Status 403 -Code 'UnknownError'
+            InModuleScope Maester -Parameters @{ Entry = $script:KeysEntry; Forbidden = $forbidden } {
+                param($Entry, $Forbidden)
+                Mock Invoke-MtGraphRequest { if ($RelativeUri.Count -gt 1) { return }; throw $Forbidden }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'forbidden'
+                $read.Objects.Count | Should -Be 0
+                $read.Gaps.Count | Should -Be 1
+                $read.Gaps[0].reason | Should -Be 'forbidden'
+                $read.Gaps[0].key | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'keeps the keys it read and records a gap for a key that failed' {
+            $failed = New-KeyTestError -Status 422 -Code 'unprocessableEntity'
+            InModuleScope Maester -Parameters @{ Entry = $script:KeysEntry; Failed = $failed } {
+                param($Entry, $Failed)
+                Mock Invoke-MtGraphRequest {
+                    if ($RelativeUri.Count -gt 1) { return }
+                    if ($RelativeUri[0] -like '*one') { return '{"id":"fa4efa4e.setting.one","value":"0"}' }
+                    throw $Failed
+                }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'partial'
+                @($read.Objects.Key) | Should -Be @('fa4efa4e.setting.one')
+                $read.Gaps.Count | Should -Be 2
+                @($read.Gaps.key) | Should -Be @('fa4efa4e.setting.two', 'fa4efa4e.setting.retired')
+            }
         }
     }
 }

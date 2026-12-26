@@ -12,8 +12,15 @@
     System.Text.Json node of the object with the children merged under their property, see ConvertTo-MtBackupNode)
     and Gaps (type, key, reason, detail).
 
-    A failed list read is a gap for the type, with the status Get-MtBackupGraphError gives it. A failed child read is
-    a gap for its parent, the object is kept without that child, and the type is partial.
+    A failed list read is a gap for the type, with the status Get-MtBackupGraphError gives it, unless the error is one
+    the source's ignoreErrors lists (Test-MtBackupIgnoredError): then nothing is configured, and the type is complete
+    with no objects. A failed child read is a gap for its parent, the object is kept without that child, and the type
+    is partial.
+
+    A source with keys is an API with no list operation: each key is read on its own as path/{key} (batched like a
+    child, Read-MtBackupGraphChild). A key whose read fails with an error in ignoreErrors is not configured and is left
+    out; any other failure is a gap for that key and the type is partial, or, when every key failed for the same
+    reason, the type gets that status and one gap.
 
     .EXAMPLE
     Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'entra/named-location')
@@ -57,13 +64,43 @@
 
     if ($query.Count) { $request.QueryParameters = $query }
 
-    try {
-        $items = @(Invoke-MtGraphRequest @request)
-    } catch {
-        $errorInfo = Get-MtBackupGraphError -ErrorRecord $_
-        $result.Status = $errorInfo.Reason
-        $gaps.Add([ordered]@{ type = $type; key = $null; reason = $errorInfo.Reason; detail = $errorInfo.Detail })
-        return $result
+    $ignoreErrors = [string[]]@($source.ignoreErrors | Where-Object { $_ })
+    $sourceKeys = [string[]]@($source.keys | Where-Object { $_ })
+    if ($sourceKeys.Count -gt 0) {
+        # No list operation: each key is read as path/{key}, like a single child of parents with those keys.
+        $keyRead = [pscustomobject]@{
+            property = 'value'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
+            select = $source.select; single = $true; ids = $false; ignoreErrors = $ignoreErrors
+        }
+        $keyValues = Read-MtBackupGraphChild -Child $keyRead -ParentKey $sourceKeys -DefaultApiVersion $apiVersion
+        $keyErrors = @(foreach ($key in $sourceKeys) { if ($keyValues[$key].Error) { [pscustomobject]@{ Key = $key; Error = $keyValues[$key].Error } } })
+        $reasons = @($keyErrors | ForEach-Object { $_.Error.Reason } | Sort-Object -Unique)
+        if ($keyErrors.Count -eq $sourceKeys.Count -and $reasons.Count -eq 1) {
+            $result.Status = $reasons[0]
+            $gaps.Add([ordered]@{ type = $type; key = $null; reason = $reasons[0]; detail = $keyErrors[0].Error.Detail })
+            return $result
+        }
+        foreach ($keyError in $keyErrors) {
+            $result.Status = 'partial'
+            $gaps.Add([ordered]@{ type = $type; key = $keyError.Key; reason = $keyError.Error.Reason; detail = $keyError.Error.Detail })
+        }
+        $items = @(foreach ($key in $sourceKeys) {
+                $keyValue = $keyValues[$key].Value
+                if ($null -ne $keyValue) { $keyValue.ToJsonString() }
+            })
+    } else {
+        try {
+            $items = @(Invoke-MtGraphRequest @request)
+        } catch {
+            $errorInfo = Get-MtBackupGraphError -ErrorRecord $_
+            if ($ignoreErrors.Count -gt 0 -and (Test-MtBackupIgnoredError -ErrorInfo $errorInfo -IgnoreError $ignoreErrors)) {
+                Write-Verbose "Backup: $type is not configured ($($errorInfo.Detail))."
+                return $result
+            }
+            $result.Status = $errorInfo.Reason
+            $gaps.Add([ordered]@{ type = $type; key = $null; reason = $errorInfo.Reason; detail = $errorInfo.Detail })
+            return $result
+        }
     }
 
     # The text of a top-level property of the object: a string as it is, anything else as JSON. $null when absent.

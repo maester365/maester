@@ -12,7 +12,10 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "ignoreErrors": [
+      "404 NotFound"
+    ]
   },
   "key": "id",
   "name": "name",
@@ -35,7 +38,7 @@
       "path": "/networkAccess/tls/externalCertificateAuthorityCertificates"
     },
     "update": null,
-    "notes": "Holds only public material: the signed certificate, its chain and the CSR. The private key never leaves the service, so a restore creates a new CA (POST), which returns a new CSR to sign and upload (PATCH)."
+    "notes": "Holds only public material: the signed certificate, its chain and the CSR. The private key never leaves the service, so a restore creates a new CA (POST), which returns a new CSR to sign and upload (PATCH). Graph answers 404 NotFound when TLS inspection was never set up in the tenant, which is read as none configured."
   },
   "enabled": true,
   "m365dsc": [],

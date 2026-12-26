@@ -153,8 +153,9 @@ Update-MtMaesterApp -AppId '<application id>' -Backup
 ```
 
 An app signs in without a user, so it gets the application form of each permission. Microsoft Graph offers
-**CopilotSettings-LimitedMode.Read** (the `copilot/limited-mode` type) only as a delegated permission: the app skips it
-with a warning, and that type stays a gap when the backup runs as the app.
+**CopilotSettings-LimitedMode.Read** (the `copilot/limited-mode` type) and **CopilotPolicySettings.Read** (the
+`copilot/policy-setting` type) only as delegated permissions: the app skips them with a warning, and those types stay
+`forbidden` gaps when the backup runs as the app. Back them up with a delegated sign-in.
 
 You don't need every permission to start. A type the connection cannot read becomes a **gap** in the snapshot, not a failure: the run
 carries on and backs up everything else. Gaps are reported with a reason: `forbidden` (a permission is missing),

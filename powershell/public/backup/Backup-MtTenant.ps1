@@ -103,7 +103,8 @@
         foreach ($entry in $selected) {
             $source = $entry.source
             $apiVersion = if ($source.apiVersion) { $source.apiVersion } else { 'v1.0' }
-            $target = "GET $apiVersion$($source.path)"
+            $sourceKeys = @($source.keys | Where-Object { $_ })
+            $target = if ($sourceKeys) { "GET $apiVersion$($source.path)/{key} for each of $($sourceKeys.Count) keys" } else { "GET $apiVersion$($source.path)" }
             foreach ($child in @($entry.children | Where-Object { $_ })) {
                 $childVersion = if ($child.apiVersion) { $child.apiVersion } else { $apiVersion }
                 $target += ", then GET $childVersion$($child.path) for each object"

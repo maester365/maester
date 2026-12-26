@@ -10,15 +10,23 @@
     "path": "/deviceAppManagement/policySets",
     "singleton": false,
     "select": null,
-    "expand": [
-      "items"
-    ],
+    "expand": null,
     "filter": null,
     "headers": null
   },
   "key": "id",
   "name": "displayName",
   "children": [
+    {
+      "property": "items",
+      "path": "/deviceAppManagement/policySets/{id}/items",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
     {
       "property": "assignments",
       "path": "/deviceAppManagement/policySets/{id}/assignments",

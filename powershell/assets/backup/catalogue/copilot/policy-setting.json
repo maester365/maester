@@ -12,10 +12,20 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "keys": [
+      "microsoft.copilot.copilotchatpinning",
+      "microsoft.copilot.blockaccesstoopenfiles",
+      "microsoft.copilot.imagegeneration",
+      "microsoft.copilot.allowwebsearch",
+      "microsoft.copilot.allowinadmincenters"
+    ],
+    "ignoreErrors": [
+      "404 notFound"
+    ]
   },
   "key": "id",
-  "name": "displayName",
+  "name": "id",
   "children": [],
   "volatile": [
     "createdDateTime",
@@ -28,16 +38,13 @@
     "CopilotPolicySettings.Read"
   ],
   "restore": {
-    "docs": "https://learn.microsoft.com/graph/api/resources/copilotpolicysetting?view=graph-rest-beta",
-    "create": {
-      "method": "POST",
-      "path": "/copilot/admin/policySettings"
-    },
+    "docs": "https://learn.microsoft.com/microsoft-365/copilot/extensibility/api/admin-settings/resources/copilotpolicysetting",
+    "create": null,
     "update": {
       "method": "PATCH",
       "path": "/copilot/admin/policySettings/{id}"
     },
-    "notes": ""
+    "notes": "Graph has no list operation: each supported setting is read by its id (GET /copilot/admin/policySettings/{id}), and only tenant-level policies are returned. CopilotPolicySettings.Read is a delegated permission only, so an app sign-in cannot read this type."
   },
   "enabled": true,
   "m365dsc": [

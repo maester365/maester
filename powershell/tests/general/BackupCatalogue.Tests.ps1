@@ -112,4 +112,27 @@ Describe 'Maester Backup catalogue' {
         $offenders = @($script:Entries | Where-Object { ('m365dsc' -in $_.Entry.learnedFrom) -ne ([bool]@($_.Entry.m365dsc).Count) } | ForEach-Object Relative)
         $offenders | Should -BeNullOrEmpty
     }
+
+    It 'reads by keys only in a Graph entry that is not a singleton, with no filter or expand' {
+        # keys is for an API with no list operation: each key is read as path/{key}, so a list query option means nothing.
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.PSObject.Properties['keys'] } | Where-Object {
+                $_.Entry.source.kind -ne 'graph' -or $_.Entry.source.singleton -or $_.Entry.source.filter -or $_.Entry.source.expand -or @($_.Entry.children).Count
+            } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'reads <Type> the way Graph accepts it' -ForEach @(
+        # Graph answers 400 without the filter.
+        @{ Type = 'entra/role-management-alert-configuration'; Check = { param($e) $e.source.filter -eq "scopeId eq '/' and scopeType eq 'DirectoryRole'" } }
+        # The list rejects $expand=items (400): the items are a child read for each policy set.
+        @{ Type = 'intune/policy-sets'; Check = { param($e) -not $e.source.expand -and @($e.children | Where-Object { $_.property -eq 'items' -and $_.path -eq '/deviceAppManagement/policySets/{id}/items' }).Count -eq 1 } }
+        # 404 NotFound when TLS inspection was never set up: not configured, not a gap.
+        @{ Type = 'global-secure-access/tls-certificate'; Check = { param($e) @($e.source.ignoreErrors) -contains '404 NotFound' } }
+        # No list operation: each supported setting is read by its id; delegated permission only.
+        @{ Type = 'copilot/policy-setting'; Check = { param($e) @($e.source.keys).Count -ge 5 -and @($e.source.keys) -contains 'microsoft.copilot.allowwebsearch' -and $null -eq $e.restore.create } }
+    ) {
+        $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $Type }).Entry
+        $entry | Should -Not -BeNullOrEmpty
+        & $Check $entry | Should -BeTrue
+    }
 }

@@ -220,6 +220,23 @@ Describe 'Backup-MtTenant' {
         $ios.assignments.Count | Should -Be 0
     }
 
+    It 'records a type whose read fails with an error its source lists in ignoreErrors as complete and empty' {
+        $catalogue = Join-Path $TestDrive 'catalogue-source-ignore'
+        Copy-Item -Path $script:CataloguePath -Destination $catalogue -Recurse
+        $file = Join-Path $catalogue 'entra/named-location.json'
+        $entry = Get-Content $file -Raw | ConvertFrom-Json
+        $entry.source | Add-Member -NotePropertyName ignoreErrors -NotePropertyValue @('404 NotFound')
+        $entry | ConvertTo-Json -Depth 10 | Set-Content $file
+        $script:Responses['v1.0|identity/conditionalAccess/namedLocations'] = New-TestGraphError -Status 404 -Code 'NotFound' -Message 'Not set up.'
+
+        $summary = Backup-MtTenant -Path (Join-Path $TestDrive 'store') -CataloguePath $catalogue -Type 'entra/named-location'
+        $summary.Status | Should -Be 'complete'
+        $summary.Gaps | Should -BeNullOrEmpty
+        $record = $script:Manifest.types | Where-Object type -EQ 'entra/named-location'
+        $record.status | Should -Be 'complete'
+        $record.count | Should -Be 0
+    }
+
     It 'stores only the sorted ids of an ids child' {
         $catalogue = Join-Path $TestDrive 'catalogue-ids'
         Copy-Item -Path $script:CataloguePath -Destination $catalogue -Recurse
