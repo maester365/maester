@@ -47,3 +47,11 @@ running process.
   replayed on the cmdlet's own streams.
 - The scheduler reports how a test ended (`Status`, `ReturnKind`). Turning that into a
   Maester result (`Passed`, `Failed`, `Investigate`, reason codes) is done in PowerShell.
+
+## Maester Backup store
+
+`Backup/` (namespace `Maester.Engine.Backup`) holds the offline part of Maester Backup: canonical
+JSON (`MtBackupJson`), the local folder store (`MtBackupStore`) and snapshot comparison
+(`MtBackupDiff`). It makes no network calls; PowerShell reads the tenant and passes JSON text in.
+The store layout and formats are the contract in
+[the Maester Backup proposal](../../docs/proposals/maester-backup.md), sections 2 and 3.
