@@ -50,9 +50,19 @@
             'X-ResponseFormat' = 'json'
             Accept             = 'application/json; odata.metadata=minimal'
         }
+        if ($Connection.PSObject.Properties['ResolveRegion'] -and $Connection.ResolveRegion) {
+            Resolve-MtComplianceEndpoint -Connection $Connection -Headers $headers -Body $body
+        }
+        $baseUri = [uri]$Connection.BaseUri
+        $authority = $baseUri.GetLeftPart([System.UriPartial]::Authority)
         $uri = '{0}/adminapi/beta/{1}/InvokeCommand' -f $authority, [uri]::EscapeDataString($Connection.TenantId)
     }
-    $request = @{ Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; ErrorAction = 'Stop' }
+    # Never follow a redirect: PowerShell would follow it to whatever host and port it names. Give up on a
+    # host that does not answer in two minutes rather than wait out every address it has.
+    $request = @{
+        Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; ErrorAction = 'Stop'
+        MaximumRedirection = 0; TimeoutSec = 120
+    }
     if ($body) { $request['Body'] = $body; $request['ContentType'] = 'application/json' }
 
     $pages = [System.Collections.Generic.List[string]]::new()
@@ -64,7 +74,12 @@
             $attempt = 0
             while ($true) {
                 $attempt++
-                $response = Invoke-WebRequest -Uri $uri @request
+                try {
+                    $response = Invoke-WebRequest -Uri $uri @request
+                } catch [System.InvalidOperationException] {
+                    if ($_.Exception.Message -notmatch 'redirection') { throw }
+                    throw "$Command`: $(([uri]$uri).Host) redirected the request, and Maester does not follow redirects."
+                }
                 $status = [int]$response.StatusCode
                 if ($status -in 429, 503, 504 -and $attempt -lt 4) {
                     $wait = 0

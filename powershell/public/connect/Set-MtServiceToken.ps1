@@ -103,6 +103,8 @@
         Organization = $Organization
         BaseUri      = $baseUri
         ExpiresOn    = $expiresOn
+        # The global Security & Compliance host redirects most tenants to a regional host; the first request finds it.
+        ResolveRegion = ($Service -eq 'SecurityCompliance' -and -not $EndpointUri)
     }
     # Reads cached from another connection must not answer for this one.
     $__MtSession.ExoCache = @{}

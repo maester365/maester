@@ -339,3 +339,52 @@ Describe 'Test-MtTeamsAllowAllKnownDomain' {
         InModuleScope Maester { Test-MtTeamsAllowAllKnownDomain -AllowedDomains $null } | Should -BeFalse
     }
 }
+
+Describe 'Security & Compliance regional host' {
+    AfterEach {
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens = @{}
+            $__MtSession.ServiceCache = @{}
+            $__MtSession.ExoCache = @{}
+        }
+    }
+
+    It 'keeps the first label of the redirect, on port 443 under the global host' {
+        InModuleScope Maester {
+            ConvertTo-MtRegionalEndpoint -BaseUri 'https://ps.compliance.protection.outlook.com' -Location 'https://aus01b.ps.compliance.protection.outlook.com:446/adminapi/beta/x/InvokeCommand' |
+                Should -Be 'https://aus01b.ps.compliance.protection.outlook.com'
+            # Another domain in the redirect never moves the token off the global host's domain.
+            ConvertTo-MtRegionalEndpoint -BaseUri 'https://ps.compliance.protection.outlook.com' -Location 'https://eur02.attacker.example/x' |
+                Should -Be 'https://eur02.ps.compliance.protection.outlook.com'
+            ConvertTo-MtRegionalEndpoint -BaseUri 'https://aus01b.ps.compliance.protection.outlook.com' -Location 'https://aus01b.ps.compliance.protection.outlook.com:446/x' |
+                Should -BeNullOrEmpty
+            ConvertTo-MtRegionalEndpoint -BaseUri 'https://ps.compliance.protection.outlook.com' -Location '/relative' | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'finds the regional host once, then sends every request there without following redirects' {
+        Set-MtServiceToken -Service SecurityCompliance -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Resolve-MtComplianceEndpoint {
+            $Connection.BaseUri = 'https://aus01b.ps.compliance.protection.outlook.com'
+            $Connection.ResolveRegion = $false
+        }
+        Mock -ModuleName Maester Invoke-WebRequest { [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = '{"value":[{"Name":"a"}]}' } }
+
+        $null = Invoke-MtServiceCommand -Service SecurityCompliance -Command Get-DlpCompliancePolicy
+        $null = Invoke-MtServiceCommand -Service SecurityCompliance -Command Get-Label
+
+        Should -Invoke -ModuleName Maester Resolve-MtComplianceEndpoint -Times 1 -Exactly
+        Should -Invoke -ModuleName Maester Invoke-WebRequest -Times 2 -Exactly -ParameterFilter {
+            $Uri -like 'https://aus01b.ps.compliance.protection.outlook.com/adminapi/beta/*' -and $MaximumRedirection -eq 0 -and $TimeoutSec -gt 0
+        }
+    }
+
+    It 'does not look for a regional host when the endpoint is given' {
+        Set-MtServiceToken -Service SecurityCompliance -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com' -EndpointUri 'https://aus01b.ps.compliance.protection.outlook.com'
+        Mock -ModuleName Maester Resolve-MtComplianceEndpoint { throw 'should not be called' }
+        Mock -ModuleName Maester Invoke-WebRequest { [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = '{"value":[]}' } }
+        $null = Invoke-MtServiceCommand -Service SecurityCompliance -Command Get-Label
+        Should -Invoke -ModuleName Maester Resolve-MtComplianceEndpoint -Times 0 -Exactly
+    }
+}
+
