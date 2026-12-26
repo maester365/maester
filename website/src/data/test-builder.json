@@ -10165,7 +10165,8 @@
         {
           "id": "exo_outlookaddins",
           "tests": [
-            "CIS.M365.6.3.1"
+            "CIS.M365.6.3.1",
+            "MT.1041"
           ]
         },
         {
