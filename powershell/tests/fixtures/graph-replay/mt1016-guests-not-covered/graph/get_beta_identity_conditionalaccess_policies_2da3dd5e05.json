@@ -1,0 +1,96 @@
+{
+  "note": "One policy excludes all guests through excludeUsers, the other covers the guests of one partner tenant only.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeGuestsOrExternalUsers": null,
+              "excludeRoles": [],
+              "excludeUsers": [
+                "GuestsOrExternalUsers"
+              ],
+              "includeGroups": [],
+              "includeGuestsOrExternalUsers": null,
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Require MFA for members",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0202",
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeGuestsOrExternalUsers": null,
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeGuestsOrExternalUsers": {
+                "externalTenants": {
+                  "@odata.type": "#microsoft.graph.conditionalAccessEnumeratedExternalTenants",
+                  "members": [
+                    "fa4efa4e-0000-4000-8000-0000000c0200"
+                  ],
+                  "membershipKind": "enumerated"
+                },
+                "guestOrExternalUserTypes": "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider"
+              },
+              "includeRoles": [],
+              "includeUsers": []
+            }
+          },
+          "displayName": "Require MFA for guests from one partner",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0203",
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}
