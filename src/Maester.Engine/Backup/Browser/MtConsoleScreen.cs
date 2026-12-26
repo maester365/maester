@@ -355,12 +355,16 @@ namespace Maester.Engine.Backup.Browser
             if (colorTerm.Equals("truecolor", StringComparison.OrdinalIgnoreCase) || colorTerm.Equals("24bit", StringComparison.OrdinalIgnoreCase)) return true;
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION"))) return true;
             string program = Environment.GetEnvironmentVariable("TERM_PROGRAM") ?? string.Empty;
-            foreach (var p in new[] { "vscode", "iTerm.app", "WezTerm", "WarpTerminal", "ghostty" })
+            foreach (var p in TrueColorPrograms)
             {
                 if (program.Equals(p, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }
+
+        private static readonly string[] TrueColorPrograms = { "vscode", "iTerm.app", "WezTerm", "WarpTerminal", "ghostty" };
+        private static readonly int[] MaesterRed = { 170, 38, 48 };
+        private static readonly int[] MaesterAccent = { 255, 106, 61 };
 
         // The flame's gradient (top 247,148,29 to bottom 214,40,47) and the wordmark's (229,36,59 > 255,106,61 > 255,181,71).
         private static readonly int[][] FlameRgb = { new[] { 247, 148, 29 }, new[] { 239, 121, 33 }, new[] { 231, 94, 38 }, new[] { 222, 67, 42 }, new[] { 214, 40, 47 } };
@@ -375,9 +379,9 @@ namespace Maester.Engine.Backup.Browser
         {
             switch (style)
             {
-                case MtStyle.Border: return Rgb(new[] { 170, 38, 48 }, 124);
-                case MtStyle.BorderFocus: return Rgb(new[] { 255, 106, 61 }, 209);
-                case MtStyle.Diamond: return Rgb(new[] { 255, 106, 61 }, 209, "0;1");
+                case MtStyle.Border: return Rgb(MaesterRed, 124);
+                case MtStyle.BorderFocus: return Rgb(MaesterAccent, 209);
+                case MtStyle.Diamond: return Rgb(MaesterAccent, 209, "0;1");
                 case MtStyle.Flame0: case MtStyle.Flame1: case MtStyle.Flame2: case MtStyle.Flame3: case MtStyle.Flame4:
                     {
                         int i = style - MtStyle.Flame0;
@@ -393,17 +397,17 @@ namespace Maester.Engine.Backup.Browser
                 case MtStyle.Bar: return Esc + "[0;30;47m";
                 case MtStyle.BarKey: return Esc + "[0;1;30;47m";
                 case MtStyle.Title: return Esc + "[0;1m";
-                case MtStyle.TitleActive: return Rgb(new[] { 255, 106, 61 }, 209, "0;1");
+                case MtStyle.TitleActive: return Rgb(MaesterAccent, 209, "0;1");
                 case MtStyle.Selected: return TrueColor ? Esc + "[0;1;38;2;255;255;255;48;2;170;38;48m" : Esc + "[0;1;97;48;5;124m";
                 case MtStyle.SelectedInactive: return TrueColor ? Esc + "[0;48;2;68;38;40m" : Esc + "[0;48;5;237m";
                 case MtStyle.Added: return Esc + "[0;32m";
                 case MtStyle.Removed: return Esc + "[0;31m";
                 case MtStyle.Gap: return Esc + "[0;38;5;215m";
-                case MtStyle.Accent: return Rgb(new[] { 255, 106, 61 }, 209);
+                case MtStyle.Accent: return Rgb(MaesterAccent, 209);
                 case MtStyle.Tab: return Esc + "[0;38;5;247m";
                 case MtStyle.TabActive: return Esc + "[0;1;97m";
                 case MtStyle.TabLine: return Esc + "[0;38;5;238m";
-                case MtStyle.TabLineActive: return Rgb(new[] { 255, 106, 61 }, 209, "0;1");
+                case MtStyle.TabLineActive: return Rgb(MaesterAccent, 209, "0;1");
                 case MtStyle.Changed: return Esc + "[0;38;5;215m";
                 default: return Esc + "[0m";
             }
