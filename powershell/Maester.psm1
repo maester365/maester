@@ -16,7 +16,6 @@
 $__MtSession = @{
 	GraphCache             = @{}
 	GraphNotFoundCache     = $null               # Graph GET requests answered with 404 in this session; see Get-MtGraphNotFoundCache
-	BackupDeltaRead        = @{}                 # Backup-MtTenant: "<tenant>|<type>" read in this session (and its Graph cache), so a later run reads it in full
 	GraphBaseUri           = $null
 	TestResultDetail       = @{}
 	NativeTestInfo         = @{}                 # Native tests of the current run: ID -> function name and Markdown

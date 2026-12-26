@@ -528,7 +528,9 @@
             CloudOnly = @{ filter = 'onPremisesSyncEnabled ne true'; property = 'onPremisesSyncEnabled' }
             # Graph delta: /groups/delta?$select=...,members,owners returns the members and owners of every group in one paged
             # read (members@delta, owners@delta), instead of two reads per group; the children below are read per group only
-            # for a group the delta read did not return. A run can read only what changed since the last one.
+            # for a group the delta read did not return. A run can read only what changed since the last one. With
+            # -CloudUsersAndGroupsOnly the delta query (which takes no such filter) gives only its link, and the children are
+            # read per group the filtered list returns (Read-MtBackupType).
             Delta = @{ Select = @('members', 'owners'); Incremental = $true }
             Children = @(
                 @{ Property = 'members'; Path = '/groups/{id}/members'; Select = @('id'); Ids = $true; Top = 999 }

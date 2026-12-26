@@ -24,7 +24,7 @@
     gives) and Baseline) and Reason (why there is no base, or $null).
 
     .EXAMPLE
-    Get-MtBackupDeltaBase -Store $store -TenantId $tenantId -Entry $entry -Scope all -Fingerprint $fingerprint -ManifestCache @{}
+    Get-MtBackupDeltaBase -Store $store -TenantId $tenantId -Entry $entry -Scope all -Fingerprint $fingerprint -GraphEndpoint $graphEndpoint -ManifestCache @{}
 
     Returns the snapshot an incremental read of the entry starts from, or why there is none.
     #>
@@ -52,9 +52,10 @@
         [Parameter(Mandatory)]
         [string] $Fingerprint,
 
-        # The connected Graph endpoint, which the delta link must name.
-        [Parameter()]
-        [string] $GraphEndpoint = 'https://graph.microsoft.com',
+        # The connected Graph endpoint, which the delta link must name, as Get-MgEnvironment gives it for the
+        # connection. Backup-MtTenant reads the type in full when it cannot resolve one, and never assumes a cloud.
+        [Parameter(Mandatory)]
+        [string] $GraphEndpoint,
 
         # Manifests already read in this run, by snapshot id.
         [Parameter()]

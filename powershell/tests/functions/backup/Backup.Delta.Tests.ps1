@@ -8,7 +8,7 @@ BeforeAll {
 Describe 'Test-MtBackupDeltaLink' {
     It 'returns the request of a delta link on the connected endpoint' {
         InModuleScope Maester {
-            $link = Test-MtBackupDeltaLink -DeltaLink 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=abc-123_x.y' -ApiVersion v1.0 -Path /groups
+            $link = Test-MtBackupDeltaLink -DeltaLink 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=abc-123_x.y' -ApiVersion v1.0 -Path /groups -GraphEndpoint 'https://graph.microsoft.com'
             $link.RelativeUri | Should -Be 'groups/delta'
             $link.QueryParameters['$deltatoken'] | Should -BeExactly 'abc-123_x.y'
         }
@@ -16,7 +16,7 @@ Describe 'Test-MtBackupDeltaLink' {
 
     It 'keeps a token with = and percent-encoding as Graph wrote it' {
         InModuleScope Maester {
-            $link = Test-MtBackupDeltaLink -DeltaLink 'https://graph.microsoft.com/v1.0/users/delta?$deltatoken=ab%2Bcd==' -ApiVersion v1.0 -Path /users
+            $link = Test-MtBackupDeltaLink -DeltaLink 'https://graph.microsoft.com/v1.0/users/delta?$deltatoken=ab%2Bcd==' -ApiVersion v1.0 -Path /users -GraphEndpoint 'https://graph.microsoft.com'
             $link.QueryParameters['$deltatoken'] | Should -BeExactly 'ab+cd=='
         }
     }
@@ -46,7 +46,7 @@ Describe 'Test-MtBackupDeltaLink' {
         @{ Name = 'no link'; Link = '' }
     ) {
         InModuleScope Maester -Parameters @{ Link = $Link } {
-            Test-MtBackupDeltaLink -DeltaLink $Link -ApiVersion v1.0 -Path /groups | Should -BeNullOrEmpty
+            Test-MtBackupDeltaLink -DeltaLink $Link -ApiVersion v1.0 -Path /groups -GraphEndpoint 'https://graph.microsoft.com' | Should -BeNullOrEmpty
         }
     }
 }
@@ -145,6 +145,72 @@ Describe 'Get-MtBackupDeltaFingerprint' {
             Get-MtBackupDeltaFingerprint -Entry $changed | Should -Not -Be $all
         }
     }
+
+    It 'changes with the rules the stored objects follow (name, volatile, redact), but not with their order' {
+        InModuleScope Maester {
+            $entry = Get-MtBackupCatalogue -Type 'entra/group'
+            $all = Get-MtBackupDeltaFingerprint -Entry $entry
+            $copy = { $entry | ConvertTo-Json -Depth 20 | ConvertFrom-Json }
+            $reordered = & $copy
+            [array]::Reverse($reordered.volatile)
+            Get-MtBackupDeltaFingerprint -Entry $reordered | Should -Be $all
+            $redacted = & $copy
+            $redacted.redact = @('mail')
+            Get-MtBackupDeltaFingerprint -Entry $redacted | Should -Not -Be $all
+            $volatile = & $copy
+            $volatile.volatile = @($volatile.volatile) + 'mail'
+            Get-MtBackupDeltaFingerprint -Entry $volatile | Should -Not -Be $all
+            $renamed = & $copy
+            $renamed.name = 'mailNickname'
+            Get-MtBackupDeltaFingerprint -Entry $renamed | Should -Not -Be $all
+        }
+    }
+}
+
+Describe 'Test-MtBackupCachedRead' {
+    BeforeEach {
+        InModuleScope Maester { Clear-MtGraphCache }
+    }
+    AfterAll {
+        InModuleScope Maester { Clear-MtGraphCache }
+    }
+
+    It 'is <Expected> when the session cache holds <Name>' -ForEach @(
+        @{ Name = 'nothing'; Key = $null; Expected = $false }
+        @{ Name = 'a backup read of the list'; Key = 'https://graph.microsoft.com/v1.0/groups?$select=id&$top=999_[Json]_{t}'; Expected = $true }
+        @{ Name = 'a backup read of the delta query'; Key = 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=x_[Json]_{t}'; Expected = $true }
+        @{ Name = 'a backup read of a group''s members'; Key = 'https://graph.microsoft.us/v1.0/groups/g1/members?$select=id_[Json]_{t}'; Expected = $true }
+        @{ Name = 'a check''s read of the list (another shape)'; Key = 'https://graph.microsoft.com/v1.0/groups?$select=id_{t}'; Expected = $false }
+        @{ Name = 'a backup read of another collection'; Key = 'https://graph.microsoft.com/v1.0/groupLifecyclePolicies_[Json]_{t}'; Expected = $false }
+        @{ Name = 'a backup read in another API version'; Key = 'https://graph.microsoft.com/beta/groups_[Json]_{t}'; Expected = $false }
+    ) {
+        InModuleScope Maester -Parameters @{ Key = $Key; Expected = $Expected } {
+            if ($Key) { $__MtSession.GraphCache[$Key] = '{}' }
+            Test-MtBackupCachedRead -Entry (Get-MtBackupCatalogue -Type 'entra/group') | Should -Be $Expected
+        }
+    }
+
+    It 'counts a 404 the session remembers for a backup read' {
+        InModuleScope Maester {
+            (Get-MtGraphNotFoundCache)['https://graph.microsoft.com/v1.0/users/u1?$select=id_[Json]_{t}'] = 'error'
+            Test-MtBackupCachedRead -Entry (Get-MtBackupCatalogue -Type 'entra/user') | Should -BeTrue
+        }
+    }
+}
+
+Describe 'Test-MtBackupObject' {
+    It 'finds an object file where the store writes it, and refuses text that is not a SHA-256' {
+        InModuleScope Maester -Parameters @{ Root = (Join-Path $TestDrive 'store') } {
+            $sha = 'ab' + ('0' * 62)
+            $null = New-Item -ItemType Directory -Path (Join-Path $Root "objects/ab") -Force
+            Set-Content -LiteralPath (Join-Path $Root "objects/ab/$sha.json") -Value '{}'
+            $store = [pscustomobject]@{ Root = $Root }
+            Test-MtBackupObject -Store $store -Sha256 $sha | Should -BeTrue
+            Test-MtBackupObject -Store $store -Sha256 ('cd' + ('0' * 62)) | Should -BeFalse
+            Test-MtBackupObject -Store $store -Sha256 '../ab' | Should -BeFalse
+            Test-MtBackupObject -Store $store -Sha256 '' | Should -BeFalse
+        }
+    }
 }
 
 Describe 'Get-MtBackupDeltaBase' {
@@ -170,14 +236,14 @@ Describe 'Get-MtBackupDeltaBase' {
             Mock Get-MtBackupSnapshot { [string[]]@($script:Manifests.Keys) }
             Mock Read-MtBackupManifest { $script:Manifests[$SnapshotId] }
             $cache = @{}
-            $found = Get-MtBackupDeltaBase -Store 'store' -TenantId $Tenant -Entry $entry -Scope all -Fingerprint $fingerprint -ManifestCache $cache -Now $Now
+            $found = Get-MtBackupDeltaBase -Store 'store' -GraphEndpoint 'https://graph.microsoft.com' -TenantId $Tenant -Entry $entry -Scope all -Fingerprint $fingerprint -ManifestCache $cache -Now $Now
             $found.Reason | Should -BeNullOrEmpty
             $found.Base.SnapshotId | Should -Be "20261226T100000Z_$Tenant"
             $found.Base.Link.QueryParameters['$deltatoken'] | Should -Be 'newer'
             $found.Base.Baseline | Should -Be '2026-12-25T00:00:00Z'
             # Read once for every type of the run.
             $cache.Count | Should -Be 2
-            $null = Get-MtBackupDeltaBase -Store 'store' -TenantId $Tenant -Entry $entry -Scope all -Fingerprint $fingerprint -ManifestCache $cache -Now $Now
+            $null = Get-MtBackupDeltaBase -Store 'store' -GraphEndpoint 'https://graph.microsoft.com' -TenantId $Tenant -Entry $entry -Scope all -Fingerprint $fingerprint -ManifestCache $cache -Now $Now
             Should -Invoke Read-MtBackupManifest -Times 2 -Exactly
         }
     }
@@ -205,7 +271,7 @@ Describe 'Get-MtBackupDeltaBase' {
             $script:DeltaBaseTest = @{ Id = "$($Taken)_$Tenant"; Manifest = $manifest }
             Mock Get-MtBackupSnapshot { [string[]]@($script:DeltaBaseTest.Id) }
             Mock Read-MtBackupManifest { $script:DeltaBaseTest.Manifest }
-            $found = Get-MtBackupDeltaBase -Store 'store' -TenantId $Tenant -Entry $entry -Scope $RunScope -Fingerprint $runFingerprint -Now $Now
+            $found = Get-MtBackupDeltaBase -Store 'store' -GraphEndpoint 'https://graph.microsoft.com' -TenantId $Tenant -Entry $entry -Scope $RunScope -Fingerprint $runFingerprint -Now $Now
             $found.Base | Should -BeNullOrEmpty
             $found.Reason | Should -BeLike $Reason
         }
@@ -214,7 +280,7 @@ Describe 'Get-MtBackupDeltaBase' {
     It 'reads the type in full when no snapshot read it' {
         InModuleScope Maester -Parameters @{ Tenant = $script:Tenant; Now = $script:Now } {
             Mock Get-MtBackupSnapshot { [string[]]@() }
-            $found = Get-MtBackupDeltaBase -Store 'store' -TenantId $Tenant -Entry (Get-MtBackupCatalogue -Type 'entra/group') -Scope all -Fingerprint 'f' -Now $Now
+            $found = Get-MtBackupDeltaBase -Store 'store' -GraphEndpoint 'https://graph.microsoft.com' -TenantId $Tenant -Entry (Get-MtBackupCatalogue -Type 'entra/group') -Scope all -Fingerprint 'f' -Now $Now
             $found.Base | Should -BeNullOrEmpty
             $found.Reason | Should -Be 'no snapshot read it'
         }
@@ -297,6 +363,7 @@ Describe 'Read-MtBackupType with a delta query' {
                 $result = @{}; foreach ($key in $ParentKey) { $result[$key] = @{ Value = [System.Text.Json.Nodes.JsonArray]::new([System.Text.Json.Nodes.JsonNode]"$($Child.property)-of-$key"); Error = $null } }; $result
             }
             Mock Read-MtBackupObject { '{"$maester":{},"object":{"id":"g1","displayName":"One","members":["u1","u2","u3"],"owners":["u1"]}}' }
+            Mock Test-MtBackupObject { $true }
             Mock Invoke-MtGraphRequest { throw 'an incremental read makes no list read' }
 
             $read = Read-MtBackupType -Entry $Entry -CloudOnly -DeltaBase $previous -Store 'store'
@@ -316,6 +383,44 @@ Describe 'Read-MtBackupType with a delta query' {
             @($read.Refs | ForEach-Object { $_.key }) | Should -Be @('g3')
             $read.Refs[0].sha256 | Should -Be 'sha-g3'
             Should -Invoke Read-MtBackupObject -Times 1 -Exactly -ParameterFilter { $Sha256 -eq 'sha-g1' }
+            # The file of every object it reuses is checked.
+            Should -Invoke Test-MtBackupObject -Times 1 -Exactly -ParameterFilter { $Sha256 -eq 'sha-g3' }
+        }
+    }
+
+    It 'reads the type in full when the store has no file for an object it would reuse' {
+        InModuleScope Maester -Parameters @{ Entry = $script:Entry; NewChange = $script:NewChange } {
+            $previous = [pscustomobject]@{
+                SnapshotId = 'previous'; Baseline = 'x'; Link = @{ RelativeUri = 'groups/delta'; QueryParameters = @{ '$deltatoken' = 'old' } }
+                Record = [pscustomobject]@{ objects = @([pscustomobject]@{ key = 'g1'; name = 'One'; sha256 = 'sha-g1'; contentHash = 'hash-g1' }) }
+            }
+            Mock Read-MtBackupDelta -ParameterFilter { $Link } { [pscustomobject]@{ Changes = [ordered]@{}; DeltaLink = 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=new'; Items = 0 } }
+            Mock Read-MtBackupDelta -ParameterFilter { -not $Link } { [pscustomobject]@{ Changes = [ordered]@{ g1 = [pscustomobject]@{ Removed = $false; Children = @{} } }; DeltaLink = 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=fresh'; Items = 1 } }
+            Mock Read-MtBackupGraphChild { @{} }
+            Mock Test-MtBackupObject { $false }
+            Mock Invoke-MtGraphRequest { '{"id":"g1","displayName":"One"}' }
+            $read = Read-MtBackupType -Entry $Entry -DeltaBase $previous -Store 'store'
+            $read.Status | Should -Be 'complete'
+            $read.Delta.read | Should -Be 'full'
+            $read.Delta.link | Should -Match 'deltatoken=fresh$'
+            $read.Refs.Count | Should -Be 0
+            $read.Objects[0].Value.ToJsonString() | Should -Be '{"id":"g1","displayName":"One","members":[],"owners":[]}'
+        }
+    }
+
+    It 'reads a cloud-only full read''s children per object, with the delta query asked only for its link' {
+        InModuleScope Maester -Parameters @{ Entry = $script:Entry } {
+            Mock Read-MtBackupDelta { [pscustomobject]@{ Changes = [ordered]@{}; DeltaLink = 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=latest1'; Items = 0 } }
+            Mock Invoke-MtGraphRequest { '{"id":"g1","displayName":"One"}' }
+            Mock Read-MtBackupGraphChild { @{ g1 = @{ Value = [System.Text.Json.Nodes.JsonArray]::new([System.Text.Json.Nodes.JsonNode]"$($Child.property)-1"); Error = $null } } }
+            $read = Read-MtBackupType -Entry $Entry -CloudOnly
+            $read.Status | Should -Be 'complete'
+            $read.Delta.read | Should -Be 'full'
+            $read.Delta.link | Should -Match 'deltatoken=latest1$'
+            $read.Objects[0].Value.ToJsonString() | Should -Be '{"id":"g1","displayName":"One","members":["members-1"],"owners":["owners-1"]}'
+            Should -Invoke Read-MtBackupDelta -Times 1 -Exactly -ParameterFilter { $Latest }
+            Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter { $Filter -eq 'onPremisesSyncEnabled ne true' }
+            Should -Invoke Read-MtBackupGraphChild -Times 2 -Exactly -ParameterFilter { ($ParentKey -join ',') -eq 'g1' }
         }
     }
 

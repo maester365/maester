@@ -530,3 +530,52 @@ Describe 'Backup-MtTenant' {
         Should -Invoke -ModuleName Maester Write-MtBackupManifest -Times 0
     }
 }
+
+Describe 'Backup-MtTenant: the Graph endpoint a delta link is checked against' {
+    BeforeEach {
+        Mock -ModuleName Maester Test-MtConnection { $true }
+        Mock -ModuleName Maester Get-MtBackupStore { [pscustomobject]@{ Root = $Path } }
+        Mock -ModuleName Maester Test-MtBackupSnapshot { $false }
+        Mock -ModuleName Maester Enter-MtBackupStoreLock { $lock = [pscustomobject]@{}; $lock | Add-Member -MemberType ScriptMethod -Name Dispose -Value { }; $lock }
+        Mock -ModuleName Maester Write-MtBackupManifest { $script:Manifest = $ManifestJson | ConvertFrom-Json; '/store/snapshots/x.json' }
+        Mock -ModuleName Maester Test-MtBackupCachedRead { $false }
+        Mock -ModuleName Maester Get-MtBackupDeltaBase { [pscustomobject]@{ Base = $null; Reason = 'no snapshot read it' } }
+        Mock -ModuleName Maester Read-MtBackupType {
+            [pscustomobject]@{ Type = [string]$Entry.type; Status = 'complete'; Objects = @(); Gaps = @(); Refs = @()
+                Delta = [ordered]@{ read = 'full'; link = 'https://graph.microsoft.us/v1.0/groups/delta?$deltatoken=t'; baseline = $null; changes = $null; from = $null } }
+        }
+        $script:DeltaCatalogue = (Resolve-Path "$PSScriptRoot/../../fixtures/backup/catalogue-delta").Path
+    }
+
+    It 'checks the delta link against the endpoint Get-MgEnvironment gives for the connection' {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000'; Environment = 'USGov' } }
+        Mock -ModuleName Maester Get-MgEnvironment { [pscustomobject]@{ Name = $Name; GraphEndpoint = 'https://graph.microsoft.us' } }
+        $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:DeltaCatalogue -Type Groups -Confirm:$false
+        Should -Invoke -ModuleName Maester Get-MtBackupDeltaBase -Times 1 -Exactly -ParameterFilter { $GraphEndpoint -eq 'https://graph.microsoft.us' }
+        Should -Invoke -ModuleName Maester Get-MgEnvironment -ParameterFilter { $Name -eq 'USGov' }
+    }
+
+    It 'reads the type in full, and assumes no cloud, when the endpoint cannot be resolved (<Name>)' -ForEach @(
+        @{ Name = 'an environment Get-MgEnvironment does not know'; Environment = 'Unknown' }
+        @{ Name = 'no environment on the connection'; Environment = '' }
+    ) {
+        $script:TestEnvironment = $Environment
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000'; Environment = $script:TestEnvironment } }
+        Mock -ModuleName Maester Get-MgEnvironment { $null }
+        $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:DeltaCatalogue -Type Groups -Confirm:$false
+        Should -Invoke -ModuleName Maester Get-MtBackupDeltaBase -Times 0 -Exactly
+        Should -Invoke -ModuleName Maester Read-MtBackupType -Times 1 -Exactly -ParameterFilter { $null -eq $DeltaBase }
+        # A full read: the link Graph gave is kept for the next run, which checks it before use.
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').delta.link | Should -Be 'https://graph.microsoft.us/v1.0/groups/delta?$deltatoken=t'
+    }
+
+    It 'keeps no delta link when the session cache could answer the read with older responses' {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000'; Environment = 'Global' } }
+        Mock -ModuleName Maester Test-MtBackupCachedRead { $true }
+        $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:DeltaCatalogue -Type Groups -Confirm:$false
+        Should -Invoke -ModuleName Maester Get-MtBackupDeltaBase -Times 0 -Exactly
+        $record = $script:Manifest.types | Where-Object type -EQ 'entra/group'
+        $record.delta.read | Should -Be 'full'
+        $record.delta.PSObject.Properties.Name | Should -Not -Contain 'link'
+    }
+}

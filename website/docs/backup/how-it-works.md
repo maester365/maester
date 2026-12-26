@@ -67,16 +67,22 @@ with that name is taken from the delta query instead of one read per object: the
 and the owners of every service principal and app registration. The delta query is read before the list; an object
 the list has and the delta query did not return (created in between) gets its children read on its own. The objects
 themselves are always stored as the list reads them, never from the delta query, which leaves out the properties that
-were never set: a snapshot taken with delta queries compares with one taken without them and shows no change.
+were never set: a snapshot taken with delta queries compares with one taken without them and shows no change, but for
+one exception: a group with a service principal member shows a `members` change, because the delta query returns that
+member and v1.0 `GET /groups/{id}/members` does not (see [Large data sets](./index.md#large-data-sets)). With
+`-CloudUsersAndGroupsOnly`, groups take no members or owners from the delta query, which Graph cannot filter to
+cloud-only groups: they are read for each group the filtered list returns, as without delta queries.
 
 An entry with `delta.incremental` (users and groups) can be read for what changed only. A full read keeps the delta
 query's `@odata.deltaLink` in the manifest; users need no relationship from it, so their full read asks for the link
-alone (`$deltatoken=latest`, one request) before reading the list. The next run reads the changes from that link: an
+alone (`$deltatoken=latest`, one request) before reading the list, and so do groups with `-CloudUsersAndGroupsOnly`. The next run reads the changes from that link: an
 object marked `@removed` is left out, every other object it names is read again by its id with the list's `$select`
 and `$expand` (twenty to a batch), and a group's `members` and `owners` are the previous snapshot's ids with the
 changes applied (a group new to the snapshot has them read on its own). Every object the delta query did not name
-keeps its entry from the previous manifest, and the engine checks that each one's file is in the store when it writes
-the new manifest. See [Incremental runs](./index.md#incremental-runs) for when a run reads a type in full instead.
+keeps its entry from the previous manifest once its file is found in the store; a missing file (a store copied in
+part) makes the run read that type in full. A delta link stands for a point in time, so the link is always read before
+the objects it covers, and a run keeps none when Maester's session cache already holds backup reads of the type, whose
+responses could be older than the link. See [Incremental runs](./index.md#incremental-runs) for when a run reads a type in full instead.
 
 For how the catalogue is built and how to add a type, see [The backup catalogue](./catalogue.md).
 
