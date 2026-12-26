@@ -76,6 +76,7 @@
         "MalwareFilterRule"              = "Get-MalwareFilterRule"
         "AntiPhishRule"                  = "Get-AntiPhishRule"
         "QuarantinePolicy"               = "Get-QuarantinePolicy"
+        "QuarantinePolicyGlobal"         = "Get-QuarantinePolicy -QuarantinePolicyType 'GlobalQuarantinePolicy'"
         "HostedOutboundSpamFilterRule"   = "Get-HostedOutboundSpamFilterRule"
         "HostedContentFilterRule"        = "Get-HostedContentFilterRule"
         "OwaMailboxPolicy"               = "Get-OwaMailboxPolicy"
@@ -134,6 +135,7 @@
         "MalwareFilterRule"              = @{ Command = 'Get-MalwareFilterRule' }
         "AntiPhishRule"                  = @{ Command = 'Get-AntiPhishRule' }
         "QuarantinePolicy"               = @{ Command = 'Get-QuarantinePolicy' }
+        "QuarantinePolicyGlobal"         = @{ Command = 'Get-QuarantinePolicy'; Parameters = @{ QuarantinePolicyType = 'GlobalQuarantinePolicy' } }
         "HostedOutboundSpamFilterRule"   = @{ Command = 'Get-HostedOutboundSpamFilterRule' }
         "HostedContentFilterRule"        = @{ Command = 'Get-HostedContentFilterRule' }
         "OwaMailboxPolicy"               = @{ Command = 'Get-OwaMailboxPolicy' }

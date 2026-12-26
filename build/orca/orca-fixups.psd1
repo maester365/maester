@@ -68,5 +68,29 @@
             Replace = '"Resolve-DnsName is not found on ORCA computer and is required for DNS checks. On macOS and Linux, install the DnsClient-PS module."'
             Reason  = 'Name the module that provides DNS lookups outside Windows (#2861).'
         }
+        @{
+            File    = 'orca.psm1'
+            Find    = 'if($(Get-command Get-AtpPolicyForO365 -ErrorAction:SilentlyContinue))'
+            Replace = 'if(Test-MtOrcaMdoAvailable)'
+            Reason  = 'Maester can read Exchange Online over REST, with no module and so no imported cmdlet to look for. Test-MtOrcaMdoAvailable asks the service when Maester reads over REST and looks for the cmdlet otherwise.'
+        }
+        @{
+            File    = 'orca.psm1'
+            Find    = 'Get-ProtectionAlert | Where-Object {$_.IsSystemRule}'
+            Replace = 'Get-MtExo -Request ProtectionAlert | Where-Object {$_.IsSystemRule}'
+            Reason  = 'Read through Get-MtExo, which works over REST or the module and caches for the session.'
+        }
+        @{
+            File    = 'orca.psm1'
+            Find    = 'Get-QuarantinePolicy -QuarantinePolicyType GlobalQuarantinePolicy'
+            Replace = 'Get-MtExo -Request QuarantinePolicyGlobal'
+            Reason  = 'Read through Get-MtExo, which works over REST or the module and caches for the session.'
+        }
+        @{
+            File    = 'orca.psm1'
+            Find    = 'Get-MxRecordReport -Domain $($d.DomainName) -ErrorAction:SilentlyContinue'
+            Replace = 'Invoke-MtExoCommand -Command Get-MxRecordReport -Parameters @{ Domain = [string]$d.DomainName }'
+            Reason  = 'Read through Invoke-MtExoCommand, which works over REST or the module. A failure is caught by the try around it, as before.'
+        }
     )
 }

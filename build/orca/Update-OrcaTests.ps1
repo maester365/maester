@@ -199,13 +199,14 @@ if (-not $Offline) {
         }
 
         if ($codeBlock.Name -eq 'Get-ORCACollection') {
-            $regex = "Get\-(?'Request'HostedConnectionFilterPolicy|HostedContentFilterPolicy|HostedContentFilterRule|HostedOutboundSpamFilterPolicy|HostedOutboundSpamFilterRule|ATPProtectionPolicyRule|ATPBuiltInProtectionRule|ProtectionAlert|EOPProtectionPolicyRule|QuarantinePolicy|AntiphishPolicy|AntiPhishRule|MalwareFilterPolicy|MalwareFilterRule|TransportRule|SafeAttachmentPolicy|SafeAttachmentRule|SafeLinksPolicy|SafeLinksRule|AtpPolicyForO365|AcceptedDomain|DkimSigningConfig|InboundConnector|ExternalInOutlook|ArcConfig)\r"
-            $regexMatches = [regex]::Matches($codeBlock.Extent.Text, $regex)
+            $regex = "Get\-(?'Request'HostedConnectionFilterPolicy|HostedContentFilterPolicy|HostedContentFilterRule|HostedOutboundSpamFilterPolicy|HostedOutboundSpamFilterRule|ATPProtectionPolicyRule|ATPBuiltInProtectionRule|ProtectionAlert|EOPProtectionPolicyRule|QuarantinePolicy|AntiphishPolicy|AntiPhishRule|MalwareFilterPolicy|MalwareFilterRule|TransportRule|SafeAttachmentPolicy|SafeAttachmentRule|SafeLinksPolicy|SafeLinksRule|AtpPolicyForO365|AcceptedDomain|DkimSigningConfig|InboundConnector|ExternalInOutlook|ArcConfig)(?=\r?$)"
+            # Upstream has CRLF in a Windows clone and LF elsewhere, so the line may end either way.
+            $regexMatches = [regex]::Matches($codeBlock.Extent.Text, $regex, [System.Text.RegularExpressions.RegexOptions]::Multiline)
 
             $text = $codeBlock.Extent.Text
             $regexMatches | ForEach-Object {
                 $text = $text -replace `
-                    "$($_.Value.Trim())\r", "Get-MtExo -Request $($_.Groups['Request'].Value)"
+                    "(?m)$([regex]::Escape($_.Value.Trim()))(?=\r?$)", "Get-MtExo -Request $($_.Groups['Request'].Value)"
             }
         } elseif ($codeBlock.Name -eq 'Add-IsPresetValue') {
             $text = $codeBlock.Extent.Text

@@ -79,5 +79,7 @@
 
     if ($Raw) { return , $pages }
     # Decoded on every read, so a caller that changes an object does not change what the next caller sees.
-    return ConvertFrom-MtServiceJson -Page $pages
+    # One object per row down the pipeline, as the module's cmdlets send them, not one array.
+    $rows = ConvertFrom-MtServiceJson -Page $pages
+    return $rows
 }

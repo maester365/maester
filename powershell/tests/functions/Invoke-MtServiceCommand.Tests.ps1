@@ -101,6 +101,14 @@ Describe 'Set-MtServiceToken and Invoke-MtServiceCommand' {
         $second[0].Name | Should -Be 'one'
     }
 
+    It 'sends one object per row down the pipeline, like the module' {
+        Mock -ModuleName Maester Invoke-MtServiceTransport { , @('{"value":[{"App":"a","Role":"Application Mail.Send"},{"App":"b","Role":"Application Mail.Read"}]}') }
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        $rows = @(Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-ManagementRoleAssignment | Where-Object { $_.Role -like 'Application *' })
+        $rows.Count | Should -Be 2
+        ($rows | Group-Object -Property { [string]$_.App }).Name | Should -Be @('a', 'b')
+    }
+
     It 'returns the pages as sent with -Raw' {
         Mock -ModuleName Maester Invoke-MtServiceTransport { , @('{"value":[{"Name":"one","Guid@data.type":"System.Guid"}]}') }
         Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
@@ -166,5 +174,81 @@ Describe 'Get-MtExo over REST' {
         } finally {
             Remove-Module tmpEXO_rest_fallback_mttest -Force
         }
+    }
+}
+
+Describe 'New-MtServiceError' {
+    It 'takes the cmdlet''s own exception type and message from the details' {
+        $content = '{"error":{"code":"NotFound","message":"Error executing cmdlet","details":[{"code":"Context","message":"Ex6F9304|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|The operation couldn''t be performed because object ''x'' couldn''t be found."}]}}'
+        $e = InModuleScope Maester -Parameters @{ Content = $content } { param($Content) New-MtServiceError -Command Get-ApplicationAccessPolicy -StatusCode 404 -Content $Content }
+        $e.Message | Should -BeLike "*couldn't be found*"
+        $e.Data['RemoteException'].TypeName | Should -Be 'Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException'
+        $e.Data['ErrorCode'] | Should -Be 'NotFound'
+        $e.Response.StatusCode | Should -Be 404
+    }
+
+    It 'takes the deepest inner message when there are no details' {
+        $content = '{"error":{"code":"Forbidden","message":"Exception of type Foo","innererror":{"message":"Exception of type Bar","internalexception":{"type":"CmdletAccessDeniedException","message":"The user isn''t assigned to any management roles."}}}}'
+        $e = InModuleScope Maester -Parameters @{ Content = $content } { param($Content) New-MtServiceError -Command Get-InsiderRiskPolicy -StatusCode 403 -Content $Content }
+        $e.Message | Should -BeLike '*management roles*'
+        $e.Data['RemoteException'].TypeName | Should -Be 'CmdletAccessDeniedException'
+        $e.Response.StatusCode | Should -Be 403
+    }
+
+    It 'says the HTTP status when the body is not JSON' {
+        $e = InModuleScope Maester { New-MtServiceError -Command Get-Mailbox -StatusCode 502 -Content '<html>bad gateway</html>' }
+        $e.Message | Should -BeLike '*(502): HTTP 502'
+    }
+}
+
+Describe 'Invoke-MtExoCommand' {
+    BeforeAll {
+        if (-not (Get-Command Get-Recipient -ErrorAction SilentlyContinue)) {
+            function global:Get-Recipient { [CmdletBinding()] param($Identity) }
+            $script:removeRecipientStub = $true
+        }
+    }
+    AfterAll {
+        if ($script:removeRecipientStub) { Remove-Item -Path Function:\Get-Recipient -ErrorAction SilentlyContinue }
+    }
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{} }
+    }
+
+    It 'sends the parameters over REST when a token is kept' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-MtServiceTransport { , @('{"value":[{"PrimarySmtpAddress":"a@contoso.example"}]}') }
+        Mock -ModuleName Maester Get-Recipient { throw 'should not be called' }
+        $r = InModuleScope Maester { Invoke-MtExoCommand -Command Get-Recipient -Parameters @{ Identity = 'a@contoso.example' } }
+        $r.PrimarySmtpAddress | Should -Be 'a@contoso.example'
+        Should -Invoke -ModuleName Maester Invoke-MtServiceTransport -Times 1 -ParameterFilter { $Parameters.Identity -eq 'a@contoso.example' }
+    }
+
+    It 'runs the module''s command when there is no REST connection' {
+        Mock -ModuleName Maester Get-Recipient { [pscustomobject]@{ PrimarySmtpAddress = $Identity } }
+        $r = InModuleScope Maester { Invoke-MtExoCommand -Command Get-Recipient -Parameters @{ Identity = 'b@contoso.example' } }
+        $r.PrimarySmtpAddress | Should -Be 'b@contoso.example'
+    }
+
+    It 'refuses a cmdlet that is not Get or Test' {
+        { InModuleScope Maester { Invoke-MtExoCommand -Command Set-Mailbox } } | Should -Throw
+    }
+}
+
+Describe 'Test-MtOrcaMdoAvailable' {
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
+    }
+
+    It 'is true over REST when the Defender for Office 365 policy answers' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-MtServiceTransport { , @('{"value":[{"Name":"Default"}]}') }
+        InModuleScope Maester { Test-MtOrcaMdoAvailable } | Should -BeTrue
+    }
+
+    It 'is false over REST when the service does not know the cmdlet' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-MtServiceTransport { throw 'Get-AtpPolicyForO365 failed over REST (400): not recognized' }
+        InModuleScope Maester { Test-MtOrcaMdoAvailable } | Should -BeFalse
     }
 }

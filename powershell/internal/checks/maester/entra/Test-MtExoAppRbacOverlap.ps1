@@ -23,7 +23,7 @@
 
     # Exchange RBAC assignments made to apps. Role group assignments, such as the built-in delegating
     # assignments to Organization Management, are excluded by the assignee type.
-    $assignments = @(Get-ManagementRoleAssignment -RoleAssigneeType ServicePrincipal -ErrorAction Stop |
+    $assignments = @(Invoke-MtExoCommand -Command Get-ManagementRoleAssignment -Parameters @{ RoleAssigneeType = 'ServicePrincipal' } |
         Where-Object { $_.Enabled -and $_.Role -like 'Application *' })
 
     if ($assignments.Count -eq 0) {
@@ -74,7 +74,7 @@
     # A policy created with -AppId '*' applies to all applications.
     $restrictedAppIds = @()
     try {
-        $restrictedAppIds = @(Get-ApplicationAccessPolicy -ErrorAction Stop |
+        $restrictedAppIds = @(Invoke-MtExoCommand -Command Get-ApplicationAccessPolicy |
             Where-Object { $_.AccessRight -eq 'RestrictAccess' } |
             ForEach-Object { @($_.AppId) } | ForEach-Object { [string]$_ })
     } catch {

@@ -67,7 +67,12 @@
                     $recipient = $recipientCache[$recipientAddress]
                 }
                 else {
-                    $recipient = Get-Recipient -Identity $recipientAddress -ErrorAction SilentlyContinue | Select-Object -First 1
+                    # A name that is not a recipient is kept as written, as before.
+                    $recipient = try {
+                        Invoke-MtExoCommand -Command Get-Recipient -Parameters @{ Identity = $recipientAddress } | Select-Object -First 1
+                    } catch {
+                        $null
+                    }
                     $recipientCache[$recipientAddress] = $recipient
                 }
                 $recipientAddress = if ($recipient.ExternalEmailAddress) {
