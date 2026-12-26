@@ -3,7 +3,7 @@
 BeforeAll {
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
     $script:FixtureFolder = (Resolve-Path "$PSScriptRoot/../../fixtures/backup").Path
-    $script:Expected = Get-Content -Raw -LiteralPath (Join-Path $script:FixtureFolder 'expected.json') | ConvertFrom-Json -AsHashtable -DateKind String
+    $script:Expected = Get-Content -Raw -LiteralPath (Join-Path $script:FixtureFolder 'expected.json') | ConvertFrom-Json -AsHashtable
     $script:Fixture = & (Join-Path $script:FixtureFolder 'New-BackupFixtureStore.ps1') -Path (Join-Path $TestDrive 'store')
     $script:StorePath = $script:Fixture.Path
     $script:Ids = $script:Fixture.SnapshotIds

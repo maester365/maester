@@ -234,12 +234,14 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
   (`MtBackupObjectVersion`) is a run of snapshots holding the object with the same `contentHash`: `Version`,
   `ContentHash`, `FirstSnapshotId`, `LastSnapshotId`, `SnapshotCount`, `SnapshotIds`, `FirstSha256`, `LastSha256`,
   `Change` (Added for the first version and after a removal, else Changed), `Paths` (what differs from the version
-  before) and `RemovedInSnapshotId` (the first snapshot that read the type in full without the object). A snapshot
-  that did not read the type neither ends nor extends a version.
+  before) and `RemovedInSnapshotId` (the first snapshot that read the type in full, in the same `scope`, without the
+  object). A snapshot that did not read the type, or read it in another scope without the object, neither ends nor
+  extends a version (`UnreadSnapshotIds`).
 - `MtBackupHistory.Blame(MtBackupStore store, string tenantId, string type, string key, string atSnapshotId = null) : MtBackupBlameLine[]`,
   and `Blame(store, history)`: each line of the object's canonical JSON without its volatile properties (`LineNumber`,
-  `Text`) with the `Version` and `SnapshotId` where it last changed, carried between versions by a Myers line diff. A
-  version after a removal starts afresh.
+  `Text`) with the `Version` and `SnapshotId` where it last changed, carried between versions by a linear-space Myers
+  line diff. A version after a removal starts afresh. With `atSnapshotId`, blame is empty unless that snapshot holds
+  the object.
 
 The shared fixture `powershell/tests/fixtures/backup` (14 daily backups of a made-up tenant, with `expected.json`)
 covers comparison, history and blame; tools that read a store test against the same file.

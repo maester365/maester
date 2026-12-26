@@ -7,7 +7,7 @@
 
     # Writes one snapshot. $Objects: @{ Key; Json } written as the type's objects; $Status: the type's status.
     function Write-TestSnapshot {
-        param($Store, [string] $Time, [object[]] $Objects = @(), [string] $Status = 'complete', [string] $Tenant = $script:tenant)
+        param($Store, [string] $Time, [object[]] $Objects = @(), [string] $Status = 'complete', [string] $Tenant = $script:tenant, [string] $Scope)
         $id = "$($Time)_$Tenant"
         $refs = @(if ($Status -in 'complete', 'partial') {
                 foreach ($o in $Objects) {
@@ -23,6 +23,7 @@
                 })
             gaps = @()
         }
+        if ($Scope) { $manifest.types[0].scope = $Scope }
         $null = $Store.WriteManifest(($manifest | ConvertTo-Json -Depth 10))
         $id
     }
@@ -97,6 +98,19 @@ Describe 'MtBackupHistory.GetHistory' {
         $history.UnreadSnapshotIds | Should -Be @($s2)
     }
 
+    It 'does not take an object left out of a narrower scope for a removal' {
+        $store = New-TestStore
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Scope 'cloudOnly'
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $s4 = Write-TestSnapshot -Store $store -Time '20261204T010000Z'
+        $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
+        $history.Versions.Count | Should -Be 1
+        $history.Versions[0].SnapshotIds | Should -Be @($s1, $s3)
+        $history.Versions[0].RemovedInSnapshotId | Should -Be $s4 -Because 'a run in the same scope that leaves the object out removed it'
+        $history.UnreadSnapshotIds | Should -Be @($s2)
+    }
+
     It 'reads only the snapshots up to the one asked for' {
         $store = New-TestStore
         $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
@@ -158,6 +172,15 @@ Describe 'MtBackupHistory.Blame' {
         [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'p1', $s3).Count | Should -Be 0
     }
 
+    It 'gives nothing for a snapshot that did not read the type, or that does not exist' {
+        $store = New-TestStore
+        $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Status 'forbidden'
+        [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'p1', $s2).Count | Should -Be 0
+        [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'p1', "20261205T010000Z_$($script:tenant)").Count | Should -Be 0
+        [Maester.Engine.Backup.MtBackupHistory]::Blame($store, $null, $script:type, 'p1', $null).Count | Should -BeGreaterThan 0
+    }
+
     It 'gives every line of an object that came back after a removal the snapshot it came back in' {
         $store = New-TestStore
         $null = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled') })
@@ -173,7 +196,7 @@ Describe 'MtBackupHistory on the backup fixture' {
         $script:fixture = & "$PSScriptRoot/../../fixtures/backup/New-BackupFixtureStore.ps1" -Path (Join-Path $TestDrive 'fixture')
         $script:fixtureStore = [Maester.Engine.Backup.MtBackupStore]::Open($script:fixture.Path)
         $script:ids = $script:fixture.SnapshotIds
-        $script:expected = Get-Content -Raw "$PSScriptRoot/../../fixtures/backup/expected.json" | ConvertFrom-Json -AsHashtable -DateKind String
+        $script:expected = Get-Content -Raw "$PSScriptRoot/../../fixtures/backup/expected.json" | ConvertFrom-Json -AsHashtable
     }
 
     It 'gives the MFA policy three versions: as created, a contractor excluded on day 9, report-only on day 12' {
@@ -232,6 +255,19 @@ Describe 'MtBackupHistory.MatchLines' {
             @{ A = @('a', 'b', 'c'); B = @('d', 'e'); Kept = 0 }
             @{ A = @('{', '1,', '2', '}'); B = @('{', '0,', '1,', '2', '}'); Kept = 4 }
         )
+        # Random texts over a small alphabet, against the longest common subsequence by dynamic programming.
+        $random = [System.Random]::new(3135)
+        for ($r = 0; $r -lt 40; $r++) {
+            $a = [string[]]@(for ($i = 0; $i -lt $random.Next(0, 25); $i++) { [string][char](97 + $random.Next(0, 4)) })
+            $b = [string[]]@(for ($i = 0; $i -lt $random.Next(0, 25); $i++) { [string][char](97 + $random.Next(0, 4)) })
+            $table = [int[, ]]::new($a.Count + 1, $b.Count + 1)
+            for ($i = $a.Count - 1; $i -ge 0; $i--) {
+                for ($j = $b.Count - 1; $j -ge 0; $j--) {
+                    $table[$i, $j] = if ($a[$i] -ceq $b[$j]) { 1 + $table[($i + 1), ($j + 1)] } else { [Math]::Max($table[($i + 1), $j], $table[$i, ($j + 1)]) }
+                }
+            }
+            $cases += @{ A = $a; B = $b; Kept = $table[0, 0] }
+        }
         foreach ($case in $cases) {
             $kept = $method.Invoke($null, @([string[]]$case.A, [string[]]$case.B))
             $kept.Count | Should -Be $case.Kept

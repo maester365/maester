@@ -78,7 +78,8 @@ namespace Maester.Engine.Backup
 
         /// <summary>
         /// Snapshots of the tenant that did not read the type in full (its status was not <c>complete</c> or
-        /// <c>partial</c>, or the manifest does not list it), oldest first. The object's state there is not known.
+        /// <c>partial</c>, or the manifest does not list it), or read it in another <c>scope</c> than the snapshot that
+        /// last held the object and did not hold it, oldest first. The object's state there is not known.
         /// </summary>
         public string[] UnreadSnapshotIds { get; set; }
 
