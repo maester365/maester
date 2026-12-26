@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that the Global meeting policy does not let users take part in external meeting chats with
         untrusted organizations.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.8, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.8, L2)
 
     .EXAMPLE
         Test-MtCisTeamsExternalMeetingChat

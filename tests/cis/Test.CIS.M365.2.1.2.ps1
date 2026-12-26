@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     The common attachment types filter should be enabled and cover the CIS default list of blocked file types.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.2, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.2, L1)
 
     .EXAMPLE
     Test-MtCisAttachmentFilter

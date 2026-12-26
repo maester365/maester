@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the Privileged Identity Management settings of the Global Administrator role and passes when activation requires approval and at least one approver is defined.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.3.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.3.4, L1)
 
     .EXAMPLE
         Test-MtCisGlobalAdminActivationApproval

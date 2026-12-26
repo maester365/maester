@@ -14,7 +14,7 @@ Mailbox auditing is on by default. Someone has to turn it off deliberately, so a
 
 * [Manage mailbox auditing](https://learn.microsoft.com/purview/audit-mailboxes)
 * [Set-OrganizationConfig](https://learn.microsoft.com/powershell/module/exchange/set-organizationconfig)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.1.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.1.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -4,9 +4,10 @@
     Ensure users can report security concerns in Teams
 
     .DESCRIPTION
-    Checks that users can report security concerns in Teams and that configured report destinations use
-    the organization's reporting mailbox.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.6.1, E5 L1)
+    Ensures users can report security concerns in Teams, and that reported Teams items go only to the organisation's
+    reporting mailbox (CIS v8: ReportChatMessageEnabled False, ReportChatMessageToCustomizedAddressEnabled True and a
+    reporting mailbox in ReportChatMessageAddresses). The Outlook reporting addresses are shown for information only.
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.6.1, E5 L1)
 
     .EXAMPLE
     Test-MtCisTeamsReportSecurityConcerns
@@ -43,70 +44,37 @@
 
     $messagingPolicy = Get-CsTeamsMessagingPolicy -Identity Global
     $reportPolicy = @(Get-MtExo -Request ReportSubmissionPolicy) | Select-Object -First 1
-    $destinationValues = [ordered]@{
-        ReportJunkAddresses        = @($reportPolicy.ReportJunkAddresses)
-        ReportNotJunkAddresses     = @($reportPolicy.ReportNotJunkAddresses)
-        ReportPhishAddresses       = @($reportPolicy.ReportPhishAddresses)
-        ReportChatMessageAddresses = @($reportPolicy.ReportChatMessageAddresses)
-    }
-    $reportingMailbox = @(
-        $destinationValues.Values |
-            ForEach-Object { $_ } |
-            Where-Object { -not [string]::IsNullOrWhiteSpace("$($_)") } |
-            Select-Object -First 1
-    )[0]
-    $normalizedMailbox = if ($reportingMailbox) { "$reportingMailbox".Trim().ToLowerInvariant() } else { $null }
-    $destinationChecks = foreach ($destination in $destinationValues.GetEnumerator()) {
-        $addresses = @(
-            $destination.Value |
-                Where-Object { -not [string]::IsNullOrWhiteSpace("$($_)") } |
-                ForEach-Object { "$_".Trim().ToLowerInvariant() } |
-                Sort-Object -Unique
-        )
-        $displayAddresses = @(
-            $destination.Value |
-                Where-Object { -not [string]::IsNullOrWhiteSpace("$($_)") } |
-                ForEach-Object { "$_".Trim() } |
-                Sort-Object -Unique
-        )
-        [pscustomobject]@{
-            Setting  = $destination.Key
-            Value    = $displayAddresses -join ', '
-            Expected = if ($reportingMailbox) { $reportingMailbox } else { 'One reporting mailbox' }
-            Pass     = $null -ne $normalizedMailbox -and $addresses.Count -eq 1 -and $addresses[0] -eq $normalizedMailbox
-        }
-    }
-    $teamsAddressCheck = $destinationChecks | Where-Object { $_.Setting -eq 'ReportChatMessageAddresses' }
 
-    $checks = @(
-        [pscustomobject]@{ Setting = 'AllowSecurityEndUserReporting (Teams Global messaging policy)'; Value = $messagingPolicy.AllowSecurityEndUserReporting; Expected = 'True'; Pass = $messagingPolicy.AllowSecurityEndUserReporting -eq $true }
-        [pscustomobject]@{ Setting = 'ReportChatMessageEnabled'; Value = $reportPolicy.ReportChatMessageEnabled; Expected = 'False'; Pass = $reportPolicy.ReportChatMessageEnabled -eq $false }
-        [pscustomobject]@{ Setting = 'ReportChatMessageToCustomizedAddressEnabled'; Value = $reportPolicy.ReportChatMessageToCustomizedAddressEnabled; Expected = 'True'; Pass = $reportPolicy.ReportChatMessageToCustomizedAddressEnabled -eq $true -and $teamsAddressCheck.Pass }
-        [pscustomobject]@{ Setting = 'EnableReportToMicrosoft'; Value = $reportPolicy.EnableReportToMicrosoft; Expected = 'False'; Pass = $reportPolicy.EnableReportToMicrosoft -eq $false }
-        [pscustomobject]@{ Setting = 'ReportJunkToCustomizedAddress'; Value = $reportPolicy.ReportJunkToCustomizedAddress; Expected = 'True'; Pass = $reportPolicy.ReportJunkToCustomizedAddress -eq $true }
-        [pscustomobject]@{ Setting = 'ReportNotJunkToCustomizedAddress'; Value = $reportPolicy.ReportNotJunkToCustomizedAddress; Expected = 'True'; Pass = $reportPolicy.ReportNotJunkToCustomizedAddress -eq $true }
-        [pscustomobject]@{ Setting = 'ReportPhishToCustomizedAddress'; Value = $reportPolicy.ReportPhishToCustomizedAddress; Expected = 'True'; Pass = $reportPolicy.ReportPhishToCustomizedAddress -eq $true }
-    ) + @($destinationChecks)
-    $return = $null -ne $messagingPolicy -and $null -ne $reportPolicy -and @($checks | Where-Object { -not $_.Pass }).Count -eq 0
+    $chatAddresses = @($reportPolicy.ReportChatMessageAddresses | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+    $checks = [ordered]@{
+        'AllowSecurityEndUserReporting'               = @{ Value = $messagingPolicy.AllowSecurityEndUserReporting; Pass = $messagingPolicy.AllowSecurityEndUserReporting -eq $true }
+        'ReportChatMessageEnabled'                    = @{ Value = $reportPolicy.ReportChatMessageEnabled; Pass = $reportPolicy.ReportChatMessageEnabled -eq $false }
+        'ReportChatMessageToCustomizedAddressEnabled' = @{ Value = $reportPolicy.ReportChatMessageToCustomizedAddressEnabled; Pass = $reportPolicy.ReportChatMessageToCustomizedAddressEnabled -eq $true }
+        'ReportChatMessageAddresses'                  = @{ Value = $chatAddresses -join ', '; Pass = $chatAddresses.Count -gt 0 }
+    }
+    $return = $null -ne $messagingPolicy -and $null -ne $reportPolicy -and @($checks.Values | Where-Object { -not $_.Pass }).Count -eq 0
 
-    $result = "| Setting | Value | Expected | Status |`n"
-    $result += "| --- | --- | --- | --- |`n"
-    foreach ($check in $checks) {
-        $displayValue = if ($null -eq $check.Value -or "$($check.Value)" -eq '') { 'Not set' } else { $check.Value }
-        $safeValue = Get-MtSafeMarkdown -Text "$displayValue"
-        $safeExpected = Get-MtSafeMarkdown -Text "$($check.Expected)"
-        $result += "| $($check.Setting) | $safeValue | $safeExpected | $(if ($check.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+    $result = "| Setting | Value | Status |`n"
+    $result += "| --- | --- | --- |`n"
+    foreach ($check in $checks.GetEnumerator()) {
+        $value = if ($null -eq $check.Value.Value -or "$($check.Value.Value)" -eq '') { 'Not set' } else { Get-MtSafeMarkdown -Text "$($check.Value.Value)" }
+        $result += "| $($check.Key) | $value | $(if ($check.Value.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+    }
+    # CIS v8 no longer audits the Outlook reporting addresses here; they are shown for information.
+    foreach ($name in 'ReportJunkAddresses', 'ReportNotJunkAddresses', 'ReportPhishAddresses') {
+        $value = @($reportPolicy.$name | Where-Object { $_ }) -join ', '
+        $result += "| $name | $(if ($value) { Get-MtSafeMarkdown -Text $value } else { 'Not set' }) | Information |`n"
     }
 
     if ($return) {
-        $testResultMarkdown = "Well done. Users can report security concerns in Teams, and reports go only to your reporting mailbox.`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Users can report security concerns in Teams, and reported items go only to the reporting mailbox.`n`n%TestResult%"
     } elseif ($null -eq $reportPolicy) {
-        $testResultMarkdown = "No report submission policy was returned, so the reporting destination could not be confirmed. Configure the user reported settings in the Microsoft Defender portal.`n`n%TestResult%"
+        $testResultMarkdown = "No report submission policy was returned, so the reporting destination could not be confirmed. Configure the Teams user reported settings in the Microsoft Defender portal.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "Users can't report security concerns in Teams, or reports are not sent only to your reporting mailbox.`n`n%TestResult%"
+        $testResultMarkdown = "Users cannot report security concerns in Teams, or reported Teams items are not sent only to a reporting mailbox.`n`n%TestResult%"
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $result
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $result)
     Add-MtTestResultDetail -Result $testResultMarkdown
     return $return
 }

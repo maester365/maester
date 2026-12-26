@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the default outbound spam filter policy for recipient limits, the action when a limit is reached, and an outbound spam notification recipient.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.15, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.15, L1)
 
     .EXAMPLE
         Test-MtCisOutboundSpamLimit

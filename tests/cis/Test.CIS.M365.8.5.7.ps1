@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that the Global meeting policy does not let external participants give or request control
         of shared content in a meeting.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.7, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.7, L1)
 
     .EXAMPLE
         Test-MtCisTeamsExternalControl

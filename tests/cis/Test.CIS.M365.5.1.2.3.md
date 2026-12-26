@@ -31,7 +31,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions $params
 
 * [Microsoft 365 Entra admin center](https://entra.microsoft.com)
 * [Restrict member users' default permissions](https://learn.microsoft.com/entra/fundamentals/users-default-permissions#restrict-member-users-default-permissions)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 200](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.1.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

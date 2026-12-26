@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that priority account protection is enabled, at least one priority account is defined, and alert policies exist for high severity inbound malware and phishing that apply to the Priority account tag and notify users.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.4.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.4.1, L1)
 
     .EXAMPLE
         Test-MtCisPriorityAccountProtection

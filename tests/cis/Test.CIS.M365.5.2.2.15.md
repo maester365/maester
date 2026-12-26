@@ -1,10 +1,10 @@
-An enabled Conditional Access policy blocks access from selected untrusted locations and excludes at least one trusted location.
+An enabled Conditional Access policy blocks access from untrusted locations and excludes the locations that stay permitted.
 
 Most organisations know where their staff sign in from. A policy that blocks all locations except the trusted ones, or the countries you operate in, stops a large share of credential attacks that come from elsewhere without any extra step for users.
 
-The policy must apply to all users and all cloud apps, block access and be enabled. It must include all locations or only untrusted locations (countries, or IP ranges not marked as trusted), and exclude **All trusted networks and locations** or at least one trusted IP location. Without a trusted-location exclusion, a block policy could block every sign-in. Plan for travelling users, for example with a temporary exclusion group, and remember that attackers can use VPNs in allowed countries, so this does not replace MFA.
+The policy must apply to all users and all resources, block access and be enabled. It must include **Any network or location** or only untrusted locations (countries, or IP ranges not marked as trusted); including only **All trusted networks and locations** does not count, and neither does including a trusted IP location. It must exclude the locations that stay permitted: **All trusted networks and locations**, a trusted IP location, or a named location such as the countries you operate in. Excluding a country or an untrusted IP range is an organisational decision, so a policy that relies on one passes with **Investigate**: confirm the exclusion is documented and still needed. Plan for travelling users, for example with a temporary exclusion group, and remember that attackers can use VPNs in allowed countries, so this does not replace MFA.
 
-User and group exclusions are not evaluated by this test. Application exclusions are also not evaluated when the policy targets all apps; verify exclusions are documented and reviewed annually. A condition that narrows the policy is reported unless the check is about that condition.
+CIS v8 asks for all resources with no exclusions, so a policy that excludes an application fails. An application filter in exclude mode counts as an exclusion too (CIS does not mention filters; this follows the same intent). User and group exclusions are not evaluated: the result lists them so you can check that they are documented and reviewed annually. An excluded role fails, except the Directory Synchronization Accounts roles. A condition that narrows the policy is reported unless the check is about that condition.
 
 #### Remediation action
 
@@ -22,7 +22,7 @@ User and group exclusions are not evaluated by this test. Application exclusions
 * [Microsoft Entra admin center - Conditional Access policies](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies)
 * [Block access by location with Conditional Access](https://learn.microsoft.com/entra/identity/conditional-access/policy-block-by-location)
 * [Conditional Access: network assignments](https://learn.microsoft.com/entra/identity/conditional-access/concept-assignment-network)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.2.2.15](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.2.2.15](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

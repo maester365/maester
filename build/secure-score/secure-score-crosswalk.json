@@ -2638,7 +2638,7 @@
       "Id": "spo_external_sharing_managed",
       "Tests": [
         {
-          "Test": "CIS.M365.7.2.6",
+          "Test": "CIS.M365.7.2.5",
           "Relation": "Narrower",
           "Reason": "Also passes when external sharing is Disabled with no domain list, which the remediation does not accept. If Secure Score also accepts BlockList (the title says whitelist/blacklists), the test would fail there too."
         },
@@ -2653,7 +2653,7 @@
       "Id": "spo_external_users_sharing",
       "Tests": [
         {
-          "Test": "CIS.M365.7.2.5",
+          "Test": "CIS.M365.7.2.4",
           "Relation": "Same",
           "Reason": "Same tenant setting and pass value."
         }

@@ -23,7 +23,7 @@ To turn off SMTP AUTH with PowerShell:
 * [Exchange admin center - Mail flow settings](https://admin.exchange.microsoft.com/#/settings)
 * [Enable or disable authenticated client SMTP submission (SMTP AUTH)](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission)
 * [How to set up a multifunction device or application to send email](https://learn.microsoft.com/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.5.4](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.5.4](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

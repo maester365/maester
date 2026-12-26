@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the default Outlook on the web mailbox policy and passes when users cannot connect personal email accounts and personal calendars to Outlook. Custom mailbox policies are not checked.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.3.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.3.2, L1)
 
     .EXAMPLE
         Test-MtCisPersonalAccountsDisabledInOutlook

@@ -5,20 +5,26 @@
 
     .DESCRIPTION
         Reads who the policy includes, which applications it targets and which conditions narrow it. User and group
-        exclusions, and application exclusions for all-app policies, are not evaluated. A narrowing condition is
-        reported unless the check is about that condition.
+        exclusions are not evaluated. Application exclusions for all-app policies are evaluated only with
+        -ApplicationExclusion Fail. A narrowing condition is reported unless the check is about that condition.
 
     .PARAMETER Policy
         A Conditional Access policy as returned by Get-MtConditionalAccessPolicy.
 
     .PARAMETER Users
-        AllUsers requires All in includeUsers. AdministratorRoles also accepts a policy that includes every role from Get-MtCisAdministratorRole.
+        AllUsers requires All in includeUsers. AssignedAdministratorRoles leaves the users to the check, which evaluates
+        them with Get-MtCisAdministratorRoleCoverage. Guests leaves the users to the check too (guest and external user
+        types). NotNone requires a user scope other than None.
 
     .PARAMETER Applications
         All, or the application IDs or user action that the check targets.
 
     .PARAMETER TargetedCondition
         Narrowing conditions that the check itself is about. These are not reported.
+
+    .PARAMETER ApplicationExclusion
+        Ignore (default) leaves application exclusions of an all-app policy to the check. Fail reports them, including an
+        application filter in exclude mode, for the checks where CIS asks for all resources with no exclusions.
 
     .EXAMPLE
         Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers
@@ -34,13 +40,16 @@
         [Parameter(Mandatory)]
         [object] $Policy,
 
-        [ValidateSet('AllUsers', 'AdministratorRoles', 'NotNone')]
+        [ValidateSet('AllUsers', 'AssignedAdministratorRoles', 'Guests', 'NotNone')]
         [string] $Users = 'AllUsers',
 
         [string[]] $Applications = @('All'),
 
         [ValidateSet('Platforms', 'Locations', 'DeviceFilter', 'ClientAppTypes', 'UserRiskLevels', 'SignInRiskLevels', 'InsiderRiskLevels', 'AuthenticationFlows')]
-        [string[]] $TargetedCondition = @()
+        [string[]] $TargetedCondition = @(),
+
+        [ValidateSet('Ignore', 'Fail')]
+        [string] $ApplicationExclusion = 'Ignore'
     )
 
     # The two roles that Test-MtCaExclusionForDirectorySyncAccount expects a policy to exclude.
@@ -53,10 +62,8 @@
     $includedUsers = @($userScope.includeUsers | Where-Object { $_ })
     if ($Users -eq 'AllUsers') {
         if ($includedUsers -notcontains 'All') { $problems.Add('not all users are included') }
-    } elseif ($Users -eq 'AdministratorRoles') {
-        $includedRoles = @($userScope.includeRoles | Where-Object { $_ })
-        $missingRoles = @(Get-MtCisAdministratorRole | Where-Object { $includedRoles -notcontains $_.Id } | ForEach-Object { $_.Name })
-        if ($missingRoles.Count -gt 0) { $problems.Add("administrative roles not included: $($missingRoles -join ', ')") }
+    } elseif ($Users -in 'AssignedAdministratorRoles', 'Guests') {
+        # Evaluated by the check (Get-MtCisAdministratorRoleCoverage, or the guest and external user types).
     } elseif ($includedUsers.Count -eq 0 -or $includedUsers -contains 'None') {
         $problems.Add('no users are included')
     }
@@ -69,6 +76,10 @@
     $excludedApps = @($appScope.excludeApplications | Where-Object { $_ })
     if ($Applications -contains 'All') {
         if ($includedApps -notcontains 'All') { $problems.Add('not all cloud apps are included') }
+        if ($ApplicationExclusion -eq 'Fail') {
+            $excludedResources = @(Get-MtCisConditionalAccessExcludedApplication -Policy $Policy)
+            if ($excludedResources.Count -gt 0) { $problems.Add("excludes applications: $($excludedResources -join ', ')") }
+        }
     } else {
         $covered = @($includedApps + $includedActions)
         $notTargeted = @($Applications | Where-Object { $covered -notcontains $_ })

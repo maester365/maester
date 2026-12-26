@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that at least one IP-based named location in Conditional Access has IP ranges and is marked as trusted, so that policies can treat sign-ins from your known networks differently.
         The result also lists the trusted locations whose ranges are all private or otherwise non-routable. They meet the benchmark, but they never match a sign-in: Microsoft Entra ID evaluates the public address that a network uses to reach the internet, never the address of a device on the intranet.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.14, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.14, L2)
 
     .EXAMPLE
         Test-MtCisTrustedNamedLocation

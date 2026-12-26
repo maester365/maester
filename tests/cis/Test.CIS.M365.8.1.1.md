@@ -33,7 +33,7 @@ Set-CsTeamsClientConfiguration @params
 * [Microsoft Teams admin center - Settings & policies](https://admin.teams.microsoft.com/one-policy/settings)
 * [Manage apps in the Teams admin center](https://learn.microsoft.com/microsoftteams/manage-apps)
 * [Set-CsTeamsClientConfiguration](https://learn.microsoft.com/powershell/module/microsoftteams/set-csteamsclientconfiguration)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 8.1.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 8.1.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

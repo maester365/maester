@@ -31,7 +31,7 @@ Set-CsTeamsSettingsCustomApp -isSideloadedAppsInteractionEnabled $false
 * [App centric management to manage user access to Teams apps](https://learn.microsoft.com/microsoftteams/app-centric-management)
 * [Manage custom app policies and settings](https://learn.microsoft.com/microsoftteams/teams-custom-app-policies-and-settings)
 * [Update-M365UnifiedTenantSettings](https://learn.microsoft.com/powershell/module/microsoftteams/update-m365unifiedtenantsettings)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 8.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 8.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

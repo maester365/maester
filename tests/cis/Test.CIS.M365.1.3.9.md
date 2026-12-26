@@ -17,7 +17,7 @@ The test passes when Bookings is disabled for the organisation, or when the defa
 
 * [Microsoft 365 admin center - Bookings settings](https://admin.microsoft.com/#/Settings/Services/:/Settings/L1/Bookings)
 * [Manage Microsoft Bookings in your organization](https://learn.microsoft.com/microsoft-365/bookings/turn-bookings-on-or-off)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 1.3.9](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 1.3.9](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

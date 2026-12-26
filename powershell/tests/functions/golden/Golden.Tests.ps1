@@ -133,24 +133,33 @@ Describe 'Maester 2.x golden fixtures' -Tag 'Golden' {
         BeforeAll {
             # tags-and-blocks.json is the frozen 2.x snapshot. In 3.0 the built-in tests carry no taxonomy
             # tags, and Block and the tags on a result row changed on purpose, so neither is compared any
-            # more. Every 2.x tag selects the same tests, except for explicit native replacements.
-            # The registry preserves consolidation intent without hiding accidental deletions.
-            $script:renamedIds = & (Join-Path $repoRoot 'build/golden/Get-MtNativeTestReplacement.ps1') -RepoRoot $repoRoot
+            # more. Every 2.x tag selects the same tests, except for explicit native replacements
+            # (build/golden/native-test-replacements/), so a new test must not take a 2.x tag as one of its own tags.
+            # MT1060 (drift) became the native family MT.1060: its four 2.x Its are one test. A benchmark update
+            # renumbers some IDs and retires others; the old ID then names another check, so its own tag is not
+            # compared. The maps live in build/golden/Export-MtLegacyTagTable.ps1, which writes the same table.
+            $script:idMap = & (Join-Path $repoRoot 'build/golden/Export-MtLegacyTagTable.ps1') -ListIdMap
+            $script:renamedIds = $script:idMap.RenamedIds
             $toSet = {
-                param($entries)
+                param($entries, [switch] $Was)
                 $byTag = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.SortedSet[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
                 foreach ($e in $entries) {
-                    $id = if ($script:renamedIds.ContainsKey([string]$e.Id)) { $script:renamedIds[[string]$e.Id] } else { [string]$e.Id }
+                    $id = [string]$e.Id
+                    # Retired first, then renumbered, as the table script does. Both apply to the 2.x snapshot only.
+                    if ($Was -and $script:idMap.RetiredIds -contains $id) { continue }
+                    if ($Was -and $script:idMap.RenumberedIds.ContainsKey($id)) { $id = $script:idMap.RenumberedIds[$id] }
+                    elseif ($script:idMap.RenamedIds.ContainsKey($id)) { $id = $script:idMap.RenamedIds[$id] }
                     # A test retired with no replacement is expected to select nothing.
                     if ($id -eq 'retired') { continue }
                     foreach ($tag in @($e.SelectionTags)) {
+                        if ($script:idMap.RenumberedIds.ContainsKey($tag) -or $script:idMap.RetiredIds -contains $tag) { continue }
                         if (-not $byTag.ContainsKey($tag)) { $byTag[$tag] = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase) }
                         $null = $byTag[$tag].Add($id)
                     }
                 }
                 , $byTag
             }
-            $script:was = & $toSet $script:tagsAndBlocks.Entries
+            $script:was = & $toSet $script:tagsAndBlocks.Entries -Was
             $script:fresh = (Get-Content -Path (Join-Path $freshRoot 'tags-and-blocks.json') -Raw | ConvertFrom-Json).Entries
             $script:now = & $toSet $script:fresh
             $script:legacyTable = Join-Path $repoRoot 'powershell/assets/Maester.LegacyTags.json'

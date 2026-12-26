@@ -16,7 +16,7 @@ Remove the bypass from every account and reduce the noise in another way, for ex
 
 * [Manage mailbox auditing](https://learn.microsoft.com/purview/audit-mailboxes)
 * [Set-MailboxAuditBypassAssociation](https://learn.microsoft.com/powershell/module/exchange/set-mailboxauditbypassassociation)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.1.3](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.1.3](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

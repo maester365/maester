@@ -1,24 +1,24 @@
-﻿function Test-MtCisSpoExternalContentSharing {
+﻿function Test-MtCisOneDriveContentSharing {
     <#
     .SYNOPSIS
-        Ensure external content sharing is restricted
+        Ensure OneDrive content sharing is restricted
 
     .DESCRIPTION
-        Checks that SharePoint Online external sharing is limited to guests that already exist in the
-        tenant, or is turned off.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (7.2.3, L1)
+        Checks that sharing from the OneDrive site of the tenant is turned off, so that content is
+        shared only within the organization.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (7.2.3, L2)
 
     .EXAMPLE
-        Test-MtCisSpoExternalContentSharing
+        Test-MtCisOneDriveContentSharing
 
-        Returns true if external content sharing is restricted to authenticated guests or disabled.
+        Returns true if sharing from OneDrive is disabled.
 
     .LINK
-        https://maester.dev/docs/commands/Test-MtCisSpoExternalContentSharing
+        https://maester.dev/docs/commands/Test-MtCisOneDriveContentSharing
     #>
     [MaesterTest(
         Id = 'CIS.M365.7.2.3',
-        Title = 'Ensure external content sharing is restricted',
+        Title = 'Ensure OneDrive content sharing is restricted',
         Product = 'sharepoint',
         Feature = 'external-sharing',
         Area = 'external-access',
@@ -35,20 +35,20 @@
     [OutputType([bool])]
     param()
 
-    Write-Verbose 'Test-MtCisSpoExternalContentSharing: Checking the tenant sharing capability'
+    Write-Verbose 'Test-MtCisOneDriveContentSharing: Checking the OneDrive sharing capability of the tenant'
     $spoTenant = Get-MtSpo
-    $setting = $spoTenant.SharingCapability
-    $testResult = $setting -in @('ExternalUserSharingOnly', 'ExistingExternalUserSharingOnly', 'Disabled')
+    $setting = $spoTenant.OneDriveSharingCapability
+    $testResult = $setting -eq 'Disabled'
 
     $displayValue = if ($null -eq $setting) { 'Not found' } else { $setting }
     $resultMarkdown = if ($testResult) {
-        "Well done. External sharing in SharePoint Online is restricted to authenticated guests or disabled.`n`n"
+        "Well done. Content sharing from OneDrive is disabled.`n`n"
     } else {
-        "External sharing in SharePoint Online allows anyone to receive content, which is not restricted.`n`n"
+        "Content sharing from OneDrive is enabled.`n`n"
     }
     $resultMarkdown += "| Setting | Value | Result |`n"
     $resultMarkdown += "| --- | --- | --- |`n"
-    $resultMarkdown += "| SharingCapability | $displayValue | $(if ($testResult) { 'Pass' } else { 'Fail' }) |"
+    $resultMarkdown += "| OneDriveSharingCapability | $displayValue | $(if ($testResult) { 'Pass' } else { 'Fail' }) |"
 
     Add-MtTestResultDetail -Result $resultMarkdown
     return $testResult

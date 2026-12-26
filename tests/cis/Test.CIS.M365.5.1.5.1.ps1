@@ -4,12 +4,12 @@
         Checks if user consent to applications is disallowed.
 
     .DESCRIPTION
-        Users should not be allowed to consent to applications.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.5.1, L2)
-
-        The remediation, Do not allow user consent, leaves no ManagePermissionGrantsForSelf policy assigned.
-        CISA.MS.AAD.5.2 checks the same setting, so this test runs that check (Test-MtCisaAppUserConsent). Every
-        other option fails, including microsoft-user-default-recommended ("Let Microsoft manage your consent settings").
+        Users should not be allowed to consent to applications. Fails when any permission grant policy assigned to the
+        default user role starts with ManagePermissionGrantsForSelf., which includes the Microsoft-managed default
+        (microsoft-user-default-recommended, "Let Microsoft manage your consent settings"). Policies for resource-specific
+        consent (ManagePermissionGrantsForOwnedResource.) are not evaluated. CISA.MS.AAD.5.2 checks the same setting, so
+        this test runs that check (Test-MtCisaAppUserConsent).
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.5.1, L2)
 
     .EXAMPLE
         Test-MtCisEnsureUserConsentToAppsDisallowed

@@ -1,33 +1,44 @@
-When external sharing is turned on, every user who can share SharePoint and OneDrive content can also share it with people outside the organization. If an account is compromised, the attacker gets the same right and can send files to an outside address.
+7.2.8 (L1) Ensure guest access to a site or OneDrive will expire automatically
 
-Limiting external sharing to members of specific security groups means only the people in those groups can share with external users. Other users can still work with their files and sites, but they cannot share them externally until they are added to a group. The members must also be allowed to invite guests in the Microsoft Entra external collaboration settings.
+This policy setting configures the expiration time for each guest that is invited to the SharePoint site or with whom users share individual files and folders with.
 
-Microsoft Entra organizational relationship settings, such as **Members can invite** and **Guests can invite**, can be more restrictive than SharePoint and take precedence for B2B invitations. This test checks the SharePoint group allowlist only; it does not verify those tenant-wide Entra settings.
+The recommended state is **30**. This is the minimum value SharePoint allows for this setting.
 
-#### Remediation action
+## Rationale
 
-1. Create or choose a Microsoft Entra security group that contains the users who are allowed to share externally. Microsoft 365 groups are not accepted.
-2. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
-3. Go to **Policies** > **Sharing**.
-4. Expand **More external sharing settings**.
-5. Select **Allow only users in specific security groups to share externally**, then select **Manage security groups**.
-6. Add the group (up to 12 groups can be added). Under **Can share with**, keep **Authenticated guests only** (the default). A group set to **Anyone** can also share Anyone links, which need no sign-in, so it does not satisfy this check. At least one group must be set to **Authenticated guests only**.
-7. Select **Save**.
+This setting ensures that guests who no longer need access to the site or link no longer have access after a set period of time. Allowing guest access for an indefinite amount of time could lead to loss of data confidentiality and oversight.
 
-To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run the following, replacing the placeholder with the object ID of your security group. The list you pass replaces the current one. The check reads this list, as the CIS PowerShell audit does. Groups in -WhoCanShareAnonymousAllowList (set to **Anyone** in the admin center) are shown in the results but do not count.
+>Note: Guest membership applies at the Microsoft 365 group level. Guests who have permission to view a SharePoint site or use a sharing link may also have access to a Microsoft Teams team or security group.
+
+## Impact
+
+Site collection administrators will have to renew access to guests who still need access after 30 days. They will receive an e-mail notification once per week about guest access that is about to expire.
+
+>Note: The guest expiration policy only applies to guests who use sharing links or guests who have direct permissions to a SharePoint site after the guest policy is enabled. The guest policy does not apply to guest users that have pre-existing permissions or access through a sharing link before the guest expiration policy is applied.
+
+## Remediation
+
+1. Navigate to [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+2. Click to expand **Policies** > **Sharing**.
+3. Scroll to and expand **More external sharing settings.**
+4. Set **Guest access to a site or OneDrive will expire automatically after this many days** to ***30***
+
+### PowerShell
+
+1. Connect to SharePoint Online using `Connect-SPOService`
+2. Run the following command:
 
 ```powershell
-Set-PnPTenant -WhoCanShareAuthenticatedGuestAllowList '<group object id>'
+Set-SPOTenant -ExternalUserExpireInDays 30 -ExternalUserExpirationRequired $True
 ```
 
-#### Related links
+>Default Value: ExternalUserExpirationRequired $false, ExternalUserExpireInDays 60 days
 
-* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
-* [External sharing overview](https://learn.microsoft.com/sharepoint/external-sharing-overview)
-* [Allow only members in specific security groups to share SharePoint and OneDrive files and folders externally](https://learn.microsoft.com/sharepoint/manage-security-groups)
-* [Microsoft Entra B2B integration for SharePoint and OneDrive](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
-* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 7.2.8](https://www.cisecurity.org/benchmark/microsoft_365)
+## Related Links
+
+* [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off#change-the-organization-level-external-sharing-setting)
+* [Managing SharePoint Online Security: A Team Effort](https://learn.microsoft.com/microsoft-365/community/sharepoint-security-a-team-effort)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.8](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

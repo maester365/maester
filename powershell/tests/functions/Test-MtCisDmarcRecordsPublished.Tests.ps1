@@ -1,4 +1,15 @@
-﻿Describe 'CIS M365 DMARC check' {
+﻿# The check recognises a parsed record by its type name (DMARCRecord, a class inside
+# ConvertFrom-MailAuthenticationRecordDmarc), so the tests use a class of the same name.
+class DMARCRecord {
+    [bool] $valid = $true
+    [string] $policy
+    [string] $policySubdomain
+    [object] $percentage
+    [object[]] $reportAggregate = @()
+    [object[]] $reportForensic = @()
+}
+
+Describe 'CIS M365 DMARC check' {
     BeforeAll {
         Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
@@ -74,6 +85,29 @@
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 0 -Exactly -ParameterFilter {
             $SkippedBecause -eq 'NotSupported'
         }
+    }
+
+    It 'passes a domain with rua and without ruf (ruf is optional in CIS v8)' {
+        $script:domains = @([pscustomobject]@{ DomainName = 'good.example'; IsCoExistenceDomain = $false })
+        $script:registrableDomains = @{ 'good.example' = 'good.example' }
+        $record = [DMARCRecord]::new()
+        $record.policy = 'reject'
+        $record.reportAggregate = @([pscustomobject]@{ mailAddress = 'dmarc@good.example' })
+        $script:dmarcResults = @{ 'good.example' = $record }
+
+        Test-MtCisDmarcRecordsPublished | Should -BeTrue
+    }
+
+    It 'fails a domain without rua' {
+        $script:domains = @([pscustomobject]@{ DomainName = 'norua.example'; IsCoExistenceDomain = $false })
+        $script:registrableDomains = @{ 'norua.example' = 'norua.example' }
+        $record = [DMARCRecord]::new()
+        $record.policy = 'quarantine'
+        $record.reportForensic = @([pscustomobject]@{ mailAddress = 'forensic@norua.example' })
+        $script:dmarcResults = @{ 'norua.example' = $record }
+
+        Test-MtCisDmarcRecordsPublished | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -match 'Aggregate reports \(rua\)' }
     }
 
     It 'returns <Outcome> when another DMARC lookup is unavailable' -ForEach @(

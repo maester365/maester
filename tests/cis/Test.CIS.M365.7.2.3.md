@@ -1,29 +1,26 @@
-External content sharing in SharePoint Online decides who outside the organization can receive files and sites. If sharing is open to anyone, a link can be forwarded to people who are not known to the tenant, and content can leave the organization without an account check.
+OneDrive is the personal file storage of each user. When sharing from OneDrive is open, users can give files to anyone, including people outside the organization, and the owner of the file may not notice. Sensitive personal and work files then leave the tenant through links that are hard to track.
 
-Restricting sharing to new and existing guests, existing guests only, or turning external sharing off, means that only people who sign in with a guest account in your directory can receive shared content. Anyone links stop working, and users keep working with their guests.
-
-In commercial tenants, Microsoft Entra B2B integration is already enabled for new external sharing and cannot be disabled. This changes how external users are invited, not the SharePoint sharing level checked here. This test does not verify the guest's authentication method or whether a matching guest account exists.
+Turning off sharing from OneDrive means users can share their OneDrive files only inside the organization. Files that must reach external people can be moved to a SharePoint site where sharing is governed by the tenant policy.
 
 #### Remediation action
 
 1. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
 2. Go to **Policies** > **Sharing**.
-3. Under **External sharing**, move the slider to **New and existing guests** or **Existing guests**, or to **Only people in your organization** to turn external sharing off.
+3. Under **External sharing**, set the **OneDrive** level to **Only people in your organization**.
 4. Select **Save**.
 
-To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run:
+To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run the following command:
 
 ```powershell
-Set-PnPTenant -SharingCapability ExternalUserSharingOnly
+Set-PnPTenant -OneDriveSharingCapability Disabled
 ```
 
 #### Related links
 
 * [SharePoint admin center](https://admin.microsoft.com/sharepoint)
 * [Turn external sharing on or off](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off)
-* [External sharing overview](https://learn.microsoft.com/sharepoint/external-sharing-overview)
-* [Microsoft Entra B2B integration for SharePoint and OneDrive](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 7.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
+* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

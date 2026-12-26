@@ -14,7 +14,7 @@ This setting enables label application in Fabric. It does not confirm that label
 
 * [Information protection tenant settings](https://learn.microsoft.com/fabric/admin/service-admin-portal-information-protection)
 * [Sensitivity labels in Power BI](https://learn.microsoft.com/power-bi/enterprise/service-security-sensitivity-label-overview)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

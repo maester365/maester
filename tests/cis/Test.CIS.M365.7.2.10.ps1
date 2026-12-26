@@ -1,65 +1,48 @@
-﻿function Test-MtCisSpoGuestReauthentication {
+﻿function Test-MtCisSpoDefaultSharingLinkPermission {
     <#
     .SYNOPSIS
-        Ensure reauthentication with verification code is restricted
+        Ensure the SharePoint default sharing link permission is set
 
     .DESCRIPTION
-        Checks that guests who sign in with a one-time verification code must sign in again within 15 days
-        or fewer.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (7.2.10, L1)
+        7.2.10 (L1) Ensure the SharePoint default sharing link permission is set
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (7.2.10, L1)
 
     .EXAMPLE
-        Test-MtCisSpoGuestReauthentication
+        Test-MtCisSpoDefaultSharingLinkPermission
 
-        Returns true if guests using a verification code must reauthenticate every 15 days or less.
+        Returns true if the SharePoint default sharing link permission is set to View
 
     .LINK
-        https://maester.dev/docs/commands/Test-MtCisSpoGuestReauthentication
+        https://maester.dev/docs/commands/Test-MtCisSpoDefaultSharingLinkPermission
     #>
     [MaesterTest(
         Id = 'CIS.M365.7.2.10',
-        Title = 'Ensure reauthentication with verification code is restricted',
+        Title = 'Ensure the SharePoint default sharing link permission is set',
         Product = 'sharepoint',
-        Feature = 'external-sharing',
-        Area = 'authentication',
+        Feature = 'sharing-links',
+        Area = 'access-control',
         ResourceType = 'Tenant',
         Severity = 'Medium',
         UserImpact = 'Low',
         ImplementationCost = 'Low',
-        Mitre = 'T1078.004',
-        Control = ('cis-m365:7.2.10', 'nist-800-53-r5:IA-5'),
+        Mitre = ('T1080', 'T1565.001'),
+        Control = ('cis-m365:7.2.10', 'nist-800-53-r5:AC-6'),
         Service = 'SharePointOnline',
-        Author = 'JeremyFinney-lgtm'
+        Author = 'Mynster9361'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+    Write-Verbose "Testing default sharing link permission in SharePoint Online..."
 
-    Write-Verbose 'Test-MtCisSpoGuestReauthentication: Checking the verification code settings'
+    $return = $true
     $spoTenant = Get-MtSpo
-
-    $attestationRequired = $spoTenant.EmailAttestationRequired
-    $reauthDays = $spoTenant.EmailAttestationReAuthDays
-    $testResult = ($attestationRequired -eq $true) -and ($null -ne $reauthDays) -and ($reauthDays -le 15)
-
-    $displayRequired = if ($null -eq $attestationRequired) { 'Not found' } else { $attestationRequired }
-    $displayDays = if ($null -eq $reauthDays) { 'Not found' } else { $reauthDays }
-    $resultMarkdown = if ($testResult) {
-        "Well done. Guests using a verification code must reauthenticate within 15 days or less.`n`n"
-    } elseif ($null -eq $attestationRequired -or $null -eq $reauthDays) {
-        "The verification code settings could not be read from SharePoint Online.`n`n"
+    if ($spoTenant.DefaultLinkPermission -eq "View") {
+        $testResult = "Well done. Default sharing link permission is set to View."
     } else {
-        "Guests using a verification code are not required to reauthenticate within 15 days.`n`n"
+        $testResult = "Default sharing link permission is not set to View."
+        $return = $false
     }
-    $resultMarkdown += "| Setting | Value | Result |`n"
-    $resultMarkdown += "| --- | --- | --- |`n"
-    $resultMarkdown += "| EmailAttestationRequired | $displayRequired | $(if ($attestationRequired -eq $true) { 'Pass' } else { 'Fail' }) |`n"
-    $resultMarkdown += "| EmailAttestationReAuthDays | $displayDays | $(if ($null -ne $reauthDays -and $reauthDays -le 15) { 'Pass' } else { 'Fail' }) |`n"
-    $resultMarkdown += "| EnableAzureADB2BIntegration | $($spoTenant.EnableAzureADB2BIntegration) | Info |"
-    if ($spoTenant.EnableAzureADB2BIntegration -eq $true) {
-        $resultMarkdown += "`n`n> **Note:** SharePoint and OneDrive integration with Microsoft Entra B2B is enabled, so Entra guest settings take precedence over these SharePoint values for new guests. CIS 5.2.3.7 recommends disabling the Email OTP method; review that control separately."
-    }
-
-    Add-MtTestResultDetail -Result $resultMarkdown
-    return $testResult
+    Add-MtTestResultDetail -Result $testResult
+    return $return
 }

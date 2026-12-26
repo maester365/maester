@@ -22,7 +22,7 @@ Copilot DLP needs Microsoft 365 Copilot licences and the Microsoft Purview licen
 * [Learn about the Microsoft 365 Copilot data loss prevention policy location](https://learn.microsoft.com/purview/dlp-microsoft365-copilot-location-learn-about)
 * [New-DlpComplianceRule - ContentContainsSensitiveInformation](https://learn.microsoft.com/powershell/module/exchangepowershell/new-dlpcompliancerule#-contentcontainssensitiveinformation)
 * [Create and deploy data loss prevention policies](https://learn.microsoft.com/purview/dlp-create-deploy-policy)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 3.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 3.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

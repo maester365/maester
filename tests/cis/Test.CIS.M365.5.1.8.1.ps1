@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the on-premises directory synchronization settings and passes when password hash synchronization is enabled. The test is skipped as not applicable in a cloud-only tenant, when password hash synchronization is off and the tenant has a federated domain, and with an app-only connection because Microsoft Graph does not support application permissions for the synchronization endpoint. Tenants that only synchronise with a different method can treat a failure as an exception.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.8.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.8.1, L1)
 
     .EXAMPLE
         Test-MtCisPasswordHashSyncEnabled

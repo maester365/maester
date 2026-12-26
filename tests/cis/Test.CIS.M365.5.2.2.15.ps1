@@ -1,11 +1,15 @@
 ﻿function Test-MtCisGeographicAccessControl {
     <#
     .SYNOPSIS
-        Checks that a Conditional Access policy blocks sign-ins from locations from untrusted locations.
+        Checks that a Conditional Access policy blocks sign-ins from untrusted locations.
 
     .DESCRIPTION
-        Checks that at least one enabled Conditional Access policy blocks access for all users and all cloud apps, includes either all locations or only untrusted named locations (countries, or IP ranges not marked trusted), and excludes AllTrusted or at least one trusted IP named location. A policy that includes only selected locations also needs this trusted-location exclusion.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.15, L2)
+        Checks that at least one enabled Conditional Access policy blocks access for all users and all resources with no
+        application exclusions, includes either all locations or only untrusted named locations (countries, or IP ranges
+        not marked trusted), and excludes the locations that stay permitted: AllTrusted, a trusted IP location, or another
+        named location. Excluding a country or an untrusted IP location is an organisational decision, so a policy that
+        relies on one is reported for investigation.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.15, L2)
 
     .EXAMPLE
         Test-MtCisGeographicAccessControl
@@ -42,20 +46,24 @@
     # Country locations and IP locations that are not marked trusted can be blocked.
     $untrustedIds = @($locations | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.countryNamedLocation' -or ($_.'@odata.type' -eq '#microsoft.graph.ipNamedLocation' -and $_.isTrusted -ne $true) } | ForEach-Object { $_.id })
     $trustedIds = @(Get-MtTrustedNamedLocationId) + 'AllTrusted'
+    $locationNames = @{}
+    foreach ($location in @($locations)) { if ($location.id -and $location.displayName) { $locationNames[[string]$location.id] = [string]$location.displayName } }
 
-    $candidates = @($policies | Where-Object { @($_.conditions.locations.excludeLocations).Count -gt 0 -or @($_.conditions.locations.includeLocations).Count -gt 0 })
+    # Policies with a location condition. A missing condition is null, which @() would count as one item.
+    $candidates = @($policies | Where-Object { @($_.conditions.locations.excludeLocations | Where-Object { $_ }).Count -gt 0 -or @($_.conditions.locations.includeLocations | Where-Object { $_ }).Count -gt 0 })
 
     $report = foreach ($policy in $candidates) {
-        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition Locations)
+        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition Locations -ApplicationExclusion Fail)
         $grantProblems = @(Get-MtCisConditionalAccessGrantProblem -Policy $policy)
         $includeLocations = @($policy.conditions.locations.includeLocations | Where-Object { $_ })
         $excludeLocations = @($policy.conditions.locations.excludeLocations | Where-Object { $_ })
-        $hasTrustedExclusion = @($excludeLocations | Where-Object { $trustedIds -contains $_ }).Count -gt 0
-        $allExcept = $includeLocations -contains 'All' -and $hasTrustedExclusion
-        $onlyUntrusted = $includeLocations.Count -gt 0 -and @($includeLocations | Where-Object { $untrustedIds -notcontains $_ }).Count -eq 0 -and $hasTrustedExclusion
+        # All locations, or only locations that can be blocked. AllTrusted or a trusted IP location in the include fails.
+        $includeOk = $includeLocations -contains 'All' -or ($includeLocations.Count -gt 0 -and @($includeLocations | Where-Object { $untrustedIds -notcontains $_ }).Count -eq 0)
+        # The permitted locations: trusted ones, or (an organisational decision) countries and untrusted IP locations.
+        $otherExclusions = @($excludeLocations | Where-Object { $trustedIds -notcontains $_ })
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
-            'Location condition covers the required locations' = $allExcept -or $onlyUntrusted
+            'Location condition covers the required locations' = $includeOk -and $excludeLocations.Count -gt 0
             'Block access' = @($policy.grantControls.builtInControls) -contains 'block'
             'Grant controls combine as required' = $grantProblems.Count -eq 0
             'Enabled' = $policy.state -eq 'enabled'
@@ -64,25 +72,43 @@
         $details = @($problems) + @($grantProblems)
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Failed = $failedText; Pass = $failed.Count -eq 0 }
+        [pscustomobject]@{
+            Name             = $policy.displayName
+            State            = $policy.state
+            Failed           = $failedText
+            Pass             = $failed.Count -eq 0
+            OtherExclusions  = $otherExclusions
+            UserExclusions   = Get-MtCisConditionalAccessUserExclusion -Policy $policy
+        }
     }
-    $testResult = @($report | Where-Object { $_.Pass }).Count -gt 0
-    $passText = 'An enabled Conditional Access policy blocks sign-ins from outside the trusted locations.'
-    $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that uses a location condition was found.' } else { 'No enabled Conditional Access policy blocks sign-ins from outside the trusted locations.' }
+    $passing = @($report | Where-Object { $_.Pass })
+    $testResult = $passing.Count -gt 0
+    # A passing policy that permits only trusted locations needs no review. One that permits a country or an untrusted
+    # IP location does: CIS calls those exclusions an organisational decision.
+    $investigate = $testResult -and @($passing | Where-Object { $_.OtherExclusions.Count -eq 0 }).Count -eq 0
+    $passText = 'An enabled Conditional Access policy blocks sign-ins from outside the permitted locations.'
+    $investigateText = 'An enabled Conditional Access policy blocks sign-ins from outside the permitted locations, but it permits a country or an untrusted IP location. Confirm that these exclusions are documented and still needed.'
+    $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that uses a location condition was found.' } else { 'No enabled Conditional Access policy blocks sign-ins from outside the permitted locations.' }
 
-    $resultMd = "| Policy | State | Failed checks | Result |`n"
-    $resultMd += "| --- | --- | --- | --- |`n"
+    $resultMd = "| Policy | State | Permitted countries or untrusted locations | Excluded users and groups | Failed checks | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $other = if ($row.OtherExclusions.Count -gt 0) {
+            @($row.OtherExclusions | ForEach-Object { if ($locationNames.ContainsKey([string]$_)) { Get-MtSafeMarkdown $locationNames[[string]$_] } else { $_ } }) -join ', '
+        } else { 'None' }
+        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.OtherExclusions.Count -gt 0) { '🔍 Investigate' } else { '✅ Pass' }
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $other | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
-    if ($testResult) {
+    if ($investigate) {
+        $testResultMarkdown = "$investigateText`n`n%TestResult%"
+    } elseif ($testResult) {
         $testResultMarkdown = "Well done. $passText`n`n%TestResult%"
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
     $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult
 }

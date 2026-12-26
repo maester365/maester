@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one data loss prevention policy for the Copilot experiences location is turned on and applies to all users.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (3.2.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (3.2.3, L1)
 
     .EXAMPLE
         Test-MtCisDlpPoliciesCopilot

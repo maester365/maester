@@ -15,7 +15,7 @@ If a business exception is necessary, CIS says to whitelist the domain only when
 * [Exchange admin center - Mail flow rules](https://admin.exchange.microsoft.com/#/transportrules)
 * [Use mail flow rules to set the spam confidence level](https://learn.microsoft.com/exchange/security-and-compliance/mail-flow-rules/mail-flow-rule-actions)
 * [Create safe sender lists in Microsoft Defender for Office 365](https://learn.microsoft.com/defender-office-365/create-safe-sender-lists-in-office-365)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

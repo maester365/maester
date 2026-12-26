@@ -31,7 +31,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions $param
 
 * [Microsoft 365 Entra admin center](https://entra.microsoft.com)
 * [How and why applications are added to Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/how-applications-are-added)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 197](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.1.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the default app management policy is enabled and that its password addition restriction is enabled, its restriction date is reached and no application or service principal was created before that date, for both applications and service principals, so that client secrets cannot be added and certificates or federated credentials are used instead.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.5.3, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.5.3, L2)
 
     .EXAMPLE
         Test-MtCisAppPasswordAdditionBlocked

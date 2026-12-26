@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the Exchange Online transport configuration and passes when SMTP AUTH is disabled organisation-wide. SMTP AUTH uses basic authentication and cannot use MFA.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.5.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.5.4, L1)
 
     .EXAMPLE
         Test-MtCisSmtpAuthDisabled

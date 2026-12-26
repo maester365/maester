@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that no enabled transport rule that is not in audit mode redirects mail outside the accepted domains, and that every returned outbound spam policy has automatic forwarding disabled. The default policy must be present to pass.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.2.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.2.1, L1)
 
     .EXAMPLE
         Test-MtCisMailForwardingBlocked

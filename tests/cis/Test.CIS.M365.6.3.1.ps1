@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the default role assignment policy does not include the roles that let users install their own apps: My Custom Apps, My Marketplace Apps and My ReadWriteMailbox Apps. Custom role assignment policies are not evaluated, as in the CIS audit procedure.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.3.1, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.3.1, L2)
 
     .EXAMPLE
         Test-MtCisUserCannotInstallOutlookAddIn

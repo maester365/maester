@@ -17,7 +17,7 @@ Reducing the application footprint on privileged identities limits their exposur
 
 * [Assign licenses to users in the Microsoft 365 admin center](https://learn.microsoft.com/microsoft-365/admin/manage/assign-licenses-to-users?view=o365-worldwide)
 * [Microsoft Entra ID licenses](https://learn.microsoft.com/entra/fundamentals/what-is-entra#what-are-the-microsoft-entra-id-licenses)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

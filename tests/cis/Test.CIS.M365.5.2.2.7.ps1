@@ -4,8 +4,8 @@
         Checks that a Conditional Access policy requires MFA for sign-ins with medium or high risk.
 
     .DESCRIPTION
-        Checks that at least one enabled Conditional Access policy applies to all users and all cloud apps at the medium and high sign-in risk levels and either blocks access, or requires MFA with a sign-in frequency of every time.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.7, L1)
+        Checks that at least one enabled Conditional Access policy applies to all users and all resources, with no application excluded, at the medium and high sign-in risk levels and either blocks access, or requires MFA with a sign-in frequency of every time.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.7, L1)
 
     .EXAMPLE
         Test-MtCisSignInRiskPolicy
@@ -44,7 +44,7 @@
         $frequency = $policy.sessionControls.signInFrequency
         $blocks = @($policy.grantControls.builtInControls) -contains 'block'
         $riskLevels = @($policy.conditions.signInRiskLevels)
-        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition SignInRiskLevels)
+        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition SignInRiskLevels -ApplicationExclusion Fail)
         $grantProblems = @(Get-MtCisConditionalAccessGrantProblem -Policy $policy)
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
@@ -58,16 +58,16 @@
         $details = @($problems) + @($grantProblems)
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Failed = $failedText; Pass = $failed.Count -eq 0 }
+        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
     $testResult = @($report | Where-Object { $_.Pass }).Count -gt 0
     $passText = 'An enabled Conditional Access policy responds to medium and high sign-in risk.'
     $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that uses the sign-in risk condition was found.' } else { 'No enabled Conditional Access policy responds to medium and high sign-in risk as required.' }
 
-    $resultMd = "| Policy | State | Failed checks | Result |`n"
-    $resultMd += "| --- | --- | --- | --- |`n"
+    $resultMd = "| Policy | State | Excluded users and groups | Failed checks | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
 
     if ($testResult) {

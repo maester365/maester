@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         SMS and voice call authentication methods should be disabled.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.5, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.5, L1)
 
     .EXAMPLE
         Test-MtCisWeakAuthenticationMethodsDisabled

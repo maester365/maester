@@ -4,20 +4,24 @@
     Checks if safe links for office applications are Enabled
 
     .DESCRIPTION
-    Safe links should be enabled for office applications (Exchange Teams Office 365 Apps)
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.1, L2)
+    Safe Links should protect email, Teams and Office apps. CIS v8 accepts any policy that is turned on and broadly
+    scoped: the Standard or Strict preset security policy (Microsoft sets their Safe Links settings), or a custom
+    Safe Links policy that meets every recommended setting. The Built-in protection preset does not meet it. A
+    qualifying policy whose only condition is a list of every accepted domain applies to all recipients; one that is
+    scoped to other recipients or has exceptions is reported for investigation.
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.1, L2)
 
     .EXAMPLE
     Test-MtCisSafeLink
 
-    Returns true safe links are enabled
+    Returns true if a turned-on preset or custom Safe Links policy meets the CIS settings.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtCisSafeLink
     #>
     [MaesterTest(
         Id = 'CIS.M365.2.1.1',
-        Title = 'Ensure Safe Links for Office Applications is Enabled (Only Checks Priority 0 Policy)',
+        Title = 'Ensure Safe Links for Office Applications is Enabled',
         Product = 'defender',
         RelatedProduct = 'exchange',
         Feature = 'safe-links',
@@ -37,135 +41,100 @@
     [OutputType([bool])]
     param()
 
-    Write-Verbose 'Getting Safe Links Policy...'
+    Write-Verbose 'Getting Safe Links rules and policies...'
+    $presetRules = @(Get-MtExo -Request ATPProtectionPolicyRule | Where-Object { $_.Identity -in 'Strict Preset Security Policy', 'Standard Preset Security Policy' })
+    $customRules = @(Get-MtExo -Request SafeLinksRule)
+    $policies = @(Get-MtExo -Request SafeLinksPolicy)
 
-    # Preset security policies take precedence over custom policies and are scoped by the ATP protection policy rules.
-    $allPolicies = @(Get-MtExo -Request SafeLinksPolicy)
-    $presetRules = @(Get-MtExo -Request ATPProtectionPolicyRule | Where-Object { $_.State -eq 'Enabled' })
-    $presetRule = $presetRules | Where-Object { $_.Identity -eq 'Strict Preset Security Policy' } | Select-Object -First 1
-    $presetType = 'Strict'
-    if (-not $presetRule) {
-        $presetRule = $presetRules | Where-Object { $_.Identity -eq 'Standard Preset Security Policy' } | Select-Object -First 1
-        $presetType = 'Standard'
+    # The settings CIS asks for in a custom policy. Microsoft sets them in the Standard and Strict presets.
+    $requiredSettings = [ordered]@{
+        EnableSafeLinksForEmail  = $true
+        EnableSafeLinksForTeams  = $true
+        EnableSafeLinksForOffice = $true
+        TrackClicks              = $true
+        AllowClickThrough        = $false
+        ScanUrls                 = $true
+        EnableForInternalSenders = $true
+        DeliverMessageAfterScan  = $true
+        DisableUrlRewrite        = $false
     }
 
-    if ($presetRule) {
-        $priority0Rule = $presetRule
-        $ruleLabel = "$presetType preset rule state"
-        $policies = @($allPolicies | Where-Object { $_.RecommendedPolicyType -eq $presetType })
-        if ($policies.Count -ne 1) {
-            Add-MtTestResultDetail -Result "Expected one Safe Links policy for the $presetType preset security policy, found $($policies.Count)."
-            return $false
+    # A rule applies to all recipients when it names no recipients, groups or domains and has no exceptions, or when
+    # its only condition is a list of domains that holds every accepted domain.
+    $acceptedDomains = @()
+    if (@(@($presetRules) + @($customRules) | Where-Object { @($_.RecipientDomainIs | Where-Object { $_ }).Count -gt 0 }).Count -gt 0) {
+        # Coexistence domains of a hybrid tenant receive no mail of their own.
+        $acceptedDomains = @(Get-MtExo -Request AcceptedDomain | Where-Object { $_.IsCoExistenceDomain -ne $true } |
+                ForEach-Object { if ($_.DomainName) { [string]$_.DomainName } else { [string]$_.Name } } | Where-Object { $_ })
+    }
+    $getScope = {
+        param($Rule)
+        $limits = @('SentTo', 'SentToMemberOf', 'RecipientDomainIs', 'ExceptIfSentTo', 'ExceptIfSentToMemberOf', 'ExceptIfRecipientDomainIs') |
+            Where-Object { @($Rule.$_ | Where-Object { $_ }).Count -gt 0 }
+        if (@($limits).Count -eq 0) { return 'All recipients' }
+        $ruleDomains = @($Rule.RecipientDomainIs | Where-Object { $_ } | ForEach-Object { [string]$_ })
+        if ((@($limits) -join ',') -eq 'RecipientDomainIs' -and $acceptedDomains.Count -gt 0 -and
+            @($acceptedDomains | Where-Object { $_ -notin $ruleDomains }).Count -eq 0) {
+            return 'All recipients (every accepted domain)'
         }
-    } else {
-        $priority0Rules = @(Get-MtExo -Request SafeLinksRule | Where-Object { $_.Priority -eq '0' })
-        if ($priority0Rules.Count -ne 1) {
-            Add-MtTestResultDetail -Result "Expected one Safe Links rule with priority 0, found $($priority0Rules.Count)."
-            return $false
-        }
-
-        $priority0Rule = $priority0Rules[0]
-        $ruleLabel = 'Priority 0 rule state'
-        $policies = @($allPolicies | Where-Object { $_.Name -eq $priority0Rule.SafeLinksPolicy })
-        if ($policies.Count -ne 1) {
-            Add-MtTestResultDetail -Result "The policy associated with priority 0 Safe Links rule '$($priority0Rule.Name)' was not found."
-            return $false
-        }
+        "Limited by $(@($limits) -join ', ')"
     }
 
-    $policy = $policies[0]
-    $ruleEnabled = $priority0Rule.State -eq 'Enabled'
-
-    $safeLinkCheckList = @()
-
-    #EnableSafeLinksForEmail
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'EnableSafeLinksForEmail'
-        'Value'     = 'True'
+    $report = [System.Collections.Generic.List[object]]::new()
+    foreach ($rule in $presetRules) {
+        $enabled = $rule.State -eq 'Enabled'
+        $report.Add([pscustomobject]@{
+                Name   = $rule.Identity
+                Type   = 'Preset'
+                State  = $rule.State
+                Scope  = & $getScope $rule
+                Failed = if ($enabled) { '' } else { 'The preset is turned off' }
+                Pass   = $enabled
+            })
+    }
+    foreach ($rule in @($customRules | Sort-Object { [int]$_.Priority })) {
+        $policy = @($policies | Where-Object { $_.Name -eq $rule.SafeLinksPolicy -or $_.Identity -eq $rule.SafeLinksPolicy }) | Select-Object -First 1
+        $failedSettings = @(foreach ($setting in $requiredSettings.GetEnumerator()) {
+                if ($null -eq $policy -or $policy.($setting.Key) -ne $setting.Value) { $setting.Key }
+            })
+        $failed = @()
+        if ($rule.State -ne 'Enabled') { $failed += 'The rule is turned off' }
+        if ($null -eq $policy) { $failed += "Policy $($rule.SafeLinksPolicy) was not found" } elseif ($failedSettings.Count -gt 0) { $failed += $failedSettings }
+        $report.Add([pscustomobject]@{
+                Name   = "$($rule.Name) (priority $($rule.Priority))"
+                Type   = 'Custom'
+                State  = $rule.State
+                Scope  = & $getScope $rule
+                Failed = $failed -join ', '
+                Pass   = $failed.Count -eq 0
+            })
     }
 
-    #EnableSafeLinksForTeams
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'EnableSafeLinksForTeams'
-        'Value'     = 'True'
-    }
-
-    #EnableSafeLinksForOffice
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'EnableSafeLinksForOffice'
-        'Value'     = 'True'
-    }
-
-    #TrackClicks
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'TrackClicks'
-        'Value'     = 'True'
-    }
-
-    #AllowClickThrough
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'AllowClickThrough'
-        'Value'     = 'False'
-    }
-
-    #ScanUrls
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'ScanUrls'
-        'Value'     = 'True'
-    }
-
-    #EnableForInternalSenders
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'EnableForInternalSenders'
-        'Value'     = 'True'
-    }
-
-    #DeliverMessageAfterScan
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'DeliverMessageAfterScan'
-        'Value'     = 'True'
-    }
-
-    #DisableUrlRewrite
-    $safeLinkCheckList += [pscustomobject] @{
-        'CheckName' = 'DisableUrlRewrite'
-        'Value'     = 'False'
-    }
-
-    Write-Verbose 'Executing checks'
-    $failedCheckList = @()
-    foreach ($check in $safeLinkCheckList) {
-        $checkResult = $policy | Where-Object { $_.($check.CheckName) -notmatch $check.Value }
-        if ($checkResult) {
-            #If the check fails, add it to the list so we can report on it later
-            $failedCheckList += $check.CheckName
-        }
-    }
-
-    $testResult = ($failedCheckList | Measure-Object).Count -eq 0 -and $ruleEnabled
+    $passing = @($report | Where-Object { $_.Pass })
+    $testResult = $passing.Count -gt 0
+    # CIS asks for a broadly scoped policy, which is a judgement when a qualifying policy names recipients.
+    $investigate = $testResult -and @($passing | Where-Object { $_.Scope -like 'All recipients*' }).Count -eq 0
 
     $portalLink = 'https://security.microsoft.com/presetSecurityPolicies'
-
-    if ($testResult) {
-        $testResultMarkdown = 'Well done. Safe Links policy ' + $policy.Name + " and its enabled priority 0 rule match CIS recommendations ($portalLink).`n`n%TestResult%"
+    if ($investigate) {
+        $testResultMarkdown = "A turned-on Safe Links policy meets the CIS settings, but it applies only to some recipients or has exceptions. Confirm that it covers the whole organisation ($portalLink).`n`n%TestResult%"
+    } elseif ($testResult) {
+        $testResultMarkdown = "Well done. A turned-on Safe Links policy that applies to all recipients meets the CIS settings ($portalLink).`n`n%TestResult%"
+    } elseif ($report.Count -eq 0) {
+        $testResultMarkdown = "No Standard or Strict preset and no custom Safe Links rule was found. The Built-in protection preset does not meet CIS ($portalLink).`n`n%TestResult%"
     } else {
-        $testResultMarkdown = 'Safe Links policy ' + $policy.Name + " or its priority 0 rule does not match CIS recommendations ($portalLink).`n`n%TestResult%"
+        $testResultMarkdown = "No turned-on preset or custom Safe Links policy meets the CIS settings ($portalLink).`n`n%TestResult%"
     }
 
-    $resultMd = "| Check Name | Current Value | Result |`n"
-    $resultMd += "| --- | --- | --- |`n"
-    foreach ($item in $safeLinkCheckList) {
-        $itemResult = '❌ Fail'
-        if ($item.CheckName -notin $failedCheckList) {
-            $itemResult = '✅ Pass'
-        }
-        $resultMd += "| $($item.CheckName) | $($policy.($item.CheckName)) | $($itemResult) |`n"
+    $resultMd = "| Policy | Type | State | Scope | Failed settings | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
+    foreach ($row in $report) {
+        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.Scope -notlike 'All recipients*') { '🔍 Investigate' } else { '✅ Pass' }
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.Type) | $($row.State) | $(Get-MtSafeMarkdown $row.Scope) | $(if ($row.Failed) { Get-MtSafeMarkdown $row.Failed } else { 'None' }) | $result |`n"
     }
-    $ruleStateResult = if ($ruleEnabled) { '✅ Pass' } else { '❌ Fail' }
-    $resultMd += "| $ruleLabel | $($priority0Rule.State) | $ruleStateResult |`n"
 
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult
 }

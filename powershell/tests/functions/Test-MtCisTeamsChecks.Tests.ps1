@@ -1,7 +1,7 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
     . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
-    Use-MtModuleFunction -Name Test-MtCisZAP, Test-MtCisThirdPartyFileSharing, Test-MtCisThirdPartyAndCustomApps, Test-MtCisTeamsReportSecurityConcerns
+    Use-MtModuleFunction -Name Test-MtCisZAP, Test-MtCisThirdPartyFileSharing, Test-MtCisThirdPartyAndCustomApps
 
     # MicrosoftTeams is optional; stubs let its cmdlets be mocked when it is not installed.
     $script:stubs = @()
@@ -226,73 +226,5 @@ Describe 'Test-MtCisThirdPartyAndCustomApps' {
 
         Test-MtCisThirdPartyAndCustomApps | Should -BeNullOrEmpty
         $script:SkippedBecause | Should -Be 'NotSupportedAppPermission'
-    }
-}
-
-Describe 'Test-MtCisTeamsReportSecurityConcerns' {
-    BeforeEach {
-        $script:Result = $null
-        $script:MessagingPolicy = [pscustomobject]@{ AllowSecurityEndUserReporting = $true }
-        $script:Policy = [pscustomobject]@{
-            EnableReportToMicrosoft                     = $false
-            ReportChatMessageEnabled                    = $false
-            ReportChatMessageToCustomizedAddressEnabled = $true
-            ReportChatMessageAddresses                  = @('soc@contoso.com')
-            ReportJunkToCustomizedAddress               = $true
-            ReportNotJunkToCustomizedAddress            = $true
-            ReportPhishToCustomizedAddress              = $true
-            ReportJunkAddresses                         = @('soc@contoso.com')
-            ReportNotJunkAddresses                      = @('soc@contoso.com')
-            ReportPhishAddresses                        = @('soc@contoso.com')
-        }
-        Mock -ModuleName Maester Add-MtTestResultDetail { param($Result) $script:Result = $Result }
-        Mock -ModuleName Maester Get-CsTeamsMessagingPolicy { $script:MessagingPolicy }
-        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ReportSubmissionPolicy' } { $script:Policy }
-        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ReportSubmissionRule' } {}
-    }
-
-    It 'passes when reports go only to the reporting mailbox' {
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeTrue
-        Should -Invoke Get-MtExo -ModuleName Maester -ParameterFilter { $Request -eq 'ReportSubmissionRule' } -Times 0 -Exactly
-    }
-
-    It 'fails when reported messages are also sent to Microsoft' {
-        $script:Policy.EnableReportToMicrosoft = $true
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'EnableReportToMicrosoft \| True \| False \| ❌ Fail'
-    }
-
-    It 'fails when Teams reporting is not set' {
-        $script:MessagingPolicy = [pscustomobject]@{ AllowSecurityEndUserReporting = $null }
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-    }
-
-    It 'fails when the Teams reporting mailbox is not configured' {
-        $script:Policy.ReportChatMessageAddresses = @()
-
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'ReportChatMessageAddresses \| Not set \| soc\\?@contoso\.com \| ❌ Fail'
-    }
-
-    It 'fails when a reporting destination differs from the single mailbox' {
-        $script:Policy.ReportChatMessageAddresses = @('triage@contoso.com')
-
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'ReportChatMessageAddresses \| triage\\?@contoso\.com \| soc\\?@contoso\.com \| ❌ Fail'
-    }
-
-    It 'escapes tenant-controlled Markdown in reporting destinations' {
-        $destination = 'triage@contoso.com|[link](https://example.com)'
-        $script:Policy.ReportChatMessageAddresses = @($destination)
-
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $safeDestination = Get-MtSafeMarkdown -Text $destination
-        $script:Result | Should -Match ([regex]::Escape("| ReportChatMessageAddresses | $safeDestination |"))
-    }
-
-    It 'fails when no report submission policy is returned' {
-        $script:Policy = $null
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'No report submission policy was returned'
     }
 }

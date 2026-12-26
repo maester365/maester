@@ -7,7 +7,7 @@
         The Email OTP method sends a passcode to an email inbox. Anyone who controls or intercepts that inbox can
         sign in as the account that the passcode was sent to.
         This check reads the authentication methods policy and passes when the Email method is disabled.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.7, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.7, L2)
 
     .EXAMPLE
         Test-MtCisEmailOtpAuthenticationMethodDisabled

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Ensure administrative accounts use licenses with a reduced application footprint.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (1.1.4, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.1.4, L1)
 
     .EXAMPLE
     Test-MtCisAdminLicenseFootprint

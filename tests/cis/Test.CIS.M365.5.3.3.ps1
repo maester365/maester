@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that each of the Global Administrator, Exchange Administrator, SharePoint Administrator, Teams Administrator, Security Administrator and Privileged Role Administrator roles has an active access review of users and groups that repeats at least monthly (weekly every 1 to 4 weeks, or monthly every month), runs for no more than 14 days, sends notifications and reminders, requires a justification, applies decisions automatically and never ends.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.3.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.3.3, L1)
 
     .EXAMPLE
         Test-MtCisPrivilegedRoleAccessReviews

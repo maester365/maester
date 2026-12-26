@@ -44,7 +44,7 @@ Invoke-MgGraphRequest -Uri $Uri -Method PATCH -Body $Body
 
 * [Microsoft Intune admin center](https://intune.microsoft.com)
 * [Use compliance policies to set rules for devices you manage with Intune](https://learn.microsoft.com/intune/intune-service/protect/device-compliance-get-started)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 184](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 4.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

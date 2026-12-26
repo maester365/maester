@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy applies to all users and the Microsoft Intune Enrollment application, requires MFA and sets the sign-in frequency to every time.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.11, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.11, L1)
 
     .EXAMPLE
         Test-MtCisIntuneEnrollmentSignInFrequency

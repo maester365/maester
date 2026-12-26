@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the device registration policy and passes when the Global Administrator role is not automatically added to the local administrators group of devices that are joined to Microsoft Entra ID.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.4.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.4.3, L1)
 
     .EXAMPLE
         Test-MtCisGlobalAdminNotLocalAdmin

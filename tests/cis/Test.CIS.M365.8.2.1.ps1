@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that external access in Teams is turned off, or that federation with external domains is
         limited to a list of domains and does not allow all known domains.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.2.1, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.2.1, L2)
 
     .EXAMPLE
         Test-MtCisTeamsExternalDomainsRestricted

@@ -33,7 +33,7 @@ covers endpoints, servers and processes that a tenant check cannot see.
 ## Checks that another suite already has
 
 Where ASD asks for what a CIS, CISA or Maester test already checks, the ASD check is a shim: it declares its own
-ID, title and `Control` and returns the result of that test (`ASD.ISM-1504` returns `Test-MtCisMfaForEveryUser`).
+ID, title and `Control` and returns the result of that test (`ASD.ISM-1403` returns `Test-MtCisSmartLockoutThreshold`).
 Where ASD names a different value, the shim passes it as a parameter (`ASD.ISM-1403` runs the CIS lockout check
 with a maximum of 5). A check has logic of its own only where ASD's own sources (the ISM, the Essential Eight
 assessment process guide and the ASD Blueprint for Secure Cloud) ask for something no other test checks. See

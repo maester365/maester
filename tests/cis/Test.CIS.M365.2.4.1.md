@@ -22,7 +22,7 @@ The test needs the protection to be on, at least one priority account, and an en
 * [Microsoft Defender portal - Priority account protection](https://security.microsoft.com/securitysettings/priorityAccountProtection)
 * [Configure and manage priority accounts](https://learn.microsoft.com/defender-office-365/priority-accounts-turn-on-priority-account-protection)
 * [Alert policies in the Microsoft Defender portal](https://learn.microsoft.com/defender-xdr/alert-policies)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 2.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

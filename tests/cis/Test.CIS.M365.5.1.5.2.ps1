@@ -4,8 +4,9 @@
         Checks if the admin consent workflow is enabled
 
     .DESCRIPTION
-        The admin consent workflow should be enabled.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.5.2, L1)
+        The admin consent workflow should be enabled, notify reviewers by email and have at least one reviewer (user,
+        group or role), so that requests reach someone who can act on them.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.5.2, L1)
 
     .EXAMPLE
         Test-MtCisAdminConsentWorkflowEnabled
@@ -39,28 +40,30 @@
     $settings = Invoke-MtGraphRequest -RelativeUri "policies/adminConsentRequestPolicy"
 
     Write-Verbose 'Executing checks'
-    $checkAdminConsentWorkflowEnabled = $settings | Where-Object { $_.isEnabled -eq $true }
-
-    $testResult = (($checkAdminConsentWorkflowEnabled | Measure-Object).Count -ge 1)
+    # CIS v8: the workflow is on, reviewers get email notifications, and at least one reviewer is set.
+    $policy = @($settings)[0]
+    $reviewers = @($policy.reviewers | Where-Object { $_ })
+    $checks = [ordered]@{
+        'Users can request admin consent to apps they are unable to consent to' = $policy.isEnabled -eq $true
+        'Selected users will receive email notifications for requests' = $policy.notifyReviewers -eq $true
+        'At least one reviewer is selected' = $reviewers.Count -gt 0
+    }
+    $testResult = @($checks.Values | Where-Object { -not $_ }).Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant settings comply with CIS recommendations.`n`n%TestResult%"
-    }
-    else {
-        $testResultMarkdown = "Your tenant settings do not comply with CIS recommendations.`n`n%TestResult%"
+        $testResultMarkdown = "Well done. The admin consent workflow is enabled, has reviewers and notifies them.`n`n%TestResult%"
+    } else {
+        $testResultMarkdown = "The admin consent workflow is not enabled, has no reviewer or does not notify reviewers.`n`n%TestResult%"
     }
 
     $resultMd = "| Setting | Result |`n"
     $resultMd += "| --- | --- |`n"
-
-    if ($checkAdminConsentWorkflowEnabled) {
-        $checkAdminConsentWorkflowEnabledResult = '✅ Pass'
+    foreach ($check in $checks.GetEnumerator()) {
+        $resultMd += "| $($check.Key) | $(if ($check.Value) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
-    else {
-        $checkAdminConsentWorkflowEnabledResult = '❌ Fail'
+    if ($reviewers.Count -gt 0) {
+        $resultMd += "`nReviewers: $(($reviewers | ForEach-Object { $_.query }) -join ', ')`n"
     }
-
-    $resultMd += "| Users can request admin consent to apps they are unable to consent to | $checkAdminConsentWorkflowEnabledResult |`n"
 
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
 

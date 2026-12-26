@@ -2,6 +2,11 @@
   "scenario": "well-configured",
   "fixtures": [
     {
+      "key": "GET beta/admin/entra/uxsetting",
+      "file": "graph/get_beta_admin_entra_uxsetting_3693737858.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0030",
       "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-0000000e0030_e105c7e49a.json",
       "status": 200
@@ -37,6 +42,16 @@
       "status": 200
     },
     {
+      "key": "GET beta/identity/conditionalaccess/plans",
+      "file": "graph/get_beta_identity_conditionalaccess_plans_2052c6b92d.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identity/conditionalaccess/policies",
+      "file": "graph/get_beta_identity_conditionalaccess_policies_2da3dd5e05.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/identitygovernance/entitlementmanagement/accesspackageassignmentpolicies?$filter=accessPackage/id eq 'fa4efa4e-0000-4000-8000-0000000e0001'",
       "file": "graph/get_beta_identitygovernance_entitlementmanagement_accesspackageassignmentpolicies_f827450129.json",
       "status": 200
@@ -62,13 +77,28 @@
       "status": 200
     },
     {
+      "key": "GET beta/organization/fa4efa4e-0000-4000-8000-000000000000/branding",
+      "file": "graph/get_beta_organization_fa4efa4e-0000-4000-8000-000000000000_branding_cd35027d30.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/policies/appmanagementpolicies",
       "file": "graph/get_beta_policies_appmanagementpolicies_8205eb951e.json",
       "status": 200
     },
     {
+      "key": "GET beta/policies/authorizationpolicy",
+      "file": "graph/get_beta_policies_authorizationpolicy_4a370653e8.json",
+      "status": 200
+    },
+    {
       "key": "GET beta/policies/defaultappmanagementpolicy",
       "file": "graph/get_beta_policies_defaultappmanagementpolicy_276fa13e41.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/rolemanagement/directory/roledefinitions?$filter=isPrivileged eq true",
+      "file": "graph/get_beta_rolemanagement_directory_roledefinitions_e9616a96fb.json",
       "status": 200
     },
     {
@@ -97,6 +127,16 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/policies/crosstenantaccesspolicy/default",
+      "file": "graph/get_v1.0_policies_crosstenantaccesspolicy_default_8214ceb9d3.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=assignmentType eq 'Assigned'&expand=principal",
+      "file": "graph/get_v1.0_rolemanagement_directory_roleassignmentscheduleinstances_0f34a6f487.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=roleDefinitionId eq '62e90394-69f5-4237-9190-012177145e10' and assignmentType eq 'Assigned'&expand=principal",
       "file": "graph/get_v1.0_rolemanagement_directory_roleassignmentscheduleinstances_39951d4c44.json",
       "status": 200
@@ -117,8 +157,23 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/serviceprincipals?$count=true&$filter=appOwnerOrganizationId eq f8cdef31-a31e-4b4a-93e4-5f571e91255a&$select=id,appId,displayName,passwordCredentials,keyCredentials",
+      "file": "graph/get_v1.0_serviceprincipals_e1d077e590.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals?$filter=(appId eq '04b07795-8ddb-461a-bbee-02f9e1bf7b46' or appId eq '1950a258-227b-4e31-a9cf-717495945fc2' or appId eq '9bc3ab49-b65d-410a-85ad-de819febfddc' or appId eq '90f610bf-206d-4950-b61d-37fa6fd1b224' or appId eq '1b730954-1685-4b74-9bfd-dac224a7b894' or appId eq 'fb78d390-0c51-40cd-8e17-fdbfab77341b' or appId eq '12128f48-ec9e-42f0-b203-ea49fb6af367' or appId eq '872cd9fa-d31f-45e0-9eab-6e460a02d1f1' or appId eq '04f0c124-f2bc-4f59-8241-bf6df9866bbd' or appId eq 'aebc6443-996d-45c2-90f0-388ff96faa56' or appId eq '14d82eec-204b-4c2f-b7e8-296a70dab67e')&$select=id,displayName,appId,appRoleAssignmentRequired,accountEnabled",
+      "file": "graph/get_v1.0_serviceprincipals_6ea8eaef3a.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/subscribedskus",
       "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users?$select=id,displayName,userPrincipalName,perUserMfaState&$top=999",
+      "file": "graph/get_v1.0_users_bda76058c3.json",
       "status": 200
     }
   ]

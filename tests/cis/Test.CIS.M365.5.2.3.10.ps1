@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Microsoft Authenticator setting for companion applications is disabled, so that MFA approvals cannot be given from inside another app on the same device that started the sign-in.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.10, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.10, L1)
 
     .EXAMPLE
         Test-MtCisAuthenticatorCompanionAppsDisabled

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that system-preferred MFA is enabled and includes all users, so that sign-in prompts for the most secure method the user has registered instead of a weaker default such as SMS.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.6, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.6, L1)
 
     .EXAMPLE
         Test-MtCisSystemPreferredMfa

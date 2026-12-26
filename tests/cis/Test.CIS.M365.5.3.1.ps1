@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the active role assignments for privileged directory roles. Users and groups pass when the role is activated through Privileged Identity Management, and service principals pass when the assignment has an end date. Permanent Global Administrator assignments are accepted only for accounts listed in EmergencyAccessAccounts, up to two. Activated assignments are not counted.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.3.1, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.3.1, L2)
 
     .EXAMPLE
         Test-MtCisPrivilegedRolesActivatedNotAssigned

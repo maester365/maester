@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Lists mail flow rules that set the spam confidence level to -1 for messages from specific sender domains and passes when there are none. Those rules skip spam and phishing filtering for the domain.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.2.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.2.2, L1)
 
     .EXAMPLE
         Test-MtCisTransportRulesNoDomainAllowList

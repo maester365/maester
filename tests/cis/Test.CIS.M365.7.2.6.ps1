@@ -1,62 +1,48 @@
-﻿function Test-MtCisSpoSharingDomainList {
+﻿function Test-MtCisSpoDefaultSharingLink {
     <#
     .SYNOPSIS
-        Ensure SharePoint external sharing is managed through domain whitelist/blacklists
+        Ensure link sharing is restricted in SharePoint and OneDrive
 
     .DESCRIPTION
-        Checks that external sharing in SharePoint Online is limited by a domain allow list that names at least one domain, or that
-        external sharing is turned off.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (7.2.6, L2)
+        7.2.6 (L1) Ensure link sharing is restricted in SharePoint and OneDrive
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (7.2.6, L1)
 
     .EXAMPLE
-        Test-MtCisSpoSharingDomainList
+        Test-MtCisSpoDefaultSharingLink
 
-        Returns true if external sharing uses an allow list of domains or is disabled.
+        Returns true if link sharing is restricted in SharePoint and OneDrive
 
     .LINK
-        https://maester.dev/docs/commands/Test-MtCisSpoSharingDomainList
+        https://maester.dev/docs/commands/Test-MtCisSpoDefaultSharingLink
     #>
     [MaesterTest(
         Id = 'CIS.M365.7.2.6',
-        Title = 'Ensure SharePoint external sharing is managed through domain whitelist/blacklists',
+        Title = 'Ensure link sharing is restricted in SharePoint and OneDrive',
         Product = 'sharepoint',
-        Feature = 'external-sharing',
-        Area = 'external-access',
+        Feature = 'sharing-links',
+        Area = 'access-control',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        UserImpact = 'Medium',
-        ImplementationCost = 'Medium',
-        Mitre = ('T1213.002', 'T1530', 'T1537'),
-        Control = ('cis-m365:7.2.6', 'nist-800-53-r5:AC-21'),
+        UserImpact = 'Low',
+        ImplementationCost = 'Low',
+        Mitre = 'T1213.002',
+        Control = ('cis-m365:7.2.6', 'nist-800-53-r5:AC-3', 'nist-800-53-r5:AC-6'),
         Service = 'SharePointOnline',
-        Author = 'JeremyFinney-lgtm'
+        Author = 'Mynster9361'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
+    Write-Verbose "Testing default sharing link type in SharePoint Online..."
 
-    Write-Verbose 'Test-MtCisSpoSharingDomainList: Checking the sharing capability and domain restriction mode'
+    $return = $true
     $spoTenant = Get-MtSpo
-    $sharingCapability = $spoTenant.SharingCapability
-    $restrictionMode = $spoTenant.SharingDomainRestrictionMode
-    $allowedDomains = @($spoTenant.SharingAllowedDomainList -split '\s+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    $testResult = (($restrictionMode -eq 'AllowList') -and ($allowedDomains.Count -gt 0)) -or ($sharingCapability -eq 'Disabled')
-
-    $displayCapability = if ($null -eq $sharingCapability) { 'Not found' } else { $sharingCapability }
-    $displayMode = if ($null -eq $restrictionMode) { 'Not found' } else { $restrictionMode }
-    $displayDomains = if ($allowedDomains.Count -gt 0) { $allowedDomains -join ', ' } else { 'None' }
-    $resultMarkdown = if ($testResult) {
-        "Well done. External sharing in SharePoint Online is limited to an allow list of domains or disabled.`n`n"
+    if ($spoTenant.DefaultSharingLinkType -eq "Direct" -or $spoTenant.DefaultSharingLinkType -eq "Internal") {
+        $testResult = "Well done. Default sharing link type is set to a restrictive option."
     } else {
-        "External sharing in SharePoint Online is not limited to an allow list of domains, or the allow list is empty.`n`n"
+        $testResult = "Default sharing link type is not set to a restrictive option."
+        $return = $false
     }
-    $resultMarkdown += "| Setting | Value | Result |`n"
-    $resultMarkdown += "| --- | --- | --- |`n"
-    $resultMarkdown += "| SharingCapability | $displayCapability | $(if ($testResult) { 'Pass' } else { 'Fail' }) |`n"
-    $domainStatus = if ($sharingCapability -eq 'Disabled') { 'Not applicable' } elseif ($testResult) { 'Pass' } else { 'Fail' }
-    $resultMarkdown += "| SharingDomainRestrictionMode | $displayMode | $domainStatus |`n"
-    $resultMarkdown += "| SharingAllowedDomainList | $displayDomains | $domainStatus |"
-
-    Add-MtTestResultDetail -Result $resultMarkdown
-    return $testResult
+    Add-MtTestResultDetail -Result $testResult
+    return $return
 }

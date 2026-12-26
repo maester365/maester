@@ -1,36 +1,38 @@
-﻿function Test-MtCisMfaForEveryUser {
+﻿function Test-MtCisPhishingResistantMfaForEveryUser {
     <#
     .SYNOPSIS
-        Checks that a Conditional Access policy requires MFA for all users in all cloud apps.
+        Checks that a Conditional Access policy requires a phishing-resistant authentication strength for all users.
 
     .DESCRIPTION
-        Checks that at least one enabled Conditional Access policy requires multifactor authentication or an authentication strength for all users in all cloud apps. Policies that apply only to risky sign-ins are not counted because they leave gaps.
-        Application exclusions cause the policy to fail, except for Microsoft Rights Management Services.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.2, L1)
+        Checks that at least one enabled Conditional Access policy applies to all users and all resources, with no
+        application excluded and no condition that narrows it, and requires an authentication strength that allows
+        only Windows Hello for Business (or platform credential), passkeys (FIDO2) and multifactor certificate-based
+        authentication. Any other grant control must be combined with 'Require all the selected controls'.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.2, L2)
 
     .EXAMPLE
-        Test-MtCisMfaForEveryUser
+        Test-MtCisPhishingResistantMfaForEveryUser
 
-        Returns true if an enabled policy requires MFA for all users and all cloud apps.
+        Returns true if an enabled policy requires phishing-resistant MFA for all users.
 
     .LINK
         https://maester.dev/docs/tests/CIS.M365.5.2.2.2
     #>
     [MaesterTest(
         Id = 'CIS.M365.5.2.2.2',
-        Title = 'Ensure multifactor authentication is enabled for all users',
+        Title = 'Ensure ''Phishing-resistant MFA strength'' is required for all users',
         Product = 'entra',
         Feature = 'conditional-access',
         Area = 'authentication',
         ResourceType = 'Tenant',
         Severity = 'High',
-        UserImpact = 'Medium',
-        ImplementationCost = 'Medium',
-        Mitre = ('T1078.004', 'T1110'),
-        Control = ('cis-m365:5.2.2.2', 'nist-800-53-r5:IA-2(2)'),
+        UserImpact = 'High',
+        ImplementationCost = 'High',
+        Mitre = ('T1078.004', 'T1111'),
+        Control = ('cis-m365:5.2.2.2', 'nist-800-53-r5:IA-2(1)', 'nist-800-53-r5:IA-2(8)'),
         Service = 'Graph',
         License = 'AAD_PREMIUM',
-        Author = 'JeremyFinney-lgtm'
+        Author = 'royklo'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -38,43 +40,40 @@
 
     Write-Verbose 'Getting Conditional Access policies...'
     $policies = Get-MtConditionalAccessPolicy
-    $rightsManagementServiceId = '00000012-0000-0000-c000-000000000000'
+    $phishingResistantMethods = @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor')
 
-    $candidates = @($policies | Where-Object { (@($_.grantControls.builtInControls) -contains 'mfa' -or $_.grantControls.authenticationStrength.id) -and (@($_.conditions.signInRiskLevels).Count -eq 0 -and @($_.conditions.userRiskLevels).Count -eq 0) })
+    $candidates = @($policies | Where-Object { $_.grantControls.authenticationStrength.id })
 
     $report = foreach ($policy in $candidates) {
-        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers)
+        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -ApplicationExclusion Fail)
         $grantProblems = @(Get-MtCisConditionalAccessGrantProblem -Policy $policy)
-        $excludedApplications = @($policy.conditions.applications.excludeApplications | Where-Object { $_ })
-        $disallowedExcludedApplications = @($excludedApplications | Where-Object { $_ -ne $rightsManagementServiceId })
+        $strength = $policy.grantControls.authenticationStrength
+        $allowed = @($strength.allowedCombinations | Where-Object { $_ })
+        $otherMethods = @($allowed | Where-Object { $phishingResistantMethods -notcontains $_ })
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
-            'No excluded applications' = $disallowedExcludedApplications.Count -eq 0
-            'MFA required' = [bool](@($policy.grantControls.builtInControls) -contains 'mfa' -or $policy.grantControls.authenticationStrength.id)
+            'Phishing-resistant methods only' = $allowed.Count -gt 0 -and $otherMethods.Count -eq 0
             'Grant controls combine as required' = $grantProblems.Count -eq 0
             'Enabled' = $policy.state -eq 'enabled'
         }
         $failed = @($checks.GetEnumerator() | Where-Object { -not $_.Value } | ForEach-Object { $_.Key })
         $details = @($problems) + @($grantProblems)
+        if ($otherMethods.Count -gt 0) { $details += "also allows: $($otherMethods -join ', ')" }
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        $excludedApplicationsText = if ($excludedApplications.Count -gt 0) {
-            @($excludedApplications | ForEach-Object {
-                    if ($_ -eq $rightsManagementServiceId) { "Microsoft Rights Management Services ($($_))" } else { $_ }
-                }) -join ', '
-        } else {
-            'None'
-        }
-        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; ExcludedApplications = $excludedApplicationsText; Failed = $failedText; Pass = $failed.Count -eq 0 }
+        $strengthName = if ($strength.displayName) { Get-MtSafeMarkdown -Text ([string]$strength.displayName) } else { $strength.id }
+        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Strength = $strengthName; UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
-    $testResult = @($report | Where-Object { $_.Pass }).Count -gt 0
-    $passText = 'An enabled Conditional Access policy requires multifactor authentication for all users and all cloud apps; Microsoft Rights Management Services is the only permitted application exclusion.'
-    $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that requires multifactor authentication was found.' } else { 'No enabled Conditional Access policy requires multifactor authentication for all users and all cloud apps.' }
+    $passText = 'An enabled Conditional Access policy requires phishing-resistant MFA for all users and all resources.'
+    $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that uses an authentication strength was found.' } else { 'No enabled Conditional Access policy requires phishing-resistant MFA for all users and all resources.' }
 
-    $resultMd = "| Policy | State | Excluded applications | Failed checks | Result |`n"
-    $resultMd += "| --- | --- | --- | --- | --- |`n"
+    $passing = @($report | Where-Object { $_.Pass })
+    $testResult = $passing.Count -gt 0
+
+    $resultMd = "| Policy | State | Authentication strength | Excluded users and groups | Failed checks | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $($row.ExcludedApplications) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $($row.Strength) | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
 
     if ($testResult) {

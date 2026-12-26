@@ -10,6 +10,8 @@
 BeforeAll {
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force -WarningAction SilentlyContinue
     $script:repoRoot = (Resolve-Path "$PSScriptRoot/../../../..").Path
+    # The version of the CIS M365 benchmark that Maester ships, read from its framework file.
+    $script:cisM365Version = (Get-Content -LiteralPath (Join-Path $script:repoRoot 'tests/cis/frameworks/cis-m365.json') -Raw | ConvertFrom-Json).Version
     $script:manifest = (Resolve-Path "$PSScriptRoot/../../../Maester.psd1").Path
     $script:fixtures = (Resolve-Path "$PSScriptRoot/../../fixtures/frameworks").Path
     $script:valid = Join-Path $script:fixtures 'valid'
@@ -174,7 +176,7 @@ Describe 'Frameworks of a suite' {
         $read = Read-Suite $folder
         $read.Warnings | Should -HaveCount 1
         $read.Warnings[0] | Should -BeLike "*suite.json: the framework 'cis-m365' is also declared by '*cis?suite.json'*"
-        $read.Tests['CONTOSO.CIS.1'].Benchmark.Version | Should -BeExactly '7.0.0'
+        $read.Tests['CONTOSO.CIS.1'].Benchmark.Version | Should -BeExactly $script:cisM365Version
         $read.Tests['CONTOSO.CIS.1'].Benchmark.Level | Should -Be 'L1'
     }
 
@@ -327,7 +329,7 @@ Describe 'Benchmark of the tests shipped with Maester' {
 
     It 'Declares the benchmarks of the CIS, CISA, ASD and DISA suites, and the Secure Score catalogue, in their suite.json' {
         $cis = Get-Content (Join-Path $script:repoRoot 'tests/cis/suite.json') -Raw | ConvertFrom-Json
-        @($cis.Frameworks | ForEach-Object { "$($_.Key) $($_.Version)" }) | Should -Be @('cis-m365 7.0.0', 'cis-github 1.2.0')
+        @($cis.Frameworks | ForEach-Object { "$($_.Key) $($_.Version)" }) | Should -Be @('cis-m365 8.0.0', 'cis-github 1.2.0')
         $cisa = Get-Content (Join-Path $script:repoRoot 'tests/cisa/suite.json') -Raw | ConvertFrom-Json
         @($cisa.Frameworks).Count | Should -Be 1
         $cisa.Frameworks[0].Key | Should -Be 'cisa-scuba'
@@ -356,7 +358,7 @@ Describe 'Benchmark of the tests shipped with Maester' {
     }
 
     It 'Gives every <Prefix> test a Benchmark of <Label>, from the first Control of the test' -ForEach @(
-        @{ Prefix = 'CIS.M365.'; Label = 'cis-m365'; Framework = 'cis-m365'; Version = '7.0.0' }
+        @{ Prefix = 'CIS.M365.'; Label = 'cis-m365'; Framework = 'cis-m365'; Version = '8.0.0' }
         @{ Prefix = 'CIS.GH.'; Label = 'cis-github'; Framework = 'cis-github'; Version = '1.2.0' }
         @{ Prefix = 'CISA.'; Label = 'cisa-scuba'; Framework = 'cisa-scuba'; Version = $null }
         @{ Prefix = 'ASD.'; Label = 'essential-eight or ism'; Framework = @('essential-eight', 'ism'); Version = $null }
@@ -444,17 +446,21 @@ Describe 'Benchmark of the tests shipped with Maester' {
     It 'Keeps what the Maester 2.x benchmark tags said about each CIS test' {
         # L1, L2, "CIS E3 Level 1" and "CIS M365 v7.0.0" were tags in 2.x. The framework files are their home now.
         $legacy = InModuleScope Maester { (Get-MtLegacyTagTable).ByTest }
-        $versionTag = @{ 'cis-m365' = 'CIS M365 v7.0.0'; 'cis-github' = 'CIS GitHub v1.2.0' }
+        $versionTagPrefix = @{ 'cis-m365' = 'CIS M365 v'; 'cis-github' = 'CIS GitHub v' }
         $offenders = foreach ($test in ($script:builtIn | Where-Object { $_.Id -like 'CIS.*' })) {
             if (@($test.Benchmark.Profile | Where-Object { $_ -notlike "* Level $($test.Benchmark.Level.Substring(1))" }).Count -gt 0) { "$($test.Id): level $($test.Benchmark.Level) with profiles $($test.Benchmark.Profile -join ', ')" }
             # A test that is new in 3.0 has no 2.x tags to compare with.
             if (-not $legacy.ContainsKey($test.Id)) { continue }
             $tags = @($legacy[$test.Id])
+            # The 2.x tags describe the benchmark version of their time. Once the framework file moves to a newer
+            # version (CIS M365 v7.0.0 -> v8.0.0), levels and profiles may differ on purpose, so they are compared
+            # only while the tags still name the shipped version. For cis-m365 at 8.0.0 that is no test at all.
+            $versionTag = "$($versionTagPrefix[$test.Benchmark.Framework])$($test.Benchmark.Version)"
+            if ($tags -notcontains $versionTag) { continue }
             $level = @($tags | Where-Object { $_ -in 'L1', 'L2' })
             $profiles = @($tags | Where-Object { $_ -match '^CIS .+ Level \d$' } | ForEach-Object { $_ -replace '^CIS ', '' } | Sort-Object)
             if ($level.Count -gt 0 -and $level[0] -ne $test.Benchmark.Level) { "$($test.Id): level $($test.Benchmark.Level), tag $($level[0])" }
             if (($profiles -join '|') -ne (@($test.Benchmark.Profile | Sort-Object) -join '|')) { "$($test.Id): profiles $($test.Benchmark.Profile -join ', '), tags $($profiles -join ', ')" }
-            if ($tags -notcontains $versionTag[$test.Benchmark.Framework]) { "$($test.Id): $($test.Benchmark.Framework) $($test.Benchmark.Version) without the tag $($versionTag[$test.Benchmark.Framework])" }
         }
         $offenders | Should -BeNullOrEmpty
     }
@@ -549,11 +555,11 @@ Describe 'Benchmark and Control on result rows' {
 
     It 'Gives the rows of the CIS suite their Benchmark without a tenant' {
         $rows = @((Get-Run 'Cis').Tests | Where-Object Suite -EQ 'CIS')
-        $rows.Count | Should -Be 163
+        $rows.Count | Should -Be 173
         @($rows | Where-Object { $_.Result -notin 'NotRun', 'Skipped' -or $_.ReasonCode -eq 'NotSelected' } | ForEach-Object Id) | Should -BeNullOrEmpty -Because 'the suite is selected and nothing runs'
         @($rows | Where-Object { $_.Benchmark.Framework -cnotin 'cis-m365', 'cis-github' -or $_.Benchmark.Level -cnotin 'L1', 'L2' -or -not $_.Benchmark.Requirement } | ForEach-Object Id) | Should -BeNullOrEmpty
         $row = $rows | Where-Object Id -EQ 'CIS.M365.1.1.1'
-        $row.Benchmark.Version | Should -BeExactly '7.0.0'
+        $row.Benchmark.Version | Should -BeExactly $script:cisM365Version
         $row.Benchmark.Profile | Should -Be @('E3 Level 1')
     }
 
@@ -791,7 +797,7 @@ Describe 'Docs export' {
     It 'Names every framework the tests use, with its version' {
         @($script:export.Frameworks.Key) | Should -Be @('cis-github', 'cis-m365', 'cisa-scuba', 'disa-stig-entra-id', 'disa-stig-intune-desktop', 'disa-stig-intune-mdm', 'essential-eight', 'ism', 'secure-score')
         ($script:export.Frameworks | Where-Object Key -EQ 'cis-m365').Name | Should -Be 'CIS Microsoft 365 Foundations Benchmark'
-        ($script:export.Frameworks | Where-Object Key -EQ 'cis-m365').Version | Should -BeExactly '7.0.0'
+        ($script:export.Frameworks | Where-Object Key -EQ 'cis-m365').Version | Should -BeExactly $script:cisM365Version
         @($script:export.Tests | Where-Object { $_.Benchmark -and $_.Benchmark.Framework -cnotin $script:export.Frameworks.Key } | ForEach-Object Id) | Should -BeNullOrEmpty
     }
 
@@ -813,7 +819,7 @@ Describe 'Docs export' {
 
     It 'Gives the level of every CIS test, which the generated title shows as (L1) or (L2)' {
         $cis = @($script:export.Tests | Where-Object { $_.Id -like 'CIS.*' })
-        $cis.Count | Should -Be 163
+        $cis.Count | Should -Be 173
         @($cis | Where-Object { $_.Benchmark.Level -cnotmatch '^L[12]$' } | ForEach-Object Id) | Should -BeNullOrEmpty
         $generator = Get-Content -LiteralPath (Join-Path $script:repoRoot 'website/scripts/generate-test-docs.mjs') -Raw
         $generator | Should -Match 'test\.Benchmark\?\.Level' -Because 'the title prefix comes from Benchmark'

@@ -1,9 +1,9 @@
 2.1.11 (L2) Ensure comprehensive attachment filtering is applied
 
 The Common Attachment Types Filter lets a user block known and custom malicious file types from being attached to emails. The policy provided by Microsoft covers 53 extensions, and an additional custom list of extensions can be defined.
-The list of 186 extensions provided in this recommendation is comprehensive but not exhaustive.
+The list of 187 extensions provided in this recommendation (CIS v8 added `mobileconfig`) is comprehensive but not exhaustive.
 
-This check evaluates each policy with more than 120 file types independently. At least one policy must have file filtering enabled, an associated enabled rule, and 90% or more of the benchmark extension list. Recipient scope is not evaluated, matching the CIS audit procedure.
+This check evaluates each policy with more than 120 file types independently. At least one policy must have file filtering enabled, an associated enabled rule, and 90% or more of the benchmark extension list (at most 18 of the 187 missing, as in the CIS audit script). Recipient scope is not evaluated, matching the CIS audit procedure.
 
 #### Rationale
 
@@ -41,7 +41,7 @@ $L2Extensions = @(
     "hlp", "hta", "htc", "htm", "html", "hwpx", "ics", "img",
     "inf", "ins", "iqy", "iso", "isp", "jar", "jnlp", "js", "jse", "kext",
     "ksh", "lha", "lib", "library", "library-ms", "lnk", "lzh", "macho", "mam", "mda",
-    "mdb", "mde", "mdt", "mdw", "mdz", "mht", "mhtml", "mof", "msc", "msi",
+    "mdb", "mde", "mdt", "mdw", "mdz", "mht", "mhtml", "mobileconfig", "mof", "msc", "msi",
     "msix", "msp", "msrcincident", "mst", "ocx", "odt", "ops", "oxps", "pcd",
     "pif", "plg", "pot", "potm", "ppa", "ppam", "ppkg", "pps", "ppsm", "ppt",
     "pptm", "prf", "prg", "ps1", "ps11", "ps11xml", "ps1xml", "ps2",
@@ -75,7 +75,7 @@ New-MalwareFilterRule @Rule
 * [Get-MalwareFilterPolicy](https://learn.microsoft.com/powershell/module/exchangepowershell/get-malwarefilterpolicy?view=exchange-ps)
 * [Configure anti-malware policies for cloud mailboxes](https://learn.microsoft.com/defender-office-365/anti-malware-policies-configure?view=o365-worldwide)
 * [File format reference for Word, Excel, and PowerPoint](https://learn.microsoft.com/office/compatibility/office-file-format-reference)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 121](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.11](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

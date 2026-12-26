@@ -1,0 +1,33 @@
+{
+  "note": "CIS.M365.5.1.2.1 fails: per-user MFA is enforced for one user and enabled for another.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users?$select=id,displayName,userPrincipalName,perUserMfaState&$top=999",
+    "key": "GET v1.0/users?$select=id,displayName,userPrincipalName,perUserMfaState&$top=999"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "user-1",
+          "id": "fa4efa4e-0000-4000-8000-000000001101",
+          "perUserMfaState": "disabled",
+          "userPrincipalName": "user1@contoso.onmicrosoft.com"
+        },
+        {
+          "displayName": "user-2",
+          "id": "fa4efa4e-0000-4000-8000-000000001102",
+          "perUserMfaState": "enforced",
+          "userPrincipalName": "user2@contoso.onmicrosoft.com"
+        },
+        {
+          "displayName": "user-3",
+          "id": "fa4efa4e-0000-4000-8000-000000001103",
+          "perUserMfaState": "enabled",
+          "userPrincipalName": "user3@contoso.onmicrosoft.com"
+        }
+      ]
+    }
+  }
+}

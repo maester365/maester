@@ -16,7 +16,7 @@ The default value of 0 means that the service uses its own limits and is not acc
 
 * [Microsoft Defender portal - Anti-spam policies](https://security.microsoft.com/antispam)
 * [Configure outbound spam filtering in EOP](https://learn.microsoft.com/defender-office-365/outbound-spam-policies-configure)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 2.1.15](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.15](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

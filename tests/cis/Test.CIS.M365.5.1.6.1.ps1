@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks every B2B management policy and passes when each allows invitations only to specific domains (an allow list) and none uses a deny list, so that guests can be invited only from partner organisations that you approved.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.6.1, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.6.1, L2)
 
     .EXAMPLE
         Test-MtCisCollaborationAllowedDomainsOnly

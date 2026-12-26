@@ -7135,7 +7135,7 @@
     {
       "key": "cis-m365",
       "name": "CIS Microsoft 365 Foundations Benchmark",
-      "version": "7.0.0",
+      "version": "8.0.0",
       "url": "https://www.cisecurity.org/benchmark/microsoft_365",
       "suite": "CIS",
       "file": "tests/cis/frameworks/cis-m365.json",
@@ -7278,7 +7278,7 @@
           "tests": [
             "CIS.M365.2.1.7"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "2.1.8",
@@ -7407,6 +7407,13 @@
           "level": "L1"
         },
         {
+          "id": "5.1.2.1",
+          "tests": [
+            "CIS.M365.5.1.2.1"
+          ],
+          "level": "L1"
+        },
+        {
           "id": "5.1.2.2",
           "tests": [
             "CIS.M365.5.1.2.2"
@@ -7417,6 +7424,27 @@
           "id": "5.1.2.3",
           "tests": [
             "CIS.M365.5.1.2.3"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "5.1.2.4",
+          "tests": [
+            "CIS.M365.5.1.2.4"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "5.1.2.5",
+          "tests": [
+            "CIS.M365.5.1.2.5"
+          ],
+          "level": "L2"
+        },
+        {
+          "id": "5.1.2.7",
+          "tests": [
+            "CIS.M365.5.1.2.7"
           ],
           "level": "L1"
         },
@@ -7516,7 +7544,28 @@
           "tests": [
             "CIS.M365.5.1.5.6"
           ],
+          "level": "L2"
+        },
+        {
+          "id": "5.1.5.7",
+          "tests": [
+            "CIS.M365.5.1.5.7"
+          ],
+          "level": "L2"
+        },
+        {
+          "id": "5.1.5.8",
+          "tests": [
+            "CIS.M365.5.1.5.8"
+          ],
           "level": "L1"
+        },
+        {
+          "id": "5.1.5.9",
+          "tests": [
+            "CIS.M365.5.1.5.9"
+          ],
+          "level": "L2"
         },
         {
           "id": "5.1.6.1",
@@ -7540,6 +7589,20 @@
           "level": "L2"
         },
         {
+          "id": "5.1.6.4",
+          "tests": [
+            "CIS.M365.5.1.6.4"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "5.1.6.5",
+          "tests": [
+            "CIS.M365.5.1.6.5"
+          ],
+          "level": "L2"
+        },
+        {
           "id": "5.1.8.1",
           "tests": [
             "CIS.M365.5.1.8.1"
@@ -7558,7 +7621,7 @@
           "tests": [
             "CIS.M365.5.2.2.2"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "5.2.2.3",
@@ -7579,7 +7642,7 @@
           "tests": [
             "CIS.M365.5.2.2.5"
           ],
-          "level": "L2"
+          "level": "L1"
         },
         {
           "id": "5.2.2.6",
@@ -7666,6 +7729,13 @@
           "level": "L1"
         },
         {
+          "id": "5.2.2.18",
+          "tests": [
+            "CIS.M365.5.2.2.18"
+          ],
+          "level": "L1"
+        },
+        {
           "id": "5.2.3.1",
           "tests": [
             "CIS.M365.5.2.3.1"
@@ -7732,6 +7802,13 @@
           "id": "5.2.3.10",
           "tests": [
             "CIS.M365.5.2.3.10"
+          ],
+          "level": "L1"
+        },
+        {
+          "id": "5.2.4.6",
+          "tests": [
+            "CIS.M365.5.2.4.6"
           ],
           "level": "L1"
         },
@@ -7880,7 +7957,7 @@
           "tests": [
             "CIS.M365.7.2.3"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "7.2.4",
@@ -7901,21 +7978,21 @@
           "tests": [
             "CIS.M365.7.2.6"
           ],
-          "level": "L2"
+          "level": "L1"
         },
         {
           "id": "7.2.7",
           "tests": [
             "CIS.M365.7.2.7"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "7.2.8",
           "tests": [
             "CIS.M365.7.2.8"
           ],
-          "level": "L2"
+          "level": "L1"
         },
         {
           "id": "7.2.9",
@@ -7928,13 +8005,6 @@
           "id": "7.2.10",
           "tests": [
             "CIS.M365.7.2.10"
-          ],
-          "level": "L1"
-        },
-        {
-          "id": "7.2.11",
-          "tests": [
-            "CIS.M365.7.2.11"
           ],
           "level": "L1"
         },
@@ -11610,7 +11680,7 @@
         {
           "id": "spo_external_users_sharing",
           "tests": [
-            "CIS.M365.7.2.5"
+            "CIS.M365.7.2.4"
           ]
         },
         {
@@ -20982,6 +21052,11 @@
   ],
   "parameterNames": [
     {
+      "name": "AcceptDisabled",
+      "type": "switch",
+      "tests": 1
+    },
+    {
       "name": "AcceptedBannerTexts",
       "type": "string[]",
       "tests": 1
@@ -21219,7 +21294,7 @@
     {
       "name": "MaximumSignInFrequencyHours",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "MaximumValidationAgeDays",
@@ -21297,6 +21372,11 @@
       "tests": 1
     },
     {
+      "name": "MonitoredAppIds",
+      "type": "string[]",
+      "tests": 2
+    },
+    {
       "name": "ParkedDomains",
       "type": "string[]",
       "tests": 4
@@ -21314,6 +21394,11 @@
     {
       "name": "RecentModificationDays",
       "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "RequireDisabled",
+      "type": "switch",
       "tests": 1
     },
     {
