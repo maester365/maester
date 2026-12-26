@@ -4,6 +4,7 @@
   "displayName": "Group",
   "service": "entra",
   "tier": "directory",
+  "category": "Groups",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",
@@ -46,7 +47,10 @@
     "expand": null,
     "filter": null,
     "headers": null,
-    "top": 999
+    "top": 999,
+    "cloudOnly": {
+      "filter": "onPremisesSyncEnabled ne true"
+    }
   },
   "key": "id",
   "name": "displayName",

@@ -4,6 +4,7 @@
   "displayName": "Delegated permission grant (OAuth2 consent)",
   "service": "entra",
   "tier": "directory",
+  "category": "PermissionGrants",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",

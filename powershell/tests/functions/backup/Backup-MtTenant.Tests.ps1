@@ -33,7 +33,7 @@ Describe 'Backup-MtTenant' {
             )
             'beta|deviceManagement/deviceConfigurations/fa4efa4e-0000-4000-8000-00000000d001/assignments' = @([pscustomobject]@{ id = 'a1'; target = [pscustomobject]@{ groupId = 'fa4efa4e-0000-4000-8000-00000000a002' } })
             'beta|deviceManagement/deviceConfigurations/fa4efa4e-0000-4000-8000-00000000d002/assignments' = @()
-            # The directory tier (entra/group in the test catalogue): read only with -IncludeDirectory.
+            # The directory tier (entra/group in the test catalogue, category Groups): read only with -All or -Type Groups.
             'v1.0|groups' = @(
                 [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000a001'; displayName = 'All staff'; securityEnabled = $true }
                 [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000a002'; displayName = 'Device admins'; securityEnabled = $true }
@@ -67,7 +67,7 @@ Describe 'Backup-MtTenant' {
         Mock -ModuleName Maester Protect-MtBackupJson { $Json }
         Mock -ModuleName Maester Invoke-MtGraphRequest {
             foreach ($uri in $RelativeUri) {
-                $script:GraphCalls.Add([pscustomobject]@{ Uri = $uri; Count = $RelativeUri.Count; ApiVersion = $ApiVersion; Query = $QueryParameters })
+                $script:GraphCalls.Add([pscustomobject]@{ Uri = $uri; Count = $RelativeUri.Count; ApiVersion = $ApiVersion; Query = $QueryParameters; Filter = $Filter; ConsistencyLevel = $ConsistencyLevel })
             }
             if ($RelativeUri.Count -gt 1) { return }
             $key = "$ApiVersion|$($RelativeUri[0])"
@@ -176,12 +176,17 @@ Describe 'Backup-MtTenant' {
         $script:Manifest.status | Should -Be 'complete'
     }
 
-    It 'skips the directory tier without -IncludeDirectory, reads none of it, and lists it as skipped' {
+    It 'skips the directory tier with no options, reads none of it, and lists it as skipped' {
         $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath
 
-        $summary.IncludeDirectory | Should -BeFalse
+        $summary.Selection | Should -Be 'Config'
+        $summary.CloudUsersAndGroupsOnly | Should -BeFalse
         $summary.Types | Should -Be 4
-        $script:Manifest.includeDirectory | Should -BeFalse
+        $script:Manifest.selection.all | Should -BeFalse
+        $script:Manifest.selection.type | Should -BeNullOrEmpty
+        @($script:Manifest.selection.categories) | Should -BeNullOrEmpty
+        $script:Manifest.selection.cloudUsersAndGroupsOnly | Should -BeFalse
+        $script:Manifest.PSObject.Properties.Name | Should -Not -Contain 'includeDirectory'
         $group = $script:Manifest.types | Where-Object type -EQ 'entra/group'
         $group.status | Should -Be 'skipped'
         $group.count | Should -Be 0
@@ -189,14 +194,16 @@ Describe 'Backup-MtTenant' {
         $script:Manifest.status | Should -Be 'complete'
     }
 
-    It 'reads the directory tier with -IncludeDirectory: the list paged at $top, members and owners as sorted ids' {
-        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -IncludeDirectory
+    It 'reads the directory tier with -All: the list paged at $top, members and owners as sorted ids' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -All
 
-        $summary.IncludeDirectory | Should -BeTrue
+        $summary.Selection | Should -Be 'All'
         $summary.Types | Should -Be 5
         $summary.Objects | Should -Be 8
         $summary.Status | Should -Be 'complete'
-        $script:Manifest.includeDirectory | Should -BeTrue
+        $script:Manifest.selection.all | Should -BeTrue
+        @($script:Manifest.selection.categories) | Should -Be @('Groups')
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').PSObject.Properties.Name | Should -Not -Contain 'scope'
         ($script:Manifest.types | Where-Object type -EQ 'entra/group').status | Should -Be 'complete'
         @($script:Manifest.types | Where-Object status -EQ 'skipped') | Should -BeNullOrEmpty
 
@@ -217,11 +224,121 @@ Describe 'Backup-MtTenant' {
         @($script:GraphCalls | Where-Object { $_.Uri -match 'memberOf|ownedObjects|transitive' }) | Should -BeNullOrEmpty
     }
 
-    It 'warns and backs up nothing when -Type names only directory-tier types and -IncludeDirectory is not given' {
-        $result = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type 'entra/group' -WarningVariable warnings -WarningAction SilentlyContinue
+    It 'reads a large data set that -Type names by its category, without -All and without the configuration' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type Groups
+
+        $summary.Types | Should -Be 1
+        $summary.Selection | Should -Be 'Groups'
+        @($script:Written.Type | Select-Object -Unique) | Should -Be @('entra/group')
+        @($script:Manifest.types | Where-Object status -EQ 'skipped').Count | Should -Be 4
+        @($script:Manifest.selection.type) | Should -Be @('Groups')
+        @($script:Manifest.selection.categories) | Should -Be @('Groups')
+    }
+
+    It 'matches a category name in any case' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type groups
+        @($script:Written.Type | Select-Object -Unique) | Should -Be @('entra/group')
+        @($script:Manifest.selection.categories) | Should -Be @('Groups')
+        $summary.Types | Should -Be 1
+    }
+
+    It 'reads a large data set that -Type names by its exact type, without -All' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type 'entra/group', 'entra/named-location'
+        $summary.Types | Should -Be 2
+        @($script:Written.Type | Sort-Object -Unique) | Should -Be @('entra/group', 'entra/named-location')
+        @($script:Manifest.selection.categories) | Should -Be @('Groups')
+    }
+
+    It 'reads every config-tier type and the large data set with -Type Config, Groups' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type Config, Groups
+        $summary.Types | Should -Be 5
+        $summary.Selection | Should -Be 'Config, Groups'
+        @($script:Manifest.types | Where-Object status -EQ 'skipped') | Should -BeNullOrEmpty
+    }
+
+    It 'reads every config-tier type and no large data set with -Type Config' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type Config -Service entra
+        $summary.Types | Should -Be 3
+        $summary.Selection | Should -Be 'Config; service entra'
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').status | Should -Be 'skipped'
+        ($script:Manifest.types | Where-Object type -EQ 'intune/device-configuration').status | Should -Be 'skipped'
+    }
+
+    It 'does not read a large data set that only a wildcard matches, and warns when nothing else matches' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type 'entra/*'
+        $summary.Types | Should -Be 3
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').status | Should -Be 'skipped'
+
+        $result = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type 'entra/gr*' -WarningVariable warnings -WarningAction SilentlyContinue
         $result | Should -BeNullOrEmpty
-        ($warnings | Out-String) | Should -BeLike '*-IncludeDirectory*'
-        Should -Invoke -ModuleName Maester Write-MtBackupManifest -Times 0
+        ($warnings | Out-String) | Should -BeLike '*wildcard does not select*-All*'
+    }
+
+    It 'refuses a category it does not know, and lists the ones it does' {
+        { Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type Config, Userz } | Should -Throw "*'Userz' is not a backup category*(Config, Groups)*"
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0
+    }
+
+    It 'refuses -All with -Type' {
+        { Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -All -Type Groups } | Should -Throw '*Parameter set cannot be resolved*'
+    }
+
+    It 'leaves out the synced groups in Graph with -CloudUsersAndGroupsOnly, and records the scope' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type Config, Groups -CloudUsersAndGroupsOnly
+
+        $summary.CloudUsersAndGroupsOnly | Should -BeTrue
+        $list = @($script:GraphCalls | Where-Object Uri -EQ 'groups')
+        $list.Count | Should -Be 1
+        # An advanced query: Graph needs ConsistencyLevel: eventual and $count=true for ne on directory objects.
+        $list[0].Filter | Should -Be 'onPremisesSyncEnabled ne true'
+        $list[0].ConsistencyLevel | Should -Be 'eventual'
+        $list[0].Query['$count'] | Should -Be 'true'
+        $list[0].Query['$top'] | Should -Be '999'
+        # Only the groups and users get it: the configuration is read as before.
+        @($script:GraphCalls | Where-Object { $_.Uri -notlike 'groups*' -and $_.Filter }) | Should -BeNullOrEmpty
+
+        $script:Manifest.selection.cloudUsersAndGroupsOnly | Should -BeTrue
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').scope | Should -Be 'cloudOnly'
+        ($script:Manifest.types | Where-Object type -EQ 'entra/named-location').PSObject.Properties.Name | Should -Not -Contain 'scope'
+    }
+
+    It 'leaves out the synced users after the read when the catalogue says so (cloudOnly.property)' {
+        $catalogue = Join-Path $TestDrive 'user-catalogue'
+        $null = New-Item -Path (Join-Path $catalogue 'entra') -ItemType Directory -Force
+        $user = Get-Content (Join-Path $script:CataloguePath 'entra/group.json') -Raw | ConvertFrom-Json
+        $user.type = 'entra/user'; $user.displayName = 'User'; $user.category = 'Users'; $user.name = 'userPrincipalName'
+        $user.source.path = '/users'
+        $user.source.select = @('id', 'userPrincipalName', 'onPremisesSyncEnabled')
+        $user.source.expand = @('manager($select=id)')
+        $user.source.cloudOnly = [pscustomobject]@{ property = 'onPremisesSyncEnabled' }
+        $user.children = @()
+        $user | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $catalogue 'entra/user.json')
+        $script:Responses['v1.0|users'] = @(
+            [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000c01'; userPrincipalName = 'cloud@contoso.onmicrosoft.com'; onPremisesSyncEnabled = $null }
+            [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000c02'; userPrincipalName = 'synced@contoso.com'; onPremisesSyncEnabled = $true }
+            [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000c03'; userPrincipalName = 'was-synced@contoso.com'; onPremisesSyncEnabled = $false }
+        )
+
+        $summary = Backup-MtTenant -Path (Join-Path $TestDrive 'user-store') -CataloguePath $catalogue -Type Users -CloudUsersAndGroupsOnly
+        $summary.Objects | Should -Be 2
+        @($script:Written.Key) | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01', 'fa4efa4e-0000-4000-8000-000000000c03')
+        # Graph cannot filter a read that expands the manager: the users' read itself is not filtered.
+        $list = @($script:GraphCalls | Where-Object Uri -EQ 'users')
+        $list[0].Filter | Should -BeNullOrEmpty
+        $list[0].Query['$expand'] | Should -Be 'manager($select=id)'
+        ($script:Manifest.types | Where-Object type -EQ 'entra/user').scope | Should -Be 'cloudOnly'
+
+        $script:Written.Clear()
+        $summary = Backup-MtTenant -Path (Join-Path $TestDrive 'user-store') -CataloguePath $catalogue -Type Users
+        $summary.Objects | Should -Be 3
+    }
+
+    It 'warns that -CloudUsersAndGroupsOnly does nothing when the run reads no users or groups' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -CloudUsersAndGroupsOnly -WarningVariable warnings -WarningAction SilentlyContinue
+        $summary.Types | Should -Be 4
+        ($warnings | Out-String) | Should -BeLike '*-CloudUsersAndGroupsOnly applies to users and groups*'
+        $script:Manifest.selection.cloudUsersAndGroupsOnly | Should -BeTrue
+        @($script:Manifest.types | Where-Object { $_.scope }) | Should -BeNullOrEmpty
     }
 
     It 'refuses a type the catalogue does not have' {
@@ -342,17 +459,35 @@ Describe 'Backup-MtTenant' {
         Should -Invoke -ModuleName Maester Test-MtConnection -Times 0
     }
 
-    It 'lists the reads of the directory tier with -WhatIf -IncludeDirectory' {
+    It 'lists the reads of the directory tier with -WhatIf -All, and what adds them' {
         $transcript = Join-Path $TestDrive 'whatif-directory.txt'
         $null = Start-Transcript -Path $transcript -Force
         try {
-            Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -IncludeDirectory -WhatIf
+            Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -All -WhatIf
         } finally {
             $null = Stop-Transcript
         }
         $output = Get-Content -LiteralPath $transcript -Raw
-        $output | Should -Match 'GET v1.0/groups \(large data set, paged\), then GET v1.0/groups/\{id\}/members for each object, then GET v1.0/groups/\{id\}/owners for each object'
+        $output | Should -Match 'GET v1.0/groups \(large data set, paged\), then GET v1.0/groups/\{id\}/members for each object, then GET v1.0/groups/\{id\}/owners for each object \[added by -All\]'
+        # The configuration is read by every run: -All adds only the large data sets.
+        $output | Should -Match 'GET beta/identity/conditionalAccess/policies"'
         $output | Should -Match 'snapshot of 5 type'
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0
+    }
+
+    It 'shows what -Type and -CloudUsersAndGroupsOnly add with -WhatIf' {
+        $transcript = Join-Path $TestDrive 'whatif-cloud.txt'
+        $null = Start-Transcript -Path $transcript -Force
+        try {
+            Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type Groups -CloudUsersAndGroupsOnly -WhatIf
+        } finally {
+            $null = Stop-Transcript
+        }
+        $output = Get-Content -LiteralPath $transcript -Raw
+        $output | Should -Match ([regex]::Escape('GET v1.0/groups?$filter=onPremisesSyncEnabled ne true (large data set, paged)'))
+        $output | Should -Match ([regex]::Escape('[added by -Type Groups] [-CloudUsersAndGroupsOnly: Graph leaves out the objects synced from on-premises AD'))
+        $output | Should -Not -Match 'conditionalAccess'
+        $output | Should -Match 'snapshot of 1 type'
         Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0
     }
 

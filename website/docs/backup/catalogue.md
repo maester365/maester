@@ -117,7 +117,14 @@ in a type's `restore.docs`, without a language in the URL (`https://learn.micros
 
 - **Large data sets go in the directory tier.** Users, groups, service principals, app registrations, devices and
   consent grants have `tier` set to `directory` (an `Extras` source with `Tier = 'directory'`). They are enabled, and
-  `Backup-MtTenant` reads them only with `-IncludeDirectory`. Give them `Top = 999` (the page size, on the source and on
+  `Backup-MtTenant` reads them only with `-All` or when `-Type` names their category or type. Give each a `Category`,
+  the PascalCase name `-Type` accepts for its large data set (`Users`, `Groups`, `ServicePrincipals`, `Applications`,
+  `Devices`, `PermissionGrants`; several entries may share one, `Config` is taken by the config tier, and the generator
+  refuses a directory-tier type without one or a config-tier type with one). A new category is accepted by `-Type` as
+  soon as an entry names it. Give a type whose objects can be synced from on-premises AD a `CloudOnly` for
+  `-CloudUsersAndGroupsOnly`: `@{ filter = 'onPremisesSyncEnabled ne true' }` when Graph can filter the read (sent as an
+  advanced query), or `@{ property = 'onPremisesSyncEnabled' }`, with the property in `Select`, when it cannot (Graph
+  rejects that filter with `$expand=manager`). Give them `Top = 999` (the page size, on the source and on
   a relationship child) and a `Select` that keeps them to configuration, and name the Microsoft365DSC Data resource they
   stand for with `M365Dsc` (`AADUser`). Leave out values that change on their own, such as sign-in activity; mark
   volatile those that change on their own but still mean something.
@@ -142,8 +149,9 @@ in a type's `restore.docs`, without a language in the URL (`https://learn.micros
 | `type` | `<service>/<name>` in kebab-case. Unique; the file is `catalogue/<service>/<name>.json`. |
 | `displayName` | The name shown to people. |
 | `service` | A service folder name from the repository layout. |
-| `tier` | `config` (read by every run) or `directory` (a large data set, read only with `Backup-MtTenant -IncludeDirectory`). |
-| `source` | Where the type is read from. `kind` is `graph`, `cmdlet` or `rest`. Graph: `apiVersion` (`v1.0` or `beta`), `path` (no query string), `singleton`, `select`, `expand`, `filter`, `headers` (`ConsistencyLevel: eventual` makes the read an advanced query, sent with `$count=true`), and only where an entry needs them `keys` (an API with no list operation: each key is read as `path/{key}`) and `ignoreErrors` (errors of the read that mean nothing is configured, so the type is stored empty rather than as a gap; `404 NotFound` matches only that status with that Graph error code) and `notLicensedErrors` (errors of the read that mean the tenant has no licence for the feature, so the gap is `notLicensed` rather than `forbidden`; Windows 365 answers `403 accessDenied` to a tenant with no Windows 365 licence even when the app has `CloudPC.Read.All`, and a missing permission gives the same answer, so the gap's detail says to check it) and `top` (the page size of a large list, up to 999). Cmdlet: `endpoint` (`exchange`, `compliance`, `teams`, `sharepoint`, `places`), `command`, `singleton`, `parameters`. REST: `endpoint`, `path`, `singleton`, `query`. |
+| `tier` | `config` (read by every run) or `directory` (a large data set, read only with `Backup-MtTenant -All` or when `-Type` names it). |
+| `category` | Directory tier only, and required there: the large data set the type belongs to, the name `Backup-MtTenant -Type` accepts (`Users`, `Groups`...). |
+| `source` | Where the type is read from. `kind` is `graph`, `cmdlet` or `rest`. Graph: `apiVersion` (`v1.0` or `beta`), `path` (no query string), `singleton`, `select`, `expand`, `filter`, `headers` (`ConsistencyLevel: eventual` makes the read an advanced query, sent with `$count=true`), and only where an entry needs them `keys` (an API with no list operation: each key is read as `path/{key}`) and `ignoreErrors` (errors of the read that mean nothing is configured, so the type is stored empty rather than as a gap; `404 NotFound` matches only that status with that Graph error code) and `notLicensedErrors` (errors of the read that mean the tenant has no licence for the feature, so the gap is `notLicensed` rather than `forbidden`; Windows 365 answers `403 accessDenied` to a tenant with no Windows 365 licence even when the app has `CloudPC.Read.All`, and a missing permission gives the same answer, so the gap's detail says to check it) and `top` (the page size of a large list, up to 999) and `cloudOnly` (how `-CloudUsersAndGroupsOnly` leaves out the objects synced from on-premises AD: `filter`, a `$filter` Graph applies as an advanced query, or `property`, a boolean property read with the object, the objects where it is true left out). Cmdlet: `endpoint` (`exchange`, `compliance`, `teams`, `sharepoint`, `places`), `command`, `singleton`, `parameters`. REST: `endpoint`, `path`, `singleton`, `query`. |
 | `key` | The property that identifies an object; empty for a singleton. |
 | `name` | The property shown to people; empty for a singleton. |
 | `children` | Reads made for each object: `property` (where the result is stored), `path` (with `{id}` for the parent's key), `apiVersion`, `select`, `expand`, `single` (the path returns one object), `ids` (store only the sorted ids), `top` (the page size, for a large relationship such as a group's members) and `ignoreErrors` (error codes or messages that mean "not configured" rather than a gap; `<status> <code>` matches only both). |
@@ -152,6 +160,6 @@ in a type's `restore.docs`, without a language in the URL (`https://learn.micros
 | `references` | JSON paths whose values are directory object ids, for the planned restore. |
 | `permissions` | The application read permissions the type needs. |
 | `restore` | Facts for the planned restore, not code: `docs` (a link), `create` and `update` (`method` and `path`, or null) and `notes`. |
-| `enabled` | true when `Backup-MtTenant` reads the type (a directory-tier type only with `-IncludeDirectory`). |
+| `enabled` | true when `Backup-MtTenant` reads the type (a directory-tier type only with `-All` or when `-Type` names it). |
 | `m365dsc` | The Microsoft365DSC resources the entry covers: Configuration resources, and for a directory-tier type the Data resource it stands for (`AADUser`). |
 | `learnedFrom` | Where its shape came from: `m365dsc`, `entraexporter`, `cipp`, `maester`, `zta`. |

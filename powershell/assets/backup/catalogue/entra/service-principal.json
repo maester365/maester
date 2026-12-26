@@ -4,6 +4,7 @@
   "displayName": "Service principal (enterprise app)",
   "service": "entra",
   "tier": "directory",
+  "category": "ServicePrincipals",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",

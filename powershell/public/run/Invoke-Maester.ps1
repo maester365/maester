@@ -182,9 +182,9 @@
     Runs the tests, then takes a Maester Backup snapshot of the tenant's configuration with the same connection and adds it to the store in ./maester-backup. A backup that fails writes a warning and does not fail the run.
 
     .EXAMPLE
-    Invoke-Maester -Backup -BackupIncludeDirectory
+    Invoke-Maester -Backup -BackupAll
 
-    Runs the tests, then takes a Maester Backup snapshot of the configuration and of the large data sets of the directory tier: users, groups and their members and owners, service principals, app registrations, devices and delegated permission grants.
+    Runs the tests, then takes a Maester Backup snapshot of the configuration and of the large data sets of the directory tier: users, groups and their members and owners, service principals, app registrations, devices and delegated permission grants. To back up only some of them, run Backup-MtTenant -Type after Invoke-Maester.
 
     .EXAMPLE
     Invoke-Maester -Config ./maester-config.json, @{ Selection = @{ DefaultAction = 'Skip' }; TestSettings = @(@{ Id = 'MT.1005'; Enabled = $true }) }
@@ -420,10 +420,11 @@
         # The folder of the backup store that -Backup writes to. Defaults to ./maester-backup, as for Backup-MtTenant.
         [string] $BackupPath = './maester-backup',
 
-        # With -Backup, also back up the large data sets of the directory tier (users, groups with their members and
-        # owners, service principals, app registrations, devices and delegated permission grants), as
-        # Backup-MtTenant -IncludeDirectory does. Off by default.
-        [switch] $BackupIncludeDirectory
+        # With -Backup, back up every type: the configuration and the large data sets of the directory tier (users,
+        # groups with their members and owners, service principals, app registrations, devices and delegated permission
+        # grants), as Backup-MtTenant -All does. Off by default. To pick some of them, or to leave out the users and
+        # groups synced from on-premises AD, run Backup-MtTenant with -Type and -CloudUsersAndGroupsOnly instead.
+        [switch] $BackupAll
     )
 
     end {
@@ -1274,13 +1275,15 @@
 
             # Maester Backup (opt-in): a snapshot of the configuration, with the connection and session cache of the run.
             # The test results are already written, so a backup that fails only warns.
-            if ($BackupIncludeDirectory -and -not $Backup) {
-                Write-Warning '-BackupIncludeDirectory applies only with -Backup. No backup was taken.'
+            if ($BackupAll -and -not $Backup) {
+                Write-Warning '-BackupAll applies only with -Backup. No backup was taken.'
             }
             if ($Backup -and -not $DryRun) {
                 Write-MtProgress -Activity 'Backing up the tenant configuration' -Force
                 try {
-                    $backupSnapshot = Backup-MtTenant -Path $BackupPath -IncludeDirectory:$BackupIncludeDirectory -Confirm:$false -ErrorAction Stop
+                    $backupParameters = @{ Path = $BackupPath; Confirm = $false; ErrorAction = 'Stop' }
+                    if ($BackupAll) { $backupParameters.All = $true }
+                    $backupSnapshot = Backup-MtTenant @backupParameters
                     if ($backupSnapshot) {
                         Write-Verbose "Maester Backup wrote snapshot $($backupSnapshot.SnapshotId) ($($backupSnapshot.Status), $($backupSnapshot.Objects) object(s), $(@($backupSnapshot.Gaps).Where({ $null -ne $_ }).Count) gap(s)) to '$($backupSnapshot.Path)'."
                     }

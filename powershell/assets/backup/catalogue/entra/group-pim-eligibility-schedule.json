@@ -4,6 +4,7 @@
   "displayName": "Group PIM eligibility schedule",
   "service": "entra",
   "tier": "directory",
+  "category": "Groups",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",

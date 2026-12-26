@@ -27,7 +27,8 @@
     resource that reads several endpoints becomes several entries. Graph entries are enabled; cmdlet and REST entries
     are catalogued with enabled false until the shared REST transport can run them. Directory-tier entries (users,
     groups, service principals and the other large data sets, from the Extras of the overrides file) are enabled too,
-    and Backup-MtTenant reads them only with -IncludeDirectory.
+    each with the category Backup-MtTenant -Type accepts for it (Users, Groups...), and Backup-MtTenant reads them
+    only when a run asks for them: -All, or -Type with their category or type.
 
     The script removes the catalogue folder's JSON files before it writes, so a type that is no longer produced
     disappears. It writes nothing when a Configuration resource has no source, a type name repeats or an override
@@ -325,7 +326,7 @@ foreach ($groupKey in $groups.Keys) {
     $type = if ($overrides.Types.ContainsKey($groupKey)) { Copy-Hashtable $overrides.Types[$groupKey] } else { [ordered]@{} }
     # An extra source (no Microsoft365DSC resource) can carry its type's facts itself; a Types entry still wins.
     if (-not $primary.Resource) {
-        foreach ($property in 'Expand', 'Headers', 'Tier', 'Enabled', 'Notes', 'Volatile', 'Restore', 'References', 'NoAssignments', 'Assignments') {
+        foreach ($property in 'Expand', 'Headers', 'Tier', 'Category', 'CloudOnly', 'Enabled', 'Notes', 'Volatile', 'Restore', 'References', 'NoAssignments', 'Assignments') {
             if (-not $type.Contains($property) -and $primary.Contains($property)) { $type[$property] = Copy-Hashtable $primary[$property] }
         }
     }
@@ -368,6 +369,13 @@ foreach ($groupKey in $groups.Keys) {
             # Opt-in too: the page size of a large list ($top), for the directory tier.
             $top = if ($type.Contains('Top')) { $type.Top } elseif ($primary.Contains('Top')) { $primary.Top } else { $null }
             if ($top) { $source.top = [int]$top }
+            # Opt-in too: how -CloudUsersAndGroupsOnly leaves out the objects synced from on-premises AD (a filter Graph
+            # applies, or a property read after the read).
+            if ($type.Contains('CloudOnly')) {
+                $cloudOnly = [ordered]@{}
+                foreach ($cloudKey in @($type.CloudOnly.Keys | Sort-Object)) { $cloudOnly[$cloudKey] = [string]$type.CloudOnly[$cloudKey] }
+                $source.cloudOnly = $cloudOnly
+            }
             $defaultKey = 'id'; $defaultName = 'displayName'
         }
         'cmdlet' {
@@ -503,6 +511,15 @@ foreach ($groupKey in $groups.Keys) {
         learnedFrom = @($learnedFrom)
     }
     if ($type.Contains('Notes')) { $entry.restore.notes = $type.Notes }
+    # The large data set a directory-tier entry belongs to: the name Backup-MtTenant -Type accepts for it (Users,
+    # Groups...). Config names the config tier, so it is not a category of its own.
+    if ($entry.tier -eq 'directory') {
+        if (-not $type.Contains('Category')) { throw "$($entry.type) is a directory-tier type: give it a Category (Users, Groups...) in the overrides file." }
+        if ($type.Category -cnotmatch '^[A-Z][A-Za-z0-9]*$' -or $type.Category -eq 'Config') { throw "The Category '$($type.Category)' of $($entry.type) is not a PascalCase name other than Config." }
+        $entry.Insert(5, 'category', [string]$type.Category)
+    } elseif ($type.Contains('Category')) {
+        throw "$($entry.type) is a config-tier type, which the Config category holds: only a directory-tier type has a Category."
+    }
     $entries.Add($entry)
 }
 

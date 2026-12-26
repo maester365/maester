@@ -10,7 +10,7 @@ against today's APIs, from a diff between a backup and the live tenant (phase 2)
 Phase 1 ships: the catalogue for every Microsoft365DSC configuration resource, a collector that runs
 the Graph entries, the local folder store, and `Backup-MtTenant`, `Get-MtBackup`, `Compare-MtBackup`. The directory
 tier (section 5) adds the large data sets (users, groups and their members, service principals, apps, devices and
-consent grants) behind one opt-in switch, `-IncludeDirectory`.
+consent grants), read only when a run asks for them: `-All`, or `-Type` with their category (`Users`, `Groups`...).
 Exchange Online, Security & Compliance, Teams and SharePoint entries are catalogued but not run: they
 wait for the shared REST transport (no PowerShell module host), built separately.
 
@@ -27,7 +27,9 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
   "displayName": "Conditional Access policy",
   "service": "entra",
   "tier": "config",                             // config (every run) | directory (a large data set: read only with
-                                                //   -IncludeDirectory, section 5)
+                                                //   -All or when -Type names it, section 5)
+                                                // directory tier only: "category": "Users" (the -Type name of its
+                                                //   large data set)
   "source": {
     "kind": "graph",                            // graph | cmdlet | rest
     "apiVersion": "beta",                       // graph: v1.0 | beta
@@ -73,7 +75,7 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     "notes": ""
   },
   "enabled": true,                              // false: catalogued but not collected yet (directory tier: collected
-                                                //   only with -IncludeDirectory)
+                                                //   only with -All or when -Type names it)
   "m365dsc": ["AADConditionalAccessPolicy"],    // Microsoft365DSC resources it covers (directory tier: the Data
                                                 //   resource it stands for, such as AADUser)
   "learnedFrom": ["m365dsc"]                    // m365dsc | entraexporter | cipp | maester | zta (Zero Trust Assessment)
@@ -86,7 +88,7 @@ Rules:
   Relationship children use `"ids": true`.
 - Only API shapes (URLs, cmdlet names, permissions) are taken from other projects, never code.
 - `enabled` is `false` for every `cmdlet` and `rest` entry in phase 1. A `directory`-tier entry may be enabled; it
-  is read only when the run includes the directory tier (section 5). The group PIM schedules stay disabled: Graph
+  is read only when the run asks for it, with -All or -Type (section 5), and has a `category`. The group PIM schedules stay disabled: Graph
   needs a groupId filter and answers 400 for a group that is not onboarded to PIM.
 - No entry reads the reverse side of a relationship (memberOf, transitiveMemberOf, ownedObjects, registeredDevices,
   directReports, a principal's appRoleAssignments); it follows from the owning side in the same snapshot.
@@ -158,7 +160,7 @@ names, or dotted paths through objects such as `scheduleInfo.startDateTime`. The
   "completedAt": "2026-12-26T01:46:10Z",
   "maesterVersion": "3.1.0",
   "status": "complete",
-  "includeDirectory": false,
+  "selection": { "all": false, "type": null, "service": null, "categories": [], "cloudUsersAndGroupsOnly": false },
   "types": [
     {
       "type": "entra/conditional-access-policy",
@@ -171,9 +173,12 @@ names, or dotted paths through objects such as `scheduleInfo.startDateTime`. The
 }
 ```
 
-`includeDirectory` says whether the run read the directory tier (absent in manifests written before it, read as
-false). `status` per type: `complete`, `partial` (some children failed), `failed`, `skipped` (not enabled, not
-selected, or a directory-tier type in a run without the directory tier), `notLicensed`, `forbidden`. The snapshot `status` is `complete` when every selected
+`selection` says what the run selected: `all` (`-All`), `type` (the `-Type` values as given, or null), `service`
+(`-Service`), `categories` (the large data sets it read, by category) and `cloudUsersAndGroupsOnly`. A manifest
+without it (none was released) reads as the configuration only. A type record read with a narrower scope than every
+object carries `scope` (`cloudOnly`: `-CloudUsersAndGroupsOnly` left out the objects synced from on-premises AD); a
+comparison treats a type whose scope differs between the two snapshots as not compared (section 3). `status` per type: `complete`, `partial` (some children failed), `failed`, `skipped` (not enabled, not
+selected, or a directory-tier type the run did not ask for), `notLicensed`, `forbidden`. The snapshot `status` is `complete` when every selected
 type is `complete`, `skipped` or `notLicensed`, otherwise `partial`. Every failure is a `gap`, never
 silent. Every catalogue entry that the run did not read is listed as `skipped`, with no objects, so
 a manifest names every type of the catalogue it was written with.
@@ -228,17 +233,17 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
 
 `powershell/public/backup/` (new job group) and `powershell/internal/backup/`.
 
-- `Backup-MtTenant [-Path <folder>] [-Type <type[]>] [-Service <service[]>] [-IncludeDirectory] [-WhatIf]`: reads
-  every enabled catalogue entry through `Invoke-MtGraphRequest` (session cache, batching, paging,
-  throttling; children batched across all parents of a type), writes objects and the manifest,
-  returns the snapshot summary (with `IncludeDirectory`). Default path: `./maester-backup`. Directory-tier entries are
-  read only with `-IncludeDirectory`; `-Type` alone does not select one.
-- `Get-MtBackup [-Path] [-TenantId] [-SnapshotId] [-Type]`: lists snapshots (with `IncludeDirectory`), or the objects
-  of one.
+- `Backup-MtTenant [-Path <folder>] [-Type <type or category[]> | -All] [-Service <service[]>]
+  [-CloudUsersAndGroupsOnly] [-WhatIf]`: reads the selected enabled catalogue entries through `Invoke-MtGraphRequest`
+  (session cache, batching, paging, throttling; children batched across all parents of a type), writes objects and
+  the manifest, returns the snapshot summary (with `Selection` and `CloudUsersAndGroupsOnly`). Default path:
+  `./maester-backup`. With no options it reads the config tier; section 5 has the selection rules.
+- `Get-MtBackup [-Path] [-TenantId] [-SnapshotId] [-Type]`: lists snapshots (with `Selection` and
+  `CloudUsersAndGroupsOnly`), or the objects of one.
 - `Compare-MtBackup [-Path] [-From <snapshotId>] [-To <snapshotId>]`: changes between two snapshots
   (default: the last two for the connected tenant). Rows carry `Change`, `Type`, `Key`, `Name`,
   `Paths`, `Detail`, `FromStatus`, `ToStatus`, `From` and `To`; a type that was not compared is one
-  `NotCompared` row with its two statuses in `Detail`.
+  `NotCompared` row with its two statuses in `Detail` (and the two scopes when only the scope differs).
 - `Get-MtBackupObject [-Path] [-SnapshotId] [-Type] [-Key] [-Name] [-Raw]`: the stored objects of a snapshot
   (default: the latest of the connected tenant, or of the only tenant in the store). Rows carry `SnapshotId`, `Type`,
   `Key`, `Name`, `Sha256`, `ContentHash` and the parsed `Object` and `Metadata` (the envelope's `object` and
@@ -248,25 +253,53 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
 - `Get-MtBackupCatalogue [-Service] [-Type]`: the catalogue entries.
 - `Invoke-Maester -Backup [-BackupPath <folder>]`: opt-in (off by default). After the tests, runs `Backup-MtTenant
   -Path <BackupPath>` with the run's connection and session cache. A backup that fails writes a warning and does not
-  fail the run. `-BackupIncludeDirectory` passes `-IncludeDirectory` (a warning without `-Backup`). There is no
-  `maester-config.json` setting for it yet.
+  fail the run. `-BackupAll` passes `-All` (a warning without `-Backup`); finer selection is `Backup-MtTenant`'s own.
+  There is no `maester-config.json` setting for it yet.
 
 Mock data: a Graph replay scenario `backup-basic` under `powershell/tests/fixtures/graph-replay`, with a
 directory-tier `entra/group` in the test catalogue whose members come in two pages.
 
 ## 5. Directory tier (large data sets)
 
-One switch, off by default: `Backup-MtTenant -IncludeDirectory`, `Invoke-Maester -Backup -BackupIncludeDirectory`. No
-per-type selection for now. It reads every enabled `directory`-tier entry:
+Off by default. The parameter shape borrows its ideas from EntraExporter's `Export-Entra` (`-All`, `-Type` with
+categories, `-CloudUsersAndGroupsOnly`); the code is Maester's own.
 
-| Type | Read | Children / expand |
-| --- | --- | --- |
-| `entra/user` | `GET v1.0/users?$select=<configuration properties>&$top=999` | `$expand=manager($select=id)` |
-| `entra/group` | `GET v1.0/groups?$select=...&$top=999` | `members`, `owners`: `ids`, `$top=999` |
-| `entra/service-principal` | `GET v1.0/servicePrincipals?$top=999` (whole object) | `owners` (`ids`), `appRoleAssignedTo` |
-| `entra/application` | `GET v1.0/applications?$top=999` (whole object) | `owners` (`ids`) |
-| `entra/device` | `GET v1.0/devices?$select=...&$top=999` | `$expand=registeredOwners($select=id)` |
-| `entra/oauth2-permission-grant` | `GET v1.0/oauth2PermissionGrants?$top=999` | none |
+- `Backup-MtTenant` with no options reads the config tier only.
+- `-All` reads every enabled entry, both tiers. `Invoke-Maester -Backup -BackupAll` passes it.
+- `-Type` picks types and categories. A value with a `/` is a type pattern (`entra/conditional-access-policy`,
+  `entra/*`); a value without one is a category, matched in any case: `Config` (every config-tier entry) or the
+  `category` of a directory-tier entry. An unknown category is an error listing the valid ones. A directory-tier
+  entry is read when `-Type` names its category or its exact type; a wildcard selects config-tier entries only, so
+  `entra/*` never reads every user. `-Type Config, Users` is the configuration and the users; `-Type Users` alone is
+  the users only.
+- `-All` and `-Type` are separate parameter sets, so PowerShell refuses them together: `-All` is everything, and there
+  is no "all but" form. `-Service` narrows either.
+- The categories live on the catalogue entries (`category`, from the overrides' `Category`, required on a
+  directory-tier entry and refused on a config-tier one), so a new entry, or a pack's, joins a category or adds one
+  by naming it.
+- `-CloudUsersAndGroupsOnly` leaves out the users and groups synced from on-premises AD. The entries say how, in
+  `source.cloudOnly`: groups with `filter` (`onPremisesSyncEnabled ne true`, sent as an advanced query with
+  `$count=true` and `ConsistencyLevel: eventual`), so a synced group's members and owners are never read; users with
+  `property` (`onPremisesSyncEnabled`), left out after the read, because Graph answers `$filter=onPremisesSyncEnabled
+  ne true` with `$expand=manager` with `400 Request_UnsupportedQuery` (checked on the demo tenant: the filter alone
+  and `$count` work, with the expand every form of it fails). The user read is a page of 999 per request either way.
+  The record of a type read this way has `scope: cloudOnly`, and the manifest's `selection.cloudUsersAndGroupsOnly` is
+  true. Compare treats a type whose `scope` differs between the two snapshots as `NotCompared` (Detail
+  `complete (all) → complete (cloud only)`); that check is in `Compare-MtBackupSnapshot`, after the engine's own,
+  so the engine DLL did not change.
+- `-WhatIf` lists each read with the option that adds it (`[added by -All]`, `[added by -Type Users]`) and what
+  `-CloudUsersAndGroupsOnly` changes.
+
+| Category | Type | Read | Children / expand |
+| --- | --- | --- | --- |
+| `Users` | `entra/user` | `GET v1.0/users?$select=<configuration properties>&$top=999` | `$expand=manager($select=id)` |
+| `Groups` | `entra/group` | `GET v1.0/groups?$select=...&$top=999` | `members`, `owners`: `ids`, `$top=999` |
+| `ServicePrincipals` | `entra/service-principal` | `GET v1.0/servicePrincipals?$top=999` (whole object) | `owners` (`ids`), `appRoleAssignedTo` |
+| `Applications` | `entra/application` | `GET v1.0/applications?$top=999` (whole object) | `owners` (`ids`) |
+| `Devices` | `entra/device` | `GET v1.0/devices?$select=...&$top=999` | `$expand=registeredOwners($select=id)` |
+| `PermissionGrants` | `entra/oauth2-permission-grant` | `GET v1.0/oauth2PermissionGrants?$top=999` | none |
+
+The group PIM schedules (disabled) are in `Groups` too.
 
 Rules:
 
@@ -281,9 +314,8 @@ Rules:
   compliance state, provisioning errors).
 - Read-only permissions, included in `Get-MtGraphScope -Backup`: User.Read.All, Group.Read.All, Member.Read.Hidden,
   Application.Read.All, Device.Read.All, DelegatedPermissionGrant.Read.All.
-- A run without the switch lists every directory-tier type as `skipped` and writes `includeDirectory: false`, so a
-  comparison with a run that has them gives one `NotCompared` row per type (section 3), never a `Removed` row per
-  object.
+- A run that does not ask for a directory-tier type lists it as `skipped` and records its selection, so a comparison
+  with a run that has it gives one `NotCompared` row per type (section 3), never a `Removed` row per object.
 - Not in this tier yet: org contacts (Exchange-managed; with the Exchange types), the group PIM schedules (need the
   PIM-onboarded groups), per-user authentication methods, directory role assignments outside PIM.
 

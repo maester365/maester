@@ -4,6 +4,7 @@
   "displayName": "User",
   "service": "entra",
   "tier": "directory",
+  "category": "Users",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",
@@ -71,7 +72,10 @@
     ],
     "filter": null,
     "headers": null,
-    "top": 999
+    "top": 999,
+    "cloudOnly": {
+      "property": "onPremisesSyncEnabled"
+    }
   },
   "key": "id",
   "name": "userPrincipalName",

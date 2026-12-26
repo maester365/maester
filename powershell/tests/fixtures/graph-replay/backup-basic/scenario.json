@@ -1,6 +1,6 @@
 {
   "name": "backup-basic",
-  "description": "Backup-MtTenant reads the test backup catalogue (powershell/tests/fixtures/backup/catalogue): two Conditional Access policies, one named location, the authorization policy (a singleton) and two Intune device configurations, one with an assignment and one without. Not a test scenario: it has no expectations; Backup-MtTenant.Replay.Tests.ps1 runs it.",
+  "description": "Backup-MtTenant reads the test backup catalogue (powershell/tests/fixtures/backup/catalogue): two Conditional Access policies, one named location, the authorization policy (a singleton), two Intune device configurations, one with an assignment and one without, and the directory-tier groups with their members (one group's in two pages) and owners, also as -CloudUsersAndGroupsOnly reads them (Graph leaves out Device admins, which stands for a synced group). Not a test scenario: it has no expectations; Backup-MtTenant.Replay.Tests.ps1 runs it.",
   "sanitized": false,
   "context": {
     "tenantId": "fa4efa4e-0000-4000-8000-000000000000",

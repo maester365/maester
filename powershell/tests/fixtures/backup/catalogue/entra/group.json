@@ -3,6 +3,7 @@
   "displayName": "Group",
   "service": "entra",
   "tier": "directory",
+  "category": "Groups",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",
@@ -12,7 +13,8 @@
     "expand": null,
     "filter": null,
     "headers": null,
-    "top": 999
+    "top": 999,
+    "cloudOnly": { "filter": "onPremisesSyncEnabled ne true" }
   },
   "key": "id",
   "name": "displayName",
@@ -28,7 +30,7 @@
     "docs": "https://learn.microsoft.com/graph/api/resources/group",
     "create": { "method": "POST", "path": "/groups" },
     "update": { "method": "PATCH", "path": "/groups/{id}" },
-    "notes": "A directory-tier type for Maester's tests: read only with -IncludeDirectory."
+    "notes": "A directory-tier type for Maester's tests: read only with -All, or -Type Groups or entra/group."
   },
   "enabled": true,
   "m365dsc": ["AADGroup"],

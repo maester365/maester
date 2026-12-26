@@ -36,7 +36,7 @@
 
     Connects to Microsoft Graph with the scopes required to run Maester and the read permissions that Maester Backup
     (Backup-MtTenant) needs to read every enabled type of the backup catalogue, the large data sets of the directory
-    tier (Backup-MtTenant -IncludeDirectory) included: User.Read.All, Group.Read.All, Member.Read.Hidden,
+    tier (Backup-MtTenant -All) included: User.Read.All, Group.Read.All, Member.Read.Hidden,
     Application.Read.All, Device.Read.All and DelegatedPermissionGrant.Read.All.
 
     .LINK

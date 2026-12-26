@@ -52,6 +52,11 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/groups?$count=true&$filter=onPremisesSyncEnabled ne true&$select=id,displayName,securityEnabled,renewedDateTime&$top=999",
+      "file": "graph/get_v1.0_groups_8a8deceebc.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/groups?$select=id,displayName,securityEnabled,renewedDateTime&$top=999",
       "file": "graph/get_v1.0_groups_96fad90a48.json",
       "status": 200

@@ -51,19 +51,24 @@ Describe 'Invoke-Maester -Backup' {
 
     It 'uses ./maester-backup by default, without the directory tier' {
         $null = Invoke-BackupRun -Extra @{ Backup = $true }
-        Should -Invoke -ModuleName Maester Backup-MtTenant -Times 1 -Exactly -ParameterFilter { $Path -eq './maester-backup' -and -not $IncludeDirectory }
+        Should -Invoke -ModuleName Maester Backup-MtTenant -Times 1 -Exactly -ParameterFilter { $Path -eq './maester-backup' -and -not $All -and -not $Type }
     }
 
-    It 'passes -BackupIncludeDirectory to Backup-MtTenant as -IncludeDirectory' {
-        $null = Invoke-BackupRun -Extra @{ Backup = $true; BackupIncludeDirectory = $true }
-        Should -Invoke -ModuleName Maester Backup-MtTenant -Times 1 -Exactly -ParameterFilter { $IncludeDirectory -eq $true }
+    It 'passes -BackupAll to Backup-MtTenant as -All' {
+        $null = Invoke-BackupRun -Extra @{ Backup = $true; BackupAll = $true }
+        Should -Invoke -ModuleName Maester Backup-MtTenant -Times 1 -Exactly -ParameterFilter { $All -eq $true -and $Path -eq './maester-backup' }
     }
 
-    It 'warns and takes no backup when -BackupIncludeDirectory is given without -Backup' {
-        $result = Invoke-BackupRun -Extra @{ BackupIncludeDirectory = $true } -WarningVariable warnings -WarningAction SilentlyContinue
+    It 'has no -BackupIncludeDirectory any more' {
+        (Get-Command Invoke-Maester).Parameters.Keys | Should -Not -Contain 'BackupIncludeDirectory'
+        (Get-Command Backup-MtTenant).Parameters.Keys | Should -Not -Contain 'IncludeDirectory'
+    }
+
+    It 'warns and takes no backup when -BackupAll is given without -Backup' {
+        $result = Invoke-BackupRun -Extra @{ BackupAll = $true } -WarningVariable warnings -WarningAction SilentlyContinue
         $result.TotalCount | Should -Be 1
         Should -Invoke -ModuleName Maester Backup-MtTenant -Times 0 -Exactly
-        ($warnings | Out-String) | Should -BeLike '*-BackupIncludeDirectory applies only with -Backup*'
+        ($warnings | Out-String) | Should -BeLike '*-BackupAll applies only with -Backup*'
     }
 
     It 'does not back up in a dry run' {

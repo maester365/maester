@@ -83,7 +83,7 @@ Describe 'Backup-MtTenant in Graph replay (backup-basic)' {
     }
 }
 
-Describe 'Backup-MtTenant -IncludeDirectory in Graph replay (backup-basic)' {
+Describe 'Backup-MtTenant -All in Graph replay (backup-basic)' {
     BeforeAll {
         Clear-MtGraphCache
         $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-basic'
@@ -103,7 +103,7 @@ Describe 'Backup-MtTenant -IncludeDirectory in Graph replay (backup-basic)' {
         Mock -ModuleName Maester Protect-MtBackupJson { $Json }
         Mock -ModuleName Maester Test-MtBackupSnapshot { $false }
 
-        $script:Summary = Backup-MtTenant -Path (Join-Path $TestDrive 'store') -CataloguePath $script:CataloguePath -IncludeDirectory
+        $script:Summary = Backup-MtTenant -Path (Join-Path $TestDrive 'store') -CataloguePath $script:CataloguePath -All
         $script:Status = Get-MtGraphFixtureStatus
     }
 
@@ -116,7 +116,7 @@ Describe 'Backup-MtTenant -IncludeDirectory in Graph replay (backup-basic)' {
         $script:Summary.Status | Should -Be 'complete'
         $script:Summary.Types | Should -Be 5
         $script:Summary.Objects | Should -Be 8
-        $script:Manifest.includeDirectory | Should -BeTrue
+        $script:Manifest.selection.all | Should -BeTrue
         ($script:Manifest.types | Where-Object type -EQ 'entra/group').count | Should -Be 2
     }
 

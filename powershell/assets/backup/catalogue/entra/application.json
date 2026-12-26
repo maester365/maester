@@ -4,6 +4,7 @@
   "displayName": "App registration",
   "service": "entra",
   "tier": "directory",
+  "category": "Applications",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",

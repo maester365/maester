@@ -88,13 +88,13 @@ Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEng
     }
 
     It 'compares a run with the directory tier and one without as not compared, never as removed objects' {
-        $withDirectory = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -IncludeDirectory
+        $withDirectory = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -All
         $withoutDirectory = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath
-        $withDirectory.IncludeDirectory | Should -BeTrue
+        $withDirectory.Selection | Should -Be 'All'
         $withDirectory.Objects | Should -Be 8
         $withoutDirectory.Objects | Should -Be 6
         $rows = @(Get-MtBackup -Path $script:Store | Where-Object { $_.SnapshotId -in $withDirectory.SnapshotId, $withoutDirectory.SnapshotId })
-        @($rows.IncludeDirectory) | Should -Be @($true, $false)
+        @($rows.Selection) | Should -Be @('All', 'Config')
 
         $changes = @(Compare-MtBackup -Path $script:Store -From $withDirectory.SnapshotId -To $withoutDirectory.SnapshotId)
         $changes.Change | Should -Not -Contain 'Removed'
@@ -108,7 +108,33 @@ Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEng
         $back.Count | Should -Be 1
 
         # Two runs with the directory tier compare object by object, and find nothing changed.
-        $again = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -IncludeDirectory
+        $again = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -All
         @(Compare-MtBackup -Path $script:Store -From $withDirectory.SnapshotId -To $again.SnapshotId) | Should -BeNullOrEmpty
+    }
+
+    It 'compares a run with every group and a cloud-only one as not compared, never the synced group as removed' {
+        # backup-basic answers the cloud-only read with All staff only: Device admins stands for a synced group.
+        $everyGroup = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -Type Config, Groups
+        $cloudOnly = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -Type Config, Groups -CloudUsersAndGroupsOnly
+        $everyGroup.Objects | Should -Be 8
+        $cloudOnly.Objects | Should -Be 7
+        $cloudOnly.CloudUsersAndGroupsOnly | Should -BeTrue
+        $rows = @(Get-MtBackup -Path $script:Store | Where-Object { $_.SnapshotId -in $everyGroup.SnapshotId, $cloudOnly.SnapshotId })
+        @($rows.Selection) | Should -Be @('Config, Groups', 'Config, Groups')
+        @($rows.CloudUsersAndGroupsOnly) | Should -Be @($false, $true)
+
+        $changes = @(Compare-MtBackup -Path $script:Store -From $everyGroup.SnapshotId -To $cloudOnly.SnapshotId)
+        $changes.Count | Should -Be 1
+        $changes[0].Change | Should -Be 'NotCompared'
+        $changes[0].Type | Should -Be 'entra/group'
+        $changes[0].Key | Should -BeNullOrEmpty
+        $changes[0].FromStatus | Should -Be 'complete'
+        $changes[0].ToStatus | Should -Be 'complete'
+        $changes[0].Detail | Should -Be "complete (all) $([char]0x2192) complete (cloud only)"
+        @(Compare-MtBackup -Path $script:Store -From $cloudOnly.SnapshotId -To $everyGroup.SnapshotId).Change | Should -Be @('NotCompared')
+
+        # Two cloud-only runs compare object by object.
+        $cloudAgain = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -Type Config, Groups -CloudUsersAndGroupsOnly
+        @(Compare-MtBackup -Path $script:Store -From $cloudOnly.SnapshotId -To $cloudAgain.SnapshotId) | Should -BeNullOrEmpty
     }
 }

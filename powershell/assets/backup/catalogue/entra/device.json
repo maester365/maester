@@ -4,6 +4,7 @@
   "displayName": "Device",
   "service": "entra",
   "tier": "directory",
+  "category": "Devices",
   "source": {
     "kind": "graph",
     "apiVersion": "v1.0",

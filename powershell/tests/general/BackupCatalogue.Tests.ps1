@@ -114,7 +114,7 @@ Describe 'Maester Backup catalogue' {
     }
 
     It 'catalogues the large data sets in the directory tier, enabled and read in pages of 999' {
-        # Backup-MtTenant reads a directory-tier entry only with -IncludeDirectory.
+        # Backup-MtTenant reads a directory-tier entry only with -All, or -Type with its category or type.
         foreach ($type in 'entra/user', 'entra/group', 'entra/service-principal', 'entra/application', 'entra/device', 'entra/oauth2-permission-grant') {
             $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry
             $entry | Should -Not -BeNullOrEmpty -Because "$type is a large data set of the directory tier"
@@ -122,6 +122,37 @@ Describe 'Maester Backup catalogue' {
             $entry.enabled | Should -BeTrue -Because $type
             $entry.source.top | Should -Be 999 -Because $type
         }
+    }
+
+    It 'gives every directory-tier entry the category Backup-MtTenant -Type names it by, and no config-tier entry one' {
+        $expected = [ordered]@{
+            'entra/user'                           = 'Users'
+            'entra/group'                          = 'Groups'
+            'entra/group-pim-assignment-schedule'  = 'Groups'
+            'entra/group-pim-eligibility-schedule' = 'Groups'
+            'entra/service-principal'              = 'ServicePrincipals'
+            'entra/application'                    = 'Applications'
+            'entra/device'                         = 'Devices'
+            'entra/oauth2-permission-grant'        = 'PermissionGrants'
+        }
+        foreach ($type in $expected.Keys) {
+            ($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry.category | Should -BeExactly $expected[$type] -Because $type
+        }
+        @($script:Entries | Where-Object { $_.Entry.tier -eq 'directory' -and -not $_.Entry.category } | ForEach-Object Relative) | Should -BeNullOrEmpty
+        @($script:Entries | Where-Object { $_.Entry.tier -ne 'directory' -and $_.Entry.PSObject.Properties['category'] } | ForEach-Object Relative) | Should -BeNullOrEmpty
+        # Config is the config tier's name in -Type, so no large data set takes it.
+        @($script:Entries | Where-Object { $_.Entry.category -eq 'Config' } | ForEach-Object Relative) | Should -BeNullOrEmpty
+    }
+
+    It 'tells -CloudUsersAndGroupsOnly how to leave out the synced users and groups, and only them' {
+        @($script:Entries | Where-Object { $_.Entry.source.cloudOnly } | ForEach-Object { $_.Entry.type } | Sort-Object) | Should -Be @('entra/group', 'entra/user')
+        # Groups: Graph filters them, so a synced group's members and owners are never read.
+        ($script:Entries | Where-Object { $_.Entry.type -eq 'entra/group' }).Entry.source.cloudOnly.filter | Should -Be 'onPremisesSyncEnabled ne true'
+        # Users: Graph rejects that filter with $expand=manager, so they are left out by a property they are read with.
+        $user = ($script:Entries | Where-Object { $_.Entry.type -eq 'entra/user' }).Entry
+        $user.source.cloudOnly.property | Should -Be 'onPremisesSyncEnabled'
+        @($user.source.select) | Should -Contain 'onPremisesSyncEnabled'
+        @($user.source.expand) | Should -Contain 'manager($select=id)'
     }
 
     It 'keeps the users, groups and devices of the directory tier to their configuration with $select' {
