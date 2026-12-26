@@ -136,7 +136,7 @@
         $__MtSession.AzureCache[$cacheKey] = if ($output.Count -eq 0) {
             '[]'
         } else {
-            ConvertTo-Json -InputObject $output -Depth 100 -Compress -AsArray
+            ConvertTo-Json -InputObject $output -Depth 100 -Compress
         }
     }
     return $output

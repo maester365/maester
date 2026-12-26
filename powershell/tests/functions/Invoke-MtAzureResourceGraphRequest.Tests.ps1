@@ -121,4 +121,24 @@ Describe 'Invoke-MtAzureResourceGraphRequest' -Tag 'Unit' {
         $second[0].tags.env | Should -Be 'prod'
         Should -Invoke Invoke-AzRestMethod -ModuleName Maester -Times 1 -Exactly
     }
+
+    It 'preserves multi-row array shape across cache hits without extra nesting' {
+        Mock -ModuleName Maester Invoke-AzRestMethod {
+            [pscustomobject]@{
+                StatusCode = 200
+                Content    = '{"data":[{"name":"law-1","retentionInDays":90},{"name":"law-2","retentionInDays":180}]}'
+            }
+        }
+
+        $first = @(Invoke-MtAzureResourceGraphRequest -Query 'Resources | where type == "microsoft.operationalinsights/workspaces"')
+        $second = @(Invoke-MtAzureResourceGraphRequest -Query 'Resources | where type == "microsoft.operationalinsights/workspaces"')
+
+        $first.Count | Should -Be 2
+        $second.Count | Should -Be 2
+        $second[0].name | Should -Be 'law-1'
+        $second[1].name | Should -Be 'law-2'
+        ([int]$second[0].retentionInDays) | Should -Be 90
+        ([int]$second[1].retentionInDays) | Should -Be 180
+        Should -Invoke Invoke-AzRestMethod -ModuleName Maester -Times 1 -Exactly
+    }
 }
