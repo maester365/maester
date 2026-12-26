@@ -620,7 +620,7 @@ namespace Maester.Engine.Backup.Browser
                 f.Put(bx, 0, "\u2588\u2580\u2584 \u2584\u2580\u2588 \u2588\u2580\u2580 \u2588\u2584\u2580 \u2588 \u2588 \u2588\u2580\u2588", MtStyle.Title);
                 f.Put(bx, 1, "\u2588\u2580\u2584 \u2588\u2580\u2588 \u2588\u2584\u2584 \u2588 \u2588 \u2588\u2584\u2588 \u2588\u2580\u2580", MtStyle.Title);
                 f.Put(wx, 2, "Tenant ", MtStyle.Dim);
-                f.Put(wx + 7, 2, _model.TenantId, MtStyle.Normal, f.Width - wx - 8);
+                PutTenant(f, wx + 7, 2, f.Width - wx - 8);
                 f.Put(wx, 3, "Backup ", MtStyle.Dim);
                 int n = f.Put(wx + 7, 3, backup, MtStyle.Normal, f.Width - wx - 8);
                 _hits.Add(new HitArea(wx + 7, 3, n, 1, row => OpenPicker(PickerPurpose.Browse, _snapshot), null));
@@ -633,10 +633,24 @@ namespace Maester.Engine.Backup.Browser
             int x = 1;
             x += f.Put(x, 0, "\u25c6 ", MtStyle.Diamond);
             x += f.Put(x, 0, "Maester Backup", MtStyle.Title);
-            f.Put(x + 2, 0, _model.TenantId + "  \u00b7  " + backup, MtStyle.Dim, f.Width - x - 3);
+            x += 2;
+            x += PutTenant(f, x, 0, f.Width - x - 1);
+            f.Put(x, 0, "  \u00b7  " + backup, MtStyle.Dim, Math.Max(0, f.Width - x - 1));
             tabsRow = 1;
             RenderTabs(f, 1, tabsRow, false);
             return 2;
+        }
+
+        /// <summary>The tenant's name and default domain where a backup holds them, then its ID, dimmed. Returns the columns written.</summary>
+        private int PutTenant(MtScreenBuffer f, int x, int y, int width)
+        {
+            if (width <= 0) return 0;
+            int n = 0;
+            string name = _model.TenantName, domain = _model.TenantDomain;
+            if (!string.IsNullOrEmpty(name)) n += f.Put(x, y, name, MtStyle.Title, width);
+            if (!string.IsNullOrEmpty(domain) && width - n > 2) n += f.Put(x + n, y, (n > 0 ? "  " : string.Empty) + domain, MtStyle.Normal, width - n);
+            if (width - n > 2) n += f.Put(x + n, y, (n > 0 ? "  " : string.Empty) + _model.TenantId, n > 0 ? MtStyle.Dim : MtStyle.Normal, width - n);
+            return n;
         }
 
         /// <summary>The tab strip: an icon, the name and the key of each screen, the active one bright and underlined, and the help key at the right.</summary>

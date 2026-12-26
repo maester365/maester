@@ -125,6 +125,60 @@ namespace Maester.Engine.Backup.Browser
             return rows;
         }
 
+        /// <summary>
+        /// The tenant's name and default domain, from the newest backup that holds its organization object
+        /// (entra/organization); null when no backup does.
+        /// </summary>
+        public string TenantName { get { FindTenantName(); return _tenantName; } }
+
+        /// <summary>The tenant's default verified domain, such as contoso.onmicrosoft.com; null when no backup holds it.</summary>
+        public string TenantDomain { get { FindTenantName(); return _tenantDomain; } }
+
+        private bool _tenantNameRead;
+        private string _tenantName, _tenantDomain;
+
+        private void FindTenantName()
+        {
+            if (_tenantNameRead) return;
+            _tenantNameRead = true;
+            foreach (var snapshot in Snapshots)
+            {
+                var org = GetObjects(snapshot.SnapshotId, "entra/organization");
+                if (org.Count == 0) continue;
+                _tenantName = string.IsNullOrEmpty(org[0].Name) ? null : org[0].Name;
+                try
+                {
+                    using (var doc = MtBackupJson.Parse(ReadEnvelope(org[0].Sha256)))
+                    {
+                        JsonElement obj, domains;
+                        if (doc.RootElement.TryGetProperty("object", out obj) && obj.ValueKind == JsonValueKind.Object &&
+                            obj.TryGetProperty("verifiedDomains", out domains) && domains.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var d in domains.EnumerateArray())
+                            {
+                                JsonElement isDefault, name;
+                                if (d.ValueKind == JsonValueKind.Object && d.TryGetProperty("isDefault", out isDefault) && isDefault.ValueKind == JsonValueKind.True &&
+                                    d.TryGetProperty("name", out name) && name.ValueKind == JsonValueKind.String)
+                                {
+                                    _tenantDomain = name.GetString();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (JsonException)
+                {
+                    // An envelope that does not parse leaves the domain unknown; the name from the manifest still shows.
+                }
+                catch (System.IO.IOException)
+                {
+                    // An envelope missing from the store leaves the domain unknown.
+                }
+                return;
+            }
+        }
+
         /// <summary>The objects of one type in a backup, sorted by name then key.</summary>
         public List<MtBrowserObjectRow> GetObjects(string snapshotId, string type)
         {

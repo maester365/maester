@@ -1,4 +1,4 @@
-﻿BeforeAll {
+BeforeAll {
     # Load only the engine DLL, as the other engine tests do, so these run without Maester's dependencies.
     Import-Module "$PSScriptRoot/../../../lib/Maester.Engine.dll" -Force
 
@@ -123,6 +123,27 @@ Describe 'MtBackupBrowser' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
         Send-Key -Browser $browser -Key 'V' -Char 'v'
         Get-Frame -Browser $browser | Should -Match 'modifiedDateTime'
+    }
+
+    It 'shows the tenant''s name and default domain before its ID' {
+        $root = (New-Item -ItemType Directory -Force -Path (Join-Path $TestDrive 'named')).FullName
+        $named = [Maester.Engine.Backup.MtBackupStore]::Open($root)
+        $org = '{"displayName":"Fabrikam Test","id":"fa4efa4e-0000-4000-8000-000000000000","verifiedDomains":[{"isDefault":false,"name":"fa4efa4e.onmicrosoft.com"},{"isDefault":true,"name":"fabrikam.example"}]}'
+        $ref = $named.WriteObject('entra/organization', 'beta', '/organization', 'fa4efa4e-0000-4000-8000-000000000000', 'Fabrikam Test', $org, [string[]]@())
+        $id = "20261220T010000Z_$($script:tenant)"
+        $manifest = [ordered]@{
+            formatVersion = '1.0.0'; snapshotId = $id; tenantId = $script:tenant
+            startedAt = '2026-12-20T01:00:00Z'; completedAt = '2026-12-20T01:01:00Z'; maesterVersion = '3.1.0'; status = 'complete'
+            types = @([ordered]@{ type = 'entra/organization'; status = 'complete'; count = 1; objects = @([ordered]@{ key = $ref.Key; name = $ref.Name; sha256 = $ref.Sha256; contentHash = $ref.ContentHash }) })
+            gaps = @()
+        }
+        $null = $named.WriteManifest(($manifest | ConvertTo-Json -Depth 10))
+        $namedModel = [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::new($named, $script:tenant)
+        $namedModel.TenantName | Should -Be 'Fabrikam Test'
+        $namedModel.TenantDomain | Should -Be 'fabrikam.example'
+        $frame = Get-Frame -Browser ([Maester.Engine.Backup.Browser.MtBackupBrowser]::new($namedModel))
+        $frame | Should -Match "Tenant Fabrikam Test  fabrikam\.example  $($script:tenant)"
+        $script:model.TenantName | Should -BeNullOrEmpty
     }
 
     It 'lists the products first, with their types and objects below' {

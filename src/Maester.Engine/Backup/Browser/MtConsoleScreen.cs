@@ -398,8 +398,9 @@ namespace Maester.Engine.Backup.Browser
                 case MtStyle.BarKey: return Esc + "[0;1;30;47m";
                 case MtStyle.Title: return Esc + "[0;1m";
                 case MtStyle.TitleActive: return Rgb(MaesterAccent, 209, "0;1");
-                case MtStyle.Selected: return TrueColor ? Esc + "[0;1;38;2;255;255;255;48;2;170;38;48m" : Esc + "[0;1;97;48;5;124m";
-                case MtStyle.SelectedInactive: return TrueColor ? Esc + "[0;48;2;68;38;40m" : Esc + "[0;48;5;237m";
+                // A dark Maester red behind the selected row, with soft white text that stays easy to read.
+                case MtStyle.Selected: return TrueColor ? Esc + "[0;38;2;255;236;230;48;2;84;28;34m" : Esc + "[0;97;48;5;52m";
+                case MtStyle.SelectedInactive: return TrueColor ? Esc + "[0;38;2;214;206;204;48;2;46;36;38m" : Esc + "[0;37;48;5;236m";
                 case MtStyle.Added: return Esc + "[0;32m";
                 case MtStyle.Removed: return Esc + "[0;31m";
                 case MtStyle.Gap: return Esc + "[0;38;5;215m";
