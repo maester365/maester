@@ -135,13 +135,16 @@ namespace Maester.Engine.Backup.Browser
                 case '?': _help = true; return true;
                 case '1': Tab = MtBrowserTab.Browse; return true;
                 case '2': OpenCompare(); return true;
-                case '3': if (_historyObject != null) Tab = MtBrowserTab.History; return true;
+                case '3':
+                    if (_historyObject != null) { Tab = MtBrowserTab.History; }
+                    return true;
                 case 'b': OpenPicker(PickerPurpose.Browse, _snapshot); return true;
                 case 'v':
                     _showVolatile = !_showVolatile;
                     RefreshContent();
                     _message = _showVolatile ? "Showing volatile properties" : "Hiding volatile properties";
                     return true;
+                default: break;
             }
             if (input.Key == ConsoleKey.Escape && Tab != MtBrowserTab.Browse) { Tab = MtBrowserTab.Browse; return true; }
 
@@ -150,6 +153,7 @@ namespace Maester.Engine.Backup.Browser
                 case MtBrowserTab.Browse: HandleBrowse(input); break;
                 case MtBrowserTab.Compare: HandleCompare(input); break;
                 case MtBrowserTab.History: HandleHistory(input); break;
+                default: break;
             }
             return true;
         }
@@ -173,6 +177,7 @@ namespace Maester.Engine.Backup.Browser
                 case 'y':
                     if (SelectedObject != null) { PendingCopy = _model.ReadEnvelope(SelectedObject.Sha256); _message = "Copied the object's JSON"; }
                     return;
+                default: break;
             }
             switch (input.Key)
             {
@@ -187,6 +192,7 @@ namespace Maester.Engine.Backup.Browser
                 case ConsoleKey.Backspace:
                     if (_focus > 0) _focus--;
                     return;
+                default: break;
             }
             int page = Math.Max(1, _lastPaneHeight - 1);
             if (_focus == 0) { if (_types.Navigate(input, _typeRows.Count, page)) LoadObjects(); }
@@ -221,6 +227,7 @@ namespace Maester.Engine.Backup.Browser
                         OpenHistory(new MtBrowserObjectRow { Type = change.Type, Key = change.Key, Name = change.Name, Sha256 = change.ToSha256 ?? change.FromSha256 });
                     }
                     return;
+                default: break;
             }
             if (input.Key == ConsoleKey.Tab || input.Key == ConsoleKey.RightArrow || input.Key == ConsoleKey.LeftArrow || input.Key == ConsoleKey.Enter)
             {
@@ -276,12 +283,17 @@ namespace Maester.Engine.Backup.Browser
                     break;
                 case PickerPurpose.CompareFrom: _from = i; RunCompare(); break;
                 case PickerPurpose.CompareTo: _to = i; RunCompare(); break;
+                default: break;
             }
         }
 
         private void HandleMouse(MtInput input)
         {
-            if (_help) { if (input.Mouse == MtMouseAction.Press) _help = false; return; }
+            if (_help)
+            {
+                if (input.Mouse == MtMouseAction.Press) { _help = false; }
+                return;
+            }
             foreach (var hit in _hits)
             {
                 if (input.X < hit.X || input.X >= hit.X + hit.W || input.Y < hit.Y || input.Y >= hit.Y + hit.H) continue;
@@ -438,6 +450,7 @@ namespace Maester.Engine.Backup.Browser
                 case MtBrowserTab.Browse: RenderBrowse(frame, top, bottom - top); break;
                 case MtBrowserTab.Compare: RenderCompare(frame, top, bottom - top); break;
                 case MtBrowserTab.History: RenderHistory(frame, top, bottom - top); break;
+                default: break;
             }
             RenderFooter(frame);
             if (_picker != PickerPurpose.None) RenderPicker(frame);
@@ -460,7 +473,7 @@ namespace Maester.Engine.Backup.Browser
             int tx = 0;
             tx += TabLabel(f, tx, "1 Browse", MtBrowserTab.Browse);
             tx += TabLabel(f, tx, "2 Compare", MtBrowserTab.Compare);
-            if (_historyObject != null) tx += TabLabel(f, tx, "3 History: " + Trim(_historyObject.Label, 40), MtBrowserTab.History);
+            if (_historyObject != null) TabLabel(f, tx, "3 History: " + Trim(_historyObject.Label, 40), MtBrowserTab.History);
         }
 
         private int TabLabel(MtScreenBuffer f, int x, string text, MtBrowserTab tab)
@@ -728,7 +741,8 @@ namespace Maester.Engine.Backup.Browser
 
             // Side by side: pair each run of removed lines with the added lines after it.
             var rows = new List<KeyValuePair<MtBrowserDiffLine, MtBrowserDiffLine>>();
-            for (int i = 0; i < lines.Count;)
+            int i = 0;
+            while (i < lines.Count)
             {
                 if (lines[i].Kind == MtBrowserDiffKind.Same) { rows.Add(new KeyValuePair<MtBrowserDiffLine, MtBrowserDiffLine>(lines[i], lines[i])); i++; continue; }
                 var removed = new List<MtBrowserDiffLine>();
@@ -775,10 +789,16 @@ namespace Maester.Engine.Backup.Browser
             if (indent < text.Length && text[indent] == '"')
             {
                 // The end of the quoted name, skipping escaped quotes.
-                for (int i = indent + 1; i < text.Length; i++)
+                int i = indent + 1;
+                while (i < text.Length)
                 {
-                    if (text[i] == '\\') { i++; continue; }
-                    if (text[i] == '"') { if (i + 1 < text.Length && text[i + 1] == ':') colon = i + 1; break; }
+                    if (text[i] == '\\') { i += 2; continue; }
+                    if (text[i] == '"')
+                    {
+                        if (i + 1 < text.Length && text[i + 1] == ':') { colon = i + 1; }
+                        break;
+                    }
+                    i++;
                 }
             }
             if (colon < 0) { f.Put(x, y, text, MtStyle.Normal, width); return; }

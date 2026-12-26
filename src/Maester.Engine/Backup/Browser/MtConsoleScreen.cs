@@ -64,7 +64,8 @@ namespace Maester.Engine.Backup.Browser
         {
             if (y < 0 || y >= Height || text == null) return 0;
             int written = 0;
-            for (int i = 0; i < text.Length && written < maxWidth; i++)
+            int i = -1;
+            while (++i < text.Length && written < maxWidth)
             {
                 int c = x + written;
                 if (c >= Width) break;
@@ -195,6 +196,7 @@ namespace Maester.Engine.Backup.Browser
                     case "3": return MtInput.FromKey(ConsoleKey.Delete);
                     case "5": return MtInput.FromKey(ConsoleKey.PageUp);
                     case "6": return MtInput.FromKey(ConsoleKey.PageDown);
+                    default: break;
                 }
                 return default(MtInput);
             }
@@ -212,6 +214,7 @@ namespace Maester.Engine.Backup.Browser
                 case 'D': return MtInput.FromKey(ConsoleKey.LeftArrow);
                 case 'H': return MtInput.FromKey(ConsoleKey.Home);
                 case 'F': return MtInput.FromKey(ConsoleKey.End);
+                default: break;
             }
             return default(MtInput);
         }
@@ -226,6 +229,7 @@ namespace Maester.Engine.Backup.Browser
                     case '\r': case '\n': return MtInput.FromKey(ConsoleKey.Enter, '\r');
                     case '\t': return MtInput.FromKey(ConsoleKey.Tab, '\t');
                     case '\b': case '\u007f': return MtInput.FromKey(ConsoleKey.Backspace, '\b');
+                    default: break;
                 }
             }
             if (k.KeyChar == '\u007f') return MtInput.FromKey(ConsoleKey.Backspace, '\b');
