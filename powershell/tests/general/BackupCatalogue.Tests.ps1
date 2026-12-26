@@ -155,6 +155,35 @@ Describe 'Maester Backup catalogue' {
         @($user.source.expand) | Should -Contain 'manager($select=id)'
     }
 
+    It 'reads the members and owners of groups, and the owners of apps and service principals, with a delta query' {
+        $expected = [ordered]@{
+            'entra/group'             = @('members', 'owners')
+            'entra/service-principal' = @('owners')
+            'entra/application'       = @('owners')
+            'entra/user'              = @('manager')
+        }
+        @($script:Entries | Where-Object { $_.Entry.source.delta } | ForEach-Object { $_.Entry.type } | Sort-Object) | Should -Be @($expected.Keys | Sort-Object)
+        foreach ($type in $expected.Keys) {
+            $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry
+            @($entry.source.delta.select) | Should -Be $expected[$type] -Because $type
+            # A relationship read from the delta query is stored as sorted ids, as Graph returns only the ids.
+            foreach ($child in @($entry.children | Where-Object { @($entry.source.delta.select) -contains $_.property })) {
+                $child.ids | Should -BeTrue -Because "$type $($child.property) comes from the delta query"
+            }
+        }
+    }
+
+    It 'reads only users and groups incrementally, which list the properties the delta query tracks' {
+        $incremental = @($script:Entries | Where-Object { $_.Entry.source.delta.incremental -eq $true })
+        @($incremental | ForEach-Object { $_.Entry.type } | Sort-Object) | Should -Be @('entra/group', 'entra/user')
+        foreach ($item in $incremental) {
+            # Without $select a delta query tracks only some properties (service principals and apps), so the entry needs one.
+            @($item.Entry.source.select) | Should -Not -BeNullOrEmpty -Because $item.Entry.type
+            # A changed object is read again by its id, without the cloud-only filter: the property says whether it is synced.
+            if ($item.Entry.source.cloudOnly) { $item.Entry.source.cloudOnly.property | Should -Be 'onPremisesSyncEnabled' -Because $item.Entry.type }
+        }
+    }
+
     It 'keeps the users, groups and devices of the directory tier to their configuration with $select' {
         foreach ($type in 'entra/user', 'entra/group', 'entra/device') {
             $select = @(($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry.source.select)

@@ -29,4 +29,6 @@
     $__MtSession.GraphCache = @{}
     # The requests Graph answered with 404 belong to the cache that was just replaced.
     $__MtSession.GraphNotFoundCache = $null
+    # The backup types read in this session: once the cache is gone, the next backup run may read them incrementally again.
+    $__MtSession.BackupDeltaRead = @{}
 }

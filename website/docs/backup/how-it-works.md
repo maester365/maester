@@ -61,6 +61,23 @@ reverse views (memberOf, owned objects, transitive membership) are not read; the
 manager and a device's registered owners come in the same read as the object, with `expand`. See
 [Large data sets](./index.md#large-data-sets) for what each type holds and how long a run takes.
 
+An entry with `source.delta` is read through a Graph delta query as well (`<path>/delta`), with the relationships in
+`delta.select` added to its `$select`. Graph returns their ids inline (`members@delta`, `owners@delta`), so a child
+with that name is taken from the delta query instead of one read per object: the members and owners of every group,
+and the owners of every service principal and app registration. The delta query is read before the list; an object
+the list has and the delta query did not return (created in between) gets its children read on its own. The objects
+themselves are always stored as the list reads them, never from the delta query, which leaves out the properties that
+were never set: a snapshot taken with delta queries compares with one taken without them and shows no change.
+
+An entry with `delta.incremental` (users and groups) can be read for what changed only. A full read keeps the delta
+query's `@odata.deltaLink` in the manifest; users need no relationship from it, so their full read asks for the link
+alone (`$deltatoken=latest`, one request) before reading the list. The next run reads the changes from that link: an
+object marked `@removed` is left out, every other object it names is read again by its id with the list's `$select`
+and `$expand` (twenty to a batch), and a group's `members` and `owners` are the previous snapshot's ids with the
+changes applied (a group new to the snapshot has them read on its own). Every object the delta query did not name
+keeps its entry from the previous manifest, and the engine checks that each one's file is in the store when it writes
+the new manifest. See [Incremental runs](./index.md#incremental-runs) for when a run reads a type in full instead.
+
 For how the catalogue is built and how to add a type, see [The backup catalogue](./catalogue.md).
 
 ## The store
@@ -125,6 +142,27 @@ A snapshot is `complete` when every type is `complete`, `skipped` or `notLicense
 failure is a gap; none is silent. The manifest's `selection` says what the run selected:
 `all` (`-All`), `type` (the `-Type` values as given), `service`, `categories` (the large data sets it read) and
 `cloudUsersAndGroupsOnly`. A type read with `-CloudUsersAndGroupsOnly` has `scope: cloudOnly` on its record.
+
+A type with a delta query has `delta` on its record, the state the next run continues from:
+
+```json
+"delta": {
+  "read": "incremental",
+  "link": "https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=…",
+  "fingerprint": "<sha256 of how the type was read>",
+  "baseline": "2026-12-20T02:00:00Z",
+  "from": "20261225T020000Z_fa4efa4e-0000-4000-8000-000000000000",
+  "changes": 12
+}
+```
+
+`read` is `full` or `incremental`. For users and groups read `complete`, `link` is the delta link to read the next
+changes from, `fingerprint` the SHA-256 of the query (API version, path, select, expand, delta relationships, children
+and the cloud-only scope), so a run whose catalogue or options differ reads the type in full, and `baseline` the start
+of the full read the chain of incremental runs began with. An incremental read adds `from`, the snapshot it continued,
+and `changes`, how many objects the delta query named. A run uses the link of the newest snapshot that read the type,
+only after checking that it is the type's delta query on the connected Graph endpoint with a single `$deltatoken`, and
+sends that token to the endpoint it is connected to: the link is data, never an address to follow.
 
 The manifest is written last, to a temporary file that is then renamed into place. A snapshot exists only once its
 manifest does, so a run that stops half-way leaves some new objects behind but never a half-written snapshot.

@@ -32,6 +32,14 @@
     - -All and -Type cannot be used together: -All is everything. -Service narrows either of them.
     - -CloudUsersAndGroupsOnly leaves out the users and groups synced from on-premises Active Directory.
 
+    The members and owners of groups, and the owners of service principals and app registrations, are read with Graph
+    delta queries (one paged read for all of them, not one read per object). Users and groups are read incrementally:
+    the first run reads them in full and keeps the delta link in its manifest, and the next run reads only what changed
+    since then, reads each changed object again and writes a complete snapshot, in which the unchanged objects keep
+    their stored files. A type is read in full when no snapshot of the last seven days can be continued (another scope
+    or catalogue entry, a failed or partial read, an expired delta token), when its last full read is more than seven
+    days old, when this session has already backed it up, or with -Full. The manifest records how each was read.
+
     The types a run does not read are listed in the manifest as skipped, so a comparison with a snapshot that has them
     reports them as not compared, not every user as removed. The manifest records what was selected (selection).
 
@@ -72,6 +80,12 @@
     Lists the Graph reads that would back up the service principals and app registrations, without the configuration.
 
     .EXAMPLE
+    Backup-MtTenant -All -Full
+
+    Backs up everything, and reads the users and groups in full even when the last snapshot could be continued with
+    only their changes.
+
+    .EXAMPLE
     $snapshot = Backup-MtTenant
     $snapshot.Gaps | Format-Table type, key, reason, detail
 
@@ -110,6 +124,11 @@
         # comparison with a run without it reports users and groups as not compared.
         [Parameter()]
         [switch] $CloudUsersAndGroupsOnly,
+
+        # Read every type in full, even one the last snapshot could be continued from with a delta query (users and
+        # groups are read incrementally otherwise: only what changed since the last snapshot that read them).
+        [Parameter()]
+        [switch] $Full,
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
@@ -218,8 +237,18 @@
             $isCloudOnly = $CloudUsersAndGroupsOnly -and $source.cloudOnly
             if ($isCloudOnly -and $source.cloudOnly.filter) { $target = "${target}?`$filter=$($source.cloudOnly.filter)" }
             if ([string]$entry.tier -eq 'directory') { $target = "$target (large data set, paged)" }
+            $deltaSelect = @($source.delta.select | Where-Object { $_ })
+            if ($deltaSelect) {
+                $deltaChildren = @($entry.children | Where-Object { $_ -and $_.ids -and $deltaSelect -contains [string]$_.property })
+                $target = if ($deltaChildren) { "GET $apiVersion$($source.path)/delta (`$select with $($deltaSelect -join ', ')), then $target" } else { "GET $apiVersion$($source.path)/delta?`$deltatoken=latest (the delta link only), then $target" }
+                if ($source.delta.incremental -eq $true -and -not $Full) { $target += ' (or only the changes since the last snapshot that read it, from its delta link)' }
+            }
             foreach ($child in @($entry.children | Where-Object { $_ })) {
                 $childVersion = if ($child.apiVersion) { $child.apiVersion } else { $apiVersion }
+                if ($deltaSelect -contains [string]$child.property -and $child.ids) {
+                    $target += ", $($child.property) from the delta query"
+                    continue
+                }
                 $target += ", then GET $childVersion$($child.path) for each object"
             }
             # What adds the read: -All, -Type and the category or type it names, and what -CloudUsersAndGroupsOnly changes.
@@ -264,17 +293,48 @@
         $typeRecords = [System.Collections.Generic.List[object]]::new()
         $gaps = [System.Collections.Generic.List[object]]::new()
         $objectCount = 0
+        $incrementalTypes = [System.Collections.Generic.List[string]]::new()
+        # Incremental reads: the previous manifests, read once for every type, and the Graph endpoint a delta link
+        # kept in one must name before it is used.
+        $manifestCache = @{}
+        $graphEndpoint = $null
+        if ($null -eq $__MtSession.BackupDeltaRead) { $__MtSession.BackupDeltaRead = @{} }
 
         for ($i = 0; $i -lt $selected.Count; $i++) {
             $entry = $selected[$i]
             $typeName = [string]$entry.type
             Write-Progress -Activity 'Backing up the tenant configuration' -Status "$typeName ($($i + 1) of $($selected.Count))" -PercentComplete ([int](100 * $i / $selected.Count))
             $isCloudOnly = [bool]($CloudUsersAndGroupsOnly -and $entry.source.cloudOnly)
-            try {
-                $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly
-            } catch {
-                $read = [pscustomobject]@{ Type = $typeName; Status = 'failed'; Objects = @(); Gaps = @([ordered]@{ type = $typeName; key = $null; reason = 'failed'; detail = $_.Exception.Message }) }
+            $isIncremental = [bool]($entry.source.delta -and $entry.source.delta.incremental -eq $true)
+            $deltaBase = $null
+            $fingerprint = $null
+            if ($isIncremental) {
+                $fingerprint = Get-MtBackupDeltaFingerprint -Entry $entry -CloudOnly:$isCloudOnly
+                $sessionKey = "$tenantId|$typeName"
+                if ($Full) {
+                    Write-Verbose "Backup: $typeName is read in full (-Full)."
+                } elseif ($__MtSession.BackupDeltaRead.ContainsKey($sessionKey)) {
+                    # The session cache answers the reads of a run with what an earlier run of the session saw, so a
+                    # second run in the session reads the type in full, mostly from that cache, and keeps the same link.
+                    Write-Verbose "Backup: $typeName was read earlier in this session. It is read in full, from the session cache where it can be."
+                } else {
+                    if ($null -eq $graphEndpoint) {
+                        $environment = (Get-MgContext).Environment
+                        $graphEndpoint = [string](Get-MgEnvironment -Name $(if ($environment) { $environment } else { 'Global' }) -ErrorAction SilentlyContinue).GraphEndpoint
+                        if (-not $graphEndpoint) { $graphEndpoint = 'https://graph.microsoft.com' }
+                    }
+                    $found = Get-MtBackupDeltaBase -Store $store -TenantId $tenantId -Entry $entry -Scope $(if ($isCloudOnly) { 'cloudOnly' } else { 'all' }) `
+                        -Fingerprint $fingerprint -GraphEndpoint $graphEndpoint -ManifestCache $manifestCache
+                    $deltaBase = $found.Base
+                    if (-not $deltaBase) { Write-Verbose "Backup: $typeName is read in full: $($found.Reason)." }
+                }
             }
+            try {
+                $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly -DeltaBase $deltaBase -Store $store
+            } catch {
+                $read = [pscustomobject]@{ Type = $typeName; Status = 'failed'; Objects = @(); Gaps = @([ordered]@{ type = $typeName; key = $null; reason = 'failed'; detail = $_.Exception.Message }); Refs = @(); Delta = $null }
+            }
+            if ($isIncremental) { $__MtSession.BackupDeltaRead["$tenantId|$typeName"] = $true }
 
             $refs = [System.Collections.Generic.List[object]]::new()
             foreach ($object in $read.Objects) {
@@ -287,6 +347,9 @@
                     -Key $object.Key -Name $object.Name -ObjectJson $json -VolatileProperty ([string[]]@($entry.volatile | Where-Object { $_ }))
                 $refs.Add([ordered]@{ key = [string]$ref.Key; name = [string]$ref.Name; sha256 = [string]$ref.Sha256; contentHash = [string]$ref.ContentHash })
             }
+            # An incremental read: the objects that did not change, as the previous snapshot lists them. Their files are
+            # in the store already, and the engine checks that each one is when it writes the manifest.
+            foreach ($ref in @($read.Refs)) { if ($ref) { $refs.Add($ref) } }
             $refs.Sort([System.Comparison[object]] { param($left, $right) [string]::CompareOrdinal($left.key, $right.key) })
             $objectCount += $refs.Count
             foreach ($gap in @($read.Gaps)) { $gaps.Add($gap) }
@@ -294,6 +357,23 @@
             # The scope of a type read with a narrower filter than every object: a comparison with a run that read it
             # in another scope reports it as not compared, not each object left out as removed.
             if ($isCloudOnly) { $typeRecord.Insert(3, 'scope', 'cloudOnly') }
+            # How a type with a delta query was read: full or incremental, and for an incremental entry read in full, the
+            # delta link the next run continues from, the fingerprint of the query and when the chain's full read was.
+            if ($entry.source.delta) {
+                $deltaInfo = $read.Delta
+                $deltaRecord = [ordered]@{ read = if ($deltaInfo) { [string]$deltaInfo.read } else { 'full' } }
+                if ($isIncremental -and $deltaInfo -and [string]$read.Status -eq 'complete' -and -not [string]::IsNullOrEmpty([string]$deltaInfo.link)) {
+                    $deltaRecord.link = [string]$deltaInfo.link
+                    $deltaRecord.fingerprint = $fingerprint
+                    $deltaRecord.baseline = if ($deltaInfo.read -eq 'incremental') { [string]$deltaInfo.baseline } else { $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant) }
+                }
+                if ($deltaInfo -and $deltaInfo.read -eq 'incremental') {
+                    $deltaRecord.from = [string]$deltaInfo.from
+                    $deltaRecord.changes = [int]$deltaInfo.changes
+                    $incrementalTypes.Add($typeName)
+                }
+                $typeRecord.Insert(0, 'delta', $deltaRecord)
+            }
             $typeRecords.Add($typeRecord)
             $read = $null
         }
@@ -333,6 +413,8 @@
         Selection               = Format-MtBackupSelection -Selection ([pscustomobject]$selection)
         CloudUsersAndGroupsOnly = [bool]$CloudUsersAndGroupsOnly
         Types                   = @($typeRecords | Where-Object { $_.status -ne 'skipped' }).Count
+        # The types read only for what changed since an earlier snapshot (delta queries); the others were read in full.
+        Incremental             = [string[]]@($incrementalTypes)
         Objects                 = $objectCount
         Gaps                    = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
     }

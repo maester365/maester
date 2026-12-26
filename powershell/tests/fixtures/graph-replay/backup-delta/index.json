@@ -1,0 +1,85 @@
+{
+  "scenario": "backup-delta",
+  "fixtures": [
+    {
+      "key": "GET v1.0/groups/delta?$deltatoken=fa4efa4e-groups-1",
+      "file": "graph/get_v1.0_groups_delta_bf5f00ce1f.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/delta?$deltatoken=fa4efa4e-groups-2",
+      "file": "graph/get_v1.0_groups_delta_04796cbac2.json",
+      "status": 410
+    },
+    {
+      "key": "GET v1.0/groups/delta?$select=id,displayName,securityEnabled,onPremisesSyncEnabled,members,owners",
+      "file": "graph/get_v1.0_groups_delta_92b4a9a7b4.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/delta?$skiptoken=fa4efa4e-groups-page-2",
+      "file": "graph/get_v1.0_groups_delta_20c35828d9.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001?$select=id,displayName,securityEnabled,onPremisesSyncEnabled",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a001_3884714be3.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a003/members?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a003_members_bb450894ba.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a003/owners?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a003_owners_60319640c7.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a004/members?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a004_members_70e72ffb3a.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a004/owners?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a004_owners_efec118393.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a004?$select=id,displayName,securityEnabled,onPremisesSyncEnabled",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a004_77b8bb51b2.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups?$select=id,displayName,securityEnabled,onPremisesSyncEnabled&$top=999",
+      "file": "graph/get_v1.0_groups_c1b8f08fc5.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/delta?$deltatoken=fa4efa4e-users-1",
+      "file": "graph/get_v1.0_users_delta_80f602d6e8.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/delta?$deltatoken=fa4efa4e-users-2",
+      "file": "graph/get_v1.0_users_delta_51fc41cbef.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/delta?$deltatoken=latest&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled,manager",
+      "file": "graph/get_v1.0_users_delta_331b0b2f67.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000c01?$expand=manager($select=id)&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000c01_47e8085b3a.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users?$expand=manager($select=id)&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled&$top=999",
+      "file": "graph/get_v1.0_users_b376065d4f.json",
+      "status": 200
+    }
+  ]
+}

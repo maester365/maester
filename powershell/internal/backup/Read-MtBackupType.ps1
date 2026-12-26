@@ -49,7 +49,16 @@
 
         # Leave out the objects synced from on-premises Active Directory, as the entry's source.cloudOnly says.
         [Parameter()]
-        [switch] $CloudOnly
+        [switch] $CloudOnly,
+
+        # For an entry with source.delta.incremental: the snapshot to read the changes since (Get-MtBackupDeltaBase).
+        # Without it, or when the incremental read fails, the type is read in full.
+        [Parameter()]
+        [object] $DeltaBase,
+
+        # The store, from Get-MtBackupStore, to read the previous objects of an incremental read from.
+        [Parameter()]
+        [object] $Store
     )
 
     $type = [string]$Entry.type
@@ -57,7 +66,9 @@
     $apiVersion = if ($source.apiVersion) { [string]$source.apiVersion } else { 'v1.0' }
     $gaps = [System.Collections.Generic.List[object]]::new()
     $objects = [System.Collections.Generic.List[object]]::new()
-    $result = [pscustomobject]@{ Type = $type; Status = 'complete'; Objects = $objects; Gaps = $gaps }
+    # Refs: the objects of an incremental read that did not change, as the previous snapshot lists them (written already).
+    $refs = [System.Collections.Generic.List[object]]::new()
+    $result = [pscustomobject]@{ Type = $type; Status = 'complete'; Objects = $objects; Gaps = $gaps; Refs = $refs; Delta = $null }
 
     $request = @{ RelativeUri = ([string]$source.path).TrimStart('/'); ApiVersion = $apiVersion; OutputType = 'Json' }
     if ($source.select) { $request.Select = [string[]]@($source.select) }
@@ -84,6 +95,8 @@
     # -CloudUsersAndGroupsOnly: a filter Graph applies is an advanced query on directory objects (ne), which Graph
     # answers only with ConsistencyLevel: eventual and $count=true; a property is checked on each object read.
     $cloudOnlyProperty = $null
+    # The property that marks a synced object, checked on the objects read without the filter (an incremental read).
+    $cloudOnlyCheck = if ($CloudOnly -and $source.cloudOnly -and $source.cloudOnly.property) { [string]$source.cloudOnly.property } else { $null }
     if ($CloudOnly -and $source.cloudOnly) {
         if ($source.cloudOnly.filter) {
             $cloudFilter = [string]$source.cloudOnly.filter
@@ -107,7 +120,151 @@
             $ErrorInfo.Detail = "$($ErrorInfo.Detail) The catalogue reads this error as no licence for the feature; check the permission if the tenant has one."
         }
     }
+    # The text of a top-level property of the object: a string as it is, anything else as JSON. $null when absent.
+    $readText = {
+        param($Node, [string] $Name)
+        if (-not $Name -or $Node -isnot [System.Text.Json.Nodes.JsonObject]) { return $null }
+        $propertyNode = $null
+        if (-not $Node.TryGetPropertyValue($Name, [ref] $propertyNode) -or $null -eq $propertyNode) { return $null }
+        if ($propertyNode.GetValueKind() -eq [System.Text.Json.JsonValueKind]::String) { return $propertyNode.GetValue[string]() }
+        return $propertyNode.ToJsonString()
+    }
+
+    # True when the object is synced from on-premises AD and -CloudUsersAndGroupsOnly leaves it out.
+    $isSynced = {
+        param($Node, [string] $Property)
+        if (-not $Property -or $Node -isnot [System.Text.Json.Nodes.JsonObject]) { return $false }
+        $syncNode = $null
+        return ($Node.TryGetPropertyValue($Property, [ref] $syncNode) -and $null -ne $syncNode -and
+            $syncNode.GetValueKind() -eq [System.Text.Json.JsonValueKind]::True)
+    }
+    # The sorted ids of a relationship, as a child with ids: true stores them.
+    $toIdArray = {
+        param($Ids)
+        [string[]] $sorted = @($Ids | Where-Object { $_ })
+        [System.Array]::Sort($sorted, [System.StringComparer]::Ordinal)
+        $array = [System.Text.Json.Nodes.JsonArray]::new()
+        foreach ($id in $sorted) { $array.Add([System.Text.Json.Nodes.JsonValue]::Create([string]$id)) }
+        Write-Output -InputObject $array -NoEnumerate
+    }
+
     $sourceKeys = [string[]]@($source.keys | Where-Object { $_ })
+    $keyProperty = [string]$Entry.key
+    $nameProperty = [string]$Entry.name
+
+    # A Graph delta query (source.delta): the children it returns inline (members, owners) are read from it, not once
+    # per object, and an incremental entry keeps its delta link so the next run reads only what changed.
+    $deltaSpec = if (-not $source.singleton -and $sourceKeys.Count -eq 0 -and $source.delta) { $source.delta } else { $null }
+    $deltaChildren = @(if ($deltaSpec) { @($Entry.children | Where-Object { $_ -and $_.ids -and @($deltaSpec.select) -contains [string]$_.property }) })
+    $deltaChildNames = [string[]]@($deltaChildren | ForEach-Object { [string]$_.property })
+    $deltaRead = $null
+
+    if ($deltaSpec -and $DeltaBase -and $deltaSpec.incremental -eq $true) {
+        try {
+            $changeRead = Read-MtBackupDelta -Entry $Entry -Link $DeltaBase.Link
+            if ([string]::IsNullOrEmpty($changeRead.DeltaLink)) { throw 'Graph sent no delta link on the last page.' }
+
+            $previous = @{}
+            foreach ($ref in @($DeltaBase.Record.objects)) { if ($ref) { $previous[[string]$ref.key] = $ref } }
+            [string[]] $changedKeys = @(foreach ($id in $changeRead.Changes.Keys) { if (-not $changeRead.Changes[$id].Removed) { $id } })
+
+            # A changed object is read again by its id, as the list reads it ($select, $expand), so it has the same shape
+            # as one a full read stores; the delta entry itself leaves out what was never set.
+            $objectRead = [pscustomobject]@{
+                property = 'object'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
+                select = $source.select; expand = $source.expand; single = $true; ids = $false; ignoreErrors = @('404')
+            }
+            $values = Read-MtBackupGraphChild -Child $objectRead -ParentKey $changedKeys -DefaultApiVersion $apiVersion
+            foreach ($id in $changedKeys) {
+                $reread = $values[$id]
+                # Any failure but 404 makes the change set incomplete: the type is read in full instead.
+                if ($reread.Error) { throw "$($id): $($reread.Error.Detail)" }
+                # Not found: deleted since the delta read.
+                if ($null -eq $reread.Value) { continue }
+                if (& $isSynced $reread.Value $cloudOnlyCheck) { continue }
+                $key = & $readText $reread.Value $keyProperty
+                if ([string]::IsNullOrEmpty($key)) { throw "The object read again for '$id' has no value for its key property '$keyProperty'." }
+                $name = & $readText $reread.Value $nameProperty
+                if ($null -eq $name) { $name = $key }
+                $objects.Add([pscustomobject]@{ Key = $key; Name = $name; Value = $reread.Value })
+            }
+
+            # The children of the changed objects. A delta child of an object the previous snapshot has is that
+            # snapshot's ids with the changes applied; any other child, and a delta child of an object new to the
+            # snapshot (created, or back in scope, whose delta entry need not list every member), is read per object.
+            $perObject = @{}
+            foreach ($child in @($Entry.children | Where-Object { $_ })) {
+                $property = [string]$child.property
+                $isDeltaChild = $deltaChildNames -contains $property
+                $readKeys = [System.Collections.Generic.List[string]]::new()
+                foreach ($object in $objects) {
+                    if (-not $isDeltaChild -or -not $previous.ContainsKey($object.Key)) { $readKeys.Add($object.Key) }
+                }
+                $perObject[$property] = if ($readKeys.Count) { Read-MtBackupGraphChild -Child $child -ParentKey ([string[]]$readKeys) -DefaultApiVersion $apiVersion } else { @{} }
+            }
+            foreach ($object in $objects) {
+                $previousObject = $null
+                if ($previous.ContainsKey($object.Key) -and $deltaChildNames.Count -gt 0) {
+                    $envelope = [System.Text.Json.Nodes.JsonNode]::Parse((Read-MtBackupObject -Store $Store -Sha256 ([string]$previous[$object.Key].sha256)))
+                    $previousObject = $envelope['object']
+                }
+                foreach ($child in @($Entry.children | Where-Object { $_ })) {
+                    $property = [string]$child.property
+                    $childValue = $perObject[$property][$object.Key]
+                    if ($null -ne $childValue) {
+                        if ($childValue.Error) {
+                            $result.Status = 'partial'
+                            $gaps.Add([ordered]@{ type = $type; key = $object.Key; reason = $childValue.Error.Reason; detail = "$($property): $($childValue.Error.Detail)" })
+                            continue
+                        }
+                        $object.Value[$property] = $childValue.Value
+                        continue
+                    }
+                    # A delta child: the previous ids, with what the delta read added and took away.
+                    $ids = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                    # Assigned, not from an if expression, which would unroll the array.
+                    $previousIds = $null
+                    if ($previousObject -is [System.Text.Json.Nodes.JsonObject]) { $previousIds = $previousObject[$property] }
+                    if ($previousIds -isnot [System.Text.Json.Nodes.JsonArray]) { throw "The previous snapshot's $type '$($object.Key)' has no $property." }
+                    foreach ($idNode in $previousIds) { if ($idNode) { $null = $ids.Add($idNode.GetValue[string]()) } }
+                    $set = $changeRead.Changes[$object.Key].Children[$property]
+                    if ($set) {
+                        foreach ($id in $set.Remove) { $null = $ids.Remove($id) }
+                        foreach ($id in $set.Add) { $null = $ids.Add($id) }
+                    }
+                    $object.Value[$property] = & $toIdArray $ids
+                }
+            }
+
+            # Every object the delta read did not name is as the previous snapshot stored it.
+            foreach ($key in $previous.Keys) {
+                if ($changeRead.Changes.Contains($key)) { continue }
+                $ref = $previous[$key]
+                $refs.Add([ordered]@{ key = [string]$ref.key; name = [string]$ref.name; sha256 = [string]$ref.sha256; contentHash = [string]$ref.contentHash })
+            }
+            $result.Delta = [ordered]@{ read = 'incremental'; link = $changeRead.DeltaLink; baseline = [string]$DeltaBase.Baseline; changes = $changeRead.Changes.Count; from = [string]$DeltaBase.SnapshotId }
+            Write-Verbose "Backup: $type read incrementally since $($DeltaBase.SnapshotId): $($changeRead.Changes.Count) changed or removed, $($refs.Count) unchanged."
+            return $result
+        } catch {
+            Write-Verbose "Backup: $type could not be read incrementally ($($_.Exception.Message)). It is read in full."
+            $objects.Clear(); $refs.Clear(); $gaps.Clear(); $result.Status = 'complete'
+        }
+    }
+
+    if ($deltaSpec -and ($deltaChildNames.Count -gt 0 -or $deltaSpec.incremental -eq $true)) {
+        # Read before the list, so a change made while the list is read shows in the next incremental run.
+        try {
+            $deltaRead = Read-MtBackupDelta -Entry $Entry -Latest:($deltaChildNames.Count -eq 0)
+        } catch {
+            $deltaInfo = Get-MtBackupGraphError -ErrorRecord $_
+            Write-Verbose "Backup: the delta query of $type failed ($($deltaInfo.Detail)). Its children are read per object, and the next run reads it in full."
+            $deltaRead = $null
+        }
+        if ($deltaRead) {
+            $result.Delta = [ordered]@{ read = 'full'; link = $deltaRead.DeltaLink; baseline = $null; changes = $null; from = $null }
+        }
+    }
+
     if ($sourceKeys.Count -gt 0) {
         # No list operation: each key is read as path/{key}, like a single child of parents with those keys.
         $keyRead = [pscustomobject]@{
@@ -147,18 +304,6 @@
         }
     }
 
-    # The text of a top-level property of the object: a string as it is, anything else as JSON. $null when absent.
-    $readText = {
-        param($Node, [string] $Name)
-        if (-not $Name -or $Node -isnot [System.Text.Json.Nodes.JsonObject]) { return $null }
-        $propertyNode = $null
-        if (-not $Node.TryGetPropertyValue($Name, [ref] $propertyNode) -or $null -eq $propertyNode) { return $null }
-        if ($propertyNode.GetValueKind() -eq [System.Text.Json.JsonValueKind]::String) { return $propertyNode.GetValue[string]() }
-        return $propertyNode.ToJsonString()
-    }
-
-    $keyProperty = [string]$Entry.key
-    $nameProperty = [string]$Entry.name
     $leftOut = 0
     foreach ($item in $items) {
         if ([string]::IsNullOrWhiteSpace($item)) { continue }
@@ -189,7 +334,23 @@
     if ($cloudOnlyProperty) { Write-Verbose "Backup: $type left out $leftOut object(s) synced from on-premises Active Directory ($cloudOnlyProperty is true)." }
 
     foreach ($child in @($Entry.children | Where-Object { $_ })) {
-        $childValues = Read-MtBackupGraphChild -Child $child -ParentKey ([string[]]@($objects.Key)) -DefaultApiVersion $apiVersion
+        $property = [string]$child.property
+        $childValues = @{}
+        $readKeys = [string[]]@($objects.Key)
+        if ($deltaRead -and $deltaChildNames -contains $property) {
+            # From the delta read: the ids it returned for each object. An object it did not return (created after it)
+            # is read on its own.
+            $readKeys = [string[]]@(foreach ($object in $objects) {
+                    $change = $deltaRead.Changes[$object.Key]
+                    if ($null -eq $change -or $change.Removed) { $object.Key; continue }
+                    $set = $change.Children[$property]
+                    $childValues[$object.Key] = @{ Value = (& $toIdArray $(if ($set) { $set.Add } else { @() })); Error = $null }
+                })
+        }
+        if ($readKeys.Count -gt 0) {
+            $perObject = Read-MtBackupGraphChild -Child $child -ParentKey $readKeys -DefaultApiVersion $apiVersion
+            foreach ($key in $perObject.Keys) { $childValues[$key] = $perObject[$key] }
+        }
         foreach ($object in $objects) {
             $childValue = $childValues[$object.Key]
             if ($null -eq $childValue) { continue }
