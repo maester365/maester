@@ -147,21 +147,27 @@ Show-MtBackup
 Show-MtBackup -Path ~/backups/contoso -TenantId '<tenant id>'
 ```
 
-It has three screens:
+It has four screens:
 
-- **Browse** (`1`): a tree of the backup, with its products (Entra ID, Intune and the rest) at the top level, the types
-  of each product below them and the objects of each type below those, with object counts and gaps; the selected
-  object's JSON is on the right. `→` or `Enter` opens a product or type, `←` closes it, `e` opens or closes them all,
-  `b` chooses another backup and `/` filters the whole tree.
+- **Browse** (`1`): three panes. On the left, the backup's products (Entra ID, Intune and the rest), each opening to
+  its types with their object counts and gaps; in the middle, the objects of the selected type; on the right, the
+  selected object's JSON. The objects pane draws only the rows on screen, so a type with 100,000 users scrolls as
+  quickly as one with ten. `→` or `Enter` moves right (open a product, then its objects, then the JSON), `←` moves
+  back, `/` filters the types or the objects by name, and `b` chooses another backup.
+- **Search** (`s` or `Ctrl+F`): looks for text inside the objects, not only their names, so a user's UPN, an app ID or
+  a group ID finds the objects that hold it. It searches the selected type, its product or the whole backup (`Tab`
+  switches), shows each match with the property that holds the text, and lists results while it reads. `Enter` opens
+  the match in Browse.
 - **Compare** (`2`): what was added, removed and changed between two backups (by default the one you are browsing and
   the one before it; `f` and `t` choose others), with the diff of each change. `s` switches to a side-by-side diff.
 - **History** (`h` on an object): the object's versions, each a run of backups in which it did not change, diffed
   with the version before. `l` shows line blame: each line of the object with the backup in which it last changed.
 
-Volatile properties, such as timestamps the service changes on its own, are hidden; `v` shows them. Move with the
-arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's JSON with `y`, and press `?` for every key
-and `q` to quit. Click to select (a click on a product or type opens it) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in scripts
-use `Get-MtBackupObject` and `Compare-MtBackup`.
+Times are shown in the computer's time zone. Volatile properties, such as timestamps the service changes on its own,
+are hidden; `v` shows them. Move with the arrows (or `j` and `k`), switch panes with `Tab`, copy the selected object's
+JSON with `y`, and press `?` for every key and `q` to quit. Click to select (a click on a product opens it, a second
+click on an object moves to its JSON) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in
+scripts use `Get-MtBackupObject` and `Compare-MtBackup`.
 
 ## Large data sets
 

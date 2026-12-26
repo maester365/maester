@@ -33,6 +33,7 @@
   <ItemGroup>
     <Compile Include="Backup/Browser/MtBackupBrowser.cs" />
     <Compile Include="Backup/Browser/MtBackupBrowserModel.cs" />
+    <Compile Include="Backup/Browser/MtBackupSearch.cs" />
     <Compile Include="Backup/Browser/MtConsoleScreen.cs" />
     <Compile Include="Backup/MtBackupChange.cs" />
     <Compile Include="Backup/MtBackupDiff.cs" />

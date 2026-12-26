@@ -1,6 +1,8 @@
-BeforeAll {
+﻿BeforeAll {
     # Load only the engine DLL, as the other engine tests do, so these run without Maester's dependencies.
     Import-Module "$PSScriptRoot/../../../lib/Maester.Engine.dll" -Force
+    # Times show in the computer's time zone; pin UTC so the expected text is the same everywhere.
+    [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::TimeZone = [System.TimeZoneInfo]::Utc
 
     $script:tenant = 'fa4efa4e-0000-4000-8000-000000000000'
     $script:root = Join-Path $TestDrive 'store'
@@ -146,19 +148,117 @@ Describe 'MtBackupBrowser' {
         $script:model.TenantName | Should -BeNullOrEmpty
     }
 
-    It 'lists the products first, with their types and objects below' {
+    It 'lists the products, then their types, with the objects of the selected type in their own pane' {
         $names = [System.Collections.Generic.Dictionary[string, string]]::new()
         $names['entra'] = 'Entra ID'
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model, $names)
         $frame = Get-Frame -Browser $browser
         $frame | Should -Match '▾ Entra ID'
-        $frame | Should -Match 'Maester Backup|█▀▄ ▄▀█ █▀▀ █▄▀'
-        # Left moves from the object to its type, closes the type, moves to the product and closes it.
-        foreach ($i in 1..4) { Send-Key -Browser $browser -Key 'LeftArrow' }
+        $frame | Should -Match '█▀▄ ▄▀█ █▀▀ █▄▀'
+        $frame | Should -Match '◆ Objects  1'
+        $browser.TreeLabels | Should -Not -Contain '    Require MFA'
+        # Left from a type goes to its product, and closes it.
+        Send-Key -Browser $browser -Key 'LeftArrow'
+        Send-Key -Browser $browser -Key 'LeftArrow'
         $browser.SelectedType | Should -BeNullOrEmpty
         Get-Frame -Browser $browser | Should -Match '▸ Entra ID'
         Send-Key -Browser $browser -Key 'E' -Char 'e'
-        Get-Frame -Browser $browser -Height 40 | Should -Match 'Head office'
+        Get-Frame -Browser $browser | Should -Match '· named-location'
+    }
+
+    It 'moves from the types to the objects to the JSON with the arrows' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        Send-Key -Browser $browser -Key 'RightArrow'
+        Send-Key -Browser $browser -Key 'RightArrow'
+        Send-Key -Browser $browser -Key 'DownArrow'
+        Get-Frame -Browser $browser | Should -Match '"conditions": \{'
+        Send-Key -Browser $browser -Key 'LeftArrow'
+        Send-Key -Browser $browser -Key 'LeftArrow'
+        Send-Key -Browser $browser -Key 'DownArrow'
+        $browser.SelectedType.Type | Should -Be 'entra/named-location'
+        $browser.SelectedObject.Name | Should -Be 'Head office'
+    }
+
+    It 'filters the objects of a type with / in the objects pane' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        $browser.SelectedType.Type | Should -Be 'entra/conditional-access-policy'
+        Send-Key -Browser $browser -Key 'RightArrow'
+        Send-Key -Browser $browser -Key 'Oem2' -Char '/'
+        foreach ($c in 'zzz'.ToCharArray()) { Send-Key -Browser $browser -Key 'Z' -Char $c }
+        $browser.Objects.Count | Should -Be 0
+        Get-Frame -Browser $browser | Should -Match '0 of 1  /zzz'
+        Send-Key -Browser $browser -Key 'Escape'
+        $browser.Objects.Count | Should -Be 1
+    }
+
+    It 'searches inside the objects and shows what it finds' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        $browser.SynchronousSearch = $true
+        Send-Key -Browser $browser -Key 'S' -Char 's'
+        $browser.SearchOpen | Should -BeTrue
+        # A value only inside the object (the policy's includeUsers), not its name.
+        foreach ($c in 'all'.ToCharArray()) { Send-Key -Browser $browser -Key 'A' -Char $c }
+        $browser.Search.Done | Should -BeTrue
+        $browser.Search.Found | Should -Be 1
+        $frame = Get-Frame -Browser $browser
+        $frame | Should -Match 'Searched 1 objects'
+        $frame | Should -Match 'Require MFA\s+conditions\.users\.includeUsers\[0\]  All'
+        # Wider: the whole product, then the whole backup.
+        Send-Key -Browser $browser -Key 'Tab' -Char "`t"
+        $browser.Search.Total | Should -Be 2
+        Send-Key -Browser $browser -Key 'Backspace'
+        Send-Key -Browser $browser -Key 'Backspace'
+        Send-Key -Browser $browser -Key 'Backspace'
+        foreach ($c in 'head'.ToCharArray()) { Send-Key -Browser $browser -Key 'A' -Char $c }
+        $browser.Search.Found | Should -Be 1
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        $browser.SearchOpen | Should -BeFalse
+        $browser.SelectedType.Type | Should -Be 'entra/named-location'
+        $browser.SelectedObject.Name | Should -Be 'Head office'
+    }
+
+    It 'finds an object by a value in a large type while it reads' {
+        $root = (New-Item -ItemType Directory -Force -Path (Join-Path $TestDrive 'users')).FullName
+        $users = [Maester.Engine.Backup.MtBackupStore]::Open($root)
+        $entries = foreach ($n in 1..300) {
+            $key = 'fa4efa4e-0000-4000-8000-{0:d12}' -f $n
+            $json = '{"displayName":"User ' + $n + '","id":"' + $key + '","userPrincipalName":"user' + $n + '@fabrikam.example"}'
+            $r = $users.WriteObject('entra/user', 'v1.0', '/users', $key, "User $n", $json, [string[]]@())
+            [ordered]@{ key = $r.Key; name = $r.Name; sha256 = $r.Sha256; contentHash = $r.ContentHash }
+        }
+        $id = "20261220T010000Z_$($script:tenant)"
+        $manifest = [ordered]@{
+            formatVersion = '1.0.0'; snapshotId = $id; tenantId = $script:tenant
+            startedAt = '2026-12-20T01:00:00Z'; completedAt = '2026-12-20T01:01:00Z'; maesterVersion = '3.1.0'; status = 'complete'
+            types = @([ordered]@{ type = 'entra/user'; status = 'complete'; count = 300; objects = @($entries) })
+            gaps = @()
+        }
+        $null = $users.WriteManifest(($manifest | ConvertTo-Json -Depth 10))
+        $usersModel = [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::new($users, $script:tenant)
+        $search = [Maester.Engine.Backup.Browser.MtBackupSearch]::new($usersModel, $id, [string[]]@('entra/user'), 'USER217@fabrikam')
+        $search.Start()
+        $deadline = [DateTime]::UtcNow.AddSeconds(30)
+        while (-not $search.Done -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 20 }
+        $search.Done | Should -BeTrue
+        $search.Searched | Should -Be 300
+        $search.Hits.Count | Should -Be 1
+        $search.Hits[0].Object.Name | Should -Be 'User 217'
+        $search.Hits[0].Field | Should -Be 'userPrincipalName'
+
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($usersModel)
+        Get-Frame -Browser $browser | Should -Match 'Objects  300'
+    }
+
+    It 'shows times in the computer''s time zone' {
+        try {
+            [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::TimeZone = [System.TimeZoneInfo]::CreateCustomTimeZone('Test', [TimeSpan]::FromHours(11), 'Test', 'Test')
+            [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::FormatTime([DateTime]::new(2026, 12, 20, 20, 30, 0, [DateTimeKind]::Utc)) | Should -Be '2026-12-21 07:30'
+            [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::FormatOffset([DateTime]::new(2026, 12, 20, 20, 30, 0, [DateTimeKind]::Utc)) | Should -Be 'UTC+11'
+            $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+            Get-Frame -Browser $browser | Should -Match '2026-12-22 12:00 UTC\+11'
+        } finally {
+            [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::TimeZone = [System.TimeZoneInfo]::Utc
+        }
     }
 
     It 'filters the tree with /' {
@@ -206,15 +306,14 @@ Describe 'MtBackupBrowser' {
         Get-Frame -Browser $browser | Should -Match '2026-12-21 01:00 v2 │   "state": "enabled"'
     }
 
-    It 'opens a type with a mouse click and quits on q' {
+    It 'selects a type with a mouse click and quits on q' {
         $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
         $lines = (Get-Frame -Browser $browser) -split "`n"
-        $row = [array]::FindIndex($lines, [Predicate[string]] { param($line) $line -match '▸ named-location' })
+        $row = [array]::FindIndex($lines, [Predicate[string]] { param($line) $line -match '· named-location' })
         $row | Should -BeGreaterThan 0
         $click = [Maester.Engine.Backup.Browser.MtInput]@{ Kind = 'Mouse'; Mouse = 'Press'; X = 6; Y = $row; Button = 0 }
         $browser.Handle($click) | Should -BeTrue
         $browser.SelectedType.Type | Should -Be 'entra/named-location'
-        Get-Frame -Browser $browser | Should -Match '▾ named-location'
         Get-Frame -Browser $browser | Should -Match 'Head office'
         $browser.Handle([Maester.Engine.Backup.Browser.MtInput]::FromKey('Q', 'q', 0)) | Should -BeFalse
     }

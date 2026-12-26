@@ -187,6 +187,15 @@ namespace Maester.Engine.Backup.Browser
             return rows;
         }
 
+        /// <summary>
+        /// The stored envelope of an object, read from the store without keeping it. Safe to call from another thread
+        /// (search reads every object of a type this way, which would not fit in the cache).
+        /// </summary>
+        public string ReadEnvelopeUncached(string sha256)
+        {
+            return string.IsNullOrEmpty(sha256) ? null : _store.ReadObject(sha256);
+        }
+
         /// <summary>The stored envelope of an object, by its SHA-256.</summary>
         public string ReadEnvelope(string sha256)
         {
@@ -417,10 +426,23 @@ namespace Maester.Engine.Backup.Browser
             return data;
         }
 
-        /// <summary>A backup's time as the browser shows it (UTC).</summary>
+        /// <summary>The time zone the browser shows times in: the computer's own, unless a test sets another.</summary>
+        public static TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
+
+        /// <summary>A time as the browser shows it, in <see cref="TimeZone"/>.</summary>
         public static string FormatTime(DateTime timestamp)
         {
-            return timestamp.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            return TimeZoneInfo.ConvertTimeFromUtc(timestamp.ToUniversalTime(), TimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The offset of <see cref="TimeZone"/> from UTC at a time, such as UTC+11 or UTC+5:30 (UTC when it is UTC).</summary>
+        public static string FormatOffset(DateTime timestamp)
+        {
+            var offset = TimeZone.GetUtcOffset(timestamp.ToUniversalTime());
+            if (offset == TimeSpan.Zero) return "UTC";
+            string sign = offset < TimeSpan.Zero ? "-" : "+";
+            var abs = offset.Duration();
+            return "UTC" + sign + abs.Hours.ToString(CultureInfo.InvariantCulture) + (abs.Minutes == 0 ? string.Empty : ":" + abs.Minutes.ToString("00", CultureInfo.InvariantCulture));
         }
 
         private sealed class SnapshotData
