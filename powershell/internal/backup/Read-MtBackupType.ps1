@@ -4,12 +4,13 @@
     Internal: Reads every object of one Graph catalogue entry, with its children, for Backup-MtTenant.
 
     .DESCRIPTION
-    Reads the entry's list (or its one object, for a singleton) through Invoke-MtGraphRequest, then each child for
-    all parents at once (Read-MtBackupGraphChild). An entry with the header ConsistencyLevel: eventual is an advanced
+    Reads the entry's list (or its one object, for a singleton) through Invoke-MtGraphRequest -OutputType Json, so
+    each object is the JSON text Graph sent, then each child for all parents at once (Read-MtBackupGraphChild). An entry with the header ConsistencyLevel: eventual is an advanced
     query, so the list read also sends $count=true. Writes nothing: Backup-MtTenant writes the objects it returns.
 
-    Returns Type, Status (complete, partial, failed, notLicensed or forbidden), Objects (Key, Name, Value: an ordered
-    dictionary with the children merged under their property) and Gaps (type, key, reason, detail).
+    Returns Type, Status (complete, partial, failed, notLicensed or forbidden), Objects (Key, Name, Value: a
+    System.Text.Json node of the object with the children merged under their property, see ConvertTo-MtBackupNode)
+    and Gaps (type, key, reason, detail).
 
     A failed list read is a gap for the type, with the status Get-MtBackupGraphError gives it. A failed child read is
     a gap for its parent, the object is kept without that child, and the type is partial.
@@ -34,7 +35,7 @@
     $objects = [System.Collections.Generic.List[object]]::new()
     $result = [pscustomobject]@{ Type = $type; Status = 'complete'; Objects = $objects; Gaps = $gaps }
 
-    $request = @{ RelativeUri = ([string]$source.path).TrimStart('/'); ApiVersion = $apiVersion }
+    $request = @{ RelativeUri = ([string]$source.path).TrimStart('/'); ApiVersion = $apiVersion; OutputType = 'Json' }
     if ($source.select) { $request.Select = [string[]]@($source.select) }
     if ($source.filter) { $request.Filter = [string]$source.filter }
     $query = @{}
@@ -65,22 +66,33 @@
         return $result
     }
 
+    # The text of a top-level property of the object: a string as it is, anything else as JSON. $null when absent.
+    $readText = {
+        param($Node, [string] $Name)
+        if (-not $Name -or $Node -isnot [System.Text.Json.Nodes.JsonObject]) { return $null }
+        $propertyNode = $null
+        if (-not $Node.TryGetPropertyValue($Name, [ref] $propertyNode) -or $null -eq $propertyNode) { return $null }
+        if ($propertyNode.GetValueKind() -eq [System.Text.Json.JsonValueKind]::String) { return $propertyNode.GetValue[string]() }
+        return $propertyNode.ToJsonString()
+    }
+
     $keyProperty = [string]$Entry.key
     $nameProperty = [string]$Entry.name
     foreach ($item in $items) {
-        if ($null -eq $item) { continue }
-        $value = ConvertTo-MtBackupValue -InputObject $item -RemoveAnnotation
+        if ([string]::IsNullOrWhiteSpace($item)) { continue }
+        $value = ConvertTo-MtBackupNode -Json $item -RemoveAnnotation
         if ($source.singleton) {
             $key = ''
         } else {
-            $key = if ($keyProperty -and $value -is [System.Collections.IDictionary] -and $value.Contains($keyProperty)) { [string]$value[$keyProperty] } else { $null }
+            $key = & $readText $value $keyProperty
             if ([string]::IsNullOrEmpty($key)) {
                 $result.Status = 'partial'
                 $gaps.Add([ordered]@{ type = $type; key = $null; reason = 'failed'; detail = "An object has no value for its key property '$keyProperty'. It was not stored." })
                 continue
             }
         }
-        $name = if ($nameProperty -and $value -is [System.Collections.IDictionary] -and $value.Contains($nameProperty)) { [string]$value[$nameProperty] } elseif ($source.singleton) { [string]$Entry.displayName } else { $key }
+        $name = & $readText $value $nameProperty
+        if ($null -eq $name) { $name = if ($source.singleton) { [string]$Entry.displayName } else { $key } }
         $objects.Add([pscustomobject]@{ Key = $key; Name = $name; Value = $value })
     }
 
@@ -94,7 +106,7 @@
                 $gaps.Add([ordered]@{ type = $type; key = $object.Key; reason = $childValue.Error.Reason; detail = "$($child.property): $($childValue.Error.Detail)" })
                 continue
             }
-            $object.Value[[string]$child.property] = $childValue.Value
+            if ($object.Value -is [System.Text.Json.Nodes.JsonObject]) { $object.Value[[string]$child.property] = $childValue.Value }
         }
     }
     return $result

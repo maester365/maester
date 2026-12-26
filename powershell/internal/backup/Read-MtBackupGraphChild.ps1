@@ -13,8 +13,10 @@
     A batch stops at the first request that fails, after it has cached the others in its chunk. The read of each uri
     on its own then gives the error of that uri alone, so one parent's failure never hides its siblings' children.
 
-    Returns a hashtable: parent key -> @{ Value; Error }. Value is the child's value as it is stored (an object for a
-    single child, an array otherwise, the sorted ids for an ids child); Error is the Get-MtBackupGraphError result of
+    The reads use -OutputType Json, so each entry is the JSON text Graph sent and nothing in it is reinterpreted.
+
+    Returns a hashtable: parent key -> @{ Value; Error }. Value is the child's value as it is stored, a
+    System.Text.Json node (an object for a single child, an array otherwise, the sorted ids for an ids child); Error is the Get-MtBackupGraphError result of
     a read that failed and was not in ignoreErrors, or $null. A read that failed with an error in ignoreErrors gets
     the empty value ($null for a single child, an empty array otherwise).
 
@@ -45,7 +47,8 @@
     if ($ParentKey.Count -eq 0) { return $result }
 
     $apiVersion = if ($Child.apiVersion) { [string]$Child.apiVersion } else { $DefaultApiVersion }
-    $request = @{ ApiVersion = $apiVersion }
+    # Json, for the batch that fills the cache too: responses are cached per output type.
+    $request = @{ ApiVersion = $apiVersion; OutputType = 'Json' }
     if ($Child.select) { $request.Select = [string[]]@($Child.select) }
 
     $uriByKey = [ordered]@{}
@@ -70,20 +73,37 @@
         $entry = @{ Value = $null; Error = $null }
         try {
             $items = @(Invoke-MtGraphRequest -RelativeUri $uriByKey[$key] @request)
+            $items = @($items | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
             if ($Child.ids) {
-                [string[]] $ids = @($items | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.id } } | Where-Object { $_ } | ForEach-Object { [string]$_ })
+                # An entry is an object with an id, or (for a collection of references) the id itself.
+                $idList = [System.Collections.Generic.List[string]]::new()
+                foreach ($item in $items) {
+                    $itemNode = ConvertTo-MtBackupNode -Json $item
+                    # Assigned, not piped: a JSON object or array is enumerable and an if expression would unroll it.
+                    $idNode = $itemNode
+                    if ($itemNode -is [System.Text.Json.Nodes.JsonObject]) { $idNode = $itemNode['id'] }
+                    if ($idNode -is [System.Text.Json.Nodes.JsonValue] -and $idNode.GetValueKind() -eq [System.Text.Json.JsonValueKind]::String) {
+                        $id = $idNode.GetValue[string]()
+                        if ($id) { $idList.Add($id) }
+                    }
+                }
+                [string[]] $ids = $idList.ToArray()
                 [System.Array]::Sort($ids, [System.StringComparer]::Ordinal)
-                $entry.Value = $ids
+                $idArray = [System.Text.Json.Nodes.JsonArray]::new()
+                foreach ($id in $ids) { $idArray.Add([System.Text.Json.Nodes.JsonValue]::Create([string]$id)) }
+                $entry.Value = $idArray
             } elseif ($Child.single) {
-                $entry.Value = if ($items.Count -gt 0) { ConvertTo-MtBackupValue -InputObject $items[0] -RemoveAnnotation } else { $null }
+                if ($items.Count -gt 0) { $entry.Value = ConvertTo-MtBackupNode -Json $items[0] -RemoveAnnotation }
             } else {
-                $entry.Value = [object[]]@($items | ForEach-Object { ConvertTo-MtBackupValue -InputObject $_ -RemoveAnnotation })
+                $array = [System.Text.Json.Nodes.JsonArray]::new()
+                foreach ($item in $items) { $array.Add((ConvertTo-MtBackupNode -Json $item -RemoveAnnotation)) }
+                $entry.Value = $array
             }
         } catch {
             $errorInfo = Get-MtBackupGraphError -ErrorRecord $_
             if (Test-MtBackupIgnoredError -ErrorInfo $errorInfo -IgnoreError @($Child.ignoreErrors)) {
                 Write-Verbose "Backup: $($Child.property) of '$key' is not configured ($($errorInfo.Detail))."
-                $entry.Value = if ($Child.single) { $null } else { , [object[]]@() }
+                if (-not $Child.single) { $entry.Value = [System.Text.Json.Nodes.JsonArray]::new() }
             } else {
                 $entry.Error = $errorInfo
             }

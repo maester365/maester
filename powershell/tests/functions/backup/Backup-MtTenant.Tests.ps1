@@ -19,11 +19,14 @@ Describe 'Backup-MtTenant' {
         $script:LockReleased = $false
         $script:Responses = @{
             'beta|identity/conditionalAccess/policies' = @(
-                [pscustomobject]@{ '@odata.context' = 'ctx'; id = 'fa4efa4e-0000-4000-8000-00000000ca02'; displayName = 'Second'; modifiedDateTime = [datetime]::new(2026, 11, 2, 9, 30, 0, [System.DateTimeKind]::Utc) }
+                # JSON text, as Invoke-MtGraphRequest -OutputType Json returns it: a date with trailing zeros in its
+                # fraction, and a displayName that only looks like a date.
+                '{"@odata.context":"ctx","id":"fa4efa4e-0000-4000-8000-00000000ca02","displayName":"2026-01-01","modifiedDateTime":"2026-01-01T00:00:00.1200000Z"}'
                 [pscustomobject]@{ '@odata.context' = 'ctx'; id = 'fa4efa4e-0000-4000-8000-00000000ca01'; displayName = 'First' }
             )
             'v1.0|identity/conditionalAccess/namedLocations' = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000b001'; displayName = 'Offices' })
-            'beta|policies/authorizationPolicy' = [pscustomobject]@{ '@odata.context' = 'ctx'; id = 'authorizationPolicy'; displayName = 'Authorization Policy'; allowInvitesFrom = 'everyone' }
+            # A singleton with a value property of its own, which must be stored whole.
+            'beta|policies/authorizationPolicy' = '{"@odata.context":"https://graph.microsoft.com/beta/$metadata#policies/authorizationPolicy/$entity","id":"authorizationPolicy","displayName":"Authorization Policy","allowInvitesFrom":"everyone","value":[{"name":"x"}]}'
             'beta|deviceManagement/deviceConfigurations' = @(
                 [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000d001'; displayName = 'Windows' }
                 [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000d002'; displayName = 'iOS' }
@@ -59,7 +62,8 @@ Describe 'Backup-MtTenant' {
             if (-not $script:Responses.ContainsKey($key)) { throw "No mock response for $key" }
             $response = $script:Responses[$key]
             if ($response -is [System.Management.Automation.ErrorRecord]) { throw $response }
-            $response
+            # Invoke-MtGraphRequest -OutputType Json returns the JSON text of each object.
+            foreach ($item in @($response)) { if ($item -is [string]) { $item } else { ConvertTo-Json -InputObject $item -Depth 20 -Compress } }
         }
     }
 
@@ -101,11 +105,13 @@ Describe 'Backup-MtTenant' {
         @($m.gaps).Count | Should -Be 0
     }
 
-    It 'stores the object without @odata.context, with UTC dates, and passes the catalogue''s volatile properties' {
+    It 'stores the object as Graph wrote it, without @odata.context, and passes the catalogue''s volatile properties' {
         $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type 'entra/conditional-access-policy'
         $second = $script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000ca02'
         $second.Json | Should -Not -Match '@odata.context'
-        $second.Json | Should -BeLike '*"modifiedDateTime":"2026-11-02T09:30:00Z"*'
+        $second.Json | Should -BeLike '*"modifiedDateTime":"2026-01-01T00:00:00.1200000Z"*'
+        $second.Json | Should -BeLike '*"displayName":"2026-01-01"*'
+        $second.Name | Should -BeExactly '2026-01-01'
         $second.Volatile | Should -Be @('modifiedDateTime')
         $second.ApiVersion | Should -Be 'beta'
         $second.Source | Should -Be '/identity/conditionalAccess/policies'
@@ -116,7 +122,10 @@ Describe 'Backup-MtTenant' {
         $script:Written.Count | Should -Be 1
         $script:Written[0].Key | Should -Be ''
         $script:Written[0].Name | Should -Be 'Authorization Policy'
-        ($script:Written[0].Json | ConvertFrom-Json).allowInvitesFrom | Should -Be 'everyone'
+        $singleton = $script:Written[0].Json | ConvertFrom-Json -AsHashtable
+        $singleton.allowInvitesFrom | Should -Be 'everyone'
+        $singleton.value[0].name | Should -Be 'x'
+        $singleton.ContainsKey('@odata.context') | Should -BeFalse
     }
 
     It 'merges each child under its property, matched to its own parent' {
@@ -141,6 +150,8 @@ Describe 'Backup-MtTenant' {
     It 'never bypasses the session cache' {
         $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath
         Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0 -ParameterFilter { $DisableCache }
+        # Every read asks for the JSON text Graph sent, the batch that fills the cache for the children included.
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0 -ParameterFilter { $OutputType -ne 'Json' }
     }
 
     It 'filters by -Type and -Service and records the other types as skipped' {
