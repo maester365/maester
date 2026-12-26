@@ -1,0 +1,14 @@
+{
+  "note": "No agent users.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/microsoft.graph.agentuser?$select=id",
+    "key": "GET v1.0/users/microsoft.graph.agentuser?$select=id"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

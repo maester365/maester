@@ -44,7 +44,7 @@
             $script:UntrustedExtId = 'aaaaaaaa-0000-4000-8000-000000000002'
         }
 
-        It 'excludes #EXT# member users whose home tenant has inbound MFA trust enabled' {
+        It 'excludes ExternalAzureAD #EXT# member users whose home tenant has inbound MFA trust enabled' {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
                 if ($RelativeUri -like 'reports/*') {
                     return @([pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice MTO'; userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false })
@@ -57,9 +57,14 @@
                 }
                 if ($RelativeUri -eq 'users') {
                     return @([pscustomobject]@{
-                            id         = $script:TrustedExtId
-                            identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:TrustedTenantId)/" })
+                            id                = $script:TrustedExtId
+                            mail              = 'alice@home.com'
+                            userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'
+                            identities        = @([pscustomobject]@{ signInType = 'userPrincipalName'; issuer = 'ExternalAzureAD'; issuerAssignedId = 'alice_home.com#EXT#@resource.onmicrosoft.com' })
                         })
+                }
+                if ($RelativeUri -eq "tenantRelationships/findTenantInformationByDomainName(domainName='home.com')") {
+                    return [pscustomobject]@{ tenantId = $script:TrustedTenantId; defaultDomainName = 'home.com' }
                 }
                 return @()
             }
@@ -69,7 +74,7 @@
             $script:TestResult | Should -Match $script:TrustedTenantId
         }
 
-        It 'keeps #EXT# member users from partners that do not trust MFA even when default trust is enabled' {
+        It 'keeps ExternalAzureAD #EXT# member users from partners that do not trust MFA even when default trust is enabled' {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
                 if ($RelativeUri -like 'reports/*') {
                     return @(
@@ -85,9 +90,15 @@
                 }
                 if ($RelativeUri -eq 'users') {
                     return @(
-                        [pscustomobject]@{ id = $script:TrustedExtId; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:TrustedTenantId)/" }) }
-                        [pscustomobject]@{ id = $script:UntrustedExtId; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:UntrustedTenantId)/" }) }
+                        [pscustomobject]@{ id = $script:TrustedExtId; mail = 'alice@trusted.com'; userPrincipalName = 'alice_trusted.com#EXT#@resource.onmicrosoft.com'; identities = @([pscustomobject]@{ signInType = 'userPrincipalName'; issuer = 'ExternalAzureAD' }) }
+                        [pscustomobject]@{ id = $script:UntrustedExtId; mail = $null; userPrincipalName = 'bob_untrusted.com#EXT#@resource.onmicrosoft.com'; identities = @([pscustomobject]@{ signInType = 'userPrincipalName'; issuer = 'ExternalAzureAD' }) }
                     )
+                }
+                if ($RelativeUri -eq "tenantRelationships/findTenantInformationByDomainName(domainName='trusted.com')") {
+                    return [pscustomobject]@{ tenantId = $script:TrustedTenantId }
+                }
+                if ($RelativeUri -eq "tenantRelationships/findTenantInformationByDomainName(domainName='untrusted.com')") {
+                    return [pscustomobject]@{ tenantId = $script:UntrustedTenantId }
                 }
                 return @()
             }
@@ -95,6 +106,27 @@
             Test-MtCisAllMembersMfaCapable | Should -BeFalse
             $script:TestResult | Should -Match 'bob\\_untrusted\.com'
             $script:TestResult | Should -Not -Match 'alice\\_trusted\.com'
+            $script:TestResult | Should -Match 'Excluded 1 external'
+        }
+
+        It 'also supports GUID-bearing federated identity issuers without extra domain lookups' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice Fed'; userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false })
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/default') {
+                    return [pscustomobject]@{ inboundTrust = [pscustomobject]@{ isMfaAccepted = $false } }
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/partners') {
+                    return @([pscustomobject]@{ tenantId = $script:TrustedTenantId; inboundTrust = [pscustomobject]@{ isMfaAccepted = $true } })
+                }
+                if ($RelativeUri -eq 'users') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:TrustedTenantId)/" }) })
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeTrue
             $script:TestResult | Should -Match 'Excluded 1 external'
         }
 
@@ -111,6 +143,82 @@
 
             Test-MtCisAllMembersMfaCapable | Should -BeFalse
             $script:TestResult | Should -Match 'alice\\_home\.com'
+        }
+
+        It 'fails safe and reports #EXT# users when user identity lookup fails even with default MFA trust enabled' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice MTO'; userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false })
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/default') {
+                    return [pscustomobject]@{ inboundTrust = [pscustomobject]@{ isMfaAccepted = $true } }
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/partners') {
+                    return @()
+                }
+                if ($RelativeUri -eq 'users') {
+                    throw '403 Forbidden'
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeFalse
+            $script:TestResult | Should -Match 'alice\\_home\.com'
+            $script:TestResult | Should -Not -Match 'Excluded'
+        }
+
+        It 'fails safe and reports ExternalAzureAD #EXT# users when findTenantInformationByDomainName fails even with default MFA trust enabled' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice MTO'; userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false })
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/default') {
+                    return [pscustomobject]@{ inboundTrust = [pscustomobject]@{ isMfaAccepted = $true } }
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/partners') {
+                    return @()
+                }
+                if ($RelativeUri -eq 'users') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; mail = 'alice@home.com'; identities = @([pscustomobject]@{ signInType = 'userPrincipalName'; issuer = 'ExternalAzureAD' }) })
+                }
+                if ($RelativeUri -like 'tenantRelationships/findTenantInformationByDomainName*') {
+                    throw '403 Forbidden (CrossTenantInformation.ReadBasic.All required)'
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeFalse
+            $script:TestResult | Should -Match 'alice\\_home\.com'
+            $script:TestResult | Should -Not -Match 'Excluded'
+        }
+
+        It 'does not exclude non-Entra external identities (e.g. google.com, MicrosoftAccount) even when default MFA trust is enabled' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @(
+                        [pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Carol Google'; userPrincipalName = 'carol_gmail.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false }
+                        [pscustomobject]@{ id = $script:UntrustedExtId; userType = 'Member'; userDisplayName = 'Dave MSA'; userPrincipalName = 'dave_outlook.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false }
+                    )
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/default') {
+                    return [pscustomobject]@{ inboundTrust = [pscustomobject]@{ isMfaAccepted = $true } }
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/partners') {
+                    return @()
+                }
+                if ($RelativeUri -eq 'users') {
+                    return @(
+                        [pscustomobject]@{ id = $script:TrustedExtId; mail = 'carol@gmail.com'; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = 'google.com' }) }
+                        [pscustomobject]@{ id = $script:UntrustedExtId; mail = 'dave@outlook.com'; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = 'MicrosoftAccount' }) }
+                    )
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeFalse
+            $script:TestResult | Should -Match 'carol\\_gmail\.com'
+            $script:TestResult | Should -Match 'dave\\_outlook\.com'
+            $script:TestResult | Should -Not -Match 'Excluded'
         }
     }
 }

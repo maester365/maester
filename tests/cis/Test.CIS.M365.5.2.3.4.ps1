@@ -100,22 +100,66 @@
         }
 
         $hasAnyTrustedPartner = @($partnerMfaTrust.Values | Where-Object { $_ -eq $true }).Count -gt 0
-        $hasAnyUntrustedPartner = @($partnerMfaTrust.Values | Where-Object { $_ -eq $false }).Count -gt 0
         if ($crossTenantReadSucceeded -and ($defaultTrustsMfa -or $hasAnyTrustedPartner)) {
             $homeTenantByUserId = @{}
+            $tenantIdByDomain = @{}
+            $candidateUpnById = @{}
+            foreach ($extCandidate in $externalCandidates) {
+                if ($extCandidate -and $extCandidate.id) {
+                    $candidateUpnById[[string]$extCandidate.id] = [string]$extCandidate.userPrincipalName
+                }
+            }
             $extUserIds = @($externalCandidates | ForEach-Object { [string]$_.id } | Where-Object { $_ } | Select-Object -Unique)
             if ($extUserIds.Count -gt 0) {
                 try {
-                    $extUsers = @(Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri 'users' -UniqueId $extUserIds -Select @('id', 'identities') -ErrorAction Stop)
+                    $extUsers = @(Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri 'users' -UniqueId $extUserIds -Select @('id', 'mail', 'userPrincipalName', 'identities') -ErrorAction Stop)
                     foreach ($extUser in $extUsers) {
                         if (-not $extUser -or -not $extUser.id) { continue }
                         $homeTenantId = $null
+                        $isExternalEntraIdentity = $false
                         foreach ($identity in @($extUser.identities)) {
-                            if ($identity -and $identity.signInType -ne 'userPrincipalName' -and [string]$identity.issuer -match '\b([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\b') {
+                            if (-not $identity) { continue }
+                            if ($identity.signInType -ne 'userPrincipalName' -and [string]$identity.issuer -match '\b([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\b') {
                                 $homeTenantId = $Matches[1].ToLowerInvariant()
                                 break
                             }
+                            if ([string]$identity.issuer -eq 'ExternalAzureAD') {
+                                $isExternalEntraIdentity = $true
+                            }
                         }
+
+                        if (-not $homeTenantId -and $isExternalEntraIdentity) {
+                            $homeDomain = $null
+                            if ([string]$extUser.mail -match '@([^@\s]+)$') {
+                                $homeDomain = $Matches[1].ToLowerInvariant()
+                            } else {
+                                $upnForDomain = if ($extUser.userPrincipalName) { [string]$extUser.userPrincipalName } elseif ($candidateUpnById.ContainsKey([string]$extUser.id)) { $candidateUpnById[[string]$extUser.id] } else { '' }
+                                if ($upnForDomain -match '^(.+)#EXT#@') {
+                                    $upnPrefix = $Matches[1]
+                                    $lastUnderscore = $upnPrefix.LastIndexOf('_')
+                                    if ($lastUnderscore -ge 0 -and $lastUnderscore -lt ($upnPrefix.Length - 1)) {
+                                        $homeDomain = $upnPrefix.Substring($lastUnderscore + 1).ToLowerInvariant()
+                                    }
+                                }
+                            }
+
+                            if ($homeDomain -and $homeDomain -match '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$') {
+                                if (-not $tenantIdByDomain.ContainsKey($homeDomain)) {
+                                    $tenantIdByDomain[$homeDomain] = $null
+                                    try {
+                                        $escapedDomain = $homeDomain -replace "'", "''"
+                                        $tenantInfo = Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri "tenantRelationships/findTenantInformationByDomainName(domainName='$escapedDomain')" -ErrorAction Stop
+                                        if ($tenantInfo -and $tenantInfo.tenantId) {
+                                            $tenantIdByDomain[$homeDomain] = [string]$tenantInfo.tenantId.ToLowerInvariant()
+                                        }
+                                    } catch {
+                                        Write-Verbose "Could not resolve home tenant ID for external domain '$homeDomain': $($_.Exception.Message)"
+                                    }
+                                }
+                                $homeTenantId = $tenantIdByDomain[$homeDomain]
+                            }
+                        }
+
                         if ($homeTenantId) {
                             $homeTenantByUserId[[string]$extUser.id] = $homeTenantId
                         }
@@ -140,13 +184,11 @@
                     } else {
                         $isTrusted = $defaultTrustsMfa
                     }
-                } elseif ($defaultTrustsMfa -and -not $hasAnyUntrustedPartner) {
-                    $isTrusted = $true
                 }
 
                 if ($isTrusted) {
                     $trustedExternalExcluded.Add($candidate)
-                    if ($homeTenantId) { $null = $trustedHomeTenants.Add($homeTenantId) }
+                    $null = $trustedHomeTenants.Add($homeTenantId)
                 } else {
                     $remaining.Add($candidate)
                 }
