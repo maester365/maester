@@ -196,6 +196,13 @@
                     Write-Debug "Exchange Online: $false"
                 }
             }
+            if (-not $IsConnected) {
+                $restConnection = Get-MtServiceRestConnectionSummary -Service ExchangeOnline
+                if ($restConnection) {
+                    $MtConnections.ExchangeOnline = $restConnection
+                    $IsConnected = $true
+                }
+            }
             Write-Verbose "Exchange Online: $IsConnected"
             if (!$IsConnected) { $ConnectionState = $false }
         }
@@ -212,6 +219,13 @@
                 } catch {
                     # Re-test
                     Write-Debug "Security & Compliance: $false"
+                }
+            }
+            if (-not $IsConnected) {
+                $restConnection = Get-MtServiceRestConnectionSummary -Service SecurityCompliance
+                if ($restConnection) {
+                    $MtConnections.ExchangeOnlineProtection = $restConnection
+                    $IsConnected = $true
                 }
             }
             Write-Verbose "Security & Compliance: $IsConnected"

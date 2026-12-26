@@ -72,6 +72,8 @@
 
    if ($MyInvocation.InvocationName -notmatch '(^|\\)Disconnect-MtGraph$') {
       $__MtSession.TeamsCache = @{}
+      $__MtSession.ServiceTokens = @{}
+      $__MtSession.ServiceCache = @{}
       $__MtSession.TeamsUnifiedSettingsAccessToken = $null
       $__MtSession.TeamsUnifiedSettingsTenantId = $null
       $__MtSession.TeamsEnvironmentName = $null

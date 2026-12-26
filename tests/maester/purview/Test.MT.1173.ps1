@@ -39,9 +39,9 @@
     Write-Verbose "Test-MtPurviewAiSensitivityLabelsForFiles: Checking for sensitivity labels published with the File scope."
 
     try {
-        $labels = Get-Label -ErrorAction Stop
+        $labels = Get-MtExo -Request Label
         # The service returns a 'Force Validate not set' notice for each policy. It doesn't affect the properties read here.
-        $labelPolicies = Get-LabelPolicy -ErrorAction Stop -WarningAction SilentlyContinue
+        $labelPolicies = Get-MtExo -Request LabelPolicy
 
         # A label policy is "published" when it is in Enforce mode AND, when the Enabled property is exposed by
         # the SCC schema, it is also enabled. Some tenant/SCC versions omit Enabled entirely on label policies,

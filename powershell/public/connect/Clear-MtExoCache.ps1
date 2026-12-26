@@ -24,4 +24,5 @@
 
     $__MtSession.ExoCache = @{}
     $__MtSession.OrcaCache = @{}
+    $__MtSession.ServiceCache = @{}
 }
