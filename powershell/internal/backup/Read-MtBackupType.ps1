@@ -241,10 +241,13 @@
                 }
             }
 
-            # Every object the delta read did not name is as the previous snapshot stored it.
+            # Every object the delta read did not name is as the previous snapshot stored it. Its file must be in the
+            # store (a store copied in part may lack it): the engine would refuse the manifest and end the whole run, so a
+            # missing file makes this type read in full instead.
             foreach ($key in $previous.Keys) {
                 if ($changeRead.Changes.Contains($key)) { continue }
                 $ref = $previous[$key]
+                if (-not (Test-MtBackupObject -Store $Store -Sha256 ([string]$ref.sha256))) { throw "The store has no file for the previous snapshot's $type '$key' ($($ref.sha256))." }
                 $refs.Add([ordered]@{ key = [string]$ref.key; name = [string]$ref.name; sha256 = [string]$ref.sha256; contentHash = [string]$ref.contentHash })
             }
             $result.Delta = [ordered]@{ read = 'incremental'; link = $changeRead.DeltaLink; baseline = [string]$DeltaBase.Baseline; changes = $changeRead.Changes.Count; from = [string]$DeltaBase.SnapshotId }
@@ -256,11 +259,18 @@
         }
     }
 
-    if ($deltaSpec -and ($deltaChildNames.Count -gt 0 -or $deltaSpec.incremental -eq $true)) {
-        # Read before the list, so a change made while the list is read shows in the next incremental run.
+    # -CloudUsersAndGroupsOnly with a filter Graph applies: a delta query takes no such filter (only by id), so its
+    # relationships would come for every object, synced ones too. The children are read for the objects the filtered
+    # list returns, and an incremental entry asks the delta query only for its link, which the next run continues from
+    # (the changes of synced objects it names are left out there by cloudOnly.property).
+    $useDeltaChildren = $deltaChildNames.Count -gt 0 -and -not ($CloudOnly -and $source.cloudOnly -and $source.cloudOnly.filter)
+    if ($deltaSpec -and ($useDeltaChildren -or $deltaSpec.incremental -eq $true)) {
+        # Read before the list, so a change made while the list is read shows in the next incremental run: every object
+        # the list returns is at least as new as the link (unless the session cache answers the list, see
+        # Test-MtBackupCachedRead, in which case Backup-MtTenant keeps no link).
         try {
-            Update-MtBackupView -Phase delta -Detail $(if ($deltaChildNames.Count -gt 0) { "with $($deltaChildNames -join ', ')" } else { 'its delta link' })
-            $deltaRead = Read-MtBackupDelta -Entry $Entry -Latest:($deltaChildNames.Count -eq 0)
+            Update-MtBackupView -Phase delta -Detail $(if ($useDeltaChildren) { "with $($deltaChildNames -join ', ')" } else { 'its delta link' })
+            $deltaRead = Read-MtBackupDelta -Entry $Entry -Latest:(-not $useDeltaChildren)
         } catch {
             $deltaInfo = Get-MtBackupGraphError -ErrorRecord $_
             Write-Verbose "Backup: the delta query of $type failed ($($deltaInfo.Detail)). Its children are read per object, and the next run reads it in full."
@@ -345,7 +355,7 @@
         $property = [string]$child.property
         $childValues = @{}
         $readKeys = [string[]]@($objects.Key)
-        if ($deltaRead -and $deltaChildNames -contains $property) {
+        if ($deltaRead -and $useDeltaChildren -and $deltaChildNames -contains $property) {
             # From the delta read: the ids it returned for each object. An object it did not return (created after it)
             # is read on its own.
             $readKeys = [string[]]@(foreach ($object in $objects) {

@@ -38,9 +38,10 @@
         [Parameter(Mandatory)]
         [string] $Path,
 
-        # The connected Graph endpoint, such as https://graph.microsoft.com.
-        [Parameter()]
-        [string] $GraphEndpoint = 'https://graph.microsoft.com'
+        # The connected Graph endpoint, such as https://graph.microsoft.com (Get-MgEnvironment's GraphEndpoint for the
+        # connection's environment).
+        [Parameter(Mandatory)]
+        [string] $GraphEndpoint
     )
 
     if ([string]::IsNullOrWhiteSpace($DeltaLink) -or $DeltaLink.Length -gt 16384) { return $null }

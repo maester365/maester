@@ -252,6 +252,14 @@
             if ($isCloudOnly -and $source.cloudOnly.filter) { $target = "${target}?`$filter=$($source.cloudOnly.filter)" }
             if ([string]$entry.tier -eq 'directory') { $target = "$target (large data set, paged)" }
             $deltaSelect = @($source.delta.select | Where-Object { $_ })
+            # A filtered cloud-only read takes no relationship from the delta query, which Graph cannot filter.
+            if ($isCloudOnly -and $source.cloudOnly.filter) {
+                $deltaSelect = @()
+                if ($source.delta.incremental -eq $true) {
+                    $target = "GET $apiVersion$($source.path)/delta?`$deltatoken=latest (the delta link only), then $target"
+                    if (-not $Full) { $target += ' (or only the changes since the last snapshot that read it, from its delta link)' }
+                }
+            }
             if ($deltaSelect) {
                 $deltaChildren = @($entry.children | Where-Object { $_ -and $_.ids -and $deltaSelect -contains [string]$_.property })
                 $target = if ($deltaChildren) { "GET $apiVersion$($source.path)/delta (`$select with $($deltaSelect -join ', ')), then $target" } else { "GET $apiVersion$($source.path)/delta?`$deltatoken=latest (the delta link only), then $target" }
@@ -319,10 +327,10 @@
         $typeResults = [System.Collections.Generic.List[object]]::new()
         $incrementalTypes = [System.Collections.Generic.List[string]]::new()
         # Incremental reads: the previous manifests, read once for every type, and the Graph endpoint a delta link
-        # kept in one must name before it is used.
+        # kept in one must name before it is used (resolved once, as Invoke-MtGraphRequest resolves it).
         $manifestCache = @{}
         $graphEndpoint = $null
-        if ($null -eq $__MtSession.BackupDeltaRead) { $__MtSession.BackupDeltaRead = @{} }
+        $graphEndpointResolved = $false
         # The tenant's snapshots before this one, listed once: the changes of each type are counted against the last
         # one that read it (Get-MtBackupPreviousType), with the manifests in the same cache as the delta reads.
         [string[]] $earlierSnapshots = @()
@@ -347,25 +355,34 @@
             $isIncremental = [bool]($entry.source.delta -and $entry.source.delta.incremental -eq $true)
             $deltaBase = $null
             $fingerprint = $null
+            # Whether the record may keep the delta link the read gets: not when the session cache could answer the read
+            # with responses older than that link (Test-MtBackupCachedRead), so no change is skipped by the next run.
+            $keepLink = $true
             if ($isIncremental) {
                 $fingerprint = Get-MtBackupDeltaFingerprint -Entry $entry -CloudOnly:$isCloudOnly
-                $sessionKey = "$tenantId|$typeName"
-                if ($Full) {
+                if (Test-MtBackupCachedRead -Entry $entry) {
+                    # An earlier backup run of the session (or a script that read the same way) cached responses for
+                    # this type. They are used, as every read uses the cache, but they may be older than the delta link
+                    # this run would get, so the type is read in full and its record keeps no link.
+                    $keepLink = $false
+                    Write-Verbose "Backup: $typeName is read in full, from the session cache where it can be, and keeps no delta link: this session has read it before. Clear-MtGraphCache starts afresh."
+                } elseif ($Full) {
                     Write-Verbose "Backup: $typeName is read in full (-Full)."
-                } elseif ($__MtSession.BackupDeltaRead.ContainsKey($sessionKey)) {
-                    # The session cache answers the reads of a run with what an earlier run of the session saw, so a
-                    # second run in the session reads the type in full, mostly from that cache, and keeps the same link.
-                    Write-Verbose "Backup: $typeName was read earlier in this session. It is read in full, from the session cache where it can be."
                 } else {
-                    if ($null -eq $graphEndpoint) {
-                        $environment = (Get-MgContext).Environment
-                        $graphEndpoint = [string](Get-MgEnvironment -Name $(if ($environment) { $environment } else { 'Global' }) -ErrorAction SilentlyContinue).GraphEndpoint
-                        if (-not $graphEndpoint) { $graphEndpoint = 'https://graph.microsoft.com' }
+                    if (-not $graphEndpointResolved) {
+                        $graphEndpointResolved = $true
+                        $environment = [string](Get-MgContext).Environment
+                        if ($environment) { $graphEndpoint = [string](Get-MgEnvironment -Name $environment -ErrorAction SilentlyContinue).GraphEndpoint }
                     }
-                    $found = Get-MtBackupDeltaBase -Store $store -TenantId $tenantId -Entry $entry -Scope $(if ($isCloudOnly) { 'cloudOnly' } else { 'all' }) `
-                        -Fingerprint $fingerprint -GraphEndpoint $graphEndpoint -ManifestCache $manifestCache
-                    $deltaBase = $found.Base
-                    if (-not $deltaBase) { Write-Verbose "Backup: $typeName is read in full: $($found.Reason)." }
+                    if ([string]::IsNullOrEmpty($graphEndpoint)) {
+                        # No endpoint to check a delta link against: never assume one, read in full.
+                        Write-Verbose "Backup: $typeName is read in full: the Graph endpoint of the connection ('$environment') could not be resolved with Get-MgEnvironment."
+                    } else {
+                        $found = Get-MtBackupDeltaBase -Store $store -TenantId $tenantId -Entry $entry -Scope $(if ($isCloudOnly) { 'cloudOnly' } else { 'all' }) `
+                            -Fingerprint $fingerprint -GraphEndpoint $graphEndpoint -ManifestCache $manifestCache
+                        $deltaBase = $found.Base
+                        if (-not $deltaBase) { Write-Verbose "Backup: $typeName is read in full: $($found.Reason)." }
+                    }
                 }
             }
             # The changes of the type are counted against the last snapshot that read it, in the same scope.
@@ -385,7 +402,6 @@
             } catch {
                 $read = [pscustomobject]@{ Type = $typeName; Status = 'failed'; Objects = @(); Gaps = @([ordered]@{ type = $typeName; key = $null; reason = 'failed'; detail = $_.Exception.Message }); Refs = @(); Delta = $null }
             }
-            if ($isIncremental) { $__MtSession.BackupDeltaRead["$tenantId|$typeName"] = $true }
 
             $refs = [System.Collections.Generic.List[object]]::new()
             $isIncrementalRead = [bool]($read.Delta -and $read.Delta.read -eq 'incremental')
@@ -429,7 +445,7 @@
             if ($entry.source.delta) {
                 $deltaInfo = $read.Delta
                 $deltaRecord = [ordered]@{ read = if ($deltaInfo) { [string]$deltaInfo.read } else { 'full' } }
-                if ($isIncremental -and $deltaInfo -and [string]$read.Status -eq 'complete' -and -not [string]::IsNullOrEmpty([string]$deltaInfo.link)) {
+                if ($isIncremental -and $keepLink -and $deltaInfo -and [string]$read.Status -eq 'complete' -and -not [string]::IsNullOrEmpty([string]$deltaInfo.link)) {
                     $deltaRecord.link = [string]$deltaInfo.link
                     $deltaRecord.fingerprint = $fingerprint
                     $deltaRecord.baseline = if ($deltaInfo.read -eq 'incremental') { [string]$deltaInfo.baseline } else { $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant) }

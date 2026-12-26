@@ -257,7 +257,11 @@ How the options combine:
 and to nothing else; with neither in the run it warns and changes nothing.
 
 - **Groups** are filtered by Graph (`$filter=onPremisesSyncEnabled ne true`, an advanced query), so the members and
-  owners of a synced group are never read: in a tenant that syncs most of its groups, that is most of the run.
+  owners of a synced group are never read: in a tenant that syncs most of its groups, that is most of the run. The
+  delta query, which Graph cannot filter that way, gives only the link for the next run's changes, so a full read
+  takes each cloud group's members and owners from a read of its own (v1.0 `GET /groups/{id}/members`, which leaves
+  out service principal members); an incremental run applies the member changes the delta query reports, service
+  principals included.
 - **Users** are read in full and the synced ones are left out before they are stored. Graph rejects that filter on a
   read that also asks for each user's manager (`$expand=manager`), and the users are one page of 999 per request
   either way, so leaving them out afterwards costs little.
@@ -316,9 +320,13 @@ A run reads a type in full instead, and says why with `-Verbose`, when:
   Gone`, `syncStateNotFound`), or the read of the changes fails in any other way;
 - the full read that the chain of incremental runs started from is more than seven days old. Graph does not track every
   property through delta (a few are kept outside the directory), so a full read comes at least once a week;
-- `-Full` is given, or the same PowerShell session has already backed the type up: Maester's session cache would
-  answer the second run's reads with what the first one saw, so the second run reads the type in full, mostly from
-  that cache, and keeps the same delta link. `Clear-MtGraphCache` starts afresh.
+- the store lacks the file of an object that did not change (a store copied in part);
+- `-Full` is given, or the same PowerShell session has already backed the type up. Maester's session cache answers the
+  second run's reads with what the first one saw, so the second run reads the type in full, mostly from that cache, and
+  keeps no delta link (those responses can be older than a new link, and a change between the two would be missed), so
+  the run after it reads the type in full again. `Clear-MtGraphCache` starts afresh. The cache of the checks that
+  `Invoke-Maester` runs does not count: `Invoke-Maester -Backup` keeps its links.
+- the Graph endpoint of the connection cannot be resolved (`Get-MgEnvironment`), so the delta link cannot be checked.
 
 The manifest records how each type with a delta query was read: `delta.read` is `full` or `incremental`, and the
 summary `Backup-MtTenant` returns lists the types it read incrementally (`Incremental`).

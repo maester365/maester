@@ -334,8 +334,11 @@ against Microsoft's documentation and on the demo tenant):
   (`manager@delta`, one object). `/servicePrincipals/delta` and `/applications/delta` return `owners`. `/devices/delta`
   returns `registeredOwners`, but the device list already expands them, so devices do not use delta.
 - What it does not allow. User and group delta take no `$expand`, `$top` or `$orderby`, and `$filter` only by id, so
-  `-CloudUsersAndGroupsOnly` cannot filter a delta query: the list read applies the filter, and the delta query's
-  relationships are used only for the objects the list returned. Pages are as large as Graph decides (98 groups with
+  `-CloudUsersAndGroupsOnly` cannot filter a delta query: the list read applies the filter, and a cloud-only full read
+  takes no relationship from the delta query (it would read the members of every synced group too). It asks the
+  delta query only for its link (`$deltatoken=latest`) and reads the children of the cloud-only groups the filtered
+  list returned per object; an incremental cloud-only run reads the changes of every group and leaves out the synced
+  ones by `cloudOnly.property`, so the scope is kept, and a base is used only by a run of the same `scope`. Pages are as large as Graph decides (98 groups with
   their members in a page on the demo tenant, about 200 service principals).
 - Its shape. A delta entry leaves out what was never set (`"jobTitle": null` in a list read is missing from it), and
   without `$select` a service principal or app has fewer properties than in the list. So objects are always stored as
@@ -362,28 +365,48 @@ A run reads a type incrementally when the newest snapshot of the tenant that rea
 was taken in the last seven days, has it `complete`, with a `link` that `Test-MtBackupDeltaLink` accepts (an absolute
 https URI on the connected Graph endpoint's host and default port, path `/<apiVersion><path>/delta`, one non-empty
 `$deltatoken` and nothing else; only the token is sent, to the connected endpoint), the same `scope` and the same
-`fingerprint` (SHA-256 of the API version, path, select, expand, filter, delta relationships, children and cloud-only
-scope), and a `baseline` (the start of the full read the chain began with) less than seven days old: Graph keeps a
+`fingerprint` (SHA-256 of the API version, path, select, expand, filter, delta relationships, children, cloud-only
+scope, and the rules the stored objects follow: key, name, sorted volatile and redact properties, since an incremental
+run reuses the files of the objects that did not change), and a `baseline` (the start of the full read the chain began with) less than seven days old: Graph keeps a
 directory delta token for seven days, and does not track properties kept outside the directory, so a full read comes
-at least weekly. `-Full` forces a full read.
+at least weekly. `-Full` forces a full read. The link is checked against the endpoint `Get-MgEnvironment` gives for
+the connection's environment, as `Invoke-MtGraphRequest` resolves it; when it cannot be resolved the type is read in
+full, and no cloud is assumed.
 
 The incremental read: read the delta link's pages; leave out each `@removed` object; read every other object it names
 again by id (`GET <path>/{id}` with the list's `$select` and `$expand`, batched; a 404 means deleted, a synced object
 is left out with `-CloudUsersAndGroupsOnly` by `cloudOnly.property`); a delta child of an object the previous snapshot
 has is its previous ids with the `members@delta` adds and removes applied, of an object new to the snapshot is read per
 object (a delta entry for an object that only came into scope lists its member changes, not all its members); every
-object the delta query did not name keeps its previous manifest entry (`key`, `name`, `sha256`, `contentHash`; the
-engine checks the file exists when it writes the manifest). Any failure of the delta read (`410 Gone`,
+object the delta query did not name keeps its previous manifest entry (`key`, `name`, `sha256`, `contentHash`) once
+`Test-MtBackupObject` finds its file in the store; a missing file makes the type read in full (the engine would
+otherwise refuse the manifest and end the whole run). Any failure of the delta read (`410 Gone`,
 `syncStateNotFound`, a malformed token's `400`) or of a re-read other than 404 makes the run read the type in full.
 
-The session cache. The delta query goes through `Invoke-MtGraphRequest` (`-DeltaLink [ref]` gives the last page's
-`@odata.deltaLink`) and is cached like any read: a delta link names its own state token, so it is a new request each
-time a run continues from a new link, and reading the same link again in a session returns the same changes with the
-same next link, which is consistent. The one stale case is a second run in the same session: its reads by id could be
-answered with what an earlier run of the session cached, and advancing the link past a change it did not see would
-lose the change. So a type is read incrementally once per session (`$__MtSession.BackupDeltaRead`, cleared by
-`Clear-MtGraphCache`); a later run in the session reads it in full, mostly from the cache, which gives the same objects
-and the same link as the first run.
+The session cache. Every read goes through `Invoke-MtGraphRequest` and the session cache, which no backup read
+bypasses (`-DisableCache` is reserved to the transport helpers). The delta query is cached like any read
+(`-DeltaLink [ref]` gives the last page's `@odata.deltaLink`): a delta link names its own state token, so it is a new
+request each time a run continues from a new link, and reading the same link again in a session returns the same
+changes with the same next link.
+
+The invariant a stored link must keep: every change made after the link's point in time is either in the objects
+stored with it or returned by the next delta call. Changes before the link are not returned again, so each stored
+object must be at least as new as the link:
+
+- Order. A full read asks for the link (the delta query, or `$deltatoken=latest`) before the list; an incremental
+  read reads the changes, and so gets its new link, before it reads the changed objects again. Objects that come from
+  Graph in that read are therefore newer than the link. A change made after the link and before an object's read is
+  in the object and comes back in the next delta read too, which only reads that object again: harmless.
+- Unchanged objects keep the previous snapshot's files, which met the invariant for the previous link, and the delta
+  read says nothing changed for them since.
+- The cache. A response cached earlier in the session can be older than the link, and the cache keeps no time. So
+  before a type is read, `Test-MtBackupCachedRead` looks for a cached response (or a remembered 404) a backup read of
+  the type could be answered with: an `-OutputType Json` key (only backup reads ask for that shape, and responses are
+  cached per shape) under the type's collection, `/<apiVersion>/groups` for the list, the delta query, the reads by id
+  and `/groups/{id}/members`. If there is one, the run reads the type in full, from the cache where it can, and keeps
+  no link; the next run reads it in full again. This covers a second backup run in the session (which replaced a
+  per-session flag) and a script that read the same way. The checks' responses are cached in other shapes and do not
+  count, so `Invoke-Maester -Backup` keeps its links.
 
 ### Scale
 

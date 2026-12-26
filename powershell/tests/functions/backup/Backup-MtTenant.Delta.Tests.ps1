@@ -171,9 +171,37 @@ Describe 'Backup-MtTenant -Full and a second run in one session (backup-delta)' 
         (Get-TypeRecord $script:Forced.ManifestPath 'entra/group').delta.link | Should -Be 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=fa4efa4e-groups-1'
     }
 
-    It 'reads a type in full in a session that read it already, from the session cache, with the same delta link' {
+    It 'reads a type in full in a session that read it already, from the session cache, and keeps no delta link' {
         $script:SameSession.Incremental | Should -BeNullOrEmpty
-        (Get-TypeRecord $script:SameSession.ManifestPath 'entra/group').delta.link | Should -Be 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=fa4efa4e-groups-1'
+        $group = Get-TypeRecord $script:SameSession.ManifestPath 'entra/group'
+        $group.delta.read | Should -Be 'full'
+        # The cached responses may be older than a link this run would keep, so it keeps none.
+        $group.delta.PSObject.Properties.Name | Should -Not -Contain 'link'
         @(Compare-MtBackup -Path $script:Store -From $script:Forced.SnapshotId -To $script:SameSession.SnapshotId) | Should -BeNullOrEmpty
+    }
+
+    It 'reads a type in full in the next session after a run that kept no delta link' {
+        $next = Invoke-Run $script:Store
+        $next.Incremental | Should -BeNullOrEmpty
+        (Get-TypeRecord $next.ManifestPath 'entra/group').delta.link | Should -Be 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=fa4efa4e-groups-1'
+    }
+}
+
+Describe 'Backup-MtTenant after a backup read was cached in the session (backup-delta)' -Skip:(-not $script:HasBackupEngine) {
+    BeforeAll {
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-delta'
+        $script:Store = Join-Path $TestDrive 'cached'
+        $script:First = Invoke-Run $script:Store
+        Clear-MtGraphCache
+        # A response to a read a backup could make (the -OutputType Json shape), cached before the run by another command.
+        InModuleScope Maester { $__MtSession.GraphCache['https://graph.microsoft.com/v1.0/users/fa4efa4e-0000-4000-8000-000000000c01?$select=id_[Json]_{fa4efa4e-0000-4000-8000-000000000000}'] = '{}' }
+        $script:Cached = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -Type Users, Groups
+    }
+
+    It 'reads that type in full and keeps no delta link, and reads the other type incrementally' {
+        @($script:Cached.Incremental) | Should -Be @('entra/group')
+        $user = Get-TypeRecord $script:Cached.ManifestPath 'entra/user'
+        $user.delta.read | Should -Be 'full'
+        $user.delta.PSObject.Properties.Name | Should -Not -Contain 'link'
     }
 }
