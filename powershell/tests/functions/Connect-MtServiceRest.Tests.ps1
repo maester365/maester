@@ -4,26 +4,24 @@
     # A token with only the claims Set-MtServiceToken reads. Fake tenant ID, never a real one.
     $claims = @{ tid = 'fa4efa4e-0000-0000-0000-000000000001'; exp = [datetimeoffset]::UtcNow.AddHours(1).ToUnixTimeSeconds() } | ConvertTo-Json -Compress
     $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($claims)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-    $global:MtFakeToken = "eyJhbGciOiJub25lIn0.$payload.sig"
+    $fakeToken = "eyJhbGciOiJub25lIn0.$payload.sig"
 
     # Stands in for Maester.Auth.MtTokenBroker and records each call.
     class MtFakeTokenBroker {
         static [System.Collections.Generic.List[object]] $Calls = [System.Collections.Generic.List[object]]::new()
+        static [string] $Token
 
         static [hashtable] AcquireUserToken([string] $clientId, [string] $authority, [string[]] $scopes, [bool] $useDeviceCode, [string] $loginHint) {
             [MtFakeTokenBroker]::Calls.Add([pscustomobject]@{ Mode = 'User'; ClientId = $clientId; Authority = $authority; Scope = $scopes[0]; DeviceCode = $useDeviceCode })
-            return @{ AccessToken = $global:MtFakeToken; Account = 'admin@contoso.example' }
+            return @{ AccessToken = [MtFakeTokenBroker]::Token; Account = 'admin@contoso.example' }
         }
 
         static [hashtable] AcquireAppTokenWithCertificate([string] $clientId, [string] $authority, [string[]] $scopes, [System.Security.Cryptography.X509Certificates.X509Certificate2] $certificate) {
             [MtFakeTokenBroker]::Calls.Add([pscustomobject]@{ Mode = 'App'; ClientId = $clientId; Authority = $authority; Scope = $scopes[0] })
-            return @{ AccessToken = $global:MtFakeToken; Account = '' }
+            return @{ AccessToken = [MtFakeTokenBroker]::Token; Account = '' }
         }
     }
-}
-
-AfterAll {
-    Remove-Variable -Name MtFakeToken -Scope Global -ErrorAction SilentlyContinue
+    [MtFakeTokenBroker]::Token = $fakeToken
 }
 
 Describe 'Connect-MtServiceRest' {
