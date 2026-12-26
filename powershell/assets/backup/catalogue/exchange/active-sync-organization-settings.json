@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/active-sync-organization-settings",
+  "displayName": "Active sync organization settings",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-ActiveSyncOrganizationSettings",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-activesyncorganizationsettings",
+    "create": null,
+    "update": {
+      "command": "Set-ActiveSyncOrganizationSettings"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOActiveSyncOrganizationSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

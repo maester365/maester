@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "purview/dlp-sensitive-information-type-rule-package",
+  "displayName": "DLP sensitive information type rule package",
+  "service": "purview",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "compliance",
+    "command": "Get-DlpSensitiveInformationTypeRulePackage",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-dlpsensitiveinformationtyperulepackage",
+    "create": {
+      "command": "New-DlpSensitiveInformationTypeRulePackage"
+    },
+    "update": {
+      "command": "Set-DlpSensitiveInformationTypeRulePackage"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SCDLPSensitiveInformationTypeRulePackage"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

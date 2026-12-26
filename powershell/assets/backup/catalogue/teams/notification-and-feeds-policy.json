@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/notification-and-feeds-policy",
+  "displayName": "Notification and feeds policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsNotificationAndFeedsPolicy",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsnotificationandfeedspolicy",
+    "create": null,
+    "update": {
+      "command": "Set-CsTeamsNotificationAndFeedsPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsNotificationAndFeedsPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

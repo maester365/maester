@@ -1,0 +1,62 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/user-settings-policy-windows365",
+  "displayName": "User settings policy Windows 365",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/virtualEndpoint/userSettings",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/virtualEndpoint/userSettings/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "CloudPC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/virtualEndpoint/userSettings"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/virtualEndpoint/userSettings/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneUserSettingsPolicyWindows365"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

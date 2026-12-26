@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "graph/self-service-purchase",
+  "displayName": "Self service purchase",
+  "service": "graph",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "licensing",
+    "path": "/v1/policies/AllowSelfServicePurchase/products",
+    "singleton": false,
+    "query": null
+  },
+  "key": "productId",
+  "name": "productName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.AllowSelfServicePurchase"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "CommerceSelfServicePurchase"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

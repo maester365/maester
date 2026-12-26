@@ -1,0 +1,46 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/identity-protection-policy-settings",
+  "displayName": "Identity protection policy settings",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityProtection/policy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.IdentityProtection"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/identityProtection/policy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADIdentityProtectionPolicySettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/organization",
+  "displayName": "Organization",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/organization",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "branding",
+      "path": "/organization/{id}/branding",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": [
+        "Request_ResourceNotFound"
+      ]
+    },
+    {
+      "property": "brandingLocalizations",
+      "path": "/organization/{id}/branding/localizations",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "certificateBasedAuthConfiguration",
+      "path": "/organization/{id}/certificateBasedAuthConfiguration",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "itemInsights",
+      "path": "/organization/{id}/settings/itemInsights",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "peopleInsights",
+      "path": "/organization/{id}/settings/peopleInsights",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "onPremisesLastSyncDateTime",
+    "onPremisesLastPasswordSyncDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Organization.Read.All",
+    "OrganizationalBranding.Read.All",
+    "PeopleSettings.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "path": "/organization/{id}",
+      "method": "PATCH"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADOrganizationalBranding",
+    "AADOrganizationCertificateBasedAuthConfiguration",
+    "AADTenantDetails",
+    "O365SearchAndIntelligenceConfigurations"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp",
+    "maester"
+  ]
+}

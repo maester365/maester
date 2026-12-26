@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/custom-security-attribute-diagnostic-setting",
+  "displayName": "Custom security attribute diagnostic setting",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/providers/microsoft.AadCustomSecurityAttributesDiagnosticSettings/diagnosticSettings",
+    "singleton": false,
+    "query": {
+      "api-version": "2017-04-01-preview"
+    }
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "AzureDiagnosticSettingsCustomSecurityAttribute"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

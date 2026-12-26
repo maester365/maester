@@ -1,0 +1,105 @@
+﻿# The Maester Backup catalogue (docs/proposals/maester-backup.md, section 1): one JSON file per configuration type under
+# powershell/assets/backup/catalogue/<service>/<name>.json, written by build/backup/New-MtBackupCatalogue.ps1. These tests
+# keep every file to the schema and to the rules the schema cannot express. Regenerate the files rather than editing
+# them by hand.
+
+BeforeDiscovery {
+    $script:RepoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
+    $script:CatalogueFiles = @(Get-ChildItem -Path (Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue') -Recurse -File -Filter '*.json' |
+            Sort-Object FullName | ForEach-Object {
+                @{ Path = $_.FullName; Relative = $_.FullName.Substring($script:RepoRoot.Length + 1).Replace('\', '/') }
+            })
+}
+
+Describe 'Maester Backup catalogue' {
+    BeforeAll {
+        $script:RepoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
+        $script:CatalogueRoot = Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue'
+        $script:SchemaFile = Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue.schema.json'
+        # The shared service names of the repository layout (RepositoryLayout.Tests.ps1 and website/docs/contributing.md).
+        $script:ServiceNames = @(
+            'ad', 'azure', 'azure-devops', 'copilot', 'copilot-studio', 'defender', 'entra', 'exchange', 'fabric', 'foundry', 'github',
+            'global-secure-access', 'graph', 'intune', 'power-platform', 'purview', 'sharepoint', 'teams', 'xspm'
+        )
+        $script:Entries = @(Get-ChildItem -Path $script:CatalogueRoot -Recurse -File -Filter '*.json' | ForEach-Object {
+                [pscustomobject]@{
+                    Relative = $_.FullName.Substring($script:CatalogueRoot.Length + 1).Replace('\', '/')
+                    Entry    = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
+                }
+            })
+    }
+
+    It 'has a catalogue' {
+        $script:Entries.Count | Should -BeGreaterThan 100
+    }
+
+    It 'validates <Relative> against catalogue.schema.json' -ForEach $script:CatalogueFiles {
+        { Test-Json -Path $Path -SchemaFile (Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue.schema.json') -ErrorAction Stop } |
+            Should -Not -Throw
+    }
+
+    It 'writes <Relative> as UTF-8 without a byte order mark, with LF line endings and a final newline' -ForEach $script:CatalogueFiles {
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+        ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) | Should -BeFalse
+        $text = [System.Text.Encoding]::UTF8.GetString($bytes)
+        $text | Should -Not -Match "`r"
+        $text | Should -Match "[^`n]`n$"
+    }
+
+    It 'stores each entry at catalogue/<type>.json' {
+        $offenders = @($script:Entries | Where-Object { "$($_.Entry.type).json" -cne $_.Relative } | ForEach-Object { "$($_.Relative): $($_.Entry.type)" })
+        $offenders | Should -BeNullOrEmpty -Because 'the file path is the type: catalogue/<service>/<name>.json'
+    }
+
+    It 'gives every entry its own type' {
+        $duplicates = @($script:Entries | Group-Object { $_.Entry.type } | Where-Object Count -GT 1 | ForEach-Object Name)
+        $duplicates | Should -BeNullOrEmpty
+    }
+
+    It 'names the service with a shared service name, the first part of the type' {
+        $offenders = @($script:Entries | Where-Object {
+                $_.Entry.service -cnotin $script:ServiceNames -or $_.Entry.type.Split('/')[0] -cne $_.Entry.service
+            } | ForEach-Object { "$($_.Relative): $($_.Entry.service)" })
+        $offenders | Should -BeNullOrEmpty -Because "services are named one of: $($script:ServiceNames -join ', ')"
+    }
+
+    It 'puts {id} in every child path' {
+        $offenders = @(foreach ($item in $script:Entries) {
+                foreach ($child in @($item.Entry.children)) { if ($child.path -notmatch '\{id\}') { "$($item.Relative): $($child.path)" } }
+            })
+        $offenders | Should -BeNullOrEmpty -Because '{id} is where the parent key goes'
+    }
+
+    It 'catalogues cmdlet and REST entries as not enabled' {
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -in 'cmdlet', 'rest' -and $_.Entry.enabled } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty -Because 'they wait for the shared REST transport (phase 1 runs Graph entries only)'
+    }
+
+    It 'gives a singleton an empty key and every other entry a key' {
+        $offenders = @($script:Entries | Where-Object { [bool]$_.Entry.source.singleton -ne ($_.Entry.key -eq '') } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'gives Graph entries a path relative to the API version root' {
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'graph' -and $_.Entry.source.path -match '^/(beta|v1\.0)/|^https?:' } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'reads each Graph path once' {
+        $duplicates = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'graph' } |
+                Group-Object { "$($_.Entry.source.path.ToLowerInvariant())|$($_.Entry.source.filter)" } | Where-Object Count -GT 1 | ForEach-Object Name)
+        $duplicates | Should -BeNullOrEmpty -Because 'resources that read the same endpoint share one entry'
+    }
+
+    It 'names each Microsoft365DSC resource in one entry at most' {
+        $duplicates = @($script:Entries | ForEach-Object { $_.Entry.m365dsc } | Group-Object | Where-Object Count -GT 1 | ForEach-Object Name)
+        # A resource that reads several endpoints is named by each of their entries.
+        $multi = @('O365OrgSettings', 'O365PeopleSettings', 'O365SearchAndIntelligenceConfigurations', 'SPORetentionLabelsSettings', 'SPOTenantSettings', 'ODSettings')
+        @($duplicates | Where-Object { $_ -notin $multi }) | Should -BeNullOrEmpty
+    }
+
+    It 'says where an entry was learned from Microsoft365DSC exactly when it names a resource' {
+        $offenders = @($script:Entries | Where-Object { ('m365dsc' -in $_.Entry.learnedFrom) -ne ([bool]@($_.Entry.m365dsc).Count) } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+}

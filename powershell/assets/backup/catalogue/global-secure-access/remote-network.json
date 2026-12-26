@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "global-secure-access/remote-network",
+  "displayName": "Remote network",
+  "service": "global-secure-access",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/networkAccess/connectivity/remoteNetworks",
+    "singleton": false,
+    "select": null,
+    "expand": [
+      "deviceLinks"
+    ],
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "preSharedKey"
+  ],
+  "references": [],
+  "permissions": [
+    "NetworkAccess.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/networkaccess.remotenetwork?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/networkAccess/connectivity/remoteNetworks"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/networkAccess/connectivity/remoteNetworks/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADRemoteNetwork"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

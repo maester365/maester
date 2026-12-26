@@ -1,0 +1,51 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/role-assignment-windows365",
+  "displayName": "Role assignment Windows 365",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/roleManagement/cloudPC/roleAssignments",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "CloudPC.Read.All",
+    "DeviceManagementRBAC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/roleManagement/cloudPC/roleAssignments"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/roleManagement/cloudPC/roleAssignments/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneRoleAssignmentWindows365"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/places-section",
+  "displayName": "Places section",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/places/microsoft.graph.section",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Place.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/section?view=graph-rest-beta",
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "PlacesSection"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

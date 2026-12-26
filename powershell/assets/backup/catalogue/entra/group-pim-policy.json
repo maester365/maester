@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/group-pim-policy",
+  "displayName": "Group PIM policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/roleManagementPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "PrivilegedAccess.Read.AzureADGroup",
+    "RoleManagementPolicy.Read.AzureADGroup",
+    "RoleManagementPolicy.Read.Directory"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicyrule?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "path": "/policies/roleManagementPolicies/{id}/rules/{ruleId}",
+      "method": "PATCH"
+    },
+    "notes": "Graph needs a filter on one group: scopeId eq '<group id>' and scopeType eq 'Group'. Reading it needs the ids of the PIM-enabled groups first."
+  },
+  "enabled": false,
+  "m365dsc": [
+    "AADGroupEligibilityScheduleSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/windows-autopilot-deployment-profile",
+  "displayName": "Windows Autopilot deployment profile",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/windowsAutopilotDeploymentProfiles",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/windowsAutopilotDeploymentProfiles/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "DeviceManagementRBAC.Read.All",
+    "DeviceManagementServiceConfig.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/windowsAutopilotDeploymentProfiles"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/windowsAutopilotDeploymentProfiles/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneWindowsAutopilotDeploymentProfileAzureADHybridJoined",
+    "IntuneWindowsAutopilotDeploymentProfileAzureADJoined"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

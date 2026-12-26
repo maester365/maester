@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/tenant-network-region",
+  "displayName": "Tenant network region",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTenantNetworkRegion",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-cstenantnetworkregion",
+    "create": {
+      "command": "New-CsTenantNetworkRegion"
+    },
+    "update": {
+      "command": "Set-CsTenantNetworkRegion"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsTenantNetworkRegion"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

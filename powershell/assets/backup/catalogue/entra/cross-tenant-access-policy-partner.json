@@ -1,0 +1,66 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/cross-tenant-access-policy-partner",
+  "displayName": "Cross tenant access policy partner",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/crossTenantAccessPolicy/partners",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "tenantId",
+  "name": "tenantId",
+  "children": [
+    {
+      "property": "identitySynchronization",
+      "path": "/policies/crossTenantAccessPolicy/partners/{id}/identitySynchronization",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": [
+        "Request_ResourceNotFound"
+      ]
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/policies/crossTenantAccessPolicy/partners"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/crossTenantAccessPolicy/partners/{tenantId}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADCrossTenantAccessPolicyConfigurationPartner",
+    "AADCrossTenantIdentitySyncPolicyPartner"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp",
+    "maester"
+  ]
+}

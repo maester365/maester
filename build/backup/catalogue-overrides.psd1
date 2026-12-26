@@ -1,0 +1,522 @@
+﻿# Facts for build/backup/New-MtBackupCatalogue.ps1 that the Microsoft365DSC data does not hold.
+# Only API shapes are recorded here (URLs, cmdlet names, permissions), never code from another project.
+@{
+    # The service folder of a Microsoft365DSC resource, by name prefix; the first match wins.
+    ServicePrefixes           = @(
+        @{ Prefix = 'AADNetworkAccess'; Service = 'global-secure-access' }
+        @{ Prefix = 'AADFilteringPolicy'; Service = 'global-secure-access' }
+        @{ Prefix = 'AADFilteringProfile'; Service = 'global-secure-access' }
+        @{ Prefix = 'AADRemoteNetwork'; Service = 'global-secure-access' }
+        @{ Prefix = 'AAD'; Service = 'entra' }
+        @{ Prefix = 'ADO'; Service = 'azure-devops' }
+        @{ Prefix = 'AzureDiagnosticSettings'; Service = 'entra' }
+        @{ Prefix = 'AzureVerifiedIdFaceCheck'; Service = 'entra' }
+        @{ Prefix = 'Azure'; Service = 'azure' }
+        @{ Prefix = 'IntuneDiagnosticSettings'; Service = 'intune' }
+        @{ Prefix = 'Intune'; Service = 'intune' }
+        @{ Prefix = 'EXO'; Service = 'exchange' }
+        @{ Prefix = 'SPO'; Service = 'sharepoint' }
+        @{ Prefix = 'OD'; Service = 'sharepoint' }
+        @{ Prefix = 'SC'; Service = 'purview' }
+        @{ Prefix = 'SH'; Service = 'graph' }
+        @{ Prefix = 'Teams'; Service = 'teams' }
+        @{ Prefix = 'PP'; Service = 'power-platform' }
+        @{ Prefix = 'O365AdminAuditLogConfig'; Service = 'exchange' }
+        @{ Prefix = 'O365AgentSettings'; Service = 'copilot' }
+        @{ Prefix = 'O365CopilotSettings'; Service = 'copilot' }
+        @{ Prefix = 'O365ExternalConnection'; Service = 'copilot' }
+        @{ Prefix = 'O365OrgCustomizationSetting'; Service = 'exchange' }
+        @{ Prefix = 'O365'; Service = 'graph' }
+        @{ Prefix = 'Places'; Service = 'exchange' }
+        @{ Prefix = 'Sentinel'; Service = 'defender' }
+        @{ Prefix = 'Defender'; Service = 'defender' }
+        @{ Prefix = 'Fabric'; Service = 'fabric' }
+        @{ Prefix = 'Commerce'; Service = 'graph' }
+        @{ Prefix = 'Viva'; Service = 'graph' }
+    )
+
+    # Prefixes left out of a type name made from a resource name (AADConditionalAccessPolicy -> conditional-access-policy).
+    StemPrefixes              = @('AAD', 'Intune', 'EXO', 'SPO', 'OD', 'SC', 'SH', 'Teams', 'PP', 'ADO', 'Azure', 'Defender', 'Fabric', 'O365', 'Sentinel', 'Commerce', 'Viva')
+
+    # Spellings rewritten before a resource name is split into words (case-sensitive).
+    KebabWords                = @(
+        @{ From = 'iOS'; To = 'Ios' }
+        @{ From = 'IOS'; To = 'Ios' }
+        @{ From = 'iOs'; To = 'Ios' }
+        @{ From = 'macOS'; To = 'Macos' }
+        @{ From = 'MacOS'; To = 'Macos' }
+        @{ From = 'AzureAD'; To = 'AzureAd' }
+        @{ From = 'B2B'; To = 'B2b' }
+        @{ From = 'B2C'; To = 'B2c' }
+        @{ From = 'B2X'; To = 'B2x' }
+        @{ From = 'HoloLens'; To = 'Hololens' }
+        @{ From = 'OneDrive'; To = 'Onedrive' }
+        @{ From = 'SharePoint'; To = 'Sharepoint' }
+        @{ From = 'WiFi'; To = 'Wifi' }
+        @{ From = 'eDiscovery'; To = 'Ediscovery' }
+    )
+
+    # How a word of a type name is written in its display name.
+    DisplayWords              = @{
+        aad = 'Entra'; ad = 'AD'; api = 'API'; apns = 'APNs'; asr = 'ASR'; atp = 'ATP'; azure = 'Azure'; b2b = 'B2B'; b2c = 'B2C'
+        b2x = 'B2X'; cdn = 'CDN'; configmgr = 'ConfigMgr'; copilot = 'Copilot'; cs = 'CS'; dane = 'DANE'; defender = 'Defender'
+        dkim = 'DKIM'; dlp = 'DLP'; dmarc = 'DMARC'; dns = 'DNS'; edr = 'EDR'; entra = 'Entra'; eop = 'EOP'; epm = 'EPM'
+        exchange = 'Exchange'; fabric = 'Fabric'; fido2 = 'FIDO2'; google = 'Google'; hololens = 'HoloLens'; hyper = 'Hyper'
+        id = 'ID'; intune = 'Intune'; ios = 'iOS'; ip = 'IP'; irm = 'IRM'; lan = 'LAN'; linux = 'Linux'; macos = 'macOS'
+        mam = 'MAM'; mdm = 'MDM'; mfa = 'MFA'; microsoft = 'Microsoft'; microsoft365 = 'Microsoft 365'; mtd = 'MTD'
+        ndes = 'NDES'; oauth = 'OAuth'; od = 'OneDrive'; office365 = 'Office 365'; ome = 'OME'; onedrive = 'OneDrive'
+        outlook = 'Outlook'; owa = 'OWA'; pde = 'PDE'; pfx = 'PFX'; pim = 'PIM'; pkcs = 'PKCS'; pnp = 'PnP'; pstn = 'PSTN'
+        qr = 'QR'; saml = 'SAML'; scep = 'SCEP'; sharepoint = 'SharePoint'; smtp = 'SMTP'; sms = 'SMS'; spo = 'SharePoint'
+        teams = 'Teams'; ui = 'UI'; url = 'URL'; urls = 'URLs'; uri = 'URI'; viva = 'Viva'; vpn = 'VPN'; wifi = 'Wi-Fi'
+        win32 = 'Win32'; windows = 'Windows'; windows10 = 'Windows 10'; windows365 = 'Windows 365'; x509 = 'X.509'; xml = 'XML'
+        android = 'Android'; apple = 'Apple'; autopilot = 'Autopilot'; bitlocker = 'BitLocker'; dep = 'DEP'; esp = 'ESP'
+        hr = 'HR'; sso = 'SSO'; tls = 'TLS'; ux = 'UX'; v = 'V'; ediscovery = 'eDiscovery'; m365 = 'Microsoft 365'
+    }
+
+    # Phrases written as proper names in a display name.
+    DisplayPhrases            = @{
+        'conditional access'      = 'Conditional Access'
+        'global secure access'    = 'Global Secure Access'
+        'safe links'              = 'Safe Links'
+        'safe attachments'        = 'Safe Attachments'
+        'verified id'             = 'Verified ID'
+        'power platform'          = 'Power Platform'
+        'power apps'              = 'Power Apps'
+        'devops'                  = 'DevOps'
+    }
+
+    # Permissions Microsoft365DSC asks for only to turn ids into names; left out when another permission remains.
+    ResolutionOnlyPermissions = @('Group.Read.All', 'GroupMember.Read.All', 'User.Read.All')
+
+    # Properties left out of contentHash for every entry of a kind.
+    Volatile                  = @{
+        graph  = @('createdDateTime', 'lastModifiedDateTime', 'modifiedDateTime')
+        cmdlet = @('WhenChanged', 'WhenChangedUTC', 'WhenCreated', 'WhenCreatedUTC')
+        rest   = @()
+    }
+
+    # Configuration resources with nothing to back up.
+    SkipResources             = @{
+        M365DSCRuleEvaluation = 'evaluates rules over other resources; reads no configuration of its own'
+    }
+
+    # Sources for resources the Microsoft365DSC data does not map to one list endpoint. Each value is one source or a
+    # list of them. Kind graph: Path, ApiVersion; cmdlet: Endpoint, Command; rest: Endpoint, Path, Query. Name gives the
+    # type name; MergeInto adds the source to another type (its group key) instead, with its Children.
+    Resources                 = @{
+        # Entra: endpoints that need a parent id are children of the parent's list.
+        AADApplicationFederatedIdentityCredential        = @{ Kind = 'graph'; Path = '/applications'; ApiVersion = 'v1.0'; Name = 'application-federated-identity-credential'; Select = @('id', 'appId', 'displayName'); Children = @(@{ Property = 'federatedIdentityCredentials'; Path = '/applications/{id}/federatedIdentityCredentials' }) }
+        AADConnectorGroupApplicationProxy                = @{ Kind = 'graph'; Path = '/onPremisesPublishingProfiles/applicationProxy/connectorGroups' }
+        AADCrossTenantIdentitySyncPolicyPartner          = @{ Kind = 'graph'; Path = '/policies/crossTenantAccessPolicy/partners'; MergeInto = 'graph:policies/crosstenantaccesspolicy/partners'; Children = @(@{ Property = 'identitySynchronization'; Path = '/policies/crossTenantAccessPolicy/partners/{id}/identitySynchronization'; Single = $true; IgnoreErrors = @('Request_ResourceNotFound') }) }
+        AADDomainFederation                              = @{ Kind = 'graph'; Path = '/domains'; MergeInto = 'graph:domains'; Children = @(@{ Property = 'federationConfiguration'; Path = '/domains/{id}/federationConfiguration' }) }
+        AADEntitlementManagementAccessPackageCatalogResource = @{ Kind = 'graph'; Path = '/identityGovernance/entitlementManagement/accessPackageCatalogs'; MergeInto = 'graph:identitygovernance/entitlementmanagement/accesspackagecatalogs'; Children = @(@{ Property = 'accessPackageResources'; Path = '/identityGovernance/entitlementManagement/accessPackageCatalogs/{id}/accessPackageResources' }) }
+        AADFederationConfiguration                       = @{ Kind = 'graph'; Path = '/directory/federationConfigurations/microsoft.graph.samlOrWsFedExternalDomainFederation'; Name = 'external-domain-federation'; Children = @(@{ Property = 'domains'; Path = '/directory/federationConfigurations/{id}/microsoft.graph.samlOrWsFedExternalDomainFederation/domains' }) }
+        AADFilteringPolicyRule                           = @{ Kind = 'graph'; Path = '/networkAccess/filteringPolicies'; MergeInto = 'graph:networkaccess/filteringpolicies'; Children = @(@{ Property = 'policyRules'; Path = '/networkAccess/filteringPolicies/{id}/policyRules' }) }
+        AADGroupEligibilityScheduleSettings              = @{ Kind = 'graph'; Path = '/policies/roleManagementPolicies'; Name = 'group-pim-policy' }
+        AADIdentityProtectionPolicySettings              = @{ Kind = 'graph'; Path = '/identityProtection/policy'; Singleton = $true }
+        AADOnPremisesPublishingProfilesSettings          = @{ Kind = 'graph'; Path = '/onPremisesPublishingProfiles/applicationProxy'; Singleton = $true; Name = 'application-proxy-settings' }
+        AADOrganizationalBranding                        = @{ Kind = 'graph'; Path = '/organization'; MergeInto = 'graph:organization'; Children = @(
+                @{ Property = 'branding'; Path = '/organization/{id}/branding'; Single = $true; IgnoreErrors = @('Request_ResourceNotFound') }
+                @{ Property = 'brandingLocalizations'; Path = '/organization/{id}/branding/localizations' }
+            ) }
+        AADOrganizationCertificateBasedAuthConfiguration = @{ Kind = 'graph'; Path = '/organization'; MergeInto = 'graph:organization'; Children = @(@{ Property = 'certificateBasedAuthConfiguration'; Path = '/organization/{id}/certificateBasedAuthConfiguration' }) }
+        AADRoleAssignmentScheduleRequest                 = @{ Kind = 'graph'; Path = '/roleManagement/directory/roleAssignmentSchedules'; Name = 'role-assignment-schedule' }
+        AADRoleEligibilityScheduleRequest                = @{ Kind = 'graph'; Path = '/roleManagement/directory/roleEligibilitySchedules'; Name = 'role-eligibility-schedule' }
+        AADVerifiedIdAuthority                           = @{ Kind = 'rest'; Endpoint = 'verifiedId'; Path = '/v1.0/verifiableCredentials/authorities'; Name = 'verified-id-authority'; Children = @(@{ Property = 'contracts'; Path = '/v1.0/verifiableCredentials/authorities/{id}/contracts' }) }
+        AADVerifiedIdAuthorityContract                   = @{ Kind = 'rest'; Endpoint = 'verifiedId'; Path = '/v1.0/verifiableCredentials/authorities'; MergeInto = 'rest:verifiedId:v1.0/verifiablecredentials/authorities' }
+
+        # Azure DevOps REST APIs, per organization.
+        ADOOrganizationOwner                             = @{ Kind = 'rest'; Endpoint = 'azureDevOpsVssps'; Path = '/{organization}/_apis/Organization/Collections/Me'; Query = @{ 'api-version' = '7.1-preview.1' }; Name = 'organization-owner'; Singleton = $true }
+        ADOPermissionGroup                               = @{ Kind = 'rest'; Endpoint = 'azureDevOpsVssps'; Path = '/{organization}/_apis/graph/groups'; Query = @{ 'api-version' = '7.1-preview.1' }; Name = 'permission-group'; Key = 'descriptor'; NameProperty = 'principalName'; Children = @(@{ Property = 'members'; Path = '/{organization}/_apis/GroupEntitlements/{id}/members'; Ids = $true; Query = @{ 'api-version' = '7.1' } }) }
+        ADOPermissionGroupSettings                       = @{ Kind = 'rest'; Endpoint = 'azureDevOps'; Path = '/{organization}/_apis/securitynamespaces'; Query = @{ 'api-version' = '7.1-preview.1' }; Name = 'security-namespace'; Key = 'namespaceId'; Children = @(@{ Property = 'accessControlLists'; Path = '/{organization}/_apis/accesscontrollists/{id}'; Query = @{ 'api-version' = '7.2-preview.1' } }) }
+
+        # Azure Resource Manager.
+        AzureBillingAccountPolicy                        = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/Microsoft.Billing/billingAccounts'; Query = @{ 'api-version' = '2024-04-01' }; Name = 'billing-account'; Children = @(@{ Property = 'policy'; Path = '{id}/policies/default'; Single = $true; Query = @{ 'api-version' = '2024-04-01' } }) }
+        AzureBillingAccountsAssociatedTenant             = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/Microsoft.Billing/billingAccounts'; MergeInto = 'rest:azureResourceManager:providers/microsoft.billing/billingaccounts'; Children = @(@{ Property = 'associatedTenants'; Path = '{id}/associatedTenants'; Query = @{ 'api-version' = '2024-04-01' } }) }
+        AzureBillingAccountScheduledAction               = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/Microsoft.Billing/billingAccounts'; MergeInto = 'rest:azureResourceManager:providers/microsoft.billing/billingaccounts'; Children = @(@{ Property = 'scheduledActions'; Path = '{id}/providers/Microsoft.CostManagement/scheduledActions'; Query = @{ 'api-version' = '2023-11-01' } }) }
+        AzureBillingAccountsRoleAssignment               = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/Microsoft.Billing/billingAccounts'; MergeInto = 'rest:azureResourceManager:providers/microsoft.billing/billingaccounts'; Children = @(@{ Property = 'billingRoleAssignments'; Path = '{id}/billingRoleAssignments'; Query = @{ 'api-version' = '2024-04-01' } }) }
+        AzureDiagnosticSettings                          = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/microsoft.aadiam/diagnosticSettings'; Query = @{ 'api-version' = '2017-04-01-preview' }; Name = 'diagnostic-setting' }
+        AzureDiagnosticSettingsCustomSecurityAttribute   = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/microsoft.AadCustomSecurityAttributesDiagnosticSettings/diagnosticSettings'; Query = @{ 'api-version' = '2017-04-01-preview' }; Name = 'custom-security-attribute-diagnostic-setting' }
+        AzureRoleAssignmentScheduleRequest               = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/roleAssignmentSchedules'; Query = @{ 'api-version' = '2020-10-01' }; Name = 'role-assignment-schedule' }
+        AzureRoleEligibilityScheduleRequest              = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/roleEligibilitySchedules'; Query = @{ 'api-version' = '2020-10-01' }; Name = 'role-eligibility-schedule' }
+        AzureRoleEligibilityScheduleSettings             = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/roleManagementPolicies'; Query = @{ 'api-version' = '2020-10-01' }; Name = 'role-management-policy' }
+        AzureVerifiedIdFaceCheck                         = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.VerifiedId/authorities'; Query = @{ 'api-version' = '2024-01-26-preview' }; Name = 'verified-id-face-check' }
+        IntuneDiagnosticSettings                         = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/providers/microsoft.intune/diagnosticSettings'; Query = @{ 'api-version' = '2017-04-01-preview' }; Name = 'diagnostic-setting' }
+        SentinelAlertRule                                = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.OperationalInsights/workspaces/{workspaceName}/providers/Microsoft.SecurityInsights/alertRules'; Query = @{ 'api-version' = '2024-04-01-preview' }; Name = 'sentinel-alert-rule' }
+        SentinelThreatIntelligenceIndicator              = @{ Kind = 'rest'; Endpoint = 'azureResourceManager'; Path = '/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.OperationalInsights/workspaces/{workspaceName}/providers/Microsoft.SecurityInsights/threatIntelligence/main/indicators'; Query = @{ 'api-version' = '2024-03-01' }; Name = 'sentinel-threat-intelligence-indicator' }
+
+        # Other REST APIs.
+        CommerceSelfServicePurchase                      = @{ Kind = 'rest'; Endpoint = 'licensing'; Path = '/v1/policies/AllowSelfServicePurchase/products'; Name = 'self-service-purchase'; Key = 'productId'; NameProperty = 'productName' }
+        DefenderDeviceAuthenticatedScanDefinition        = @{ Kind = 'rest'; Endpoint = 'defenderEndpoint'; Path = '/api/DeviceAuthenticatedScanDefinitions'; Name = 'device-authenticated-scan-definition'; Redact = @('Password', 'ClientSecret', 'AuthPassphrase') }
+        FabricAdminTenantSettings                        = @{ Kind = 'rest'; Endpoint = 'fabric'; Path = '/v1/admin/tenantsettings'; Name = 'tenant-settings'; Singleton = $false; Key = 'settingName'; NameProperty = 'title' }
+        PPAdminDLPPolicy                                 = @{ Kind = 'rest'; Endpoint = 'powerPlatform'; Path = '/providers/Microsoft.BusinessAppPlatform/scopes/admin/apiPolicies'; Query = @{ 'api-version' = '2016-11-01' }; Name = 'dlp-policy'; Key = 'name'; NameProperty = 'properties.displayName' }
+        PPDLPPolicyConnectorConfigurations               = @{ Kind = 'rest'; Endpoint = 'powerPlatform'; Path = '/providers/Microsoft.BusinessAppPlatform/scopes/admin/apiPolicies'; MergeInto = 'rest:powerPlatform:providers/microsoft.businessappplatform/scopes/admin/apipolicies'; Children = @(@{ Property = 'connectorConfigurations'; Path = '/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/policyconnectorconfigurations' }) }
+        PPPowerAppPolicyUrlPatterns                      = @{ Kind = 'rest'; Endpoint = 'powerPlatform'; Path = '/providers/Microsoft.BusinessAppPlatform/scopes/admin/apiPolicies'; MergeInto = 'rest:powerPlatform:providers/microsoft.businessappplatform/scopes/admin/apipolicies'; Children = @(@{ Property = 'urlPatterns'; Path = '/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/urlPatterns' }) }
+        PPTenantIsolationSettings                        = @{ Kind = 'rest'; Endpoint = 'powerPlatform'; Path = '/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/tenantIsolationPolicy'; Query = @{ 'api-version' = '2016-11-01' }; Name = 'tenant-isolation-policy'; Singleton = $true }
+        SHSpaceGroup                                     = @{ Kind = 'rest'; Endpoint = 'servicesHub'; Path = '/spaces'; Name = 'services-hub-space'; Key = 'spaceId'; Children = @(@{ Property = 'groups'; Path = '/spaces/{id}/groups' }) }
+        SHSpaceUser                                      = @{ Kind = 'rest'; Endpoint = 'servicesHub'; Path = '/spaces'; MergeInto = 'rest:servicesHub:spaces'; Children = @(@{ Property = 'users'; Path = '/spaces/{id}/users' }) }
+        SPORetentionLabelsSettings                       = @(
+            @{ Kind = 'rest'; Endpoint = 'sharepointAdmin'; Path = '/_api/SP.CompliancePolicy.SPPolicyStoreProxy.GetAllowFilesWithKeepLabelToBeDeletedODB'; Name = 'retention-label-deletion-onedrive'; Singleton = $true }
+            @{ Kind = 'rest'; Endpoint = 'sharepointAdmin'; Path = '/_api/SP.CompliancePolicy.SPPolicyStoreProxy.GetAllowFilesWithKeepLabelToBeDeletedSPO'; Name = 'retention-label-deletion-sharepoint'; Singleton = $true }
+            @{ Kind = 'rest'; Endpoint = 'sharepointAdmin'; Path = '/_api/SP.CompliancePolicy.SPPolicyStoreProxy.GetAdvancedRecordVersioningDisabled'; Name = 'retention-record-versioning'; Singleton = $true }
+            @{ Kind = 'rest'; Endpoint = 'sharepointAdmin'; Path = '/_api/SP.CompliancePolicy.SPPolicyStoreProxy.GetMetadataEditBlockingEnabled'; Name = 'retention-metadata-edit-blocking'; Singleton = $true }
+        )
+
+        # Graph endpoints the resources read with Invoke-MgGraphRequest.
+        DefenderCustomDetectionRule                      = @{ Kind = 'graph'; Path = '/security/rules/detectionRules' }
+        IntuneDeviceComplianceScriptLinux                = @{ Kind = 'graph'; Path = '/deviceManagement/reusablePolicySettings' }
+        IntuneDeviceControlPolicySetting                 = @{ Kind = 'graph'; Path = '/deviceManagement/reusablePolicySettings' }
+        IntuneEpmCertificatePolicySetting                = @{ Kind = 'graph'; Path = '/deviceManagement/reusablePolicySettings' }
+        IntuneFirewallPolicySetting                      = @{ Kind = 'graph'; Path = '/deviceManagement/reusablePolicySettings' }
+        IntuneDeviceComplianceScriptWindows10            = @{ Kind = 'graph'; Path = '/deviceManagement/deviceComplianceScripts'; Name = 'device-compliance-script' }
+        IntuneDeviceManagementComplianceSettings         = @{ Kind = 'graph'; Path = '/deviceManagement/settings' }
+        IntuneDeviceManagementDeviceDiagnosticSettings   = @{ Kind = 'graph'; Path = '/deviceManagement/settings' }
+        IntuneWindowsDataProcessingSettings              = @{ Kind = 'graph'; Path = '/deviceManagement/dataProcessorServiceForWindowsFeaturesOnboarding'; Singleton = $true }
+        IntuneWindowsUpdateForBusinessDriverUpdateProfileWindows10 = @{ Kind = 'graph'; Path = '/deviceManagement/windowsDriverUpdateProfiles' }
+        IntuneWindowsUpdateForBusinessHotpatchProfileWindows10 = @{ Kind = 'graph'; Path = '/deviceManagement/windowsQualityUpdatePolicies' }
+        O365AgentSettings                                = @{ Kind = 'graph'; Path = '/copilot/admin/policySettings' }
+        O365CopilotSettings                              = @{ Kind = 'graph'; Path = '/copilot/admin/policySettings' }
+        O365CopilotSettingsPeopleEnhancedPersonalization = @{ Kind = 'graph'; Path = '/copilot/settings/people/enhancedPersonalization'; Singleton = $true; Name = 'people-enhanced-personalization' }
+        O365OrgCustomizationSetting                      = @{ Kind = 'cmdlet'; Endpoint = 'exchange'; Command = 'Get-OrganizationConfig' }
+        O365OrgSettings                                  = @(
+            @{ Kind = 'graph'; Path = '/admin/appsAndServices/settings'; Name = 'apps-and-services-settings'; Singleton = $true; Permissions = @('OrgSettings-AppsAndServices.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/dynamics/customerVoice'; Name = 'customer-voice-settings'; Singleton = $true; Permissions = @('OrgSettings-DynamicsVoice.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/forms/settings'; Name = 'forms-settings'; Singleton = $true; Permissions = @('OrgSettings-Forms.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/microsoft365Apps/installationOptions'; Name = 'microsoft365-apps-installation-options'; Singleton = $true; Permissions = @('OrgSettings-Microsoft365Install.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/todo/settings'; Name = 'todo-settings'; Singleton = $true; Permissions = @('OrgSettings-Todo.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/reportSettings'; Name = 'report-settings'; Singleton = $true; Permissions = @('ReportSettings.Read.All') }
+            @{ Kind = 'cmdlet'; Endpoint = 'exchange'; Command = 'Get-DefaultTenantMyAnalyticsFeatureConfig'; Name = 'my-analytics-feature-config'; Singleton = $true; Service = 'exchange'; Permissions = @('Exchange.ManageAsApp') }
+            @{ Kind = 'rest'; Endpoint = 'tasks'; Path = '/taskAPI/tenantAdminSettings/Settings'; Name = 'planner-tenant-settings'; Singleton = $true; Permissions = @('Tasks.Read.All') }
+        )
+        O365PeopleSettings                               = @(
+            @{ Kind = 'graph'; Path = '/admin/people/pronouns'; Name = 'people-pronouns'; Singleton = $true; Permissions = @('PeopleSettings.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/people/namePronunciation'; Name = 'people-name-pronunciation'; Singleton = $true; Permissions = @('PeopleSettings.Read.All') }
+            @{ Kind = 'graph'; Path = '/admin/people/photoUpdateSettings'; Name = 'people-photo-update-settings'; Singleton = $true; Permissions = @('PeopleSettings.Read.All') }
+        )
+        O365SearchAndIntelligenceConfigurations          = @(
+            @{ Kind = 'graph'; Path = '/organization'; MergeInto = 'graph:organization'; Children = @(
+                    @{ Property = 'itemInsights'; Path = '/organization/{id}/settings/itemInsights'; Single = $true }
+                    @{ Property = 'peopleInsights'; Path = '/organization/{id}/settings/peopleInsights'; Single = $true }
+                ) }
+            @{ Kind = 'cmdlet'; Endpoint = 'exchange'; Command = 'Get-MeetingInsightsSettings'; Name = 'meeting-insights-settings'; Singleton = $true; Service = 'exchange'; Permissions = @('Exchange.ManageAsApp') }
+        )
+        PlacesBuilding                                   = @{ Kind = 'graph'; Path = '/places/microsoft.graph.building' }
+        PlacesDesk                                       = @{ Kind = 'graph'; Path = '/places/microsoft.graph.desk' }
+        PlacesFloor                                      = @{ Kind = 'graph'; Path = '/places/microsoft.graph.floor' }
+        PlacesRoom                                       = @{ Kind = 'graph'; Path = '/places/microsoft.graph.room' }
+        PlacesSection                                    = @{ Kind = 'graph'; Path = '/places/microsoft.graph.section' }
+        PlacesWorkspace                                  = @{ Kind = 'graph'; Path = '/places/microsoft.graph.workspace' }
+        PlacesTenantSettings                             = @{ Kind = 'cmdlet'; Endpoint = 'places'; Command = 'Get-PlacesSettings'; Singleton = $true; Permissions = @('Place.Read.All') }
+        VivaEngagementRoleMember                         = @{ Kind = 'graph'; Path = '/employeeExperience/roles'; Name = 'viva-engage-role'; Children = @(@{ Property = 'members'; Path = '/employeeExperience/roles/{id}/members'; Ids = $true }) }
+
+        # Cmdlets the generated noun does not name.
+        EXOEOPProtectionPolicyRule                       = @{ Kind = 'cmdlet'; Endpoint = 'exchange'; Command = 'Get-EOPProtectionPolicyRule' }
+        EXOSmtpDaneInbound                               = @{ Kind = 'cmdlet'; Endpoint = 'exchange'; Command = 'Get-AcceptedDomain' }
+        SPOTenantCdnPolicy                               = @{ Kind = 'cmdlet'; Endpoint = 'sharepoint'; Command = 'Get-PnPTenantCdnPolicies'; Name = 'tenant-cdn-policy' }
+
+        # Resources that read more than their generated cmdlet.
+        SPOTenantSettings                                = @(
+            @{ Kind = 'cmdlet'; Endpoint = 'sharepoint'; Command = 'Get-PnPTenant' }
+            @{ Kind = 'graph'; Path = '/admin/sharepoint/settings'; ApiVersion = 'v1.0'; Name = 'sharepoint-settings'; Singleton = $true; Permissions = @('SharePointTenantSettings.Read.All') }
+        )
+        ODSettings                                       = @(
+            @{ Kind = 'cmdlet'; Endpoint = 'sharepoint'; Command = 'Get-PnPTenant' }
+            @{ Kind = 'cmdlet'; Endpoint = 'sharepoint'; Command = 'Get-PnPTenantSyncClientRestriction'; Name = 'tenant-sync-client-restriction'; Singleton = $true }
+        )
+    }
+
+    # Per type, by group key: graph:<path>, cmdlet:<endpoint>:<command>, rest:<endpoint>:<path> (lowercase, no leading /).
+    Types                     = @{
+        # Entra ID
+        'graph:policies/authenticationmethodspolicy/authenticationmethodconfigurations' = @{
+            Name = 'authentication-method-configuration'; NameProperty = 'id'; Enabled = $false
+            Restore = @{ create = $null }
+            Notes = 'entra/authentication-methods-policy already holds these configurations inline; Graph documents reading them only one by id (policies/authenticationMethodsPolicy/authenticationMethodConfigurations/{id}).'
+        }
+        'graph:policies/crosstenantaccesspolicy/partners' = @{ Name = 'cross-tenant-access-policy-partner'; Key = 'tenantId'; NameProperty = 'tenantId' }
+        'graph:domains' = @{ Name = 'domain'; NameProperty = 'id'; Notes = 'A new domain must be verified (POST /domains/{id}/verify) before it can be used.' }
+        'graph:policies/b2bmanagementpolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'displayName' }
+        'graph:grouplifecyclepolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'id' }
+        'graph:settings' = @{ Name = 'directory-setting'; Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/directorysetting?view=graph-rest-beta' } }
+        'graph:organization' = @{ Name = 'organization'; Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/organization/{id}' } }; Volatile = @('onPremisesLastSyncDateTime', 'onPremisesLastPasswordSyncDateTime') }
+        'graph:directory/administrativeunits' = @{
+            EntraExporter = $true
+            Children = @(
+                @{ Property = 'members'; Path = '/directory/administrativeUnits/{id}/members'; Select = @('id'); Ids = $true }
+                @{ Property = 'scopedRoleMembers'; Path = '/directory/administrativeUnits/{id}/scopedRoleMembers' }
+            )
+            References = @('$.members[*]', '$.scopedRoleMembers[*].roleMemberInfo.id')
+        }
+        'graph:identity/conditionalaccess/policies' = @{
+            References = @('$.conditions.users.includeUsers[*]', '$.conditions.users.excludeUsers[*]', '$.conditions.users.includeGroups[*]', '$.conditions.users.excludeGroups[*]', '$.conditions.applications.includeApplications[*]', '$.conditions.applications.excludeApplications[*]')
+        }
+        'graph:identity/b2xuserflows' = @{
+            Children = @(
+                @{ Property = 'identityProviders'; Path = '/identity/b2xUserFlows/{id}/identityProviders' }
+                @{ Property = 'userAttributeAssignments'; Path = '/identity/b2xUserFlows/{id}/userAttributeAssignments' }
+                @{ Property = 'apiConnectorConfiguration'; Path = '/identity/b2xUserFlows/{id}/apiConnectorConfiguration'; Single = $true }
+                @{ Property = 'languages'; Path = '/identity/b2xUserFlows/{id}/languages' }
+            )
+        }
+        'graph:identity/apiconnectors' = @{ Redact = @('password', 'pkcs12Value'); Notes = 'Graph answers "The feature self service sign up is not enabled for the tenant" when the feature is off.' }
+        'graph:identity/identityproviders' = @{ Redact = @('clientSecret') }
+        'graph:identity/customauthenticationextensions' = @{ Redact = @('clientSecret', 'password') }
+        'graph:identitygovernance/entitlementmanagement/accesspackages' = @{ Expand = @('accessPackageResourceRoleScopes($expand=accessPackageResourceRole,accessPackageResourceScope)') }
+        'graph:identitygovernance/entitlementmanagement/connectedorganizations' = @{
+            Children = @(
+                @{ Property = 'externalSponsors'; Path = '/identityGovernance/entitlementManagement/connectedOrganizations/{id}/externalSponsors'; Select = @('id'); Ids = $true }
+                @{ Property = 'internalSponsors'; Path = '/identityGovernance/entitlementManagement/connectedOrganizations/{id}/internalSponsors'; Select = @('id'); Ids = $true }
+            )
+            References = @('$.externalSponsors[*]', '$.internalSponsors[*]')
+        }
+        'graph:onpremisespublishingprofiles/applicationproxy/connectorgroups' = @{
+            Name = 'application-proxy-connector-group'; NameProperty = 'name'
+            Children = @(
+                @{ Property = 'members'; Path = '/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{id}/members'; Select = @('id'); Ids = $true; IgnoreErrors = @('ConnectorGroup_NotFound') }
+                @{ Property = 'applications'; Path = '/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{id}/applications'; Select = @('id'); Ids = $true; IgnoreErrors = @('ApplicationsForGroup_NotFound') }
+            )
+        }
+        'graph:policies/rolemanagementpolicies' = @{
+            Enabled = $false
+            Notes = 'Graph needs a filter on one group: scopeId eq ''<group id>'' and scopeType eq ''Group''. Reading it needs the ids of the PIM-enabled groups first.'
+            Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/policies/roleManagementPolicies/{id}/rules/{ruleId}' } }
+        }
+        'graph:rolemanagement/directory/roleassignmentschedules' = @{ References = @('$.principalId'); Restore = @{ create = @{ method = 'POST'; path = '/roleManagement/directory/roleAssignmentScheduleRequests' }; update = $null; docs = 'https://learn.microsoft.com/graph/api/resources/unifiedroleassignmentschedule?view=graph-rest-beta' } }
+        'graph:rolemanagement/directory/roleeligibilityschedules' = @{ References = @('$.principalId'); Restore = @{ create = @{ method = 'POST'; path = '/roleManagement/directory/roleEligibilityScheduleRequests' }; update = $null; docs = 'https://learn.microsoft.com/graph/api/resources/unifiedroleeligibilityschedule?view=graph-rest-beta' } }
+        'graph:rolemanagement/entitlementmanagement/roleassignments' = @{ References = @('$.principalId') }
+        'graph:applications' = @{ NameProperty = 'displayName'; Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/applications/{id}/federatedIdentityCredentials/{credentialId}' } } }
+        'graph:external/connections' = @{ NameProperty = 'name'; Children = @(@{ Property = 'schema'; Path = '/external/connections/{id}/schema'; Single = $true }) }
+
+        # Global Secure Access
+        'graph:networkaccess/cloudfirewallpolicies' = @{ Name = 'cloud-firewall-policy'; NameProperty = 'name' }
+        'graph:networkaccess/threatintelligencepolicies' = @{ Name = 'threat-intelligence-policy'; NameProperty = 'name' }
+        'graph:networkaccess/settings/conditionalaccess' = @{ Name = 'conditional-access-settings' }
+        'graph:networkaccess/settings/crosstenantaccess' = @{ Name = 'cross-tenant-access-settings' }
+        'graph:networkaccess/connectivity/remotenetworks' = @{ NameProperty = 'name'; Expand = @('deviceLinks'); Redact = @('preSharedKey') }
+        'graph:networkaccess/filteringpolicies' = @{ NameProperty = 'name' }
+        'graph:networkaccess/filteringprofiles' = @{ NameProperty = 'name'; Expand = @('policies') }
+        'graph:networkaccess/forwardingprofiles' = @{ Name = 'forwarding-profile'; NameProperty = 'name'; Expand = @('policies') }
+        'graph:networkaccess/forwardingpolicies' = @{ Name = 'forwarding-policy'; NameProperty = 'name'; Expand = @('policyRules') }
+
+        # Intune
+        'graph:devicemanagement/configurationpolicies' = @{
+            Name = 'configuration-policy'; DisplayName = 'Settings catalog and endpoint security policy'; NameProperty = 'name'
+            Children = @(@{ Property = 'settings'; Path = '/deviceManagement/configurationPolicies/{id}/settings' })
+            Volatile = @('settingCount', 'isAssigned')
+        }
+        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Redact = @('password', 'preSharedKey', 'sharedSecret') }
+        'graph:devicemanagement/devicecompliancepolicies' = @{ Name = 'device-compliance-policy'; Expand = @('scheduledActionsForRule($expand=scheduledActionConfigurations)') }
+        'graph:devicemanagement/deviceenrollmentconfigurations' = @{ Name = 'device-enrollment-configuration' }
+        'graph:devicemanagement/reusablepolicysettings' = @{ Name = 'reusable-policy-setting'; NoAssignments = $true }
+        'graph:devicemanagement/settings' = @{ Name = 'device-management-settings'; Singleton = $true; DisplayName = 'Intune tenant settings' }
+        'graph:devicemanagement/devicehealthscripts' = @{ Name = 'device-health-script'; Notes = 'The list read leaves out detectionScriptContent and remediationScriptContent; Graph returns them only when one script is read by id.' }
+        'graph:devicemanagement/devicemanagementscripts' = @{ Assignments = $true; Notes = 'The list read leaves out the script content; Graph returns it only when one script is read by id.' }
+        'graph:devicemanagement/deviceshellscripts' = @{ Assignments = $true; Notes = 'The list read leaves out the script content; Graph returns it only when one script is read by id.' }
+        'graph:devicemanagement/devicecompliancescripts' = @{ Assignments = $true; Notes = 'The list read leaves out detectionScriptContent; Graph returns it only when one script is read by id.' }
+        'graph:devicemanagement/grouppolicyconfigurations' = @{ Children = @(@{ Property = 'definitionValues'; Path = '/deviceManagement/groupPolicyConfigurations/{id}/definitionValues'; Expand = @('definition($select=id,classType,displayName,categoryPath)', 'presentationValues($expand=presentation)') }) }
+        'graph:deviceappmanagement/mobileappconfigurations' = @{ Name = 'mobile-app-configuration' }
+        'graph:deviceappmanagement/mobileapps' = @{ Name = 'catalog-app'; DisplayName = 'Windows catalog app'; Filter = "isof('microsoft.graph.win32CatalogApp') or isof('microsoft.graph.windowsAutoUpdateCatalogApp')"; Restore = @{ docs = $null } }
+        'graph:devicemanagement/windowsautopilotdeploymentprofiles' = @{ Name = 'windows-autopilot-deployment-profile' }
+        'graph:devicemanagement/windowsdriverupdateprofiles' = @{ Assignments = $true }
+        'graph:devicemanagement/windowsqualityupdatepolicies' = @{ Assignments = $true }
+        'graph:deviceappmanagement/policysets' = @{ Expand = @('items'); Assignments = $true }
+        'graph:deviceappmanagement/mdmwindowsinformationprotectionpolicies' = @{ Assignments = $true }
+        'graph:devicemanagement/virtualendpoint/provisioningpolicies' = @{ Assignments = $true }
+        'graph:devicemanagement/virtualendpoint/usersettings' = @{ Assignments = $true }
+        'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }
+        'graph:devicemanagement/appleuserinitiatedenrollmentprofiles' = @{ Assignments = $true }
+        'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true }
+        'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true }
+        'graph:devicemanagement/androidmanagedstoreaccountenterprisesettings' = @{ Singleton = $true }
+        'graph:devicemanagement/importeddeviceidentities' = @{ Singleton = $false; Key = 'id'; NameProperty = 'importedDeviceIdentifier'; Restore = @{ create = @{ method = 'POST'; path = '/deviceManagement/importedDeviceIdentities/importDeviceIdentityList' }; update = $null } }
+        'graph:policies/mobileappmanagementpolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'displayName'; Permissions = @('Policy.Read.All') }
+        'graph:policies/mobiledevicemanagementpolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'displayName'; Permissions = @('Policy.Read.All') }
+        'graph:devicemanagement/roleassignments' = @{ References = @('$.scopeMembers[*]', '$.members[*]') }
+
+        'rest:fabric:v1/admin/tenantsettings' = @{ Notes = 'The response lists the settings under tenantSettings, not value.' }
+
+        # Copilot
+        'graph:copilot/admin/policysettings' = @{ Name = 'policy-setting'; DisplayName = 'Copilot policy setting' }
+
+        # Exchange Online
+        'cmdlet:exchange:get-mobiledevicemailboxpolicy' = @{ Name = 'mobile-device-mailbox-policy' }
+        'cmdlet:exchange:get-accepteddomain' = @{ Name = 'accepted-domain' }
+        'cmdlet:exchange:get-organizationconfig' = @{ Name = 'organization-config'; Singleton = $true }
+
+        # SharePoint and OneDrive
+        'cmdlet:sharepoint:get-pnptenant' = @{ Name = 'tenant'; DisplayName = 'SharePoint and OneDrive tenant settings'; Singleton = $true }
+        'cmdlet:sharepoint:get-pnphubsite' = @{ Key = 'ID'; NameProperty = 'Title' }
+        'cmdlet:sharepoint:get-pnpsitedesign' = @{ Key = 'Id'; NameProperty = 'Title' }
+        'cmdlet:sharepoint:get-pnpsitedesignrights' = @{ Key = 'PrincipalName'; NameProperty = 'DisplayName'; Notes = 'Get-PnPSiteDesignRights reads the rights of one site design (-Identity <site design id>); read it for each sharepoint/site-design.' }
+        'cmdlet:sharepoint:get-pnptenantcdnenabled' = @{ Name = 'tenant-cdn-enabled'; Key = 'CdnType'; NameProperty = 'CdnType'; Notes = 'Read once per CDN type: -CdnType Public and -CdnType Private.' }
+        'cmdlet:sharepoint:get-pnptenantcdnpolicies' = @{ Key = 'CdnType'; NameProperty = 'CdnType'; Notes = 'Read once per CDN type: -CdnType Public and -CdnType Private.' }
+        'cmdlet:sharepoint:get-pnpsearchconfiguration' = @{ Name = 'search-configuration'; Singleton = $true; Parameters = @{ Scope = 'Subscription' } }
+    }
+
+    # Configuration endpoints CIPP reads that Microsoft365DSC does not (URLs only; CIPP is AGPL).
+    Extras                    = @(
+        @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'graph'; Path = '/admin/forms/settings' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'graph'; Path = '/admin/people/namePronunciation' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'graph'; Path = '/admin/people/photoUpdateSettings' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'graph'; Path = '/admin/reportSettings' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'sharepoint'; Path = '/admin/sharepoint/settings' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'copilot'; Path = '/copilot/admin/policySettings' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'copilot'; Path = '/copilot/admin/settings/limitedMode'; Name = 'limited-mode'; DisplayName = 'Copilot limited mode'; Singleton = $true; Permissions = @('CopilotSettings-LimitedMode.Read') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'copilot'; Path = '/copilot/admin/catalog/packages'; Name = 'catalog-package'; DisplayName = 'Copilot agent catalogue package'; Permissions = @('CopilotPackages.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'global-secure-access'; Path = '/networkAccess/settings/customBlockPage'; Name = 'custom-block-page'; Singleton = $true; Permissions = @('NetworkAccess.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/policies/b2bManagementPolicies/default'; MergeInto = 'graph:policies/b2bmanagementpolicies' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/policies/crossTenantAccessPolicy/default/m365Capabilities'; Name = 'cross-tenant-access-m365-capabilities'; DisplayName = 'Cross-tenant Microsoft 365 capabilities'; Singleton = $true; Permissions = @('Policy.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/policies/mfaServicePolicy'; Name = 'mfa-service-policy'; Singleton = $true; Permissions = @('Policy.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/directory/recommendationConfiguration'; Name = 'recommendation-configuration'; DisplayName = 'Entra recommendations configuration'; Singleton = $true; Permissions = @('DirectoryRecommendations.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'exchange'; Path = '/roleManagement/exchange/roleDefinitions'; Name = 'role-definition'; DisplayName = 'Exchange role definition'; Permissions = @('RoleManagement.Read.Exchange') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/reusablePolicySettings' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/windowsDriverUpdateProfiles' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/windowsQualityUpdatePolicies' }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/hardwareConfigurations'; Name = 'hardware-configuration'; DisplayName = 'BIOS and hardware configuration'; Permissions = @('DeviceManagementConfiguration.Read.All') }
+        @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/appleUserInitiatedEnrollmentProfiles'; Name = 'apple-user-initiated-enrollment-profile'; Permissions = @('DeviceManagementServiceConfig.Read.All') }
+    )
+
+    # Top-level Graph paths EntraExporter (MIT) exports, from src/Get-EEDefaultSchema.ps1.
+    EntraExporterPaths        = @(
+        '/AdministrativeUnits'
+        '/admin/sharepoint/settings'
+        '/applications'
+        '/devices'
+        '/directory/onPremisesSynchronization'
+        '/directoryRoles'
+        '/domains'
+        '/groupSettings'
+        '/groups'
+        '/identity/apiConnectors'
+        '/identity/b2cUserFlows'
+        '/identity/b2xUserFlows'
+        '/identity/conditionalAccess/authenticationContextClassReferences'
+        '/identity/conditionalAccess/namedLocations'
+        '/identity/conditionalAccess/policies'
+        '/identity/customAuthenticationExtensions'
+        '/identity/userFlowAttributes'
+        '/identity/userFlows'
+        '/identityGovernance/accessReviews/definitions'
+        '/identityGovernance/entitlementManagement/accessPackages'
+        '/identityGovernance/entitlementManagement/connectedOrganizations'
+        '/identityGovernance/entitlementManagement/settings'
+        '/identityGovernance/termsOfUse/agreements'
+        '/agreements'
+        '/identityProviders'
+        '/onPremisesPublishingProfiles/applicationProxy/connectorGroups'
+        '/onPremisesPublishingProfiles/applicationProxy/connectors'
+        '/onPremisesPublishingProfiles/provisioning'
+        '/organization'
+        '/policies/activityBasedTimeoutPolicies'
+        '/policies/adminConsentRequestPolicy'
+        '/policies/appManagementPolicies'
+        '/policies/authorizationPolicy'
+        '/policies/claimsMappingPolicies'
+        '/policies/crossTenantAccessPolicy'
+        '/policies/crossTenantAccessPolicy/default'
+        '/policies/crossTenantAccessPolicy/partners'
+        '/policies/defaultAppManagementPolicy'
+        '/policies/externalIdentitiesPolicy'
+        '/policies/featureRolloutPolicies'
+        '/policies/homeRealmDiscoveryPolicies'
+        '/policies/identitySecurityDefaultsEnforcementPolicy'
+        '/policies/permissionGrantPolicies'
+        '/policies/tokenIssuancePolicies'
+        '/policies/tokenLifetimePolicies'
+        '/roleManagement/cloudPC/roleAssignments'
+        '/roleManagement/cloudPC/roleDefinitions'
+        '/roleManagement/deviceManagement/roleAssignments'
+        '/roleManagement/deviceManagement/roleDefinitions'
+        '/roleManagement/directory/roleAssignments'
+        '/roleManagement/directory/roleDefinitions'
+        '/roleManagement/entitlementManagement/roleAssignments'
+        '/roleManagement/entitlementManagement/roleDefinitions'
+        '/roleManagement/exchange/roleAssignments'
+        '/roleManagement/exchange/roleDefinitions'
+        '/servicePrincipals'
+        '/subscribedSkus'
+        '/teamwork'
+        '/users'
+    )
+
+    # Graph paths CIPP reads that match a catalogue path.
+    CippPaths                 = @(
+        '/admin/entra/uxSetting'
+        '/admin/forms/settings'
+        '/admin/people/namePronunciation'
+        '/admin/people/photoUpdateSettings'
+        '/admin/people/pronouns'
+        '/admin/reportSettings'
+        '/admin/sharepoint/settings'
+        '/applications'
+        '/copilot/admin/catalog/packages'
+        '/copilot/admin/policySettings'
+        '/copilot/admin/settings/limitedMode'
+        '/deviceAppManagement/androidManagedAppProtections'
+        '/deviceAppManagement/iosManagedAppProtections'
+        '/deviceAppManagement/mobileAppConfigurations'
+        '/deviceAppManagement/mobileApps'
+        '/deviceAppManagement/targetedManagedAppConfigurations'
+        '/deviceManagement/androidDeviceOwnerEnrollmentProfiles'
+        '/deviceManagement/applePushNotificationCertificate'
+        '/deviceManagement/appleUserInitiatedEnrollmentProfiles'
+        '/deviceManagement/assignmentFilters'
+        '/deviceManagement/configurationPolicies'
+        '/deviceManagement/dataProcessorServiceForWindowsFeaturesOnboarding'
+        '/deviceManagement/deviceCompliancePolicies'
+        '/deviceManagement/deviceConfigurations'
+        '/deviceManagement/deviceEnrollmentConfigurations'
+        '/deviceManagement/deviceHealthScripts'
+        '/deviceManagement/deviceManagementScripts'
+        '/deviceManagement/deviceShellScripts'
+        '/deviceManagement/groupPolicyConfigurations'
+        '/deviceManagement/hardwareConfigurations'
+        '/deviceManagement/intuneBrandingProfiles'
+        '/deviceManagement/managedDeviceCleanupRules'
+        '/deviceManagement/mobileThreatDefenseConnectors'
+        '/deviceManagement/reusablePolicySettings'
+        '/deviceManagement/settings'
+        '/deviceManagement/windowsAutopilotDeploymentProfiles'
+        '/deviceManagement/windowsDriverUpdateProfiles'
+        '/deviceManagement/windowsFeatureUpdateProfiles'
+        '/deviceManagement/windowsQualityUpdatePolicies'
+        '/deviceManagement/windowsQualityUpdateProfiles'
+        '/directory/administrativeUnits'
+        '/directory/recommendationConfiguration'
+        '/domains'
+        '/identity/conditionalAccess/authenticationContextClassReferences'
+        '/identity/conditionalAccess/namedLocations'
+        '/identity/conditionalAccess/policies'
+        '/networkAccess/connectivity/remoteNetworks'
+        '/networkAccess/filteringPolicies'
+        '/networkAccess/filteringProfiles'
+        '/networkAccess/forwardingProfiles'
+        '/networkAccess/settings/conditionalAccess'
+        '/networkAccess/settings/customBlockPage'
+        '/organization'
+        '/policies/activityBasedTimeoutPolicies'
+        '/policies/adminConsentRequestPolicy'
+        '/policies/appManagementPolicies'
+        '/policies/authenticationFlowsPolicy'
+        '/policies/authenticationMethodsPolicy'
+        '/policies/authenticationMethodsPolicy/authenticationMethodConfigurations'
+        '/policies/authorizationPolicy'
+        '/policies/b2bManagementPolicies'
+        '/policies/crossTenantAccessPolicy'
+        '/policies/crossTenantAccessPolicy/default'
+        '/policies/crossTenantAccessPolicy/default/m365Capabilities'
+        '/policies/crossTenantAccessPolicy/partners'
+        '/policies/defaultAppManagementPolicy'
+        '/policies/deviceRegistrationPolicy'
+        '/policies/homeRealmDiscoveryPolicies'
+        '/policies/identitySecurityDefaultsEnforcementPolicy'
+        '/policies/mfaServicePolicy'
+        '/policies/mobileDeviceManagementPolicies'
+        '/policies/permissionGrantPolicies'
+        '/policies/roleManagementPolicies'
+        '/roleManagement/directory/roleEligibilitySchedules'
+        '/roleManagement/exchange/roleDefinitions'
+        '/settings'
+    )
+}

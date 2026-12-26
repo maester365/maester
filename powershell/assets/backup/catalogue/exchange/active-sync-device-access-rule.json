@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/active-sync-device-access-rule",
+  "displayName": "Active sync device access rule",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-ActiveSyncDeviceAccessRule",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-activesyncdeviceaccessrule",
+    "create": {
+      "command": "New-ActiveSyncDeviceAccessRule"
+    },
+    "update": {
+      "command": "Set-ActiveSyncDeviceAccessRule"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOActiveSyncDeviceAccessRule"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

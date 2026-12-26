@@ -1,0 +1,52 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/entitlement-management-role-assignment",
+  "displayName": "Entitlement management role assignment",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/roleManagement/entitlementManagement/roleAssignments",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.principalId"
+  ],
+  "permissions": [
+    "EntitlementManagement.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/unifiedroleassignment?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/roleManagement/entitlementManagement/roleAssignments"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/roleManagement/entitlementManagement/roleAssignments/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADEntitlementManagementRoleAssignment"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter"
+  ]
+}

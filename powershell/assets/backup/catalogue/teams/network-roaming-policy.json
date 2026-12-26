@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/network-roaming-policy",
+  "displayName": "Network roaming policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsNetworkRoamingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsnetworkroamingpolicy",
+    "create": {
+      "command": "New-CsTeamsNetworkRoamingPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsNetworkRoamingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsNetworkRoamingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}
