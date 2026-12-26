@@ -1,0 +1,14 @@
+{
+  "name": "issue-3031-cis5234-mto-trusted-mfa",
+  "description": "Issue 3031: the only non-MFA-capable member is an ExternalAzureAD #EXT# MTO user whose home tenant has inbound MFA trust enabled in Cross-Tenant Access Settings. CIS.M365.5.2.3.4 must pass.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.2.3.4": "Passed"
+  }
+}

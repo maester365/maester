@@ -1,0 +1,23 @@
+{
+  "note": "ExternalAzureAD identity for the MTO member user.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-0000000e0001?$select=id,mail,userPrincipalName,identities",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-0000000e0001?$select=id,mail,userPrincipalName,identities"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "fa4efa4e-0000-4000-8000-0000000e0001",
+      "mail": "alice@fabrikam.com",
+      "userPrincipalName": "alice_fabrikam.com#EXT#@contoso.onmicrosoft.com",
+      "identities": [
+        {
+          "signInType": "userPrincipalName",
+          "issuer": "ExternalAzureAD",
+          "issuerAssignedId": "alice_fabrikam.com#EXT#@contoso.onmicrosoft.com"
+        }
+      ]
+    }
+  }
+}

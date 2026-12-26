@@ -73,10 +73,142 @@
             $_.userDisplayName -notmatch 'On-Premises Directory Synchronization Service Account' -and
             [string]$_.id -notin $agentUserIds
         })
+
+    # In a Multi-Tenant Organization (MTO) or B2B collaboration with inbound MFA trust enabled, external (#EXT#)
+    # member users satisfy MFA in their home tenant and do not register local methods in the resource tenant (issue 3031).
+    $trustedExternalExcluded = [System.Collections.Generic.List[object]]::new()
+    $trustedHomeTenants = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $externalCandidates = @($notCapable | Where-Object { [string]$_.userPrincipalName -match '#EXT#@' })
+    if ($externalCandidates.Count -gt 0) {
+        $defaultTrustsMfa = $false
+        $partnerMfaTrust = @{}
+        $crossTenantReadSucceeded = $false
+        try {
+            $defaultPolicy = Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri 'policies/crossTenantAccessPolicy/default' -ErrorAction Stop
+            if ($defaultPolicy -and $defaultPolicy.inboundTrust -and $defaultPolicy.inboundTrust.isMfaAccepted -eq $true) {
+                $defaultTrustsMfa = $true
+            }
+            $partners = @(Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri 'policies/crossTenantAccessPolicy/partners' -ErrorAction Stop)
+            foreach ($partner in $partners) {
+                if ($partner -and $partner.tenantId -and $partner.inboundTrust -and $null -ne $partner.inboundTrust.isMfaAccepted) {
+                    $partnerMfaTrust[[string]$partner.tenantId.ToLowerInvariant()] = [bool]$partner.inboundTrust.isMfaAccepted
+                }
+            }
+            $crossTenantReadSucceeded = $true
+        } catch {
+            Write-Verbose "Could not read cross-tenant access policies for inbound MFA trust: $($_.Exception.Message)"
+        }
+
+        $hasAnyTrustedPartner = @($partnerMfaTrust.Values | Where-Object { $_ -eq $true }).Count -gt 0
+        if ($crossTenantReadSucceeded -and ($defaultTrustsMfa -or $hasAnyTrustedPartner)) {
+            $homeTenantByUserId = @{}
+            $tenantIdByDomain = @{}
+            $candidateUpnById = @{}
+            foreach ($extCandidate in $externalCandidates) {
+                if ($extCandidate -and $extCandidate.id) {
+                    $candidateUpnById[[string]$extCandidate.id] = [string]$extCandidate.userPrincipalName
+                }
+            }
+            $extUserIds = @($externalCandidates | ForEach-Object { [string]$_.id } | Where-Object { $_ } | Select-Object -Unique)
+            if ($extUserIds.Count -gt 0) {
+                try {
+                    $extUsers = @(Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri 'users' -UniqueId $extUserIds -Select @('id', 'mail', 'userPrincipalName', 'identities') -ErrorAction Stop)
+                    foreach ($extUser in $extUsers) {
+                        if (-not $extUser -or -not $extUser.id) { continue }
+                        $homeTenantId = $null
+                        $isExternalEntraIdentity = $false
+                        foreach ($identity in @($extUser.identities)) {
+                            if (-not $identity) { continue }
+                            if ($identity.signInType -ne 'userPrincipalName' -and [string]$identity.issuer -match '\b([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\b') {
+                                $homeTenantId = $Matches[1].ToLowerInvariant()
+                                break
+                            }
+                            if ([string]$identity.issuer -eq 'ExternalAzureAD') {
+                                $isExternalEntraIdentity = $true
+                            }
+                        }
+
+                        if (-not $homeTenantId -and $isExternalEntraIdentity) {
+                            $homeDomain = $null
+                            if ([string]$extUser.mail -match '@([^@\s]+)$') {
+                                $homeDomain = $Matches[1].ToLowerInvariant()
+                            } else {
+                                $upnForDomain = if ($extUser.userPrincipalName) { [string]$extUser.userPrincipalName } elseif ($candidateUpnById.ContainsKey([string]$extUser.id)) { $candidateUpnById[[string]$extUser.id] } else { '' }
+                                if ($upnForDomain -match '^(.+)#EXT#@') {
+                                    $upnPrefix = $Matches[1]
+                                    $lastUnderscore = $upnPrefix.LastIndexOf('_')
+                                    if ($lastUnderscore -ge 0 -and $lastUnderscore -lt ($upnPrefix.Length - 1)) {
+                                        $homeDomain = $upnPrefix.Substring($lastUnderscore + 1).ToLowerInvariant()
+                                    }
+                                }
+                            }
+
+                            if ($homeDomain -and $homeDomain -match '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$') {
+                                if (-not $tenantIdByDomain.ContainsKey($homeDomain)) {
+                                    $tenantIdByDomain[$homeDomain] = $null
+                                    try {
+                                        $escapedDomain = $homeDomain -replace "'", "''"
+                                        $tenantInfo = Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri "tenantRelationships/findTenantInformationByDomainName(domainName='$escapedDomain')" -ErrorAction Stop
+                                        if ($tenantInfo -and $tenantInfo.tenantId) {
+                                            $tenantIdByDomain[$homeDomain] = [string]$tenantInfo.tenantId.ToLowerInvariant()
+                                        }
+                                    } catch {
+                                        Write-Verbose "Could not resolve home tenant ID for external domain '$homeDomain': $($_.Exception.Message)"
+                                    }
+                                }
+                                $homeTenantId = $tenantIdByDomain[$homeDomain]
+                            }
+                        }
+
+                        if ($homeTenantId) {
+                            $homeTenantByUserId[[string]$extUser.id] = $homeTenantId
+                        }
+                    }
+                } catch {
+                    Write-Verbose "Could not resolve identities for external member users: $($_.Exception.Message)"
+                }
+            }
+
+            $remaining = [System.Collections.Generic.List[object]]::new()
+            foreach ($candidate in $notCapable) {
+                $isExternal = [string]$candidate.userPrincipalName -match '#EXT#@'
+                if (-not $isExternal) {
+                    $remaining.Add($candidate)
+                    continue
+                }
+                $homeTenantId = if ($homeTenantByUserId.ContainsKey([string]$candidate.id)) { $homeTenantByUserId[[string]$candidate.id] } else { $null }
+                $isTrusted = $false
+                if ($homeTenantId) {
+                    if ($partnerMfaTrust.ContainsKey($homeTenantId)) {
+                        $isTrusted = $partnerMfaTrust[$homeTenantId]
+                    } else {
+                        $isTrusted = $defaultTrustsMfa
+                    }
+                }
+
+                if ($isTrusted) {
+                    $trustedExternalExcluded.Add($candidate)
+                    $null = $trustedHomeTenants.Add($homeTenantId)
+                } else {
+                    $remaining.Add($candidate)
+                }
+            }
+            $notCapable = $remaining.ToArray()
+        }
+    }
+
     $testResult = $notCapable.Count -eq 0
 
     $passText = 'All member users are registered for a method that can satisfy multifactor authentication.'
     $failText = "$($notCapable.Count) member user(s) are not MFA capable."
+    $trustedSummary = ''
+    if ($trustedExternalExcluded.Count -gt 0) {
+        $tenantList = if ($trustedHomeTenants.Count -gt 0) {
+            $formattedTenants = @($trustedHomeTenants | Sort-Object | ForEach-Object { '`' + (Get-MtSafeMarkdown -Text $_) + '`' }) -join ', '
+            " ($formattedTenants)"
+        } else { '' }
+        $trustedSummary = "`n`nExcluded $($trustedExternalExcluded.Count) external (``#EXT#``) member user(s) from home tenant(s) with inbound MFA trust enabled in Cross-Tenant Access Settings$tenantList."
+    }
 
     $resultMd = "| User | Administrator | Result | Note |`n"
     $resultMd += "| --- | --- | --- | --- |`n"
@@ -95,9 +227,9 @@
     }
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. $passText`n`n%TestResult%"
+        $testResultMarkdown = "Well done. $passText$trustedSummary`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "$failText`n`n%TestResult%"
+        $testResultMarkdown = "$failText$trustedSummary`n`n%TestResult%"
     }
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
 
