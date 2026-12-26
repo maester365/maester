@@ -369,11 +369,11 @@ Describe 'MtBackupDiff.Compare with types that were not read in full' {
 
     It 'Gives one NotCompared row for each type not read in full on both sides, instead of its objects' {
         $script:changes.Type | Should -Be @(
-            'test/a-now-forbidden', 'test/b-changed', 'test/c-was-skipped', 'test/e-partial', 'test/g-forbidden', 'test/h-new-type', 'test/i-failed')
-        $script:changes.Change | Should -Be @('NotCompared', 'Changed', 'NotCompared', 'Removed', 'NotCompared', 'NotCompared', 'NotCompared')
+            'test/a-now-forbidden', 'test/b-changed', 'test/c-was-skipped', 'test/e-partial', 'test/h-new-type', 'test/i-failed')
+        $script:changes.Change | Should -Be @('NotCompared', 'Changed', 'NotCompared', 'Removed', 'NotCompared', 'NotCompared')
         $script:changes.Detail | Should -Be @(
             "complete $([char]0x2192) forbidden", $null, "skipped $([char]0x2192) complete", $null,
-            "forbidden $([char]0x2192) forbidden", "absent $([char]0x2192) complete", "failed $([char]0x2192) complete")
+            "absent $([char]0x2192) complete", "failed $([char]0x2192) complete")
     }
 
     It 'Names both statuses of a NotCompared type, with an empty key and no paths' {
@@ -392,8 +392,9 @@ Describe 'MtBackupDiff.Compare with types that were not read in full' {
         $removed.ToStatus | Should -Be 'partial'
     }
 
-    It 'Says nothing of a type skipped in both, or notLicensed in both' {
+    It 'Says nothing of a type skipped in both, or with the same gap in both' {
         $script:changes.Type | Should -Not -Contain 'test/d-skipped'
         $script:changes.Type | Should -Not -Contain 'test/f-not-licensed'
+        $script:changes.Type | Should -Not -Contain 'test/g-forbidden'
     }
 }

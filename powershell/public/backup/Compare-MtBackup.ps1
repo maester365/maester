@@ -12,9 +12,9 @@
     type that could not be read in one of them (failed, forbidden or notLicensed), or that one run did not back up
     (skipped, such as a run with -Service), gives one row with the change NotCompared and the two statuses in
     Detail, such as "complete → forbidden", instead of listing every object as removed or added. A type that
-    neither snapshot backed up, or that is notLicensed in both, gives no row.
+    neither snapshot backed up, or whose status is the same in both (an unchanged gap), gives no row.
 
-    Without -From and -To, it compares the last two snapshots of the connected tenant. With -To alone, it compares
+    Without -From and -To, it compares the last two snapshots of the connected tenant (or, when not connected, of the only tenant in the store). With -To alone, it compares
     that snapshot with the one before it; with -From alone, it compares that snapshot with the latest one of the
     same tenant.
 
@@ -70,10 +70,16 @@
             $Matches[1]
         } else {
             $context = Get-MgContext
-            if (-not $context -or -not $context.TenantId) {
-                throw 'Name the snapshots to compare with -From and -To, or connect to the tenant (Connect-Maester) to compare its last two snapshots.'
+            if ($context -and $context.TenantId) {
+                [string]$context.TenantId
+            } else {
+                # Not connected: a store that holds one tenant needs no connection to say which.
+                $tenants = @(Get-MtBackupSnapshot -Store $store | ForEach-Object { if ("$_" -match '_(.+)$') { $Matches[1] } } | Sort-Object -Unique)
+                if ($tenants.Count -ne 1) {
+                    throw 'Name the snapshots to compare with -From and -To, or connect to the tenant (Connect-Maester) to compare its last two snapshots.'
+                }
+                $tenants[0]
             }
-            [string]$context.TenantId
         }
         $snapshots = @(Get-MtBackupSnapshot -Store $store -TenantId $tenantId)
         if ($To) {

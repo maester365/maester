@@ -190,9 +190,9 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
   other pair of statuses gives one `NotCompared` change for the type (empty `Key`, no `Paths`)
   instead of reporting each of its objects as Added or Removed: `entra/x: not compared (complete →
   forbidden)`. No change is given when neither snapshot read the type (`skipped` or `absent` on both
-  sides) or it is `notLicensed` in both, so the skipped entries every manifest lists add nothing to
-  a comparison. A type that is `forbidden` or `failed` in both is reported, since its gap is still
-  there to fix. An object whose child read failed in one snapshot is compared as stored, so it can
+  sides) or its status is the same in both (`forbidden`, `failed` or `notLicensed` again), so the
+  skipped entries every manifest lists and unchanged gaps add nothing to a comparison; each snapshot's
+  `gaps` still lists them. An object whose child read failed in one snapshot is compared as stored, so it can
   show as Changed at that child's property; the manifest's gap for its key says why.
 
 ## 4. Commands (PowerShell)

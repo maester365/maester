@@ -49,8 +49,15 @@ Describe 'Compare-MtBackup' {
         { Compare-MtBackup -Path $TestDrive } | Should -Throw '*needs two*'
     }
 
-    It 'needs a connection or snapshot ids to know the tenant' {
+    It 'uses the only tenant in the store when not connected' {
         Mock -ModuleName Maester Get-MgContext { $null }
+        $null = Compare-MtBackup -Path $TestDrive
+        Should -Invoke -ModuleName Maester Compare-MtBackupSnapshot -Times 1 -Exactly -ParameterFilter { $From -eq $script:Ids[1] -and $To -eq $script:Ids[2] }
+    }
+
+    It 'needs a connection or snapshot ids when the store holds several tenants' {
+        Mock -ModuleName Maester Get-MgContext { $null }
+        Mock -ModuleName Maester Get-MtBackupSnapshot { [string[]]($script:Ids + '20261226T020000Z_fa4efa4e-0000-4000-8000-000000000001') }
         { Compare-MtBackup -Path $TestDrive } | Should -Throw '*-From and -To*'
     }
 

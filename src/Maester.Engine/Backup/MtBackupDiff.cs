@@ -43,7 +43,8 @@ namespace Maester.Engine.Backup
         /// <c>absent</c> when a manifest does not list it) gives one <c>NotCompared</c> change with an empty key,
         /// the two statuses in <c>FromStatus</c> and <c>ToStatus</c> and <c>Detail</c> such as
         /// <c>complete &#8594; forbidden</c>, instead of reporting every object as Added or Removed. No row is
-        /// given when neither snapshot read the type (skipped or absent on both sides) or it is notLicensed in both.</para>
+        /// given when neither snapshot read the type (skipped or absent on both sides) or its status is the same in both
+        /// (an unchanged gap is listed in each snapshot's gaps, not as a change).</para>
         /// </remarks>
         public static MtBackupChange[] Compare(MtBackupStore store, string fromSnapshotId, string toSnapshotId)
         {
@@ -139,14 +140,15 @@ namespace Maester.Engine.Backup
 
         /// <summary>
         /// True when a type that is not compared needs no row: neither snapshot read it (skipped or absent on
-        /// both sides), or the tenant had no licence for it in both.
+        /// both sides), or it has the same status in both (the same gap is not a change).
         /// </summary>
         private static bool IsQuiet(string fromStatus, string toStatus)
         {
             bool fromNone = fromStatus == "skipped" || fromStatus == AbsentStatus;
             bool toNone = toStatus == "skipped" || toStatus == AbsentStatus;
             if (fromNone && toNone) return true;
-            return fromStatus == "notLicensed" && toStatus == "notLicensed";
+            // The same gap in both (forbidden, failed, notLicensed) is not a change; the snapshot's gaps list it.
+            return string.Equals(fromStatus, toStatus, StringComparison.Ordinal);
         }
 
         private static string StatusOf(Snapshot snapshot, string type)
