@@ -112,8 +112,9 @@
     $pimGroupIds = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $pimGroupEligibility = @{}
     foreach ($group in $groupsById.Values) {
-        if ($group.onPremisesSyncEnabled -or $group.groupTypes -contains 'DynamicMembership' -or
-            $group.groupTypes -contains 'Unified' -or $group.mailEnabled -or $group.isManagementRestricted) {
+        $isSecurityGroup = $group.securityEnabled -and -not $group.mailEnabled
+        if ($group.onPremisesSyncEnabled -or $group.groupTypes -contains 'DynamicMembership' -or $group.isManagementRestricted -or
+            (-not $isSecurityGroup -and $group.groupTypes -notcontains 'Unified')) {
             continue
         }
         $null = $pimGroupIds.Add($group.id)

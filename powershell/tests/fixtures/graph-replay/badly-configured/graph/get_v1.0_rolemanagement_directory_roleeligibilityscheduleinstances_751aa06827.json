@@ -9,6 +9,7 @@
     "body": {
       "value": [
         {
+          "directoryScopeId": "/",
           "principal": {
             "@odata.type": "#microsoft.graph.group",
             "id": "fa4efa4e-0000-4000-8000-000000001310"

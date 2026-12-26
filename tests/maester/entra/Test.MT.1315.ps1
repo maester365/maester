@@ -86,8 +86,7 @@
         $catalogResourcesById = Get-MtEntitlementManagementData `
             -Id @($catalogs.id | Where-Object { $_ }) -Resource CatalogResource -ThrowUnlessNotFound
         foreach ($catalog in $catalogs) {
-            $catalogResources = @($catalogResourcesById[$catalog.id])
-            foreach ($resource in $catalogResources) {
+            foreach ($resource in $catalogResourcesById[$catalog.id]) {
                 if (-not $resource.originSystem -or -not $resource.originId) {
                     throw "Incomplete resource in catalog $($catalog.id)."
                 }

@@ -16,12 +16,12 @@
       "resourceRoleScopes": [
         {
           "role": {
-            "originId": "Eligible",
-            "originSystem": "DirectoryRole"
+            "originId": "Member_fa4efa4e-0000-4000-8000-000000001310",
+            "originSystem": "AadGroup"
           },
           "scope": {
-            "originId": "62e90394-69f5-4237-9190-012177145e10",
-            "originSystem": "DirectoryRole"
+            "originId": "fa4efa4e-0000-4000-8000-000000001310",
+            "originSystem": "AadGroup"
           }
         }
       ]

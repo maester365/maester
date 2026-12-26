@@ -9,6 +9,10 @@
     "body": {
       "value": [
         {
+          "displayName": "Removed catalog",
+          "id": "fa4efa4e-0000-4000-8000-000000001316"
+        },
+        {
           "displayName": "Administration",
           "id": "fa4efa4e-0000-4000-8000-000000001314"
         }

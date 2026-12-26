@@ -9,6 +9,7 @@
     "body": {
       "value": [
         {
+          "allowedTargetScope": "specificDirectoryUsers",
           "displayName": "Privileged requests",
           "requestApprovalSettings": {
             "isApprovalRequiredForAdd": true,

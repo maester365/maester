@@ -3,12 +3,12 @@ Unprotected groups controlling Tier 0 access packages or catalogs allow lower-pr
 Access packages can grant Tier 0 directly (Entra role) or via groups (Tier 0 role, Azure root role, PIM-eligible Tier 0, or active Azure root nested groups). A compromised Tier 1 admin (e.g. Groups Administrator) or non-Tier 0 group owner can exploit unprotected groups in:
 
 - **Request eligibility and on-behalf requestors:** Adding an account lets the attacker request a Tier 0 access package (escalating immediately if approval is disabled or compromised).
-- **Approvers (primary, fallback, escalation):** Adding a controlled account at any required stage lets the attacker approve Tier 0 requests. Any unprotected stage fails even if other stages remain independent.
+- **Approvers (primary, fallback, escalation):** An unprotected group puts its approval stage at risk. The check flags each such group. Controlling one stage does not bypass other required stages.
 - **Entitlement Management roles:** **Catalog owner** or **Access package manager** groups let an attacker weaken policies or create a Tier 0 package from a catalog resource (checked even without a Tier 0 package). **Access package assignment manager** groups allow direct assignment, bypassing eligibility and approvals.
 
 Passes only for a **role-assignable group (RAG)** or a cloud-only, assigned security group in a **restricted management administrative unit (RMAU)** with non-`Public` visibility. Dynamic, synced, mail-enabled security, and non-RAG Microsoft 365 groups fail. Users, transitive group chains, and attribute-only auto-assignment policies are outside this check (auto-assignment remains exposed to User Administrators).
 
-**Tier 0 scope:** Entra roles (Application, Cloud Application, Conditional Access, Domain Name, Global, Hybrid Identity, Identity Governance, Intune, Privileged Authentication, Privileged Role, Security Administrator, Partner Tier2 Support) and, when Azure is connected to the same tenant, **tenant root management group** Owner, User Access Administrator, and Role Based Access Control Administrator. Graph-only runs skip Azure; no references returns Not Applicable.
+**Tier 0 scope:** Entra roles (Application, Cloud Application, Conditional Access, Domain Name, Global, Hybrid Identity, Identity Governance, Intune, Privileged Authentication, Privileged Role, Security Administrator, Partner Tier2 Support) and, when Azure is connected to the same tenant, **tenant root management group** Owner, User Access Administrator, and Role Based Access Control Administrator. Graph-only runs skip Azure; no references returns Not Applicable. Use `Connect-Maester -IncludePreview` to read PIM group eligibility.
 
 #### Remediation action
 

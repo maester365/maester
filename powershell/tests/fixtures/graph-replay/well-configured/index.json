@@ -82,18 +82,13 @@
       "status": 200
     },
     {
-      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001311?$select=id,displayName,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
-      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001311_ec7bcbb344.json",
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001310?$select=id,displayName,visibility,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001310_244ff05804.json",
       "status": 200
     },
     {
       "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001311?$select=id,displayName,visibility,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
       "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001311_5af6134917.json",
-      "status": 200
-    },
-    {
-      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001312?$select=id,displayName,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
-      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000001312_bc80f1618d.json",
       "status": 200
     },
     {
@@ -104,11 +99,6 @@
     {
       "key": "GET v1.0/identitygovernance/entitlementmanagement/accesspackages/fa4efa4e-0000-4000-8000-000000001313?$expand=catalog,resourceRoleScopes($expand=role,scope)",
       "file": "graph/get_v1.0_identitygovernance_entitlementmanagement_accesspackages_fa4efa4e-0000-4000_d005e8a47d.json",
-      "status": 200
-    },
-    {
-      "key": "GET v1.0/identitygovernance/entitlementmanagement/accesspackages?$expand=catalog,resourceRoleScopes($expand=role,scope)",
-      "file": "graph/get_v1.0_identitygovernance_entitlementmanagement_accesspackages_695b780c95.json",
       "status": 200
     },
     {

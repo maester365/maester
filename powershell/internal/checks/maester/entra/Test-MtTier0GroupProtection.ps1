@@ -73,7 +73,7 @@
         return $true
     }
     $result = @(
-        "The following groups create a Tier 0 privilege escalation path because their membership is not restricted to Tier 0 administrators. $Coverage"
+        "Protect or replace the following groups used in Tier 0 access paths. $Coverage"
         ''
         '| Group | Used for | Reason |'
         '| --- | --- | --- |'

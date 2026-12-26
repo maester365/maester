@@ -19,8 +19,8 @@
                       "isEscalationEnabled": false,
                       "primaryApprovers": [
                         {
-                          "@odata.type": "#microsoft.graph.groupMembers",
-                          "groupId": "fa4efa4e-0000-4000-8000-000000001311"
+                          "@odata.type": "#microsoft.graph.singleUser",
+                          "userId": "fa4efa4e-0000-4000-8000-000000001315"
                         }
                       ]
                     }

@@ -67,7 +67,10 @@ Describe 'Tier 0 group protection' {
                     switch ($id) {
                         'synced' { $group.onPremisesSyncEnabled = $true }
                         'dynamic' { $group.groupTypes = @('DynamicMembership') }
-                        'unified' { $group.groupTypes = @('Unified') }
+                        'unified' {
+                            $group.groupTypes = @('Unified')
+                            $group.mailEnabled = $true
+                        }
                         'mail' { $group.mailEnabled = $true }
                         'rmau' {
                             $group.isManagementRestricted = $true
@@ -90,16 +93,17 @@ Describe 'Tier 0 group protection' {
             } -ParameterFilter { $RelativeUri -eq 'policies/roleManagementPolicyAssignments' }
 
             Test-MtTier0PimGroup | Should -BeFalse
-            Should -Invoke Invoke-MtGraphRequest -Times 3 -Exactly -ParameterFilter {
+            Should -Invoke Invoke-MtGraphRequest -Times 4 -Exactly -ParameterFilter {
                 $RelativeUri -eq 'identityGovernance/privilegedAccess/group/eligibilityScheduleInstances'
             }
             Should -Not -Invoke Invoke-MtGraphRequest -ParameterFilter {
                 $RelativeUri -eq 'identityGovernance/privilegedAccess/group/eligibilityScheduleInstances' -and
-                $Filter -match 'synced|dynamic|unified|mail|rmau'
+                $Filter -match 'synced|dynamic|mail|rmau'
             }
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
                 $Result -match 'Active Azure root Owner' -and
                 $Result -match 'Eligible Azure root Owner' -and
+                $Result -match '\[Group unified\]' -and
                 $Result -match 'Public visibility permits self-service membership'
             }
         }

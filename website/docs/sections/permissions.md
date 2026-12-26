@@ -42,10 +42,10 @@ To run preview tests, also grant these application permissions:
 - **IdentityRiskyUser.Read.All**
 - **SecurityEvents.Read.All**
 
-To run the preview Tier 0 PIM group check (MT.1314), also grant these read permissions:
+For the preview Tier 0 group checks, grant these additional read permissions:
 
-- **PrivilegedEligibilitySchedule.Read.AzureADGroup**
-- **RoleManagementPolicy.Read.AzureADGroup**
+- **PrivilegedEligibilitySchedule.Read.AzureADGroup** for MT.1314 and MT.1315 to read eligible group members and owners.
+- **RoleManagementPolicy.Read.AzureADGroup** for MT.1314 only to read group activation approval policies.
 
 `Connect-Maester -IncludePreview` requests both delegated permissions. MT.1314 and MT.1315 also check
 the tenant root management group when Azure is connected to the same tenant. Graph-only runs check Entra ID only.
