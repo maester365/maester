@@ -27,6 +27,9 @@ namespace Maester.Engine.Backup
     /// </remarks>
     public static class MtBackupJson
     {
+        // Every pattern in the backup code is anchored and linear; the timeout only bounds the worst case.
+        internal static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
+
         /// <summary>Value that replaces a redacted property.</summary>
         public const string RedactedValue = "[redacted]";
 
@@ -275,8 +278,11 @@ namespace Maester.Engine.Backup
         internal static void WriteString(StringBuilder sb, string s)
         {
             sb.Append('"');
+            bool pairWritten = false;
             for (int i = 0; i < s.Length; i++)
             {
+                // The low half of a surrogate pair was written with its high half.
+                if (pairWritten) { pairWritten = false; continue; }
                 char c = s[i];
                 switch (c)
                 {
@@ -299,7 +305,7 @@ namespace Maester.Engine.Backup
                             if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]))
                             {
                                 sb.Append(c).Append(s[i + 1]);
-                                i++;
+                                pairWritten = true;
                             }
                             else
                             {

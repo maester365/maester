@@ -34,13 +34,13 @@ namespace Maester.Engine.Backup
         public static readonly TimeSpan StaleLockAge = TimeSpan.FromHours(6);
 
         private static readonly Regex TenantIdPattern = new Regex(
-            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.CultureInvariant);
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.CultureInvariant, MtBackupJson.RegexTimeout);
 
         private static readonly Regex SnapshotIdPattern = new Regex(
             "^(?<time>[0-9]{8}T[0-9]{6}Z)_(?<tenant>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
-            RegexOptions.CultureInvariant);
+            RegexOptions.CultureInvariant, MtBackupJson.RegexTimeout);
 
-        private static readonly Regex Sha256Pattern = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+        private static readonly Regex Sha256Pattern = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant, MtBackupJson.RegexTimeout);
 
         private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false, true);
 

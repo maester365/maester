@@ -10,7 +10,7 @@ namespace Maester.Engine.Backup
     /// <summary>Compares two snapshots of a store.</summary>
     public static class MtBackupDiff
     {
-        private static readonly Regex PlainName = new Regex("^[A-Za-z_$][A-Za-z0-9_$]*$", RegexOptions.CultureInvariant);
+        private static readonly Regex PlainName = new Regex("^[A-Za-z_$][A-Za-z0-9_$]*$", RegexOptions.CultureInvariant, MtBackupJson.RegexTimeout);
 
         /// <summary>
         /// Returns the differences between two snapshots, ordered by type and key (ordinal).
