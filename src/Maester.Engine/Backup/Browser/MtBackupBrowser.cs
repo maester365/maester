@@ -23,6 +23,8 @@ namespace Maester.Engine.Backup.Browser
         private int _snapshot;
         private bool _showSkipped;
         private bool _showVolatile;
+        private bool _showInfo;
+        private MtBrowserObjectInfo _info;
         private int _focus; // 0 tree, 1 objects, 2 JSON
         private readonly ListState _tree = new ListState();
         private readonly ListState _objectList = new ListState();
@@ -234,6 +236,13 @@ namespace Maester.Engine.Backup.Browser
                     return;
                 case 'e':
                     ExpandAll(!_openAll);
+                    return;
+                case 'i':
+                    _showInfo = !_showInfo;
+                    _message = _showInfo ? "Showing where the object was read from and how it is stored" : "Showing the object's JSON";
+                    return;
+                case 'u':
+                    if (_info != null && _info.Url != null) { PendingCopy = _info.Url; _message = "Copied " + _info.Url; }
                     return;
                 default: break;
             }
@@ -706,6 +715,7 @@ namespace Maester.Engine.Backup.Browser
         private void LoadJson()
         {
             var obj = SelectedObject;
+            _info = obj == null ? null : _model.GetObjectInfo(obj.Sha256);
             var lines = obj == null ? new List<MtBrowserJsonLine>() : _model.GetJsonLines(obj.Sha256);
             _jsonLines = _showVolatile ? lines : lines.FindAll(l => !l.Volatile);
             _json.Reset();
@@ -850,6 +860,8 @@ namespace Maester.Engine.Backup.Browser
                 f.Put(wx, 3, "Backup ", MtStyle.Dim);
                 int n = f.Put(wx + 7, 3, backup, MtStyle.Normal, f.Width - wx - 8);
                 _hits.Add(new HitArea(wx + 7, 3, n, 1, row => OpenPicker(PickerPurpose.Browse, _snapshot), null));
+                string run = RunDetails(s);
+                if (run.Length > 0 && wx + 7 + n + 4 < f.Width) f.Put(wx + 7 + n, 3, "  \u00b7  " + run, MtStyle.Dim, f.Width - wx - 8 - n);
                 tabsRow = 4;
                 // The rule under the tabs runs the width of the screen; the active tab's stretch of it is bright.
                 f.Put(0, tabsRow + 1, new string('\u2500', f.Width), MtStyle.TabLine);
@@ -865,6 +877,23 @@ namespace Maester.Engine.Backup.Browser
             tabsRow = 1;
             RenderTabs(f, 1, tabsRow, false);
             return 2;
+        }
+
+        /// <summary>How long the backup took and the Maester version that made it, such as "took 3m 44s  ·  Maester 3.1.0".</summary>
+        private static string RunDetails(MtBackupSnapshotInfo s)
+        {
+            if (s == null) return string.Empty;
+            var parts = new List<string>();
+            DateTime started, completed;
+            var styles = System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal;
+            if (DateTime.TryParse(s.StartedAt, System.Globalization.CultureInfo.InvariantCulture, styles, out started) &&
+                DateTime.TryParse(s.CompletedAt, System.Globalization.CultureInfo.InvariantCulture, styles, out completed) && completed >= started)
+            {
+                var took = completed - started;
+                parts.Add("took " + (took.TotalHours >= 1 ? (int)took.TotalHours + "h " + took.Minutes + "m" : took.TotalMinutes >= 1 ? (int)took.TotalMinutes + "m " + took.Seconds + "s" : took.Seconds + "s"));
+            }
+            if (!string.IsNullOrEmpty(s.MaesterVersion)) parts.Add("Maester " + s.MaesterVersion);
+            return string.Join("  \u00b7  ", parts);
         }
 
         /// <summary>The tenant's name and default domain where a backup holds them, then its ID, dimmed. Returns the columns written.</summary>
@@ -923,7 +952,7 @@ namespace Maester.Engine.Backup.Browser
             if (_message != null) text = _message;
             else if (_searchOpen) text = "Type to search  \u2191\u2193 move  Enter show  Tab wider or narrower  Esc close";
             else if (_filtering) text = "Filter " + (_focus == 1 ? "objects" : "types") + ": " + (_focus == 1 ? _objectFilter : _filter) + "_   Enter keep  Esc clear";
-            else if (Tab == MtBrowserTab.Browse) text = "\u2191\u2193 move  \u2192 open  \u2190 back  / filter  s search  Tab pane  b backup  h history  2 compare  v volatile  y copy  ? help  q quit";
+            else if (Tab == MtBrowserTab.Browse) text = "\u2191\u2193 move  \u2192 open  \u2190 back  / filter  s search  Tab pane  b backup  h history  i details  v volatile  y copy  ? help  q quit";
             else if (Tab == MtBrowserTab.Compare) text = "f from  t to  \u2191\u2193 move  Tab pane  s side by side  h history  v volatile  Esc browse  q quit";
             else text = "\u2191\u2193 version  Tab pane  l line blame  v volatile  Esc browse  q quit";
             f.Put(1, y, text, MtStyle.Bar, f.Width - 2);
@@ -1004,13 +1033,37 @@ namespace Maester.Engine.Backup.Browser
                 RenderSummary(f, contentX + 2, y + 1, innerW, innerH, current);
                 return;
             }
+            // Where it was read from, above the JSON.
+            int top = y + 1;
+            if (_info != null && _info.Url != null)
+            {
+                int n = f.Put(contentX + 2, top, "GET ", MtStyle.Diamond);
+                f.Put(contentX + 2 + n, top, _info.Url, MtStyle.Dim, innerW - n);
+                top++;
+                f.Put(contentX + 1, top, new string('\u2500', w - contentX - 2), MtStyle.TabLine);
+                top++;
+                innerH -= 2;
+            }
+            string gap;
+            if (SelectedType != null && SelectedType.ObjectGaps.TryGetValue(obj.Key ?? string.Empty, out gap))
+            {
+                f.Put(contentX + 2, top, "\u26a0 Not all of it was read: " + gap, MtStyle.Gap, innerW);
+                top++;
+                innerH--;
+            }
+            if (_showInfo)
+            {
+                RenderObjectInfo(f, contentX + 2, top, innerW, innerH, obj);
+                _hits.Add(new HitArea(contentX, y, w - contentX, h, row => { _focus = 2; }, null));
+                return;
+            }
             _json.Clamp(_jsonLines.Count, innerH);
             for (int r = 0; r < innerH && _json.Top + r < _jsonLines.Count; r++)
             {
                 var line = _jsonLines[_json.Top + r];
-                PutJson(f, contentX + 2, y + 1 + r, line.Text, line.Volatile ? MtStyle.Dim : MtStyle.Normal, innerW);
+                PutJson(f, contentX + 2, top + r, line.Text, line.Volatile ? MtStyle.Dim : MtStyle.Normal, innerW);
             }
-            ScrollThumb(f, contentX + (w - contentX) - 1, y, innerH, _json.Top, _jsonLines.Count, _focus == 2);
+            ScrollThumb(f, contentX + (w - contentX) - 1, top - 1, innerH, _json.Top, _jsonLines.Count, _focus == 2);
             _hits.Add(new HitArea(contentX, y, w - contentX, h, row => { _focus = 2; }, input => _json.Scroll(input, _jsonLines.Count, innerH)));
         }
 
@@ -1018,6 +1071,40 @@ namespace Maester.Engine.Backup.Browser
         {
             var s = CurrentSnapshot;
             return s == null ? string.Empty : "\u00b7 backup of " + MtBackupBrowserModel.FormatTime(s.Timestamp);
+        }
+
+        /// <summary>Everything the backup recorded about the object besides its JSON (i toggles it).</summary>
+        private void RenderObjectInfo(MtScreenBuffer f, int x, int y, int w, int h, MtBrowserObjectRow obj)
+        {
+            var rows = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("Name", obj.Label),
+                new KeyValuePair<string, string>("Type", obj.Type),
+                new KeyValuePair<string, string>("ID", string.IsNullOrEmpty(obj.Key) ? "(one per tenant)" : obj.Key),
+            };
+            if (_info != null)
+            {
+                rows.Add(new KeyValuePair<string, string>("Read from", _info.Url ?? "(not recorded)"));
+                rows.Add(new KeyValuePair<string, string>("API version", _info.ApiVersion ?? "(not recorded)"));
+                rows.Add(new KeyValuePair<string, string>("Volatile", _info.Volatile.Count == 0 ? "none" : string.Join(", ", _info.Volatile)));
+                rows.Add(new KeyValuePair<string, string>("Content hash", _info.ContentHash ?? string.Empty));
+            }
+            rows.Add(new KeyValuePair<string, string>("Stored as", "objects/" + obj.Sha256));
+            var versions = _model.GetHistory(obj.Type, obj.Key);
+            if (versions.Count > 0)
+            {
+                var first = versions[0];
+                rows.Add(new KeyValuePair<string, string>("History", Plural(versions.Count, "version") + ", first backed up " + MtBackupBrowserModel.FormatTime(first.First) + "  (h shows them)"));
+            }
+            int r = y + 1;
+            foreach (var kv in rows)
+            {
+                if (r >= y + h) break;
+                f.Put(x, r, kv.Key, MtStyle.Dim, 14);
+                f.Put(x + 14, r, kv.Value, kv.Key == "Name" ? MtStyle.Title : MtStyle.Normal, w - 14);
+                r++;
+            }
+            if (r + 1 < y + h) f.Put(x, r + 1, "Volatile properties change on their own (timestamps) and are left out of the content hash, Compare and History. i shows the JSON again; u copies the address.", MtStyle.Dim, w);
         }
 
         private static string Count(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
@@ -1173,6 +1260,7 @@ namespace Maester.Engine.Backup.Browser
                 if (row.Type.IsGap)
                 {
                     f.Put(x, r++, "Not read in this backup: " + StatusLabel(row.Type.Status) + ".", MtStyle.Gap, w);
+                    if (!string.IsNullOrEmpty(row.Type.GapDetail)) f.Put(x, r++, row.Type.GapDetail, MtStyle.Normal, w);
                     f.Put(x, r++, "Its objects are not in the backup, and Compare does not report them as removed.", MtStyle.Dim, w);
                 }
                 else f.Put(x, r++, Plural(row.Type.Count, "object"), MtStyle.Dim, w);
@@ -1320,6 +1408,8 @@ namespace Maester.Engine.Backup.Browser
                 "v            show or hide volatile properties",
                 "a            also list empty and skipped types",
                 "y            copy the object's JSON",
+                "i            details: where it was read from, hashes",
+                "u            copy the Graph address it was read from",
                 "q  Ctrl+C    quit",
                 "",
                 "Mouse: click to select or open, wheel to scroll.",

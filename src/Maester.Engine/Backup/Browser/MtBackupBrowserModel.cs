@@ -18,6 +18,47 @@ namespace Maester.Engine.Backup.Browser
 
         /// <summary>True when the type was not read in full (anything but complete or partial).</summary>
         public bool IsGap { get { return !MtBackupDiff.IsComparable(Status); } }
+
+        /// <summary>Why the type was not read, as the backup recorded it (the service's error), or null.</summary>
+        public string GapDetail { get; set; }
+
+        /// <summary>Objects of the type whose own reads (a child, such as a policy's assignments) failed: key, then why.</summary>
+        public Dictionary<string, string> ObjectGaps { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>What a backup recorded about an object besides its JSON: where it was read from and how it is stored.</summary>
+    public sealed class MtBrowserObjectInfo
+    {
+        public string Type { get; set; }
+        public string Key { get; set; }
+        public string Name { get; set; }
+
+        /// <summary>The Graph version the object was read with (v1.0 or beta).</summary>
+        public string ApiVersion { get; set; }
+
+        /// <summary>The path the object was read from, as the backup recorded it (/identity/conditionalAccess/policies).</summary>
+        public string Source { get; set; }
+
+        /// <summary>The address it was read from: the Graph URL for a Graph path, else the source as recorded.</summary>
+        public string Url
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Source)) return null;
+                if (Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return Source;
+                if (!Source.StartsWith("/", StringComparison.Ordinal)) return Source;
+                return "https://graph.microsoft.com/" + (string.IsNullOrEmpty(ApiVersion) ? "v1.0" : ApiVersion) + Source;
+            }
+        }
+
+        /// <summary>The hash of the object without its volatile properties: two backups with the same hash hold the same settings.</summary>
+        public string ContentHash { get; set; }
+
+        /// <summary>The SHA-256 of the stored file, its name in the store.</summary>
+        public string Sha256 { get; set; }
+
+        /// <summary>The properties that change on their own (timestamps), left out of comparisons.</summary>
+        public List<string> Volatile { get; } = new List<string>();
     }
 
     /// <summary>An object in one backup.</summary>
@@ -194,6 +235,44 @@ namespace Maester.Engine.Backup.Browser
         public string ReadEnvelopeUncached(string sha256)
         {
             return string.IsNullOrEmpty(sha256) ? null : _store.ReadObject(sha256);
+        }
+
+        /// <summary>What the backup recorded about an object besides its JSON, from its envelope; null when it can't be read.</summary>
+        public MtBrowserObjectInfo GetObjectInfo(string sha256)
+        {
+            string envelope;
+            try { envelope = ReadEnvelope(sha256); }
+            catch (System.IO.IOException) { return null; }
+            catch (ArgumentException) { return null; }
+            if (string.IsNullOrEmpty(envelope)) return null;
+            try
+            {
+                using (var doc = MtBackupJson.Parse(envelope))
+                {
+                    JsonElement meta;
+                    if (!doc.RootElement.TryGetProperty("$maester", out meta) || meta.ValueKind != JsonValueKind.Object) return null;
+                    var info = new MtBrowserObjectInfo
+                    {
+                        Type = MtBackupStore.GetString(meta, "type"),
+                        Key = MtBackupStore.GetString(meta, "key"),
+                        Name = MtBackupStore.GetString(meta, "name"),
+                        ApiVersion = MtBackupStore.GetString(meta, "apiVersion"),
+                        Source = MtBackupStore.GetString(meta, "source"),
+                        ContentHash = MtBackupStore.GetString(meta, "contentHash"),
+                        Sha256 = sha256,
+                    };
+                    JsonElement vol;
+                    if (meta.TryGetProperty("volatile", out vol) && vol.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var v in vol.EnumerateArray()) { if (v.ValueKind == JsonValueKind.String) info.Volatile.Add(v.GetString()); }
+                    }
+                    return info;
+                }
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
 
         /// <summary>The stored envelope of an object, by its SHA-256.</summary>
@@ -395,6 +474,21 @@ namespace Maester.Engine.Backup.Browser
                         string type = MtBackupStore.GetString(t, "type");
                         if (string.IsNullOrEmpty(type)) continue;
                         data.Types.Add(new MtBrowserTypeRow { Type = type, Status = MtBackupStore.GetString(t, "status") ?? "unknown" });
+                    }
+                }
+                JsonElement gaps;
+                if (root.TryGetProperty("gaps", out gaps) && gaps.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var g in gaps.EnumerateArray())
+                    {
+                        if (g.ValueKind != JsonValueKind.Object) continue;
+                        string type = MtBackupStore.GetString(g, "type");
+                        var row = data.Types.Find(t => t.Type == type);
+                        if (row == null) continue;
+                        string key = MtBackupStore.GetString(g, "key");
+                        string detail = MtBackupStore.GetString(g, "detail") ?? MtBackupStore.GetString(g, "reason");
+                        if (string.IsNullOrEmpty(key)) { if (row.GapDetail == null) row.GapDetail = detail; }
+                        else if (!row.ObjectGaps.ContainsKey(key)) row.ObjectGaps[key] = detail;
                     }
                 }
                 foreach (var o in MtBackupStore.EnumerateManifestObjects(root))

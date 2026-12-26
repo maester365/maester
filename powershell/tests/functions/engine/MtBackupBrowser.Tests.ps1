@@ -127,6 +127,25 @@ Describe 'MtBackupBrowser' {
         Get-Frame -Browser $browser | Should -Match 'modifiedDateTime'
     }
 
+    It 'shows where an object was read from, and its details on i' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        Get-Frame -Browser $browser -Width 180 | Should -Match 'GET https://graph\.microsoft\.com/v1\.0/identity/conditionalAccess/policies'
+        Send-Key -Browser $browser -Key 'I' -Char 'i'
+        $frame = Get-Frame -Browser $browser -Width 180
+        $frame | Should -Match 'API version\s+v1\.0'
+        $frame | Should -Match 'Volatile\s+modifiedDateTime'
+        $frame | Should -Match 'History\s+2 versions'
+        Send-Key -Browser $browser -Key 'U' -Char 'u'
+        $browser.PendingCopy | Should -Be 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies'
+    }
+
+    It 'shows why a type was not read' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        Send-Key -Browser $browser -Key 'A' -Char 'a'
+        $type = $script:model.GetTypes($script:ids[2], $true) | Where-Object Type -EQ 'entra/role-assignment'
+        $type.GapDetail | Should -Be 'Forbidden'
+    }
+
     It 'shows the tenant''s name and default domain before its ID' {
         $root = (New-Item -ItemType Directory -Force -Path (Join-Path $TestDrive 'named')).FullName
         $named = [Maester.Engine.Backup.MtBackupStore]::Open($root)
