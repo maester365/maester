@@ -35,4 +35,82 @@
         $script:TestResult | Should -Match 'bg\\@contoso\.onmicrosoft\.com'
         $script:TestResult | Should -Not -Match '[Ee]mergency access'
     }
+
+    Context 'Multi-Tenant Organization (MTO) inbound MFA trust' {
+        BeforeAll {
+            $script:TrustedTenantId = '11111111-1111-1111-1111-111111111111'
+            $script:UntrustedTenantId = '22222222-2222-2222-2222-222222222222'
+            $script:TrustedExtId = 'aaaaaaaa-0000-4000-8000-000000000001'
+            $script:UntrustedExtId = 'aaaaaaaa-0000-4000-8000-000000000002'
+        }
+
+        It 'excludes #EXT# member users whose home tenant has inbound MFA trust enabled' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice MTO'; userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false })
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/default') {
+                    return [pscustomobject]@{ inboundTrust = [pscustomobject]@{ isMfaAccepted = $false } }
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/partners') {
+                    return @([pscustomobject]@{ tenantId = $script:TrustedTenantId; inboundTrust = [pscustomobject]@{ isMfaAccepted = $true } })
+                }
+                if ($RelativeUri -eq 'users') {
+                    return @([pscustomobject]@{
+                            id         = $script:TrustedExtId
+                            identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:TrustedTenantId)/" })
+                        })
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeTrue
+            $script:TestResult | Should -Match 'Excluded 1 external'
+            $script:TestResult | Should -Match $script:TrustedTenantId
+        }
+
+        It 'keeps #EXT# member users from partners that do not trust MFA even when default trust is enabled' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @(
+                        [pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice Trusted'; userPrincipalName = 'alice_trusted.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false }
+                        [pscustomobject]@{ id = $script:UntrustedExtId; userType = 'Member'; userDisplayName = 'Bob Blocked'; userPrincipalName = 'bob_untrusted.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false }
+                    )
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/default') {
+                    return [pscustomobject]@{ inboundTrust = [pscustomobject]@{ isMfaAccepted = $true } }
+                }
+                if ($RelativeUri -eq 'policies/crossTenantAccessPolicy/partners') {
+                    return @([pscustomobject]@{ tenantId = $script:UntrustedTenantId; inboundTrust = [pscustomobject]@{ isMfaAccepted = $false } })
+                }
+                if ($RelativeUri -eq 'users') {
+                    return @(
+                        [pscustomobject]@{ id = $script:TrustedExtId; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:TrustedTenantId)/" }) }
+                        [pscustomobject]@{ id = $script:UntrustedExtId; identities = @([pscustomobject]@{ signInType = 'federated'; issuer = "https://sts.windows.net/$($script:UntrustedTenantId)/" }) }
+                    )
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeFalse
+            $script:TestResult | Should -Match 'bob\\_untrusted\.com'
+            $script:TestResult | Should -Not -Match 'alice\\_trusted\.com'
+            $script:TestResult | Should -Match 'Excluded 1 external'
+        }
+
+        It 'fails safe and reports #EXT# users when cross-tenant access policies cannot be read' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -like 'reports/*') {
+                    return @([pscustomobject]@{ id = $script:TrustedExtId; userType = 'Member'; userDisplayName = 'Alice MTO'; userPrincipalName = 'alice_home.com#EXT#@resource.onmicrosoft.com'; isAdmin = $false })
+                }
+                if ($RelativeUri -like 'policies/crossTenantAccessPolicy/*') {
+                    throw '403 Forbidden'
+                }
+                return @()
+            }
+
+            Test-MtCisAllMembersMfaCapable | Should -BeFalse
+            $script:TestResult | Should -Match 'alice\\_home\.com'
+        }
+    }
 }
