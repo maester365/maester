@@ -36,7 +36,10 @@ Describe 'Backup-MtTenant' {
         Mock -ModuleName Maester Test-MtConnection { $true }
         Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000' } }
         Mock -ModuleName Maester Get-MtBackupStore { [pscustomobject]@{ Root = $Path } }
+        $script:LockTaken = $false
+        Mock -ModuleName Maester Test-MtBackupSnapshot { $false }
         Mock -ModuleName Maester Enter-MtBackupStoreLock {
+            $script:LockTaken = $true
             $lock = [pscustomobject]@{}
             $lock | Add-Member -MemberType ScriptMethod -Name Dispose -Value { $script:LockReleased = $true }
             $lock
@@ -259,6 +262,32 @@ Describe 'Backup-MtTenant' {
     It 'releases the lock when a write fails, and writes no manifest' {
         Mock -ModuleName Maester Write-MtBackupObject { throw 'disk full' }
         { Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath } | Should -Throw '*disk full*'
+        $script:LockReleased | Should -BeTrue
+        Should -Invoke -ModuleName Maester Write-MtBackupManifest -Times 0
+    }
+
+    It 'chooses the snapshot id inside the lock, and waits for the next second when the store has that id' {
+        $script:Checked = [System.Collections.Generic.List[object]]::new()
+        Mock -ModuleName Maester Test-MtBackupSnapshot {
+            $script:Checked.Add([pscustomobject]@{ Id = $SnapshotId; LockTaken = $script:LockTaken })
+            $script:Checked.Count -eq 1
+        }
+        Mock -ModuleName Maester Start-Sleep { }
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath
+
+        $script:Checked.Count | Should -Be 2
+        $script:Checked.LockTaken | Should -Not -Contain $false
+        $summary.SnapshotId | Should -Be $script:Checked[1].Id
+        $script:Manifest.snapshotId | Should -Be $summary.SnapshotId
+        # ConvertFrom-Json reads startedAt as a date.
+        ([datetime]$script:Manifest.startedAt).ToUniversalTime().ToString('yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture) | Should -Be $summary.SnapshotId.Substring(0, 16)
+        Should -Invoke -ModuleName Maester Start-Sleep -Times 1 -Exactly
+    }
+
+    It 'stops when the store keeps having the id' {
+        Mock -ModuleName Maester Test-MtBackupSnapshot { $true }
+        Mock -ModuleName Maester Start-Sleep { }
+        { Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath } | Should -Throw '*no free snapshot id*'
         $script:LockReleased | Should -BeTrue
         Should -Invoke -ModuleName Maester Write-MtBackupManifest -Times 0
     }

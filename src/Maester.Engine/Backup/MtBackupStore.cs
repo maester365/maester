@@ -280,7 +280,8 @@ namespace Maester.Engine.Backup
 
         /// <summary>
         /// Lists the snapshots in the store, oldest first (by snapshot ID, then tenant), optionally for one tenant.
-        /// Files in snapshots/ whose names are not snapshot IDs are ignored.
+        /// A null or empty <paramref name="tenantId"/> lists every tenant (PowerShell passes $null to a string
+        /// parameter as an empty string). Files in snapshots/ whose names are not snapshot IDs are ignored.
         /// </summary>
         public MtBackupSnapshotInfo[] ListSnapshots(string tenantId = null)
         {
@@ -327,6 +328,17 @@ namespace Maester.Engine.Backup
             }
             list.Sort((a, b) => string.CompareOrdinal(a.SnapshotId, b.SnapshotId));
             return list.ToArray();
+        }
+
+        /// <summary>
+        /// True when the store holds a manifest for the snapshot ID. Backup-MtTenant asks, while it holds the
+        /// tenant's lock, before it uses an ID, so a run that starts in the second another run's ID names waits for
+        /// the next second instead of failing when it writes its manifest.
+        /// </summary>
+        public bool SnapshotExists(string snapshotId)
+        {
+            string id = ValidateSnapshotId(snapshotId);
+            return File.Exists(System.IO.Path.Combine(SnapshotsFolder, id + ".json"));
         }
 
         /// <summary>Returns the manifest text of a snapshot. Throws FileNotFoundException when it is not in the store.</summary>

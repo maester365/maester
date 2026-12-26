@@ -260,6 +260,8 @@
                 @{ Property = 'apiConnectorConfiguration'; Path = '/identity/b2xUserFlows/{id}/apiConnectorConfiguration'; Single = $true }
                 @{ Property = 'languages'; Path = '/identity/b2xUserFlows/{id}/languages' }
             )
+            # The identityProviders child holds the social identity providers, with their client secrets.
+            Redact = @('clientSecret')
         }
         'graph:identity/apiconnectors' = @{ Redact = @('password', 'pkcs12Value'); Notes = 'Graph answers "The feature self service sign up is not enabled for the tenant" when the feature is off.' }
         'graph:identity/identityproviders' = @{ Redact = @('clientSecret') }
@@ -307,7 +309,7 @@
             Children = @(@{ Property = 'settings'; Path = '/deviceManagement/configurationPolicies/{id}/settings' })
             Volatile = @('settingCount', 'isAssigned')
         }
-        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Redact = @('password', 'preSharedKey', 'sharedSecret') }
+        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Redact = @('kioskModeExitCode', 'password', 'preSharedKey', 'sharedSecret') }
         'graph:devicemanagement/devicecompliancepolicies' = @{ Name = 'device-compliance-policy'; Expand = @('scheduledActionsForRule($expand=scheduledActionConfigurations)') }
         'graph:devicemanagement/deviceenrollmentconfigurations' = @{ Name = 'device-enrollment-configuration' }
         'graph:devicemanagement/reusablepolicysettings' = @{ Name = 'reusable-policy-setting'; NoAssignments = $true }
@@ -324,6 +326,7 @@
         'graph:devicemanagement/windowsqualityupdatepolicies' = @{ Assignments = $true }
         'graph:deviceappmanagement/policysets' = @{ Expand = @('items'); Assignments = $true }
         'graph:deviceappmanagement/mdmwindowsinformationprotectionpolicies' = @{ Assignments = $true }
+        'graph:devicemanagement/virtualendpoint/onpremisesconnections' = @{ Redact = @('adDomainPassword') }
         'graph:devicemanagement/virtualendpoint/provisioningpolicies' = @{ Assignments = $true }
         'graph:devicemanagement/virtualendpoint/usersettings' = @{ Assignments = $true }
         'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }

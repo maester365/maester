@@ -22,7 +22,9 @@
     "lastModifiedDateTime",
     "modifiedDateTime"
   ],
-  "redact": [],
+  "redact": [
+    "adDomainPassword"
+  ],
   "references": [],
   "permissions": [
     "CloudPC.Read.All"

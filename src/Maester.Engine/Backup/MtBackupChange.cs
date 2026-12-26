@@ -11,6 +11,13 @@ namespace Maester.Engine.Backup
 
         /// <summary>In both, with a different content hash.</summary>
         Changed,
+
+        /// <summary>
+        /// A type whose objects were not compared, because it was not read in full (complete or partial) in
+        /// both snapshots. One row per type: <see cref="MtBackupChange.Key"/> is empty and
+        /// <see cref="MtBackupChange.FromStatus"/> and <see cref="MtBackupChange.ToStatus"/> say why.
+        /// </summary>
+        NotCompared,
     }
 
     /// <summary>One difference found by <see cref="MtBackupDiff.Compare"/>.</summary>
@@ -25,7 +32,7 @@ namespace Maester.Engine.Backup
         /// <summary>Name in the later snapshot (the earlier one for a removed object).</summary>
         public string Name { get; set; }
 
-        /// <summary>Added, Removed or Changed.</summary>
+        /// <summary>Added, Removed, Changed or NotCompared.</summary>
         public MtBackupChangeKind Change { get; set; }
 
         /// <summary>
@@ -33,6 +40,20 @@ namespace Maester.Engine.Backup
         /// <c>conditions.users.includeUsers[2]</c>. Empty for Added and Removed.
         /// </summary>
         public string[] Paths { get; set; }
+
+        /// <summary>
+        /// The type's status in the earlier snapshot's manifest (<c>complete</c>, <c>partial</c>, <c>failed</c>,
+        /// <c>forbidden</c>, <c>notLicensed</c> or <c>skipped</c>), or <c>absent</c> when the manifest does not list the type.
+        /// </summary>
+        public string FromStatus { get; set; }
+
+        /// <summary>The type's status in the later snapshot's manifest, as <see cref="FromStatus"/>.</summary>
+        public string ToStatus { get; set; }
+
+        /// <summary>
+        /// For NotCompared: the two statuses, such as <c>complete &#8594; forbidden</c>. Null for the other kinds.
+        /// </summary>
+        public string Detail { get; set; }
 
         /// <summary>Envelope SHA-256 in the earlier snapshot; null for Added.</summary>
         public string FromSha256 { get; set; }

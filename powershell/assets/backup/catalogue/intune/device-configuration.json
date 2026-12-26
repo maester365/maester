@@ -34,6 +34,7 @@
     "modifiedDateTime"
   ],
   "redact": [
+    "kioskModeExitCode",
     "password",
     "preSharedKey",
     "sharedSecret"

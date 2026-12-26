@@ -8,6 +8,12 @@
     JSON paths of the values that changed. Properties the catalogue marks as volatile, such as modifiedDateTime, are
     not reported as changes.
 
+    Only the objects of a type that was read in full in both snapshots (status complete or partial) are compared. A
+    type that could not be read in one of them (failed, forbidden or notLicensed), or that one run did not back up
+    (skipped, such as a run with -Service), gives one row with the change NotCompared and the two statuses in
+    Detail, such as "complete → forbidden", instead of listing every object as removed or added. A type that
+    neither snapshot backed up, or that is notLicensed in both, gives no row.
+
     Without -From and -To, it compares the last two snapshots of the connected tenant. With -To alone, it compares
     that snapshot with the one before it; with -From alone, it compares that snapshot with the latest one of the
     same tenant.
@@ -21,6 +27,11 @@
     Compare-MtBackup -From '20261220T014500Z_fa4efa4e-0000-4000-8000-000000000000' -To '20261226T014500Z_fa4efa4e-0000-4000-8000-000000000000'
 
     Shows what changed between the two snapshots.
+
+    .EXAMPLE
+    Compare-MtBackup | Where-Object Change -eq 'NotCompared' | Format-Table Type, Detail
+
+    Lists the types that were not compared, with their status in each snapshot (such as complete → forbidden).
 
     .EXAMPLE
     Compare-MtBackup | Where-Object Type -like 'entra/*' | Format-Table Change, Type, Name, Paths
@@ -92,6 +103,9 @@
             Key        = [string]$change.Key
             Name       = [string]$change.Name
             Paths      = [string[]]@($change.Paths | Where-Object { $_ })
+            Detail     = [string]$change.Detail
+            FromStatus = [string]$change.FromStatus
+            ToStatus   = [string]$change.ToStatus
             From       = $From
             To         = $To
         }
