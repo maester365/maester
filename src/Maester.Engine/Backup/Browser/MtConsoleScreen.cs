@@ -115,7 +115,7 @@ namespace Maester.Engine.Backup.Browser
     public enum MtMouseAction { None, Press, Release, WheelUp, WheelDown, Drag }
 
     /// <summary>A key press or a mouse event, decoded from the console's input.</summary>
-    public struct MtInput
+    public struct MtInput : IEquatable<MtInput>
     {
         public MtInputKind Kind;
         public ConsoleKey Key;
@@ -130,6 +130,18 @@ namespace Maester.Engine.Backup.Browser
         {
             return new MtInput { Kind = MtInputKind.Key, Key = key, Char = ch, Modifiers = mods };
         }
+
+        public bool Equals(MtInput other) =>
+            Kind == other.Kind && Key == other.Key && Char == other.Char && Modifiers == other.Modifiers &&
+            Mouse == other.Mouse && X == other.X && Y == other.Y && Button == other.Button;
+
+        public override bool Equals(object obj) => obj is MtInput other && Equals(other);
+
+        public override int GetHashCode() => HashCode.Combine(Kind, Key, Char, Modifiers, Mouse, X, Y, Button);
+
+        public static bool operator ==(MtInput left, MtInput right) => left.Equals(right);
+
+        public static bool operator !=(MtInput left, MtInput right) => !left.Equals(right);
     }
 
     /// <summary>
