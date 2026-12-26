@@ -3,31 +3,29 @@ BeforeAll {
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
 }
 
-Describe 'ConvertTo-MtBackupValue' {
-    It 'copies an object, writes dates as ISO 8601 text and leaves out the top-level @odata.context' {
+Describe 'ConvertTo-MtBackupNode' {
+    It 'keeps every value as Graph wrote it and leaves out the top-level @odata.context annotations' {
         InModuleScope Maester {
-            $source = ConvertFrom-Json '{"@odata.context":"x","@odata.type":"#t","id":"1","rules@odata.context":"z","when":"2026-01-02T03:04:05Z","part":"2026-01-02T03:04:05.1200000Z","local":"2026-01-02T03:04:05","n":1.5,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
-            $json = ConvertTo-MtBackupJson -InputObject (ConvertTo-MtBackupValue -InputObject $source -RemoveAnnotation)
-            $json | Should -Be '{"@odata.type":"#t","id":"1","when":"2026-01-02T03:04:05Z","part":"2026-01-02T03:04:05.12Z","local":"2026-01-02T03:04:05","n":1.5,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
+            $source = '{"@odata.context":"x","@odata.type":"#t","id":"1","rules@odata.context":"z","when":"2026-01-02T03:04:05Z","part":"2026-01-01T00:00:00.1200000Z","local":"2026-01-02T03:04:05","offset":"2026-01-02T05:04:05+02:00","name":"Café","displayName":"2026-01-01","n":1.50,"big":12345678901234567890,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
+            $json = ConvertTo-MtBackupJson -InputObject (ConvertTo-MtBackupNode -Json $source -RemoveAnnotation)
+            $json | Should -BeExactly '{"@odata.type":"#t","id":"1","when":"2026-01-02T03:04:05Z","part":"2026-01-01T00:00:00.1200000Z","local":"2026-01-02T03:04:05","offset":"2026-01-02T05:04:05+02:00","name":"Café","displayName":"2026-01-01","n":1.50,"big":12345678901234567890,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
         }
     }
 
-    It 'never changes the object it copies' {
+    It 'keeps the annotations without -RemoveAnnotation' {
         InModuleScope Maester {
-            $source = [pscustomobject]@{ id = '1'; inner = [pscustomobject]@{ a = 1 } }
-            $copy = ConvertTo-MtBackupValue -InputObject $source
-            $copy['inner']['b'] = 2
-            $copy['extra'] = 'x'
-            $source.PSObject.Properties.Name | Should -Be @('id', 'inner')
-            $source.inner.PSObject.Properties.Name | Should -Be @('a')
+            $node = ConvertTo-MtBackupNode -Json '{"@odata.context":"x","id":"1"}'
+            $node -is [System.Text.Json.Nodes.JsonObject] | Should -BeTrue
+            ConvertTo-MtBackupJson -InputObject $node | Should -BeExactly '{"@odata.context":"x","id":"1"}'
         }
     }
 
-    It 'writes a date with an offset in UTC, whatever the time zone of the computer' {
+    It 'gives a new node on every call, so a change never reaches the text it was read from' {
         InModuleScope Maester {
-            $date = [datetimeoffset]::new(2026, 1, 2, 5, 4, 5, [timespan]::FromHours(2))
-            ConvertTo-MtBackupValue -InputObject $date | Should -Be '2026-01-02T03:04:05Z'
-            ConvertTo-MtBackupValue -InputObject $date.LocalDateTime | Should -Be '2026-01-02T03:04:05Z'
+            $text = '{"id":"1"}'
+            $first = ConvertTo-MtBackupNode -Json $text
+            $first['extra'] = 'x'
+            ConvertTo-MtBackupJson -InputObject (ConvertTo-MtBackupNode -Json $text) | Should -BeExactly '{"id":"1"}'
         }
     }
 }
@@ -78,13 +76,7 @@ Describe 'Read-MtBackupType' {
     It 'sends $count=true with an advanced query (ConsistencyLevel: eventual) and stores the expanded navigation without its annotation' {
         InModuleScope Maester {
             Mock Invoke-MtGraphRequest {
-                [pscustomobject]@{
-                    '@odata.context'                               = 'ctx'
-                    id                                             = 'fa4efa4e-0000-4000-8000-0000000000a1'
-                    displayName                                    = 'App with a federated credential'
-                    'federatedIdentityCredentials@odata.context'   = 'ctx'
-                    federatedIdentityCredentials                   = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-0000000000f1'; issuer = 'https://issuer.example.test'; subject = 'repo:contoso/app:ref:refs/heads/main' })
-                }
+                '{"@odata.context":"ctx","id":"fa4efa4e-0000-4000-8000-0000000000a1","displayName":"App with a federated credential","federatedIdentityCredentials@odata.context":"ctx","federatedIdentityCredentials":[{"id":"fa4efa4e-0000-4000-8000-0000000000f1","issuer":"https://issuer.example.test","subject":"repo:contoso/app:ref:refs/heads/main"}]}'
             }
             $entry = [pscustomobject]@{
                 type = 'entra/application-federated-identity-credential'; displayName = 'x'; key = 'id'; name = 'displayName'; children = @()
@@ -96,18 +88,19 @@ Describe 'Read-MtBackupType' {
             $read = Read-MtBackupType -Entry $entry
             $read.Status | Should -Be 'complete'
             Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter {
-                $ConsistencyLevel -eq 'eventual' -and $Filter -eq 'federatedIdentityCredentials/$count ne 0' -and
+                $OutputType -eq 'Json' -and $ConsistencyLevel -eq 'eventual' -and $Filter -eq 'federatedIdentityCredentials/$count ne 0' -and
                 $QueryParameters['$count'] -eq 'true' -and $QueryParameters['$expand'] -eq 'federatedIdentityCredentials'
             }
             $value = $read.Objects[0].Value
-            $value.Contains('federatedIdentityCredentials@odata.context') | Should -BeFalse
-            $value['federatedIdentityCredentials'][0]['subject'] | Should -Be 'repo:contoso/app:ref:refs/heads/main'
+            $value.ContainsKey('federatedIdentityCredentials@odata.context') | Should -BeFalse
+            $value.ContainsKey('@odata.context') | Should -BeFalse
+            $value['federatedIdentityCredentials'][0]['subject'].GetValue[string]() | Should -Be 'repo:contoso/app:ref:refs/heads/main'
         }
     }
 
     It 'sends no $count without ConsistencyLevel: eventual' {
         InModuleScope Maester {
-            Mock Invoke-MtGraphRequest { [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-0000000000b1'; displayName = 'Policy' } }
+            Mock Invoke-MtGraphRequest { '{"id":"fa4efa4e-0000-4000-8000-0000000000b1","displayName":"Policy"}' }
             $entry = [pscustomobject]@{
                 type = 'entra/named-location'; displayName = 'x'; key = 'id'; name = 'displayName'; children = @()
                 source = [pscustomobject]@{ kind = 'graph'; apiVersion = 'v1.0'; path = '/identity/conditionalAccess/namedLocations'; singleton = $false; select = $null; expand = $null; filter = $null; headers = $null }

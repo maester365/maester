@@ -53,7 +53,8 @@ Describe 'Backup-MtTenant in Graph replay (backup-basic)' {
         $location['@odata.type'] | Should -Be '#microsoft.graph.ipNamedLocation'
         $location.ContainsKey('@odata.context') | Should -BeFalse
         $location.ipRanges[0].cidrAddress | Should -Be '203.0.113.0/24'
-        ($script:Written | Where-Object Type -EQ 'entra/named-location').Json | Should -BeLike '*"modifiedDateTime":"2026-06-01T12:00:00Z"*'
+        # The date keeps the text Graph sent, trailing zeros of the fraction included.
+        ($script:Written | Where-Object Type -EQ 'entra/named-location').Json | Should -BeLike '*"modifiedDateTime":"2026-06-01T12:00:00.1200000Z"*'
 
         $policy = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000ca02').Object
         $policy.modifiedDateTime | Should -BeNullOrEmpty
