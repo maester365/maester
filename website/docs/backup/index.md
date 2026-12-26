@@ -82,7 +82,7 @@ Get-MtBackup -Path ./maester-backup
 Compare-MtBackup -Path ./maester-backup
 ```
 
-`-Path` defaults to `./maester-backup` for all three commands, so you can leave it out when you work from the same
+`-Path` defaults to `./maester-backup` for every backup command, so you can leave it out when you work from the same
 folder.
 
 `Backup-MtTenant` returns a summary of the run: `SnapshotId`, `TenantId`, `Path`, `ManifestPath`, `Status`
@@ -102,6 +102,24 @@ that hold an object with the same content hash hold the same configuration.
 
 ```powershell
 Get-MtBackup -Type 'entra/conditional-access-policy'
+```
+
+`Get-MtBackupObject` reads the objects themselves. Each row has the object's `Type`, `Key`, `Name`, `Sha256` and
+`ContentHash`, the `Object` (the API's own JSON with its children merged in, parsed) and the envelope's `Metadata`.
+Without `-SnapshotId` it reads the latest snapshot of the connected tenant (or, when not connected, of the only tenant
+in the store). Filter with `-Type` and `-Name` (both take wildcards) and `-Key`, and add `-Raw` for the stored JSON
+text (`Json`) instead of objects:
+
+```powershell
+Get-MtBackupObject -Type 'entra/conditional-access-policy' | Select-Object Name, @{ n = 'State'; e = { $_.Object.state } }
+(Get-MtBackupObject -Type 'entra/named-location' -Name 'Contoso offices' -Raw).Json
+```
+
+Rows of `Compare-MtBackup` can be piped in: each changed or added object is read from the newer snapshot, and a
+removed one from the older snapshot, as it was before it was removed:
+
+```powershell
+Compare-MtBackup | Where-Object Change -eq 'Changed' | Get-MtBackupObject
 ```
 
 `Compare-MtBackup` returns one row per object that was `Added`, `Removed` or `Changed`, with the JSON `Paths` of the
@@ -172,8 +190,16 @@ not make a snapshot `partial`; a missing permission or a failed read does.
 ## Run it on a schedule
 
 A backup is most useful when it runs every day without anyone thinking about it. If you already
-[monitor your tenant with Maester](../monitoring/readme.mdx) in a pipeline, add one command after `Invoke-Maester`, in
-the same script, with the same connection:
+[monitor your tenant with Maester](../monitoring/readme.mdx) in a pipeline, add `-Backup` to `Invoke-Maester`. After
+the tests, it takes a snapshot with the same connection and session cache:
+
+```powershell
+Invoke-Maester -Backup -BackupPath ./maester-backup
+```
+
+`-Backup` is off by default. `-BackupPath` defaults to `./maester-backup`. A backup that fails writes a warning and
+does not fail the test run. To control the backup yourself (`-Type`, `-Service`, or its summary), run
+`Backup-MtTenant` after `Invoke-Maester` in the same script instead:
 
 ```powershell
 Backup-MtTenant -Path ./maester-backup
@@ -214,6 +240,6 @@ These are planned. They are not in Maester yet:
   them, such as group members.
 - **Targeted, AI-assisted restores** (`New-MtRestorePlan`): from the difference between a backup and the live tenant,
   a short script that puts back only what you choose.
-- **Backup as part of a Maester run** (`Invoke-Maester -Backup`) and **exporting a snapshot** (`Export-MtBackup`).
+- **Exporting a snapshot** (`Export-MtBackup`).
 
 To learn how the store, the catalogue and change detection work, read [How Maester Backup works](./how-it-works.md).

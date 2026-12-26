@@ -224,6 +224,15 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
   (default: the last two for the connected tenant). Rows carry `Change`, `Type`, `Key`, `Name`,
   `Paths`, `Detail`, `FromStatus`, `ToStatus`, `From` and `To`; a type that was not compared is one
   `NotCompared` row with its two statuses in `Detail`.
+- `Get-MtBackupObject [-Path] [-SnapshotId] [-Type] [-Key] [-Name] [-Raw]`: the stored objects of a snapshot
+  (default: the latest of the connected tenant, or of the only tenant in the store). Rows carry `SnapshotId`, `Type`,
+  `Key`, `Name`, `Sha256`, `ContentHash` and the parsed `Object` and `Metadata` (the envelope's `object` and
+  `$maester`), or with `-Raw` the stored envelope text as `Json`. Takes rows of `Get-MtBackup -SnapshotId` and of
+  `Compare-MtBackup` from the pipeline (a `Removed` row is read from its `From` snapshot, a `NotCompared` row is
+  skipped).
 - `Get-MtBackupCatalogue [-Service] [-Type]`: the catalogue entries.
+- `Invoke-Maester -Backup [-BackupPath <folder>]`: opt-in (off by default). After the tests, runs `Backup-MtTenant
+  -Path <BackupPath>` with the run's connection and session cache. A backup that fails writes a warning and does not
+  fail the run. There is no `maester-config.json` setting for it yet.
 
 Mock data: a Graph replay scenario `backup-basic` under `powershell/tests/fixtures/graph-replay`.

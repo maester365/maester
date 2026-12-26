@@ -54,6 +54,20 @@ Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEng
         $envelope.object.displayName | Should -Be 'Contoso offices'
     }
 
+    It 'reads the stored objects with Get-MtBackupObject' {
+        $object = Get-MtBackupObject -Path $script:Store -SnapshotId $script:First.SnapshotId -Type 'entra/named-location'
+        $object.Key | Should -Be 'fa4efa4e-0000-4000-8000-00000000b001'
+        $object.Object.displayName | Should -Be 'Contoso offices'
+        $object.Metadata.type | Should -Be 'entra/named-location'
+        $raw = Get-MtBackupObject -Path $script:Store -SnapshotId $script:First.SnapshotId -Key $object.Key -Raw
+        $raw.Json | Should -BeExactly (Get-Content -LiteralPath (Join-Path $script:Store "objects/$($object.Sha256.Substring(0, 2))/$($object.Sha256).json") -Raw)
+        @(Get-MtBackupObject -Path $script:Store -Type 'intune/*').Count | Should -Be 2
+    }
+
+    It 'lets the engine refuse a snapshot id that is not one' {
+        { Get-MtBackupObject -Path $script:Store -SnapshotId '../../etc/passwd' } | Should -Throw '*not a valid snapshot ID*'
+    }
+
     It 'finds no change between two snapshots of the same configuration' {
         @(Compare-MtBackup -Path $script:Store) | Should -BeNullOrEmpty
     }

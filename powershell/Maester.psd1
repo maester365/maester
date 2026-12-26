@@ -92,6 +92,7 @@
         'Get-MtAzureManagementGroup',
         'Get-MtBackup',
         'Get-MtBackupCatalogue',
+        'Get-MtBackupObject',
         'Get-MtConditionalAccessPolicy',
         'Get-MtConditionalAccessPolicyPlan',
         'Get-MtConnectionState',
