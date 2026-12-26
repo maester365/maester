@@ -78,6 +78,7 @@
         Get-MtServiceEndpoint -Service $Service -Environment $Environment
     }
 
+    Write-Verbose "Set-MtServiceToken: $Service on $baseUri for tenant $($claims.tid)"
     if (-not $PSCmdlet.ShouldProcess($Service, 'Keep the access token for REST reads')) { return }
 
     $expiresOn = if ($claims.exp) { [datetimeoffset]::FromUnixTimeSeconds([long]$claims.exp) } else { $null }
