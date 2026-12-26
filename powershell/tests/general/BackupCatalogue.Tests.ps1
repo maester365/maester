@@ -253,3 +253,24 @@ Describe 'Maester Backup catalogue' {
         & $Check $entry | Should -BeTrue
     }
 }
+
+Describe 'Maester Backup catalogue: properties Graph changes on every read' {
+    BeforeAll {
+        $repoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
+        if (-not ('Maester.Engine.Backup.MtBackupJson' -as [type])) {
+            Add-Type -LiteralPath (Join-Path $repoRoot 'powershell/lib/Maester.Engine.dll')
+        }
+        $file = Join-Path $repoRoot 'powershell/assets/backup/catalogue/intune/apple-mdm-push-notification-certificate.json'
+        $script:ApnsEntry = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+    }
+
+    It 'gives the Apple MDM push certificate the same content hash when Graph returns a new id for the same certificate' {
+        # GET /deviceManagement/applePushNotificationCertificate answers with a new random id on each read
+        # (seen three reads in a row on a demo tenant), so a backup followed by a drift check showed a false change.
+        $read1 = '{"id":"fa4efa4e-0000-0000-0000-000000000001","appleIdentifier":"admin@contoso.example","topicIdentifier":"com.apple.mgmt.External.fa4efa4e","expirationDateTime":"2027-06-01T00:00:00Z","certificateSerialNumber":"0A1B2C"}'
+        $read2 = '{"id":"fa4efa4e-0000-0000-0000-000000000002","appleIdentifier":"admin@contoso.example","topicIdentifier":"com.apple.mgmt.External.fa4efa4e","expirationDateTime":"2027-06-01T00:00:00Z","certificateSerialNumber":"0A1B2C"}'
+        $volatile = [string[]]@($script:ApnsEntry.volatile)
+        $script:ApnsEntry.source.singleton | Should -BeTrue -Because 'a singleton is stored with an empty key, so the id is not part of its identity'
+        [Maester.Engine.Backup.MtBackupJson]::ContentHash($read1, $volatile) | Should -Be ([Maester.Engine.Backup.MtBackupJson]::ContentHash($read2, $volatile))
+    }
+}

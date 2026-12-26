@@ -344,7 +344,7 @@
         'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }
         'graph:devicemanagement/appleuserinitiatedenrollmentprofiles' = @{ Assignments = $true }
         'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true; Expand = @('assignments'); References = @('$.assignments[*].target.groupId'); Zta = $true }
-        'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true }
+        'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true; Volatile = @('id') }
         'graph:devicemanagement/androidmanagedstoreaccountenterprisesettings' = @{ Singleton = $true }
         'graph:devicemanagement/importeddeviceidentities' = @{ Singleton = $false; Key = 'id'; NameProperty = 'importedDeviceIdentifier'; Restore = @{ create = @{ method = 'POST'; path = '/deviceManagement/importedDeviceIdentities/importDeviceIdentityList' }; update = $null } }
         'graph:policies/mobileappmanagementpolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'displayName'; Permissions = @('Policy.Read.All') }
