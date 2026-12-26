@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure-devops/organization-owner",
+  "displayName": "Organization owner",
+  "service": "azure-devops",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureDevOpsVssps",
+    "path": "/{organization}/_apis/Organization/Collections/Me",
+    "singleton": true,
+    "query": {
+      "api-version": "7.1-preview.1"
+    }
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "ADOOrganizationOwner"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

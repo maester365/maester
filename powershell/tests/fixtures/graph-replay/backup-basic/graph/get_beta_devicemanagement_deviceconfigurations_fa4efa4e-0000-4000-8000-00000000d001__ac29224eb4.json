@@ -1,0 +1,23 @@
+{
+  "note": "Backup: the Windows baseline is assigned to one group.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/deviceconfigurations/fa4efa4e-0000-4000-8000-00000000d001/assignments",
+    "key": "GET beta/devicemanagement/deviceconfigurations/fa4efa4e-0000-4000-8000-00000000d001/assignments"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceConfigurations('fa4efa4e-0000-4000-8000-00000000d001')/assignments",
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-00000000d001_fa4efa4e-0000-4000-8000-00000000a002",
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "groupId": "fa4efa4e-0000-4000-8000-00000000a002"
+          }
+        }
+      ]
+    }
+  }
+}

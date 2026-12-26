@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/journal-rule",
+  "displayName": "Journal rule",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-JournalRule",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-journalrule",
+    "create": {
+      "command": "New-JournalRule"
+    },
+    "update": {
+      "command": "Set-JournalRule"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOJournalRule"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

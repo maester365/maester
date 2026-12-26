@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/voice-applications-policy",
+  "displayName": "Voice applications policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsVoiceApplicationsPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsvoiceapplicationspolicy",
+    "create": {
+      "command": "New-CsTeamsVoiceApplicationsPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsVoiceApplicationsPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsVoiceApplicationsPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

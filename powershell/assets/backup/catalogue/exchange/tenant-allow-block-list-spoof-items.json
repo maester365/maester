@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/tenant-allow-block-list-spoof-items",
+  "displayName": "Tenant allow block list spoof items",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-TenantAllowBlockListSpoofItems",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-tenantallowblocklistspoofitems",
+    "create": {
+      "command": "New-TenantAllowBlockListSpoofItems"
+    },
+    "update": {
+      "command": "Set-TenantAllowBlockListSpoofItems"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOTenantAllowBlockListSpoofItems"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

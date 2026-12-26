@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/apple-mdm-push-notification-certificate",
+  "displayName": "Apple MDM push notification certificate",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/applePushNotificationCertificate",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All",
+    "DeviceManagementManagedDevices.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/applePushNotificationCertificate"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneAppleMDMPushNotificationCertificate"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

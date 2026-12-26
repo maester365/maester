@@ -12,6 +12,7 @@ Describe 'Update-MtMaesterApp' -Tag 'Unit' {
         @{ Switch = 'SendMail' }
         @{ Switch = 'SendTeamsMessage' }
         @{ Switch = 'Privileged' }
+        @{ Switch = 'Backup' }
     ) {
         $arguments = @{ AppId = '00000000-0000-0000-0000-000000000001'; $Switch = $true }
 

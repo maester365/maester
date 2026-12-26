@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/role-definition",
+  "displayName": "Exchange role definition",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/roleManagement/exchange/roleDefinitions",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "RoleManagement.Read.Exchange"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/roleManagement/exchange/roleDefinitions"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/roleManagement/exchange/roleDefinitions/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "entraexporter",
+    "cipp"
+  ]
+}

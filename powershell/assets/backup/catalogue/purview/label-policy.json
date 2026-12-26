@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "purview/label-policy",
+  "displayName": "Label policy",
+  "service": "purview",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "compliance",
+    "command": "Get-LabelPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-labelpolicy",
+    "create": {
+      "command": "New-LabelPolicy"
+    },
+    "update": {
+      "command": "Set-LabelPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SCLabelPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

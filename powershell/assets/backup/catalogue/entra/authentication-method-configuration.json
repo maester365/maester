@@ -1,0 +1,60 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/authentication-method-configuration",
+  "displayName": "Authentication method configuration",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All",
+    "Policy.Read.AuthenticationMethod"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authenticationmethodconfiguration?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/{id}"
+    },
+    "notes": "entra/authentication-methods-policy already holds these configurations inline; Graph documents reading them only one by id (policies/authenticationMethodsPolicy/authenticationMethodConfigurations/{id})."
+  },
+  "enabled": false,
+  "m365dsc": [
+    "AADAuthenticationMethodPolicyAuthenticator",
+    "AADAuthenticationMethodPolicyEmail",
+    "AADAuthenticationMethodPolicyExternal",
+    "AADAuthenticationMethodPolicyFido2",
+    "AADAuthenticationMethodPolicyHardware",
+    "AADAuthenticationMethodPolicyPassword",
+    "AADAuthenticationMethodPolicyQRCodeImage",
+    "AADAuthenticationMethodPolicySms",
+    "AADAuthenticationMethodPolicySoftware",
+    "AADAuthenticationMethodPolicyTemporary",
+    "AADAuthenticationMethodPolicyVoice",
+    "AADAuthenticationMethodPolicyX509"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

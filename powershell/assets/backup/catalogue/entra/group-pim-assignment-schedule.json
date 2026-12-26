@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/group-pim-assignment-schedule",
+  "displayName": "Group PIM assignment schedule",
+  "service": "entra",
+  "tier": "directory",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/identityGovernance/privilegedAccess/group/assignmentSchedules",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "scheduleInfo.startDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.principalId",
+    "$.groupId"
+  ],
+  "permissions": [
+    "PrivilegedAssignmentSchedule.Read.AzureADGroup"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/privilegedaccessgroupassignmentschedule",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/privilegedAccess/group/assignmentScheduleRequests"
+    },
+    "update": null,
+    "notes": "Directory tier: time-bound group membership or ownership, like a group's members. Graph needs a filter on groupId or principalId, so it is read per group after the directory-tier read of groups (phase 2)."
+  },
+  "enabled": false,
+  "m365dsc": [],
+  "learnedFrom": [
+    "zta"
+  ]
+}

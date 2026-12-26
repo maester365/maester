@@ -1,0 +1,47 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/corporate-device-identifier",
+  "displayName": "Corporate device identifier",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/importedDeviceIdentities",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "importedDeviceIdentifier",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementManagedDevices.Read.All",
+    "DeviceManagementServiceConfig.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/importedDeviceIdentities/importDeviceIdentityList"
+    },
+    "update": null,
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneCorporateDeviceIdentifier"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

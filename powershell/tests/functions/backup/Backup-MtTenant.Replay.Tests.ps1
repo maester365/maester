@@ -1,0 +1,84 @@
+﻿# Backup-MtTenant against the backup-basic Graph fixture set, in replay: the real Invoke-MtGraphRequest, its batching,
+# paging and cache, with no network. The engine seam is mocked, so no Maester.Engine.Backup types are needed.
+BeforeAll {
+    Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
+    $script:FixtureRoot = (Resolve-Path "$PSScriptRoot/../../fixtures/graph-replay").Path
+    $script:CataloguePath = (Resolve-Path "$PSScriptRoot/../../fixtures/backup/catalogue").Path
+}
+
+AfterAll {
+    $null = Disable-MtGraphFixture
+}
+
+Describe 'Backup-MtTenant in Graph replay (backup-basic)' {
+    BeforeAll {
+        Clear-MtGraphCache
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-basic'
+
+        $script:Written = [System.Collections.Generic.List[object]]::new()
+        Mock -ModuleName Maester Get-MtBackupStore { [pscustomobject]@{ Root = $Path } }
+        Mock -ModuleName Maester Enter-MtBackupStoreLock {
+            $lock = [pscustomobject]@{}
+            $lock | Add-Member -MemberType ScriptMethod -Name Dispose -Value { }
+            $lock
+        }
+        Mock -ModuleName Maester Write-MtBackupObject {
+            $script:Written.Add([pscustomobject]@{ Type = $Type; Key = $Key; Name = $Name; Json = $ObjectJson; Object = ($ObjectJson | ConvertFrom-Json -AsHashtable) })
+            [pscustomobject]@{ Key = $Key; Name = $Name; Sha256 = "sha-$Key"; ContentHash = "hash-$Key" }
+        }
+        Mock -ModuleName Maester Write-MtBackupManifest { $script:Manifest = $ManifestJson | ConvertFrom-Json; 'manifest.json' }
+        Mock -ModuleName Maester Protect-MtBackupJson { $Json }
+        Mock -ModuleName Maester Test-MtBackupSnapshot { $false }
+
+        $script:Summary = Backup-MtTenant -Path (Join-Path $TestDrive 'store') -CataloguePath $script:CataloguePath
+        $script:Status = Get-MtGraphFixtureStatus
+    }
+
+    It 'answers every request from the fixture set' {
+        $missing = @($script:Status.Missing | ForEach-Object { "$($_.Key) ($($_.File))" }) -join '; '
+        $script:Status.MissingCount | Should -Be 0 -Because "every request needs a fixture in backup-basic. Missing: $missing"
+    }
+
+    It 'backs up every object of the test catalogue, for the tenant of the fixture set' {
+        $script:Summary.Status | Should -Be 'complete'
+        $script:Summary.TenantId | Should -Be 'fa4efa4e-0000-4000-8000-000000000000'
+        $script:Summary.Types | Should -Be 4
+        $script:Summary.Objects | Should -Be 6
+        $script:Summary.Gaps | Should -BeNullOrEmpty
+        @($script:Manifest.types | ForEach-Object { "$($_.type)=$($_.count)" }) | Should -Be @(
+            'entra/authorization-policy=1', 'entra/conditional-access-policy=2', 'entra/named-location=1', 'intune/device-configuration=2')
+    }
+
+    It 'keeps the object as Graph sent it, with @odata.type and without @odata.context' {
+        $location = ($script:Written | Where-Object Type -EQ 'entra/named-location').Object
+        $location['@odata.type'] | Should -Be '#microsoft.graph.ipNamedLocation'
+        $location.ContainsKey('@odata.context') | Should -BeFalse
+        $location.ipRanges[0].cidrAddress | Should -Be '203.0.113.0/24'
+        # The date keeps the text Graph sent, trailing zeros of the fraction included.
+        ($script:Written | Where-Object Type -EQ 'entra/named-location').Json | Should -BeLike '*"modifiedDateTime":"2026-06-01T12:00:00.1200000Z"*'
+
+        $policy = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000ca02').Object
+        $policy.modifiedDateTime | Should -BeNullOrEmpty
+        $policy.conditions.users.includeRoles | Should -Be @('62e90394-69f5-4237-9190-012177145e10')
+    }
+
+    It 'matches the batched assignments to their own device configuration' {
+        $windows = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000d001').Object
+        $ios = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000d002').Object
+        @($windows.assignments).Count | Should -Be 1
+        $windows.assignments[0].target.groupId | Should -Be 'fa4efa4e-0000-4000-8000-00000000a002'
+        @($ios.assignments).Count | Should -Be 0
+    }
+
+    It 'stores the singleton with an empty key and its display name' {
+        $authorization = $script:Written | Where-Object Type -EQ 'entra/authorization-policy'
+        $authorization.Key | Should -Be ''
+        $authorization.Name | Should -Be 'Authorization Policy'
+    }
+
+    It 'leaves the objects in the session cache as they were' {
+        $cached = @(Invoke-MtGraphRequest -RelativeUri 'deviceManagement/deviceConfigurations' -ApiVersion beta)
+        $cached.Count | Should -Be 2
+        $cached[0].PSObject.Properties.Name | Should -Not -Contain 'assignments'
+    }
+}

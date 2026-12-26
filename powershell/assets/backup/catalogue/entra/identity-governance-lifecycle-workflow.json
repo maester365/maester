@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/identity-governance-lifecycle-workflow",
+  "displayName": "Identity governance lifecycle workflow",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/lifecycleWorkflows/workflows",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "LifecycleWorkflows.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/identitygovernance.workflow?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/lifecycleWorkflows/workflows"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/lifecycleWorkflows/workflows/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADIdentityGovernanceLifecycleWorkflow"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

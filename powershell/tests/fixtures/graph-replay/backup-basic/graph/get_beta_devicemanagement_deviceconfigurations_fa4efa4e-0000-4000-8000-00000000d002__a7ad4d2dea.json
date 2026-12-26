@@ -1,0 +1,15 @@
+{
+  "note": "Backup: the iOS restrictions are not assigned.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/deviceconfigurations/fa4efa4e-0000-4000-8000-00000000d002/assignments",
+    "key": "GET beta/devicemanagement/deviceconfigurations/fa4efa4e-0000-4000-8000-00000000d002/assignments"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceConfigurations('fa4efa4e-0000-4000-8000-00000000d002')/assignments",
+      "value": []
+    }
+  }
+}

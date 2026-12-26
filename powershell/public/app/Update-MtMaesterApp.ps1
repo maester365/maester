@@ -20,6 +20,10 @@
     .PARAMETER Privileged
     If specified, includes privileged permission scopes for read-write operations.
 
+    .PARAMETER Backup
+    If specified, includes the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled
+    Microsoft Graph types of the backup catalogue. Only read permissions are added.
+
     .PARAMETER Scopes
     Additional custom permission scopes to include beyond the default Maester scopes.
 
@@ -32,6 +36,11 @@
     Update-MtMaesterApp -AppId "12345678-1234-1234-1234-123456789012" -SendMail -Privileged
 
     Updates the specified Maester app with mail sending and privileged capabilities.
+
+    .EXAMPLE
+    Update-MtMaesterApp -AppId "12345678-1234-1234-1234-123456789012" -Backup
+
+    Adds the read permissions that Maester Backup needs to the specified Maester app.
 
     .EXAMPLE
     Update-MtMaesterApp -AppId "12345678-1234-1234-1234-123456789012" -Scopes @("User.Read.All")
@@ -69,6 +78,11 @@
         [Parameter(Mandatory = $false, ParameterSetName = 'ById')]
         [Parameter(Mandatory = $false, ParameterSetName = 'ByApplicationId')]
         [switch] $Privileged,
+
+        # Include the read permissions that Maester Backup needs
+        [Parameter(Mandatory = $false, ParameterSetName = 'ById')]
+        [Parameter(Mandatory = $false, ParameterSetName = 'ByApplicationId')]
+        [switch] $Backup,
 
         # Additional custom permission scopes
         [Parameter(Mandatory = $false, ParameterSetName = 'ById')]
@@ -119,6 +133,7 @@
             if ($SendMail) { $scopeParams['SendMail'] = $true }
             if ($SendTeamsMessage) { $scopeParams['SendTeamsMessage'] = $true }
             if ($Privileged) { $scopeParams['Privileged'] = $true }
+            if ($Backup) { $scopeParams['Backup'] = $true }
 
             $requiredScopes = Get-MtGraphScope @scopeParams
 

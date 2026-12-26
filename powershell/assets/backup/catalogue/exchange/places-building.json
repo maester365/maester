@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/places-building",
+  "displayName": "Places building",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/places/microsoft.graph.building",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Place.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/building?view=graph-rest-beta",
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "PlacesBuilding"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

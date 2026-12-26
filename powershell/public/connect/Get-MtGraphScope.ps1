@@ -31,6 +31,12 @@
 
     Connects to Microsoft Graph with the additional scopes required by preview tests.
 
+    .Example
+    Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)
+
+    Connects to Microsoft Graph with the scopes required to run Maester and the read permissions that Maester Backup
+    (Backup-MtTenant) needs to read every enabled type of the backup catalogue.
+
     .LINK
     https://maester.dev/docs/commands/Get-MtGraphScope
     #>
@@ -48,7 +54,11 @@
         [switch] $Privileged,
         # If specified, the cmdlet will include scopes required by preview tests.
         [Parameter(Mandatory = $false)]
-        [switch] $IncludePreview
+        [switch] $IncludePreview,
+        # If specified, the cmdlet will include the read permissions that Maester Backup needs: the permissions of every
+        # enabled Microsoft Graph type of the backup catalogue (Get-MtBackupCatalogue). Only read permissions are added.
+        [Parameter(Mandatory = $false)]
+        [switch] $Backup
     )
 
     # Any changes made to these permission scopes should be reflected in the documentation.
@@ -119,6 +129,22 @@
         Write-Verbose -Message "Adding Privileged scopes."
         $privilegedScopes | ForEach-Object { `
             $scopes += $_
+        }
+    }
+
+    if ($Backup) {
+        Write-Verbose -Message 'Adding the read permissions of the enabled Microsoft Graph types of the backup catalogue.'
+        # The catalogue lists read permissions only. The filter is a guard: a permission that could change data
+        # (ReadWrite, or anything that is not *.Read / *.Read.* / *.ReadBasic.*) is never requested for a backup.
+        $backupScopes = @(Get-MtBackupCatalogue |
+                Where-Object { $_.enabled -eq $true -and $_.source.kind -eq 'graph' } |
+                ForEach-Object { $_.permissions } |
+                Where-Object { $_ -and $_ -notmatch 'ReadWrite' -and $_ -match '^[\w-]+\.Read(Basic)?(\.[\w-]+)*$' } |
+                Sort-Object -Unique)
+        foreach ($backupScope in $backupScopes) {
+            if ($scopes -notcontains $backupScope) {
+                $scopes += $backupScope
+            }
         }
     }
 

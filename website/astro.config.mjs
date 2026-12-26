@@ -114,6 +114,7 @@ export default defineConfig({
 								{ label: 'Results', items: [{ label: 'The Maester report', items: [{ autogenerate: { directory: 'docs/report' } }] }, 'docs/export-results', 'docs/result-schema', 'docs/ca-what-if'] },
 								{ label: 'Automate', items: [{ autogenerate: { directory: 'docs/monitoring' } }] },
 								{ label: 'Alerts', items: [{ autogenerate: { directory: 'docs/alerts' } }] },
+								{ label: 'Back up', items: [{ autogenerate: { directory: 'docs/backup' } }] },
 								{ label: 'Many tenants', items: [{ autogenerate: { directory: 'docs/multi-tenant' } }] },
 								{ label: 'Active Directory', items: ['docs/advanced/active-directory', 'docs/advanced/domain-controller-configuration-state', 'docs/advanced/ad-query-collection'] },
 								{

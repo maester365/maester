@@ -1,0 +1,70 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/endpoint-security-intent",
+  "displayName": "Endpoint security and security baseline policy (template-based)",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/intents",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "settings",
+      "path": "/deviceManagement/intents/{id}/settings",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/intents/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/intune-deviceintent-devicemanagementintent?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/templates/{templateId}/createInstance"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/intents/{id}"
+    },
+    "notes": "The older template-based endpoint security policies and security baselines. A new one is made from its template (POST /deviceManagement/templates/{templateId}/createInstance with the settings); settings change with POST /deviceManagement/intents/{id}/updateSettings."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "zta"
+  ]
+}

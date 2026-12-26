@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/online-schedule",
+  "displayName": "Online schedule",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsOnlineSchedule",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csonlineschedule",
+    "create": {
+      "command": "New-CsOnlineSchedule"
+    },
+    "update": {
+      "command": "Set-CsOnlineSchedule"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsOnlineSchedule"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

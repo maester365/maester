@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/authentication-events-flow",
+  "displayName": "External ID user flow",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identity/authenticationEventsFlows",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "ignoreErrors": [
+      "403 AADB2C"
+    ]
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "EventListener.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authenticationeventsflow?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identity/authenticationEventsFlows"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identity/authenticationEventsFlows/{id}"
+    },
+    "notes": "Graph answers 403 AADB2C in a tenant that has no External ID user flows (a workforce tenant), which is read as none configured."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester"
+  ]
+}

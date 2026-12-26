@@ -1,0 +1,35 @@
+{
+  "scenario": "backup-basic",
+  "fixtures": [
+    {
+      "key": "GET beta/devicemanagement/deviceconfigurations",
+      "file": "graph/get_beta_devicemanagement_deviceconfigurations_9b615e7439.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/deviceconfigurations/fa4efa4e-0000-4000-8000-00000000d001/assignments",
+      "file": "graph/get_beta_devicemanagement_deviceconfigurations_fa4efa4e-0000-4000-8000-00000000d001__ac29224eb4.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/deviceconfigurations/fa4efa4e-0000-4000-8000-00000000d002/assignments",
+      "file": "graph/get_beta_devicemanagement_deviceconfigurations_fa4efa4e-0000-4000-8000-00000000d002__a7ad4d2dea.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identity/conditionalaccess/policies",
+      "file": "graph/get_beta_identity_conditionalaccess_policies_2da3dd5e05.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/policies/authorizationpolicy",
+      "file": "graph/get_beta_policies_authorizationpolicy_4a370653e8.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identity/conditionalaccess/namedlocations",
+      "file": "graph/get_v1.0_identity_conditionalaccess_namedlocations_c5ef6278de.json",
+      "status": 200
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/places-tenant-settings",
+  "displayName": "Places tenant settings",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "places",
+    "command": "Get-PlacesSettings",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Place.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "command": "Set-PlacesSettings"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "PlacesTenantSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

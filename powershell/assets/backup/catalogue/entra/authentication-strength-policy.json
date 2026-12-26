@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/authentication-strength-policy",
+  "displayName": "Authentication strength policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/authenticationStrengthPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.AuthenticationMethod"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authenticationstrengthpolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/policies/authenticationStrengthPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/authenticationStrengthPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAuthenticationStrengthPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

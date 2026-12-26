@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "power-platform/tenant-isolation-policy",
+  "displayName": "Tenant isolation policy",
+  "service": "power-platform",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "powerPlatform",
+    "path": "/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/tenantIsolationPolicy",
+    "singleton": true,
+    "query": {
+      "api-version": "2016-11-01"
+    }
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "PPTenantIsolationSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}
