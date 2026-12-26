@@ -67,10 +67,38 @@ See [Use application enforced restrictions for unmanaged devices - Microsoft Lea
         } else {
             $CurrentResult = $false
 
-            # Detect a baseline policy that already requires a compliant device across all users, Office 365 / All apps,
-            # all client app types, all platforms, and without risk/location/device-filter scoping.
-            $coversApps = ('All' -in $includeApps -or 'Office365' -in $includeApps) -and ('Office365' -notin $excludeApps)
-            $coversClientApps = ('all' -in $clientAppTypes) -or ('browser' -in $clientAppTypes -and 'mobileAppsAndDesktopClients' -in $clientAppTypes)
+            # Detect a baseline policy that already requires a compliant device across all users (no exclusions),
+            # Office 365 / All apps (no SharePoint/Exchange exclusions or app filter), all client app types,
+            # all platforms, all locations, and without risk, device-filter, or authentication-flow scoping.
+            $usersCondition = $policy.conditions.users
+            $excGuestTypes = if ($usersCondition -and $usersCondition.excludeGuestsOrExternalUsers) { [string]$usersCondition.excludeGuestsOrExternalUsers.guestOrExternalUserTypes } else { '' }
+            $hasUserExclusions = [bool](
+                $usersCondition -and (
+                    @($usersCondition.excludeUsers | Where-Object { $_ -and $_ -ne 'None' }).Count -gt 0 -or
+                    @($usersCondition.excludeGroups | Where-Object { $_ }).Count -gt 0 -or
+                    @($usersCondition.excludeRoles | Where-Object { $_ }).Count -gt 0 -or
+                    (-not [string]::IsNullOrWhiteSpace($excGuestTypes) -and $excGuestTypes -ne 'none') -or
+                    ($usersCondition.excludeGuestsOrExternalUsers -and $null -ne $usersCondition.excludeGuestsOrExternalUsers.externalTenants)
+                )
+            )
+
+            $requiredOffice365ExcludeIds = @(
+                'Office365'
+                '00000002-0000-0ff1-ce00-000000000000' # Office 365 Exchange Online
+                '00000003-0000-0ff1-ce00-000000000000' # Office 365 SharePoint Online
+            )
+            $excludesOffice365App = @($excludeApps | Where-Object { $_ -in $requiredOffice365ExcludeIds }).Count -gt 0
+            $hasAppFilter = [bool](
+                $policy.conditions.applications.applicationFilter -and
+                -not [string]::IsNullOrWhiteSpace([string]$policy.conditions.applications.applicationFilter.rule)
+            )
+            $coversApps = ('All' -in $includeApps -or 'Office365' -in $includeApps) -and -not $excludesOffice365App -and -not $hasAppFilter
+            $coversClientApps = ('all' -in $clientAppTypes) -or (
+                'browser' -in $clientAppTypes -and
+                'mobileAppsAndDesktopClients' -in $clientAppTypes -and
+                'exchangeActiveSync' -in $clientAppTypes -and
+                'other' -in $clientAppTypes
+            )
 
             $platforms = $policy.conditions.platforms
             $coversAllPlatforms = $true
@@ -96,6 +124,10 @@ See [Use application enforced restrictions for unmanaged devices - Microsoft Lea
             $hasRiskCondition = @($policy.conditions.signInRiskLevels | Where-Object { $_ }).Count -gt 0 -or
                 @($policy.conditions.userRiskLevels | Where-Object { $_ }).Count -gt 0 -or
                 @($policy.conditions.insiderRiskLevels | Where-Object { $_ }).Count -gt 0
+            $hasAuthFlows = [bool](
+                $policy.conditions.authenticationFlows -and
+                @($policy.conditions.authenticationFlows.transferMethods | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) -and [string]$_ -ne 'none' }).Count -gt 0
+            )
 
             $grant = $policy.grantControls
             $builtInControls = if ($grant) { @($grant.builtInControls | Where-Object { $_ }) } else { @() }
@@ -109,7 +141,7 @@ See [Use application enforced restrictions for unmanaged devices - Microsoft Lea
                 ($builtInControls.Count -eq 1 -and -not $hasExtraOrGrant)
             )
 
-            if ('All' -in $includeUsers -and $coversApps -and $coversClientApps -and $coversAllPlatforms -and $coversAllLocations -and -not $hasDeviceFilter -and -not $hasRiskCondition -and $requiresCompliantDevice) {
+            if ('All' -in $includeUsers -and -not $hasUserExclusions -and $coversApps -and $coversClientApps -and $coversAllPlatforms -and $coversAllLocations -and -not $hasDeviceFilter -and -not $hasRiskCondition -and -not $hasAuthFlows -and $requiresCompliantDevice) {
                 $baselinePolicies.Add($policy)
             }
         }

@@ -8,13 +8,19 @@ Describe 'Test-MtCaApplicationEnforcedRestriction (MT.1019)' {
             param(
                 [string] $DisplayName = 'Require compliant device for all users',
                 [string] $State = 'enabled',
+                [string[]] $ExcludeUsers = @(),
+                [string[]] $ExcludeGroups = @(),
+                [string[]] $ExcludeRoles = @(),
+                [object] $ExcludeGuestsOrExternalUsers = $null,
                 [string[]] $IncludeApps = @('All'),
                 [string[]] $ExcludeApps = @(),
+                [object] $ApplicationFilter = $null,
                 [string[]] $ClientAppTypes = @('all'),
                 [object] $Platforms = $null,
                 [object] $Locations = $null,
                 [object] $Devices = $null,
                 [string[]] $SignInRiskLevels = @(),
+                [object] $AuthenticationFlows = $null,
                 [string] $Operator = 'OR',
                 [string[]] $BuiltInControls = @('compliantDevice'),
                 [object] $AuthenticationStrength = $null
@@ -24,14 +30,25 @@ Describe 'Test-MtCaApplicationEnforcedRestriction (MT.1019)' {
                 displayName   = $DisplayName
                 state         = $State
                 conditions    = [pscustomobject]@{
-                    users            = [pscustomobject]@{ includeUsers = @('All') }
-                    applications     = [pscustomobject]@{ includeApplications = $IncludeApps; excludeApplications = $ExcludeApps }
-                    clientAppTypes   = $ClientAppTypes
-                    platforms        = $Platforms
-                    locations        = $Locations
-                    devices          = $Devices
-                    signInRiskLevels = $SignInRiskLevels
-                    userRiskLevels   = @()
+                    users               = [pscustomobject]@{
+                        includeUsers                 = @('All')
+                        excludeUsers                 = $ExcludeUsers
+                        excludeGroups                = $ExcludeGroups
+                        excludeRoles                 = $ExcludeRoles
+                        excludeGuestsOrExternalUsers = $ExcludeGuestsOrExternalUsers
+                    }
+                    applications        = [pscustomobject]@{
+                        includeApplications = $IncludeApps
+                        excludeApplications = $ExcludeApps
+                        applicationFilter   = $ApplicationFilter
+                    }
+                    clientAppTypes      = $ClientAppTypes
+                    platforms           = $Platforms
+                    locations           = $Locations
+                    devices             = $Devices
+                    signInRiskLevels    = $SignInRiskLevels
+                    userRiskLevels      = @()
+                    authenticationFlows = $AuthenticationFlows
                 }
                 grantControls = [pscustomobject]@{
                     operator                    = $Operator
@@ -85,7 +102,7 @@ Describe 'Test-MtCaApplicationEnforcedRestriction (MT.1019)' {
     It 'Passes when AcceptCompliantDeviceBaseline is true and a baseline policy requires a compliant device (<Label>)' -ForEach @(
         @{ Label = 'single compliantDevice control with OR operator for All apps'; Policy = @{ IncludeApps = @('All'); Operator = 'OR'; BuiltInControls = @('compliantDevice') } }
         @{ Label = 'mfa AND compliantDevice for Office365'; Policy = @{ IncludeApps = @('Office365'); Operator = 'AND'; BuiltInControls = @('mfa', 'compliantDevice') } }
-        @{ Label = 'browser + mobileAppsAndDesktopClients with all platforms'; Policy = @{ ClientAppTypes = @('browser', 'mobileAppsAndDesktopClients'); Platforms = [pscustomobject]@{ includePlatforms = @('all'); excludePlatforms = @() } } }
+        @{ Label = 'all four explicit client app types with all platforms'; Policy = @{ ClientAppTypes = @('browser', 'mobileAppsAndDesktopClients', 'exchangeActiveSync', 'other'); Platforms = [pscustomobject]@{ includePlatforms = @('all'); excludePlatforms = @() } } }
     ) {
         $splat = $Policy
         $pol = New-BaselineCompliantDevicePolicy @splat
@@ -99,11 +116,20 @@ Describe 'Test-MtCaApplicationEnforcedRestriction (MT.1019)' {
         @{ Label = 'mfa OR compliantDevice allows unmanaged devices'; Policy = @{ Operator = 'OR'; BuiltInControls = @('mfa', 'compliantDevice') } }
         @{ Label = 'authenticationStrength OR compliantDevice allows unmanaged devices'; Policy = @{ Operator = 'OR'; BuiltInControls = @('compliantDevice'); AuthenticationStrength = [pscustomobject]@{ id = 'strength-1' } } }
         @{ Label = 'Office365 is excluded from All apps'; Policy = @{ IncludeApps = @('All'); ExcludeApps = @('Office365') } }
+        @{ Label = 'SharePoint Online is excluded from All apps'; Policy = @{ IncludeApps = @('All'); ExcludeApps = @('00000003-0000-0ff1-ce00-000000000000') } }
+        @{ Label = 'Exchange Online is excluded from All apps'; Policy = @{ IncludeApps = @('All'); ExcludeApps = @('00000002-0000-0ff1-ce00-000000000000') } }
+        @{ Label = 'application filter excludes apps via custom attributes'; Policy = @{ IncludeApps = @('All'); ApplicationFilter = [pscustomobject]@{ mode = 'exclude'; rule = 'CustomSecurityAttribute.App_Tier -eq "Legacy"' } } }
+        @{ Label = 'modern client app types only (missing legacy clients)'; Policy = @{ ClientAppTypes = @('browser', 'mobileAppsAndDesktopClients') } }
+        @{ Label = 'excludes a user'; Policy = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111') } }
+        @{ Label = 'excludes a group'; Policy = @{ ExcludeGroups = @('22222222-2222-2222-2222-222222222222') } }
+        @{ Label = 'excludes a directory role'; Policy = @{ ExcludeRoles = @('62e90394-69f5-4237-9190-012177145e10') } }
+        @{ Label = 'excludes guests or external users'; Policy = @{ ExcludeGuestsOrExternalUsers = [pscustomobject]@{ guestOrExternalUserTypes = 'b2bCollaborationGuest'; externalTenants = $null } } }
         @{ Label = 'restricted to Windows platform only'; Policy = @{ Platforms = [pscustomobject]@{ includePlatforms = @('windows'); excludePlatforms = @() } } }
         @{ Label = 'excludes a platform'; Policy = @{ Platforms = [pscustomobject]@{ includePlatforms = @('all'); excludePlatforms = @('iOS') } } }
         @{ Label = 'excludes trusted locations'; Policy = @{ Locations = [pscustomobject]@{ includeLocations = @('All'); excludeLocations = @('AllTrusted') } } }
         @{ Label = 'uses a device filter'; Policy = @{ Devices = [pscustomobject]@{ deviceFilter = [pscustomobject]@{ mode = 'exclude'; rule = 'device.trustType -eq "ServerAD"' } } } }
         @{ Label = 'scoped to risky sign-ins only'; Policy = @{ SignInRiskLevels = @('high') } }
+        @{ Label = 'scoped to authentication flows (device code flow)'; Policy = @{ AuthenticationFlows = [pscustomobject]@{ transferMethods = 'deviceCodeFlow' } } }
         @{ Label = 'report-only policy is not enforced'; Policy = @{ State = 'enabledForReportingButNotEnforced' } }
     ) {
         $splat = $Policy
