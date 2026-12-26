@@ -28,7 +28,7 @@ The main fields of an entry:
 | Field | What it says |
 | --- | --- |
 | `type` | `<service>/<name>`. Unique, and never reused for something else. |
-| `source` | Where the type is read from. For Graph: the `apiVersion`, the `path`, whether it is a `singleton` (one object, such as a tenant setting) and any `select`, `expand`, `filter` or `headers`. |
+| `source` | Where the type is read from. For Graph: the `apiVersion`, the `path`, whether it is a `singleton` (one object, such as a tenant setting) and any `select`, `expand`, `filter`, `headers`, `top` (the page size of a large list) or `cloudOnly` (how `-CloudUsersAndGroupsOnly` leaves out synced objects). |
 | `key` | The property that identifies an object, usually `id`. Empty for a singleton. |
 | `name` | The property shown to people, usually `displayName`. |
 | `children` | Reads made for each object after the list read, such as the `assignments` of every Intune profile. Each child is stored on its parent under `property`. |
@@ -37,10 +37,29 @@ The main fields of an entry:
 | `permissions` | The application read permissions the type needs. |
 | `restore` | Hints for a future restore: a documentation link, the `create` and `update` calls, and `notes`. |
 | `enabled` | Whether `Backup-MtTenant` reads the type today. |
-| `tier` | `config` (backed up by default) or `directory` (opt-in, planned). |
+| `tier` | `config` (backed up by every run) or `directory` (a large data set, such as users or groups, read only with `-All` or when `-Type` names it). |
+| `category` | Directory tier only: the name `-Type` accepts for the type's large data set, such as `Users` or `Groups`. |
 
 Child reads are batched across all the objects of a type, twenty to a request, and every read goes through Maester's
-Graph transport, so a backup shares the session cache, paging and throttling retries with the rest of Maester.
+Graph transport, so a backup shares the session cache, paging and throttling retries with the rest of Maester. A child
+with more than one page (a group with more than 999 members) is paged when it is read.
+
+### The directory tier
+
+The entries with `tier` set to `directory` are the large data sets: users, groups, service principals, app
+registrations, devices and delegated permission grants. They are `enabled`, but `Backup-MtTenant` reads them only
+with `-All` (`Invoke-Maester -Backup -BackupAll`) or when `-Type` names their `category` (`Users`, `Groups`,
+`ServicePrincipals`, `Applications`, `Devices`, `PermissionGrants`) or their exact type; otherwise they are `skipped`.
+The categories come from the catalogue entries, so a new directory-tier entry joins one by naming it, and `Config`
+stands for every config-tier type. With `-CloudUsersAndGroupsOnly`, an entry with `source.cloudOnly` leaves out the
+objects synced from on-premises AD: with `filter`, Graph applies it as an advanced query (`$count=true`,
+`ConsistencyLevel: eventual`), so their children are never read (groups); with `property`, they are read and then
+left out where that property is true (users, whose read Graph cannot filter because it expands the manager). They are
+read in pages of up to 999 (`top`), keep to configuration with `select`, and store each relationship once, on the
+side that owns it: a group's `members` and `owners` as sorted ids (`ids` children), never a user's `memberOf`. The
+reverse views (memberOf, owned objects, transitive membership) are not read; they follow from the snapshot. A user's
+manager and a device's registered owners come in the same read as the object, with `expand`. See
+[Large data sets](./index.md#large-data-sets) for what each type holds and how long a run takes.
 
 For how the catalogue is built and how to add a type, see [The backup catalogue](./catalogue.md).
 
@@ -99,10 +118,13 @@ A type's status is one of:
 - `failed`: the read failed
 - `forbidden`: the connection lacks a permission
 - `notLicensed`: the tenant has no licence for the feature
-- `skipped`: the type is not enabled, or not selected with `-Type` or `-Service`
+- `skipped`: the type is not enabled, or not selected: left out by `-Type` or `-Service`, or a directory-tier type
+  in a run that neither has `-All` nor names it with `-Type`
 
 A snapshot is `complete` when every type is `complete`, `skipped` or `notLicensed`, and `partial` otherwise. Every
-failure is a gap; none is silent.
+failure is a gap; none is silent. The manifest's `selection` says what the run selected:
+`all` (`-All`), `type` (the `-Type` values as given), `service`, `categories` (the large data sets it read) and
+`cloudUsersAndGroupsOnly`. A type read with `-CloudUsersAndGroupsOnly` has `scope: cloudOnly` on its record.
 
 The manifest is written last, to a temporary file that is then renamed into place. A snapshot exists only once its
 manifest does, so a run that stops half-way leaves some new objects behind but never a half-written snapshot.
@@ -155,6 +177,14 @@ One side effect: a change to a redacted value alone is not seen as a change.
 - An object whose content hashes differ is `Changed`. Both files are read, and `Paths` lists every place where the
   values differ, as JSON paths such as `conditions.users.excludeUsers`, leaving out volatile properties.
 
+Only the objects of a type that was read in both snapshots (`complete` or `partial` in each) are compared. Otherwise
+the type is one `NotCompared` row with its two statuses in `Detail`, such as `complete → skipped`: a run without
+the large data sets after one with them gives one such row for each directory-tier type, never each user as `Removed`.
+A type read in a different scope in the two snapshots is not compared either: a run with `-CloudUsersAndGroupsOnly`
+and one without give one row each for users and groups, with `Detail` such as
+`complete (all) → complete (cloud only)`, never each synced user as `Removed`.
+A type neither snapshot read, or one that failed the same way in both, gives no row.
+
 Arrays are compared position by position: `conditions.users.includeUsers[2]` means the third entry differs. An entry
 added at the front of a list moves every entry after it, so each later position is reported.
 
@@ -163,10 +193,11 @@ name the snapshots.
 
 ## What is not backed up
 
-- **Users, groups, service principals and app registrations.** These are directory objects, not configuration. A
-  type that refers to them stores their ids, such as the users a Conditional Access policy excludes. An opt-in
-  **Directory tier** that backs them up, with relationships such as group members, is planned. Until then, the
-  catalogue lists a few directory-tier types with `enabled` set to false.
+- **Users, groups, service principals, app registrations and devices, unless you ask for them.** They are the
+  directory tier, read only with `-All` or `-Type Users` and the like. Without them, a type that refers to them stores only their ids,
+  such as the users a Conditional Access policy excludes. Even with it, a user's sign-in activity and other values that
+  change on their own are not read, and the group PIM schedules (`enabled` false) are not read yet: Graph needs the
+  PIM-enabled groups first.
 - **Data**: mail, files, sites, chats and the like.
 - **Secrets Graph never returns**, such as client secret values, certificate private keys and most passwords. A
   backup can't hold what the API does not give out, so a restore of such an object will need the secret again.

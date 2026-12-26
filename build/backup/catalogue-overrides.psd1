@@ -382,7 +382,7 @@
 
     # Configuration endpoints that Microsoft365DSC does not read: those CIPP reads (Cipp; URLs only, CIPP is AGPL) and
     # those Maester's checks and the Zero Trust Assessment read (Maester, Zta). An extra source can carry its type's
-    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Enabled, IgnoreErrors, NotLicensedErrors, KeyList);
+    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Category, Enabled, IgnoreErrors, NotLicensedErrors, KeyList, Top, CloudOnly);
     # Group gives a second type on a path another type reads its own group key.
     Extras                    = @(
         @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
@@ -421,13 +421,13 @@
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicyassignment'; create = $null; update = $null }
             Notes = 'Graph needs the filter scopeId eq ''/'' and scopeType eq ''DirectoryRole''. Links each directory role to its PIM policy; Graph keeps one per role and they cannot be created or changed.' }
         @{ Kind = 'graph'; Zta = $true; Service = 'entra'; Path = '/identityGovernance/privilegedAccess/group/eligibilitySchedules'; ApiVersion = 'v1.0'; Name = 'group-pim-eligibility-schedule'; DisplayName = 'Group PIM eligibility schedule'
-            Tier = 'directory'; Enabled = $false; NameProperty = 'id'; Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId', '$.groupId'); Permissions = @('PrivilegedEligibilitySchedule.Read.AzureADGroup')
+            Tier = 'directory'; Category = 'Groups'; Enabled = $false; NameProperty = 'id'; Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId', '$.groupId'); Permissions = @('PrivilegedEligibilitySchedule.Read.AzureADGroup')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/privilegedaccessgroupeligibilityschedule'; create = @{ method = 'POST'; path = '/identityGovernance/privilegedAccess/group/eligibilityScheduleRequests' }; update = $null }
-            Notes = 'Directory tier: who may activate membership or ownership of a group, like a group''s members. Graph needs a filter on groupId or principalId, so it is read per group after the directory-tier read of groups (phase 2).' }
+            Notes = 'Directory tier: who may activate membership or ownership of a group, like a group''s members. Graph needs a filter on groupId or principalId and answers 400 ResourceTypeNotSupported for a group that is not onboarded to PIM, so reading it needs the PIM-onboarded groups first; not collected yet.' }
         @{ Kind = 'graph'; Zta = $true; Service = 'entra'; Path = '/identityGovernance/privilegedAccess/group/assignmentSchedules'; ApiVersion = 'v1.0'; Name = 'group-pim-assignment-schedule'; DisplayName = 'Group PIM assignment schedule'
-            Tier = 'directory'; Enabled = $false; NameProperty = 'id'; Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId', '$.groupId'); Permissions = @('PrivilegedAssignmentSchedule.Read.AzureADGroup')
+            Tier = 'directory'; Category = 'Groups'; Enabled = $false; NameProperty = 'id'; Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId', '$.groupId'); Permissions = @('PrivilegedAssignmentSchedule.Read.AzureADGroup')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/privilegedaccessgroupassignmentschedule'; create = @{ method = 'POST'; path = '/identityGovernance/privilegedAccess/group/assignmentScheduleRequests' }; update = $null }
-            Notes = 'Directory tier: time-bound group membership or ownership, like a group''s members. Graph needs a filter on groupId or principalId, so it is read per group after the directory-tier read of groups (phase 2).' }
+            Notes = 'Directory tier: time-bound group membership or ownership, like a group''s members. Graph needs a filter on groupId or principalId and answers 400 ResourceTypeNotSupported for a group that is not onboarded to PIM, so reading it needs the PIM-onboarded groups first; not collected yet.' }
         @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'entra'; Path = '/roleManagement/directory/resourceNamespaces/microsoft.directory/resourceActions'; Name = 'protected-action'; DisplayName = 'Protected action'
             Filter = 'authenticationContextId ne null'; Select = @('id', 'name', 'description', 'authenticationContextId', 'isAuthenticationContextSettable'); NameProperty = 'name'; Permissions = @('RoleManagement.Read.Directory')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/unifiedrbacresourceaction?view=graph-rest-beta'; create = $null; update = @{ method = 'PATCH'; path = '/roleManagement/directory/resourceNamespaces/microsoft.directory/resourceActions/{id}' } }
@@ -499,6 +499,64 @@
         # Microsoft 365 (unified tenant configuration management)
         @{ Kind = 'graph'; Maester = $true; Service = 'graph'; Path = '/admin/configurationManagement/configurationMonitors'; ApiVersion = 'v1.0'; Name = 'configuration-monitor'; DisplayName = 'Configuration monitor'; Permissions = @('ConfigurationMonitoring.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/configurationmonitor' } }
+
+        # Directory tier: the large data sets (docs/proposals/maester-backup.md, section 1; website/docs/backup/index.md,
+        # "Large data sets"). Read only when the run asks for them: Backup-MtTenant -All, or -Type with the entry's Category (Users,
+        # Groups...) or its type. Each relationship is stored once, on the
+        # side that owns it, as sorted ids (a group's members and owners); the reverse edges (memberOf, ownedObjects,
+        # transitive membership) are never read, since they follow from the snapshot. $select keeps a type to its
+        # configuration and leaves out what changes on its own (sign-in activity, last password change, sync times).
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/users'; ApiVersion = 'v1.0'; Name = 'user'; DisplayName = 'User'; Tier = 'directory'; Category = 'Users'; M365Dsc = @('AADUser'); Top = 999
+            NameProperty = 'userPrincipalName'
+            # -CloudUsersAndGroupsOnly: Graph rejects $filter=onPremisesSyncEnabled ne true (an advanced query) together with
+            # $expand=manager, so the synced users are left out after the read, by the onPremisesSyncEnabled they hold.
+            CloudOnly = @{ property = 'onPremisesSyncEnabled' }
+            Select = @('id', 'userPrincipalName', 'displayName', 'givenName', 'surname', 'mail', 'mailNickname', 'otherMails', 'proxyAddresses', 'imAddresses', 'accountEnabled', 'userType', 'creationType', 'externalUserState', 'externalUserStateChangeDateTime', 'jobTitle', 'department', 'companyName', 'officeLocation', 'employeeId', 'employeeType', 'employeeHireDate', 'employeeOrgData', 'city', 'country', 'state', 'streetAddress', 'postalCode', 'usageLocation', 'preferredLanguage', 'preferredDataLocation', 'businessPhones', 'mobilePhone', 'faxNumber', 'assignedLicenses', 'passwordPolicies', 'passwordProfile', 'identities', 'ageGroup', 'consentProvidedForMinor', 'legalAgeGroupClassification', 'showInAddressList', 'createdDateTime', 'securityIdentifier', 'isResourceAccount', 'authorizationInfo', 'onPremisesSyncEnabled', 'onPremisesImmutableId', 'onPremisesSamAccountName', 'onPremisesDomainName', 'onPremisesDistinguishedName', 'onPremisesSecurityIdentifier', 'onPremisesUserPrincipalName', 'onPremisesExtensionAttributes', 'onPremisesProvisioningErrors')
+            Expand = @('manager($select=id)'); Volatile = @('onPremisesProvisioningErrors'); Redact = @('password'); References = @('$.manager.id')
+            Permissions = @('User.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/user' }
+            Notes = 'The directory object only: identity, contact details, account settings and licence assignment as the user holds it (assignedLicenses). Sign-in activity, the last password change and sync times are not read. The manager is read in the same request ($expand=manager) and stored as its id. A user created again gets a new id, needs a passwordProfile, and gets licences with POST /users/{id}/assignLicense and its manager with PUT /users/{id}/manager/$ref; a user deleted in the last 30 days is restored with its id from /directory/deletedItems instead.' }
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/groups'; ApiVersion = 'v1.0'; Name = 'group'; DisplayName = 'Group'; Tier = 'directory'; Category = 'Groups'; M365Dsc = @('AADGroup'); Top = 999
+            Select = @('id', 'displayName', 'description', 'mail', 'mailEnabled', 'mailNickname', 'securityEnabled', 'groupTypes', 'membershipRule', 'membershipRuleProcessingState', 'visibility', 'isAssignableToRole', 'classification', 'assignedLicenses', 'proxyAddresses', 'preferredDataLocation', 'preferredLanguage', 'theme', 'resourceBehaviorOptions', 'resourceProvisioningOptions', 'securityIdentifier', 'uniqueName', 'createdDateTime', 'expirationDateTime', 'renewedDateTime', 'onPremisesSyncEnabled', 'onPremisesSecurityIdentifier', 'onPremisesSamAccountName', 'onPremisesDomainName', 'onPremisesNetBiosName', 'onPremisesProvisioningErrors', 'serviceProvisioningErrors')
+            # -CloudUsersAndGroupsOnly: Graph leaves out the synced groups (an advanced query), so their members and owners
+            # are never read.
+            CloudOnly = @{ filter = 'onPremisesSyncEnabled ne true' }
+            Children = @(
+                @{ Property = 'members'; Path = '/groups/{id}/members'; Select = @('id'); Ids = $true; Top = 999 }
+                @{ Property = 'owners'; Path = '/groups/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 }
+            )
+            Volatile = @('expirationDateTime', 'renewedDateTime', 'onPremisesProvisioningErrors', 'serviceProvisioningErrors'); References = @('$.members[*]', '$.owners[*]')
+            Permissions = @('Group.Read.All', 'Member.Read.Hidden')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/group' }
+            Notes = 'Direct members and owners, as sorted ids (GET /groups/{id}/members and /owners, batched twenty groups to a request and paged at 999). A dynamic group''s members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership.' }
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/servicePrincipals'; ApiVersion = 'v1.0'; Name = 'service-principal'; DisplayName = 'Service principal (enterprise app)'; Tier = 'directory'; Category = 'ServicePrincipals'; M365Dsc = @('AADServicePrincipal'); Top = 999; Redact = @('secretText', 'key')
+            Children = @(
+                @{ Property = 'owners'; Path = '/servicePrincipals/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 }
+                @{ Property = 'appRoleAssignedTo'; Path = '/servicePrincipals/{id}/appRoleAssignedTo'; Top = 999 }
+            )
+            References = @('$.owners[*]', '$.appRoleAssignedTo[*].principalId', '$.appRoleAssignedTo[*].resourceId')
+            Permissions = @('Application.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/serviceprincipal' }
+            Notes = 'Every service principal, Microsoft''s own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo.' }
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/applications'; ApiVersion = 'v1.0'; Group = 'graph:applications#directory'; EntraExporter = $true; Maester = $true; Name = 'application'; DisplayName = 'App registration'; Tier = 'directory'; Category = 'Applications'; M365Dsc = @('AADApplication'); Top = 999; Redact = @('secretText', 'key')
+            Children = @(@{ Property = 'owners'; Path = '/applications/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 })
+            References = @('$.owners[*]')
+            Permissions = @('Application.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/application' }
+            Notes = 'Every app registration, with its owners as sorted ids. Graph never returns a client secret, so a restored app gets new ones (POST /applications/{id}/addPassword). An app deleted in the last 30 days is restored with its id from /directory/deletedItems. entra/application-federated-identity-credential keeps the federated credentials.' }
+        @{ Kind = 'graph'; Service = 'entra'; Path = '/devices'; ApiVersion = 'v1.0'; Name = 'device'; DisplayName = 'Device'; Tier = 'directory'; Category = 'Devices'; Top = 999
+            Select = @('id', 'deviceId', 'displayName', 'accountEnabled', 'operatingSystem', 'operatingSystemVersion', 'trustType', 'profileType', 'deviceOwnership', 'enrollmentType', 'enrollmentProfileName', 'isCompliant', 'isManaged', 'complianceExpirationDateTime', 'manufacturer', 'model', 'mdmAppId', 'physicalIds', 'systemLabels', 'deviceCategory', 'extensionAttributes', 'registrationDateTime', 'createdDateTime', 'onPremisesSyncEnabled', 'onPremisesSecurityIdentifier')
+            Expand = @('registeredOwners($select=id)')
+            Volatile = @('operatingSystemVersion', 'isCompliant', 'isManaged', 'complianceExpirationDateTime')
+            References = @('$.registeredOwners[*].id')
+            Permissions = @('Device.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/device'; create = $null }
+            Notes = 'The Entra device objects (not Intune''s managed devices), with their registered owners read in the same request ($expand=registeredOwners, which Graph caps at 20 per device). Sign-in times and sync times are not read; the OS version and compliance state are stored but left out of the content hash. A device registers itself, so a restore only patches accountEnabled and extensionAttributes.' }
+        @{ Kind = 'graph'; Zta = $true; Service = 'entra'; Path = '/oauth2PermissionGrants'; ApiVersion = 'v1.0'; Name = 'oauth2-permission-grant'; DisplayName = 'Delegated permission grant (OAuth2 consent)'; Tier = 'directory'; Category = 'PermissionGrants'; Top = 999
+            NameProperty = 'clientId'; References = @('$.clientId', '$.resourceId', '$.principalId')
+            Permissions = @('DelegatedPermissionGrant.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/oauth2permissiongrant' }
+            Notes = 'Every delegated permission consent: for all users (consentType AllPrincipals) and for one user (Principal), which can be many in a tenant that lets users consent.' }
     )
 
     # Top-level Graph paths EntraExporter (MIT) exports, from src/Get-EEDefaultSchema.ps1.

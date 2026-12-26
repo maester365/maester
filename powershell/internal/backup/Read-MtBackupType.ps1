@@ -24,17 +24,32 @@
     out; any other failure is a gap for that key and the type is partial, or, when every key failed for the same
     reason, the type gets that status and one gap.
 
+    With -CloudOnly, an entry whose source has cloudOnly leaves out the objects synced from on-premises Active
+    Directory (Backup-MtTenant -CloudUsersAndGroupsOnly): with cloudOnly.filter Graph leaves them out (the filter is
+    added to the source's own, and sent as an advanced query with $count=true), so their children are never read;
+    with cloudOnly.property they are read and then left out, the objects where that boolean property is true.
+
     .EXAMPLE
     Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'entra/named-location')
 
     Returns the named locations of the connected tenant.
+
+    .EXAMPLE
+    Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'entra/group') -CloudOnly
+
+    Returns the groups of the connected tenant that are not synced from on-premises Active Directory, with their
+    members and owners.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         # The catalogue entry, from Get-MtBackupCatalogue. Its source kind must be graph.
         [Parameter(Mandatory)]
-        [object] $Entry
+        [object] $Entry,
+
+        # Leave out the objects synced from on-premises Active Directory, as the entry's source.cloudOnly says.
+        [Parameter()]
+        [switch] $CloudOnly
     )
 
     $type = [string]$Entry.type
@@ -49,6 +64,8 @@
     if ($source.filter) { $request.Filter = [string]$source.filter }
     $query = @{}
     if ($source.expand) { $query['$expand'] = (@($source.expand) -join ',') }
+    # The page size of a large list (the directory tier): fewer, larger pages. Invoke-MtGraphRequest follows every page.
+    if ($source.top) { $query['$top'] = [string]$source.top }
     if ($source.headers) {
         foreach ($header in $source.headers.PSObject.Properties) {
             if ($header.Name -eq 'ConsistencyLevel') {
@@ -61,6 +78,20 @@
             } else {
                 Write-Warning "Backup: $type asks for the header '$($header.Name)', which Invoke-MtGraphRequest cannot send. It is read without it."
             }
+        }
+    }
+
+    # -CloudUsersAndGroupsOnly: a filter Graph applies is an advanced query on directory objects (ne), which Graph
+    # answers only with ConsistencyLevel: eventual and $count=true; a property is checked on each object read.
+    $cloudOnlyProperty = $null
+    if ($CloudOnly -and $source.cloudOnly) {
+        if ($source.cloudOnly.filter) {
+            $cloudFilter = [string]$source.cloudOnly.filter
+            $request.Filter = if ($request.Filter) { "($($request.Filter)) and ($cloudFilter)" } else { $cloudFilter }
+            $request.ConsistencyLevel = 'eventual'
+            $query['$count'] = 'true'
+        } elseif ($source.cloudOnly.property) {
+            $cloudOnlyProperty = [string]$source.cloudOnly.property
         }
     }
 
@@ -128,9 +159,18 @@
 
     $keyProperty = [string]$Entry.key
     $nameProperty = [string]$Entry.name
+    $leftOut = 0
     foreach ($item in $items) {
         if ([string]::IsNullOrWhiteSpace($item)) { continue }
         $value = ConvertTo-MtBackupNode -Json $item -RemoveAnnotation
+        if ($cloudOnlyProperty -and $value -is [System.Text.Json.Nodes.JsonObject]) {
+            $syncNode = $null
+            if ($value.TryGetPropertyValue($cloudOnlyProperty, [ref] $syncNode) -and $null -ne $syncNode -and
+                $syncNode.GetValueKind() -eq [System.Text.Json.JsonValueKind]::True) {
+                $leftOut++
+                continue
+            }
+        }
         if ($source.singleton) {
             $key = ''
         } else {
@@ -145,6 +185,8 @@
         if ($null -eq $name) { $name = if ($source.singleton) { [string]$Entry.displayName } else { $key } }
         $objects.Add([pscustomobject]@{ Key = $key; Name = $name; Value = $value })
     }
+
+    if ($cloudOnlyProperty) { Write-Verbose "Backup: $type left out $leftOut object(s) synced from on-premises Active Directory ($cloudOnlyProperty is true)." }
 
     foreach ($child in @($Entry.children | Where-Object { $_ })) {
         $childValues = Read-MtBackupGraphChild -Child $child -ParentKey ([string[]]@($objects.Key)) -DefaultApiVersion $apiVersion

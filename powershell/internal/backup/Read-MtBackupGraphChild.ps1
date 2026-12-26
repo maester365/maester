@@ -28,7 +28,7 @@
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        # The catalogue child: property, path ({id} = the parent's key), apiVersion, select, single, ids, ignoreErrors.
+        # The catalogue child: property, path ({id} = the parent's key), apiVersion, select, top, single, ids, ignoreErrors.
         [Parameter(Mandatory)]
         [object] $Child,
 
@@ -50,6 +50,9 @@
     # Json, for the batch that fills the cache too: responses are cached per output type.
     $request = @{ ApiVersion = $apiVersion; OutputType = 'Json' }
     if ($Child.select) { $request.Select = [string[]]@($Child.select) }
+    # The page size of a large relationship, such as a group's members. A response with more pages is followed when
+    # each uri is read on its own below (the batch caches the first page).
+    if ($Child.top) { $request.QueryParameters = @{ '$top' = [string]$Child.top } }
 
     $uriByKey = [ordered]@{}
     foreach ($key in $ParentKey) {

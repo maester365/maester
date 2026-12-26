@@ -1,0 +1,85 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/service-principal",
+  "displayName": "Service principal (enterprise app)",
+  "service": "entra",
+  "tier": "directory",
+  "category": "ServicePrincipals",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/servicePrincipals",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "top": 999
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "owners",
+      "path": "/servicePrincipals/{id}/owners",
+      "apiVersion": "v1.0",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [],
+      "top": 999
+    },
+    {
+      "property": "appRoleAssignedTo",
+      "path": "/servicePrincipals/{id}/appRoleAssignedTo",
+      "apiVersion": "v1.0",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": [],
+      "top": 999
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "key",
+    "secretText"
+  ],
+  "references": [
+    "$.owners[*]",
+    "$.appRoleAssignedTo[*].principalId",
+    "$.appRoleAssignedTo[*].resourceId"
+  ],
+  "permissions": [
+    "Application.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/serviceprincipal",
+    "create": {
+      "method": "POST",
+      "path": "/servicePrincipals"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/servicePrincipals/{id}"
+    },
+    "notes": "Every service principal, Microsoft's own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADServicePrincipal"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "maester"
+  ]
+}

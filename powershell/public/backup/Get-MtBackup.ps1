@@ -62,16 +62,20 @@
             $manifest = Read-MtBackupManifest -Store $store -SnapshotId $id
             $types = @($manifest.types)
             [pscustomobject]@{
-                PSTypeName     = 'Maester.BackupSnapshot'
-                SnapshotId     = $id
-                TenantId       = [string]$manifest.tenantId
-                StartedAt      = $manifest.startedAt
-                CompletedAt    = $manifest.completedAt
-                Status         = [string]$manifest.status
-                Types          = @($types | Where-Object { $_.status -ne 'skipped' }).Count
-                Objects        = [int](($types | Measure-Object -Property count -Sum).Sum)
-                Gaps           = @($manifest.gaps).Where({ $null -ne $_ }).Count
-                MaesterVersion = [string]$manifest.maesterVersion
+                PSTypeName              = 'Maester.BackupSnapshot'
+                SnapshotId              = $id
+                TenantId                = [string]$manifest.tenantId
+                StartedAt               = $manifest.startedAt
+                CompletedAt             = $manifest.completedAt
+                Status                  = [string]$manifest.status
+                # What the run selected (Backup-MtTenant -All, -Type, -Service): All, Config, or the -Type values.
+                Selection               = Format-MtBackupSelection -Selection $manifest.selection
+                # Whether the run left out the users and groups synced from on-premises AD (-CloudUsersAndGroupsOnly).
+                CloudUsersAndGroupsOnly = [bool]$manifest.selection.cloudUsersAndGroupsOnly
+                Types                   = @($types | Where-Object { $_.status -ne 'skipped' }).Count
+                Objects                 = [int](($types | Measure-Object -Property count -Sum).Sum)
+                Gaps                    = @($manifest.gaps).Where({ $null -ne $_ }).Count
+                MaesterVersion          = [string]$manifest.maesterVersion
             }
         }
         return

@@ -1,0 +1,119 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/user",
+  "displayName": "User",
+  "service": "entra",
+  "tier": "directory",
+  "category": "Users",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/users",
+    "singleton": false,
+    "select": [
+      "id",
+      "userPrincipalName",
+      "displayName",
+      "givenName",
+      "surname",
+      "mail",
+      "mailNickname",
+      "otherMails",
+      "proxyAddresses",
+      "imAddresses",
+      "accountEnabled",
+      "userType",
+      "creationType",
+      "externalUserState",
+      "externalUserStateChangeDateTime",
+      "jobTitle",
+      "department",
+      "companyName",
+      "officeLocation",
+      "employeeId",
+      "employeeType",
+      "employeeHireDate",
+      "employeeOrgData",
+      "city",
+      "country",
+      "state",
+      "streetAddress",
+      "postalCode",
+      "usageLocation",
+      "preferredLanguage",
+      "preferredDataLocation",
+      "businessPhones",
+      "mobilePhone",
+      "faxNumber",
+      "assignedLicenses",
+      "passwordPolicies",
+      "passwordProfile",
+      "identities",
+      "ageGroup",
+      "consentProvidedForMinor",
+      "legalAgeGroupClassification",
+      "showInAddressList",
+      "createdDateTime",
+      "securityIdentifier",
+      "isResourceAccount",
+      "authorizationInfo",
+      "onPremisesSyncEnabled",
+      "onPremisesImmutableId",
+      "onPremisesSamAccountName",
+      "onPremisesDomainName",
+      "onPremisesDistinguishedName",
+      "onPremisesSecurityIdentifier",
+      "onPremisesUserPrincipalName",
+      "onPremisesExtensionAttributes",
+      "onPremisesProvisioningErrors"
+    ],
+    "expand": [
+      "manager($select=id)"
+    ],
+    "filter": null,
+    "headers": null,
+    "top": 999,
+    "cloudOnly": {
+      "property": "onPremisesSyncEnabled"
+    }
+  },
+  "key": "id",
+  "name": "userPrincipalName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "onPremisesProvisioningErrors"
+  ],
+  "redact": [
+    "password"
+  ],
+  "references": [
+    "$.manager.id"
+  ],
+  "permissions": [
+    "User.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/user",
+    "create": {
+      "method": "POST",
+      "path": "/users"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/users/{id}"
+    },
+    "notes": "The directory object only: identity, contact details, account settings and licence assignment as the user holds it (assignedLicenses). Sign-in activity, the last password change and sync times are not read. The manager is read in the same request ($expand=manager) and stored as its id. A user created again gets a new id, needs a passwordProfile, and gets licences with POST /users/{id}/assignLicense and its manager with PUT /users/{id}/manager/$ref; a user deleted in the last 30 days is restored with its id from /directory/deletedItems instead."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADUser"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "maester"
+  ]
+}
