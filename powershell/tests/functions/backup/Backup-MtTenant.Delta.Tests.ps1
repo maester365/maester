@@ -7,6 +7,9 @@ BeforeDiscovery {
 }
 
 BeforeAll {
+    # The console view of Backup-MtTenant as in CI: lines, never the live dashboard, even when the tests run in a terminal.
+    $script:OutputModeBefore = $env:MAESTER_OUTPUT_MODE
+    $env:MAESTER_OUTPUT_MODE = 'Stream'
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
     $script:FixtureRoot = (Resolve-Path "$PSScriptRoot/../../fixtures/graph-replay").Path
     $script:CataloguePath = (Resolve-Path "$PSScriptRoot/../../fixtures/backup/catalogue-delta").Path
@@ -28,6 +31,7 @@ BeforeAll {
 }
 
 AfterAll {
+    $env:MAESTER_OUTPUT_MODE = $script:OutputModeBefore
     $null = Disable-MtGraphFixture
 }
 

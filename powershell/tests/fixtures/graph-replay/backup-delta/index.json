@@ -2,6 +2,11 @@
   "scenario": "backup-delta",
   "fixtures": [
     {
+      "key": "GET v1.0/groups/$count",
+      "file": "graph/get_v1.0_groups_-count_35fafc5375.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/groups/delta?$deltatoken=fa4efa4e-groups-1",
       "file": "graph/get_v1.0_groups_delta_bf5f00ce1f.json",
       "status": 200
@@ -54,6 +59,11 @@
     {
       "key": "GET v1.0/groups?$select=id,displayName,securityEnabled,onPremisesSyncEnabled&$top=999",
       "file": "graph/get_v1.0_groups_c1b8f08fc5.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/$count",
+      "file": "graph/get_v1.0_users_-count_3ce6c8983b.json",
       "status": 200
     },
     {
