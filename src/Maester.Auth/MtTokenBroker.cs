@@ -20,7 +20,8 @@ namespace Maester.Auth
         private static readonly ConcurrentDictionary<string, IConfidentialClientApplication> ConfidentialClients =
             new ConcurrentDictionary<string, IConfidentialClientApplication>(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly TimeSpan SignInTimeout = TimeSpan.FromMinutes(5);
+        // Device codes are valid for about 15 minutes; give the user all of it.
+        private static readonly TimeSpan SignInTimeout = TimeSpan.FromMinutes(15);
 
         /// <summary>
         /// Signs a user in, silently when this process already holds a token for the client, otherwise in the
