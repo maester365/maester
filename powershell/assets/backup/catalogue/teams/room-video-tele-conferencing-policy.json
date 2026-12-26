@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/room-video-tele-conferencing-policy",
+  "displayName": "Room video tele conferencing policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsRoomVideoTeleConferencingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsroomvideoteleconferencingpolicy",
+    "create": {
+      "command": "New-CsTeamsRoomVideoTeleConferencingPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsRoomVideoTeleConferencingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsRoomVideoTeleConferencingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

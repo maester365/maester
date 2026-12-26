@@ -1,0 +1,46 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/access-review-policy",
+  "displayName": "Access review policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/accessReviewPolicy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/accessreviewpolicy?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/accessReviewPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAccessReviewPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

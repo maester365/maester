@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/authentication-method-policy",
+  "displayName": "Authentication method policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/authenticationMethodsPolicy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.AuthenticationMethod"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authenticationmethodspolicy?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/authenticationMethodsPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAuthenticationMethodPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

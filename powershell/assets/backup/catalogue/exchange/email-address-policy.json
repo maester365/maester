@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/email-address-policy",
+  "displayName": "Email address policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-EmailAddressPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-emailaddresspolicy",
+    "create": {
+      "command": "New-EmailAddressPolicy"
+    },
+    "update": {
+      "command": "Set-EmailAddressPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOEmailAddressPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

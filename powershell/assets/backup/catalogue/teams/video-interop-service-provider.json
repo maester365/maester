@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/video-interop-service-provider",
+  "displayName": "Video interop service provider",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsVideoInteropServiceProvider",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csvideointeropserviceprovider",
+    "create": {
+      "command": "New-CsVideoInteropServiceProvider"
+    },
+    "update": {
+      "command": "Set-CsVideoInteropServiceProvider"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsVideoInteropServiceProvider"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

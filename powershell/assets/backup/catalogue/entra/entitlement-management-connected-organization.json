@@ -1,0 +1,78 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/entitlement-management-connected-organization",
+  "displayName": "Entitlement management connected organization",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/entitlementManagement/connectedOrganizations",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "externalSponsors",
+      "path": "/identityGovernance/entitlementManagement/connectedOrganizations/{id}/externalSponsors",
+      "apiVersion": "beta",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": []
+    },
+    {
+      "property": "internalSponsors",
+      "path": "/identityGovernance/entitlementManagement/connectedOrganizations/{id}/internalSponsors",
+      "apiVersion": "beta",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.externalSponsors[*]",
+    "$.internalSponsors[*]"
+  ],
+  "permissions": [
+    "EntitlementManagement.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/connectedorganization?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/entitlementManagement/connectedOrganizations"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/entitlementManagement/connectedOrganizations/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADEntitlementManagementConnectedOrganization"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter"
+  ]
+}

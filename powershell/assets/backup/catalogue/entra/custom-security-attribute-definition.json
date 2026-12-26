@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/custom-security-attribute-definition",
+  "displayName": "Custom security attribute definition",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/directory/customSecurityAttributeDefinitions",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "CustomSecAttributeDefinition.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/customsecurityattributedefinition?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/directory/customSecurityAttributeDefinitions"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/directory/customSecurityAttributeDefinitions/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADCustomSecurityAttributeDefinition"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

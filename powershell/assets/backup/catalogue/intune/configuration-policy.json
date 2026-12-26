@@ -1,0 +1,120 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/configuration-policy",
+  "displayName": "Settings catalog and endpoint security policy",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/configurationPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [
+    {
+      "property": "settings",
+      "path": "/deviceManagement/configurationPolicies/{id}/settings",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/configurationPolicies/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "settingCount",
+    "isAssigned"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All",
+    "DeviceManagementRBAC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/configurationPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/configurationPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneAccountProtectionLocalAdministratorPasswordSolutionPolicy",
+    "IntuneAccountProtectionLocalUserGroupMembershipPolicy",
+    "IntuneAccountProtectionPolicyWindows10",
+    "IntuneAntivirusExclusionsPolicyLinux",
+    "IntuneAntivirusExclusionsPolicyMacOS",
+    "IntuneAntivirusPolicyLinux",
+    "IntuneAntivirusPolicyMacOS",
+    "IntuneAntivirusPolicySecurityExperienceWindows10ConfigMgr",
+    "IntuneAntivirusPolicyWindows10ConfigMgr",
+    "IntuneAntivirusPolicyWindows10SettingCatalog",
+    "IntuneAppAndBrowserIsolationPolicyWindows10",
+    "IntuneAppAndBrowserIsolationPolicyWindows10ConfigMgr",
+    "IntuneAppControlForBusinessPolicyWindows10",
+    "IntuneAttackSurfaceReductionRulesPolicyWindows10ConfigManager",
+    "IntuneDefenderGlobalExclusionsPolicyLinux",
+    "IntuneDeviceConfigurationDeliveryOptimizationPolicyWindows10",
+    "IntuneDeviceConfigurationPlatformScriptLinux",
+    "IntuneDeviceControlPolicyWindows10",
+    "IntuneDiskEncryptionFileVaultPolicyMacOS",
+    "IntuneDiskEncryptionPDEPolicyWindows10",
+    "IntuneDiskEncryptionWindows10",
+    "IntuneEndpointDetectionAndResponsePolicyLinux",
+    "IntuneEndpointDetectionAndResponsePolicyMacOS",
+    "IntuneEndpointDetectionAndResponsePolicyWindows10",
+    "IntuneEpmElevationRulesPolicyWindows10",
+    "IntuneEpmElevationSettingsPolicyWindows10",
+    "IntuneEpmElevationSystemSettingsPolicyWindows10",
+    "IntuneExploitProtectionPolicyWindows10SettingCatalog",
+    "IntuneFirewallPolicyWindows10",
+    "IntuneFirewallRulesHyperVPolicyWindows10",
+    "IntuneFirewallRulesPolicyWindows10",
+    "IntuneFirewallRulesPolicyWindows10ConfigMgr",
+    "IntuneMaintenanceWindowsPolicyWindows10",
+    "IntuneSecurityBaselineDefenderForEndpoint",
+    "IntuneSecurityBaselineHoloLens2Advanced",
+    "IntuneSecurityBaselineHoloLens2Standard",
+    "IntuneSecurityBaselineMicrosoft365AppsForEnterprise",
+    "IntuneSecurityBaselineMicrosoftEdge",
+    "IntuneSecurityBaselineWindows10",
+    "IntuneSecurityBaselineWindows365",
+    "IntuneSettingCatalogASRRulesPolicyWindows10",
+    "IntuneSettingCatalogCustomPolicyWindows10",
+    "IntuneWindowsAutopilotDevicePreparationAutomaticPolicy",
+    "IntuneWindowsAutopilotDevicePreparationUserDrivenPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

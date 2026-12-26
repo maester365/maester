@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/guest-meeting-configuration",
+  "displayName": "Guest meeting configuration",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsGuestMeetingConfiguration",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsguestmeetingconfiguration",
+    "create": null,
+    "update": {
+      "command": "Set-CsTeamsGuestMeetingConfiguration"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsGuestMeetingConfiguration"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

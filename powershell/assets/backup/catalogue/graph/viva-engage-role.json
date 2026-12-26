@@ -1,0 +1,61 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "graph/viva-engage-role",
+  "displayName": "Viva engage role",
+  "service": "graph",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/employeeExperience/roles",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "members",
+      "path": "/employeeExperience/roles/{id}/members",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "EngagementRole.Read.All",
+    "User.ReadBasic.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/engagementrole?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/employeeExperience/roles"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/employeeExperience/roles/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "VivaEngagementRoleMember"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

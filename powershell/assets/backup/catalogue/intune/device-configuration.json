@@ -1,0 +1,113 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/device-configuration",
+  "displayName": "Device configuration",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/deviceConfigurations",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/deviceConfigurations/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "password",
+    "preSharedKey",
+    "sharedSecret"
+  ],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All",
+    "DeviceManagementRBAC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/deviceConfigurations"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/deviceConfigurations/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneDeviceConfigurationCustomPolicyiOS",
+    "IntuneDeviceConfigurationCustomPolicyMacOS",
+    "IntuneDeviceConfigurationCustomPolicyWindows10",
+    "IntuneDeviceConfigurationDefenderOnboardingPolicyWindows10",
+    "IntuneDeviceConfigurationDomainJoinPolicyWindows10",
+    "IntuneDeviceConfigurationEmailProfilePolicyWindows10",
+    "IntuneDeviceConfigurationEndpointProtectionPolicyWindows10",
+    "IntuneDeviceConfigurationFirmwareInterfacePolicyWindows10",
+    "IntuneDeviceConfigurationHealthMonitoringPolicyWindows10",
+    "IntuneDeviceConfigurationIdentityProtectionPolicyWindows10",
+    "IntuneDeviceConfigurationImportedPfxCertificatePolicyWindows10",
+    "IntuneDeviceConfigurationKioskPolicyWindows10",
+    "IntuneDeviceConfigurationNetworkBoundaryPolicyWindows10",
+    "IntuneDeviceConfigurationPkcsCertificatePolicyWindows10",
+    "IntuneDeviceConfigurationPolicyAndroidDeviceOwner",
+    "IntuneDeviceConfigurationPolicyAndroidOpenSourceProject",
+    "IntuneDeviceConfigurationPolicyAndroidWorkProfile",
+    "IntuneDeviceConfigurationPolicyiOS",
+    "IntuneDeviceConfigurationPolicyMacOS",
+    "IntuneDeviceConfigurationPolicyWindows10",
+    "IntuneDeviceConfigurationSCEPCertificatePolicyWindows10",
+    "IntuneDeviceConfigurationSecureAssessmentPolicyWindows10",
+    "IntuneDeviceConfigurationSharedMultiDevicePolicyWindows10",
+    "IntuneDeviceConfigurationTrustedCertificatePolicyWindows10",
+    "IntuneDeviceConfigurationVpnPolicyWindows10",
+    "IntuneDeviceConfigurationWindowsTeamPolicyWindows10",
+    "IntuneDeviceConfigurationWiredNetworkPolicyMacOS",
+    "IntuneDeviceConfigurationWiredNetworkPolicyWindows10",
+    "IntuneDeviceFeaturesConfigurationPolicyIOS",
+    "IntuneDeviceFeaturesConfigurationPolicyMacOS",
+    "IntuneTrustedRootCertificateAndroidDeviceOwner",
+    "IntuneTrustedRootCertificateAndroidWork",
+    "IntuneTrustedRootCertificateIOS",
+    "IntuneVPNConfigurationPolicyAndroidDeviceOwner",
+    "IntuneVPNConfigurationPolicyAndroidWork",
+    "IntuneVPNConfigurationPolicyIOS",
+    "IntuneVPNConfigurationPolicyMacOS",
+    "IntuneWifiConfigurationPolicyAndroidEnterpriseDeviceOwner",
+    "IntuneWifiConfigurationPolicyAndroidEnterpriseWorkProfile",
+    "IntuneWifiConfigurationPolicyAndroidForWork",
+    "IntuneWifiConfigurationPolicyAndroidOpenSourceProject",
+    "IntuneWifiConfigurationPolicyIOS",
+    "IntuneWifiConfigurationPolicyMacOS",
+    "IntuneWifiConfigurationPolicyWindows10",
+    "IntuneWindowsUpdateForBusinessRingUpdateProfileWindows10"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

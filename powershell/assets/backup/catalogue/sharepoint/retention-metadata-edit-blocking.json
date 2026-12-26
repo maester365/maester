@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "sharepoint/retention-metadata-edit-blocking",
+  "displayName": "Retention metadata edit blocking",
+  "service": "sharepoint",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "sharepointAdmin",
+    "path": "/_api/SP.CompliancePolicy.SPPolicyStoreProxy.GetMetadataEditBlockingEnabled",
+    "singleton": true,
+    "query": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Sites.FullControl.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SPORetentionLabelsSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/alert-rule-windows365",
+  "displayName": "Alert rule Windows 365",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/monitoring/alertRules",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "CloudPC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/monitoring/alertRules"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/monitoring/alertRules/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneAlertRuleWindows365"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

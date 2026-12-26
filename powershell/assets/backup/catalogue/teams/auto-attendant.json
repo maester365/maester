@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/auto-attendant",
+  "displayName": "Auto attendant",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsAutoAttendant",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csautoattendant",
+    "create": {
+      "command": "New-CsAutoAttendant"
+    },
+    "update": {
+      "command": "Set-CsAutoAttendant"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsAutoAttendant"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

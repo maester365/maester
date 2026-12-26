@@ -1,0 +1,51 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "copilot/policy-setting",
+  "displayName": "Copilot policy setting",
+  "service": "copilot",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/copilot/admin/policySettings",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "CopilotPolicySettings.Read"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/copilotpolicysetting?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/copilot/admin/policySettings"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/copilot/admin/policySettings/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "O365AgentSettings",
+    "O365CopilotSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

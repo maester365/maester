@@ -1,0 +1,51 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/authentication-context-class-reference",
+  "displayName": "Authentication context class reference",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identity/conditionalAccess/authenticationContextClassReferences",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.ConditionalAccess"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authenticationcontextclassreference?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identity/conditionalAccess/authenticationContextClassReferences"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identity/conditionalAccess/authenticationContextClassReferences/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAuthenticationContextClassReference"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp"
+  ]
+}

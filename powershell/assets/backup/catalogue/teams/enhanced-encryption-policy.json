@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/enhanced-encryption-policy",
+  "displayName": "Enhanced encryption policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsEnhancedEncryptionPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsenhancedencryptionpolicy",
+    "create": {
+      "command": "New-CsTeamsEnhancedEncryptionPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsEnhancedEncryptionPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsEnhancedEncryptionPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

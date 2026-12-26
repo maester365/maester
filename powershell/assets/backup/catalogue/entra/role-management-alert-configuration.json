@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/role-management-alert-configuration",
+  "displayName": "Role management alert configuration",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/roleManagementAlerts/alertConfigurations",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "RoleManagementAlert.Read.Directory"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementalertconfiguration?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/roleManagementAlerts/alertConfigurations"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/roleManagementAlerts/alertConfigurations/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADRoleManagementAlertConfiguration"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}
