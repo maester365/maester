@@ -136,6 +136,12 @@
             }
         }
 
+        It 'Includes the read permissions of the directory tier''s large data sets' {
+            foreach ($permission in 'User.Read.All', 'Group.Read.All', 'Member.Read.Hidden', 'Application.Read.All', 'Device.Read.All', 'DelegatedPermissionGrant.Read.All') {
+                $script:backupScopes | Should -Contain $permission
+            }
+        }
+
         It 'Keeps every default scope, in order, ahead of the backup permissions' {
             $script:backupScopes[0..($script:defaultScopes.Count - 1)] | Should -Be $script:defaultScopes
         }

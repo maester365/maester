@@ -75,7 +75,7 @@ type is read (a new child, a filter, a redacted property), add the Graph respons
 | `SkipResources` | Configuration resources with nothing to back up, each with the reason. |
 | `Resources` | Sources for Microsoft365DSC resources that its data does not map to one list endpoint: endpoints read with a raw request or a REST API, endpoints that need a parent id (as children), and merged types. |
 | `Types` | Facts for one type, by its group key: `graph:<path>`, `cmdlet:<endpoint>:<command>` or `rest:<endpoint>:<path>`, lowercase with no leading slash. Its name, key and name properties, children, extra volatile or redacted properties, restore hints and notes, and whether it is enabled. |
-| `Extras` | Configuration endpoints Microsoft365DSC does not read at all, which CIPP, Maester's checks or the Zero Trust Assessment read. An extra carries its own facts, and says where it was learned from (`Cipp`, `Maester` or `Zta`). |
+| `Extras` | Configuration endpoints Microsoft365DSC does not read at all, which CIPP, Maester's checks or the Zero Trust Assessment read, and the large data sets of the directory tier (`Tier = 'directory'`). An extra carries its own facts, and says where it was learned from (`Cipp`, `Maester`, `Zta`, `EntraExporter`, or `M365Dsc` with the Data resources it stands for). |
 | `EntraExporterPaths`, `CippPaths` | Graph paths those projects read that match a catalogue path, so the entry records them in `learnedFrom`. |
 
 For example, to make Graph's read time of a permanent assignment volatile, the `Types` entry of the role assignment
@@ -115,11 +115,23 @@ in a type's `restore.docs`, without a language in the URL (`https://learn.micros
 
 ## Rules for a type
 
-- **Configuration, not directory objects.** Users, groups, service principals and app registrations belong to the
-  planned Directory tier. A directory-tier type has `tier` set to `directory` and `enabled` set to false; the
-  generator refuses to enable one.
-- **Relationships are stored once, on the owning side.** A group's `members`, never a user's `memberOf`.
-  A relationship child sets `ids` so only the sorted ids are stored.
+- **Large data sets go in the directory tier.** Users, groups, service principals, app registrations, devices and
+  consent grants have `tier` set to `directory` (an `Extras` source with `Tier = 'directory'`). They are enabled, and
+  `Backup-MtTenant` reads them only with `-All` or when `-Type` names their category or type. Give each a `Category`,
+  the PascalCase name `-Type` accepts for its large data set (`Users`, `Groups`, `ServicePrincipals`, `Applications`,
+  `Devices`, `PermissionGrants`; several entries may share one, `Config` is taken by the config tier, and the generator
+  refuses a directory-tier type without one or a config-tier type with one). A new category is accepted by `-Type` as
+  soon as an entry names it. Give a type whose objects can be synced from on-premises AD a `CloudOnly` for
+  `-CloudUsersAndGroupsOnly`: `@{ filter = 'onPremisesSyncEnabled ne true' }` when Graph can filter the read (sent as an
+  advanced query), or `@{ property = 'onPremisesSyncEnabled' }`, with the property in `Select`, when it cannot (Graph
+  rejects that filter with `$expand=manager`). Give them `Top = 999` (the page size, on the source and on
+  a relationship child) and a `Select` that keeps them to configuration, and name the Microsoft365DSC Data resource they
+  stand for with `M365Dsc` (`AADUser`). Leave out values that change on their own, such as sign-in activity; mark
+  volatile those that change on their own but still mean something.
+- **Relationships are stored once, on the owning side.** A group's `members`, never a user's `memberOf`, and an app
+  role assignment on the service principal that grants it (`appRoleAssignedTo`). A relationship child sets `ids` so
+  only the sorted ids are stored. No entry reads a reverse view (memberOf, ownedObjects, transitive membership); the
+  catalogue tests refuse one.
 - **Read only what you need, in as few requests as you can.** A type that needs only some objects of a big list reads
   them with a `filter` and `expand`, not a child read per object. For example,
   `entra/application-federated-identity-credential` reads only the applications that have a federated credential, with
@@ -137,16 +149,17 @@ in a type's `restore.docs`, without a language in the URL (`https://learn.micros
 | `type` | `<service>/<name>` in kebab-case. Unique; the file is `catalogue/<service>/<name>.json`. |
 | `displayName` | The name shown to people. |
 | `service` | A service folder name from the repository layout. |
-| `tier` | `config` (read by default) or `directory` (opt-in, planned; always disabled in phase 1). |
-| `source` | Where the type is read from. `kind` is `graph`, `cmdlet` or `rest`. Graph: `apiVersion` (`v1.0` or `beta`), `path` (no query string), `singleton`, `select`, `expand`, `filter`, `headers` (`ConsistencyLevel: eventual` makes the read an advanced query, sent with `$count=true`), and only where an entry needs them `keys` (an API with no list operation: each key is read as `path/{key}`) and `ignoreErrors` (errors of the read that mean nothing is configured, so the type is stored empty rather than as a gap; `404 NotFound` matches only that status with that Graph error code) and `notLicensedErrors` (errors of the read that mean the tenant has no licence for the feature, so the gap is `notLicensed` rather than `forbidden`; Windows 365 answers `403 accessDenied` to a tenant with no Windows 365 licence even when the app has `CloudPC.Read.All`, and a missing permission gives the same answer, so the gap's detail says to check it). Cmdlet: `endpoint` (`exchange`, `compliance`, `teams`, `sharepoint`, `places`), `command`, `singleton`, `parameters`. REST: `endpoint`, `path`, `singleton`, `query`. |
+| `tier` | `config` (read by every run) or `directory` (a large data set, read only with `Backup-MtTenant -All` or when `-Type` names it). |
+| `category` | Directory tier only, and required there: the large data set the type belongs to, the name `Backup-MtTenant -Type` accepts (`Users`, `Groups`...). |
+| `source` | Where the type is read from. `kind` is `graph`, `cmdlet` or `rest`. Graph: `apiVersion` (`v1.0` or `beta`), `path` (no query string), `singleton`, `select`, `expand`, `filter`, `headers` (`ConsistencyLevel: eventual` makes the read an advanced query, sent with `$count=true`), and only where an entry needs them `keys` (an API with no list operation: each key is read as `path/{key}`) and `ignoreErrors` (errors of the read that mean nothing is configured, so the type is stored empty rather than as a gap; `404 NotFound` matches only that status with that Graph error code) and `notLicensedErrors` (errors of the read that mean the tenant has no licence for the feature, so the gap is `notLicensed` rather than `forbidden`; Windows 365 answers `403 accessDenied` to a tenant with no Windows 365 licence even when the app has `CloudPC.Read.All`, and a missing permission gives the same answer, so the gap's detail says to check it) and `top` (the page size of a large list, up to 999) and `cloudOnly` (how `-CloudUsersAndGroupsOnly` leaves out the objects synced from on-premises AD: `filter`, a `$filter` Graph applies as an advanced query, or `property`, a boolean property read with the object, the objects where it is true left out). Cmdlet: `endpoint` (`exchange`, `compliance`, `teams`, `sharepoint`, `places`), `command`, `singleton`, `parameters`. REST: `endpoint`, `path`, `singleton`, `query`. |
 | `key` | The property that identifies an object; empty for a singleton. |
 | `name` | The property shown to people; empty for a singleton. |
-| `children` | Reads made for each object: `property` (where the result is stored), `path` (with `{id}` for the parent's key), `apiVersion`, `select`, `expand`, `single` (the path returns one object), `ids` (store only the sorted ids) and `ignoreErrors` (error codes or messages that mean "not configured" rather than a gap; `<status> <code>` matches only both). |
+| `children` | Reads made for each object: `property` (where the result is stored), `path` (with `{id}` for the parent's key), `apiVersion`, `select`, `expand`, `single` (the path returns one object), `ids` (store only the sorted ids), `top` (the page size, for a large relationship such as a group's members) and `ignoreErrors` (error codes or messages that mean "not configured" rather than a gap; `<status> <code>` matches only both). |
 | `volatile` | Properties left out of the content hash and of compare: names, or dotted paths through objects. |
 | `redact` | Property names whose values are replaced with `[redacted]`, at any depth, before anything is written. |
 | `references` | JSON paths whose values are directory object ids, for the planned restore. |
 | `permissions` | The application read permissions the type needs. |
 | `restore` | Facts for the planned restore, not code: `docs` (a link), `create` and `update` (`method` and `path`, or null) and `notes`. |
-| `enabled` | true when `Backup-MtTenant` reads the type. |
-| `m365dsc` | The Microsoft365DSC resources the entry covers. |
+| `enabled` | true when `Backup-MtTenant` reads the type (a directory-tier type only with `-All` or when `-Type` names it). |
+| `m365dsc` | The Microsoft365DSC resources the entry covers: Configuration resources, and for a directory-tier type the Data resource it stands for (`AADUser`). |
 | `learnedFrom` | Where its shape came from: `m365dsc`, `entraexporter`, `cipp`, `maester`, `zta`. |

@@ -8,7 +8,9 @@ JSON. There is never a wholesale restore: a restore is a small script, written b
 against today's APIs, from a diff between a backup and the live tenant (phase 2).
 
 Phase 1 ships: the catalogue for every Microsoft365DSC configuration resource, a collector that runs
-the Graph entries, the local folder store, and `Backup-MtTenant`, `Get-MtBackup`, `Compare-MtBackup`.
+the Graph entries, the local folder store, and `Backup-MtTenant`, `Get-MtBackup`, `Compare-MtBackup`. The directory
+tier (section 5) adds the large data sets (users, groups and their members, service principals, apps, devices and
+consent grants), read only when a run asks for them: `-All`, or `-Type` with their category (`Users`, `Groups`...).
 Exchange Online, Security & Compliance, Teams and SharePoint entries are catalogued but not run: they
 wait for the shared REST transport (no PowerShell module host), built separately.
 
@@ -24,7 +26,10 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
   "type": "entra/conditional-access-policy",   // <service>/<name>, unique, never reused
   "displayName": "Conditional Access policy",
   "service": "entra",
-  "tier": "config",                             // config (always on) | directory (opt-in, phase 2; enabled false)
+  "tier": "config",                             // config (every run) | directory (a large data set: read only with
+                                                //   -All or when -Type names it, section 5)
+                                                // directory tier only: "category": "Users" (the -Type name of its
+                                                //   large data set)
   "source": {
     "kind": "graph",                            // graph | cmdlet | rest
     "apiVersion": "beta",                       // graph: v1.0 | beta
@@ -35,6 +40,7 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     "filter": null,                             // optional OData filter
     "headers": null                             // optional object, e.g. { "ConsistencyLevel": "eventual" }: an advanced
                                                 //   query, so the collector also sends $count=true
+    // "top": 999                               // only when set: the page size ($top) of a large list
     // "keys": [...]                            // only when set: an API with no list operation; each key is read as
                                                 //   path/{key} (copilot/policy-setting)
     // "ignoreErrors": ["404 NotFound"]         // only when set: errors of this read that mean nothing is configured
@@ -55,6 +61,7 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
       "single": false,                          // true: the path returns one object
       "ids": false,                             // true: store only the sorted ids of the entries
       "ignoreErrors": []                        // error codes/messages that mean "not configured"
+      // "top": 999                             // only when set: the page size of a large relationship (members)
     }
   ],
   "volatile": ["modifiedDateTime"],             // names or dotted paths left out of contentHash (still stored)
@@ -67,8 +74,10 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     "update": { "method": "PATCH", "path": "/identity/conditionalAccess/policies/{id}" },
     "notes": ""
   },
-  "enabled": true,                              // false: catalogued but not collected yet
-  "m365dsc": ["AADConditionalAccessPolicy"],    // Microsoft365DSC resources it covers
+  "enabled": true,                              // false: catalogued but not collected yet (directory tier: collected
+                                                //   only with -All or when -Type names it)
+  "m365dsc": ["AADConditionalAccessPolicy"],    // Microsoft365DSC resources it covers (directory tier: the Data
+                                                //   resource it stands for, such as AADUser)
   "learnedFrom": ["m365dsc"]                    // m365dsc | entraexporter | cipp | maester | zta (Zero Trust Assessment)
 }
 ```
@@ -78,7 +87,11 @@ Rules:
 - Relationships are stored once, on the owning side (a group's `members`, never a user's `memberOf`).
   Relationship children use `"ids": true`.
 - Only API shapes (URLs, cmdlet names, permissions) are taken from other projects, never code.
-- `enabled` is `false` for every `cmdlet` and `rest` entry in phase 1, and for every `directory`-tier entry.
+- `enabled` is `false` for every `cmdlet` and `rest` entry in phase 1. A `directory`-tier entry may be enabled; it
+  is read only when the run asks for it, with -All or -Type (section 5), and has a `category`. The group PIM schedules stay disabled: Graph
+  needs a groupId filter and answers 400 for a group that is not onboarded to PIM.
+- No entry reads the reverse side of a relationship (memberOf, transitiveMemberOf, ownedObjects, registeredDevices,
+  directReports, a principal's appRoleAssignments); it follows from the owning side in the same snapshot.
 - A type that needs only some objects of a big list reads them with a filter and `$expand`, not a child read per
   object: `entra/application-federated-identity-credential` reads
   `/applications?$filter=federatedIdentityCredentials/$count ne 0&$expand=federatedIdentityCredentials` (an advanced
@@ -147,6 +160,7 @@ names, or dotted paths through objects such as `scheduleInfo.startDateTime`. The
   "completedAt": "2026-12-26T01:46:10Z",
   "maesterVersion": "3.1.0",
   "status": "complete",
+  "selection": { "all": false, "type": null, "service": null, "categories": [], "cloudUsersAndGroupsOnly": false },
   "types": [
     {
       "type": "entra/conditional-access-policy",
@@ -159,8 +173,12 @@ names, or dotted paths through objects such as `scheduleInfo.startDateTime`. The
 }
 ```
 
-`status` per type: `complete`, `partial` (some children failed), `failed`, `skipped` (not enabled or
-not selected), `notLicensed`, `forbidden`. The snapshot `status` is `complete` when every selected
+`selection` says what the run selected: `all` (`-All`), `type` (the `-Type` values as given, or null), `service`
+(`-Service`), `categories` (the large data sets it read, by category) and `cloudUsersAndGroupsOnly`. A manifest
+without it (none was released) reads as the configuration only. A type record read with a narrower scope than every
+object carries `scope` (`cloudOnly`: `-CloudUsersAndGroupsOnly` left out the objects synced from on-premises AD); a
+comparison treats a type whose scope differs between the two snapshots as not compared (section 3). `status` per type: `complete`, `partial` (some children failed), `failed`, `skipped` (not enabled, not
+selected, or a directory-tier type the run did not ask for), `notLicensed`, `forbidden`. The snapshot `status` is `complete` when every selected
 type is `complete`, `skipped` or `notLicensed`, otherwise `partial`. Every failure is a `gap`, never
 silent. Every catalogue entry that the run did not read is listed as `skipped`, with no objects, so
 a manifest names every type of the catalogue it was written with.
@@ -215,15 +233,17 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
 
 `powershell/public/backup/` (new job group) and `powershell/internal/backup/`.
 
-- `Backup-MtTenant [-Path <folder>] [-Type <type[]>] [-Service <service[]>] [-WhatIf]`: reads every
-  enabled catalogue entry through `Invoke-MtGraphRequest` (session cache, batching, paging,
-  throttling; children batched across all parents of a type), writes objects and the manifest,
-  returns the snapshot summary. Default path: `./maester-backup`.
-- `Get-MtBackup [-Path] [-TenantId] [-SnapshotId] [-Type]`: lists snapshots, or the objects of one.
+- `Backup-MtTenant [-Path <folder>] [-Type <type or category[]> | -All] [-Service <service[]>]
+  [-CloudUsersAndGroupsOnly] [-WhatIf]`: reads the selected enabled catalogue entries through `Invoke-MtGraphRequest`
+  (session cache, batching, paging, throttling; children batched across all parents of a type), writes objects and
+  the manifest, returns the snapshot summary (with `Selection` and `CloudUsersAndGroupsOnly`). Default path:
+  `./maester-backup`. With no options it reads the config tier; section 5 has the selection rules.
+- `Get-MtBackup [-Path] [-TenantId] [-SnapshotId] [-Type]`: lists snapshots (with `Selection` and
+  `CloudUsersAndGroupsOnly`), or the objects of one.
 - `Compare-MtBackup [-Path] [-From <snapshotId>] [-To <snapshotId>]`: changes between two snapshots
   (default: the last two for the connected tenant). Rows carry `Change`, `Type`, `Key`, `Name`,
   `Paths`, `Detail`, `FromStatus`, `ToStatus`, `From` and `To`; a type that was not compared is one
-  `NotCompared` row with its two statuses in `Detail`.
+  `NotCompared` row with its two statuses in `Detail` (and the two scopes when only the scope differs).
 - `Get-MtBackupObject [-Path] [-SnapshotId] [-Type] [-Key] [-Name] [-Raw]`: the stored objects of a snapshot
   (default: the latest of the connected tenant, or of the only tenant in the store). Rows carry `SnapshotId`, `Type`,
   `Key`, `Name`, `Sha256`, `ContentHash` and the parsed `Object` and `Metadata` (the envelope's `object` and
@@ -233,6 +253,80 @@ Pure, offline code: no network. PowerShell does the reads and passes JSON text i
 - `Get-MtBackupCatalogue [-Service] [-Type]`: the catalogue entries.
 - `Invoke-Maester -Backup [-BackupPath <folder>]`: opt-in (off by default). After the tests, runs `Backup-MtTenant
   -Path <BackupPath>` with the run's connection and session cache. A backup that fails writes a warning and does not
-  fail the run. There is no `maester-config.json` setting for it yet.
+  fail the run. `-BackupAll` passes `-All` (a warning without `-Backup`); finer selection is `Backup-MtTenant`'s own.
+  There is no `maester-config.json` setting for it yet.
 
-Mock data: a Graph replay scenario `backup-basic` under `powershell/tests/fixtures/graph-replay`.
+Mock data: a Graph replay scenario `backup-basic` under `powershell/tests/fixtures/graph-replay`, with a
+directory-tier `entra/group` in the test catalogue whose members come in two pages.
+
+## 5. Directory tier (large data sets)
+
+Off by default. The parameter shape borrows its ideas from EntraExporter's `Export-Entra` (`-All`, `-Type` with
+categories, `-CloudUsersAndGroupsOnly`); the code is Maester's own.
+
+- `Backup-MtTenant` with no options reads the config tier only.
+- `-All` reads every enabled entry, both tiers. `Invoke-Maester -Backup -BackupAll` passes it.
+- `-Type` picks types and categories. A value with a `/` is a type pattern (`entra/conditional-access-policy`,
+  `entra/*`); a value without one is a category, matched in any case: `Config` (every config-tier entry) or the
+  `category` of a directory-tier entry. An unknown category is an error listing the valid ones. A directory-tier
+  entry is read when `-Type` names its category or its exact type; a wildcard selects config-tier entries only, so
+  `entra/*` never reads every user. `-Type Config, Users` is the configuration and the users; `-Type Users` alone is
+  the users only.
+- `-All` and `-Type` are separate parameter sets, so PowerShell refuses them together: `-All` is everything, and there
+  is no "all but" form. `-Service` narrows either.
+- The categories live on the catalogue entries (`category`, from the overrides' `Category`, required on a
+  directory-tier entry and refused on a config-tier one), so a new entry, or a pack's, joins a category or adds one
+  by naming it.
+- `-CloudUsersAndGroupsOnly` leaves out the users and groups synced from on-premises AD. The entries say how, in
+  `source.cloudOnly`: groups with `filter` (`onPremisesSyncEnabled ne true`, sent as an advanced query with
+  `$count=true` and `ConsistencyLevel: eventual`), so a synced group's members and owners are never read; users with
+  `property` (`onPremisesSyncEnabled`), left out after the read, because Graph answers `$filter=onPremisesSyncEnabled
+  ne true` with `$expand=manager` with `400 Request_UnsupportedQuery` (checked on the demo tenant: the filter alone
+  and `$count` work, with the expand every form of it fails). The user read is a page of 999 per request either way.
+  The record of a type read this way has `scope: cloudOnly`, and the manifest's `selection.cloudUsersAndGroupsOnly` is
+  true. Compare treats a type whose `scope` differs between the two snapshots as `NotCompared` (Detail
+  `complete (all) → complete (cloud only)`); that check is in `Compare-MtBackupSnapshot`, after the engine's own,
+  so the engine DLL did not change.
+- `-WhatIf` lists each read with the option that adds it (`[added by -All]`, `[added by -Type Users]`) and what
+  `-CloudUsersAndGroupsOnly` changes.
+
+| Category | Type | Read | Children / expand |
+| --- | --- | --- | --- |
+| `Users` | `entra/user` | `GET v1.0/users?$select=<configuration properties>&$top=999` | `$expand=manager($select=id)` |
+| `Groups` | `entra/group` | `GET v1.0/groups?$select=...&$top=999` | `members`, `owners`: `ids`, `$top=999` |
+| `ServicePrincipals` | `entra/service-principal` | `GET v1.0/servicePrincipals?$top=999` (whole object) | `owners` (`ids`), `appRoleAssignedTo` |
+| `Applications` | `entra/application` | `GET v1.0/applications?$top=999` (whole object) | `owners` (`ids`) |
+| `Devices` | `entra/device` | `GET v1.0/devices?$select=...&$top=999` | `$expand=registeredOwners($select=id)` |
+| `PermissionGrants` | `entra/oauth2-permission-grant` | `GET v1.0/oauth2PermissionGrants?$top=999` | none |
+
+The group PIM schedules (disabled) are in `Groups` too.
+
+Rules:
+
+- Store each relationship once, on the owning side, and never fetch a reverse edge: a group's `members` and
+  `owners` as sorted ids; an app role assignment on the resource service principal (`appRoleAssignedTo`), which covers
+  assignments to users, groups and service principals with one read per service principal.
+- Keep object ids; a name is resolved from the same snapshot.
+- Configuration, not data: no mailbox, file or chat content. `$select` leaves out what changes on its own and is not
+  configuration (`signInActivity`, `lastPasswordChangeDateTime`, `signInSessionsValidFromDateTime`,
+  `onPremisesLastSyncDateTime`, `approximateLastSignInDateTime`); what changes on its own but means something is
+  stored and marked `volatile` (a group's `renewedDateTime` and `expirationDateTime`, a device's OS version and
+  compliance state, provisioning errors).
+- Read-only permissions, included in `Get-MtGraphScope -Backup`: User.Read.All, Group.Read.All, Member.Read.Hidden,
+  Application.Read.All, Device.Read.All, DelegatedPermissionGrant.Read.All.
+- A run that does not ask for a directory-tier type lists it as `skipped` and records its selection, so a comparison
+  with a run that has it gives one `NotCompared` row per type (section 3), never a `Removed` row per object.
+- Not in this tier yet: org contacts (Exchange-managed; with the Exchange types), the group PIM schedules (need the
+  PIM-onboarded groups), per-user authentication methods, directory role assignments outside PIM.
+
+Scale, for 100,000 users and devices, 50,000 groups, 10,000 service principals, 5,000 apps: about 450 list pages;
+100,000 member and owner reads of groups in 5,000 batch requests (plus the extra pages of groups over 999 members);
+25,000 owner and assignment reads of service principals and apps in 1,250 batches. About 7,000 HTTP requests
+(125,000 Graph reads), sent one after another. Measured on the demo tenant (98 groups, 879 service principals): about
+2.5 s per batch of twenty child reads, so four to five hours at that size, nearly all of it group members and owners. The session cache holds the
+responses until the run ends (about a gigabyte at this size); each type's parsed objects are released once they are
+written.
+
+Next: Graph delta queries (`/users/delta`, and `/groups/delta?$select=members,owners`, which returns the members
+of every group in the same paged read instead of one read per group) so a run reads only what changed since the last
+one, from a delta token kept with the store; sending batches in parallel; the group PIM schedules.

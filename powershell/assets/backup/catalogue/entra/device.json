@@ -1,0 +1,80 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/device",
+  "displayName": "Device",
+  "service": "entra",
+  "tier": "directory",
+  "category": "Devices",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/devices",
+    "singleton": false,
+    "select": [
+      "id",
+      "deviceId",
+      "displayName",
+      "accountEnabled",
+      "operatingSystem",
+      "operatingSystemVersion",
+      "trustType",
+      "profileType",
+      "deviceOwnership",
+      "enrollmentType",
+      "enrollmentProfileName",
+      "isCompliant",
+      "isManaged",
+      "complianceExpirationDateTime",
+      "manufacturer",
+      "model",
+      "mdmAppId",
+      "physicalIds",
+      "systemLabels",
+      "deviceCategory",
+      "extensionAttributes",
+      "registrationDateTime",
+      "createdDateTime",
+      "onPremisesSyncEnabled",
+      "onPremisesSecurityIdentifier"
+    ],
+    "expand": [
+      "registeredOwners($select=id)"
+    ],
+    "filter": null,
+    "headers": null,
+    "top": 999
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "operatingSystemVersion",
+    "isCompliant",
+    "isManaged",
+    "complianceExpirationDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.registeredOwners[*].id"
+  ],
+  "permissions": [
+    "Device.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/device",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/devices/{id}"
+    },
+    "notes": "The Entra device objects (not Intune's managed devices), with their registered owners read in the same request ($expand=registeredOwners, which Graph caps at 20 per device). Sign-in times and sync times are not read; the OS version and compliance state are stored but left out of the content hash. A device registers itself, so a restore only patches accountEnabled and extensionAttributes."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "entraexporter"
+  ]
+}
