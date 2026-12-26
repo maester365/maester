@@ -60,6 +60,10 @@
         O365China        = 'https://login.chinacloudapi.cn'
     }[$restEnvironment]
 
+    if ($ComplianceEndpointUri -and ($ComplianceEndpointUri.Scheme -ne 'https' -or -not $ComplianceEndpointUri.IsAbsoluteUri)) {
+        throw 'The Security & Compliance endpoint must be an https address.'
+    }
+
     $appOnly = [bool]$Certificate
     if ($appOnly -and ([string]::IsNullOrWhiteSpace($ClientId) -or [string]::IsNullOrWhiteSpace($TenantId))) {
         throw 'App-only sign-in needs the app''s client ID and the tenant ID with the certificate.'
