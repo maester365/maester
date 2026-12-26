@@ -51,7 +51,7 @@ running process.
 ## Maester Backup store
 
 `Backup/` (namespace `Maester.Engine.Backup`) holds the offline part of Maester Backup: canonical
-JSON (`MtBackupJson`), the local folder store (`MtBackupStore`) and snapshot comparison
-(`MtBackupDiff`). It makes no network calls; PowerShell reads the tenant and passes JSON text in.
+JSON (`MtBackupJson`), the local folder store (`MtBackupStore`), snapshot comparison
+(`MtBackupDiff`), and an object's versions and line blame across snapshots (`MtBackupHistory`). It makes no network calls; PowerShell reads the tenant and passes JSON text in.
 The store layout and formats are the contract in
 [the Maester Backup proposal](../../docs/proposals/maester-backup.md), sections 2 and 3.

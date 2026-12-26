@@ -15,3 +15,5 @@
 powershell/assets/Maester.LegacyIds.json text eol=lf
 # The fixture sets are compared with what Update-MtGraphFixtureIndex writes, which is LF.
 powershell/tests/fixtures/graph-replay/** text eol=lf
+# Compared byte for byte with what Update-BackupFixtureExpected.ps1 writes, which is LF.
+powershell/tests/fixtures/backup/expected.json text eol=lf
