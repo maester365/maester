@@ -14,7 +14,9 @@
 
     A failed list read is a gap for the type, with the status Get-MtBackupGraphError gives it, unless the error is one
     the source's ignoreErrors lists (Test-MtBackupIgnoredError): then nothing is configured, and the type is complete
-    with no objects. A failed child read is a gap for its parent, the object is kept without that child, and the type
+    with no objects. An error the source's notLicensedErrors lists (same forms) is a notLicensed gap, whatever status
+    Get-MtBackupGraphError gives it: an API that answers a tenant with no licence for the feature with an error that
+    otherwise means a missing permission. A failed child read is a gap for its parent, the object is kept without that child, and the type
     is partial.
 
     A source with keys is an API with no list operation: each key is read on its own as path/{key} (batched like a
@@ -65,6 +67,15 @@
     if ($query.Count) { $request.QueryParameters = $query }
 
     $ignoreErrors = [string[]]@($source.ignoreErrors | Where-Object { $_ })
+    $notLicensedErrors = [string[]]@($source.notLicensedErrors | Where-Object { $_ })
+    # An error the entry says means no licence for the feature is a notLicensed gap, not forbidden or failed.
+    $setLicenceReason = {
+        param($ErrorInfo)
+        if ($notLicensedErrors.Count -gt 0 -and $ErrorInfo.Reason -ne 'notLicensed' -and (Test-MtBackupIgnoredError -ErrorInfo $ErrorInfo -IgnoreError $notLicensedErrors)) {
+            $ErrorInfo.Reason = 'notLicensed'
+            $ErrorInfo.Detail = "$($ErrorInfo.Detail) The catalogue reads this error as no licence for the feature; check the permission if the tenant has one."
+        }
+    }
     $sourceKeys = [string[]]@($source.keys | Where-Object { $_ })
     if ($sourceKeys.Count -gt 0) {
         # No list operation: each key is read as path/{key}, like a single child of parents with those keys.
@@ -74,6 +85,7 @@
         }
         $keyValues = Read-MtBackupGraphChild -Child $keyRead -ParentKey $sourceKeys -DefaultApiVersion $apiVersion
         $keyErrors = @(foreach ($key in $sourceKeys) { if ($keyValues[$key].Error) { [pscustomobject]@{ Key = $key; Error = $keyValues[$key].Error } } })
+        foreach ($keyError in $keyErrors) { & $setLicenceReason $keyError.Error }
         $reasons = @($keyErrors | ForEach-Object { $_.Error.Reason } | Sort-Object -Unique)
         if ($keyErrors.Count -eq $sourceKeys.Count -and $reasons.Count -eq 1) {
             $result.Status = $reasons[0]
@@ -97,6 +109,7 @@
                 Write-Verbose "Backup: $type is not configured ($($errorInfo.Detail))."
                 return $result
             }
+            & $setLicenceReason $errorInfo
             $result.Status = $errorInfo.Reason
             $gaps.Add([ordered]@{ type = $type; key = $null; reason = $errorInfo.Reason; detail = $errorInfo.Detail })
             return $result

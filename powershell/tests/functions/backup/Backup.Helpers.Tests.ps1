@@ -175,6 +175,74 @@ Describe 'Read-MtBackupType' {
         }
     }
 
+    Context 'a source with notLicensedErrors' {
+        BeforeAll {
+            function script:New-LicenceTestError {
+                param([int] $Status, [string] $Code)
+                $body = @{ error = @{ code = $Code; message = 'x' } } | ConvertTo-Json -Compress
+                & (Get-Module Maester) { param($s, $b) New-MtGraphFixtureError -Status $s -Body $b -Method GET -Uri 'https://graph.microsoft.com/beta/x' } $Status $body
+            }
+            $script:CloudPcEntry = [pscustomobject]@{
+                type = 'intune/cloud-provisioning-policy-windows365'; displayName = 'x'; key = 'id'; name = 'displayName'; children = @()
+                source = [pscustomobject]@{
+                    kind = 'graph'; apiVersion = 'beta'; path = '/deviceManagement/virtualEndpoint/provisioningPolicies'; singleton = $false
+                    select = $null; expand = $null; filter = $null; headers = $null; notLicensedErrors = @('403 accessDenied')
+                }
+            }
+        }
+
+        It 'records an error it lists as a notLicensed gap, not forbidden' {
+            $graphError = New-LicenceTestError -Status 403 -Code 'accessDenied'
+            InModuleScope Maester -Parameters @{ Entry = $script:CloudPcEntry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { throw $GraphError }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'notLicensed'
+                $read.Objects.Count | Should -Be 0
+                $read.Gaps.Count | Should -Be 1
+                $read.Gaps[0].reason | Should -Be 'notLicensed'
+                $read.Gaps[0].detail | Should -Match '^403 accessDenied'
+                $read.Gaps[0].detail | Should -Match 'permission'
+            }
+        }
+
+        It 'keeps the status of an error it does not list' {
+            $graphError = New-LicenceTestError -Status 403 -Code 'Authorization_RequestDenied'
+            InModuleScope Maester -Parameters @{ Entry = $script:CloudPcEntry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { throw $GraphError }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'forbidden'
+                $read.Gaps[0].reason | Should -Be 'forbidden'
+            }
+        }
+
+        It 'reads the same error as forbidden when the source lists none' {
+            $graphError = New-LicenceTestError -Status 403 -Code 'accessDenied'
+            $entry = $script:CloudPcEntry | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+            $entry.source.PSObject.Properties.Remove('notLicensedErrors')
+            InModuleScope Maester -Parameters @{ Entry = $entry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { throw $GraphError }
+                (Read-MtBackupType -Entry $Entry).Status | Should -Be 'forbidden'
+            }
+        }
+
+        It 'gives a keyed source one notLicensed gap when every key fails with an error it lists' {
+            $graphError = New-LicenceTestError -Status 403 -Code 'accessDenied'
+            $entry = $script:CloudPcEntry | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+            $entry.source | Add-Member -NotePropertyName keys -NotePropertyValue @('fa4efa4e.key.one', 'fa4efa4e.key.two')
+            InModuleScope Maester -Parameters @{ Entry = $entry; GraphError = $graphError } {
+                param($Entry, $GraphError)
+                Mock Invoke-MtGraphRequest { if ($RelativeUri.Count -gt 1) { return }; throw $GraphError }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'notLicensed'
+                $read.Gaps.Count | Should -Be 1
+                $read.Gaps[0].reason | Should -Be 'notLicensed'
+            }
+        }
+    }
+
     Context 'a source with keys (no list operation)' {
         BeforeAll {
             $script:KeysEntry = [pscustomobject]@{

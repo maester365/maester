@@ -12,7 +12,10 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "ignoreErrors": [
+      "403 AADB2C"
+    ]
   },
   "key": "",
   "name": "",
@@ -34,7 +37,7 @@
       "method": "PATCH",
       "path": "/policies/b2cAuthenticationMethodsPolicy"
     },
-    "notes": ""
+    "notes": "Azure AD B2C only. Graph answers 403 AADB2C in a tenant that is not a B2C tenant, which is read as none configured."
   },
   "enabled": true,
   "m365dsc": [

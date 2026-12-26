@@ -91,7 +91,8 @@
         "filter": { "type": ["string", "null"] },
         "headers": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
         "keys": { "description": "Optional, for an API with no list operation: the keys of the objects, each read as path/{key}. The read of a key that fails with an error in ignoreErrors is left out.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
-        "ignoreErrors": { "description": "Optional: errors of this source's own read that mean nothing is configured, so the type is stored empty instead of a gap. Each is an HTTP status and Graph error code (404 NotFound), an HTTP status, a Graph error code, or text of the error message.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 }
+        "ignoreErrors": { "description": "Optional: errors of this source's own read that mean nothing is configured, so the type is stored empty instead of a gap. Each is an HTTP status and Graph error code (404 NotFound), an HTTP status, a Graph error code, or text of the error message.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
+        "notLicensedErrors": { "description": "Optional: errors of this source's own read that mean the tenant has no licence for the feature, so the gap is notLicensed rather than forbidden or failed. Same forms as ignoreErrors; prefer an HTTP status with a Graph error code (403 accessDenied).", "$ref": "#/$defs/uniqueStrings", "minItems": 1 }
       }
     },
     "cmdletSource": {

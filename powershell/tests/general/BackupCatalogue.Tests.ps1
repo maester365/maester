@@ -128,6 +128,17 @@ Describe 'Maester Backup catalogue' {
         @{ Type = 'intune/policy-sets'; Check = { param($e) -not $e.source.expand -and @($e.children | Where-Object { $_.property -eq 'items' -and $_.path -eq '/deviceAppManagement/policySets/{id}/items' }).Count -eq 1 } }
         # 404 NotFound when TLS inspection was never set up: not configured, not a gap.
         @{ Type = 'global-secure-access/tls-certificate'; Check = { param($e) @($e.source.ignoreErrors) -contains '404 NotFound' } }
+        # Azure AD B2C APIs answer a tenant that is not a B2C tenant with an AADB2C error: not configured, not a gap.
+        @{ Type = 'entra/authentication-events-flow'; Check = { param($e) @($e.source.ignoreErrors) -contains '403 AADB2C' } }
+        @{ Type = 'entra/b2c-authentication-methods-policy'; Check = { param($e) @($e.source.ignoreErrors) -contains '403 AADB2C' } }
+        @{ Type = 'entra/identity-api-connector'; Check = { param($e) @($e.source.ignoreErrors) -contains '400 AADB2C99039' } }
+        # Windows 365 answers 403 accessDenied to a tenant with no Windows 365 licence, even with CloudPC.Read.All.
+        @{ Type = 'intune/alert-rule-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/azure-network-connection-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/cloud-provisioning-policy-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/role-assignment-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/role-definition-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/user-settings-policy-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
         # No list operation: each supported setting is read by its id; delegated permission only.
         @{ Type = 'copilot/policy-setting'; Check = { param($e) @($e.source.keys).Count -ge 5 -and @($e.source.keys) -contains 'microsoft.copilot.allowwebsearch' -and $null -eq $e.restore.create } }
     ) {

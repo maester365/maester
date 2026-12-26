@@ -267,7 +267,9 @@
             # The identityProviders child holds the social identity providers, with their client secrets.
             Redact = @('clientSecret')
         }
-        'graph:identity/apiconnectors' = @{ Redact = @('password', 'pkcs12Value'); Notes = 'Graph answers "The feature self service sign up is not enabled for the tenant" when the feature is off.' }
+        # Azure AD B2C APIs: a tenant that is not a B2C tenant answers with an AADB2C error, which is read as none configured.
+        'graph:identity/apiconnectors' = @{ Redact = @('password', 'pkcs12Value'); IgnoreErrors = @('400 AADB2C99039'); Notes = 'Graph answers 400 AADB2C99039 ("The feature self service sign up is not enabled for the tenant") when the feature is off, which is read as none configured.' }
+        'graph:policies/b2cauthenticationmethodspolicy' = @{ IgnoreErrors = @('403 AADB2C'); Notes = 'Azure AD B2C only. Graph answers 403 AADB2C in a tenant that is not a B2C tenant, which is read as none configured.' }
         'graph:identity/identityproviders' = @{ Redact = @('clientSecret') }
         'graph:identity/customauthenticationextensions' = @{ Redact = @('clientSecret', 'password') }
         'graph:identitygovernance/entitlementmanagement/accesspackages' = @{ Expand = @('accessPackageResourceRoleScopes($expand=accessPackageResourceRole,accessPackageResourceScope)') }
@@ -331,9 +333,14 @@
         # The list rejects $expand=items (400); the items are read for each policy set instead.
         'graph:deviceappmanagement/policysets' = @{ Assignments = $true; Children = @(@{ Property = 'items'; Path = '/deviceAppManagement/policySets/{id}/items' }) }
         'graph:deviceappmanagement/mdmwindowsinformationprotectionpolicies' = @{ Assignments = $true }
-        'graph:devicemanagement/virtualendpoint/onpremisesconnections' = @{ Redact = @('adDomainPassword') }
-        'graph:devicemanagement/virtualendpoint/provisioningpolicies' = @{ Assignments = $true }
-        'graph:devicemanagement/virtualendpoint/usersettings' = @{ Assignments = $true }
+        # Windows 365: a tenant with no Windows 365 licence answers 403 accessDenied even with CloudPC.Read.All, which is
+        # read as notLicensed. (A connection without the permission gets the same answer; the gap's detail says so.)
+        'graph:devicemanagement/virtualendpoint/onpremisesconnections' = @{ Redact = @('adDomainPassword'); NotLicensedErrors = @('403 accessDenied') }
+        'graph:devicemanagement/virtualendpoint/provisioningpolicies' = @{ Assignments = $true; NotLicensedErrors = @('403 accessDenied') }
+        'graph:devicemanagement/virtualendpoint/usersettings' = @{ Assignments = $true; NotLicensedErrors = @('403 accessDenied') }
+        'graph:devicemanagement/monitoring/alertrules' = @{ NotLicensedErrors = @('403 accessDenied') }
+        'graph:rolemanagement/cloudpc/roleassignments' = @{ NotLicensedErrors = @('403 accessDenied') }
+        'graph:rolemanagement/cloudpc/roledefinitions' = @{ NotLicensedErrors = @('403 accessDenied') }
         'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }
         'graph:devicemanagement/appleuserinitiatedenrollmentprofiles' = @{ Assignments = $true }
         'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true; Expand = @('assignments'); References = @('$.assignments[*].target.groupId'); Zta = $true }
@@ -375,7 +382,7 @@
 
     # Configuration endpoints that Microsoft365DSC does not read: those CIPP reads (Cipp; URLs only, CIPP is AGPL) and
     # those Maester's checks and the Zero Trust Assessment read (Maester, Zta). An extra source can carry its type's
-    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Enabled, IgnoreErrors, KeyList);
+    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Enabled, IgnoreErrors, NotLicensedErrors, KeyList);
     # Group gives a second type on a path another type reads its own group key.
     Extras                    = @(
         @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
@@ -436,6 +443,7 @@
         @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/directory/onPremisesSynchronization'; ApiVersion = 'v1.0'; Name = 'on-premises-synchronization'; DisplayName = 'On-premises synchronization settings'; NameProperty = 'id'; Permissions = @('OnPremDirectorySynchronization.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/onpremisesdirectorysynchronization'; create = $null; update = @{ method = 'PATCH'; path = '/directory/onPremisesSynchronization/{id}' } } }
         @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/identity/authenticationEventsFlows'; Name = 'authentication-events-flow'; DisplayName = 'External ID user flow'; Permissions = @('EventListener.Read.All')
+            IgnoreErrors = @('403 AADB2C'); Notes = 'Graph answers 403 AADB2C in a tenant that has no External ID user flows (a workforce tenant), which is read as none configured.'
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/authenticationeventsflow?view=graph-rest-beta' } }
         @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/identityProtection/settings/notifications'; Name = 'identity-protection-notification-setting'; DisplayName = 'ID Protection notification settings'; Singleton = $true; Permissions = @('IdentityNotifications.Read.All') }
         @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/directory/tenantGovernance/governanceRelationships'; ApiVersion = 'v1.0'; Name = 'tenant-governance-relationship'; DisplayName = 'Tenant governance relationship'; Permissions = @('TenantGovernance-Relationship.Read.All')

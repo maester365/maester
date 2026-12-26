@@ -12,7 +12,10 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "ignoreErrors": [
+      "400 AADB2C99039"
+    ]
   },
   "key": "id",
   "name": "displayName",
@@ -40,7 +43,7 @@
       "method": "PATCH",
       "path": "/identity/apiConnectors/{id}"
     },
-    "notes": "Graph answers \"The feature self service sign up is not enabled for the tenant\" when the feature is off."
+    "notes": "Graph answers 400 AADB2C99039 (\"The feature self service sign up is not enabled for the tenant\") when the feature is off, which is read as none configured."
   },
   "enabled": true,
   "m365dsc": [

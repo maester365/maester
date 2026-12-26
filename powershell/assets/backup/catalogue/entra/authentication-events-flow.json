@@ -12,7 +12,10 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "ignoreErrors": [
+      "403 AADB2C"
+    ]
   },
   "key": "id",
   "name": "displayName",
@@ -37,7 +40,7 @@
       "method": "PATCH",
       "path": "/identity/authenticationEventsFlows/{id}"
     },
-    "notes": ""
+    "notes": "Graph answers 403 AADB2C in a tenant that has no External ID user flows (a workforce tenant), which is read as none configured."
   },
   "enabled": true,
   "m365dsc": [],

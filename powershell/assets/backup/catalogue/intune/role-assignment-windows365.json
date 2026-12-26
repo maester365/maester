@@ -12,7 +12,10 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "notLicensedErrors": [
+      "403 accessDenied"
+    ]
   },
   "key": "id",
   "name": "displayName",

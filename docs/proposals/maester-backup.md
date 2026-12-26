@@ -38,6 +38,9 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     // "keys": [...]                            // only when set: an API with no list operation; each key is read as
                                                 //   path/{key} (copilot/policy-setting)
     // "ignoreErrors": ["404 NotFound"]         // only when set: errors of this read that mean nothing is configured
+    // "notLicensedErrors": ["403 accessDenied"] // only when set: errors of this read that mean no licence for the
+                                                //   feature, so the gap is notLicensed (Windows 365 answers 403
+                                                //   accessDenied to a tenant with no licence, even with the permission)
   },
   // cmdlet source instead: { "kind": "cmdlet", "endpoint": "exchange" | "compliance" | "teams" |
   //   "sharepoint", "command": "Get-HostedContentFilterPolicy", "parameters": { } }
@@ -167,6 +170,16 @@ kept without that child), or an object had no value for its key property and was
 no key, so it cannot be matched in any snapshot). The list of keyed objects of a `partial` type is
 therefore whole, and comparison treats it as it treats `complete`. A failed list read makes the
 type `failed`, `forbidden` or `notLicensed`, with no objects.
+
+A failed read is `notLicensed` when its message names a licence ("Request not applicable to target tenant",
+`TenantNotLicensed` and similar), `forbidden` for any other 401 or 403, and `failed` otherwise. Some APIs answer a
+tenant with no licence for the feature with an error that otherwise means a missing permission: Windows 365 answers
+`403 accessDenied` even when the app has `CloudPC.Read.All`. Their entries opt in with `source.notLicensedErrors`
+(`<status> <code>`, like `ignoreErrors`), which makes that error a `notLicensed` gap. The gap's detail keeps the error
+and says to check the permission if the tenant has the licence, since a missing permission gives the same answer.
+APIs that only a B2C tenant has (`entra/b2c-authentication-methods-policy`, `entra/identity-api-connector`,
+`entra/authentication-events-flow`) answer another tenant with an `AADB2C` error, which their `ignoreErrors` read as
+nothing configured.
 
 ## 3. Engine API (C#, `Maester.Engine.Backup`, in Maester.Engine.dll)
 
