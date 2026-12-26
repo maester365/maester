@@ -6,7 +6,7 @@ BeforeAll {
 Describe 'ConvertTo-MtBackupValue' {
     It 'copies an object, writes dates as ISO 8601 text and leaves out the top-level @odata.context' {
         InModuleScope Maester {
-            $source = ConvertFrom-Json '{"@odata.context":"x","@odata.type":"#t","id":"1","when":"2026-01-02T03:04:05Z","part":"2026-01-02T03:04:05.1200000Z","local":"2026-01-02T03:04:05","n":1.5,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
+            $source = ConvertFrom-Json '{"@odata.context":"x","@odata.type":"#t","id":"1","rules@odata.context":"z","when":"2026-01-02T03:04:05Z","part":"2026-01-02T03:04:05.1200000Z","local":"2026-01-02T03:04:05","n":1.5,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
             $json = ConvertTo-MtBackupJson -InputObject (ConvertTo-MtBackupValue -InputObject $source -RemoveAnnotation)
             $json | Should -Be '{"@odata.type":"#t","id":"1","when":"2026-01-02T03:04:05Z","part":"2026-01-02T03:04:05.12Z","local":"2026-01-02T03:04:05","n":1.5,"b":false,"list":[{"@odata.context":"y"}],"empty":[],"nothing":null}'
         }
@@ -70,6 +70,50 @@ Describe 'Test-MtBackupIgnoredError' {
             Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError 'not configured' | Should -BeTrue
             Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError '403', 'Forbidden' | Should -BeFalse
             Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError @() | Should -BeFalse
+        }
+    }
+}
+
+Describe 'Read-MtBackupType' {
+    It 'sends $count=true with an advanced query (ConsistencyLevel: eventual) and stores the expanded navigation without its annotation' {
+        InModuleScope Maester {
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    '@odata.context'                               = 'ctx'
+                    id                                             = 'fa4efa4e-0000-4000-8000-0000000000a1'
+                    displayName                                    = 'App with a federated credential'
+                    'federatedIdentityCredentials@odata.context'   = 'ctx'
+                    federatedIdentityCredentials                   = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-0000000000f1'; issuer = 'https://issuer.example.test'; subject = 'repo:contoso/app:ref:refs/heads/main' })
+                }
+            }
+            $entry = [pscustomobject]@{
+                type = 'entra/application-federated-identity-credential'; displayName = 'x'; key = 'id'; name = 'displayName'; children = @()
+                source = [pscustomobject]@{
+                    kind = 'graph'; apiVersion = 'v1.0'; path = '/applications'; singleton = $false; select = @('id', 'displayName')
+                    expand = @('federatedIdentityCredentials'); filter = 'federatedIdentityCredentials/$count ne 0'; headers = [pscustomobject]@{ ConsistencyLevel = 'eventual' }
+                }
+            }
+            $read = Read-MtBackupType -Entry $entry
+            $read.Status | Should -Be 'complete'
+            Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter {
+                $ConsistencyLevel -eq 'eventual' -and $Filter -eq 'federatedIdentityCredentials/$count ne 0' -and
+                $QueryParameters['$count'] -eq 'true' -and $QueryParameters['$expand'] -eq 'federatedIdentityCredentials'
+            }
+            $value = $read.Objects[0].Value
+            $value.Contains('federatedIdentityCredentials@odata.context') | Should -BeFalse
+            $value['federatedIdentityCredentials'][0]['subject'] | Should -Be 'repo:contoso/app:ref:refs/heads/main'
+        }
+    }
+
+    It 'sends no $count without ConsistencyLevel: eventual' {
+        InModuleScope Maester {
+            Mock Invoke-MtGraphRequest { [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-0000000000b1'; displayName = 'Policy' } }
+            $entry = [pscustomobject]@{
+                type = 'entra/named-location'; displayName = 'x'; key = 'id'; name = 'displayName'; children = @()
+                source = [pscustomobject]@{ kind = 'graph'; apiVersion = 'v1.0'; path = '/identity/conditionalAccess/namedLocations'; singleton = $false; select = $null; expand = $null; filter = $null; headers = $null }
+            }
+            $null = Read-MtBackupType -Entry $entry
+            Should -Invoke Invoke-MtGraphRequest -Times 1 -Exactly -ParameterFilter { -not $QueryParameters }
         }
     }
 }

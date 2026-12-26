@@ -5,7 +5,8 @@
 
     .DESCRIPTION
     Reads the entry's list (or its one object, for a singleton) through Invoke-MtGraphRequest, then each child for
-    all parents at once (Read-MtBackupGraphChild). Writes nothing: Backup-MtTenant writes the objects it returns.
+    all parents at once (Read-MtBackupGraphChild). An entry with the header ConsistencyLevel: eventual is an advanced
+    query, so the list read also sends $count=true. Writes nothing: Backup-MtTenant writes the objects it returns.
 
     Returns Type, Status (complete, partial, failed, notLicensed or forbidden), Objects (Key, Name, Value: an ordered
     dictionary with the children merged under their property) and Gaps (type, key, reason, detail).
@@ -36,11 +37,15 @@
     $request = @{ RelativeUri = ([string]$source.path).TrimStart('/'); ApiVersion = $apiVersion }
     if ($source.select) { $request.Select = [string[]]@($source.select) }
     if ($source.filter) { $request.Filter = [string]$source.filter }
-    if ($source.expand) { $request.QueryParameters = @{ '$expand' = (@($source.expand) -join ',') } }
+    $query = @{}
+    if ($source.expand) { $query['$expand'] = (@($source.expand) -join ',') }
     if ($source.headers) {
         foreach ($header in $source.headers.PSObject.Properties) {
             if ($header.Name -eq 'ConsistencyLevel') {
                 $request.ConsistencyLevel = [string]$header.Value
+                # An entry asks for ConsistencyLevel: eventual for an advanced query on directory objects (such as
+                # federatedIdentityCredentials/$count ne 0), which Graph answers only with $count=true as well.
+                if ([string]$header.Value -eq 'eventual') { $query['$count'] = 'true' }
             } elseif ($header.Name -eq 'Prefer' -and [string]$header.Value -match 'include-unknown-enum-members') {
                 $request.IncludeUnknownEnumMembers = $true
             } else {
@@ -48,6 +53,8 @@
             }
         }
     }
+
+    if ($query.Count) { $request.QueryParameters = $query }
 
     try {
         $items = @(Invoke-MtGraphRequest @request)

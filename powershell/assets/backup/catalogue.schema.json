@@ -54,7 +54,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["m365dsc", "entraexporter", "cipp", "maester"] }
+      "items": { "enum": ["m365dsc", "entraexporter", "cipp", "maester", "zta"] }
     }
   },
   "allOf": [

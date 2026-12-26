@@ -12,8 +12,9 @@
     text, in UTC (with Z) when it carried a zone, never in the time zone of the computer that ran the backup.
 
     With -RemoveAnnotation, the "@odata.context" that Invoke-MtGraphRequest adds to every item of a collection is
-    left out of the top level: it names the request, not the object. Other annotations, such as "@odata.type",
-    are kept because a restore needs them.
+    left out of the top level, and so is the "<property>@odata.context" Graph adds beside a navigation property read
+    with $expand (federatedIdentityCredentials@odata.context): they name the request, not the object. Other
+    annotations, such as "@odata.type", are kept because a restore needs them.
 
     .EXAMPLE
     ConvertTo-MtBackupValue -InputObject $policy -RemoveAnnotation
@@ -28,7 +29,7 @@
         [AllowNull()]
         [object] $InputObject,
 
-        # Leave "@odata.context" out of the top level.
+        # Leave "@odata.context" and "<property>@odata.context" out of the top level.
         [Parameter()]
         [switch] $RemoveAnnotation
     )
@@ -52,7 +53,7 @@
     if ($value -is [System.Collections.IDictionary]) {
         $copy = [ordered]@{}
         foreach ($name in @($value.Keys)) {
-            if ($RemoveAnnotation -and [string]$name -eq '@odata.context') { continue }
+            if ($RemoveAnnotation -and ([string]$name).EndsWith('@odata.context', [System.StringComparison]::Ordinal)) { continue }
             $copy[[string]$name] = ConvertTo-MtBackupValue -InputObject $value[$name]
         }
         return $copy
@@ -61,7 +62,7 @@
         $copy = [ordered]@{}
         foreach ($property in $value.PSObject.Properties) {
             if ($property.MemberType -notin 'NoteProperty', 'Property') { continue }
-            if ($RemoveAnnotation -and $property.Name -eq '@odata.context') { continue }
+            if ($RemoveAnnotation -and $property.Name.EndsWith('@odata.context', [System.StringComparison]::Ordinal)) { continue }
             $copy[$property.Name] = ConvertTo-MtBackupValue -InputObject $property.Value
         }
         return $copy

@@ -1,0 +1,44 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/ndes-connector",
+  "displayName": "Certificate connector (NDES)",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/ndesConnectors",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "lastConnectionDateTime",
+    "state",
+    "connectorVersion"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/intune-deviceconfig-ndesconnector?view=graph-rest-beta",
+    "create": null,
+    "update": null,
+    "notes": "Inventory only: a connector registers itself when it is installed on a server."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester"
+  ]
+}

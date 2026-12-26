@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "global-secure-access/tls-certificate",
+  "displayName": "TLS inspection CA certificate",
+  "service": "global-secure-access",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/networkAccess/tls/externalCertificateAuthorityCertificates",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "status"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "NetworkAccess.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/networkaccess-externalcertificateauthoritycertificate?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/networkAccess/tls/externalCertificateAuthorityCertificates"
+    },
+    "update": null,
+    "notes": "Holds only public material: the signed certificate, its chain and the CSR. The private key never leaves the service, so a restore creates a new CA (POST), which returns a new CSR to sign and upload (PATCH)."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "zta"
+  ]
+}

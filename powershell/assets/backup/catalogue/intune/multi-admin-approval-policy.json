@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/multi-admin-approval-policy",
+  "displayName": "Multi Admin Approval policy",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/operationApprovalPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementRBAC.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/intune-rbac-operationapprovalpolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/operationApprovalPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/operationApprovalPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester",
+    "zta"
+  ]
+}

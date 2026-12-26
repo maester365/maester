@@ -105,7 +105,10 @@
     # type name; MergeInto adds the source to another type (its group key) instead, with its Children.
     Resources                 = @{
         # Entra: endpoints that need a parent id are children of the parent's list.
-        AADApplicationFederatedIdentityCredential        = @{ Kind = 'graph'; Path = '/applications'; ApiVersion = 'v1.0'; Name = 'application-federated-identity-credential'; Select = @('id', 'appId', 'displayName'); Children = @(@{ Property = 'federatedIdentityCredentials'; Path = '/applications/{id}/federatedIdentityCredentials' }) }
+        # Only the apps that have a federated credential, with the credentials expanded: one paged read instead of a
+        # read of every app registration and one more per app (Graph: federatedIdentityCredentials supports $expand and
+        # $filter /$count ne 0, an advanced query that needs ConsistencyLevel: eventual and $count=true).
+        AADApplicationFederatedIdentityCredential        = @{ Kind = 'graph'; Path = '/applications'; ApiVersion = 'v1.0'; Name = 'application-federated-identity-credential'; Select = @('id', 'appId', 'displayName'); Filter = 'federatedIdentityCredentials/$count ne 0' }
         AADConnectorGroupApplicationProxy                = @{ Kind = 'graph'; Path = '/onPremisesPublishingProfiles/applicationProxy/connectorGroups' }
         AADCrossTenantIdentitySyncPolicyPartner          = @{ Kind = 'graph'; Path = '/policies/crossTenantAccessPolicy/partners'; MergeInto = 'graph:policies/crosstenantaccesspolicy/partners'; Children = @(@{ Property = 'identitySynchronization'; Path = '/policies/crossTenantAccessPolicy/partners/{id}/identitySynchronization'; Single = $true; IgnoreErrors = @('Request_ResourceNotFound', 'Directory_ObjectNotFound') }) }
         AADDomainFederation                              = @{ Kind = 'graph'; Path = '/domains'; MergeInto = 'graph:domains'; Children = @(@{ Property = 'federationConfiguration'; Path = '/domains/{id}/federationConfiguration'; IgnoreErrors = @('Request_ResourceNotFound') }) }
@@ -278,13 +281,13 @@
         }
         'graph:policies/rolemanagementpolicies' = @{
             Enabled = $false
-            Notes = 'Graph needs a filter on one group: scopeId eq ''<group id>'' and scopeType eq ''Group''. Reading it needs the ids of the PIM-enabled groups first.'
+            Notes = 'Graph needs a filter on one group: scopeId eq ''<group id>'' and scopeType eq ''Group''. Reading it needs the ids of the PIM-enabled groups first. The directory-role policies are entra/role-management-policy.'
             Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/policies/roleManagementPolicies/{id}/rules/{ruleId}' } }
         }
         'graph:rolemanagement/directory/roleassignmentschedules' = @{ Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId'); Restore = @{ create = @{ method = 'POST'; path = '/roleManagement/directory/roleAssignmentScheduleRequests' }; update = $null; docs = 'https://learn.microsoft.com/graph/api/resources/unifiedroleassignmentschedule?view=graph-rest-beta' } }
         'graph:rolemanagement/directory/roleeligibilityschedules' = @{ Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId'); Restore = @{ create = @{ method = 'POST'; path = '/roleManagement/directory/roleEligibilityScheduleRequests' }; update = $null; docs = 'https://learn.microsoft.com/graph/api/resources/unifiedroleeligibilityschedule?view=graph-rest-beta' } }
         'graph:rolemanagement/entitlementmanagement/roleassignments' = @{ References = @('$.principalId') }
-        'graph:applications' = @{ NameProperty = 'displayName'; Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/applications/{id}/federatedIdentityCredentials/{credentialId}' } } }
+        'graph:applications' = @{ NameProperty = 'displayName'; Expand = @('federatedIdentityCredentials'); Headers = @{ ConsistencyLevel = 'eventual' }; Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/applications/{id}/federatedIdentityCredentials/{credentialId}' } } }
         'graph:external/connections' = @{ NameProperty = 'name'; Children = @(@{ Property = 'schema'; Path = '/external/connections/{id}/schema'; Single = $true }) }
 
         # Global Secure Access
@@ -325,7 +328,7 @@
         'graph:devicemanagement/virtualendpoint/usersettings' = @{ Assignments = $true }
         'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }
         'graph:devicemanagement/appleuserinitiatedenrollmentprofiles' = @{ Assignments = $true }
-        'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true }
+        'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true; Expand = @('assignments'); References = @('$.assignments[*].target.groupId'); Zta = $true }
         'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true }
         'graph:devicemanagement/androidmanagedstoreaccountenterprisesettings' = @{ Singleton = $true }
         'graph:devicemanagement/importeddeviceidentities' = @{ Singleton = $false; Key = 'id'; NameProperty = 'importedDeviceIdentifier'; Restore = @{ create = @{ method = 'POST'; path = '/deviceManagement/importedDeviceIdentities/importDeviceIdentityList' }; update = $null } }
@@ -353,7 +356,10 @@
         'cmdlet:sharepoint:get-pnpsearchconfiguration' = @{ Name = 'search-configuration'; Singleton = $true; Parameters = @{ Scope = 'Subscription' } }
     }
 
-    # Configuration endpoints CIPP reads that Microsoft365DSC does not (URLs only; CIPP is AGPL).
+    # Configuration endpoints that Microsoft365DSC does not read: those CIPP reads (Cipp; URLs only, CIPP is AGPL) and
+    # those Maester's checks and the Zero Trust Assessment read (Maester, Zta). An extra source can carry its type's
+    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Enabled); Group gives a
+    # second type on a path another type reads its own group key.
     Extras                    = @(
         @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
         @{ Kind = 'graph'; Cipp = $true; Service = 'graph'; Path = '/admin/forms/settings' }
@@ -375,6 +381,98 @@
         @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/windowsQualityUpdatePolicies' }
         @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/hardwareConfigurations'; Name = 'hardware-configuration'; DisplayName = 'BIOS and hardware configuration'; Permissions = @('DeviceManagementConfiguration.Read.All') }
         @{ Kind = 'graph'; Cipp = $true; Service = 'intune'; Path = '/deviceManagement/appleUserInitiatedEnrollmentProfiles'; Name = 'apple-user-initiated-enrollment-profile'; Permissions = @('DeviceManagementServiceConfig.Read.All') }
+
+        # Configuration endpoints Maester's checks (Maester) and the Zero Trust Assessment (Zta) read that the catalogue
+        # lacked (/mnt/project-files/backup/graph-reads-inventory.csv, class config-missing).
+        # Entra ID
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'entra'; Path = '/roleManagement/directory/roleDefinitions'; ApiVersion = 'v1.0'; Name = 'role-definition'; DisplayName = 'Entra custom role definition'; Filter = 'isBuiltIn eq false'; Permissions = @('RoleManagement.Read.Directory')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/unifiedroledefinition' }
+            Notes = 'Custom roles only; built-in roles are the same in every tenant. Microsoft365DSC has this as AADRoleDefinition, a Data resource.' }
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'entra'; Path = '/policies/roleManagementPolicies'; ApiVersion = 'v1.0'; Group = 'graph:policies/rolemanagementpolicies#directory-role'; Name = 'role-management-policy'; DisplayName = 'Directory role PIM policy'; NameProperty = 'id'
+            Filter = "scopeId eq '/' and scopeType eq 'DirectoryRole'"; Expand = @('rules'); Volatile = @('lastModifiedBy'); Permissions = @('RoleManagementPolicy.Read.Directory')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicy'; create = $null; update = @{ method = 'PATCH'; path = '/policies/roleManagementPolicies/{id}/rules/{ruleId}' } }
+            Notes = 'Graph needs the filter scopeId eq ''/'' and scopeType eq ''DirectoryRole''. The rules (approval, activation, notification, expiration) come in the same read ($expand=rules). Graph creates one policy per role; a restore patches its rules. entra/role-management-policy-assignment says which role each policy is for. Microsoft365DSC has this as AADRoleSetting, a Data resource.' }
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'entra'; Path = '/policies/roleManagementPolicyAssignments'; ApiVersion = 'v1.0'; Name = 'role-management-policy-assignment'; DisplayName = 'Directory role PIM policy assignment'
+            Filter = "scopeId eq '/' and scopeType eq 'DirectoryRole'"; NameProperty = 'roleDefinitionId'; Permissions = @('RoleManagementPolicy.Read.Directory')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicyassignment'; create = $null; update = $null }
+            Notes = 'Graph needs the filter scopeId eq ''/'' and scopeType eq ''DirectoryRole''. Links each directory role to its PIM policy; Graph keeps one per role and they cannot be created or changed.' }
+        @{ Kind = 'graph'; Zta = $true; Service = 'entra'; Path = '/identityGovernance/privilegedAccess/group/eligibilitySchedules'; ApiVersion = 'v1.0'; Name = 'group-pim-eligibility-schedule'; DisplayName = 'Group PIM eligibility schedule'
+            Tier = 'directory'; Enabled = $false; NameProperty = 'id'; Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId', '$.groupId'); Permissions = @('PrivilegedEligibilitySchedule.Read.AzureADGroup')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/privilegedaccessgroupeligibilityschedule'; create = @{ method = 'POST'; path = '/identityGovernance/privilegedAccess/group/eligibilityScheduleRequests' }; update = $null }
+            Notes = 'Directory tier: who may activate membership or ownership of a group, like a group''s members. Graph needs a filter on groupId or principalId, so it is read per group after the directory-tier read of groups (phase 2).' }
+        @{ Kind = 'graph'; Zta = $true; Service = 'entra'; Path = '/identityGovernance/privilegedAccess/group/assignmentSchedules'; ApiVersion = 'v1.0'; Name = 'group-pim-assignment-schedule'; DisplayName = 'Group PIM assignment schedule'
+            Tier = 'directory'; Enabled = $false; NameProperty = 'id'; Volatile = @('scheduleInfo.startDateTime'); References = @('$.principalId', '$.groupId'); Permissions = @('PrivilegedAssignmentSchedule.Read.AzureADGroup')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/privilegedaccessgroupassignmentschedule'; create = @{ method = 'POST'; path = '/identityGovernance/privilegedAccess/group/assignmentScheduleRequests' }; update = $null }
+            Notes = 'Directory tier: time-bound group membership or ownership, like a group''s members. Graph needs a filter on groupId or principalId, so it is read per group after the directory-tier read of groups (phase 2).' }
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'entra'; Path = '/roleManagement/directory/resourceNamespaces/microsoft.directory/resourceActions'; Name = 'protected-action'; DisplayName = 'Protected action'
+            Filter = 'authenticationContextId ne null'; Select = @('id', 'name', 'description', 'authenticationContextId', 'isAuthenticationContextSettable'); NameProperty = 'name'; Permissions = @('RoleManagement.Read.Directory')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/unifiedrbacresourceaction?view=graph-rest-beta'; create = $null; update = @{ method = 'PATCH'; path = '/roleManagement/directory/resourceNamespaces/microsoft.directory/resourceActions/{id}' } }
+            Notes = 'Only the directory resource actions that have an authentication context (protected actions); a restore sets authenticationContextId on each.' }
+        @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/identity/conditionalAccess/plans'; Name = 'conditional-access-plan'; DisplayName = 'Conditional Access plan'; Permissions = @('Policy.Read.All')
+            Children = @(@{ Property = 'rules'; Path = '/identity/conditionalAccess/plans/{id}/rules' })
+            Notes = 'Preview. A plan holds shared conditions and rules that Graph turns into Conditional Access policies.' }
+        @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/identity/conditionalAccess/settings'; Name = 'conditional-access-settings'; DisplayName = 'Conditional Access settings'; Singleton = $true; Permissions = @('Policy.Read.All') }
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'entra'; Path = '/identityGovernance/accessReviews/definitions'; ApiVersion = 'v1.0'; Name = 'access-review-definition'; DisplayName = 'Access review definition'
+            Volatile = @('status'); Permissions = @('AccessReview.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/accessreviewscheduledefinition' }
+            Notes = 'Microsoft365DSC has this as AADAccessReviewDefinition, a Data resource.' }
+        @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/directory/onPremisesSynchronization'; ApiVersion = 'v1.0'; Name = 'on-premises-synchronization'; DisplayName = 'On-premises synchronization settings'; NameProperty = 'id'; Permissions = @('OnPremDirectorySynchronization.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/onpremisesdirectorysynchronization'; create = $null; update = @{ method = 'PATCH'; path = '/directory/onPremisesSynchronization/{id}' } } }
+        @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/identity/authenticationEventsFlows'; Name = 'authentication-events-flow'; DisplayName = 'External ID user flow'; Permissions = @('EventListener.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/authenticationeventsflow?view=graph-rest-beta' } }
+        @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/identityProtection/settings/notifications'; Name = 'identity-protection-notification-setting'; DisplayName = 'ID Protection notification settings'; Singleton = $true; Permissions = @('IdentityNotifications.Read.All') }
+        @{ Kind = 'graph'; Maester = $true; Service = 'entra'; Path = '/directory/tenantGovernance/governanceRelationships'; ApiVersion = 'v1.0'; Name = 'tenant-governance-relationship'; DisplayName = 'Tenant governance relationship'; Permissions = @('TenantGovernance-Relationship.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/tenantgovernanceservices-governancerelationship'; create = $null; update = $null }
+            Notes = 'A relationship is set up through a governance invitation and request between the two tenants, not created directly.' }
+
+        # Global Secure Access
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'global-secure-access'; Path = '/applications'; Group = 'graph:applications#private-access'; Name = 'private-access-application'; DisplayName = 'Private Access and Quick Access application'
+            Filter = "tags/any(t:t eq 'NetworkAccessQuickAccessApplication') or tags/any(t:t eq 'PrivateAccessNonWebApplication')"; Select = @('id', 'appId', 'displayName', 'tags'); Headers = @{ ConsistencyLevel = 'eventual' }
+            Children = @(
+                @{ Property = 'onPremisesPublishing'; Path = '/applications/{id}/onPremisesPublishing'; Single = $true }
+                @{ Property = 'applicationSegments'; Path = '/applications/{id}/onPremisesPublishing/segmentsConfiguration/microsoft.graph.ipSegmentConfiguration/applicationSegments' }
+                @{ Property = 'connectorGroup'; Path = '/applications/{id}/connectorGroup'; Single = $true; IgnoreErrors = @('Request_ResourceNotFound', 'ResourceNotFound') }
+            )
+            Redact = @('verifiedCustomDomainPasswordCredential', 'verifiedCustomDomainKeyCredential'); Permissions = @('Application.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/onpremisespublishing?view=graph-rest-beta'; create = $null; update = @{ method = 'PATCH'; path = '/applications/{id}/onPremisesPublishing' } }
+            Notes = 'Only the app registrations Global Secure Access made for Quick Access and Private Access apps (by tag), with their segments and connector group. A restore patches onPremisesPublishing and adds segments with POST .../applicationSegments.' }
+        @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/tlsInspectionPolicies'; Name = 'tls-inspection-policy'; DisplayName = 'TLS inspection policy'; NameProperty = 'name'; Expand = @('policyRules'); Permissions = @('NetworkAccess.Read.All') }
+        @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/tls/externalCertificateAuthorityCertificates'; Name = 'tls-certificate'; DisplayName = 'TLS inspection CA certificate'; NameProperty = 'name'; Volatile = @('status'); Permissions = @('NetworkAccess.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/networkaccess-externalcertificateauthoritycertificate?view=graph-rest-beta'; update = $null }
+            Notes = 'Holds only public material: the signed certificate, its chain and the CSR. The private key never leaves the service, so a restore creates a new CA (POST), which returns a new CSR to sign and upload (PATCH).' }
+        @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/filePolicies'; Name = 'file-policy'; DisplayName = 'File policy'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }
+        @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/promptPolicies'; Name = 'prompt-policy'; DisplayName = 'Prompt policy'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }
+        @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/privateNetworks'; Name = 'private-network'; DisplayName = 'Private network'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }
+
+        # Intune
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'intune'; Path = '/deviceManagement/operationApprovalPolicies'; Name = 'multi-admin-approval-policy'; DisplayName = 'Multi Admin Approval policy'; NoAssignments = $true; Permissions = @('DeviceManagementRBAC.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/intune-rbac-operationapprovalpolicy?view=graph-rest-beta' } }
+        @{ Kind = 'graph'; Zta = $true; Service = 'intune'; Path = '/deviceManagement/intents'; Name = 'endpoint-security-intent'; DisplayName = 'Endpoint security and security baseline policy (template-based)'; Assignments = $true; Permissions = @('DeviceManagementConfiguration.Read.All')
+            Children = @(@{ Property = 'settings'; Path = '/deviceManagement/intents/{id}/settings' })
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/intune-deviceintent-devicemanagementintent?view=graph-rest-beta'; create = @{ method = 'POST'; path = '/deviceManagement/templates/{templateId}/createInstance' } }
+            Notes = 'The older template-based endpoint security policies and security baselines. A new one is made from its template (POST /deviceManagement/templates/{templateId}/createInstance with the settings); settings change with POST /deviceManagement/intents/{id}/updateSettings.' }
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'intune'; Path = '/deviceManagement/depOnboardingSettings'; Name = 'apple-dep-onboarding-setting'; DisplayName = 'Apple automated device enrollment token'; NameProperty = 'tokenName'; Expand = @('enrollmentProfiles'); NoAssignments = $true
+            Volatile = @('lastSyncTriggeredDateTime', 'lastSuccessfulSyncDateTime', 'lastSyncErrorCode', 'syncedDeviceCount'); Permissions = @('DeviceManagementServiceConfig.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/intune-enrollment-deponboardingsetting?view=graph-rest-beta'; create = $null }
+            Notes = 'The token itself comes from Apple Business Manager and is uploaded again in a restore; the enrollment profiles can then be recreated with POST .../depOnboardingSettings/{id}/enrollmentProfiles.' }
+        @{ Kind = 'graph'; Maester = $true; Service = 'intune'; Path = '/deviceAppManagement/vppTokens'; Name = 'apple-vpp-token'; DisplayName = 'Apple VPP token'; NoAssignments = $true; Redact = @('token')
+            Volatile = @('lastSyncDateTime', 'lastSyncStatus'); Permissions = @('DeviceManagementServiceConfig.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/intune-onboarding-vpptoken?view=graph-rest-beta'; create = $null }
+            Notes = 'The token value is redacted; a restore uploads the token from Apple Business Manager again.' }
+        @{ Kind = 'graph'; Maester = $true; Service = 'intune'; Path = '/deviceManagement/ndesConnectors'; Name = 'ndes-connector'; DisplayName = 'Certificate connector (NDES)'; NoAssignments = $true
+            Volatile = @('lastConnectionDateTime', 'state', 'connectorVersion'); Permissions = @('DeviceManagementConfiguration.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/intune-deviceconfig-ndesconnector?view=graph-rest-beta'; create = $null; update = $null }
+            Notes = 'Inventory only: a connector registers itself when it is installed on a server.' }
+
+        # Defender
+        @{ Kind = 'graph'; Zta = $true; Service = 'defender'; Path = '/security/attackSimulation/simulationAutomations'; Name = 'attack-simulation-automation'; DisplayName = 'Attack simulation automation'
+            Volatile = @('lastRunDateTime', 'nextRunDateTime'); Permissions = @('AttackSimulation.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/simulationautomation?view=graph-rest-beta'; create = $null; update = $null }
+            Notes = 'Graph only reads simulation automations; they are recreated in the Defender portal.' }
+
+        # Microsoft 365 (unified tenant configuration management)
+        @{ Kind = 'graph'; Maester = $true; Service = 'graph'; Path = '/admin/configurationManagement/configurationMonitors'; ApiVersion = 'v1.0'; Name = 'configuration-monitor'; DisplayName = 'Configuration monitor'; Permissions = @('ConfigurationMonitoring.Read.All')
+            Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/configurationmonitor' } }
     )
 
     # Top-level Graph paths EntraExporter (MIT) exports, from src/Get-EEDefaultSchema.ps1.

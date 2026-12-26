@@ -36,7 +36,7 @@
       "method": "PATCH",
       "path": "/policies/roleManagementPolicies/{id}/rules/{ruleId}"
     },
-    "notes": "Graph needs a filter on one group: scopeId eq '<group id>' and scopeType eq 'Group'. Reading it needs the ids of the PIM-enabled groups first."
+    "notes": "Graph needs a filter on one group: scopeId eq '<group id>' and scopeType eq 'Group'. Reading it needs the ids of the PIM-enabled groups first. The directory-role policies are entra/role-management-policy."
   },
   "enabled": false,
   "m365dsc": [

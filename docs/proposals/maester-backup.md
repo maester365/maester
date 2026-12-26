@@ -24,7 +24,7 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
   "type": "entra/conditional-access-policy",   // <service>/<name>, unique, never reused
   "displayName": "Conditional Access policy",
   "service": "entra",
-  "tier": "config",                             // config (always on) | directory (opt-in, phase 2)
+  "tier": "config",                             // config (always on) | directory (opt-in, phase 2; enabled false)
   "source": {
     "kind": "graph",                            // graph | cmdlet | rest
     "apiVersion": "beta",                       // graph: v1.0 | beta
@@ -33,7 +33,8 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
     "select": null,                             // optional string[]
     "expand": null,                             // optional string[] (Graph allows one level)
     "filter": null,                             // optional OData filter
-    "headers": null                             // optional object, e.g. { "ConsistencyLevel": "eventual" }
+    "headers": null                             // optional object, e.g. { "ConsistencyLevel": "eventual" }: an advanced
+                                                //   query, so the collector also sends $count=true
   },
   // cmdlet source instead: { "kind": "cmdlet", "endpoint": "exchange" | "compliance" | "teams" |
   //   "sharepoint", "command": "Get-HostedContentFilterPolicy", "parameters": { } }
@@ -62,7 +63,7 @@ kebab-case. The schema is `powershell/assets/backup/catalogue.schema.json`.
   },
   "enabled": true,                              // false: catalogued but not collected yet
   "m365dsc": ["AADConditionalAccessPolicy"],    // Microsoft365DSC resources it covers
-  "learnedFrom": ["m365dsc"]                    // m365dsc | entraexporter | cipp | maester
+  "learnedFrom": ["m365dsc"]                    // m365dsc | entraexporter | cipp | maester | zta (Zero Trust Assessment)
 }
 ```
 
@@ -71,7 +72,14 @@ Rules:
 - Relationships are stored once, on the owning side (a group's `members`, never a user's `memberOf`).
   Relationship children use `"ids": true`.
 - Only API shapes (URLs, cmdlet names, permissions) are taken from other projects, never code.
-- `enabled` is `false` for every `cmdlet` and `rest` entry in phase 1.
+- `enabled` is `false` for every `cmdlet` and `rest` entry in phase 1, and for every `directory`-tier entry.
+- A type that needs only some objects of a big list reads them with a filter and `$expand`, not a child read per
+  object: `entra/application-federated-identity-credential` reads
+  `/applications?$filter=federatedIdentityCredentials/$count ne 0&$expand=federatedIdentityCredentials` (an advanced
+  query: `ConsistencyLevel: eventual` and `$count=true`), one paged read instead of every app registration and one
+  more read per app.
+- Two types may read one path with different filters (`entra/group-pim-policy` and `entra/role-management-policy` on
+  `/policies/roleManagementPolicies`); the generator gives the second its own group key.
 
 ## 2. Store (local folder target)
 

@@ -10,7 +10,9 @@
     "path": "/deviceManagement/roleScopeTags",
     "singleton": false,
     "select": null,
-    "expand": null,
+    "expand": [
+      "assignments"
+    ],
     "filter": null,
     "headers": null
   },
@@ -23,7 +25,9 @@
     "modifiedDateTime"
   ],
   "redact": [],
-  "references": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
   "permissions": [
     "DeviceManagementConfiguration.Read.All"
   ],
@@ -44,6 +48,7 @@
     "IntuneRoleScopeTag"
   ],
   "learnedFrom": [
-    "m365dsc"
+    "m365dsc",
+    "zta"
   ]
 }

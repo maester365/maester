@@ -14,7 +14,8 @@
       catalogue-overrides.psd1  the facts the Microsoft365DSC data does not hold: endpoints read with
                               Invoke-MgGraphRequest or a REST API, endpoints that need a parent id, merged types and their
                               names, children (several learned from EntraExporter), secrets to redact, restore hints, and
-                              configuration endpoints CIPP reads that Microsoft365DSC does not.
+                              configuration endpoints CIPP, Maester's checks and the Zero Trust Assessment read that
+                              Microsoft365DSC does not.
       this repository         the Graph paths Maester's own checks read (Invoke-MtGraphRequest -RelativeUri), so an
                               entry Maester already reads says so in learnedFrom.
 
@@ -263,7 +264,8 @@ function Get-GroupKey {
 
 $groups = [ordered]@{}
 foreach ($source in $sources) {
-    $key = if ($source.Contains('MergeInto')) { $source.MergeInto } else { Get-GroupKey $source }
+    # Group gives a source its own group key, for a second type that reads the same path with another filter.
+    $key = if ($source.Contains('MergeInto')) { $source.MergeInto } elseif ($source.Contains('Group')) { $source.Group } else { Get-GroupKey $source }
     if (-not $groups.Contains($key)) { $groups[$key] = [System.Collections.Generic.List[object]]::new() }
     $groups[$key].Add($source)
 }
@@ -315,7 +317,13 @@ foreach ($groupKey in $groups.Keys) {
     $members = $groups[$groupKey]
     $primary = @($members | Where-Object { -not $_.Contains('MergeInto') })[0]
     if (-not $primary) { throw "$groupKey has only MergeInto sources." }
-    $type = if ($overrides.Types.ContainsKey($groupKey)) { $overrides.Types[$groupKey] } else { @{} }
+    $type = if ($overrides.Types.ContainsKey($groupKey)) { Copy-Hashtable $overrides.Types[$groupKey] } else { [ordered]@{} }
+    # An extra source (no Microsoft365DSC resource) can carry its type's facts itself; a Types entry still wins.
+    if (-not $primary.Resource) {
+        foreach ($property in 'Expand', 'Headers', 'Tier', 'Enabled', 'Notes', 'Volatile', 'Restore', 'References', 'NoAssignments', 'Assignments') {
+            if (-not $type.Contains($property) -and $primary.Contains($property)) { $type[$property] = Copy-Hashtable $primary[$property] }
+        }
+    }
     $resourcesInGroup = @($members | Where-Object { $_.Resource } | ForEach-Object { $_.Resource } | Sort-Object Name -Unique)
 
     # Name: the type override, the source's own Name, or the resource's name without its prefix.
@@ -446,17 +454,22 @@ foreach ($groupKey in $groups.Keys) {
     # Where the shape was learned.
     $learnedFrom = [System.Collections.Generic.List[string]]::new()
     if ($resourcesInGroup) { $learnedFrom.Add('m365dsc') }
-    $pathKey = if ($primary.Kind -eq 'graph') { ConvertTo-PathKey $primary.Path } else { $null }
+    # A source with its own Group reads a path another type reads too, with another filter: what other projects read on
+    # that path says nothing about it, so its path is not matched.
+    $pathKey = if ($primary.Kind -eq 'graph' -and -not $primary.Contains('Group')) { ConvertTo-PathKey $primary.Path } else { $null }
     if ($pathKey -and $entraExporterPaths.Contains($pathKey) -or $type.EntraExporter -or @($members | Where-Object { $_.Contains('EntraExporter') })) { $learnedFrom.Add('entraexporter') }
     if (@($members | Where-Object { $_.Contains('Cipp') }) -or ($pathKey -and $cippPaths.Contains($pathKey))) { $learnedFrom.Add('cipp') }
-    if ($pathKey -and $maesterPaths.Contains($pathKey)) { $learnedFrom.Add('maester') }
+    # Maester's checks: a path they read with -RelativeUri, or a source that says so (read through a helper).
+    if (($pathKey -and $maesterPaths.Contains($pathKey)) -or $type.Maester -or @($members | Where-Object { $_.Contains('Maester') })) { $learnedFrom.Add('maester') }
+    # The Zero Trust Assessment's checks (graph-reads-inventory: endpoints they read that the catalogue lacked).
+    if ($type.Zta -or @($members | Where-Object { $_.Contains('Zta') })) { $learnedFrom.Add('zta') }
 
     $entry = [ordered]@{
         '$schema'   = '../../catalogue.schema.json'
         type        = "$service/$name"
         displayName = if ($type.Contains('DisplayName')) { $type.DisplayName } elseif ($primary.Contains('DisplayName')) { $primary.DisplayName } else { ConvertTo-DisplayName $name }
         service     = $service
-        tier        = 'config'
+        tier        = if ($type.Contains('Tier')) { [string]$type.Tier } else { 'config' }
         source      = $source
         key         = $keyProperty
         name        = $nameProperty
@@ -471,6 +484,7 @@ foreach ($groupKey in $groups.Keys) {
         learnedFrom = @($learnedFrom)
     }
     if ($type.Contains('Notes')) { $entry.restore.notes = $type.Notes }
+    if ($entry.tier -eq 'directory' -and $entry.enabled) { throw "$($entry.type) is a directory-tier type, which phase 1 does not collect: give it Enabled = `$false." }
     $entries.Add($entry)
 }
 
