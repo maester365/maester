@@ -38,7 +38,7 @@
       "path": "/identityGovernance/privilegedAccess/group/eligibilityScheduleRequests"
     },
     "update": null,
-    "notes": "Directory tier: who may activate membership or ownership of a group, like a group's members. Graph needs a filter on groupId or principalId, so it is read per group after the directory-tier read of groups (phase 2)."
+    "notes": "Directory tier: who may activate membership or ownership of a group, like a group's members. Graph needs a filter on groupId or principalId and answers 400 ResourceTypeNotSupported for a group that is not onboarded to PIM, so reading it needs the PIM-onboarded groups first; not collected yet."
   },
   "enabled": false,
   "m365dsc": [],

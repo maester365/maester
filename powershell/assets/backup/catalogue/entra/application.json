@@ -1,0 +1,68 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/application",
+  "displayName": "App registration",
+  "service": "entra",
+  "tier": "directory",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/applications",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "top": 999
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "owners",
+      "path": "/applications/{id}/owners",
+      "apiVersion": "v1.0",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [],
+      "top": 999
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.owners[*]"
+  ],
+  "permissions": [
+    "Application.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/application",
+    "create": {
+      "method": "POST",
+      "path": "/applications"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/applications/{id}"
+    },
+    "notes": "Every app registration, with its owners as sorted ids. Graph never returns a client secret, so a restored app gets new ones (POST /applications/{id}/addPassword). An app deleted in the last 30 days is restored with its id from /directory/deletedItems. entra/application-federated-identity-credential keeps the federated credentials."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADApplication"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "maester"
+  ]
+}

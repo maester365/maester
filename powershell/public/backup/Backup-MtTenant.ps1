@@ -20,8 +20,13 @@
     The store is a folder: maester-backup.json, objects/, snapshots/ and locks/. A run holds the tenant's lock while it
     writes, so two runs for the same tenant cannot write at once.
 
+    The large data sets of the directory tier (users, groups with their members and owners, service principals with
+    their owners and app role assignments, app registrations, devices and delegated permission grants) are read only
+    with -IncludeDirectory. Without it they are listed in the manifest as skipped, so a comparison with a snapshot that
+    has them reports them as not compared, not every user as removed.
+
     Backup-MtTenant needs a Microsoft Graph connection (Connect-Maester) with the read permissions the catalogue
-    entries list. Use -WhatIf to see what would be read without reading or writing anything.
+    entries list (Get-MtGraphScope -Backup). Use -WhatIf to see what would be read without reading or writing anything.
 
     .EXAMPLE
     Connect-Maester
@@ -38,6 +43,12 @@
     Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location' -WhatIf
 
     Lists the Graph reads that would back up Conditional Access policies and named locations.
+
+    .EXAMPLE
+    Backup-MtTenant -IncludeDirectory
+
+    Backs up the configuration and the large data sets of the directory tier: users, groups and their members and
+    owners, service principals, app registrations, devices and delegated permission grants.
 
     .EXAMPLE
     $snapshot = Backup-MtTenant
@@ -63,6 +74,12 @@
         [Parameter()]
         [string[]] $Service,
 
+        # Also read the large data sets of the directory tier: users, groups with their members and owners, service
+        # principals, app registrations, devices and delegated permission grants. Off by default; without it those
+        # types are listed in the manifest as skipped.
+        [Parameter()]
+        [switch] $IncludeDirectory,
+
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
         [string] $CataloguePath
@@ -81,21 +98,33 @@
 
     $selected = [System.Collections.Generic.List[object]]::new()
     $skipped = [System.Collections.Generic.List[object]]::new()
+    $directorySkipped = 0
     foreach ($entry in $catalogue) {
         $isSelected = (-not $Type -or ($Type | Where-Object { [string]$entry.type -like $_ })) -and
         (-not $Service -or ($Service | Where-Object { [string]$entry.service -like $_ }))
-        if ($isSelected -and $entry.enabled -eq $true -and [string]$entry.source.kind -eq 'graph') {
+        # A directory-tier entry (a large data set) is read only when the run includes the directory tier.
+        $isDirectory = [string]$entry.tier -eq 'directory'
+        if ($isSelected -and $entry.enabled -eq $true -and [string]$entry.source.kind -eq 'graph' -and ($IncludeDirectory -or -not $isDirectory)) {
             $selected.Add($entry)
         } else {
             if ($isSelected -and $entry.enabled -eq $true) {
-                Write-Verbose "Backup: $($entry.type) is read with a $($entry.source.kind) source, which Backup-MtTenant does not run yet. It is skipped."
+                if ([string]$entry.source.kind -ne 'graph') {
+                    Write-Verbose "Backup: $($entry.type) is read with a $($entry.source.kind) source, which Backup-MtTenant does not run yet. It is skipped."
+                } elseif ($isDirectory) {
+                    $directorySkipped++
+                    Write-Verbose "Backup: $($entry.type) is a large data set of the directory tier, read only with -IncludeDirectory. It is skipped."
+                }
             }
             $skipped.Add($entry)
         }
     }
 
     if ($selected.Count -eq 0) {
-        Write-Warning 'No enabled backup catalogue entry matches the -Type and -Service given. Nothing was backed up.'
+        if ($directorySkipped -gt 0) {
+            Write-Warning 'The types that match the -Type and -Service given are large data sets of the directory tier, which are read only with -IncludeDirectory. Nothing was backed up.'
+        } else {
+            Write-Warning 'No enabled backup catalogue entry matches the -Type and -Service given. Nothing was backed up.'
+        }
         return
     }
 
@@ -105,6 +134,7 @@
             $apiVersion = if ($source.apiVersion) { $source.apiVersion } else { 'v1.0' }
             $sourceKeys = @($source.keys | Where-Object { $_ })
             $target = if ($sourceKeys) { "GET $apiVersion$($source.path)/{key} for each of $($sourceKeys.Count) keys" } else { "GET $apiVersion$($source.path)" }
+            if ([string]$entry.tier -eq 'directory') { $target = "$target (large data set, paged)" }
             foreach ($child in @($entry.children | Where-Object { $_ })) {
                 $childVersion = if ($child.apiVersion) { $child.apiVersion } else { $apiVersion }
                 $target += ", then GET $childVersion$($child.path) for each object"
@@ -155,6 +185,8 @@
             $refs = [System.Collections.Generic.List[object]]::new()
             foreach ($object in $read.Objects) {
                 $json = ConvertTo-MtBackupJson -InputObject $object.Value
+                # Written once, so the parsed object is let go now: a large data set is not held twice.
+                $object.Value = $null
                 $json = Protect-MtBackupJson -Json $json -PropertyName ([string[]]@($entry.redact | Where-Object { $_ }))
                 $apiVersion = if ($entry.source.apiVersion) { [string]$entry.source.apiVersion } else { 'v1.0' }
                 $ref = Write-MtBackupObject -Store $store -Type $typeName -ApiVersion $apiVersion -Source ([string]$entry.source.path) `
@@ -165,6 +197,7 @@
             $objectCount += $refs.Count
             foreach ($gap in @($read.Gaps)) { $gaps.Add($gap) }
             $typeRecords.Add([ordered]@{ type = $typeName; status = [string]$read.Status; count = $refs.Count; objects = [object[]]$refs.ToArray() })
+            $read = $null
         }
         foreach ($entry in $skipped) {
             $typeRecords.Add([ordered]@{ type = [string]$entry.type; status = 'skipped'; count = 0; objects = @() })
@@ -173,15 +206,17 @@
         $status = if (@($typeRecords | Where-Object { $_.status -notin 'complete', 'skipped', 'notLicensed' }).Count -eq 0) { 'complete' } else { 'partial' }
         $completedAt = [datetime]::UtcNow
         $manifest = [ordered]@{
-            formatVersion  = '1.0.0'
-            snapshotId     = $snapshotId
-            tenantId       = $tenantId
-            startedAt      = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
-            completedAt    = $completedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
-            maesterVersion = [string](Get-MtModuleVersion)
-            status         = $status
-            types          = [object[]]$typeRecords.ToArray()
-            gaps           = [object[]]@($gaps)
+            formatVersion    = '1.0.0'
+            snapshotId       = $snapshotId
+            tenantId         = $tenantId
+            startedAt        = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
+            completedAt      = $completedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
+            maesterVersion   = [string](Get-MtModuleVersion)
+            status           = $status
+            # Whether the run read the large data sets of the directory tier; without them they are listed as skipped.
+            includeDirectory = [bool]$IncludeDirectory
+            types            = [object[]]$typeRecords.ToArray()
+            gaps             = [object[]]@($gaps)
         }
         $manifestPath = Write-MtBackupManifest -Store $store -ManifestJson (ConvertTo-Json -InputObject $manifest -Depth 20 -Compress)
     } finally {
@@ -190,14 +225,15 @@
     }
 
     [pscustomobject]@{
-        PSTypeName   = 'Maester.BackupSnapshotSummary'
-        SnapshotId   = $snapshotId
-        TenantId     = $tenantId
-        Path         = $root
-        ManifestPath = $manifestPath
-        Status       = $status
-        Types        = @($typeRecords | Where-Object { $_.status -ne 'skipped' }).Count
-        Objects      = $objectCount
-        Gaps         = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
+        PSTypeName       = 'Maester.BackupSnapshotSummary'
+        SnapshotId       = $snapshotId
+        TenantId         = $tenantId
+        Path             = $root
+        ManifestPath     = $manifestPath
+        Status           = $status
+        IncludeDirectory = [bool]$IncludeDirectory
+        Types            = @($typeRecords | Where-Object { $_.status -ne 'skipped' }).Count
+        Objects          = $objectCount
+        Gaps             = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
     }
 }

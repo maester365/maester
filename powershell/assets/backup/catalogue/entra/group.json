@@ -1,0 +1,120 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/group",
+  "displayName": "Group",
+  "service": "entra",
+  "tier": "directory",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/groups",
+    "singleton": false,
+    "select": [
+      "id",
+      "displayName",
+      "description",
+      "mail",
+      "mailEnabled",
+      "mailNickname",
+      "securityEnabled",
+      "groupTypes",
+      "membershipRule",
+      "membershipRuleProcessingState",
+      "visibility",
+      "isAssignableToRole",
+      "classification",
+      "assignedLicenses",
+      "proxyAddresses",
+      "preferredDataLocation",
+      "preferredLanguage",
+      "theme",
+      "resourceBehaviorOptions",
+      "resourceProvisioningOptions",
+      "securityIdentifier",
+      "uniqueName",
+      "createdDateTime",
+      "expirationDateTime",
+      "renewedDateTime",
+      "onPremisesSyncEnabled",
+      "onPremisesSecurityIdentifier",
+      "onPremisesSamAccountName",
+      "onPremisesDomainName",
+      "onPremisesNetBiosName",
+      "onPremisesProvisioningErrors",
+      "serviceProvisioningErrors"
+    ],
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "top": 999
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "members",
+      "path": "/groups/{id}/members",
+      "apiVersion": "v1.0",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [],
+      "top": 999
+    },
+    {
+      "property": "owners",
+      "path": "/groups/{id}/owners",
+      "apiVersion": "v1.0",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [],
+      "top": 999
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "expirationDateTime",
+    "renewedDateTime",
+    "onPremisesProvisioningErrors",
+    "serviceProvisioningErrors"
+  ],
+  "redact": [],
+  "references": [
+    "$.members[*]",
+    "$.owners[*]"
+  ],
+  "permissions": [
+    "Group.Read.All",
+    "Member.Read.Hidden"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/group",
+    "create": {
+      "method": "POST",
+      "path": "/groups"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/groups/{id}"
+    },
+    "notes": "Direct members and owners, as sorted ids (GET /groups/{id}/members and /owners, batched twenty groups to a request and paged at 999). A dynamic group's members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADGroup"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "maester"
+  ]
+}

@@ -35,7 +35,9 @@
     Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)
 
     Connects to Microsoft Graph with the scopes required to run Maester and the read permissions that Maester Backup
-    (Backup-MtTenant) needs to read every enabled type of the backup catalogue.
+    (Backup-MtTenant) needs to read every enabled type of the backup catalogue, the large data sets of the directory
+    tier (Backup-MtTenant -IncludeDirectory) included: User.Read.All, Group.Read.All, Member.Read.Hidden,
+    Application.Read.All, Device.Read.All and DelegatedPermissionGrant.Read.All.
 
     .LINK
     https://maester.dev/docs/commands/Get-MtGraphScope
@@ -56,7 +58,8 @@
         [Parameter(Mandatory = $false)]
         [switch] $IncludePreview,
         # If specified, the cmdlet will include the read permissions that Maester Backup needs: the permissions of every
-        # enabled Microsoft Graph type of the backup catalogue (Get-MtBackupCatalogue). Only read permissions are added.
+        # enabled Microsoft Graph type of the backup catalogue (Get-MtBackupCatalogue), the directory tier's large data sets
+        # (users, groups, service principals...) included. Only read permissions are added.
         [Parameter(Mandatory = $false)]
         [switch] $Backup
     )

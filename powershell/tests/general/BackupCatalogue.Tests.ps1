@@ -113,6 +113,52 @@ Describe 'Maester Backup catalogue' {
         $offenders | Should -BeNullOrEmpty
     }
 
+    It 'catalogues the large data sets in the directory tier, enabled and read in pages of 999' {
+        # Backup-MtTenant reads a directory-tier entry only with -IncludeDirectory.
+        foreach ($type in 'entra/user', 'entra/group', 'entra/service-principal', 'entra/application', 'entra/device', 'entra/oauth2-permission-grant') {
+            $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry
+            $entry | Should -Not -BeNullOrEmpty -Because "$type is a large data set of the directory tier"
+            $entry.tier | Should -Be 'directory' -Because $type
+            $entry.enabled | Should -BeTrue -Because $type
+            $entry.source.top | Should -Be 999 -Because $type
+        }
+    }
+
+    It 'keeps the users, groups and devices of the directory tier to their configuration with $select' {
+        foreach ($type in 'entra/user', 'entra/group', 'entra/device') {
+            $select = @(($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry.source.select)
+            $select | Should -Contain 'id'
+            # Activity and sync times change on their own; they are not configuration.
+            @($select | Where-Object { $_ -match 'signInActivity|lastPasswordChange|LastSyncDateTime|approximateLastSignIn' }) | Should -BeNullOrEmpty -Because $type
+        }
+    }
+
+    It 'stores a group''s members and owners, and the owners of apps and service principals, as sorted ids' {
+        $group = ($script:Entries | Where-Object { $_.Entry.type -eq 'entra/group' }).Entry
+        foreach ($property in 'members', 'owners') {
+            $child = @($group.children | Where-Object property -EQ $property)
+            $child.Count | Should -Be 1
+            $child[0].ids | Should -BeTrue
+            $child[0].top | Should -Be 999
+            $child[0].path | Should -Be "/groups/{id}/$property"
+        }
+        foreach ($type in 'entra/service-principal', 'entra/application') {
+            $owners = @(($script:Entries | Where-Object { $_.Entry.type -eq $type }).Entry.children | Where-Object property -EQ 'owners')
+            $owners.Count | Should -Be 1 -Because $type
+            $owners[0].ids | Should -BeTrue -Because $type
+        }
+    }
+
+    It 'never reads the reverse side of a relationship' {
+        # Each relationship is stored once, on the side that owns it (a group's members); memberOf, ownedObjects and
+        # transitive membership follow from the snapshot.
+        $offenders = @(foreach ($item in $script:Entries) {
+                $paths = @($item.Entry.source.path) + @($item.Entry.children | ForEach-Object { $_.path })
+                foreach ($path in $paths) { if ($path -match '(?i)/(memberOf|transitiveMemberOf|transitiveMembers|ownedObjects|ownedDevices|registeredDevices|directReports|appRoleAssignments)(/|$)') { "$($item.Relative): $path" } }
+            })
+        $offenders | Should -BeNullOrEmpty
+    }
+
     It 'reads by keys only in a Graph entry that is not a singleton, with no filter or expand' {
         # keys is for an API with no list operation: each key is read as path/{key}, so a list query option means nothing.
         $offenders = @($script:Entries | Where-Object { $_.Entry.source.PSObject.Properties['keys'] } | Where-Object {

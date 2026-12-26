@@ -6,10 +6,11 @@
 Describe 'Get-MtBackupCatalogue' {
     It 'lists every entry of the catalogue, sorted by type' {
         $entries = @(Get-MtBackupCatalogue -CataloguePath $script:CataloguePath)
-        @($entries.type) | Should -Be @('entra/authorization-policy', 'entra/conditional-access-policy', 'entra/named-location', 'intune/device-configuration')
+        @($entries.type) | Should -Be @('entra/authorization-policy', 'entra/conditional-access-policy', 'entra/group', 'entra/named-location', 'intune/device-configuration')
         $entries[0].PSObject.TypeNames[0] | Should -Be 'Maester.BackupCatalogueEntry'
         $entries[0].source.singleton | Should -BeTrue
-        $entries[3].children[0].property | Should -Be 'assignments'
+        $entries[2].tier | Should -Be 'directory'
+        $entries[4].children[0].property | Should -Be 'assignments'
     }
 
     It 'filters by service and by type, with wildcards' {
@@ -23,7 +24,7 @@ Describe 'Get-MtBackupCatalogue' {
         Copy-Item -Path $script:CataloguePath -Destination $folder -Recurse
         Set-Content -LiteralPath (Join-Path $folder 'entra/zz-broken.json') -Value '{ not json'
         $entries = @(Get-MtBackupCatalogue -CataloguePath $folder -ErrorVariable problems -ErrorAction SilentlyContinue)
-        $entries.Count | Should -Be 4
+        $entries.Count | Should -Be 5
         "$problems" | Should -Match 'zz-broken.json'
     }
 

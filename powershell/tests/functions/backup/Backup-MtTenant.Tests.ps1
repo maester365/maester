@@ -33,6 +33,18 @@ Describe 'Backup-MtTenant' {
             )
             'beta|deviceManagement/deviceConfigurations/fa4efa4e-0000-4000-8000-00000000d001/assignments' = @([pscustomobject]@{ id = 'a1'; target = [pscustomobject]@{ groupId = 'fa4efa4e-0000-4000-8000-00000000a002' } })
             'beta|deviceManagement/deviceConfigurations/fa4efa4e-0000-4000-8000-00000000d002/assignments' = @()
+            # The directory tier (entra/group in the test catalogue): read only with -IncludeDirectory.
+            'v1.0|groups' = @(
+                [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000a001'; displayName = 'All staff'; securityEnabled = $true }
+                [pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-00000000a002'; displayName = 'Device admins'; securityEnabled = $true }
+            )
+            'v1.0|groups/fa4efa4e-0000-4000-8000-00000000a001/members' = @(
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'fa4efa4e-0000-4000-8000-000000000c03' }
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'fa4efa4e-0000-4000-8000-000000000c01' }
+            )
+            'v1.0|groups/fa4efa4e-0000-4000-8000-00000000a002/members' = @()
+            'v1.0|groups/fa4efa4e-0000-4000-8000-00000000a001/owners' = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000c01' })
+            'v1.0|groups/fa4efa4e-0000-4000-8000-00000000a002/owners' = @()
         }
         $script:GraphCalls = [System.Collections.Generic.List[object]]::new()
 
@@ -55,7 +67,7 @@ Describe 'Backup-MtTenant' {
         Mock -ModuleName Maester Protect-MtBackupJson { $Json }
         Mock -ModuleName Maester Invoke-MtGraphRequest {
             foreach ($uri in $RelativeUri) {
-                $script:GraphCalls.Add([pscustomobject]@{ Uri = $uri; Count = $RelativeUri.Count; ApiVersion = $ApiVersion })
+                $script:GraphCalls.Add([pscustomobject]@{ Uri = $uri; Count = $RelativeUri.Count; ApiVersion = $ApiVersion; Query = $QueryParameters })
             }
             if ($RelativeUri.Count -gt 1) { return }
             $key = "$ApiVersion|$($RelativeUri[0])"
@@ -94,7 +106,7 @@ Describe 'Backup-MtTenant' {
         $m.status | Should -Be 'complete'
         $m.snapshotId | Should -Match '^\d{8}T\d{6}Z_'
         [string]$m.maesterVersion | Should -Not -BeNullOrEmpty
-        @($m.types.type) | Should -Be @('entra/authorization-policy', 'entra/conditional-access-policy', 'entra/named-location', 'intune/device-configuration')
+        @($m.types.type) | Should -Be @('entra/authorization-policy', 'entra/conditional-access-policy', 'entra/group', 'entra/named-location', 'intune/device-configuration')
         $ca = $m.types | Where-Object type -EQ 'entra/conditional-access-policy'
         $ca.status | Should -Be 'complete'
         $ca.count | Should -Be 2
@@ -159,9 +171,57 @@ Describe 'Backup-MtTenant' {
         $summary.Types | Should -Be 1
         @($script:Written.Type | Select-Object -Unique) | Should -Be @('entra/named-location')
         $skipped = @($script:Manifest.types | Where-Object status -EQ 'skipped')
-        $skipped.Count | Should -Be 3
+        $skipped.Count | Should -Be 4
         $skipped[0].count | Should -Be 0
         $script:Manifest.status | Should -Be 'complete'
+    }
+
+    It 'skips the directory tier without -IncludeDirectory, reads none of it, and lists it as skipped' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath
+
+        $summary.IncludeDirectory | Should -BeFalse
+        $summary.Types | Should -Be 4
+        $script:Manifest.includeDirectory | Should -BeFalse
+        $group = $script:Manifest.types | Where-Object type -EQ 'entra/group'
+        $group.status | Should -Be 'skipped'
+        $group.count | Should -Be 0
+        @($script:GraphCalls | Where-Object { $_.Uri -like 'groups*' }) | Should -BeNullOrEmpty
+        $script:Manifest.status | Should -Be 'complete'
+    }
+
+    It 'reads the directory tier with -IncludeDirectory: the list paged at $top, members and owners as sorted ids' {
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -IncludeDirectory
+
+        $summary.IncludeDirectory | Should -BeTrue
+        $summary.Types | Should -Be 5
+        $summary.Objects | Should -Be 8
+        $summary.Status | Should -Be 'complete'
+        $script:Manifest.includeDirectory | Should -BeTrue
+        ($script:Manifest.types | Where-Object type -EQ 'entra/group').status | Should -Be 'complete'
+        @($script:Manifest.types | Where-Object status -EQ 'skipped') | Should -BeNullOrEmpty
+
+        $list = @($script:GraphCalls | Where-Object Uri -EQ 'groups')
+        $list.Count | Should -Be 1
+        $list[0].Query['$top'] | Should -Be '999'
+        # The child reads are batched across the groups, then each is read on its own, at the child's page size.
+        @($script:GraphCalls | Where-Object { $_.Uri -like 'groups/*/members' -and $_.Count -gt 1 }).Count | Should -Be 2
+        @($script:GraphCalls | Where-Object { $_.Uri -like 'groups/*' } | ForEach-Object { $_.Query['$top'] } | Select-Object -Unique) | Should -Be @('999')
+
+        $staff = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000a001').Json | ConvertFrom-Json -AsHashtable
+        $staff.members | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01', 'fa4efa4e-0000-4000-8000-000000000c03')
+        $staff.owners | Should -Be @('fa4efa4e-0000-4000-8000-000000000c01')
+        $admins = ($script:Written | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000a002').Json | ConvertFrom-Json -AsHashtable
+        $admins.members.Count | Should -Be 0
+        $admins.owners.Count | Should -Be 0
+        # Relationships are stored on the owning side only: no reverse edge is ever read.
+        @($script:GraphCalls | Where-Object { $_.Uri -match 'memberOf|ownedObjects|transitive' }) | Should -BeNullOrEmpty
+    }
+
+    It 'warns and backs up nothing when -Type names only directory-tier types and -IncludeDirectory is not given' {
+        $result = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -Type 'entra/group' -WarningVariable warnings -WarningAction SilentlyContinue
+        $result | Should -BeNullOrEmpty
+        ($warnings | Out-String) | Should -BeLike '*-IncludeDirectory*'
+        Should -Invoke -ModuleName Maester Write-MtBackupManifest -Times 0
     }
 
     It 'refuses a type the catalogue does not have' {
@@ -276,9 +336,24 @@ Describe 'Backup-MtTenant' {
         $output = Get-Content -LiteralPath $transcript -Raw
         $output | Should -Match 'GET beta/identity/conditionalAccess/policies'
         $output | Should -Match 'GET beta/deviceManagement/deviceConfigurations/\{id\}/assignments'
+        $output | Should -Not -Match 'GET v1.0/groups'
         Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0
         Should -Invoke -ModuleName Maester Get-MtBackupStore -Times 0
         Should -Invoke -ModuleName Maester Test-MtConnection -Times 0
+    }
+
+    It 'lists the reads of the directory tier with -WhatIf -IncludeDirectory' {
+        $transcript = Join-Path $TestDrive 'whatif-directory.txt'
+        $null = Start-Transcript -Path $transcript -Force
+        try {
+            Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -IncludeDirectory -WhatIf
+        } finally {
+            $null = Stop-Transcript
+        }
+        $output = Get-Content -LiteralPath $transcript -Raw
+        $output | Should -Match 'GET v1.0/groups \(large data set, paged\), then GET v1.0/groups/\{id\}/members for each object, then GET v1.0/groups/\{id\}/owners for each object'
+        $output | Should -Match 'snapshot of 5 type'
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequest -Times 0
     }
 
     It 'needs a Graph connection' {

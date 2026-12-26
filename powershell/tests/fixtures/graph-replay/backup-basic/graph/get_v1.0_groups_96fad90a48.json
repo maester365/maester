@@ -1,0 +1,28 @@
+{
+  "note": "Backup, directory tier: two groups.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups?$select=id,displayName,securityEnabled,renewedDateTime&$top=999",
+    "key": "GET v1.0/groups?$select=id,displayName,securityEnabled,renewedDateTime&$top=999"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups(id,displayName,securityEnabled,renewedDateTime)",
+      "value": [
+        {
+          "displayName": "All staff",
+          "id": "fa4efa4e-0000-4000-8000-00000000a001",
+          "renewedDateTime": "2026-01-01T00:00:00Z",
+          "securityEnabled": true
+        },
+        {
+          "displayName": "Device admins",
+          "id": "fa4efa4e-0000-4000-8000-00000000a002",
+          "renewedDateTime": "2026-02-01T00:00:00Z",
+          "securityEnabled": true
+        }
+      ]
+    }
+  }
+}

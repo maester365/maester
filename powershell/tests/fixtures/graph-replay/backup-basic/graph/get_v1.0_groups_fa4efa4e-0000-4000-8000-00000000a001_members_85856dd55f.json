@@ -1,0 +1,25 @@
+{
+  "note": "Backup, directory tier: the first page of the members of All staff, out of order.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/members?$select=id&$top=999",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/members?$select=id&$top=999"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#directoryObjects(id)",
+      "@odata.nextLink": "https://graph.microsoft.com/v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/members?$select=id&$top=999&$skiptoken=maester-page-2",
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "id": "fa4efa4e-0000-4000-8000-000000000c03"
+        },
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "id": "fa4efa4e-0000-4000-8000-000000000c01"
+        }
+      ]
+    }
+  }
+}

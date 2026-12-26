@@ -49,6 +49,8 @@
     if ($source.filter) { $request.Filter = [string]$source.filter }
     $query = @{}
     if ($source.expand) { $query['$expand'] = (@($source.expand) -join ',') }
+    # The page size of a large list (the directory tier): fewer, larger pages. Invoke-MtGraphRequest follows every page.
+    if ($source.top) { $query['$top'] = [string]$source.top }
     if ($source.headers) {
         foreach ($header in $source.headers.PSObject.Properties) {
             if ($header.Name -eq 'ConsistencyLevel') {

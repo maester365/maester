@@ -27,6 +27,36 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/members?$select=id&$skiptoken=maester-page-2&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a001_members_d73842a40d.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/members?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a001_members_85856dd55f.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/owners?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a001_owners_dfbdcb4450.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a002/members?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a002_members_488e84e54e.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a002/owners?$select=id&$top=999",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a002_owners_234eb9ed2f.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups?$select=id,displayName,securityEnabled,renewedDateTime&$top=999",
+      "file": "graph/get_v1.0_groups_96fad90a48.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/identity/conditionalaccess/namedlocations",
       "file": "graph/get_v1.0_identity_conditionalaccess_namedlocations_c5ef6278de.json",
       "status": 200

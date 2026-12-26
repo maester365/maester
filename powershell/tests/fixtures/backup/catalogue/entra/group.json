@@ -1,0 +1,36 @@
+{
+  "type": "entra/group",
+  "displayName": "Group",
+  "service": "entra",
+  "tier": "directory",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/groups",
+    "singleton": false,
+    "select": ["id", "displayName", "securityEnabled", "renewedDateTime"],
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "top": 999
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    { "property": "members", "path": "/groups/{id}/members", "apiVersion": "v1.0", "select": ["id"], "expand": null, "single": false, "ids": true, "ignoreErrors": [], "top": 999 },
+    { "property": "owners", "path": "/groups/{id}/owners", "apiVersion": "v1.0", "select": ["id"], "expand": null, "single": false, "ids": true, "ignoreErrors": [], "top": 999 }
+  ],
+  "volatile": ["renewedDateTime"],
+  "redact": [],
+  "references": ["$.members[*]", "$.owners[*]"],
+  "permissions": ["Group.Read.All"],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/group",
+    "create": { "method": "POST", "path": "/groups" },
+    "update": { "method": "PATCH", "path": "/groups/{id}" },
+    "notes": "A directory-tier type for Maester's tests: read only with -IncludeDirectory."
+  },
+  "enabled": true,
+  "m365dsc": ["AADGroup"],
+  "learnedFrom": ["m365dsc"]
+}

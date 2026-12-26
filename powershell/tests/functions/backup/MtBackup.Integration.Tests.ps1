@@ -86,4 +86,29 @@ Describe 'Maester Backup with the engine store' -Skip:(-not $script:HasBackupEng
         $changes.Type | ForEach-Object { $_ | Should -BeLike 'intune/*' }
         $changes[0].Detail | Should -Be "complete $([char]0x2192) skipped"
     }
+
+    It 'compares a run with the directory tier and one without as not compared, never as removed objects' {
+        $withDirectory = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -IncludeDirectory
+        $withoutDirectory = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath
+        $withDirectory.IncludeDirectory | Should -BeTrue
+        $withDirectory.Objects | Should -Be 8
+        $withoutDirectory.Objects | Should -Be 6
+        $rows = @(Get-MtBackup -Path $script:Store | Where-Object { $_.SnapshotId -in $withDirectory.SnapshotId, $withoutDirectory.SnapshotId })
+        @($rows.IncludeDirectory) | Should -Be @($true, $false)
+
+        $changes = @(Compare-MtBackup -Path $script:Store -From $withDirectory.SnapshotId -To $withoutDirectory.SnapshotId)
+        $changes.Change | Should -Not -Contain 'Removed'
+        $changes.Count | Should -Be 1
+        $changes[0].Change | Should -Be 'NotCompared'
+        $changes[0].Type | Should -Be 'entra/group'
+        $changes[0].Detail | Should -Be "complete $([char]0x2192) skipped"
+
+        $back = @(Compare-MtBackup -Path $script:Store -From $withoutDirectory.SnapshotId -To $withDirectory.SnapshotId)
+        $back.Change | Should -Not -Contain 'Added'
+        $back.Count | Should -Be 1
+
+        # Two runs with the directory tier compare object by object, and find nothing changed.
+        $again = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -IncludeDirectory
+        @(Compare-MtBackup -Path $script:Store -From $withDirectory.SnapshotId -To $again.SnapshotId) | Should -BeNullOrEmpty
+    }
 }

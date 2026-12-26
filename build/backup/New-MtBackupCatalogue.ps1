@@ -10,7 +10,8 @@
       Microsoft365DSC (MIT)   every resource whose settings.json has mode Configuration: the cmdlet it was generated
                               from, the cmdlets it calls and its application read permissions, and
                               Utilities/cmdlet-mapping.json for the Graph URI and API version of each Graph cmdlet.
-                              Resources with mode Data (users, groups, apps, mailboxes, sites, teams...) are left out.
+                              Resources with mode Data (users, groups, apps, mailboxes, sites, teams...) are left out;
+                              a directory-tier extra names the ones whose objects it reads (M365Dsc).
       catalogue-overrides.psd1  the facts the Microsoft365DSC data does not hold: endpoints read with
                               Invoke-MgGraphRequest or a REST API, endpoints that need a parent id, merged types and their
                               names, children (several learned from EntraExporter), secrets to redact, restore hints, and
@@ -24,7 +25,9 @@
     Resources that read the same endpoint (for example the 45 Intune resources that are subtypes of
     /deviceManagement/deviceConfigurations) become one entry, because Maester Backup stores the API's own object. A
     resource that reads several endpoints becomes several entries. Graph entries are enabled; cmdlet and REST entries
-    are catalogued with enabled false until the shared REST transport can run them.
+    are catalogued with enabled false until the shared REST transport can run them. Directory-tier entries (users,
+    groups, service principals and the other large data sets, from the Extras of the overrides file) are enabled too,
+    and Backup-MtTenant reads them only with -IncludeDirectory.
 
     The script removes the catalogue folder's JSON files before it writes, so a type that is no longer produced
     disappears. It writes nothing when a Configuration resource has no source, a type name repeats or an override
@@ -308,6 +311,8 @@ function New-Child {
         ignoreErrors = if ($Definition.Contains('IgnoreErrors')) { , @($Definition.IgnoreErrors) } else { , @() }
     }
     if ($Definition.Contains('Query')) { $child.query = $Definition.Query }
+    # Opt-in, so the other children stay as they are: the page size of a large relationship (a group's members).
+    if ($Definition.Contains('Top')) { $child.top = [int]$Definition.Top }
     $child
 }
 
@@ -360,6 +365,9 @@ foreach ($groupKey in $groups.Keys) {
                 $values = if ($type.Contains($pair[0])) { @($type[$pair[0]]) } elseif ($primary.Contains($pair[0])) { @($primary[$pair[0]]) } else { @() }
                 if ($values) { $source[$pair[1]] = [string[]] $values }
             }
+            # Opt-in too: the page size of a large list ($top), for the directory tier.
+            $top = if ($type.Contains('Top')) { $type.Top } elseif ($primary.Contains('Top')) { $primary.Top } else { $null }
+            if ($top) { $source.top = [int]$top }
             $defaultKey = 'id'; $defaultName = 'displayName'
         }
         'cmdlet' {
@@ -461,7 +469,10 @@ foreach ($groupKey in $groups.Keys) {
 
     # Where the shape was learned.
     $learnedFrom = [System.Collections.Generic.List[string]]::new()
-    if ($resourcesInGroup) { $learnedFrom.Add('m365dsc') }
+    # An extra source can name the Microsoft365DSC Data resources (users, groups, apps) whose objects it reads: the
+    # resources that are not Configuration resources, so they are not read above.
+    $m365DscData = @(@($type.M365Dsc) + @($members | Where-Object { $_.Contains('M365Dsc') } | ForEach-Object { $_.M365Dsc }) | Where-Object { $_ } | Sort-Object -Unique)
+    if ($resourcesInGroup -or $m365DscData) { $learnedFrom.Add('m365dsc') }
     # A source with its own Group reads a path another type reads too, with another filter: what other projects read on
     # that path says nothing about it, so its path is not matched.
     $pathKey = if ($primary.Kind -eq 'graph' -and -not $primary.Contains('Group')) { ConvertTo-PathKey $primary.Path } else { $null }
@@ -488,11 +499,10 @@ foreach ($groupKey in $groups.Keys) {
         permissions = $permissions
         restore     = $restore
         enabled     = if ($type.Contains('Enabled')) { [bool]$type.Enabled } else { $primary.Kind -eq 'graph' }
-        m365dsc     = @($resourcesInGroup.Name | Sort-Object -Culture 'en-US')
+        m365dsc     = @(@($resourcesInGroup.Name) + @($m365DscData) | Where-Object { $_ } | Sort-Object -Unique -Culture 'en-US')
         learnedFrom = @($learnedFrom)
     }
     if ($type.Contains('Notes')) { $entry.restore.notes = $type.Notes }
-    if ($entry.tier -eq 'directory' -and $entry.enabled) { throw "$($entry.type) is a directory-tier type, which phase 1 does not collect: give it Enabled = `$false." }
     $entries.Add($entry)
 }
 
