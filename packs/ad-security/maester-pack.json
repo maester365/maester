@@ -1,0 +1,117 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-1.0.json",
+  "Id": "maester.ad-security",
+  "Guid": "a3dc1e04-1c7e-461e-829e-4d5b92fc30dc",
+  "Name": "Active Directory Security",
+  "Description": "Security checks for on-premises Active Directory: accounts, Kerberos and delegation, privileged access, permissions, AD CS, Group Policy, domain controller hardening and trusts.",
+  "Version": "0.1.0",
+  "Publisher": "maester365",
+  "License": "MIT",
+  "Homepage": "https://maester.dev/docs/packs/ad-security",
+  "Support": "https://github.com/maester365/maester/issues",
+  "SecurityContact": "https://github.com/maester365/maester/security/policy",
+  "RequiresMaester": ">=3.1",
+  "Code": "ADSEC",
+  "Suites": [
+    "tests/accounts",
+    "tests/kerberos",
+    "tests/privileged",
+    "tests/acl",
+    "tests/adcs",
+    "tests/gpo",
+    "tests/domain",
+    "tests/trusts",
+    "tests/changes",
+    "tests/hybrid"
+  ],
+  "Helpers": [
+    "helpers"
+  ],
+  "Connectors": [
+    {
+      "Service": "ADSEC.Ldap",
+      "DisplayName": "Active Directory (AD Security pack)",
+      "File": "connector/Connect-AdsecLdap.ps1",
+      "Connect": "Connect-AdsecLdap",
+      "Test": "Test-AdsecLdap",
+      "Disconnect": "Disconnect-AdsecLdap",
+      "OptIn": true
+    }
+  ],
+  "Uses": {
+    "Services": [
+      "ActiveDirectory",
+      "ADSEC.Ldap"
+    ],
+    "GraphScopes": [],
+    "TenantWrites": [],
+    "Network": [],
+    "Modules": []
+  },
+  "Settings": {
+    "ADSEC.Exclusions": {
+      "Type": "object",
+      "Default": {},
+      "Description": "Objects each check leaves out, keyed by test ID: a list of distinguished names, SIDs or sAMAccountNames. Record why for each one."
+    },
+    "ADSEC.ExtraTier0Sids": {
+      "Type": "string[]",
+      "Default": [],
+      "Description": "SIDs of further principals to treat as Tier 0 (privileged), beyond the groups Active Directory protects: for example a PAM tool's service account or a delegated admin group."
+    },
+    "ADSEC.StalePasswordDays": {
+      "Type": "int",
+      "Default": 1095,
+      "Description": "Days after which a user account's password counts as old (ADSEC.1006 and 1013)."
+    },
+    "ADSEC.AdminPasswordDays": {
+      "Type": "int",
+      "Default": 1095,
+      "Description": "Days after which a privileged account's password counts as old (ADSEC.1014 and 3002)."
+    },
+    "ADSEC.ComputerPasswordDays": {
+      "Type": "int",
+      "Default": 45,
+      "Description": "Days after which a computer account's password counts as old (ADSEC.1010)."
+    },
+    "ADSEC.InactiveDays": {
+      "Type": "int",
+      "Default": 45,
+      "Description": "Days without a sign-in after which a privileged account or a gMSA counts as unused (ADSEC.3003, 1017)."
+    },
+    "ADSEC.BackupDays": {
+      "Type": "int",
+      "Default": 7,
+      "Description": "Days after which a naming context without a newer backup counts as not backed up (ADSEC.7021)."
+    },
+    "ADSEC.ReviewGroups": {
+      "Type": "string[]",
+      "Default": [],
+      "Description": "Groups whose members outside Tier 0 ADSEC.3021 lists, beside Group Policy Creator Owners: sAMAccountNames or distinguished names, for example the administrators of the hypervisors that run domain controllers."
+    },
+    "ADSEC.PasswordAgeResetAllUsers": {
+      "Type": "bool",
+      "Default": false,
+      "Description": "Check every enabled user account for a password age reset without a new password (ADSEC.9014), not just Tier 0, adminCount and service accounts. Slow in large domains."
+    },
+    "ADSEC.MaxPrivilegedAccounts": {
+      "Type": "int",
+      "Default": 50,
+      "Description": "The most enabled Tier 0 user accounts ADSEC.3011 accepts."
+    },
+    "ADSEC.ChangeWindowDays": {
+      "Type": "int",
+      "Default": 30,
+      "Description": "Days the change-detection checks look back over (ADSEC.6011, 9001 to 9005, 9007, 9009 and 9013)."
+    },
+    "ADSEC.MaxRows": {
+      "Type": "int",
+      "Default": 50,
+      "Description": "The most objects a result table shows."
+    }
+  },
+  "Categories": [
+    "Active Directory",
+    "Identity"
+  ]
+}

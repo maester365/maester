@@ -5,6 +5,10 @@ sidebar:
   order: 1
 ---
 
+For further security checks of on-premises Active Directory (privileged access, permissions, AD CS, Group Policy
+and domain controller hardening), see the [Active Directory Security pack](../packs/ad-security.md), which ships with
+Maester. It connects separately; see [How this differs from the built-in Active Directory tests](../packs/ad-security.md#how-this-differs-from-the-built-in-active-directory-tests).
+
 ## LDAP Connection Protection
 
 Active Directory LDAP connections use TLS by default. `Auto`, `Ldaps`, and `StartTls` retain their existing behavior. The explicit `None` mode and unencrypted-bind switches are lab-only; see [AD connection troubleshooting](/docs/connect-maester/ad-connection-troubleshooting/) for parameters and examples.

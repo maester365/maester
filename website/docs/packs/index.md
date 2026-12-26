@@ -274,7 +274,12 @@ Packs that ship with Maester are part of the module, in its `packs` folder. They
 they need no lock entry and no approval. Each one says whether it is on by default; turn one on or off with its
 `Packs` entry in the config. If a pack that ships with Maester uses PowerShell Gallery modules, run
 `Install-MtPack <id>` once to save them and pin their digests. Their test IDs have no `MP.` prefix: the Zero
-Trust Assessment pack's tests are `ZTA.<n>`.
+Trust Assessment pack's tests are `ZTA.<n>`, and the Active Directory Security pack's are `ADSEC.<n>`.
+
+| Pack | Code | On by default | What it does |
+| --- | --- | --- | --- |
+| [Zero Trust Assessment](./zero-trust-assessment.md) | `ZTA` | Yes, as a long-running test: name it to run it | Runs Microsoft's Zero Trust Assessment and shows its results in the Maester report. |
+| [Active Directory Security](./ad-security.md) | `ADSEC` | Yes, once `ADSEC.Ldap` is connected | 189 security checks for on-premises Active Directory. |
 
 ## Writing a pack
 
