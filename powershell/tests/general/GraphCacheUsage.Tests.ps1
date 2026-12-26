@@ -112,8 +112,10 @@ BeforeAll {
                 }, $true) | ForEach-Object { $_.Extent.StartLineNumber })
 
         $directAzRestCalls = @($ast.FindAll({
-                    $args[0] -is [System.Management.Automation.Language.CommandAst] -and
-                    $args[0].GetCommandName() -in 'Invoke-AzRestMethod', 'Invoke-AzRest'
+                    if ($args[0] -isnot [System.Management.Automation.Language.CommandAst]) { return $false }
+                    $cmdName = $args[0].GetCommandName()
+                    if (-not $cmdName) { return $false }
+                    ($cmdName -split '\\')[-1] -in 'Invoke-AzRestMethod', 'Invoke-AzRest'
                 }, $true) | ForEach-Object { $_.Extent.StartLineNumber })
 
         [pscustomobject]@{

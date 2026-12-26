@@ -38,12 +38,15 @@
         [switch] $DisableCache
     )
 
-    # Get the Azure Resource Manager URL from the current Azure context to ensure connecting to the correct Azure environment (Public, Government, etc.)
-    $resourceUrl = (Get-AzContext).Environment.ResourceManagerUrl
+    # Get the Azure Resource Manager URL and identity from the current Azure context so cache entries are isolated per tenant/account/cloud
+    $azContext = Get-AzContext
+    $resourceUrl = $azContext.Environment.ResourceManagerUrl
+    $contextTenant = if ($azContext -and $azContext.Tenant -and $azContext.Tenant.Id) { [string]$azContext.Tenant.Id } else { '' }
+    $contextAccount = if ($azContext -and $azContext.Account -and $azContext.Account.Id) { [string]$azContext.Account.Id } else { '' }
 
     # Build the complete URL for the Azure Resource Graph API endpoint
     $resourceGraphUrl = "$($resourceUrl)providers/Microsoft.ResourceGraph/resources?api-version=$($ApiVersion)"
-    $cacheKey = "ARG|$resourceGraphUrl|$Query"
+    $cacheKey = "ARG|$contextTenant|$contextAccount|$resourceGraphUrl|$Query"
 
     if (-not $DisableCache -and $__MtSession -and $__MtSession.AzureCache -and $__MtSession.AzureCache.ContainsKey($cacheKey)) {
         Write-Verbose "Returning cached Azure Resource Graph response for query."
@@ -121,10 +124,10 @@
 
     Write-Verbose "Total results retrieved: $($allResults.Count)"
 
-    # Convert the Generic List to a PowerShell array and cache for the session
+    # Convert the Generic List to a PowerShell array and cache for the session unless bypassed
     $output = $allResults.ToArray()
-    if ($__MtSession) {
-        if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = @{} }
+    if (-not $DisableCache -and $__MtSession) {
+        if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
         $__MtSession.AzureCache[$cacheKey] = $output
     }
     return $output

@@ -115,15 +115,22 @@ Describe 'Clear-ModuleVariable - Teams API cache lifecycle' {
 }
 
 Describe 'Clear-ModuleVariable - Azure session cache lifecycle' {
-    It 'Clears $__MtSession.AzureCache on Clear-ModuleVariable and Clear-MtGraphCache' {
+    It 'Clears $__MtSession.AzureCache on Clear-ModuleVariable and Clear-MtGraphCache and keeps keys case-sensitive' {
         InModuleScope Maester {
-            $__MtSession.AzureCache = @{ 'ARM|GET|subscriptions?api-version=2024-11-01' = [pscustomobject]@{ value = @() } }
+            $__MtSession.AzureCache['ARG|Prod'] = 'upper'
             Clear-ModuleVariable
             $__MtSession.AzureCache.Count | Should -Be 0
+            $__MtSession.AzureCache['ARG|Prod'] = 'upper'
+            $__MtSession.AzureCache['ARG|prod'] = 'lower'
+            $__MtSession.AzureCache['ARG|Prod'] | Should -Be 'upper'
+            $__MtSession.AzureCache['ARG|prod'] | Should -Be 'lower'
 
-            $__MtSession.AzureCache = @{ 'ARM|GET|subscriptions?api-version=2024-11-01' = [pscustomobject]@{ value = @() } }
             Clear-MtGraphCache
             $__MtSession.AzureCache.Count | Should -Be 0
+            $__MtSession.AzureCache['ARG|Prod'] = 'upper'
+            $__MtSession.AzureCache['ARG|prod'] = 'lower'
+            $__MtSession.AzureCache['ARG|Prod'] | Should -Be 'upper'
+            $__MtSession.AzureCache['ARG|prod'] | Should -Be 'lower'
         }
     }
 }

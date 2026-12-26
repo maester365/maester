@@ -78,7 +78,7 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
             Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
         }
 
-        It 're-queries Azure after Clear-MtGraphCache or with -DisableCache' {
+        It 're-queries Azure with -DisableCache without overwriting the cached snapshot, and refreshes after Clear-MtGraphCache' {
             $script:callCount = 0
             Mock -ModuleName Maester Invoke-AzRest {
                 $script:callCount++
@@ -88,8 +88,73 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
             (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '1'
             (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '1'
             (Invoke-MtAzureRequest -RelativeUri 'subscriptions' -DisableCache).value[0].id | Should -Be '2'
+            # The bypassed call must not replace the session snapshot cached earlier.
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '1'
             Clear-MtGraphCache
             (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].id | Should -Be '3'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
+        }
+
+        It 'isolates cached ARM and -Graph responses across Azure tenant, account and endpoint contexts' {
+            $script:tenantId = 'tenant-a'
+            $script:accountId = 'user-a@contoso.com'
+            $script:armUrl = 'https://management.azure.com/'
+            Mock -ModuleName Maester Get-AzContext {
+                [pscustomobject]@{
+                    Tenant      = [pscustomobject]@{ Id = $script:tenantId }
+                    Account     = [pscustomobject]@{ Id = $script:accountId }
+                    Environment = [pscustomobject]@{
+                        ResourceManagerUrl = $script:armUrl
+                        ExtendedProperties = @{ MicrosoftGraphUrl = 'https://graph.microsoft.com' }
+                    }
+                }
+            }
+            Mock -ModuleName Maester Invoke-AzRest {
+                [pscustomobject]@{ StatusCode = 200; Content = "{`"value`":[{`"tenant`":`"$($script:tenantId)`",`"account`":`"$($script:accountId)`"}]}" }
+            }
+
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].tenant | Should -Be 'tenant-a'
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].tenant | Should -Be 'tenant-a'
+
+            $script:tenantId = 'tenant-b'
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].tenant | Should -Be 'tenant-b'
+
+            $script:accountId = 'user-b@contoso.com'
+            (Invoke-MtAzureRequest -RelativeUri 'subscriptions').value[0].account | Should -Be 'user-b@contoso.com'
+
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
+
+            $script:tenantId = 'tenant-a'
+            (Invoke-MtAzureRequest -RelativeUri 'applications' -Graph).value[0].tenant | Should -Be 'tenant-a'
+            $script:tenantId = 'tenant-b'
+            (Invoke-MtAzureRequest -RelativeUri 'applications' -Graph).value[0].tenant | Should -Be 'tenant-b'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 5 -Exactly
+        }
+
+        It 'invalidates cached GET entries after a successful write so read-after-write sees fresh data' {
+            Mock -ModuleName Maester Get-AzContext {
+                [pscustomobject]@{
+                    Tenant      = [pscustomobject]@{ Id = 'tenant-a' }
+                    Account     = [pscustomobject]@{ Id = 'admin@contoso.com' }
+                    Environment = [pscustomobject]@{ ExtendedProperties = @{ MicrosoftGraphUrl = 'https://graph.microsoft.com' } }
+                }
+            }
+            $script:creds = @()
+            Mock -ModuleName Maester Invoke-AzRest {
+                if ($Method -eq 'POST') {
+                    $script:creds += @{ name = 'cred-1' }
+                    return [pscustomobject]@{ StatusCode = 201; Content = '{"name":"cred-1"}' }
+                }
+                $json = @{ value = $script:creds } | ConvertTo-Json -Depth 5
+                [pscustomobject]@{ StatusCode = 200; Content = $json }
+            }
+
+            (Invoke-MtAzureRequest -RelativeUri 'applications/app-1/federatedIdentityCredentials' -Graph).value | Should -BeNullOrEmpty
+            $null = Invoke-MtAzureRequest -RelativeUri 'applications/app-1/federatedIdentityCredentials' -Method POST -Payload '{"name":"cred-1"}' -Graph
+            $afterWrite = Invoke-MtAzureRequest -RelativeUri 'applications/app-1/federatedIdentityCredentials' -Graph
+
+            @($afterWrite.value).Count | Should -Be 1
+            $afterWrite.value[0].name | Should -Be 'cred-1'
             Should -Invoke Invoke-AzRest -ModuleName Maester -Times 3 -Exactly
         }
 
@@ -139,7 +204,7 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
             Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
         }
 
-        It 'returns $null and does not cache when a paginated page returns 403' {
+        It 'preserves page 1 rows and nextLink without caching when a subsequent page returns 403' {
             Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
             Mock -ModuleName Maester Invoke-AzRest {
                 if ($Uri -eq 'https://management.azure.com/page2') {
@@ -148,8 +213,24 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
                 return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"a"}],"nextLink":"https://management.azure.com/page2"}' }
             }
 
-            Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/tables' | Should -BeNullOrEmpty
-            Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/tables' | Should -BeNullOrEmpty
+            $first = Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/tables'
+            $first.value.id | Should -Be @('a')
+            $first.nextLink | Should -Be 'https://management.azure.com/page2'
+
+            $second = Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/tables'
+            $second.value.id | Should -Be @('a')
+            $second.nextLink | Should -Be 'https://management.azure.com/page2'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 4 -Exactly
+        }
+
+        It 'throws and does not cache when pagination repeats a nextLink' {
+            Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
+            Mock -ModuleName Maester Invoke-AzRest {
+                [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"a"}],"nextLink":"https://management.azure.com/page2"}' }
+            }
+
+            { Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/loop' } | Should -Throw '*repeated nextLink*'
+            { Invoke-MtAzureRequest -RelativeUri 'subscriptions/sub1/loop' } | Should -Throw '*repeated nextLink*'
             Should -Invoke Invoke-AzRest -ModuleName Maester -Times 4 -Exactly
         }
 

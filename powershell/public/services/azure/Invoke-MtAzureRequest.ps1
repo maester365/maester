@@ -66,8 +66,22 @@
         $params['Payload'] = $Payload
     }
 
+    $azContext = $null
+    try {
+        $azContext = Get-AzContext -ErrorAction SilentlyContinue
+    } catch {
+        Write-Debug "Could not resolve AzContext: $_"
+    }
+    $contextTenant = if ($azContext -and $azContext.Tenant -and $azContext.Tenant.Id) { [string]$azContext.Tenant.Id } else { '' }
+    $contextAccount = if ($azContext -and $azContext.Account -and $azContext.Account.Id) { [string]$azContext.Account.Id } else { '' }
+    $contextArmEndpoint = if ($azContext -and $azContext.Environment -and $azContext.Environment.ResourceManagerUrl) { ([string]$azContext.Environment.ResourceManagerUrl).TrimEnd('/') } else { '' }
+
     if ($Graph) {
-        $baseUri = $((Get-AzContext).Environment.ExtendedProperties.MicrosoftGraphUrl)
+        $baseUri = if ($azContext -and $azContext.Environment -and $azContext.Environment.ExtendedProperties) {
+            $azContext.Environment.ExtendedProperties.MicrosoftGraphUrl
+        } else {
+            $null
+        }
         if ( -not $baseUri) { $baseUri = 'https://graph.microsoft.com' }
         if ($ApiVersion -ne 'v1.0' -and $ApiVersion -ne 'beta') { $ApiVersion = 'v1.0' }
 
@@ -100,10 +114,15 @@
 
     $eventService = if ($Graph) { 'Graph' } else { 'Azure' }
     $eventPath = if ($Graph) { [string]$params['Uri'] } else { $params['Path'] }
-    $cacheKey = if ($Graph) {
-        "GRAPH|$Method|$($params['Uri'].AbsoluteUri)"
+    $cacheNamespace = if ($Graph) {
+        "GRAPH|$contextTenant|$contextAccount|"
     } else {
-        "ARM|$Method|$($params['Path'].TrimStart('/'))"
+        "ARM|$contextTenant|$contextAccount|$contextArmEndpoint|"
+    }
+    $cacheKey = if ($Graph) {
+        "${cacheNamespace}$Method|$($params['Uri'].AbsoluteUri)"
+    } else {
+        "${cacheNamespace}$Method|$($params['Path'].TrimStart('/'))"
     }
 
     if ($Method -eq 'GET' -and -not $DisableCache -and $__MtSession -and $__MtSession.AzureCache -and $__MtSession.AzureCache.ContainsKey($cacheKey)) {
@@ -163,14 +182,9 @@
         }
 
         $expectedArmHost = $null
-        try {
-            $armUrl = (Get-AzContext -ErrorAction SilentlyContinue).Environment.ResourceManagerUrl
-            $armUri = $null
-            if ($armUrl -and [System.Uri]::TryCreate([string]$armUrl, [System.UriKind]::Absolute, [ref]$armUri)) {
-                $expectedArmHost = $armUri.Host
-            }
-        } catch {
-            Write-Debug "Could not resolve ARM host from AzContext: $_"
+        $armUri = $null
+        if ($contextArmEndpoint -and [System.Uri]::TryCreate($contextArmEndpoint, [System.UriKind]::Absolute, [ref]$armUri)) {
+            $expectedArmHost = $armUri.Host
         }
 
         $seenLinks = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
@@ -187,8 +201,7 @@
                 throw "Refusing to follow Azure Resource Manager nextLink for '$RelativeUri' pointing to unexpected host '$($nextUri.Host)'."
             }
             if (-not $seenLinks.Add($nextLink)) {
-                Write-Verbose "Stopping ARM pagination for '$RelativeUri' after encountering a repeated nextLink."
-                break
+                throw "Azure Resource Manager pagination for '$RelativeUri' encountered a repeated nextLink: '$nextLink'."
             }
 
             $pageCount++
@@ -202,8 +215,9 @@
             }
 
             if ($rawPage.StatusCode -in 401, 403) {
-                Write-Verbose "Azure Resource Manager answered $($rawPage.StatusCode) while paginating $RelativeUri; returning `$null."
-                return $null
+                Write-Verbose "Azure Resource Manager answered $($rawPage.StatusCode) while paginating $RelativeUri; returning partial page results with nextLink preserved and skipping cache."
+                $paginationComplete = $false
+                break
             }
             if ($rawPage.StatusCode -lt 200 -or $rawPage.StatusCode -ge 300) {
                 $pageErrDetail = ''
@@ -238,7 +252,7 @@
             $nextLink = if ($pageBody -and $pageBody.PSObject.Properties['nextLink']) { [string]$pageBody.nextLink } else { '' }
         }
 
-        if (-not [string]::IsNullOrWhiteSpace($nextLink) -and $pageCount -ge $maxPages) {
+        if (-not [string]::IsNullOrWhiteSpace($nextLink)) {
             $paginationComplete = $false
             $parsed.nextLink = $nextLink
         } else {
@@ -247,11 +261,21 @@
         $parsed | Add-Member -NotePropertyName value -NotePropertyValue $allValues.ToArray() -Force
     }
 
-    $isCacheable = $Method -eq 'GET' -and $paginationComplete -and $result.StatusCode -ge 200 -and $result.StatusCode -lt 300 -and
+    $isSuccessBody = $result.StatusCode -ge 200 -and $result.StatusCode -lt 300 -and
         -not ($parsed -is [pscustomobject] -and $parsed.PSObject.Properties['error'] -and $parsed.error)
-    if ($isCacheable -and $__MtSession) {
-        if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = @{} }
-        $__MtSession.AzureCache[$cacheKey] = $parsed
+    if ($Method -eq 'GET') {
+        if (-not $DisableCache -and $paginationComplete -and $isSuccessBody -and $__MtSession) {
+            if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
+            $__MtSession.AzureCache[$cacheKey] = $parsed
+        }
+    } elseif ($isSuccessBody -and $__MtSession -and $__MtSession.AzureCache) {
+        # Keep read-after-write behavior consistent for app/management commands (e.g. Add-MtMaesterAppFederatedCredential).
+        $getPrefix = "${cacheNamespace}GET|"
+        foreach ($existingKey in @($__MtSession.AzureCache.Keys)) {
+            if ($existingKey.StartsWith($getPrefix, [System.StringComparison]::Ordinal)) {
+                $__MtSession.AzureCache.Remove($existingKey)
+            }
+        }
     }
 
     return $parsed

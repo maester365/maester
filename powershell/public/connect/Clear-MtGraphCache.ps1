@@ -29,5 +29,5 @@
     $__MtSession.GraphCache = @{}
     # The requests Graph answered with 404 belong to the cache that was just replaced.
     $__MtSession.GraphNotFoundCache = $null
-    $__MtSession.AzureCache = @{}
+    $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
 }
