@@ -63,6 +63,14 @@
         [AllowEmptyString()]
         [string] $Name,
 
+        # An incremental read: the changes the delta query returned, shown when the type is done.
+        [Parameter()]
+        [object] $Changes,
+
+        # The incremental read failed and the type is read in full: drop what the incremental attempt set.
+        [Parameter()]
+        [switch] $FullRead,
+
         # Draw now.
         [Parameter()]
         [switch] $Force
@@ -72,6 +80,11 @@
     if (-not $state) { return }
     $current = $state.Current
     if ($current) {
+        if ($FullRead) {
+            $current.ReadKind = 'full'; $current.From = $null; $current.Total = $null; $current.TotalKind = 'objects'; $current.Changes = $null
+            $Force = $true
+        }
+        if ($PSBoundParameters.ContainsKey('Changes') -and $null -ne $Changes) { $current.Changes = [int]$Changes }
         if ($Phase) {
             if ($Phase -ne $current.Phase) { $current.Read = 0 }
             $current.Phase = $Phase

@@ -82,7 +82,7 @@
             default { $(if ($u) { '✗' } else { 'x' }), 'Failed' }
         }
         $text = "$($current.Label)  $(& $n $Objects) object$(if ($Objects -ne 1) { 's' })"
-        if ($current.ReadKind -eq 'incremental' -and $null -ne $current.Total) { $text += " ($(& $n $current.Total) changed since the last snapshot)" }
+        if ($current.ReadKind -eq 'incremental' -and $null -ne $current.Changes) { $text += " ($(& $n $current.Changes) changed since the last snapshot)" }
         if ($changes) { $text += "  +$(& $n $counter.Added) ~$(& $n $counter.Changed) -$(& $n $counter.Removed)" }
         if ($Status -ne 'complete') {
             $first = @($gapList | Select-Object -First 1)

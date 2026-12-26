@@ -103,7 +103,7 @@
     Write-MtConsoleLine " $totals"
     $label = { param($text) Format-MtConsoleText $text.PadRight(12) -Style Bold -Console $c }
     if (-not $compared) {
-        Write-MtConsoleLine " $(& $label 'Changes')$(Format-MtConsoleText 'First backup of these types in this store: the next run shows what changed.' -Style Dim -Console $c)"
+        Write-MtConsoleLine " $(& $label 'Changes')$(Format-MtConsoleText 'No type had an earlier snapshot to compare with (first backup in this store, another scope, or not read in full).' -Style Dim -Console $c)"
     } elseif ([int](& $get 'ComparedTypes') -lt [int]$Snapshot.Types) {
         $notCompared = [int]$Snapshot.Types - [int](& $get 'ComparedTypes')
         Write-MtConsoleLine " $(& $label 'Changes')$(Format-MtConsoleText "against the last snapshot that read each type; $(& $n $notCompared) type$(if ($notCompared -ne 1) { 's were' } else { ' was' }) not compared (first backup of it, another scope, or not read in full)" -Style Dim -Console $c)"

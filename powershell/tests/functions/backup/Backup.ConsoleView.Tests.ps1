@@ -188,6 +188,29 @@ Describe 'The console view' {
         }
     }
 
+    It 'keeps the changes of an incremental read apart from the objects it writes, and forgets them when it falls back to a full read' {
+        & (Get-Module Maester) {
+            $entry = [pscustomobject]@{ type = 'entra/user'; service = 'entra'; displayName = 'User'; tier = 'directory' }
+            $null = Start-MtBackupView -TenantId 't' -Path '/store' -Selection 'Users' -Type @($entry) -View None -Console ([pscustomobject]@{ Mode = 'Stream'; Unicode = $false })
+            Start-MtBackupViewType -Entry $entry -Index 1 -Read incremental -From 'snap1'
+            # One deletion and nothing to write: the write total is 0, the changes stay 1.
+            Update-MtBackupView -Total 1 -TotalKind changes -Changes 1
+            Update-MtBackupView -Phase write -Total 0 -TotalKind changes
+            $script:__MtBackupView.Current.Changes | Should -Be 1
+            $script:__MtBackupView.Current.Total | Should -Be 0
+
+            Start-MtBackupViewType -Entry $entry -Index 1 -Read incremental -From 'snap1'
+            Update-MtBackupView -Total 3 -TotalKind changes -Changes 3
+            Update-MtBackupView -FullRead
+            $current = $script:__MtBackupView.Current
+            $current.ReadKind | Should -Be 'full'
+            $current.From | Should -BeNullOrEmpty
+            $current.Total | Should -BeNullOrEmpty
+            $current.Changes | Should -BeNullOrEmpty
+            $current.TotalKind | Should -Be 'objects'
+        }
+    }
+
     It 'takes the total of a full read from @odata.count when it had none, and counts each object written' {
         & (Get-Module Maester) {
             $entry = [pscustomobject]@{ type = 'entra/user'; service = 'entra'; displayName = 'User'; tier = 'directory' }
@@ -332,7 +355,7 @@ Describe 'Write-MtBackupSummary' {
             TypeResults = @([pscustomobject]@{ Type = 'entra/named-location'; Service = 'Entra ID'; Status = 'complete'; Objects = 2; NewFiles = 2; Compared = $false; Added = 0; Changed = 0; Removed = 0; Unchanged = 0; Gaps = 0 })
         }
         $text = @(& (Get-Module Maester) { param($s, $c) Write-MtBackupSummary -Snapshot $s -Console $c -Compact } $snapshot $script:StreamConsole 6>&1 | ForEach-Object { [string]$_ }) -join "`n"
-        $text | Should -BeLike '*First backup of these types in this store*'
+        $text | Should -BeLike '*No type had an earlier snapshot to compare with*'
         $text | Should -Not -BeLike '*Service*Types*Objects*'
         $text | Should -Not -BeLike '*added*'
         $text | Should -BeLike "*Get-MtBackupObject -Path '/store' lists what was stored*"

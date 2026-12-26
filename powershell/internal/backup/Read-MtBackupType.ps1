@@ -168,7 +168,7 @@
             $filledCache = $true
             if ([string]::IsNullOrEmpty($changeRead.DeltaLink)) { throw 'Graph sent no delta link on the last page.' }
             # The total an incremental read shows is the changes the delta query returned, not the objects of the tenant.
-            Update-MtBackupView -Total $changeRead.Changes.Count -TotalKind changes
+            Update-MtBackupView -Total $changeRead.Changes.Count -TotalKind changes -Changes $changeRead.Changes.Count
 
             $previous = @{}
             foreach ($ref in @($DeltaBase.Record.objects)) { if ($ref) { $previous[[string]$ref.key] = $ref } }
@@ -263,6 +263,7 @@
             # older than the link it gets: that link could skip a change those responses miss, so it is not kept. A
             # delta query that failed (an expired token) cached nothing the full read asks for, so its link is kept.
             if ($filledCache) { $result.KeepLink = $false }
+            Update-MtBackupView -FullRead
         }
     }
 

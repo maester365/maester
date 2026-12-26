@@ -59,6 +59,7 @@
         Phase     = 'start'
         Detail    = $null
         Total     = $null
+        Changes   = $null
         TotalKind = if ($Read -eq 'incremental') { 'changes' } else { 'objects' }
         Read      = 0
         Done      = 0
