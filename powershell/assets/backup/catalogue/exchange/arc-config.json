@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/arc-config",
+  "displayName": "Arc config",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-ArcConfig",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-arcconfig",
+    "create": null,
+    "update": {
+      "command": "Set-ArcConfig"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOArcConfig"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

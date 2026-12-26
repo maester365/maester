@@ -1,0 +1,65 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/catalog-app",
+  "displayName": "Windows catalog app",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceAppManagement/mobileApps",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": "isof('microsoft.graph.win32CatalogApp') or isof('microsoft.graph.windowsAutoUpdateCatalogApp')",
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceAppManagement/mobileApps/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "DeviceManagementApps.Read.All",
+    "DeviceManagementRBAC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceAppManagement/mobileApps"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceAppManagement/mobileApps/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneMobileAppsAutoUpdateCatalogAppWindows10",
+    "IntuneMobileAppsWin32CatalogAppWindows10"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/meeting-policy",
+  "displayName": "Meeting policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsMeetingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsmeetingpolicy",
+    "create": {
+      "command": "New-CsTeamsMeetingPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsMeetingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsMeetingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

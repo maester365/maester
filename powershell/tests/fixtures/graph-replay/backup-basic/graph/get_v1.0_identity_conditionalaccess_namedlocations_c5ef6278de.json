@@ -1,0 +1,29 @@
+{
+  "note": "Backup: one IP named location.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/identity/conditionalaccess/namedlocations",
+    "key": "GET v1.0/identity/conditionalaccess/namedlocations"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#identity/conditionalAccess/namedLocations",
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.ipNamedLocation",
+          "displayName": "Contoso offices",
+          "id": "fa4efa4e-0000-4000-8000-00000000b001",
+          "ipRanges": [
+            {
+              "@odata.type": "#microsoft.graph.iPv4CidrRange",
+              "cidrAddress": "203.0.113.0/24"
+            }
+          ],
+          "isTrusted": true,
+          "modifiedDateTime": "2026-06-01T12:00:00.1200000Z"
+        }
+      ]
+    }
+  }
+}

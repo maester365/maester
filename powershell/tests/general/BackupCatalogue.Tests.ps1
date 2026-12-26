@@ -1,0 +1,149 @@
+﻿# The Maester Backup catalogue (docs/proposals/maester-backup.md, section 1): one JSON file per configuration type under
+# powershell/assets/backup/catalogue/<service>/<name>.json, written by build/backup/New-MtBackupCatalogue.ps1. These tests
+# keep every file to the schema and to the rules the schema cannot express. Regenerate the files rather than editing
+# them by hand.
+
+BeforeDiscovery {
+    $script:RepoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
+    $script:CatalogueFiles = @(Get-ChildItem -Path (Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue') -Recurse -File -Filter '*.json' |
+            Sort-Object FullName | ForEach-Object {
+                @{ Path = $_.FullName; Relative = $_.FullName.Substring($script:RepoRoot.Length + 1).Replace('\', '/') }
+            })
+}
+
+Describe 'Maester Backup catalogue' {
+    BeforeAll {
+        $script:RepoRoot = (Resolve-Path "$PSScriptRoot/../../..").Path
+        $script:CatalogueRoot = Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue'
+        $script:SchemaFile = Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue.schema.json'
+        # The shared service names of the repository layout (RepositoryLayout.Tests.ps1 and website/docs/contributing.md).
+        $script:ServiceNames = @(
+            'ad', 'azure', 'azure-devops', 'copilot', 'copilot-studio', 'defender', 'entra', 'exchange', 'fabric', 'foundry', 'github',
+            'global-secure-access', 'graph', 'intune', 'power-platform', 'purview', 'sharepoint', 'teams', 'xspm'
+        )
+        $script:Entries = @(Get-ChildItem -Path $script:CatalogueRoot -Recurse -File -Filter '*.json' | ForEach-Object {
+                [pscustomobject]@{
+                    Relative = $_.FullName.Substring($script:CatalogueRoot.Length + 1).Replace('\', '/')
+                    Entry    = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
+                }
+            })
+    }
+
+    It 'has a catalogue' {
+        $script:Entries.Count | Should -BeGreaterThan 100
+    }
+
+    It 'validates <Relative> against catalogue.schema.json' -ForEach $script:CatalogueFiles {
+        { Test-Json -Path $Path -SchemaFile (Join-Path $script:RepoRoot 'powershell/assets/backup/catalogue.schema.json') -ErrorAction Stop } |
+            Should -Not -Throw
+    }
+
+    It 'writes <Relative> as UTF-8 without a byte order mark, with LF line endings and a final newline' -ForEach $script:CatalogueFiles {
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+        ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) | Should -BeFalse
+        $text = [System.Text.Encoding]::UTF8.GetString($bytes)
+        $text | Should -Not -Match "`r"
+        $text | Should -Match "[^`n]`n$"
+    }
+
+    It 'stores each entry at catalogue/<type>.json' {
+        $offenders = @($script:Entries | Where-Object { "$($_.Entry.type).json" -cne $_.Relative } | ForEach-Object { "$($_.Relative): $($_.Entry.type)" })
+        $offenders | Should -BeNullOrEmpty -Because 'the file path is the type: catalogue/<service>/<name>.json'
+    }
+
+    It 'gives every entry its own type' {
+        $duplicates = @($script:Entries | Group-Object { $_.Entry.type } | Where-Object Count -GT 1 | ForEach-Object Name)
+        $duplicates | Should -BeNullOrEmpty
+    }
+
+    It 'names the service with a shared service name, the first part of the type' {
+        $offenders = @($script:Entries | Where-Object {
+                $_.Entry.service -cnotin $script:ServiceNames -or $_.Entry.type.Split('/')[0] -cne $_.Entry.service
+            } | ForEach-Object { "$($_.Relative): $($_.Entry.service)" })
+        $offenders | Should -BeNullOrEmpty -Because "services are named one of: $($script:ServiceNames -join ', ')"
+    }
+
+    It 'puts {id} in every child path' {
+        $offenders = @(foreach ($item in $script:Entries) {
+                foreach ($child in @($item.Entry.children)) { if ($child.path -notmatch '\{id\}') { "$($item.Relative): $($child.path)" } }
+            })
+        $offenders | Should -BeNullOrEmpty -Because '{id} is where the parent key goes'
+    }
+
+    It 'catalogues cmdlet and REST entries as not enabled' {
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -in 'cmdlet', 'rest' -and $_.Entry.enabled } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty -Because 'they wait for the shared REST transport (phase 1 runs Graph entries only)'
+    }
+
+    It 'asks only for read permissions in enabled Graph entries' {
+        # Get-MtGraphScope -Backup requests these permissions for a sign-in, so a backup never asks for one that can change data.
+        $offenders = @($script:Entries | Where-Object { $_.Entry.enabled -and $_.Entry.source.kind -eq 'graph' } | ForEach-Object {
+                $entry = $_
+                @($entry.Entry.permissions) | Where-Object { $_ -match 'ReadWrite' -or $_ -notmatch '^[\w-]+\.Read(Basic)?(\.[\w-]+)*$' } |
+                    ForEach-Object { "$($entry.Relative): $_" }
+            })
+        $offenders | Should -BeNullOrEmpty -Because 'a backup only reads; use the read permission Graph offers for the same data'
+    }
+
+    It 'gives a singleton an empty key and every other entry a key' {
+        $offenders = @($script:Entries | Where-Object { [bool]$_.Entry.source.singleton -ne ($_.Entry.key -eq '') } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'gives Graph entries a path relative to the API version root' {
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'graph' -and $_.Entry.source.path -match '^/(beta|v1\.0)/|^https?:' } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'reads each Graph path once' {
+        $duplicates = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'graph' } |
+                Group-Object { "$($_.Entry.source.path.ToLowerInvariant())|$($_.Entry.source.filter)" } | Where-Object Count -GT 1 | ForEach-Object Name)
+        $duplicates | Should -BeNullOrEmpty -Because 'resources that read the same endpoint share one entry'
+    }
+
+    It 'names each Microsoft365DSC resource in one entry at most' {
+        $duplicates = @($script:Entries | ForEach-Object { $_.Entry.m365dsc } | Group-Object | Where-Object Count -GT 1 | ForEach-Object Name)
+        # A resource that reads several endpoints is named by each of their entries.
+        $multi = @('O365OrgSettings', 'O365PeopleSettings', 'O365SearchAndIntelligenceConfigurations', 'SPORetentionLabelsSettings', 'SPOTenantSettings', 'ODSettings')
+        @($duplicates | Where-Object { $_ -notin $multi }) | Should -BeNullOrEmpty
+    }
+
+    It 'says where an entry was learned from Microsoft365DSC exactly when it names a resource' {
+        $offenders = @($script:Entries | Where-Object { ('m365dsc' -in $_.Entry.learnedFrom) -ne ([bool]@($_.Entry.m365dsc).Count) } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'reads by keys only in a Graph entry that is not a singleton, with no filter or expand' {
+        # keys is for an API with no list operation: each key is read as path/{key}, so a list query option means nothing.
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.PSObject.Properties['keys'] } | Where-Object {
+                $_.Entry.source.kind -ne 'graph' -or $_.Entry.source.singleton -or $_.Entry.source.filter -or $_.Entry.source.expand -or @($_.Entry.children).Count
+            } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty
+    }
+
+    It 'reads <Type> the way Graph accepts it' -ForEach @(
+        # Graph answers 400 without the filter.
+        @{ Type = 'entra/role-management-alert-configuration'; Check = { param($e) $e.source.filter -eq "scopeId eq '/' and scopeType eq 'DirectoryRole'" } }
+        # The list rejects $expand=items (400): the items are a child read for each policy set.
+        @{ Type = 'intune/policy-sets'; Check = { param($e) -not $e.source.expand -and @($e.children | Where-Object { $_.property -eq 'items' -and $_.path -eq '/deviceAppManagement/policySets/{id}/items' }).Count -eq 1 } }
+        # 404 NotFound when TLS inspection was never set up: not configured, not a gap.
+        @{ Type = 'global-secure-access/tls-certificate'; Check = { param($e) @($e.source.ignoreErrors) -contains '404 NotFound' } }
+        # Azure AD B2C APIs answer a tenant that is not a B2C tenant with an AADB2C error: not configured, not a gap.
+        @{ Type = 'entra/authentication-events-flow'; Check = { param($e) @($e.source.ignoreErrors) -contains '403 AADB2C' } }
+        @{ Type = 'entra/b2c-authentication-methods-policy'; Check = { param($e) @($e.source.ignoreErrors) -contains '403 AADB2C' } }
+        @{ Type = 'entra/identity-api-connector'; Check = { param($e) @($e.source.ignoreErrors) -contains '400 AADB2C99039' } }
+        # Windows 365 answers 403 accessDenied to a tenant with no Windows 365 licence, even with CloudPC.Read.All.
+        @{ Type = 'intune/alert-rule-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/azure-network-connection-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/cloud-provisioning-policy-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/role-assignment-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/role-definition-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        @{ Type = 'intune/user-settings-policy-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        # No list operation: each supported setting is read by its id; delegated permission only.
+        @{ Type = 'copilot/policy-setting'; Check = { param($e) @($e.source.keys).Count -ge 5 -and @($e.source.keys) -contains 'microsoft.copilot.allowwebsearch' -and $null -eq $e.restore.create } }
+    ) {
+        $entry = ($script:Entries | Where-Object { $_.Entry.type -eq $Type }).Entry
+        $entry | Should -Not -BeNullOrEmpty
+        & $Check $entry | Should -BeTrue
+    }
+}

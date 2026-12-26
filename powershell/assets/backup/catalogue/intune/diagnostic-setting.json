@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/diagnostic-setting",
+  "displayName": "Diagnostic setting",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/providers/microsoft.intune/diagnosticSettings",
+    "singleton": false,
+    "query": {
+      "api-version": "2017-04-01-preview"
+    }
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "IntuneDiagnosticSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

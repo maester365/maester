@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/work-location-detection-policy",
+  "displayName": "Work location detection policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsWorkLocationDetectionPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsworklocationdetectionpolicy",
+    "create": {
+      "command": "New-CsTeamsWorkLocationDetectionPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsWorkLocationDetectionPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsWorkLocationDetectionPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

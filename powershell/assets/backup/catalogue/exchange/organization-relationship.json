@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/organization-relationship",
+  "displayName": "Organization relationship",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-OrganizationRelationship",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-organizationrelationship",
+    "create": {
+      "command": "New-OrganizationRelationship"
+    },
+    "update": {
+      "command": "Set-OrganizationRelationship"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOOrganizationRelationship"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

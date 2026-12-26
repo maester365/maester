@@ -1,0 +1,23 @@
+{
+  "note": "Backup: the authorization policy, a singleton.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/authorizationpolicy",
+    "key": "GET beta/policies/authorizationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#policies/authorizationPolicy/$entity",
+      "allowInvitesFrom": "adminsAndGuestInviters",
+      "allowedToUseSSPR": true,
+      "defaultUserRolePermissions": {
+        "allowedToCreateApps": false,
+        "allowedToCreateSecurityGroups": false,
+        "permissionGrantPoliciesAssigned": []
+      },
+      "displayName": "Authorization Policy",
+      "id": "authorizationPolicy"
+    }
+  }
+}

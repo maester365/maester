@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maester.dev/schemas/backup/catalogue.schema.json",
+  "title": "Maester Backup catalogue entry",
+  "description": "One configuration type Maester Backup reads from a tenant. See docs/proposals/maester-backup.md, section 1. Written by build/backup/New-MtBackupCatalogue.ps1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "displayName", "service", "tier", "source", "key", "name", "children", "volatile", "redact", "references", "permissions", "restore", "enabled", "m365dsc", "learnedFrom"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "type": {
+      "description": "<service>/<name>, unique and never reused. The file is catalogue/<service>/<name>.json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "displayName": { "type": "string", "minLength": 1 },
+    "service": {
+      "description": "A service folder name from the repository layout rules.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "tier": {
+      "description": "config: always collected; directory: opt-in (phase 2).",
+      "enum": ["config", "directory"]
+    },
+    "source": {
+      "oneOf": [
+        { "$ref": "#/$defs/graphSource" },
+        { "$ref": "#/$defs/cmdletSource" },
+        { "$ref": "#/$defs/restSource" }
+      ]
+    },
+    "key": { "description": "The property that identifies an object; empty for a singleton.", "type": "string" },
+    "name": { "description": "The property shown to people; empty for a singleton.", "type": "string" },
+    "children": { "type": "array", "items": { "$ref": "#/$defs/child" } },
+    "volatile": { "description": "Properties left out of contentHash: names, or dotted paths through objects such as scheduleInfo.startDateTime (Graph returns the read time for a permanent assignment).", "$ref": "#/$defs/uniqueStrings" },
+    "redact": { "description": "Property names whose values are replaced with [redacted], at any depth.", "$ref": "#/$defs/uniqueStrings" },
+    "references": { "description": "JSON paths whose values are directory object ids (phase 2).", "$ref": "#/$defs/uniqueStrings" },
+    "permissions": { "description": "Application read permissions.", "$ref": "#/$defs/uniqueStrings" },
+    "restore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["docs", "create", "update", "notes"],
+      "properties": {
+        "docs": { "type": ["string", "null"], "pattern": "^https://" },
+        "create": { "$ref": "#/$defs/operation" },
+        "update": { "$ref": "#/$defs/operation" },
+        "notes": { "type": "string" }
+      }
+    },
+    "enabled": { "description": "false: catalogued but not collected yet.", "type": "boolean" },
+    "m365dsc": { "description": "The Microsoft365DSC resources the entry covers.", "$ref": "#/$defs/uniqueStrings" },
+    "learnedFrom": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["m365dsc", "entraexporter", "cipp", "maester", "zta"] }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "source": { "properties": { "kind": { "enum": ["cmdlet", "rest"] } } } } },
+      "then": { "properties": { "enabled": { "const": false } } }
+    }
+  ],
+  "$defs": {
+    "uniqueStrings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "stringsOrNull": {
+      "type": ["array", "null"],
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "graphSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "apiVersion", "path", "singleton", "select", "expand", "filter", "headers"],
+      "properties": {
+        "kind": { "const": "graph" },
+        "apiVersion": { "enum": ["v1.0", "beta"] },
+        "path": {
+          "description": "Relative to the API version root, starting with /. No query string: use select, expand and filter.",
+          "type": "string",
+          "pattern": "^/[^?{}]+$"
+        },
+        "singleton": { "type": "boolean" },
+        "select": { "$ref": "#/$defs/stringsOrNull" },
+        "expand": { "$ref": "#/$defs/stringsOrNull" },
+        "filter": { "type": ["string", "null"] },
+        "headers": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
+        "keys": { "description": "Optional, for an API with no list operation: the keys of the objects, each read as path/{key}. The read of a key that fails with an error in ignoreErrors is left out.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
+        "ignoreErrors": { "description": "Optional: errors of this source's own read that mean nothing is configured, so the type is stored empty instead of a gap. Each is an HTTP status and Graph error code (404 NotFound), an HTTP status, a Graph error code, or text of the error message.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 },
+        "notLicensedErrors": { "description": "Optional: errors of this source's own read that mean the tenant has no licence for the feature, so the gap is notLicensed rather than forbidden or failed. Same forms as ignoreErrors; prefer an HTTP status with a Graph error code (403 accessDenied).", "$ref": "#/$defs/uniqueStrings", "minItems": 1 }
+      }
+    },
+    "cmdletSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "endpoint", "command", "singleton", "parameters"],
+      "properties": {
+        "kind": { "const": "cmdlet" },
+        "endpoint": {
+          "description": "The service the cmdlet runs against over the shared REST transport.",
+          "enum": ["exchange", "compliance", "teams", "sharepoint", "places"]
+        },
+        "command": { "type": "string", "pattern": "^Get-[A-Za-z0-9]+$" },
+        "singleton": { "type": "boolean" },
+        "parameters": { "type": ["object", "null"] }
+      }
+    },
+    "restSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "endpoint", "path", "singleton", "query"],
+      "properties": {
+        "kind": { "const": "rest" },
+        "endpoint": {
+          "description": "The API host, named by the REST transport (for example azureResourceManager, powerPlatform, fabric).",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "path": {
+          "description": "Relative to the host. {placeholders} other than {id} name values the reader supplies.",
+          "type": "string",
+          "pattern": "^/"
+        },
+        "singleton": { "type": "boolean" },
+        "query": { "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+      }
+    },
+    "child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["property", "path", "apiVersion", "select", "single", "ids", "ignoreErrors"],
+      "properties": {
+        "property": { "description": "Stored on the object under this name.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+        "path": { "description": "{id} is the parent's key.", "type": "string", "pattern": "\\{id\\}" },
+        "apiVersion": { "enum": ["v1.0", "beta", null] },
+        "select": { "$ref": "#/$defs/stringsOrNull" },
+        "expand": { "$ref": "#/$defs/stringsOrNull" },
+        "single": { "description": "true: the path returns one object.", "type": "boolean" },
+        "ids": { "description": "true: store only the sorted ids of the entries.", "type": "boolean" },
+        "ignoreErrors": { "description": "Error codes or messages that mean not configured.", "$ref": "#/$defs/uniqueStrings" },
+        "query": { "description": "REST children: query parameters.", "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+      }
+    },
+    "operation": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "path"],
+          "properties": {
+            "method": { "enum": ["POST", "PATCH", "PUT"] },
+            "path": { "type": "string", "pattern": "^/" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["command"],
+          "properties": {
+            "command": { "type": "string", "pattern": "^[A-Z][a-z]+-[A-Za-z0-9]+$" }
+          }
+        }
+      ]
+    }
+  }
+}

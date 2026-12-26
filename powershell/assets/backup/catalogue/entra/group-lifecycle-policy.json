@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/group-lifecycle-policy",
+  "displayName": "Group lifecycle policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/groupLifecyclePolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Directory.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/grouplifecyclepolicy",
+    "create": {
+      "method": "POST",
+      "path": "/groupLifecyclePolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/groupLifecyclePolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADGroupLifecyclePolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

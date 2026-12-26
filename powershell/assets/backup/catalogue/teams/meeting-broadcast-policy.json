@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/meeting-broadcast-policy",
+  "displayName": "Meeting broadcast policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsMeetingBroadcastPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsmeetingbroadcastpolicy",
+    "create": {
+      "command": "New-CsTeamsMeetingBroadcastPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsMeetingBroadcastPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsMeetingBroadcastPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

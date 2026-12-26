@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "defender/sentinel-threat-intelligence-indicator",
+  "displayName": "Sentinel threat intelligence indicator",
+  "service": "defender",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.OperationalInsights/workspaces/{workspaceName}/providers/Microsoft.SecurityInsights/threatIntelligence/main/indicators",
+    "singleton": false,
+    "query": {
+      "api-version": "2024-03-01"
+    }
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SentinelThreatIntelligenceIndicator"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

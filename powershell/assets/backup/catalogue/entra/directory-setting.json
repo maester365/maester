@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/directory-setting",
+  "displayName": "Directory setting",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/settings",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Directory.Read.All",
+    "GroupSettings.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/directorysetting?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/settings"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/settings/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADGroupsNamingPolicy",
+    "AADGroupsSettings",
+    "AADPasswordRuleSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

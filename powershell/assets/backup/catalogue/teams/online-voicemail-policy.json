@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/online-voicemail-policy",
+  "displayName": "Online voicemail policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsOnlineVoicemailPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csonlinevoicemailpolicy",
+    "create": {
+      "command": "New-CsOnlineVoicemailPolicy"
+    },
+    "update": {
+      "command": "Set-CsOnlineVoicemailPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsOnlineVoicemailPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

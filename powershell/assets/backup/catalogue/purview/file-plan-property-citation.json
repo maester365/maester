@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "purview/file-plan-property-citation",
+  "displayName": "File plan property citation",
+  "service": "purview",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "compliance",
+    "command": "Get-FilePlanPropertyCitation",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-fileplanpropertycitation",
+    "create": {
+      "command": "New-FilePlanPropertyCitation"
+    },
+    "update": {
+      "command": "Set-FilePlanPropertyCitation"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SCFilePlanPropertyCitation"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

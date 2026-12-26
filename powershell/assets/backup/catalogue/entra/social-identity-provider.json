@@ -1,0 +1,52 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/social-identity-provider",
+  "displayName": "Social identity provider",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identity/identityProviders",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "clientSecret"
+  ],
+  "references": [],
+  "permissions": [
+    "IdentityProvider.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/identityproviderbase?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identity/identityProviders"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identity/identityProviders/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADSocialIdentityProvider"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}

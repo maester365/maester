@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/on-premises-synchronization",
+  "displayName": "On-premises synchronization settings",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/directory/onPremisesSynchronization",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "OnPremDirectorySynchronization.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/onpremisesdirectorysynchronization",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/directory/onPremisesSynchronization/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "entraexporter",
+    "maester"
+  ]
+}

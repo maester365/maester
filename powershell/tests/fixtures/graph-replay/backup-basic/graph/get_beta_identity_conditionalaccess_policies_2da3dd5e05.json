@@ -1,0 +1,74 @@
+{
+  "note": "Backup: two Conditional Access policies.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identity/conditionalAccess/policies",
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "exchangeActiveSync",
+              "other"
+            ],
+            "users": {
+              "excludeGroups": [
+                "fa4efa4e-0000-4000-8000-00000000a001"
+              ],
+              "excludeUsers": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "createdDateTime": "2026-01-10T08:00:00Z",
+          "displayName": "Block legacy authentication",
+          "grantControls": {
+            "builtInControls": [
+              "block"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-00000000ca01",
+          "modifiedDateTime": "2026-11-02T09:30:00Z",
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "users": {
+              "includeRoles": [
+                "62e90394-69f5-4237-9190-012177145e10"
+              ]
+            }
+          },
+          "createdDateTime": "2026-02-01T08:00:00Z",
+          "displayName": "Require MFA for admins",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-00000000ca02",
+          "modifiedDateTime": null,
+          "state": "enabledForReportingButNotEnforced"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/data-at-rest-encryption-policy",
+  "displayName": "Data at rest encryption policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-M365DataAtRestEncryptionPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-m365dataatrestencryptionpolicy",
+    "create": {
+      "command": "New-M365DataAtRestEncryptionPolicy"
+    },
+    "update": {
+      "command": "Set-M365DataAtRestEncryptionPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXODataAtRestEncryptionPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "type": "entra/authorization-policy",
+  "displayName": "Authorization policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/authorizationPolicy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": ["Policy.Read.All"],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authorizationpolicy",
+    "create": null,
+    "update": { "method": "PATCH", "path": "/policies/authorizationPolicy" },
+    "notes": "A singleton: it is updated, never created."
+  },
+  "enabled": true,
+  "m365dsc": ["AADAuthorizationPolicy"],
+  "learnedFrom": ["m365dsc"]
+}

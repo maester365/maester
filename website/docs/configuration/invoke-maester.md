@@ -189,6 +189,7 @@ on your own machine choose the same tests. See the
 | `-ExportCsv`, `-ExportExcel` | Adds a CSV or Excel file to the output folder. |
 | `-PassThru` | Returns the results as an object, for a script that goes on to read them. |
 | `-MailRecipient`, `-TeamId` and `-TeamChannelId`, `-TeamChannelWebhookUri` | Sends the results by mail or posts a summary to a Teams channel. See [Alerts](../alerts/readme.mdx). |
+| `-Backup`, `-BackupPath` | After the tests, takes a [Maester Backup](../backup/index.md) snapshot of the tenant's configuration with the same connection, in the store at `-BackupPath` (default `./maester-backup`). Off by default. A backup that fails writes a warning and does not fail the run. |
 
 See [Exporting results](../export-results.md) for the formats and the
 [result schema](../result-schema.md) for the object and the json file.

@@ -1,0 +1,42 @@
+{
+  "type": "intune/device-configuration",
+  "displayName": "Device configuration profile",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/deviceConfigurations",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/deviceConfigurations/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": ["lastModifiedDateTime", "version"],
+  "redact": [],
+  "references": [],
+  "permissions": ["DeviceManagementConfiguration.Read.All"],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/intune-deviceconfig-deviceconfiguration",
+    "create": { "method": "POST", "path": "/deviceManagement/deviceConfigurations" },
+    "update": { "method": "PATCH", "path": "/deviceManagement/deviceConfigurations/{id}" },
+    "notes": "Assignments are set with POST /deviceManagement/deviceConfigurations/{id}/assign."
+  },
+  "enabled": true,
+  "m365dsc": ["IntuneDeviceConfigurationPolicyWindows10"],
+  "learnedFrom": ["m365dsc"]
+}

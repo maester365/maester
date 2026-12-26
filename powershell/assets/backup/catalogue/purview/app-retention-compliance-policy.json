@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "purview/app-retention-compliance-policy",
+  "displayName": "App retention compliance policy",
+  "service": "purview",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "compliance",
+    "command": "Get-AppRetentionCompliancePolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-appretentioncompliancepolicy",
+    "create": {
+      "command": "New-AppRetentionCompliancePolicy"
+    },
+    "update": {
+      "command": "Set-AppRetentionCompliancePolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SCAppRetentionCompliancePolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

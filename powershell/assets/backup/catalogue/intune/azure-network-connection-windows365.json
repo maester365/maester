@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/azure-network-connection-windows365",
+  "displayName": "Azure network connection Windows 365",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/virtualEndpoint/onPremisesConnections",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "notLicensedErrors": [
+      "403 accessDenied"
+    ]
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "adDomainPassword"
+  ],
+  "references": [],
+  "permissions": [
+    "CloudPC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/virtualEndpoint/onPremisesConnections"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/virtualEndpoint/onPremisesConnections/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneAzureNetworkConnectionWindows365"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

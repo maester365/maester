@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/role-assignment-schedule",
+  "displayName": "Role assignment schedule",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/roleAssignmentSchedules",
+    "singleton": false,
+    "query": {
+      "api-version": "2020-10-01"
+    }
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "AzureRoleAssignmentScheduleRequest"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}
