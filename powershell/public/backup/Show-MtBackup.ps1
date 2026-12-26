@@ -50,6 +50,7 @@
     if (-not (Test-Path -LiteralPath $root -PathType Container)) {
         throw "There is no backup store in '$root'. Run Backup-MtTenant -Path '$Path' to create one."
     }
+    Write-Verbose "Opening the backup store in '$root'."
     $store = Get-MtBackupStore -Path $root
 
     if (-not $TenantId) {
@@ -76,5 +77,6 @@
     foreach ($product in @((Get-MtTaxonomy).Products)) {
         if ($product.Key -and $product.Name) { $productNames[$product.Key] = $product.Name }
     }
+    Write-Verbose "Browsing the backups of tenant $TenantId."
     [Maester.Engine.Backup.Browser.MtBackupBrowser]::Run($store, $TenantId, $productNames)
 }
