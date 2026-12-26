@@ -8,7 +8,7 @@ Access packages can grant Tier 0 directly (Entra role) or via groups (Tier 0 rol
 
 Passes only for a **role-assignable group (RAG)** or a cloud-only, assigned security group in a **restricted management administrative unit (RMAU)** with non-`Public` visibility. Dynamic, synced, mail-enabled security, and non-RAG Microsoft 365 groups fail. Users, transitive group chains, and attribute-only auto-assignment policies are outside this check (auto-assignment remains exposed to User Administrators).
 
-**Tier 0 scope:** Entra roles (Application, Cloud Application, Conditional Access, Domain Name, Global, Hybrid Identity, Identity Governance, Intune, Privileged Authentication, Privileged Role, Security Administrator, Partner Tier2 Support) and, when Azure is connected to the same tenant, **tenant root management group** Owner, User Access Administrator, and Role Based Access Control Administrator. Graph-only runs skip Azure; no references returns Not Applicable. Use `Connect-Maester -IncludePreview` to read PIM group eligibility.
+**Tier 0 scope:** Entra roles (Application, Cloud Application, Conditional Access, Domain Name, Global, Hybrid Identity, Identity Governance, Intune, Privileged Authentication, Privileged Role, Security Administrator, Partner Tier2 Support) and, when Azure is connected to the same tenant, Owner, User Access Administrator, and Role Based Access Control Administrator assignments at Azure **root scope (`/`)** or the **tenant root management group**. Graph-only runs skip Azure; no references returns Not Applicable. Use `Connect-Maester -IncludePreview` to read PIM group eligibility.
 
 #### Remediation action
 

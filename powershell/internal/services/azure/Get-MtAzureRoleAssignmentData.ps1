@@ -1,7 +1,7 @@
 ﻿function Get-MtAzureRoleAssignmentData {
     <#
     .SYNOPSIS
-    Reads active, eligible or policy assignments made at an exact Azure scope, excluding inherited assignments.
+    Reads active, eligible or policy assignments made at an exact Azure scope.
     #>
     [CmdletBinding()]
     param(
@@ -10,7 +10,10 @@
 
         [Parameter(Mandatory)]
         [ValidateSet('roleAssignments', 'roleEligibilityScheduleInstances', 'roleManagementPolicyAssignments')]
-        [string] $Collection
+        [string] $Collection,
+
+        # Includes assignments at Azure root scope when the requested scope is its tenant root management group.
+        [switch] $IncludeInheritedRoot
     )
 
     $request = @{
@@ -31,7 +34,10 @@
             if (-not $item.properties.scope -or -not $item.properties.roleDefinitionId) {
                 throw "Azure returned an incomplete $Collection entry."
             }
-            if ($item.properties.scope -eq $Scope) { $item.properties }
+            if ($item.properties.scope -eq $Scope -or
+                ($IncludeInheritedRoot -and $item.properties.scope -eq '/')) {
+                $item.properties
+            }
         }
         if (-not $page.nextLink) { break }
         if (-not $seen.Add($page.nextLink)) { throw "Azure repeated a continuation for $Collection." }

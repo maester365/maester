@@ -59,7 +59,8 @@
                 'f58310d9-a9f6-439a-9e8d-f62e7b41a168' = 'Role Based Access Control Administrator'
             }
             foreach ($collection in 'roleAssignments', 'roleEligibilityScheduleInstances') {
-                foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $root -Collection $collection) {
+                foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $root -Collection $collection `
+                        -IncludeInheritedRoot) {
                     $roleId = ($assignment.roleDefinitionId -split '/')[-1]
                     if (-not $azureRoles.ContainsKey($roleId)) { continue }
                     if (-not $assignment.principalType -or -not $assignment.principalId) {
@@ -77,7 +78,7 @@
                 }
             }
             $directGroupIds.UnionWith($azureGroups)
-            $coverage = 'Checked Entra ID and the Azure tenant root management group.'
+            $coverage = 'Checked Entra ID, Azure root scope (/), and the Azure tenant root management group.'
         }
     }
 

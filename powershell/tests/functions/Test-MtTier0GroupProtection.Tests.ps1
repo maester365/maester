@@ -109,6 +109,55 @@ Describe 'Tier 0 group protection' {
         }
     }
 
+    It 'Includes Azure role assignments made at root scope' {
+        InModuleScope Maester {
+            Mock Get-MtTenantContext { @{ TenantId = 'tenant'; Services = @{ Azure = $true } } }
+            Mock Invoke-MtAzureRequest {
+                if ($RelativeUri -like '*/roleAssignments') {
+                    @{
+                        value = @(@{
+                                properties = @{
+                                    scope            = '/'
+                                    roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9'
+                                    principalType    = 'Group'
+                                    principalId      = 'elevated'
+                                }
+                            })
+                    }
+                } else {
+                    @{ value = @() }
+                }
+            }
+            Mock Invoke-MtGraphRequest {
+                @{
+                    id = 'elevated'; displayName = 'Elevated group'; visibility = 'Private'; groupTypes = @()
+                    onPremisesSyncEnabled = $false; securityEnabled = $true; mailEnabled = $false
+                    isAssignableToRole = $false; isManagementRestricted = $false
+                }
+            } -ParameterFilter { $RelativeUri -eq 'groups' }
+            Mock Invoke-MtGraphRequest { @() } -ParameterFilter {
+                $RelativeUri -eq 'identityGovernance/privilegedAccess/group/eligibilityScheduleInstances' -or
+                $RelativeUri -like 'groups/*/transitiveMembers/microsoft.graph.group'
+            }
+            Mock Invoke-MtGraphRequest {
+                if ($Filter -like "*scopeType eq 'DirectoryRole'") {
+                    @(@{ roleDefinitionId = 'unrelated' })
+                } else {
+                    @()
+                }
+            } -ParameterFilter { $RelativeUri -eq 'policies/roleManagementPolicyAssignments' }
+
+            Test-MtTier0PimGroup | Should -BeFalse
+            Should -Invoke Invoke-MtAzureRequest -Times 1 -Exactly -ParameterFilter {
+                $RelativeUri -like '*/roleAssignments' -and $Filter -eq 'atScope()'
+            }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter {
+                $Result -match 'Active Azure root User Access Administrator' -and
+                $Result -match '\[Elevated group\]'
+            }
+        }
+    }
+
     It 'Filters Entra role assignments to the directory root and skips deleted principals' {
         InModuleScope Maester {
             $root = @{

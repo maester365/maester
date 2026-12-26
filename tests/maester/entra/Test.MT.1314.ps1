@@ -26,7 +26,8 @@
         License            = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Permission         = ('Graph:Scope:Directory.Read.All', 'Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:PrivilegedEligibilitySchedule.Read.AzureADGroup', 'Graph:Scope:RoleManagementPolicy.Read.AzureADGroup'),
         Lifecycle          = 'Preview',
-        Author             = 'JeremyFinney-lgtm'
+        Author             = 'JeremyFinney-lgtm',
+        Contributor        = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -49,7 +50,8 @@
         }
 
         if ($scope.AzureRoot) {
-            foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $scope.AzureRoot -Collection roleManagementPolicyAssignments) {
+            foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $scope.AzureRoot `
+                    -Collection roleManagementPolicyAssignments -IncludeInheritedRoot) {
                 $name = $scope.AzureRoles[($assignment.roleDefinitionId -split '/')[-1]]
                 if (-not $name) { continue }
                 $rules = $assignment.effectiveRules
