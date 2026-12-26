@@ -184,6 +184,7 @@ Describe 'Test-MtBackupCachedRead' {
         @{ Name = 'a backup read of another collection'; Key = 'https://graph.microsoft.com/v1.0/groupLifecyclePolicies_[Json]_{t}'; Expected = $false }
         @{ Name = 'a backup read in another API version'; Key = 'https://graph.microsoft.com/beta/groups_[Json]_{t}'; Expected = $false }
         @{ Name = 'a backup read through an endpoint with a base path'; Key = 'https://proxy.contoso.example/graph/v1.0/groups?$select=id_[Json]_{t}'; Expected = $true }
+        @{ Name = 'a backup read through an endpoint with an underscore in its base path'; Key = 'https://proxy.contoso.example/graph_proxy/v1.0/groups_[Json]_{t}'; Expected = $true }
         @{ Name = 'a backup read of a user''s groups (another collection)'; Key = 'https://graph.microsoft.com/v1.0/users/u1/groups_[Json]_{t}'; Expected = $false }
     ) {
         InModuleScope Maester -Parameters @{ Key = $Key; Expected = $Expected } {
@@ -405,8 +406,27 @@ Describe 'Read-MtBackupType with a delta query' {
             $read.Status | Should -Be 'complete'
             $read.Delta.read | Should -Be 'full'
             $read.Delta.link | Should -Match 'deltatoken=fresh$'
+            # The attempt read objects by id before it fell back, so the full read could reuse them from the cache.
+            $read.KeepLink | Should -BeFalse
             $read.Refs.Count | Should -Be 0
             $read.Objects[0].Value.ToJsonString() | Should -Be '{"id":"g1","displayName":"One","members":[],"owners":[]}'
+        }
+    }
+
+    It 'keeps the full read''s link when the incremental attempt failed at the delta query (an expired token)' {
+        InModuleScope Maester -Parameters @{ Entry = $script:Entry } {
+            $previous = [pscustomobject]@{
+                SnapshotId = 'previous'; Baseline = 'x'; Link = @{ RelativeUri = 'groups/delta'; QueryParameters = @{ '$deltatoken' = 'old' } }
+                Record = [pscustomobject]@{ objects = @([pscustomobject]@{ key = 'g1'; name = 'One'; sha256 = 'sha-g1'; contentHash = 'hash-g1' }) }
+            }
+            Mock Read-MtBackupDelta -ParameterFilter { $Link } { throw 'Graph answered 410 Gone: the delta token expired.' }
+            Mock Read-MtBackupDelta -ParameterFilter { -not $Link } { [pscustomobject]@{ Changes = [ordered]@{ g1 = [pscustomobject]@{ Removed = $false; Children = @{} } }; DeltaLink = 'https://graph.microsoft.com/v1.0/groups/delta?$deltatoken=fresh'; Items = 1 } }
+            Mock Read-MtBackupGraphChild { @{} }
+            Mock Invoke-MtGraphRequest { '{"id":"g1","displayName":"One"}' }
+            $read = Read-MtBackupType -Entry $Entry -DeltaBase $previous -Store 'store'
+            $read.Delta.read | Should -Be 'full'
+            $read.Delta.link | Should -Match 'deltatoken=fresh$'
+            $read.KeepLink | Should -BeTrue
         }
     }
 
