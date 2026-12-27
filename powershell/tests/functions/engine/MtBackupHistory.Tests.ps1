@@ -7,11 +7,12 @@
 
     # Writes one snapshot. $Objects: @{ Key; Json } written as the type's objects; $Status: the type's status.
     function Write-TestSnapshot {
-        param($Store, [string] $Time, [object[]] $Objects = @(), [string] $Status = 'complete', [string] $Tenant = $script:tenant, [string] $Scope)
+        param($Store, [string] $Time, [object[]] $Objects = @(), [string] $Status = 'complete', [string] $Tenant = $script:tenant, [string] $Scope,
+            [string[]] $Volatile = @('modifiedDateTime'))
         $id = "$($Time)_$Tenant"
         $refs = @(if ($Status -in 'complete', 'partial') {
                 foreach ($o in $Objects) {
-                    $Store.WriteObject($script:type, 'beta', '/identity/conditionalAccess/policies', $o.Key, "Policy $($o.Key)", $o.Json, [string[]]@('modifiedDateTime'))
+                    $Store.WriteObject($script:type, 'beta', '/identity/conditionalAccess/policies', $o.Key, "Policy $($o.Key)", $o.Json, [string[]]$Volatile)
                 }
             })
         $manifest = [ordered]@{
@@ -38,6 +39,21 @@
 }
 
 Describe 'MtBackupHistory.GetHistory' {
+    It 'keeps one version when a property became volatile between two snapshots and nothing else changed' {
+        $store = New-TestStore
+        $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = '{"id":"p1","state":"enabled","version":1}' })
+        $s2 = Write-TestSnapshot -Store $store -Time '20261202T010000Z' -Objects @(@{ Key = 'p1'; Json = '{"id":"p1","state":"enabled","version":2}' }) -Volatile @('modifiedDateTime', 'version')
+        $s3 = Write-TestSnapshot -Store $store -Time '20261203T010000Z' -Objects @(@{ Key = 'p1'; Json = '{"id":"p1","state":"enabled","version":3}' }) -Volatile @('modifiedDateTime', 'version')
+        $s4 = Write-TestSnapshot -Store $store -Time '20261204T010000Z' -Objects @(@{ Key = 'p1'; Json = '{"id":"p1","state":"disabled","version":4}' }) -Volatile @('modifiedDateTime', 'version')
+
+        $history = [Maester.Engine.Backup.MtBackupHistory]::GetHistory($store, $script:tenant, $script:type, 'p1', $null)
+        $history.Versions.Count | Should -Be 2
+        $history.Versions[0].SnapshotIds | Should -Be @($s1, $s2, $s3)
+        $history.Versions[1].Change | Should -Be 'Changed'
+        $history.Versions[1].Paths | Should -Be @('state')
+        $history.Versions[1].FirstSnapshotId | Should -Be $s4
+    }
+
     It 'groups snapshots with the same content hash into one version, whatever the volatile properties' {
         $store = New-TestStore
         $s1 = Write-TestSnapshot -Store $store -Time '20261201T010000Z' -Objects @(@{ Key = 'p1'; Json = (Get-Policy -State 'enabled' -Modified '2026-12-01T00:00:00Z') })

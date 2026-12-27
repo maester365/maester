@@ -315,8 +315,8 @@
             Children = @(@{ Property = 'settings'; Path = '/deviceManagement/configurationPolicies/{id}/settings' })
             Volatile = @('settingCount', 'isAssigned')
         }
-        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Redact = @('kioskModeExitCode', 'password', 'preSharedKey', 'sharedSecret') }
-        'graph:devicemanagement/devicecompliancepolicies' = @{ Name = 'device-compliance-policy'; Expand = @('scheduledActionsForRule($expand=scheduledActionConfigurations)') }
+        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Volatile = @('version'); Redact = @('kioskModeExitCode', 'password', 'preSharedKey', 'sharedSecret') }
+        'graph:devicemanagement/devicecompliancepolicies' = @{ Name = 'device-compliance-policy'; Volatile = @('version'); Expand = @('scheduledActionsForRule($expand=scheduledActionConfigurations)') }
         'graph:devicemanagement/deviceenrollmentconfigurations' = @{ Name = 'device-enrollment-configuration' }
         'graph:devicemanagement/reusablepolicysettings' = @{ Name = 'reusable-policy-setting'; NoAssignments = $true }
         'graph:devicemanagement/settings' = @{ Name = 'device-management-settings'; Singleton = $true; DisplayName = 'Intune tenant settings' }

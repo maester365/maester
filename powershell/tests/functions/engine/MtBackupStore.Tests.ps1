@@ -330,6 +330,36 @@ Describe 'MtBackupDiff.Compare' {
     }
 }
 
+Describe 'MtBackupDiff.Compare when a property became volatile between two snapshots' {
+    It 'Reports no change for an object that differs only in the newly volatile property' {
+        $store = [Maester.Engine.Backup.MtBackupStore]::Open((Join-Path $TestDrive 'newly-volatile'))
+        # Before the catalogue made version volatile, version was in the content hash; after, it is not.
+        $old = Write-TestPolicy -Store $store -Key 'p' -Json '{"id":"p","state":"on","version":3}'
+        $new = Write-TestPolicy -Store $store -Key 'p' -Json '{"id":"p","state":"on","version":4}' -Volatile @('modifiedDateTime', 'version')
+        $old.ContentHash | Should -Not -Be $new.ContentHash -Because 'the two envelopes name different volatile properties'
+        $fromId = "20261225T010000Z_$script:tenant"
+        $toId = "20261226T010000Z_$script:tenant"
+        $null = $store.WriteManifest((New-TestManifest -SnapshotId $fromId -Objects $old))
+        $null = $store.WriteManifest((New-TestManifest -SnapshotId $toId -Objects $new))
+
+        [Maester.Engine.Backup.MtBackupDiff]::Compare($store, $fromId, $toId) | Should -BeNullOrEmpty
+    }
+
+    It 'Still reports a real change made in the same snapshot' {
+        $store = [Maester.Engine.Backup.MtBackupStore]::Open((Join-Path $TestDrive 'newly-volatile-changed'))
+        $old = Write-TestPolicy -Store $store -Key 'p' -Json '{"id":"p","state":"on","version":3}'
+        $new = Write-TestPolicy -Store $store -Key 'p' -Json '{"id":"p","state":"off","version":4}' -Volatile @('modifiedDateTime', 'version')
+        $fromId = "20261225T010000Z_$script:tenant"
+        $toId = "20261226T010000Z_$script:tenant"
+        $null = $store.WriteManifest((New-TestManifest -SnapshotId $fromId -Objects $old))
+        $null = $store.WriteManifest((New-TestManifest -SnapshotId $toId -Objects $new))
+
+        $changes = @([Maester.Engine.Backup.MtBackupDiff]::Compare($store, $fromId, $toId))
+        $changes.Count | Should -Be 1
+        $changes[0].Paths | Should -Be @('state')
+    }
+}
+
 Describe 'MtBackupDiff.Compare with types that were not read in full' {
     BeforeAll {
         $script:store = [Maester.Engine.Backup.MtBackupStore]::Open((Join-Path $TestDrive 'status'))
