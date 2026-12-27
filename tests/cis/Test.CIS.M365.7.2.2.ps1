@@ -1,49 +1,55 @@
-﻿function Test-MtCisSpoB2BIntegration {
+﻿function Test-MtCisSpoExternalContentSharing {
     <#
     .SYNOPSIS
-        Ensure SharePoint and OneDrive integration with Azure AD B2B is enabled
+        Ensure external content sharing is restricted
 
     .DESCRIPTION
-        7.2.2 (L1) Ensure SharePoint and OneDrive integration with Azure AD B2B is enabled
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (7.2.2, L1)
+        Checks that SharePoint Online external sharing is limited to guests that already exist in the
+        tenant, or is turned off.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (7.2.2, L1)
 
     .EXAMPLE
-        Test-MtCisSpoB2BIntegration
+        Test-MtCisSpoExternalContentSharing
 
-        Returns true if SharePoint and OneDrive integration with Azure AD B2B is enabled
+        Returns true if external content sharing is restricted to authenticated guests or disabled.
 
     .LINK
-        https://maester.dev/docs/commands/Test-MtCisSpoB2BIntegration
+        https://maester.dev/docs/commands/Test-MtCisSpoExternalContentSharing
     #>
     [MaesterTest(
         Id = 'CIS.M365.7.2.2',
-        Title = 'Ensure SharePoint and OneDrive integration with Azure AD B2B is enabled',
+        Title = 'Ensure external content sharing is restricted',
         Product = 'sharepoint',
-        RelatedProduct = 'entra',
         Feature = 'external-sharing',
         Area = 'external-access',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        UserImpact = 'Low',
+        UserImpact = 'Medium',
         ImplementationCost = 'Low',
-        Mitre = ('T1078.004', 'T1213.002'),
-        Control = 'cis-m365:7.2.2',
+        Mitre = ('T1213.002', 'T1530'),
+        Control = ('cis-m365:7.2.2', 'nist-800-53-r5:AC-21'),
         Service = 'SharePointOnline',
-        Author = 'Mynster9361'
+        Author = 'JeremyFinney-lgtm'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
-    Write-Verbose "Testing SharePoint Entra B2B integration..."
 
-    $return = $true
+    Write-Verbose 'Test-MtCisSpoExternalContentSharing: Checking the tenant sharing capability'
     $spoTenant = Get-MtSpo
-    if ($spoTenant.EnableAzureADB2BIntegration) {
-        $testResult = "Well done. Your SharePoint tenant is integrated with Microsoft Entra B2B."
+    $setting = $spoTenant.SharingCapability
+    $testResult = $setting -in @('ExternalUserSharingOnly', 'ExistingExternalUserSharingOnly', 'Disabled')
+
+    $displayValue = if ($null -eq $setting) { 'Not found' } else { $setting }
+    $resultMarkdown = if ($testResult) {
+        "Well done. External sharing in SharePoint Online is restricted to authenticated guests or disabled.`n`n"
     } else {
-        $testResult = "Your SharePoint tenant is not integrated with Microsoft Entra B2B."
-        $return = $false
+        "External sharing in SharePoint Online allows anyone to receive content, which is not restricted.`n`n"
     }
-    Add-MtTestResultDetail -Result $testResult
-    return $return
+    $resultMarkdown += "| Setting | Value | Result |`n"
+    $resultMarkdown += "| --- | --- | --- |`n"
+    $resultMarkdown += "| SharingCapability | $displayValue | $(if ($testResult) { 'Pass' } else { 'Fail' }) |"
+
+    Add-MtTestResultDetail -Result $resultMarkdown
+    return $testResult
 }

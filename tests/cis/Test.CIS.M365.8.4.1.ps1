@@ -6,7 +6,7 @@
     .DESCRIPTION
     The Teams org-wide app settings should not let users install and use third-party or custom apps by default,
     and should not let users interact with custom apps in preview.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.4.1, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.4.1, L1)
 
     .EXAMPLE
     Test-MtCisThirdPartyAndCustomApps

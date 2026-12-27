@@ -61,7 +61,7 @@ If you block Android Enterprise work profile enrollment on personal devices, onl
 
 * [Microsoft Intune admin center - Enrollment restrictions](https://intune.microsoft.com/#view/Microsoft_Intune_Enrollment/EnrollmentRestrictionsMenuBlade/~/overview)
 * [Set enrollment restrictions in Microsoft Intune](https://learn.microsoft.com/intune/intune-service/enrollment/enrollment-restrictions-set)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 4.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 4.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

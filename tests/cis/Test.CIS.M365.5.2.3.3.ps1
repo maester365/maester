@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that Microsoft Entra password protection is enabled for on-premises Active Directory Domain Services and runs in enforced mode, so that banned passwords are rejected for on-premises password changes too.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.3, L1)
 
     .EXAMPLE
         Test-MtCisPasswordProtectionOnPremises
