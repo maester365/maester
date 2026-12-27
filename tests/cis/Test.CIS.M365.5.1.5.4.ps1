@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the default app management policy is enabled and that its password lifetime restriction is enabled, its restriction date is reached, no application or service principal was created before that date, and it is limited to the allowed number of days for both applications and service principals.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.5.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.5.4, L1)
 
     .EXAMPLE
         Test-MtCisAppPasswordLifetime

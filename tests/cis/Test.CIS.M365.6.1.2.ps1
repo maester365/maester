@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks every user mailbox and passes when auditing is enabled and the audited actions for administrators, delegates and owners include the recommended set, including MailItemsAccessed and the actions that change mail and rules.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.1.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.1.2, L1)
 
     .EXAMPLE
         Test-MtCisMailboxAuditAction

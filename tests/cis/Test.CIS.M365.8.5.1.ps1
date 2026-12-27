@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy does not allow anonymous users to join meetings.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.1, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.1, L2)
 
     .EXAMPLE
         Test-MtCisTeamsAnonymousJoin

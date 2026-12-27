@@ -17,7 +17,7 @@ Creating the labels is only the first step. A label policy makes them available 
 * [Microsoft Purview portal - Label policies](https://purview.microsoft.com/informationprotection/labelpolicies)
 * [Create and publish sensitivity labels](https://learn.microsoft.com/purview/create-sensitivity-labels)
 * [Learn about sensitivity labels](https://learn.microsoft.com/purview/sensitivity-labels)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 3.3.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 3.3.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

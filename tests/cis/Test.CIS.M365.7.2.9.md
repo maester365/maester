@@ -1,44 +1,31 @@
-7.2.9 (L1) Ensure guest access to a site or OneDrive will expire automatically
+Guests who sign in with a one-time verification code prove access by reading an email sent to their address. If the verification is not repeated for a long time, a guest whose mailbox or account has been compromised keeps access to shared SharePoint content without a new check.
 
-This policy setting configures the expiration time for each guest that is invited to the SharePoint site or with whom users share individual files and folders with.
+Requiring guests to verify again every 15 days or less limits how long a stale or compromised guest account keeps working. Guests sign in again with a new code each time, which is a small extra step for them.
 
-The recommended state is **30**. This is the minimum value SharePoint allows for this setting.
+#### Remediation action
 
-## Rationale
+1. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
+2. Go to **Policies** > **Sharing**.
+3. Expand **More external sharing settings**.
+4. Select **People who use a verification code must reauthenticate after this many days** and enter **15** or fewer.
+5. Select **Save**.
 
-This setting ensures that guests who no longer need access to the site or link no longer have access after a set period of time. Allowing guest access for an indefinite amount of time could lead to loss of data confidentiality and oversight.
+In commercial tenants, Microsoft Entra B2B integration is enabled by default for new external sharing, and Entra guest settings take precedence over these SharePoint values for new guests. Microsoft began retiring SharePoint OTP for commercial tenants in October 2026; Microsoft Entra B2B email OTP remains supported. This test still audits the SharePoint values specified by CIS 7.2.9 and does not check the Entra B2B authentication or reauthentication policy. See CIS 5.2.3.7 for the recommended Email OTP configuration.
 
->Note: Guest membership applies at the Microsoft 365 group level. Guests who have permission to view a SharePoint site or use a sharing link may also have access to a Microsoft Teams team or security group.
-
-## Impact
-
-Site collection administrators will have to renew access to guests who still need access after 30 days. They will receive an e-mail notification once per week about guest access that is about to expire.
-
->Note: The guest expiration policy only applies to guests who use sharing links or guests who have direct permissions to a SharePoint site after the guest policy is enabled. The guest policy does not apply to guest users that have pre-existing permissions or access through a sharing link before the guest expiration policy is applied.
-
-## Remediation
-
-1. Navigate to [SharePoint admin center](https://admin.microsoft.com/sharepoint)
-2. Click to expand **Policies** > **Sharing**.
-3. Scroll to and expand **More external sharing settings.**
-4. Set **Guest access to a site or OneDrive will expire automatically after this many days** to ***30***
-
-### PowerShell
-
-1. Connect to SharePoint Online using `Connect-SPOService`
-2. Run the following command:
+To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run:
 
 ```powershell
-Set-SPOTenant -ExternalUserExpireInDays 30 -ExternalUserExpirationRequired $True
+Set-PnPTenant -EmailAttestationRequired $true -EmailAttestationReAuthDays 15
 ```
 
->Default Value: ExternalUserExpirationRequired $false, ExternalUserExpireInDays 60 days
+#### Related links
 
-## Related Links
-
-* [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off#change-the-organization-level-external-sharing-setting)
-* [Managing SharePoint Online Security: A Team Effort](https://learn.microsoft.com/microsoft-365/community/sharepoint-security-a-team-effort)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 487](https://www.cisecurity.org/benchmark/microsoft_365)
+* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+* [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off)
+* [Email one-time passcode authentication for B2B guest users](https://learn.microsoft.com/entra/external-id/one-time-passcode)
+* [Microsoft Entra B2B integration and SharePoint OTP retirement](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
+* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.9](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

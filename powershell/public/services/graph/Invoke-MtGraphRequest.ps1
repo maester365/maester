@@ -235,16 +235,19 @@
             if (!$RawOutput -and $hasValueProperty) {
                 $dataContextName = '@odata.context'
                 foreach ($result in $results.value) {
+                    $outputResult = $result
                     if ($result -is [hashtable]) {
                         if (!$result.ContainsKey($dataContextName)) {
-                            $result.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
+                            $outputResult = $result.Clone()
+                            $outputResult.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
                         }
                     } else {
-                        if (![bool]$results.PSObject.Properties[$dataContextName]) {
-                            $result | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
+                        if (!$result.PSObject.Properties[$dataContextName]) {
+                            $outputResult = $result.PSObject.Copy()
+                            $outputResult | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
                         }
                     }
-                    Write-Output $result
+                    Write-Output $outputResult
                 }
             } else { Write-Output $results }
         }
@@ -301,7 +304,12 @@
                         $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
                     }
                 }
-            } elseif ($QueryParameters) { [hashtable] $finalQueryParameters = $QueryParameters }
+            } elseif ($QueryParameters) {
+                [hashtable] $finalQueryParameters = @{}
+                foreach ($ParameterName in $QueryParameters.Keys) {
+                    $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
+                }
+            }
             else { [hashtable] $finalQueryParameters = @{ } }
             if ($Select) { $finalQueryParameters['$select'] = $Select -join ',' }
             if ($Filter) { $finalQueryParameters['$filter'] = $Filter }

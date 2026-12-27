@@ -18,6 +18,11 @@
 
     Returns true if none of the monitored high-privilege service principals can be used by any user.
 
+    .EXAMPLE
+    Test-MtHighPrivilegeServicePrincipalsForAllUsers -MonitoredAppIds '04b07795-8ddb-461a-bbee-02f9e1bf7b46' -AcceptDisabled
+
+    Checks only Azure CLI, and accepts a disabled service principal that does not require assignment.
+
     .LINK
     https://maester.dev/docs/commands/Test-MtHighPrivilegeServicePrincipalsForAllUsers
     #>
@@ -40,7 +45,13 @@
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'This test checks multiple service principals.')]
     [OutputType([bool])]
     param(
+        # Application IDs to check instead of the built-in list. An application that is not in the built-in list is
+        # named after its service principal.
+        [string[]] $MonitoredAppIds,
 
+        # Accept a disabled service principal that does not require assignment, as CIS M365 5.1.5.9 does. By default it
+        # needs attention, because it would be open to all users the moment it is enabled again.
+        [switch] $AcceptDisabled
     )
 
     Write-Verbose 'Test-MtHighPrivilegeServicePrincipalsForAllUsers: Checking high-privilege first-party service principals for open assignment'
@@ -56,6 +67,13 @@
         [pscustomobject]@{ AppId = '9bc3ab49-b65d-410a-85ad-de819febfddc'; Name = 'Microsoft SharePoint Online Management Shell'; Reason = 'Grants full SharePoint Online tenant admin impersonation - site collections, sharing policy.' }
         [pscustomobject]@{ AppId = '9cee029c-6210-4654-90bb-17e6e9d36617'; Name = 'Power Platform CLI'; Reason = 'Holds Application.ReadWrite.All - can impersonate other app registrations to escalate privileges.' }
     )
+
+    if ($MonitoredAppIds) {
+        $highPrivilegeApps = @(foreach ($id in $MonitoredAppIds) {
+                $known = $highPrivilegeApps | Where-Object { $_.AppId -eq $id } | Select-Object -First 1
+                if ($known) { $known } else { [pscustomobject]@{ AppId = $id; Name = $id; Reason = 'Listed by the caller.' } }
+            })
+    }
 
     $appIdFilter = ($highPrivilegeApps.AppId | ForEach-Object { "appId eq '$_'" }) -join ' or '
 
@@ -101,7 +119,7 @@
                 Name           = $spn.displayName
                 AppId          = $spn.appId
                 Status         = $status
-                NeedsAttention = -not $assignmentRequired
+                NeedsAttention = -not $assignmentRequired -and -not ($AcceptDisabled -and $spn.accountEnabled -eq $false)
                 SpnLink        = "$($entraPortalUrl)#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Properties/objectId/$($spn.id)/appId/$($spn.appId)"
                 Reason         = $app.Reason
             }
@@ -124,7 +142,7 @@
     $return = $needsAttentionCount -eq 0
 
     if ($return) {
-        $testResultMarkdown = "Well done. All monitored high-privilege first-party service principals present in this tenant require explicit user assignment.`n`n"
+        $testResultMarkdown = if ($AcceptDisabled) { "Well done. All monitored high-privilege first-party service principals present in this tenant require explicit user assignment or are disabled.`n`n" } else { "Well done. All monitored high-privilege first-party service principals present in this tenant require explicit user assignment.`n`n" }
         $testResultMarkdown += & $buildAppTable $appRows
     } else {
         $otherRows = $appRows | Where-Object { -not $_.NeedsAttention }

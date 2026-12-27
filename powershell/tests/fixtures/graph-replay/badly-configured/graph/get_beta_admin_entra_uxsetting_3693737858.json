@@ -1,0 +1,15 @@
+{
+  "note": "CIS.M365.5.1.2.4 fails: non-administrators can load the Microsoft Entra admin center.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/admin/entra/uxsetting",
+    "key": "GET beta/admin/entra/uxsetting"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "fa4efa4e-0000-4000-8000-000000001201",
+      "restrictNonAdminAccess": false
+    }
+  }
+}

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Safe Attachments for SharePoint, OneDrive, and Microsoft Teams should be enabled
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.5, L2)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.5, L2)
 
     The control also requires Safe Documents, which needs the SAFEDOCS service plan (Microsoft 365 A5, E5 or G5,
     or Microsoft Defender Suite) and is not part of Defender for Office 365 Plan 1 or Plan 2. When Maester can read

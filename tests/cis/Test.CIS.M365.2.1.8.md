@@ -20,7 +20,7 @@ An `exp=` modifier does not authorize senders. A parked-domain record may includ
 
 * [Set up SPF to help prevent spoofing](https://learn.microsoft.com/defender-office-365/email-authentication-spf-configure)
 * [Email authentication in Microsoft 365](https://learn.microsoft.com/defender-office-365/email-authentication-about)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 2.1.8](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.8](https://www.cisecurity.org/benchmark/microsoft_365)
 * [RFC 7208 - SPF macro syntax](https://www.rfc-editor.org/rfc/rfc7208.html#section-7)
 
 <!--- Results --->
