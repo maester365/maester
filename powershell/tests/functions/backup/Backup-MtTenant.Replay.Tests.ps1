@@ -1,12 +1,16 @@
 ﻿# Backup-MtTenant against the backup-basic Graph fixture set, in replay: the real Invoke-MtGraphRequest, its batching,
 # paging and cache, with no network. The engine seam is mocked, so no Maester.Engine.Backup types are needed.
 BeforeAll {
+    # The console view of Backup-MtTenant as in CI: lines, never the live dashboard, even when the tests run in a terminal.
+    $script:OutputModeBefore = $env:MAESTER_OUTPUT_MODE
+    $env:MAESTER_OUTPUT_MODE = 'Stream'
     Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
     $script:FixtureRoot = (Resolve-Path "$PSScriptRoot/../../fixtures/graph-replay").Path
     $script:CataloguePath = (Resolve-Path "$PSScriptRoot/../../fixtures/backup/catalogue").Path
 }
 
 AfterAll {
+    $env:MAESTER_OUTPUT_MODE = $script:OutputModeBefore
     $null = Disable-MtGraphFixture
 }
 

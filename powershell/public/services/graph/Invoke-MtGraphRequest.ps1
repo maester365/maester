@@ -258,7 +258,10 @@
                 # The "skipToken" are in rare cases not unique, so when it is processed, we can end up in a caching loop. By updating the cache with the original uri with the final result, we workaround this issue and have a faster cache.
                 $resultList = New-Object -TypeName System.Collections.ArrayList
                 $resultList.AddRange(@($results.value))
+                # A Maester Backup run shows how far the read of a large list has got (Update-MtBackupView).
+                $pageCount = if ($script:__MtBackupView) { Get-ObjectProperty $results '@odata.count' } else { $null }
                 do {
+                    if ($script:__MtBackupView -and -not ($__MtSession.RunEvents -and $__MtSession.RunEvents.Sending)) { Update-MtBackupView -Read $resultList.Count -ReadTotal $pageCount }
                     $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri $results.'@odata.nextLink' -Headers $requestHeaders -OutputType $OutputType -DisableCache # Do not use cache as "skipTokens" is not always unique in large datasets and we may end with a loop
                     $resultList.AddRange(@($results.value))
                 } while (Get-ObjectProperty $results '@odata.nextLink')

@@ -27,6 +27,11 @@
       "status": 200
     },
     {
+      "key": "GET v1.0/groups/$count",
+      "file": "graph/get_v1.0_groups_-count_35fafc5375.json",
+      "status": 200
+    },
+    {
       "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001/members?$select=id&$skiptoken=maester-page-2&$top=999",
       "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-00000000a001_members_d73842a40d.json",
       "status": 200
