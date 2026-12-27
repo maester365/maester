@@ -1,0 +1,15 @@
+[
+  {
+    "method": "POST",
+    "path": "/groups",
+    "status": 400,
+    "body": {
+      "description": "Accounts excluded from Conditional Access",
+      "displayName": "Contoso break-glass exclusions",
+      "groupTypes": [],
+      "mailEnabled": false,
+      "mailNickname": "cabreakglass",
+      "securityEnabled": true
+    }
+  }
+]

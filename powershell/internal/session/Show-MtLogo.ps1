@@ -213,7 +213,7 @@ function Show-MtLogo {
     )
 
     if ($Console.Mode -ne 'Interactive' -or -not $Console.Unicode -or $Console.Width -lt 40) {
-        Write-Host "Maester v$(Get-MtModuleVersion) | PowerShell $($PSVersionTable.PSVersion) | maester.dev"
+        Write-MtConsoleLine "Maester v$(Get-MtModuleVersion) | PowerShell $($PSVersionTable.PSVersion) | maester.dev"
         return
     }
     Write-Host ''

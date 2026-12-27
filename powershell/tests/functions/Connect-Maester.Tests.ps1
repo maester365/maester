@@ -394,6 +394,47 @@ Describe 'Connect-Maester connection summary' {
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
     }
 
+    It 'signs in to Exchange Online, Security & Compliance and Teams itself with -UseRest, after Graph and without the modules' {
+        Mock Connect-MtServiceRest -ModuleName Maester {
+            foreach ($name in $Service) { [pscustomobject]@{ Name = "$name (REST)"; Status = 'Connected'; Details = 'admin@contoso.com' } }
+        }
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance, Teams -UseRest -UseDeviceCode 6>$null
+
+        Should -Invoke Connect-MtServiceRest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Service -join ',') -eq 'ExchangeOnline,SecurityCompliance,Teams' -and $UseDeviceCode
+        }
+        Should -Invoke Connect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        ($script:connectionSummaryRows | Where-Object Service -like '*(REST)').Status | Should -Be @('Connected', 'Connected', 'Connected')
+    }
+
+    It 'forgets an earlier REST connection of a service it connects through the module' {
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens = @{
+                Teams          = [pscustomobject]@{ Service = 'Teams'; TenantId = 'old' }
+                ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' }
+            }
+            $__MtSession.ServiceCache = @{ 'Teams|get-csteamsclientconfiguration|{}' = 1; 'ExchangeOnline|get-organizationconfig|{}' = 2 }
+            $__MtSession.ExoCache = @{ OrganizationConfig = 3 }
+        }
+        Mock Connect-MtServiceRest -ModuleName Maester { throw 'should not be called' }
+
+        Connect-Maester -Service Teams 6>$null
+
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens.ContainsKey('Teams') | Should -BeFalse
+            $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeTrue
+            # Exchange keeps its snapshot; only Teams' cached reads go.
+            @($__MtSession.ServiceCache.Keys) | Should -Be @('ExchangeOnline|get-organizationconfig|{}')
+            $__MtSession.ExoCache.ContainsKey('OrganizationConfig') | Should -BeTrue
+            $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{}
+        }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+    }
+
     It 'Passes the Teams environment together with -UseDeviceCode' {
         Mock Get-MgContext -ModuleName Maester {
             [pscustomobject]@{

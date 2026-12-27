@@ -49,7 +49,15 @@
     "headers": null,
     "top": 999,
     "cloudOnly": {
-      "filter": "onPremisesSyncEnabled ne true"
+      "filter": "onPremisesSyncEnabled ne true",
+      "property": "onPremisesSyncEnabled"
+    },
+    "delta": {
+      "select": [
+        "members",
+        "owners"
+      ],
+      "incremental": true
     }
   },
   "key": "id",
@@ -110,7 +118,7 @@
       "method": "PATCH",
       "path": "/groups/{id}"
     },
-    "notes": "Direct members and owners, as sorted ids (GET /groups/{id}/members and /owners, batched twenty groups to a request and paged at 999). A dynamic group's members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership."
+    "notes": "Direct members and owners, as sorted ids, read for every group at once with a delta query (GET /groups/delta with $select=...,members,owners), which also returns the service principals that GET /groups/{id}/members leaves out in v1.0; a group the delta read did not return gets GET /groups/{id}/members and /owners. A dynamic group's members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership."
   },
   "enabled": true,
   "m365dsc": [

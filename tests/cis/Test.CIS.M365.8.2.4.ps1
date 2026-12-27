@@ -36,7 +36,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsTrialTenantsBlocked: Checking the trial tenant setting'
-    $federation = Get-CsTenantFederationConfiguration
+    $federation = Invoke-MtTeamsCommand -Command Get-CsTenantFederationConfiguration
     $setting = $federation.ExternalAccessWithTrialTenants
     $testResult = $setting -eq 'Blocked'
 

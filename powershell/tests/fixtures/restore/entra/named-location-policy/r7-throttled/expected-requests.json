@@ -1,0 +1,20 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/identity/conditionalAccess/namedLocations/fa4efa4e-0000-4000-8000-00000000b001",
+    "status": 429,
+    "body": {
+      "displayName": "Contoso office",
+      "@odata.type": "#microsoft.graph.ipNamedLocation"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/identity/conditionalAccess/namedLocations/fa4efa4e-0000-4000-8000-00000000b001",
+    "status": 204,
+    "body": {
+      "displayName": "Contoso office",
+      "@odata.type": "#microsoft.graph.ipNamedLocation"
+    }
+  }
+]

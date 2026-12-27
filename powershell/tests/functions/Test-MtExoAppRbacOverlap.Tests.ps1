@@ -244,4 +244,36 @@ Describe 'Test-MtExoAppRbacOverlap' {
 
         Test-MtExoAppRbacOverlap | Should -BeFalse
     }
+
+    It 'Reads the localized Exchange REST answer for no policies as no policies' {
+        Mock -ModuleName Maester Get-ApplicationAccessPolicy {
+            $exception = [System.Exception]::new('Der Vorgang konnte nicht ausgeführt werden, weil das Objekt nicht gefunden wurde.')
+            $exception.Data['RemoteException'] = [PSCustomObject]@{
+                TypeName = 'Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException'
+            }
+            throw $exception
+        }
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true; CustomResourceScope = 'Sales mailboxes' }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -eq 'servicePrincipals/app-1/appRoleAssignments' } {
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = $script:MailReadId }
+        }
+
+        Test-MtExoAppRbacOverlap | Should -BeFalse
+        $script:Result | Should -BeLike '*| app-link | appid-1 | Mail.Read | Mail.Read | Sales mailboxes |*'
+    }
+
+    It 'Does not swallow other structured Exchange REST errors' {
+        Mock -ModuleName Maester Get-ApplicationAccessPolicy {
+            $exception = [System.Exception]::new('Zugriff verweigert.')
+            $exception.Data['RemoteException'] = [PSCustomObject]@{ TypeName = 'SomeOtherServerException' }
+            throw $exception
+        }
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true; CustomResourceScope = 'Sales mailboxes' }
+        }
+
+        { Test-MtExoAppRbacOverlap } | Should -Throw '*Zugriff verweigert*'
+    }
 }

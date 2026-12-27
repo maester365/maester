@@ -2,7 +2,7 @@ The default role assignment policy does not grant users the roles that let them 
 
 An Outlook add-in can read and change mail. A malicious or over-privileged add-in, installed by a user who was persuaded to, gives an attacker access to the mailbox without a password. Restricting installation to administrators lets you review the add-in first. An add-in runs inside Outlook each time it starts (T1137.006), and one that can read mail can collect it through the Exchange APIs for someone else (T1114.002).
 
-The test checks the **My Custom Apps**, **My Marketplace Apps** and **My ReadWriteMailbox Apps** roles in the default role assignment policy, which is the policy CIS audits. Custom role assignment policies are outside this recommendation's audit scope. Users who need an add-in can get one deployed by an administrator through Integrated apps.
+This test runs the same check as [MT.1041](https://maester.dev/docs/tests/MT.1041). It checks the **My Custom Apps**, **My Marketplace Apps** and **My ReadWriteMailbox Apps** roles in the default role assignment policy, which is the policy CIS audits. Custom role assignment policies are outside this recommendation's audit scope. Users who need an add-in can get one deployed by an administrator through Integrated apps.
 
 #### Remediation action
 

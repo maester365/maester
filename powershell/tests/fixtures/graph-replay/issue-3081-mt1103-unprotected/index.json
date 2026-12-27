@@ -1,0 +1,35 @@
+{
+  "scenario": "issue-3081-mt1103-unprotected",
+  "fixtures": [
+    {
+      "key": "GET beta/devicemanagement/roleassignments/fa4efa4e-0000-4000-8000-000000110302",
+      "file": "graph/get_beta_devicemanagement_roleassignments_fa4efa4e-0000-4000-8000-000000110302_543930be79.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/roledefinitions",
+      "file": "graph/get_beta_devicemanagement_roledefinitions_6c90debaee.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/roledefinitions/fa4efa4e-0000-4000-8000-000000110301/roleassignments",
+      "file": "graph/get_beta_devicemanagement_roledefinitions_fa4efa4e-0000-4000-8000-000000110301_rolea_8ba269cb3d.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/groups/fa4efa4e-0000-4000-8000-000000110303?$select=displayName, isManagementRestricted, isAssignableToRole, id",
+      "file": "graph/get_beta_groups_fa4efa4e-0000-4000-8000-000000110303_375e95085f.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}

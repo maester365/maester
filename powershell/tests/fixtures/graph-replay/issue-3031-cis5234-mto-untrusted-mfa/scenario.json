@@ -1,0 +1,14 @@
+{
+  "name": "issue-3031-cis5234-mto-untrusted-mfa",
+  "description": "Issue 3031, failing case: an ExternalAzureAD #EXT# member user whose partner cross-tenant policy disables inbound MFA trust overrides default trust, so CIS.M365.5.2.3.4 must fail.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.5.2.3.4": "Failed"
+  }
+}

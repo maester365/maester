@@ -114,6 +114,8 @@ AfterAll {
 
 Describe 'MT.1173 sensitivity labels published for files' {
     It '<Id> <Scenario> returns <Expected>' -ForEach $script:cases {
+        # The test reads through Get-MtExo, which caches for the session.
+        Clear-MtExoCache
         Mock Test-MtConnection -ModuleName Maester { $Service -contains 'SecurityCompliance' -or $Service -contains 'EOP' }
         Mock Get-MgContext -ModuleName Maester { $null }
         Mock Get-Label -ModuleName Maester { $Labels }

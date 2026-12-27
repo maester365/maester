@@ -1,0 +1,16 @@
+{
+  "note": "Tenant information for external domain fabrikam.com.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/tenantrelationships/findtenantinformationbydomainname(domainname='fabrikam.com')",
+    "key": "GET v1.0/tenantrelationships/findtenantinformationbydomainname(domainname='fabrikam.com')"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "tenantId": "fa4efa4e-0000-4000-8000-0000000f0001",
+      "defaultDomainName": "fabrikam.com",
+      "displayName": "Fabrikam"
+    }
+  }
+}

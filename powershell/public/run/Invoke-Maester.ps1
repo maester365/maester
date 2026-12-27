@@ -513,6 +513,11 @@
         # Reset the graph cache and urls to avoid stale data.
         Clear-ModuleVariable
         $__MtSession.Console = $console
+        $__MtSession.ConsoleOutputStream = if ($console.PSObject.Properties['AzureAutomation'] -and $console.AzureAutomation) {
+            if ($PassThru) { 'Verbose' } else { 'Output' }
+        } else {
+            'Host'
+        }
 
         # What Write-Warning and Write-Error write in this command and its helpers is collected while the full-screen
         # dashboard has the screen (see below), and from the start for -OnEvent, which sends it as log events.
@@ -539,7 +544,7 @@
 
         # Graph record and replay (Enable-MtGraphFixture, or MAESTER_GRAPH_FIXTURE_MODE): a new list of missing fixtures.
         Initialize-MtGraphFixture -NewRun
-        $graphReplay = $__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -eq 'Replay'
+        $graphReplay = $__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -in 'Replay', 'Emulate'
 
         # Redaction maps user identities onto their stable ids, so it needs the inventory even when
         # the caller did not ask for the Assets page. Collect it in that case, but only surface it
@@ -585,6 +590,11 @@
                 $console = Get-MtConsoleMode -Requested $configConsoleMode -NonInteractive:$NonInteractive
             }
             $__MtSession.Console = $console
+            $__MtSession.ConsoleOutputStream = if ($console.PSObject.Properties['AzureAutomation'] -and $console.AzureAutomation) {
+                if ($PassThru) { 'Verbose' } else { 'Output' }
+            } else {
+                'Host'
+            }
         }
         # The logo comes after the config, so that Output.ConsoleMode (Plain, for example) applies to it too.
         if ( $NonInteractive.IsPresent -or $NoLogo.IsPresent ) {
@@ -660,7 +670,8 @@
         $graphChecked = $false
         if ($SkipGraphConnect) {
             if (-not $NonInteractive.IsPresent) {
-                Write-Host '🔥 Skipping graph connection check' -ForegroundColor Yellow
+                $skipMsg = "$(if ($console.Unicode) { '🔥 ' })Skipping graph connection check"
+                Write-MtConsoleLine (Format-MtConsoleText $skipMsg -Style Error -Console $console)
             }
         } elseif ($isMail -or $isTeamsChannelMessage) {
             Test-MtContext -SendMail:$isMail -SendTeamsMessage:$isTeamsChannelMessage `
@@ -908,7 +919,7 @@
         # so tests that these rules deselect are excluded by line and reported as NotRun with a reason.
         $plan = $null
         $needsIdSelection = $selection.TestId.Count -gt 0 -or $selection.ExcludeTestId.Count -gt 0 -or (Test-MtSelectorInUse -Selection $selection) -or
-            $selection.DefaultAction -eq 'Skip' -or (@($runConfig.TestSettings) | Where-Object { $_ -and $_.PSObject.Properties['Enabled'] })
+            $selection.DefaultAction -eq 'Skip' -or (@($runConfig.TestSettings) | Where-Object { $_ -and $_.Id })
         if ($needsIdSelection) {
             Write-MtProgress -Activity 'Starting Maester' -Status 'Selecting tests by ID...' -Force
             if ($null -eq $builtInInventory) { $builtInInventory = if ($testSource.BuiltInFiles.Count -gt 0) { @(Get-MtPesterFileInventory -Path $testSource.BuiltInFiles) } else { @() } }
@@ -929,9 +940,24 @@
         # instances of a declared family).
         if ($needsIdSelection) {
             $nativeAll = @($nativeBuiltIn) + @($nativeCustom) + @($nativePack)
+            # One config file serves runs with and without the built-in tests, so with -SkipBuiltIn a TestSettings
+            # row for a built-in test is not unknown. An ID named by -TestId or -ExcludeTestId still is.
+            $settingIds = @($runConfig.TestSettings | Where-Object { $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
+            $settingOnlyIds = @($settingIds | Where-Object { $_ -notin @($selection.TestId) -and $_ -notin @($selection.ExcludeTestId) })
+            # Indexed once: a shipped config can hold hundreds of rows, and the catalog has about a thousand tests.
+            $settingOnlySet = [System.Collections.Generic.HashSet[string]]::new([string[]]$settingOnlyIds, [System.StringComparer]::OrdinalIgnoreCase)
+            $skippedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $skippedFamilies = @()
+            if ($SkipBuiltIn -and $settingOnlySet.Count -gt 0) {
+                $catalog = @(Get-MtTestCatalog)
+                foreach ($test in $catalog) { $null = $skippedIds.Add([string]$test.Id) }
+                $skippedFamilies = @($catalog | Where-Object { $_.InstanceSource } | ForEach-Object { [string]$_.Id })
+            }
             $plan.UnknownIds = @($plan.UnknownIds | Where-Object {
                     $id = $_
-                    -not ($nativeAll | Where-Object { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") })
+                    $isTest = { $_.Id -eq $id -or ($_.InstanceSource -and $id -like "$($_.Id).*") }
+                    -not ($nativeAll | Where-Object $isTest) -and
+                    -not ($settingOnlySet.Contains($id) -and ($skippedIds.Contains($id) -or ($skippedFamilies | Where-Object { $id -like "$_.*" })))
                 })
             if ($plan.UnknownIds.Count -gt 0) {
                 $unknownMessage = "These test IDs match no test: $($plan.UnknownIds -join ', ')"
@@ -1067,7 +1093,13 @@
                 Write-MtProgress -Activity 'Running tests' -Status "$(@($nativePlan | Where-Object Disposition -EQ 'Run').Count) native test(s)" -Force
                 # Not while the tests run: what a test writes is kept with its result.
                 if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues }
-                $nativeRows = @(Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity)
+                if ($__MtSession.ConsoleOutputStream -eq 'Output') {
+                    $nativeRowList = [System.Collections.Generic.List[object]]::new()
+                    Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity -ResultList $nativeRowList
+                    $nativeRows = $nativeRowList.ToArray()
+                } else {
+                    $nativeRows = @(Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity)
+                }
                 if ($collectDashboardMessages) { $PSDefaultParameterValues = $collectingDefaults }
             }
             $nativeTimer.Stop()
@@ -1081,7 +1113,13 @@
                     if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues; $collectDashboardMessages = $false }
                 }
                 Write-MtRunLogEvent "Running the Pester-format tests in $($pesterRunPath.Count) file(s). Their results come with the results of the run."
-                $provider = Invoke-MtPesterProvider -Filter $pesterFilter -Configuration $PesterConfiguration -Verbosity $Verbosity
+                $previousInTestRun = $script:__MtInTestRun
+                $script:__MtInTestRun = $true
+                try {
+                    $provider = Invoke-MtPesterProvider -Filter $pesterFilter -Configuration $PesterConfiguration -Verbosity $Verbosity
+                } finally {
+                    $script:__MtInTestRun = $previousInTestRun
+                }
                 if ($provider.Unavailable) {
                     # Pester is not installed: each Pester-format test becomes an Error row; native results stand.
                     Write-Warning 'This run includes Pester-format tests, but Pester 5.7.1 or later is not installed, so they were not run. Install it with: Install-Module Pester -MinimumVersion 5.7.1 -Scope CurrentUser'
@@ -1158,11 +1196,20 @@
 
             # Csv and Excel are produced by Convert-MtResultsToFlatObject, which writes the file
             # itself, so redaction has to happen on a copy of the results rather than on the output.
+            # Access tokens come out of every export, whatever -RedactUserIdentity says.
+            # The copy keeps date strings as strings (-DateKind String, PowerShell 7.5 and later), so the CSV and
+            # Excel files show a test's values as the test wrote them.
             $exportResults = $maesterResults
+            $exportJson = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
+            $exportJsonSafe = ConvertTo-MtRedactedSecret -Content $exportJson
+            $fromJsonParams = @{}
+            if ((Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $fromJsonParams['DateKind'] = 'String' }
             if ($redactNonHtml -and $userIdentityReplacements.Count -gt 0) {
-                $exportResults = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue |
+                $exportResults = $exportJsonSafe |
                     ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements -JsonEncoded |
-                        ConvertFrom-Json
+                        ConvertFrom-Json @fromJsonParams
+            } elseif ($exportJsonSafe -ne $exportJson) {
+                $exportResults = $exportJsonSafe | ConvertFrom-Json @fromJsonParams
             }
 
             Set-MtConsolePhase 'Reports'
@@ -1185,7 +1232,7 @@
                     $jsonResults = $maesterResults | Select-Object -Property * -ExcludeProperty Attachments
                     $jsonResults | Add-Member -MemberType NoteProperty -Name 'Attachments' -Value @($maesterResults.Attachments | Select-Object -Property * -ExcludeProperty Content)
                 }
-                $output = $jsonResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
+                $output = $jsonResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements -JsonEncoded
                 }
@@ -1194,7 +1241,7 @@
 
             if (![string]::IsNullOrEmpty($out.OutputAffectedObjectsJsonFile) -and $maesterResults.AffectedObjects) {
                 Write-MtProgress -Activity 'Creating affected objects'
-                $output = ConvertTo-Json -InputObject @($maesterResults.AffectedObjects) -Depth 5 -WarningAction SilentlyContinue
+                $output = ConvertTo-Json -InputObject @($maesterResults.AffectedObjects) -Depth 5 -WarningAction SilentlyContinue | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements -JsonEncoded
                 }
@@ -1206,7 +1253,7 @@
                 @{ Name = 'Tests'; Expression = { $_.Tests -join '; ' } },
                 @{ Name = 'Sources'; Expression = { $_.Sources -join '; ' } },
                 @{ Name = 'Facts'; Expression = { @($_.Facts | Where-Object { $_ } | ForEach-Object { "$($_.Name): $($_.Value)" }) -join '; ' } } |
-                    ConvertTo-Csv -NoTypeInformation
+                    ConvertTo-Csv -NoTypeInformation | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     # Piped so the replacement regex is built once, not once per row.
                     $output = @($output | ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements)
@@ -1216,7 +1263,7 @@
 
             if (![string]::IsNullOrEmpty($out.OutputMarkdownFile)) {
                 Write-MtProgress -Activity 'Creating markdown report'
-                $output = Get-MtMarkdownReport -MaesterResults $maesterResults
+                $output = Get-MtMarkdownReport -MaesterResults $maesterResults | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements
                 }
@@ -1275,13 +1322,16 @@
 
             # Maester Backup (opt-in): a snapshot of the configuration, with the connection and session cache of the run.
             # The test results are already written, so a backup that fails only warns.
+            $backupSnapshot = $null
             if ($BackupAll -and -not $Backup) {
                 Write-Warning '-BackupAll applies only with -Backup. No backup was taken.'
             }
             if ($Backup -and -not $DryRun) {
                 Write-MtProgress -Activity 'Backing up the tenant configuration' -Force
                 try {
-                    $backupParameters = @{ Path = $BackupPath; Confirm = $false; ErrorAction = 'Stop' }
+                    # The backup shows its progress in the run's dashboard (or its lines), and its summary is written
+                    # under the summary of the tests, below.
+                    $backupParameters = @{ Path = $BackupPath; Confirm = $false; ErrorAction = 'Stop'; ConsoleView = 'Embedded' }
                     if ($BackupAll) { $backupParameters.All = $true }
                     $backupSnapshot = Backup-MtTenant @backupParameters
                     if ($backupSnapshot) {
@@ -1305,6 +1355,7 @@
             try {
                 if (-not $NonInteractive.IsPresent) {
                     Write-MtRunSummary -MaesterResults $maesterResults -ReportPath $out.OutputHtmlFile -Console $console -Renderer $renderer
+                    if ($backupSnapshot) { Write-MtBackupSummary -Snapshot $backupSnapshot -Console $console -Compact }
                     # Maester runs on sponsorships: say so, with a link to maester.dev/sponsor (Output.SponsorMessage).
                     if (-not ($outputSection -and $outputSection.PSObject.Properties['SponsorMessage'] -and $outputSection.SponsorMessage -eq $false)) {
                         Write-MtSponsorMessage -Console $console
@@ -1356,6 +1407,7 @@
         Restore-MtConsoleEncoding
         # The console mode is this run's: a later Invoke-MtTest works out its own.
         $__MtSession.Console = $null
+        $__MtSession.ConsoleOutputStream = $null
         # Telemetry is sent in the background; give the end event a moment in case PowerShell exits next.
         Wait-MtTelemetry
     }

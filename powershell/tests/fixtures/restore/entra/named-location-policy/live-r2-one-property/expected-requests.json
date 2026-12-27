@@ -1,0 +1,16 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/identity/conditionalAccess/namedLocations/fa4efa4e-0000-4000-8000-000000000101",
+    "status": 204,
+    "body": {
+      "ipRanges": [
+        {
+          "@odata.type": "#microsoft.graph.iPv4CidrRange",
+          "cidrAddress": "192.0.2.0/24"
+        }
+      ],
+      "@odata.type": "#microsoft.graph.ipNamedLocation"
+    }
+  }
+]

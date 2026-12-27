@@ -10165,7 +10165,8 @@
         {
           "id": "exo_outlookaddins",
           "tests": [
-            "CIS.M365.6.3.1"
+            "CIS.M365.6.3.1",
+            "MT.1041"
           ]
         },
         {
@@ -20981,6 +20982,11 @@
     "Entra.User"
   ],
   "parameterNames": [
+    {
+      "name": "AcceptCompliantDeviceBaseline",
+      "type": "bool",
+      "tests": 1
+    },
     {
       "name": "AcceptedBannerTexts",
       "type": "string[]",

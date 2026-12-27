@@ -115,7 +115,7 @@
                         "MitreMitigation": [],
                         "PortalDeepLink": "",
                         "Description": "Indicates whether users can sign up for email based subscriptions.",
-                        "HowToFix": "Microsoft Graph PowerShell: ```Update-MgPolicyAuthorizationPolicy -AllowedToSignupEmailBasedSubscriptions $false```"
+                        "HowToFix": "Microsoft Graph PowerShell: ```Update-MgPolicyAuthorizationPolicy -BodyParameter @{ AllowedToSignUpEmailBasedSubscriptions = $false }```"
                     },
                     {
                         "Name": "allowEmailVerifiedUsersToJoinOrganization",

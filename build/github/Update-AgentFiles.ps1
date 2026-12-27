@@ -13,6 +13,8 @@
     - .claude/agents/<name>.md, with the same body and Claude Code's frontmatter (the tool list comes
       from the agent's metadata.claude-tools; "all" leaves the tools line out)
     - .claude/skills/<name>/SKILL.md, a pointer to the canonical skill
+    - powershell/assets/skills/<name>/SKILL.md, a full copy that ships in the module, for a skill whose frontmatter
+      sets metadata.ship-in-module: "true" (Install-MtAgentSkill installs it for users' agents)
     - website/docs/agents-and-skills.md, the list of agents and skills on maester.dev
 
     A Claude Code copy whose source file is gone is deleted.
@@ -165,6 +167,10 @@ The canonical skill content lives at [``$relativeSource``](../../../$relativeSou
 **Read that file and follow it.** This pointer exists so Claude Code can suggest the skill when it detects a relevant task. GitHub Copilot reads the canonical file directly, so both tools follow the same instructions.
 
 "@ -replace "`r`n", "`n"
+    # A skill for Maester's users, not only its contributors, also ships in the module (Install-MtAgentSkill).
+    if ($item.Data['metadata'] -and $item.Data['metadata']['ship-in-module'] -eq 'true') {
+        $generated["powershell/assets/skills/$name/SKILL.md"] = (Get-Content -Path (Join-Path $dir.FullName 'SKILL.md') -Raw -Encoding utf8) -replace "`r`n", "`n" -replace '^\uFEFF', ''
+    }
     [pscustomobject]@{
         Name     = $name
         Source   = $relativeSource
@@ -224,7 +230,9 @@ Each agent and skill has one source file, which GitHub Copilot reads:
 - a skill is ``.github/skills/<name>/SKILL.md``
 
 Everything else is generated from those files by ``$generator``: the Claude Code copies under
-``.claude/agents/`` and ``.claude/skills/``, and this page. Never edit the generated files.
+``.claude/agents/`` and ``.claude/skills/``, the copies of skills that ship in the module under
+``powershell/assets/skills/`` (a skill whose ``metadata`` sets ``ship-in-module: "true"``; users install them with
+``Install-MtAgentSkill``), and this page. Never edit the generated files.
 
 To add or change one:
 
@@ -242,6 +250,7 @@ $expected = [System.Collections.Generic.HashSet[string]]::new([string[]]$generat
 $orphans = @(
     Get-ChildItem -Path (Join-Path $root '.claude/agents') -Filter '*.md' -ErrorAction SilentlyContinue | ForEach-Object { ".claude/agents/$($_.Name)" }
     Get-ChildItem -Path (Join-Path $root '.claude/skills') -Directory -ErrorAction SilentlyContinue | ForEach-Object { ".claude/skills/$($_.Name)/SKILL.md" }
+    Get-ChildItem -Path (Join-Path $root 'powershell/assets/skills') -Directory -ErrorAction SilentlyContinue | ForEach-Object { "powershell/assets/skills/$($_.Name)/SKILL.md" }
 ) | Where-Object { -not $expected.Contains($_) }
 
 $stale = @(foreach ($path in $generated.Keys) {
@@ -271,7 +280,7 @@ foreach ($path in $orphans) {
     $full = Join-Path $root $path
     Remove-Item -LiteralPath $full -Force
     $folder = Split-Path $full
-    if ($path -like '.claude/skills/*' -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -Force }
+    if (($path -like '.claude/skills/*' -or $path -like 'powershell/assets/skills/*') -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -Force }
     Write-Verbose "Removed $path (no source file)"
 }
 [pscustomobject]@{ Written = $stale.Count; Orphans = $orphans.Count }

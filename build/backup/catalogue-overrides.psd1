@@ -315,8 +315,8 @@
             Children = @(@{ Property = 'settings'; Path = '/deviceManagement/configurationPolicies/{id}/settings' })
             Volatile = @('settingCount', 'isAssigned')
         }
-        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Redact = @('kioskModeExitCode', 'password', 'preSharedKey', 'sharedSecret') }
-        'graph:devicemanagement/devicecompliancepolicies' = @{ Name = 'device-compliance-policy'; Expand = @('scheduledActionsForRule($expand=scheduledActionConfigurations)') }
+        'graph:devicemanagement/deviceconfigurations' = @{ Name = 'device-configuration'; Volatile = @('version'); Redact = @('kioskModeExitCode', 'password', 'preSharedKey', 'sharedSecret') }
+        'graph:devicemanagement/devicecompliancepolicies' = @{ Name = 'device-compliance-policy'; Volatile = @('version'); Expand = @('scheduledActionsForRule($expand=scheduledActionConfigurations)') }
         'graph:devicemanagement/deviceenrollmentconfigurations' = @{ Name = 'device-enrollment-configuration' }
         'graph:devicemanagement/reusablepolicysettings' = @{ Name = 'reusable-policy-setting'; NoAssignments = $true }
         'graph:devicemanagement/settings' = @{ Name = 'device-management-settings'; Singleton = $true; DisplayName = 'Intune tenant settings' }
@@ -344,7 +344,7 @@
         'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }
         'graph:devicemanagement/appleuserinitiatedenrollmentprofiles' = @{ Assignments = $true }
         'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true; Expand = @('assignments'); References = @('$.assignments[*].target.groupId'); Zta = $true }
-        'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true }
+        'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true; Volatile = @('id') }
         'graph:devicemanagement/androidmanagedstoreaccountenterprisesettings' = @{ Singleton = $true }
         'graph:devicemanagement/importeddeviceidentities' = @{ Singleton = $false; Key = 'id'; NameProperty = 'importedDeviceIdentifier'; Restore = @{ create = @{ method = 'POST'; path = '/deviceManagement/importedDeviceIdentities/importDeviceIdentityList' }; update = $null } }
         'graph:policies/mobileappmanagementpolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'displayName'; Permissions = @('Policy.Read.All') }
@@ -382,7 +382,7 @@
 
     # Configuration endpoints that Microsoft365DSC does not read: those CIPP reads (Cipp; URLs only, CIPP is AGPL) and
     # those Maester's checks and the Zero Trust Assessment read (Maester, Zta). An extra source can carry its type's
-    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Category, Enabled, IgnoreErrors, NotLicensedErrors, KeyList, Top, CloudOnly);
+    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Category, Enabled, IgnoreErrors, NotLicensedErrors, KeyList, Top, CloudOnly, Delta);
     # Group gives a second type on a path another type reads its own group key.
     Extras                    = @(
         @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
@@ -511,6 +511,10 @@
             # -CloudUsersAndGroupsOnly: Graph rejects $filter=onPremisesSyncEnabled ne true (an advanced query) together with
             # $expand=manager, so the synced users are left out after the read, by the onPremisesSyncEnabled they hold.
             CloudOnly = @{ property = 'onPremisesSyncEnabled' }
+            # Graph delta (/users/delta, $select with manager): no read per user to save, but a run can read only the users
+            # that changed since the last one (Backup-MtTenant, "Incremental runs"). A changed user is read again as the
+            # list reads it, with its manager.
+            Delta = @{ Select = @('manager'); Incremental = $true }
             Select = @('id', 'userPrincipalName', 'displayName', 'givenName', 'surname', 'mail', 'mailNickname', 'otherMails', 'proxyAddresses', 'imAddresses', 'accountEnabled', 'userType', 'creationType', 'externalUserState', 'externalUserStateChangeDateTime', 'jobTitle', 'department', 'companyName', 'officeLocation', 'employeeId', 'employeeType', 'employeeHireDate', 'employeeOrgData', 'city', 'country', 'state', 'streetAddress', 'postalCode', 'usageLocation', 'preferredLanguage', 'preferredDataLocation', 'businessPhones', 'mobilePhone', 'faxNumber', 'assignedLicenses', 'passwordPolicies', 'passwordProfile', 'identities', 'ageGroup', 'consentProvidedForMinor', 'legalAgeGroupClassification', 'showInAddressList', 'createdDateTime', 'securityIdentifier', 'isResourceAccount', 'authorizationInfo', 'onPremisesSyncEnabled', 'onPremisesImmutableId', 'onPremisesSamAccountName', 'onPremisesDomainName', 'onPremisesDistinguishedName', 'onPremisesSecurityIdentifier', 'onPremisesUserPrincipalName', 'onPremisesExtensionAttributes', 'onPremisesProvisioningErrors')
             Expand = @('manager($select=id)'); Volatile = @('onPremisesProvisioningErrors'); Redact = @('password'); References = @('$.manager.id')
             Permissions = @('User.Read.All')
@@ -519,8 +523,15 @@
         @{ Kind = 'graph'; Service = 'entra'; Path = '/groups'; ApiVersion = 'v1.0'; Name = 'group'; DisplayName = 'Group'; Tier = 'directory'; Category = 'Groups'; M365Dsc = @('AADGroup'); Top = 999
             Select = @('id', 'displayName', 'description', 'mail', 'mailEnabled', 'mailNickname', 'securityEnabled', 'groupTypes', 'membershipRule', 'membershipRuleProcessingState', 'visibility', 'isAssignableToRole', 'classification', 'assignedLicenses', 'proxyAddresses', 'preferredDataLocation', 'preferredLanguage', 'theme', 'resourceBehaviorOptions', 'resourceProvisioningOptions', 'securityIdentifier', 'uniqueName', 'createdDateTime', 'expirationDateTime', 'renewedDateTime', 'onPremisesSyncEnabled', 'onPremisesSecurityIdentifier', 'onPremisesSamAccountName', 'onPremisesDomainName', 'onPremisesNetBiosName', 'onPremisesProvisioningErrors', 'serviceProvisioningErrors')
             # -CloudUsersAndGroupsOnly: Graph leaves out the synced groups (an advanced query), so their members and owners
-            # are never read.
-            CloudOnly = @{ filter = 'onPremisesSyncEnabled ne true' }
+            # are never read. property: a group read again for an incremental run (by id, so without the filter) is left out
+            # when it is synced.
+            CloudOnly = @{ filter = 'onPremisesSyncEnabled ne true'; property = 'onPremisesSyncEnabled' }
+            # Graph delta: /groups/delta?$select=...,members,owners returns the members and owners of every group in one paged
+            # read (members@delta, owners@delta), instead of two reads per group; the children below are read per group only
+            # for a group the delta read did not return. A run can read only what changed since the last one. With
+            # -CloudUsersAndGroupsOnly the delta query (which takes no such filter) gives only its link, and the children are
+            # read per group the filtered list returns (Read-MtBackupType).
+            Delta = @{ Select = @('members', 'owners'); Incremental = $true }
             Children = @(
                 @{ Property = 'members'; Path = '/groups/{id}/members'; Select = @('id'); Ids = $true; Top = 999 }
                 @{ Property = 'owners'; Path = '/groups/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 }
@@ -528,8 +539,12 @@
             Volatile = @('expirationDateTime', 'renewedDateTime', 'onPremisesProvisioningErrors', 'serviceProvisioningErrors'); References = @('$.members[*]', '$.owners[*]')
             Permissions = @('Group.Read.All', 'Member.Read.Hidden')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/group' }
-            Notes = 'Direct members and owners, as sorted ids (GET /groups/{id}/members and /owners, batched twenty groups to a request and paged at 999). A dynamic group''s members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership.' }
+            Notes = 'Direct members and owners, as sorted ids, read for every group at once with a delta query (GET /groups/delta with $select=...,members,owners), which also returns the service principals that GET /groups/{id}/members leaves out in v1.0; a group the delta read did not return gets GET /groups/{id}/members and /owners. A dynamic group''s members follow from its membershipRule; they are stored, not restored. Members and owners are added with POST /groups/{id}/members/$ref and /owners/$ref. A Microsoft 365 group deleted in the last 30 days is restored with its id from /directory/deletedItems. Member.Read.Hidden reads the members of groups with hidden membership.' }
         @{ Kind = 'graph'; Service = 'entra'; Path = '/servicePrincipals'; ApiVersion = 'v1.0'; Name = 'service-principal'; DisplayName = 'Service principal (enterprise app)'; Tier = 'directory'; Category = 'ServicePrincipals'; M365Dsc = @('AADServicePrincipal'); Top = 999; Redact = @('secretText', 'key')
+            # Graph delta: the owners of every service principal in one paged read (owners@delta). appRoleAssignedTo is not a
+            # relationship delta returns, so it is still read per service principal. Not incremental: the list reads the
+            # whole object, and a delta query without $select tracks only some of its properties.
+            Delta = @{ Select = @('owners') }
             Children = @(
                 @{ Property = 'owners'; Path = '/servicePrincipals/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 }
                 @{ Property = 'appRoleAssignedTo'; Path = '/servicePrincipals/{id}/appRoleAssignedTo'; Top = 999 }
@@ -537,13 +552,16 @@
             References = @('$.owners[*]', '$.appRoleAssignedTo[*].principalId', '$.appRoleAssignedTo[*].resourceId')
             Permissions = @('Application.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/serviceprincipal' }
-            Notes = 'Every service principal, Microsoft''s own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo.' }
+            Notes = 'Owners are read for every service principal at once (GET /servicePrincipals/delta?$select=owners), the app role assignments one service principal at a time. Every service principal, Microsoft''s own included (their appRoleAssignmentRequired, accountEnabled and assignments are tenant configuration). The app role assignments are stored on the resource that grants them (appRoleAssignedTo: the users, groups and apps given its roles, application permissions included), never on the principal. A service principal is created again for its appId with POST /servicePrincipals; assignments with POST /servicePrincipals/{id}/appRoleAssignedTo.' }
         @{ Kind = 'graph'; Service = 'entra'; Path = '/applications'; ApiVersion = 'v1.0'; Group = 'graph:applications#directory'; EntraExporter = $true; Maester = $true; Name = 'application'; DisplayName = 'App registration'; Tier = 'directory'; Category = 'Applications'; M365Dsc = @('AADApplication'); Top = 999; Redact = @('secretText', 'key')
+            # Graph delta: the owners of every app registration in one paged read (owners@delta). Not incremental, as for
+            # service principals.
+            Delta = @{ Select = @('owners') }
             Children = @(@{ Property = 'owners'; Path = '/applications/{id}/owners'; Select = @('id'); Ids = $true; Top = 999 })
             References = @('$.owners[*]')
             Permissions = @('Application.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/application' }
-            Notes = 'Every app registration, with its owners as sorted ids. Graph never returns a client secret, so a restored app gets new ones (POST /applications/{id}/addPassword). An app deleted in the last 30 days is restored with its id from /directory/deletedItems. entra/application-federated-identity-credential keeps the federated credentials.' }
+            Notes = 'Every app registration, with its owners as sorted ids (read for every app at once, GET /applications/delta?$select=owners). Graph never returns a client secret, so a restored app gets new ones (POST /applications/{id}/addPassword). An app deleted in the last 30 days is restored with its id from /directory/deletedItems. entra/application-federated-identity-credential keeps the federated credentials.' }
         @{ Kind = 'graph'; Service = 'entra'; Path = '/devices'; ApiVersion = 'v1.0'; Name = 'device'; DisplayName = 'Device'; Tier = 'directory'; Category = 'Devices'; Top = 999
             Select = @('id', 'deviceId', 'displayName', 'accountEnabled', 'operatingSystem', 'operatingSystemVersion', 'trustType', 'profileType', 'deviceOwnership', 'enrollmentType', 'enrollmentProfileName', 'isCompliant', 'isManaged', 'complianceExpirationDateTime', 'manufacturer', 'model', 'mdmAppId', 'physicalIds', 'systemLabels', 'deviceCategory', 'extensionAttributes', 'registrationDateTime', 'createdDateTime', 'onPremisesSyncEnabled', 'onPremisesSecurityIdentifier')
             Expand = @('registeredOwners($select=id)')

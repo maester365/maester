@@ -32,8 +32,24 @@
     - -All and -Type cannot be used together: -All is everything. -Service narrows either of them.
     - -CloudUsersAndGroupsOnly leaves out the users and groups synced from on-premises Active Directory.
 
+    The members and owners of groups, and the owners of service principals and app registrations, are read with Graph
+    delta queries (one paged read for all of them, not one read per object). Users and groups are read incrementally:
+    the first run reads them in full and keeps the delta link in its manifest, and the next run reads only what changed
+    since then, reads each changed object again and writes a complete snapshot, in which the unchanged objects keep
+    their stored files. A type is read in full when no snapshot of the last seven days can be continued (another scope
+    or catalogue entry, a failed or partial read, an expired delta token), when its last full read is more than seven
+    days old, when this session has already backed it up, or with -Full. The manifest records how each was read.
+
     The types a run does not read are listed in the manifest as skipped, so a comparison with a snapshot that has them
     reports them as not compared, not every user as removed. The manifest records what was selected (selection).
+
+    While it runs, Backup-MtTenant shows its progress in the console the way Invoke-Maester shows its tests: on a terminal,
+    a live dashboard with the type being backed up, its objects against the total (Graph counts the large directory
+    types first; an incremental read shows the changes its delta query returned), the object being written, and the
+    objects added, changed, removed and unchanged since the last snapshot that read each type; in CI, with redirected
+    output or with MAESTER_OUTPUT_MODE set to Stream or Plain, a few plain lines instead. A summary follows. All of it is
+    written to the host, so the summary object is the only output. The summary has the same counts: NewFiles,
+    ComparedTypes, Added, Changed, Removed, Unchanged, Duration, and TypeResults with one row per type.
 
     Backup-MtTenant needs a Microsoft Graph connection (Connect-Maester) with the read permissions the catalogue
     entries list (Get-MtGraphScope -Backup). Use -WhatIf to see what would be read without reading or writing anything.
@@ -70,6 +86,12 @@
     Backup-MtTenant -Type ServicePrincipals, Applications -WhatIf
 
     Lists the Graph reads that would back up the service principals and app registrations, without the configuration.
+
+    .EXAMPLE
+    Backup-MtTenant -All -Full
+
+    Backs up everything, and reads the users and groups in full even when the last snapshot could be continued with
+    only their changes.
 
     .EXAMPLE
     $snapshot = Backup-MtTenant
@@ -111,9 +133,20 @@
         [Parameter()]
         [switch] $CloudUsersAndGroupsOnly,
 
+        # Read every type in full, even one the last snapshot could be continued from with a delta query (users and
+        # groups are read incrementally otherwise: only what changed since the last snapshot that read them).
+        [Parameter()]
+        [switch] $Full,
+
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
-        [string] $CataloguePath
+        [string] $CataloguePath,
+
+        # How the run is shown in the console. Auto: the live view and the summary. Embedded: the live view without
+        # the summary (Invoke-Maester -Backup writes it under the summary of the tests). None: nothing.
+        [Parameter(DontShow)]
+        [ValidateSet('Auto', 'Embedded', 'None')]
+        [string] $ConsoleView = 'Auto'
     )
 
     $root = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
@@ -218,8 +251,26 @@
             $isCloudOnly = $CloudUsersAndGroupsOnly -and $source.cloudOnly
             if ($isCloudOnly -and $source.cloudOnly.filter) { $target = "${target}?`$filter=$($source.cloudOnly.filter)" }
             if ([string]$entry.tier -eq 'directory') { $target = "$target (large data set, paged)" }
+            $deltaSelect = @($source.delta.select | Where-Object { $_ })
+            # A filtered cloud-only read takes no relationship from the delta query, which Graph cannot filter.
+            if ($isCloudOnly -and $source.cloudOnly.filter) {
+                $deltaSelect = @()
+                if ($source.delta.incremental -eq $true) {
+                    $target = "GET $apiVersion$($source.path)/delta?`$deltatoken=latest (the delta link only), then $target"
+                    if (-not $Full) { $target += ' (or only the changes since the last snapshot that read it, from its delta link)' }
+                }
+            }
+            if ($deltaSelect) {
+                $deltaChildren = @($entry.children | Where-Object { $_ -and $_.ids -and $deltaSelect -contains [string]$_.property })
+                $target = if ($deltaChildren) { "GET $apiVersion$($source.path)/delta (`$select with $($deltaSelect -join ', ')), then $target" } else { "GET $apiVersion$($source.path)/delta?`$deltatoken=latest (the delta link only), then $target" }
+                if ($source.delta.incremental -eq $true -and -not $Full) { $target += ' (or only the changes since the last snapshot that read it, from its delta link)' }
+            }
             foreach ($child in @($entry.children | Where-Object { $_ })) {
                 $childVersion = if ($child.apiVersion) { $child.apiVersion } else { $apiVersion }
+                if ($deltaSelect -contains [string]$child.property -and $child.ids) {
+                    $target += ", $($child.property) from the delta query"
+                    continue
+                }
                 $target += ", then GET $childVersion$($child.path) for each object"
             }
             # What adds the read: -All, -Type and the category or type it names, and what -CloudUsersAndGroupsOnly changes.
@@ -247,6 +298,12 @@
 
     $store = Get-MtBackupStore -Path $root
     $lock = Enter-MtBackupStoreLock -Store $store -TenantId $tenantId
+    # The console view (Start-MtBackupView). While a dashboard it opened has the screen, the warnings and errors of the
+    # run are kept and written after it, as Invoke-Maester does with its own.
+    $completed = $false
+    $mtDashboardWarnings = [System.Collections.ArrayList]::new()
+    $mtDashboardErrors = [System.Collections.ArrayList]::new()
+    $defaultParameterValues = $PSDefaultParameterValues
     try {
         $invariant = [cultureinfo]::InvariantCulture
         # The id names the second the run starts in, so it is chosen inside the lock: a run that finished in this
@@ -264,19 +321,92 @@
         $typeRecords = [System.Collections.Generic.List[object]]::new()
         $gaps = [System.Collections.Generic.List[object]]::new()
         $objectCount = 0
+        # What the console view and the summary show: new files, and the changes since the last snapshot that read each type.
+        $newFileCount = 0
+        $changeTotals = @{ Added = 0; Changed = 0; Removed = 0; Unchanged = 0; Compared = 0 }
+        $typeResults = [System.Collections.Generic.List[object]]::new()
+        $incrementalTypes = [System.Collections.Generic.List[string]]::new()
+        # Incremental reads: the previous manifests, read once for every type, and the Graph endpoint a delta link
+        # kept in one must name before it is used (resolved once, as Invoke-MtGraphRequest resolves it).
+        $manifestCache = @{}
+        $graphEndpoint = $null
+        $graphEndpointResolved = $false
+        # The tenant's snapshots before this one, listed once: the changes of each type are counted against the last
+        # one that read it (Get-MtBackupPreviousType), with the manifests in the same cache as the delta reads.
+        [string[]] $earlierSnapshots = @()
+        try {
+            $earlierSnapshots = @(Get-MtBackupSnapshot -Store $store -TenantId $tenantId)
+        } catch {
+            Write-Verbose "Backup: the earlier snapshots could not be listed ($($_.Exception.Message)). The changes are not counted."
+        }
+
+        $viewParameters = @{
+            TenantId = $tenantId; Path = $root; Selection = (Format-MtBackupSelection -Selection ([pscustomobject]$selection)); Type = [object[]]$selected.ToArray()
+            SnapshotId = $snapshotId; Read = $(if ($Full) { 'full' } else { 'incremental' }); View = $ConsoleView
+            PreviousSnapshotId = $(if ($earlierSnapshots.Count) { $earlierSnapshots[-1] } else { $null })
+        }
+        $view = Start-MtBackupView @viewParameters
+        if ($view.OwnsRenderer -and $view.Mode -eq 'Dashboard') { $PSDefaultParameterValues = Get-MtDashboardMessageDefault -Default $defaultParameterValues }
 
         for ($i = 0; $i -lt $selected.Count; $i++) {
             $entry = $selected[$i]
             $typeName = [string]$entry.type
-            Write-Progress -Activity 'Backing up the tenant configuration' -Status "$typeName ($($i + 1) of $($selected.Count))" -PercentComplete ([int](100 * $i / $selected.Count))
             $isCloudOnly = [bool]($CloudUsersAndGroupsOnly -and $entry.source.cloudOnly)
+            $isIncremental = [bool]($entry.source.delta -and $entry.source.delta.incremental -eq $true)
+            $deltaBase = $null
+            $fingerprint = $null
+            # Whether the record may keep the delta link the read gets: not when the session cache could answer the read
+            # with responses older than that link (Test-MtBackupCachedRead), so no change is skipped by the next run.
+            $keepLink = $true
+            if ($isIncremental) {
+                $fingerprint = Get-MtBackupDeltaFingerprint -Entry $entry -CloudOnly:$isCloudOnly
+                if (Test-MtBackupCachedRead -Entry $entry) {
+                    # An earlier backup run of the session (or a script that read the same way) cached responses for
+                    # this type. They are used, as every read uses the cache, but they may be older than the delta link
+                    # this run would get, so the type is read in full and its record keeps no link.
+                    $keepLink = $false
+                    Write-Verbose "Backup: $typeName is read in full, from the session cache where it can be, and keeps no delta link: this session has read it before. Clear-MtGraphCache starts afresh."
+                } elseif ($Full) {
+                    Write-Verbose "Backup: $typeName is read in full (-Full)."
+                } else {
+                    if (-not $graphEndpointResolved) {
+                        $graphEndpointResolved = $true
+                        $environment = [string](Get-MgContext).Environment
+                        if ($environment) { $graphEndpoint = [string](Get-MgEnvironment -Name $environment -ErrorAction SilentlyContinue).GraphEndpoint }
+                    }
+                    if ([string]::IsNullOrEmpty($graphEndpoint)) {
+                        # No endpoint to check a delta link against: never assume one, read in full.
+                        Write-Verbose "Backup: $typeName is read in full: the Graph endpoint of the connection ('$environment') could not be resolved with Get-MgEnvironment."
+                    } else {
+                        $found = Get-MtBackupDeltaBase -Store $store -TenantId $tenantId -Entry $entry -Scope $(if ($isCloudOnly) { 'cloudOnly' } else { 'all' }) `
+                            -Fingerprint $fingerprint -GraphEndpoint $graphEndpoint -ManifestCache $manifestCache
+                        $deltaBase = $found.Base
+                        if (-not $deltaBase) { Write-Verbose "Backup: $typeName is read in full: $($found.Reason)." }
+                    }
+                }
+            }
+            # The changes of the type are counted against the last snapshot that read it, in the same scope.
+            $previousType = Get-MtBackupPreviousType -Store $store -TenantId $tenantId -Type $typeName -Scope $(if ($isCloudOnly) { 'cloudOnly' } else { 'all' }) `
+                -SnapshotId $earlierSnapshots -ManifestCache $manifestCache
+            $counter = New-MtBackupChangeCounter -Previous $previousType
+            Start-MtBackupViewType -Entry $entry -Index ($i + 1) -Read $(if ($deltaBase) { 'incremental' } else { 'full' }) -From $(if ($deltaBase) { $deltaBase.SnapshotId }) -Counter $counter
+            # The total of a large data set, before it is read, where Graph can count it cheaply. An incremental read's
+            # total is the changes its delta query returns, which Read-MtBackupType gives the view.
+            if (-not $deltaBase -and [string]$entry.tier -eq 'directory' -and $view.Mode -ne 'None') {
+                Update-MtBackupView -Phase count
+                $total = Get-MtBackupTypeCount -Entry $entry -CloudOnly:$isCloudOnly
+                if ($null -ne $total) { Update-MtBackupView -Total $total -TotalKind objects }
+            }
             try {
-                $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly
+                $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly -DeltaBase $deltaBase -Store $store
             } catch {
-                $read = [pscustomobject]@{ Type = $typeName; Status = 'failed'; Objects = @(); Gaps = @([ordered]@{ type = $typeName; key = $null; reason = 'failed'; detail = $_.Exception.Message }) }
+                $read = [pscustomobject]@{ Type = $typeName; Status = 'failed'; Objects = @(); Gaps = @([ordered]@{ type = $typeName; key = $null; reason = 'failed'; detail = $_.Exception.Message }); Refs = @(); Delta = $null }
             }
 
             $refs = [System.Collections.Generic.List[object]]::new()
+            $isIncrementalRead = [bool]($read.Delta -and $read.Delta.read -eq 'incremental')
+            $typeNewFiles = 0
+            Update-MtBackupView -Phase write -Total @($read.Objects).Count -TotalKind $(if ($isIncrementalRead) { 'changes' } else { 'objects' })
             foreach ($object in $read.Objects) {
                 $json = ConvertTo-MtBackupJson -InputObject $object.Value
                 # Written once, so the parsed object is let go now: a large data set is not held twice.
@@ -286,6 +416,22 @@
                 $ref = Write-MtBackupObject -Store $store -Type $typeName -ApiVersion $apiVersion -Source ([string]$entry.source.path) `
                     -Key $object.Key -Name $object.Name -ObjectJson $json -VolatileProperty ([string[]]@($entry.volatile | Where-Object { $_ }))
                 $refs.Add([ordered]@{ key = [string]$ref.Key; name = [string]$ref.Name; sha256 = [string]$ref.Sha256; contentHash = [string]$ref.ContentHash })
+                if ($ref.PSObject.Properties['Written'] -and $ref.Written) { $typeNewFiles++ }
+                $null = Add-MtBackupTypeChange -Counter $counter -Key ([string]$ref.Key) -ContentHash ([string]$ref.ContentHash)
+                Update-MtBackupView -Name ([string]$ref.Name)
+            }
+            # An incremental read: the objects that did not change, as the previous snapshot lists them. Their files are
+            # in the store already, and the engine checks that each one is when it writes the manifest.
+            foreach ($ref in @($read.Refs)) {
+                if (-not $ref) { continue }
+                $refs.Add($ref)
+                $null = Add-MtBackupTypeChange -Counter $counter -Key ([string]$ref.key) -ContentHash ([string]$ref.contentHash)
+            }
+            $null = Complete-MtBackupTypeChange -Counter $counter -Comparable:([string]$read.Status -in 'complete', 'partial')
+            $newFileCount += $typeNewFiles
+            if ($counter.Compared) {
+                $changeTotals.Compared++
+                foreach ($kind in 'Added', 'Changed', 'Removed', 'Unchanged') { $changeTotals[$kind] += $counter[$kind] }
             }
             $refs.Sort([System.Comparison[object]] { param($left, $right) [string]::CompareOrdinal($left.key, $right.key) })
             $objectCount += $refs.Count
@@ -294,7 +440,42 @@
             # The scope of a type read with a narrower filter than every object: a comparison with a run that read it
             # in another scope reports it as not compared, not each object left out as removed.
             if ($isCloudOnly) { $typeRecord.Insert(3, 'scope', 'cloudOnly') }
+            # How a type with a delta query was read: full or incremental, and for an incremental entry read in full, the
+            # delta link the next run continues from, the fingerprint of the query and when the chain's full read was.
+            if ($entry.source.delta) {
+                $deltaInfo = $read.Delta
+                $deltaRecord = [ordered]@{ read = if ($deltaInfo) { [string]$deltaInfo.read } else { 'full' } }
+                if ($isIncremental -and $keepLink -and $read.KeepLink -ne $false -and $deltaInfo -and [string]$read.Status -eq 'complete' -and -not [string]::IsNullOrEmpty([string]$deltaInfo.link)) {
+                    $deltaRecord.link = [string]$deltaInfo.link
+                    $deltaRecord.fingerprint = $fingerprint
+                    $deltaRecord.baseline = if ($deltaInfo.read -eq 'incremental') { [string]$deltaInfo.baseline } else { $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant) }
+                }
+                if ($deltaInfo -and $deltaInfo.read -eq 'incremental') {
+                    $deltaRecord.from = [string]$deltaInfo.from
+                    $deltaRecord.changes = [int]$deltaInfo.changes
+                    $incrementalTypes.Add($typeName)
+                }
+                $typeRecord.Insert(0, 'delta', $deltaRecord)
+            }
             $typeRecords.Add($typeRecord)
+            $typeGaps = @($read.Gaps | Where-Object { $_ })
+            Complete-MtBackupViewType -Status ([string]$read.Status) -Objects $refs.Count -NewFiles $typeNewFiles -Gaps $typeGaps
+            $typeResults.Add([pscustomobject]@{
+                    Type         = $typeName
+                    Service      = Get-MtBackupServiceName -Service ([string]$entry.service)
+                    Status       = [string]$read.Status
+                    Read         = if ($isIncrementalRead) { 'incremental' } else { 'full' }
+                    Changes      = if ($isIncrementalRead) { [int]$read.Delta.changes } else { $null }
+                    Objects      = $refs.Count
+                    NewFiles     = $typeNewFiles
+                    Compared     = [bool]$counter.Compared
+                    ComparedWith = if ($counter.Compared) { $counter.SnapshotId } else { $null }
+                    Added        = $counter.Added
+                    Changed      = $counter.Changed
+                    Removed      = $counter.Removed
+                    Unchanged    = $counter.Unchanged
+                    Gaps         = $typeGaps.Count
+                })
             $read = $null
         }
         foreach ($entry in $skipped) {
@@ -318,12 +499,15 @@
             gaps             = [object[]]@($gaps)
         }
         $manifestPath = Write-MtBackupManifest -Store $store -ManifestJson (ConvertTo-Json -InputObject $manifest -Depth 20 -Compress)
+        $completed = $true
     } finally {
-        Write-Progress -Activity 'Backing up the tenant configuration' -Completed
+        $PSDefaultParameterValues = $defaultParameterValues
         if ($lock) { $lock.Dispose() }
+        # A run that failed or was stopped gives the console back, without a summary.
+        if (-not $completed) { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) }
     }
 
-    [pscustomobject]@{
+    $snapshotSummary = [pscustomobject]@{
         PSTypeName              = 'Maester.BackupSnapshotSummary'
         SnapshotId              = $snapshotId
         TenantId                = $tenantId
@@ -333,7 +517,23 @@
         Selection               = Format-MtBackupSelection -Selection ([pscustomobject]$selection)
         CloudUsersAndGroupsOnly = [bool]$CloudUsersAndGroupsOnly
         Types                   = @($typeRecords | Where-Object { $_.status -ne 'skipped' }).Count
+        # The types read only for what changed since an earlier snapshot (delta queries); the others were read in full.
+        Incremental             = [string[]]@($incrementalTypes)
         Objects                 = $objectCount
         Gaps                    = [object[]]@($gaps | ForEach-Object { [pscustomobject]$_ })
+        # The objects whose file the store did not have yet; the others reused a file an earlier snapshot wrote.
+        NewFiles                = $newFileCount
+        # The changes since the last snapshot that read each type, for the types that could be compared with one
+        # (ComparedTypes): none for a first backup, or a type read in another scope (-CloudUsersAndGroupsOnly).
+        ComparedTypes           = $changeTotals.Compared
+        Added                   = $changeTotals.Added
+        Changed                 = $changeTotals.Changed
+        Removed                 = $changeTotals.Removed
+        Unchanged               = $changeTotals.Unchanged
+        Duration                = $completedAt - $startedAt
+        # One row per type read: its status, how it was read, its objects, new files, changes and gaps.
+        TypeResults             = [object[]]$typeResults.ToArray()
     }
+    Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+    $snapshotSummary
 }

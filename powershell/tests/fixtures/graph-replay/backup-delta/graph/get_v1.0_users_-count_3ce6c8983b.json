@@ -1,0 +1,12 @@
+{
+  "note": "Backup-MtTenant counts the users before a full read (Get-MtBackupTypeCount), for the total of its progress.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/$count",
+    "key": "GET v1.0/users/$count"
+  },
+  "response": {
+    "status": 200,
+    "body": 2
+  }
+}
