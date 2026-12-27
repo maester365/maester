@@ -125,9 +125,20 @@
     }
 
     try {
-        # Remove what an earlier run left behind, then note every other object of the type.
+        # Remove what an earlier run left behind, then note every other object of the type. Only objects of a run that
+        # started more than two hours ago: in a shared test tenant, a newer one may belong to someone's run in progress.
         $inventory = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
-        foreach ($leftover in $inventory.Eval) { $null = Remove-MtRestoreEvalObject -Recipe $recipe -Key $leftover.Id -Confirm:$false }
+        foreach ($leftover in $inventory.Eval) {
+            $started = [datetime]::MinValue
+            $stamp = [regex]::Match([string]$leftover.DisplayName, '(\d{8}T\d{6}Z)')
+            $parsed = $stamp.Success -and [datetime]::TryParseExact($stamp.Value, 'yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture,
+                [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$started)
+            if ($parsed -and $started -gt [datetime]::UtcNow.AddHours(-2)) {
+                Write-Verbose "Leaving $($leftover.DisplayName): its run started less than two hours ago and may still be going."
+                continue
+            }
+            $null = Remove-MtRestoreEvalObject -Recipe $recipe -Key $leftover.Id -Confirm:$false
+        }
         $before = (Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe).Others
 
         # The test object, and the user it holds as a child.
@@ -261,7 +272,7 @@
             Start-Sleep -Seconds $(if ($created.Count) { 5 } else { 0 })
             $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
             # A test object the run lost track of, such as one a failed restore created: remove it too.
-            $untracked = @($after.Eval | Where-Object { -not $created.Contains([string]$_.Id) })
+            $untracked = @($after.Eval | Where-Object { -not $created.Contains([string]$_.Id) -and ([string]$_.DisplayName).StartsWith($name, [System.StringComparison]::Ordinal) })
             if ($untracked.Count) {
                 foreach ($leftover in $untracked) {
                     foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key ([string]$leftover.Id) -Confirm:$false)) { $cleanup.Add($p) }
@@ -269,7 +280,7 @@
                 Start-Sleep -Seconds 5
                 $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
             }
-            foreach ($leftover in $after.Eval) { $cleanup.Add("Test object still in the tenant: $($leftover.Id) $($leftover.DisplayName)") }
+            foreach ($leftover in @($after.Eval | Where-Object { ([string]$_.DisplayName).StartsWith($name, [System.StringComparison]::Ordinal) })) { $cleanup.Add("Test object still in the tenant: $($leftover.Id) $($leftover.DisplayName)") }
             if ($eval.PurgePath) {
                 foreach ($k in @($created | Where-Object { -not $reported.Contains($_) })) {
                     $binPath = "$api/$($eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($k)).TrimStart('/'))"
