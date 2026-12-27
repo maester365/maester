@@ -125,6 +125,7 @@ Describe 'Enable-MtGraphFixture -Mode Emulate' {
             $batch = '{"requests":[{"id":"1","method":"GET","url":"/groups/fa4efa4e-0000-4000-8000-00000000d001"},{"id":"2","method":"GET","url":"/groups/fa4efa4e-0000-4000-8000-00000000dfff"}]}'
             $answer = Invoke-MtGraphTransport -Method POST -Uri 'v1.0/$batch' -Body $batch -OutputType PSObject
             ($answer.responses | Where-Object id -EQ '1').status | Should -Be 200
+            ($answer.responses | Where-Object id -EQ '1').body.displayName | Should -Be 'One'
             ($answer.responses | Where-Object id -EQ '2').status | Should -Be 404
         }
         $after = Get-MtGraphFixtureStatus

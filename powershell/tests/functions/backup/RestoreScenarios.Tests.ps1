@@ -61,7 +61,7 @@ BeforeAll {
             return $node
         }
         $data = if ($Value -is [string]) { if ([string]::IsNullOrWhiteSpace($Value)) { return '' } else { $Value | ConvertFrom-Json -AsHashtable -Depth 50 } } else { $Value | ConvertTo-Json -Depth 50 -Compress | ConvertFrom-Json -AsHashtable -Depth 50 }
-        (& $sort $data) | ConvertTo-Json -Depth 50 -Compress
+        ConvertTo-Json -InputObject (& $sort $data) -Depth 50 -Compress
     }
 
     function New-ScenarioPlan([string] $Root, $Scenario) {
