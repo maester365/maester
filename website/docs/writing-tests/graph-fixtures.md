@@ -119,7 +119,7 @@ in-memory tenant, seeded from the scenario's `live.json`, that knows every type 
 
 ```powershell
 Enable-MtGraphFixture -Mode Emulate -Path ./powershell/tests/fixtures/restore/entra/group -Scenario r2-one-property
-New-MtRestorePlan -Path ./store -Type entra/group -Key fa4efa4e-0000-4000-8000-00000000d001
+Invoke-MtGraphRequest -RelativeUri 'groups/fa4efa4e-0000-4000-8000-00000000d001'
 (Get-MtGraphFixtureStatus).Requests | Format-Table Method, Path, Status
 ```
 
@@ -128,7 +128,12 @@ new fake id, PATCH merges top-level properties, DELETE moves an object to the re
 undelete path brings it back, and members and owners are lists of ids added with `POST .../$ref`. `faults` in
 `live.json` answer chosen requests with an error status, to test retries and failures. `Requests` in
 `Get-MtGraphFixtureStatus` lists every request with its status, and `Missing` every path the emulated tenant does not
-know, which is an error rather than a 404, so a test cannot mistake it for a missing object.
+know. Such a request fails with the missing-fixture error, not a 404, so a test cannot mistake it for an object that
+does not exist. Batches are answered request by request.
+
+A restore against the emulated tenant still writes its plan, journal and lineage to the backup store, as against a
+real tenant, so use a throwaway store for each run: the offline restore evals build one from the scenario's
+`backup.json` in the test's temporary folder (`Write-ScenarioSnapshot` in `RestoreScenarios.Tests.ps1`).
 
 ## How a fixture set is laid out
 

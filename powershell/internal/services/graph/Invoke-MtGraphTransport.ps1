@@ -9,8 +9,9 @@
     the default, it calls Invoke-MgGraphRequest with exactly the parameters it was given.
 
     Emulate (Enable-MtGraphFixture -Mode Emulate): nothing is sent. The in-memory tenant of the scenario answers, and
-    remembers writes; an error status is thrown as Invoke-MgGraphRequest throws it, and a path the emulated tenant
-    does not know is added to the missing fixtures of the run.
+    remembers writes; an error status is thrown as Invoke-MgGraphRequest throws it, a batch is answered request by
+    request, and a path the emulated tenant does not know fails as a missing fixture (never as a 404) and is added to
+    the missing fixtures of the run.
 
     Record (Enable-MtGraphFixture -Mode Record): the request goes to Graph, and its response is written to the
     fixture set, sanitised (Protect-MtGraphFixtureData) unless the recording was started with -NoSanitize.
@@ -63,15 +64,51 @@
     $state = $__MtSession.GraphFixture
     if ($state -and $state.Mode -eq 'Emulate') {
         $emulatedBody = if ($null -eq $Body) { $null } elseif ($Body -is [string]) { $Body } else { ConvertTo-Json -InputObject $Body -Depth 20 -Compress }
+        # A path the emulated tenant does not know fails like a missing fixture, never as a 404 a caller could take
+        # for an object that does not exist.
+        $unrouted = {
+            param([string] $RequestMethod, [string] $RequestUri)
+            $missingKey = "$RequestMethod $RequestUri"
+            if (-not $state.Missing.Contains($missingKey)) {
+                $state.Missing[$missingKey] = [pscustomobject]@{ Key = $missingKey; Method = $RequestMethod; Uri = $RequestUri; File = 'live.json'; Count = 0 }
+            }
+            $state.Missing[$missingKey].Count++
+            $missingKey
+        }
+        $isEmulatedBatch = $Method -eq 'POST' -and ($Uri.OriginalString -replace '\?.*$', '') -match '(^|/)\$batch$'
+        if ($isEmulatedBatch) {
+            # Each request of a batch is answered on its own, as Graph does, and logged like any other.
+            $responses = [System.Text.Json.Nodes.JsonArray]::new()
+            $missingKeys = [System.Collections.Generic.List[string]]::new()
+            foreach ($subRequest in @(([System.Text.Json.Nodes.JsonNode]::Parse($emulatedBody))['requests'])) {
+                $subMethod = $subRequest['method'].GetValue[string]()
+                $subUri = $subRequest['url'].GetValue[string]()
+                $subBody = if ($null -ne $subRequest['body']) { $subRequest['body'].ToJsonString() } else { $null }
+                $subAnswer = $state.Emulator.Handle($subMethod, $subUri, $subBody)
+                $state.Served++
+                if ($subAnswer.Unrouted) { $missingKeys.Add((& $unrouted $subMethod $subUri)); continue }
+                $subResponse = [System.Text.Json.Nodes.JsonObject]::new()
+                $subResponse.Add('id', $subRequest['id'].DeepClone())
+                $subResponse.Add('status', [System.Text.Json.Nodes.JsonValue]::Create([int]$subAnswer.Status))
+                $subResponse.Add('headers', [System.Text.Json.Nodes.JsonObject]::new())
+                $subResponseBody = $null
+                if ($subAnswer.Body) { $subResponseBody = [System.Text.Json.Nodes.JsonNode]::Parse($subAnswer.Body) }
+                $subResponse.Add('body', $subResponseBody)
+                $responses.Add($subResponse)
+            }
+            if ($missingKeys.Count -gt 0) {
+                $PSCmdlet.ThrowTerminatingError((New-MtGraphFixtureError -Missing $missingKeys.ToArray() -Folder $state.Folder -Uri $Uri.OriginalString))
+            }
+            $batchResponse = [System.Text.Json.Nodes.JsonObject]::new()
+            $batchResponse.Add('responses', $responses)
+            return ConvertFrom-MtGraphFixtureResponse -Json $batchResponse.ToJsonString() -OutputType $OutputType
+        }
         $answer = $state.Emulator.Handle($Method, $Uri.OriginalString, $emulatedBody)
         $state.Served++
         Write-Verbose "Graph emulator: $Method $($Uri.OriginalString) -> $($answer.Status)"
         if ($answer.Unrouted) {
-            $missingKey = "$Method $($Uri.OriginalString)"
-            if (-not $state.Missing.Contains($missingKey)) {
-                $state.Missing[$missingKey] = [pscustomobject]@{ Key = $missingKey; Method = $Method; Uri = $Uri.OriginalString; File = 'live.json'; Count = 0 }
-            }
-            $state.Missing[$missingKey].Count++
+            $missingKey = & $unrouted $Method $Uri.OriginalString
+            $PSCmdlet.ThrowTerminatingError((New-MtGraphFixtureError -Missing @($missingKey) -Folder $state.Folder -Uri $Uri.OriginalString))
         }
         if ($answer.Status -ge 400) {
             $PSCmdlet.ThrowTerminatingError((New-MtGraphFixtureError -Status $answer.Status -Body $answer.Body -Method $Method -Uri $Uri.OriginalString))

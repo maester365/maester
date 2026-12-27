@@ -318,8 +318,14 @@ namespace Maester.Engine.Backup.Restore
                     return Ok(new JsonObject { ["value"] = value });
                 case "POST":
                     if (!(Parse(body) is JsonObject created)) return BadRequest("The request body is not a JSON object.");
-                    _next++;
-                    var id = NewIdPrefix + _next.ToString("D12", System.Globalization.CultureInfo.InvariantCulture);
+                    string id;
+                    do
+                    {
+                        // A seeded object may already hold the next fake id; skip it rather than overwrite it.
+                        _next++;
+                        id = NewIdPrefix + _next.ToString("D12", System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                    while (_types.Values.Any(t => t.Live.ContainsKey(id) || t.Deleted.ContainsKey(id)));
                     created["id"] = id;
                     var children = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                     foreach (var property in store.Type.Children.Keys) children[property] = new List<string>();

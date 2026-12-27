@@ -74,6 +74,14 @@ Describe 'MtGraphEmulator' {
         $e.Keys('entra/application') | Should -Be @($id)
     }
 
+    It 'never gives a new object the id of a seeded one' {
+        $e = New-TestEmulator
+        $e.Seed('entra/group', 'fa4efa4e-eeee-4000-8000-000000000001', '{"displayName":"Seeded"}', $false)
+        $id = ($e.Handle('POST', 'v1.0/groups', '{"displayName":"New"}').Body | ConvertFrom-Json).id
+        $id | Should -Be 'fa4efa4e-eeee-4000-8000-000000000002'
+        ($e.GetObject('entra/group', 'fa4efa4e-eeee-4000-8000-000000000001') | ConvertFrom-Json).displayName | Should -Be 'Seeded'
+    }
+
     It 'answers matching requests with a fault as often as it is told' {
         $e = New-TestEmulator
         $fault = [Maester.Engine.Backup.Restore.MtGraphEmulatorFault]::new()
@@ -114,9 +122,27 @@ Describe 'Enable-MtGraphFixture -Mode Emulate' {
             (Invoke-MtGraphTransport -Method GET -Uri 'v1.0/groups/fa4efa4e-0000-4000-8000-00000000d001' -OutputType PSObject).displayName | Should -Be 'One'
             { Invoke-MtGraphTransport -Method GET -Uri 'v1.0/groups/fa4efa4e-0000-4000-8000-00000000dfff' -OutputType PSObject } | Should -Throw '*NotFound*'
             (Get-MgContext).TenantId | Should -Not -BeNullOrEmpty
+            $batch = '{"requests":[{"id":"1","method":"GET","url":"/groups/fa4efa4e-0000-4000-8000-00000000d001"},{"id":"2","method":"GET","url":"/groups/fa4efa4e-0000-4000-8000-00000000dfff"}]}'
+            $answer = Invoke-MtGraphTransport -Method POST -Uri 'v1.0/$batch' -Body $batch -OutputType PSObject
+            ($answer.responses | Where-Object id -EQ '1').status | Should -Be 200
+            ($answer.responses | Where-Object id -EQ '2').status | Should -Be 404
         }
         $after = Get-MtGraphFixtureStatus
-        @($after.Requests).Count | Should -Be 2
+        @($after.Requests).Count | Should -Be 4
         $after.MissingCount | Should -Be 0
+    }
+
+    It 'fails a path the emulated tenant does not know as a missing fixture, not as a 404' {
+        $folder = Join-Path -Path $TestDrive -ChildPath 'no-devices'
+        $null = New-Item -Path $folder -ItemType Directory -Force
+        Set-Content -LiteralPath (Join-Path -Path $folder -ChildPath 'live.json') -Value '{"objects":[]}'
+        $null = Enable-MtGraphFixture -Mode Emulate -Path $TestDrive -Scenario no-devices
+        InModuleScope Maester {
+            $caught = $null
+            try { Invoke-MtGraphTransport -Method GET -Uri 'v1.0/notAType/fa4efa4e-0000-4000-8000-00000000dfff' -OutputType Json } catch { $caught = $_ }
+            $caught.FullyQualifiedErrorId | Should -Match 'MtGraphFixtureMissing'
+            (Get-MtBackupGraphError -ErrorRecord $caught).Status | Should -Not -Be 404
+        }
+        (Get-MtGraphFixtureStatus).MissingCount | Should -Be 1
     }
 }

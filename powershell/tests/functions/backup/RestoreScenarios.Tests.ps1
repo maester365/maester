@@ -140,7 +140,11 @@ Describe 'Offline restore eval <Name>' -ForEach $script:Scenarios {
         $actual | Should -Be $expected
     }
 
-    It 'leaves the tenant in the expected state' -Skip:($null -eq $script:ExpectedAfter) {
+    It 'leaves the tenant in the expected state' {
+        if ($null -eq $script:ExpectedAfter) {
+            Set-ItResult -Skipped -Because 'the scenario has no expected-after.json'
+            return
+        }
         foreach ($item in @($script:ExpectedAfter)) {
             if ($item.deleted) {
                 $script:Emulator.IsDeleted($item.type, $item.key) | Should -BeTrue -Because "$($item.type) $($item.key) should be in the recycle bin"
@@ -150,13 +154,18 @@ Describe 'Offline restore eval <Name>' -ForEach $script:Scenarios {
             $json | Should -Not -BeNullOrEmpty -Because "$($item.type) $($item.key) should be in the tenant"
             $live = $json | ConvertFrom-Json -AsHashtable -Depth 50
             foreach ($p in $item.object.PSObject.Properties) {
-                (ConvertTo-SortedJson $live[$p.Name]) | Should -Be (ConvertTo-SortedJson $p.Value) -Because "$($item.type) $($item.key) property $($p.Name)"
+                $actualValue = ConvertTo-Json -InputObject $live[$p.Name] -Depth 50 -Compress
+                $expectedValue = ConvertTo-Json -InputObject $p.Value -Depth 50 -Compress
+                (ConvertTo-SortedJson $actualValue) | Should -Be (ConvertTo-SortedJson $expectedValue) -Because "$($item.type) $($item.key) property $($p.Name)"
             }
         }
     }
 
-    It 'plans nothing to write on a second run (R6)' -Skip:(-not $script:Scenario.apply) {
-        if (@($script:Results | Where-Object { $_.Status -in 'failed', 'verifyFailed' }).Count -or -not @($script:Results).Count) { return }
+    It 'plans nothing to write on a second run (R6)' {
+        if (-not $script:Scenario.apply -or -not @($script:Results).Count -or @($script:Results | Where-Object { $_.Status -in 'failed', 'verifyFailed' }).Count) {
+            Set-ItResult -Skipped -Because 'the scenario has no run that succeeded'
+            return
+        }
         $again = New-ScenarioPlan -Root $script:Store -Scenario $script:Scenario
         @($again | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' } | ForEach-Object { "$($_.Type) $($_.Key) $($_.Action)" }) | Should -BeNullOrEmpty
     }
