@@ -46,7 +46,8 @@
         $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers)
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
-            'Compliant device required' = $grants -contains 'compliantDevice' -and $otherGrants.Count -eq 0
+            'Compliant device required' = $grants -contains 'compliantDevice' -and $otherGrants.Count -eq 0 -and
+                -not (Test-MtCaAdditionalOrGrant -GrantControls $policy.grantControls)
             'Operator is OR' = $policy.grantControls.operator -eq 'OR'
             'Enabled' = $policy.state -eq 'enabled'
         }
