@@ -8,7 +8,7 @@
     paging and ranged attributes before caching or returning any rows. Failures throw and are not cached.
     Returns entries with DistinguishedName and an Attributes dictionary whose values are always arrays.
     Absent attributes are omitted; absence cannot distinguish unset values from insufficient permissions.
-    Known SIDs are strings, known GUIDs are GUID values, and security descriptors/unknown binary stay byte arrays.
+    Valid SIDs are strings and known GUIDs are GUID values. Malformed SIDs, security descriptors and unknown binary stay byte arrays.
     Standard text, numeric and date attributes are decoded by name. Unrecognized server attributes stay bytes,
     even when their syntax is text; schema-driven decoding is not provided. FILETIME 0/never sentinels stay integers.
     Uses one private connection per invocation, reused across pipeline queries and disposed even if stopped early.
@@ -34,7 +34,7 @@
     .PARAMETER PageSize
     LDAP page size, from 1 to 1000. All pages are collected; this does not limit total results.
     .PARAMETER Timeout
-    Positive time limit per LDAP request. Defaults to 30 seconds; not an overall collection deadline.
+    Positive time limit per LDAP request, in whole seconds. Defaults to 30 seconds; not an overall collection deadline.
     .PARAMETER AsResult
     Returns a result envelope containing Entries, Request and CollectedAt instead of individual entries.
     .EXAMPLE
