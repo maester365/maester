@@ -235,16 +235,19 @@
             if (!$RawOutput -and $hasValueProperty) {
                 $dataContextName = '@odata.context'
                 foreach ($result in $results.value) {
+                    $outputResult = $result
                     if ($result -is [hashtable]) {
                         if (!$result.ContainsKey($dataContextName)) {
-                            $result.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
+                            $outputResult = $result.Clone()
+                            $outputResult.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
                         }
                     } else {
                         if (!$result.PSObject.Properties[$dataContextName]) {
-                            $result | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
+                            $outputResult = $result.PSObject.Copy()
+                            $outputResult | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
                         }
                     }
-                    Write-Output $result
+                    Write-Output $outputResult
                 }
             } else { Write-Output $results }
         }

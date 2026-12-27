@@ -33,13 +33,34 @@ Describe 'Invoke-MtGraphRequest' {
         Remove-Variable -Name MtTestTenant -Scope Script -ErrorAction SilentlyContinue
     }
 
-    It 'Can read the same cached PSObject collection twice without adding duplicate context properties' {
+    It 'Does not mutate cached PSObject response items when adding @odata.context' {
         Mock Invoke-MgGraphRequest -ModuleName Maester {
-            [pscustomobject]@{ value = @([pscustomobject]@{ id = 'sku' }) }
+            [pscustomobject]@{
+                '@odata.context' = 'https://graph.microsoft.com/v1.0/$metadata#subscribedSkus'
+                value = @([pscustomobject]@{ id = 'sku' })
+            }
         }
         InModuleScope Maester {
-            $null = Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -ErrorAction Stop
-            (Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -ErrorAction Stop).id | Should -Be 'sku'
+            $item = Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -ErrorAction Stop
+            $raw = Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -DisablePaging -ErrorAction Stop
+            $item.'@odata.context' | Should -Be 'https://graph.microsoft.com/v1.0/$metadata#subscribedSkus/$entity'
+            $raw.value[0].PSObject.Properties.Match('@odata.context').Count | Should -Be 0
+        }
+        Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'Does not mutate cached Hashtable response items when adding @odata.context' {
+        Mock Invoke-MgGraphRequest -ModuleName Maester {
+            [pscustomobject]@{
+                '@odata.context' = 'https://graph.microsoft.com/v1.0/$metadata#subscribedSkus'
+                value = @(@{ id = 'sku' })
+            }
+        }
+        InModuleScope Maester {
+            $item = Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -ErrorAction Stop
+            $raw = Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -DisablePaging -ErrorAction Stop
+            $item.'@odata.context' | Should -Be 'https://graph.microsoft.com/v1.0/$metadata#subscribedSkus/$entity'
+            $raw.value[0].ContainsKey('@odata.context') | Should -BeFalse
         }
         Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 1 -Exactly
     }
