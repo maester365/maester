@@ -12,6 +12,10 @@ BeforeAll {
         [ordered]@{
             objects = @(
                 [ordered]@{ type = 'entra/group'; key = 'fa4efa4e-0000-4000-8000-00000000d009'; object = [ordered]@{ id = 'fa4efa4e-0000-4000-8000-00000000d009'; displayName = 'Existing group'; mailNickname = 'existing'; mailEnabled = $false; securityEnabled = $true; groupTypes = @(); members = @(); owners = @() } }
+                # Test objects of earlier runs: one that started long ago, which the sweep removes, and one of a run that may
+                # still be going, which it leaves.
+                [ordered]@{ type = 'entra/group'; key = 'fa4efa4e-0000-4000-8000-00000000d00a'; object = [ordered]@{ id = 'fa4efa4e-0000-4000-8000-00000000d00a'; displayName = 'MaesterRestoreEval-group-20200101T000000Z-aaaaaa'; mailNickname = 'old'; mailEnabled = $false; securityEnabled = $true; groupTypes = @(); members = @(); owners = @() } }
+                [ordered]@{ type = 'entra/group'; key = 'fa4efa4e-0000-4000-8000-00000000d00b'; object = [ordered]@{ id = 'fa4efa4e-0000-4000-8000-00000000d00b'; displayName = "MaesterRestoreEval-group-$([datetime]::UtcNow.AddMinutes(-5).ToString('yyyyMMddTHHmmssZ'))-bbbbbb"; mailNickname = 'recent'; mailEnabled = $false; securityEnabled = $true; groupTypes = @(); members = @(); owners = @() } }
                 [ordered]@{ type = 'entra/user'; key = 'fa4efa4e-0000-4000-8000-00000000a001'; object = [ordered]@{ id = 'fa4efa4e-0000-4000-8000-00000000a001'; displayName = 'Someone'; userPrincipalName = 'someone@fabrikam-test.example' } }
                 [ordered]@{ type = 'entra/named-location-policy'; key = 'fa4efa4e-0000-4000-8000-00000000b009'; object = [ordered]@{ id = 'fa4efa4e-0000-4000-8000-00000000b009'; '@odata.type' = '#microsoft.graph.ipNamedLocation'; displayName = 'Office'; isTrusted = $true; ipRanges = @() } }
                 [ordered]@{ type = 'entra/organization'; key = $script:TenantId; object = [ordered]@{ id = $script:TenantId; displayName = 'Fabrikam test'; verifiedDomains = @(@{ name = 'fabrikam-test.example' }, @{ name = 'fabrikamtest.onmicrosoft.com' }) } }
@@ -57,7 +61,8 @@ Describe 'Invoke-MtRestoreEval' {
     }
 
     It 'leaves no test object behind and every other object as it was' {
-        @($script:Emulator.Keys('entra/group')) | Should -Be @('fa4efa4e-0000-4000-8000-00000000d009')
+        # The recent test object of another run stays; the old one is gone.
+        @($script:Emulator.Keys('entra/group') | Sort-Object) | Should -Be @('fa4efa4e-0000-4000-8000-00000000d009', 'fa4efa4e-0000-4000-8000-00000000d00b')
         @($script:Emulator.Keys('entra/named-location-policy')) | Should -Be @('fa4efa4e-0000-4000-8000-00000000b009')
         ($script:Emulator.GetObject('entra/named-location-policy', 'fa4efa4e-0000-4000-8000-00000000b009') | ConvertFrom-Json).isTrusted | Should -BeTrue
         @($script:Emulator.Writes | Where-Object { $_.Path -match '00000000d009|00000000b009' }) | Should -BeNullOrEmpty

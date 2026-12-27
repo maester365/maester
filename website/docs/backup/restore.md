@@ -187,7 +187,7 @@ restores it with `New-MtRestorePlan` and `Invoke-MtRestore`, the same code a rea
 | L2 Round trip, undelete and recreate | The deleted object comes back from the recycle bin with its id; deleted for good, it is recreated with a new id and reads back equal. |
 | L3 Idempotent | After each restore, a second plan writes nothing, also after a recreate. |
 | L4 Children | A user added to `eval.child` before the backup and removed after it is added back. |
-| L5 Clean up | Every test object is deleted and emptied from the recycle bin, and every other object of the type has the same content as before the run. |
+| L5 Clean up | Every test object is deleted and emptied from the recycle bin, and every other object of the type has the same catalogue properties as before the run (as the type's list returns them; children such as members are not compared). |
 
 ```powershell
 Connect-Maester -Restore
@@ -195,13 +195,13 @@ Invoke-MtRestoreEval -Type entra/group -TenantId <test tenant id> -TestTenant -G
 ```
 
 It writes only to objects it created. It refuses to delete an object whose name does not start with
-`MaesterRestoreEval-`, removes test objects an earlier run left behind before it starts (only a run that started more than two hours ago, as
-a newer one may be someone else's run in progress in a shared test tenant), and refuses a plan that
+`MaesterRestoreEval-`, removes test objects an earlier run left behind before it starts (only a run whose name shows it started more than two
+hours ago, as a newer one may be someone else's run in progress in a shared test tenant), and refuses a plan that
 would send a value the recipe's `eval.never` forbids. Conditional Access test policies are created disabled, for no
 user and no app, and are only switched to report-only. `-TestTenant` and the id of the connected tenant are required.
 A singleton, such as the authorization policy, has no object of its own to test and is skipped; its offline evals
 cover it. L5 checks the test objects this run created, in the tenant and in the recycle bin; it also reports a change
-another admin made to the type during the run.
+another admin made during the run to the catalogue properties of another object of the type (not to its children).
 
 Graph's directory answers lag after a write: a read can still show the old state, or miss an object that is there.
 The eval reads until three reads in a row agree before it judges a step, and waits up to two minutes for a deleted

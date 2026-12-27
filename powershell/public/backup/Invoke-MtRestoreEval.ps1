@@ -88,7 +88,8 @@
     if ($emulated) { Write-Warning 'Graph replay or emulation is on (Enable-MtGraphFixture): the eval runs against it, not Microsoft Graph, and its report says so.' }
     $recipes = Get-MtRestoreRecipe
     $types = if ($Type) { $Type } else { @($recipes.Values | Where-Object { $_.Eval } | ForEach-Object Type | Sort-Object) }
-    $runId = [datetime]::UtcNow.ToString('yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture)
+    # The time (for the next run's age check) and a random part, so two runs started in the same second differ.
+    $runId = [datetime]::UtcNow.ToString('yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture) + '-' + [guid]::NewGuid().ToString('n').Substring(0, 6)
     # .NET file writes use the process folder, not PowerShell's location: work with a full path.
     $runFolder = Join-Path -Path $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath) -ChildPath $runId
     $storePath = Join-Path -Path $runFolder -ChildPath 'store'

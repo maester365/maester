@@ -139,12 +139,12 @@
         # started more than two hours ago: in a shared test tenant, a newer one may belong to someone's run in progress.
         $inventory = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
         foreach ($leftover in $inventory.Eval) {
-            $started = [datetime]::MinValue
+            $leftoverStarted = [datetime]::MinValue
             $stamp = [regex]::Match([string]$leftover.DisplayName, '(\d{8}T\d{6}Z)')
             $parsed = $stamp.Success -and [datetime]::TryParseExact($stamp.Value, 'yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture,
-                [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$started)
-            if ($parsed -and $started -gt [datetime]::UtcNow.AddHours(-2)) {
-                Write-Verbose "Leaving $($leftover.DisplayName): its run started less than two hours ago and may still be going."
+                [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$leftoverStarted)
+            if (-not $parsed -or $leftoverStarted -gt [datetime]::UtcNow.AddHours(-2)) {
+                Write-Verbose "Leaving $($leftover.DisplayName): its run started less than two hours ago, or its name does not say when, so it may still be going."
                 continue
             }
             $null = Remove-MtRestoreEvalObject -Recipe $recipe -Key $leftover.Id -Confirm:$false
