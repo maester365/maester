@@ -403,10 +403,26 @@ namespace Maester.Engine.Backup.Restore
             var allowed = new List<(string Method, string Template)>();
             switch (step.Action)
             {
-                case MtRestoreAction.Update: allowed.Add(("PATCH", recipe.ItemPath)); break;
-                case MtRestoreAction.Create: allowed.Add(("POST", recipe.ListPath)); break;
-                case MtRestoreAction.Undelete: if (recipe.Undelete != null) allowed.Add(("POST", recipe.Undelete.RestorePath)); break;
-                case MtRestoreAction.Children: foreach (var c in recipe.Children) allowed.Add(("POST", c.AddPath)); break;
+                case MtRestoreAction.Update:
+                    allowed.Add(("PATCH", recipe.ItemPath));
+                    break;
+                case MtRestoreAction.Create:
+                    allowed.Add(("POST", recipe.ListPath));
+                    break;
+                case MtRestoreAction.Undelete:
+                    if (recipe.Undelete != null)
+                    {
+                        allowed.Add(("POST", recipe.Undelete.RestorePath));
+                    }
+                    break;
+                case MtRestoreAction.Children:
+                    foreach (var c in recipe.Children)
+                    {
+                        allowed.Add(("POST", c.AddPath));
+                    }
+                    break;
+                default:
+                    break;
             }
             foreach (var (m, template) in allowed)
             {
@@ -423,7 +439,18 @@ namespace Maester.Engine.Backup.Restore
             if (t.Length != p.Length) return false;
             for (int i = 0; i < t.Length; i++)
             {
-                if (t[i] == "{id}") { if (p[i].Length == 0) return false; continue; }
+                if (t[i] == "{id}")
+                {
+                    // An id segment must decode to an id, so an encoded "." or ".." cannot move the path.
+                    string decoded;
+                    try { decoded = Uri.UnescapeDataString(p[i]); }
+                    catch (UriFormatException) { return false; }
+                    if (decoded == "." || !IsSafeKey(decoded))
+                    {
+                        return false;
+                    }
+                    continue;
+                }
                 if (!string.Equals(t[i], p[i], StringComparison.OrdinalIgnoreCase)) return false;
             }
             return true;

@@ -174,8 +174,8 @@ namespace Maester.Engine.Backup.Restore
                     foreach (var p in o)
                     {
                         if (p.Value == null) continue;
-                        if (p.Key.StartsWith("@odata.", StringComparison.Ordinal) && p.Key != "@odata.type") continue;
-                        if (p.Key.IndexOf("@odata.", StringComparison.Ordinal) > 0) continue;
+                        // OData annotations (@odata.etag, members@odata.bind) are not settings; @odata.type is.
+                        if (p.Key != "@odata.type" && p.Key.Contains("@odata.", StringComparison.Ordinal)) continue;
                         copy[p.Key] = Clean(p.Value);
                     }
                     return copy;

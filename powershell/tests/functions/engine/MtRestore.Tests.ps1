@@ -465,6 +465,20 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         $result.Steps[0].Message | Should -Match 'does not make'
         $t.Sent | Should -BeNullOrEmpty
     }
+
+    It 'refuses an id segment that decodes to a dot segment' {
+        $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
+        Set-Live -Tenant $t -Type $script:ca -Key $script:caKey -Object (Get-CaPolicy -State 'enabled')
+        Set-Live -Tenant $t -Type $script:nl -Key $script:nlKey -Object (Get-NamedLocation)
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object (Get-TestGroup)
+        $plan = (New-Planner -Store $store -SnapshotId $snap -Tenant $t).Plan(@(New-Target -Type $script:ca -Key $script:caKey))
+        $json = $plan.ToJson().Replace("/identity/conditionalAccess/policies/$($script:caKey)", '/identity/conditionalAccess/policies/%2e%2e')
+        $tampered = [Maester.Engine.Backup.Restore.MtRestorePlan]::FromJson($json)
+        $result = Invoke-TestRun -Store $store -Plan $tampered -Tenant $t
+        $result.Status | Should -Be 'failed'
+        $result.Steps[0].Message | Should -Match 'does not make'
+        $t.Sent | Should -BeNullOrEmpty
+    }
 }
 
 Describe 'MtRestoreJournal' {
