@@ -6,7 +6,8 @@
     .DESCRIPTION
     Interactive draws a live status region and is used only on a real console (ConsoleHost with virtual
     terminal support, output not redirected, not CI). Stream writes lines only (CI, redirected output, other
-    hosts, -NonInteractive). Plain is Stream without colour or Unicode symbols (TERM=dumb, or chosen).
+    hosts, -NonInteractive). Plain is Stream without colour or Unicode symbols (TERM=dumb, Azure Automation
+    runbooks, or chosen).
 
     The mode comes from -Requested when it is not Auto, then the MAESTER_OUTPUT_MODE environment variable,
     then detection. NO_COLOR turns colour off in every mode.
@@ -29,6 +30,11 @@
     elseif ($env:CI -and $env:CI -ne 'false') { 'Other' }
     else { $null }
 
+    $psPrivateMetadata = Get-Variable -Name PSPrivateMetadata -Scope Global -ValueOnly -ErrorAction SilentlyContinue
+    $azureAutomation = -not [string]::IsNullOrEmpty($env:AUTOMATION_ASSET_ACCOUNTID) -or
+        $env:AZUREPS_HOST_ENVIRONMENT -like 'AzureAutomation*' -or
+        [bool]($psPrivateMetadata -and $psPrivateMetadata.JobId)
+
     $redirected = try { [System.Console]::IsOutputRedirected } catch { $true }
     $vt = [bool]$Host.UI.SupportsVirtualTerminal
     $isConsoleHost = $Host.Name -eq 'ConsoleHost'
@@ -37,14 +43,14 @@
     $mode = $Requested
     if ($mode -eq 'Auto' -and $env:MAESTER_OUTPUT_MODE -in 'Interactive', 'Stream', 'Plain') { $mode = $env:MAESTER_OUTPUT_MODE }
     if ($mode -eq 'Auto') {
-        $mode = if ($dumb) { 'Plain' }
+        $mode = if ($dumb -or $azureAutomation) { 'Plain' }
         elseif ($ci -or $redirected -or $NonInteractive -or -not $isConsoleHost -or -not $vt) { 'Stream' }
         else { 'Interactive' }
     }
     # The live region needs a console it can move the cursor on, whatever was asked for.
     if ($mode -eq 'Interactive' -and ($redirected -or -not $vt -or -not $isConsoleHost)) { $mode = 'Stream' }
 
-    $noColor = -not [string]::IsNullOrEmpty($env:NO_COLOR) -or $dumb -or $PSStyle.OutputRendering -eq 'PlainText'
+    $noColor = -not [string]::IsNullOrEmpty($env:NO_COLOR) -or $dumb -or $azureAutomation -or $PSStyle.OutputRendering -eq 'PlainText'
     # Output redirected to a file or a pipe is not a terminal, whatever the host reports: no colour codes in
     # the log, unless a mode was asked for or the CI system is known to render them.
     $requestedMode = $Requested -ne 'Auto' -or $env:MAESTER_OUTPUT_MODE -in 'Interactive', 'Stream', 'Plain'
@@ -62,19 +68,20 @@
 
     $interactive = $mode -eq 'Interactive'
     [pscustomobject]@{
-        PSTypeName = 'Maester.ConsoleMode'
-        Mode       = $mode
-        CI         = $ci
-        Ansi       = $ansi
-        ColorDepth = $colorDepth
-        Unicode    = $mode -ne 'Plain' -and $utf8
-        Width      = $width
+        PSTypeName      = 'Maester.ConsoleMode'
+        Mode            = $mode
+        CI              = $ci
+        AzureAutomation = [bool]$azureAutomation
+        Ansi            = $ansi
+        ColorDepth      = $colorDepth
+        Unicode         = $mode -ne 'Plain' -and $utf8
+        Width           = $width
         # OSC 9;4, progress on the taskbar button and the tab: only where it is shown outside the window
         # (Windows Terminal, ConEmu). iTerm2 and Ghostty draw it as a line across the top of the window,
         # which only repeats the progress bar of the dashboard under it, so they do not get it.
-        Taskbar    = $interactive -and ($env:WT_SESSION -or $env:ConEmuANSI -eq 'ON')
+        Taskbar         = $interactive -and ($env:WT_SESSION -or $env:ConEmuANSI -eq 'ON')
         # OSC 8 hyperlinks: terminals that ignore them print the text without the link.
-        Hyperlink  = $interactive -and ($env:WT_SESSION -or $termProgram -in 'vscode', 'iTerm.app', 'WezTerm', 'ghostty', 'WarpTerminal' -or [int]"0$env:VTE_VERSION" -ge 5000)
+        Hyperlink       = $interactive -and ($env:WT_SESSION -or $termProgram -in 'vscode', 'iTerm.app', 'WezTerm', 'ghostty', 'WarpTerminal' -or [int]"0$env:VTE_VERSION" -ge 5000)
     }
 }
 

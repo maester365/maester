@@ -21053,6 +21053,11 @@
   ],
   "parameterNames": [
     {
+      "name": "AcceptCompliantDeviceBaseline",
+      "type": "bool",
+      "tests": 1
+    },
+    {
       "name": "AcceptDisabled",
       "type": "switch",
       "tests": 1
