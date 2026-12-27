@@ -98,6 +98,11 @@
    Connects to Microsoft Graph with the Maester scopes and the read permissions that Maester Backup (Backup-MtTenant) needs to read every enabled Microsoft Graph type of the backup catalogue. Only read permissions are requested.
 
 .EXAMPLE
+   Connect-Maester -Restore
+
+   Connects to Microsoft Graph with the Maester scopes and the write permissions that a Maester Backup restore (Invoke-MtRestore) needs. Sign in as an admin: some restores, such as bringing back a deleted Conditional Access policy with its id, work only for a signed-in admin.
+
+.EXAMPLE
    Connect-Maester -Environment USGov -AzureEnvironment AzureUSGovernment -ExchangeEnvironmentName O365USGovGCCHigh
 
    Connects to US Government environments for Microsoft Graph, Azure, and Exchange Online.
@@ -173,6 +178,9 @@
 
       # If specified, the cmdlet will include the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled Microsoft Graph types of the backup catalogue. Only read permissions are requested.
       [switch] $Backup,
+
+      # If specified, the cmdlet will include the permissions that a Maester Backup restore (New-MtRestorePlan, Invoke-MtRestore) needs, which include write permissions. Use it only for the session that restores.
+      [switch] $Restore,
 
       # If specified, the cmdlet will use the device code flow to authenticate to Graph and Azure.
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
@@ -704,7 +712,7 @@
             try {
 
                $scopes = Get-MtGraphScope -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage `
-                  -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup
+                  -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
 
                $connectParams = @{
                   Scopes        = $scopes
@@ -733,7 +741,7 @@
                   if ($graphConnectError) {
                      $null = Write-MtGraphConsentHelp -ErrorRecord $graphConnectError -GraphClientId $GraphClientId `
                         -TenantId $TenantId -Environment $Environment `
-                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup
+                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
                   }
                }
 

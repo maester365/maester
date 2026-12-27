@@ -32,8 +32,8 @@ before it reaches a stable release.
 - **Versioned.** Every snapshot is kept. Compare any two of them.
 - **No wholesale restore.** Maester will never push a whole snapshot back over your tenant. A tenant changes
   between a backup and the day you need it, and replaying everything would undo good changes along with the bad.
-  Restores will be small and targeted instead: you pick what to put back, and a short script, written with AI help
-  against today's APIs and reviewed by you, makes only that change. That is phase 2 (see [What's next](#whats-next)).
+  Restores are small and targeted instead: you pick what to put back, review a plan of exactly what will change,
+  and Maester writes only that and reads it back. See [Restoring from a backup](./restore.md).
 
 ## What it covers today
 
@@ -524,8 +524,8 @@ These are planned. They are not in Maester yet:
 - **Exchange Online, Purview, Teams and SharePoint**, through the REST transport.
 - **Faster directory backups**: the app role assignments of service principals still take one read each, and batches
   are sent one after another; the group PIM schedules need the PIM-enabled groups first.
-- **Targeted, AI-assisted restores** (`New-MtRestorePlan`): from the difference between a backup and the live tenant,
-  a short script that puts back only what you choose.
+- **Restore recipes for more types**: Conditional Access policies, named locations, groups and the authorization
+  policy can be [restored](./restore.md) today; Intune and the other services come next.
 - **Exporting a snapshot** (`Export-MtBackup`).
 
 To learn how the store, the catalogue and change detection work, read [How Maester Backup works](./how-it-works.md).
