@@ -20983,6 +20983,11 @@
   ],
   "parameterNames": [
     {
+      "name": "AcceptCompliantDeviceBaseline",
+      "type": "bool",
+      "tests": 1
+    },
+    {
       "name": "AcceptedBannerTexts",
       "type": "string[]",
       "tests": 1
