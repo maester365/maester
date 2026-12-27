@@ -152,4 +152,117 @@
         $overrideRow = @(Invoke-MtTest -Id 'MT.1019' -Config $config -Parameter @{ AcceptCompliantDeviceBaseline = $true })[0]
         $overrideRow.Result | Should -Be 'Passed'
     }
+
+    It 'Accepts a baseline policy that excludes only configured EmergencyAccessAccounts (<Label>)' -ForEach @(
+        @{
+            Label             = 'single break-glass user'
+            Policy            = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+        @{
+            Label             = 'single break-glass group'
+            Policy            = @{ ExcludeGroups = @('22222222-2222-2222-2222-222222222222') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '22222222-2222-2222-2222-222222222222'; Type = 'group' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '22222222-2222-2222-2222-222222222222'; DisplayName = 'Break Glass Group'; Type = 'group' })
+        }
+        @{
+            Label             = 'both break-glass user and group'
+            Policy            = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111'); ExcludeGroups = @('22222222-2222-2222-2222-222222222222') }
+            EmergencyConfig   = @(
+                [pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' }
+                [pscustomobject]@{ Id = '22222222-2222-2222-2222-222222222222'; Type = 'group' }
+            )
+            ResolvedEmergency = @(
+                [pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' }
+                [pscustomobject]@{ ObjectId = '22222222-2222-2222-2222-222222222222'; DisplayName = 'Break Glass Group'; Type = 'group' }
+            )
+        }
+    ) {
+        $splat = $Policy
+        $pol = New-BaselineCompliantDevicePolicy @splat
+        $resolved = $ResolvedEmergency
+        Mock Get-MtConditionalAccessPolicy -ModuleName Maester { @($pol) }.GetNewClosure()
+        Mock Get-MtEmergencyAccessAccount -ModuleName Maester { $resolved }.GetNewClosure()
+
+        Test-MtCaApplicationEnforcedRestriction -AcceptCompliantDeviceBaseline $true -EmergencyAccessAccounts $EmergencyConfig | Should -BeTrue
+        @($script:capturedResult.GraphObjects).Count | Should -Be 1
+    }
+
+    It 'Rejects a baseline policy with non-emergency exclusions even when EmergencyAccessAccounts is configured (<Label>)' -ForEach @(
+        @{
+            Label             = 'break-glass user plus an unapproved user'
+            Policy            = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+        @{
+            Label             = 'break-glass user plus an unapproved group'
+            Policy            = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111'); ExcludeGroups = @('44444444-4444-4444-4444-444444444444') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+        @{
+            Label             = 'break-glass user excluded as a group (type mismatch)'
+            Policy            = @{ ExcludeGroups = @('11111111-1111-1111-1111-111111111111') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+        @{
+            Label             = 'break-glass user plus legacy GuestsOrExternalUsers exclusion'
+            Policy            = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111', 'GuestsOrExternalUsers') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+        @{
+            Label             = 'break-glass user plus excluded directory role'
+            Policy            = @{ ExcludeUsers = @('11111111-1111-1111-1111-111111111111'); ExcludeRoles = @('62e90394-69f5-4237-9190-012177145e10') }
+            EmergencyConfig   = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+            ResolvedEmergency = @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+    ) {
+        $splat = $Policy
+        $pol = New-BaselineCompliantDevicePolicy @splat
+        $resolved = $ResolvedEmergency
+        Mock Get-MtConditionalAccessPolicy -ModuleName Maester { @($pol) }.GetNewClosure()
+        Mock Get-MtEmergencyAccessAccount -ModuleName Maester { $resolved }.GetNewClosure()
+
+        Test-MtCaApplicationEnforcedRestriction -AcceptCompliantDeviceBaseline $true -EmergencyAccessAccounts $EmergencyConfig | Should -BeFalse
+    }
+
+    It 'Fails safe without throwing when EmergencyAccessAccounts resolution fails' {
+        $pol = New-BaselineCompliantDevicePolicy -ExcludeUsers @('11111111-1111-1111-1111-111111111111')
+        $emergencyConfig = @([pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' })
+        Mock Get-MtConditionalAccessPolicy -ModuleName Maester { @($pol) }.GetNewClosure()
+        Mock Get-MtEmergencyAccessAccount -ModuleName Maester { throw 'Graph unavailable' }
+        Mock Write-Warning -ModuleName Maester {}
+
+        Test-MtCaApplicationEnforcedRestriction -AcceptCompliantDeviceBaseline $true -EmergencyAccessAccounts $emergencyConfig | Should -BeFalse
+        Should -Invoke Write-Warning -ModuleName Maester -Times 1
+    }
+
+    It 'Binds EmergencyAccessAccounts from maester-config.json through Invoke-MtTest' {
+        $pol = New-BaselineCompliantDevicePolicy -ExcludeUsers @('11111111-1111-1111-1111-111111111111')
+        Mock Get-MtConditionalAccessPolicy -ModuleName Maester { @($pol) }.GetNewClosure()
+        Mock Get-MtEmergencyAccessAccount -ModuleName Maester {
+            @([pscustomobject]@{ ObjectId = '11111111-1111-1111-1111-111111111111'; DisplayName = 'Break Glass 1'; Type = 'user' })
+        }
+        $config = [pscustomobject]@{
+            Environment = [pscustomobject]@{ Enforce = [pscustomobject]@{ Service = $false; License = $false } }
+            GlobalSettings = [pscustomobject]@{
+                EmergencyAccessAccounts = @(
+                    [pscustomobject]@{ Id = '11111111-1111-1111-1111-111111111111'; Type = 'user' }
+                )
+            }
+            TestSettings = @(
+                [pscustomobject]@{
+                    Id = 'MT.1019'
+                    Parameters = [pscustomobject]@{ AcceptCompliantDeviceBaseline = $true }
+                }
+            )
+        }
+
+        $row = @(Invoke-MtTest -Id 'MT.1019' -Config $config)[0]
+        $row.Result | Should -Be 'Passed'
+    }
 }
