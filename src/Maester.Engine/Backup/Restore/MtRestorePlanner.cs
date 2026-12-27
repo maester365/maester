@@ -1,0 +1,565 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Maester.Engine.Backup.Restore
+{
+    /// <summary>An object to restore: its type and its key in the backup (empty for a singleton).</summary>
+    public sealed class MtRestoreTarget
+    {
+        /// <summary>Creates a target.</summary>
+        public MtRestoreTarget(string type, string key)
+        {
+            Type = type;
+            Key = key ?? string.Empty;
+        }
+
+        /// <summary>Catalogue type.</summary>
+        public string Type { get; }
+
+        /// <summary>Key in the backup.</summary>
+        public string Key { get; }
+    }
+
+    /// <summary>
+    /// Reads the live tenant for the planner. The host (PowerShell, Maester.Server, a test) fills in the functions; the
+    /// planner never calls Graph itself, so the same planner runs against a tenant, a fixture or an emulated tenant.
+    /// </summary>
+    public sealed class MtRestoreLiveSource
+    {
+        /// <summary>
+        /// (type, key) to the live object's JSON, or null when it does not exist. The JSON holds the recipe's children
+        /// properties as sorted arrays of keys, the way the backup stores them. For a singleton the key is empty.
+        /// </summary>
+        public Func<string, string, string> GetLive { get; set; }
+
+        /// <summary>(type, key) to the soft-deleted object's JSON, or null when there is none (or it cannot be read).</summary>
+        public Func<string, string, string> GetDeleted { get; set; }
+
+        /// <summary>(type, name) to the JSON of each live object with that name. Optional.</summary>
+        public Func<string, string, string[]> FindByName { get; set; }
+    }
+
+    /// <summary>
+    /// Makes a restore plan from a backup snapshot: walks the dependencies of the objects asked for, decides for each
+    /// object whether it needs no change, an update, an undelete, a create or is blocked, and orders the steps so that
+    /// every object comes after what it needs. The plan is data (<see cref="MtRestorePlan"/>); nothing is written.
+    /// </summary>
+    public sealed class MtRestorePlanner
+    {
+        private readonly MtBackupStore _store;
+        private readonly string _snapshotId;
+        private readonly IDictionary<string, MtRestoreRecipe> _recipes;
+        private readonly MtRestoreLiveSource _live;
+        private readonly Dictionary<string, MtBackupStore.ManifestObject> _index = new Dictionary<string, MtBackupStore.ManifestObject>(StringComparer.Ordinal);
+        private readonly Dictionary<string, MtRestoreStep> _visited = new Dictionary<string, MtRestoreStep>(StringComparer.Ordinal);
+        private readonly HashSet<string> _visiting = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _liveCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        private MtRestorePlan _plan;
+
+        /// <summary>Creates a planner for a snapshot of a store.</summary>
+        public MtRestorePlanner(MtBackupStore store, string snapshotId, IDictionary<string, MtRestoreRecipe> recipes, MtRestoreLiveSource live)
+        {
+            _store = store ?? throw new ArgumentNullException(nameof(store));
+            _snapshotId = MtBackupStore.ValidateSnapshotId(snapshotId);
+            _recipes = recipes ?? throw new ArgumentNullException(nameof(recipes));
+            _live = live ?? throw new ArgumentNullException(nameof(live));
+            if (_live.GetLive == null) throw new ArgumentException("The live source needs GetLive.", nameof(live));
+            using (var doc = JsonDocument.Parse(_store.ReadManifest(_snapshotId)))
+            {
+                foreach (var o in MtBackupStore.EnumerateManifestObjects(doc.RootElement))
+                {
+                    _index[IndexKey(o.Type, o.Key)] = o;
+                }
+            }
+        }
+
+        /// <summary>Allow creating missing dependencies from the backup (they get new keys).</summary>
+        public bool IncludeDependencies { get; set; }
+
+        /// <summary>The run signs in app-only: undeletes Graph allows only with a signed-in user are not planned.</summary>
+        public bool AppOnly { get; set; }
+
+        /// <summary>Keys the person mapped: a key in the backup to the key of the live object that replaces it.</summary>
+        public Dictionary<string, string> Map { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Lineage records: <c>type|old key</c> to the key a restore gave the recreated object.</summary>
+        public Dictionary<string, string> Lineage { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The Maester version written into the plan.</summary>
+        public string MaesterVersion { get; set; }
+
+        /// <summary>Makes the plan for the targets.</summary>
+        public MtRestorePlan Plan(MtRestoreTarget[] targets)
+        {
+            if (targets == null) throw new ArgumentNullException(nameof(targets));
+            var now = DateTime.UtcNow;
+            _plan = new MtRestorePlan
+            {
+                PlanId = now.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture) + "-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant(),
+                TenantId = _snapshotId.Substring(17),
+                SnapshotId = _snapshotId,
+                CreatedAt = now.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+                MaesterVersion = MaesterVersion,
+                IncludeDependencies = IncludeDependencies,
+            };
+            foreach (var pair in Map) _plan.Map[pair.Key] = pair.Value;
+            _visited.Clear();
+            _visiting.Clear();
+            foreach (var target in targets)
+            {
+                if (target == null) continue;
+                var step = Visit(target.Type, target.Key, requested: true, neededBy: null);
+                if (step != null) step.Requested = true;
+            }
+            var permissions = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var step in _plan.Steps)
+            {
+                if (!step.Writes) continue;
+                if (_recipes.TryGetValue(step.Type, out var recipe)) foreach (string p in recipe.Permissions) permissions.Add(p);
+            }
+            _plan.Permissions = new string[permissions.Count];
+            permissions.CopyTo(_plan.Permissions);
+            return _plan;
+        }
+
+        private static string IndexKey(string type, string key) => (type ?? string.Empty) + "|" + (key ?? string.Empty);
+
+        private string LiveKeyOf(string type, string key)
+        {
+            if (!string.IsNullOrEmpty(key))
+            {
+                if (Map.TryGetValue(key, out string mapped)) return mapped;
+                string current = key;
+                for (int i = 0; i < 16 && Lineage.TryGetValue(IndexKey(type, current), out string next); i++) current = next;
+                return current;
+            }
+            return key;
+        }
+
+        private string GetLive(string type, string key)
+        {
+            string cacheKey = IndexKey(type, key);
+            if (_liveCache.TryGetValue(cacheKey, out string cached)) return cached;
+            string json = _live.GetLive(type, key ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(json) || json == "null") json = null;
+            _liveCache[cacheKey] = json;
+            return json;
+        }
+
+        // The backed-up object and its volatile properties, or null when the snapshot does not hold it.
+        private (string Json, string[] Volatile, string Name) ReadBackup(string type, string key)
+        {
+            if (!_index.TryGetValue(IndexKey(type, key), out var entry)) return (null, null, null);
+            using (var doc = JsonDocument.Parse(_store.ReadObject(entry.Sha256)))
+            {
+                var root = doc.RootElement;
+                var vol = new List<string>();
+                if (root.TryGetProperty("$maester", out JsonElement meta) && meta.TryGetProperty("volatile", out JsonElement v) && v.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in v.EnumerateArray()) if (item.ValueKind == JsonValueKind.String) vol.Add(item.GetString());
+                }
+                string json = root.TryGetProperty("object", out JsonElement obj) ? obj.GetRawText() : null;
+                return (json, vol.ToArray(), entry.Name);
+            }
+        }
+
+        private MtRestoreStep NewStep(string type, string key, string name, string action, string reason)
+        {
+            var step = new MtRestoreStep
+            {
+                Id = "s" + (_plan.Steps.Count + 1).ToString(CultureInfo.InvariantCulture),
+                Type = type,
+                Key = key,
+                LiveKey = key,
+                Name = name,
+                Action = action,
+                Reason = reason,
+                Risk = _recipes.TryGetValue(type, out var r) ? r.Risk : null,
+            };
+            return step;
+        }
+
+        private MtRestoreStep Add(MtRestoreStep step)
+        {
+            step.Id = "s" + (_plan.Steps.Count + 1).ToString(CultureInfo.InvariantCulture);
+            _plan.Steps.Add(step);
+            return step;
+        }
+
+        private MtRestoreStep Blocked(string type, string key, string name, string reason, bool requested)
+        {
+            var step = NewStep(type, key, name, MtRestoreAction.Blocked, reason);
+            step.Requested = requested;
+            return Add(step);
+        }
+
+        private static IEnumerable<string> SelectValues(JsonNode root, string path)
+        {
+            // $.a.b for one value, $.a.b[*] for each value of an array; arrays met on the way are walked.
+            string body = path.Substring(2);
+            bool each = body.EndsWith("[*]", StringComparison.Ordinal);
+            if (each) body = body.Substring(0, body.Length - 3);
+            var nodes = new List<JsonNode> { root };
+            foreach (string part in body.Split('.'))
+            {
+                var next = new List<JsonNode>();
+                foreach (var n in nodes)
+                {
+                    if (n is JsonObject o && o.TryGetPropertyValue(part, out JsonNode child) && child != null) next.Add(child);
+                    else if (n is JsonArray a) foreach (var item in a) if (item is JsonObject io && io.TryGetPropertyValue(part, out JsonNode c) && c != null) next.Add(c);
+                }
+                nodes = next;
+            }
+            foreach (var n in nodes)
+            {
+                if (n is JsonArray arr)
+                {
+                    foreach (var item in arr) if (item is JsonValue iv && iv.TryGetValue(out string s) && !string.IsNullOrEmpty(s)) yield return s;
+                }
+                else if (n is JsonValue v && v.TryGetValue(out string s) && !string.IsNullOrEmpty(s)) yield return s;
+            }
+        }
+
+        private MtRestoreStep Visit(string type, string key, bool requested, string neededBy)
+        {
+            string id = IndexKey(type, key);
+            if (_visited.TryGetValue(id, out var done)) return done;
+            if (_visiting.Contains(id))
+            {
+                // A cycle: the second visit is blocked; recipes can mark a link deferrable in a later version.
+                return null;
+            }
+
+            var backup = ReadBackup(type, key);
+            if (!_recipes.TryGetValue(type, out var recipe))
+            {
+                var s = Blocked(type, key, backup.Name, "There is no restore recipe for " + type + " yet. To add one, see https://maester.dev/docs/backup/restore#adding-a-restore-recipe.", requested);
+                _visited[id] = s;
+                return s;
+            }
+            if (backup.Json == null)
+            {
+                var s = Blocked(type, key, null, "The snapshot " + _snapshotId + " does not hold this object.", requested);
+                _visited[id] = s;
+                return s;
+            }
+
+            _visiting.Add(id);
+            try
+            {
+                var backupNode = JsonNode.Parse(backup.Json);
+                var needs = new List<string>();
+                var warnings = new List<string>();
+                var keyMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var edges = new List<(string ToStep, string Path)>();
+                string blockedReason = null;
+
+                foreach (var dep in recipe.DependsOn)
+                {
+                    foreach (string value in SelectValues(backupNode, dep.Path))
+                    {
+                        if (Array.Exists(dep.Ignore, x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase))) continue;
+                        string depLiveKey = LiveKeyOf(dep.Type, value);
+                        if (!string.Equals(depLiveKey, value, StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (GetLive(dep.Type, depLiveKey) != null) { keyMap[value] = depLiveKey; continue; }
+                        }
+                        else if (GetLive(dep.Type, value) != null)
+                        {
+                            continue;
+                        }
+
+                        bool restorable = _recipes.ContainsKey(dep.Type) && _index.ContainsKey(IndexKey(dep.Type, value));
+                        if (!restorable)
+                        {
+                            string what = dep.Type + " " + value;
+                            if (dep.Optional)
+                            {
+                                warnings.Add("References " + what + " (" + dep.Path + "), which is not in the tenant and cannot be restored from this backup.");
+                                continue;
+                            }
+                            blockedReason ??= "References " + what + " (" + dep.Path + "), which is not in the tenant and cannot be restored from this backup" +
+                                (_recipes.ContainsKey(dep.Type) ? "" : " (no restore recipe for " + dep.Type + ")") +
+                                ". Point it at an existing object with -Map @{ '" + value + "' = '<id>' }.";
+                            continue;
+                        }
+
+                        var depStep = Visit(dep.Type, value, requested: false, neededBy: id);
+                        if (depStep == null)
+                        {
+                            blockedReason ??= "Its dependencies form a cycle through " + dep.Type + " " + value + ".";
+                            continue;
+                        }
+                        if (depStep.Action == MtRestoreAction.Blocked)
+                        {
+                            blockedReason ??= "Needs " + depStep.Id + " (" + dep.Type + " " + (depStep.Name ?? value) + "), which is blocked.";
+                            edges.Add((depStep.Id, dep.Path));
+                            continue;
+                        }
+                        if (depStep.Writes) needs.Add(depStep.Id);
+                        edges.Add((depStep.Id, dep.Path));
+                        if (!string.Equals(depStep.LiveKey, value, StringComparison.OrdinalIgnoreCase) && depStep.Action != MtRestoreAction.Create) keyMap[value] = depStep.LiveKey;
+                    }
+                }
+
+                blockedReason ??= BlockedBy(recipe, backupNode) ?? BlockedBy(recipe, GetLiveNode(type, LiveKeyOf(type, key)));
+                MtRestoreStep step = blockedReason != null
+                    ? NewStep(type, key, backup.Name, MtRestoreAction.Blocked, blockedReason)
+                    : Decide(recipe, type, key, backup.Json, backup.Volatile, backup.Name, requested, keyMap, needs, warnings);
+                step.Requested = requested;
+                step.Needs = needs.ToArray();
+                step.Volatile = backup.Volatile ?? Array.Empty<string>();
+                warnings.AddRange(_pendingChildWarnings);
+                _pendingChildWarnings.Clear();
+                if (warnings.Count > 0)
+                {
+                    var all = new List<string>(step.Warnings ?? Array.Empty<string>());
+                    all.AddRange(warnings);
+                    step.Warnings = all.ToArray();
+                }
+                Add(step);
+                foreach (var e in edges) _plan.Edges.Add(new MtRestoreEdge { From = step.Id, To = e.ToStep, Path = e.Path });
+                _visited[id] = step;
+                AddFollowUps(step);
+                return step;
+            }
+            finally
+            {
+                _visiting.Remove(id);
+            }
+        }
+
+        private JsonNode GetLiveNode(string type, string key)
+        {
+            string json = GetLive(type, key);
+            return json == null ? null : JsonNode.Parse(json);
+        }
+
+        private static string BlockedBy(MtRestoreRecipe recipe, JsonNode node)
+        {
+            if (!(node is JsonObject o)) return null;
+            foreach (var b in recipe.BlockWhen)
+            {
+                if (!o.TryGetPropertyValue(b.Property, out JsonNode v) || v == null) continue;
+                string have = MtBackupJson.Canonicalize(v.ToJsonString());
+                string want = MtBackupJson.Canonicalize(b.Value);
+                if (string.Equals(have, want, StringComparison.Ordinal)) return b.Reason;
+            }
+            return null;
+        }
+
+        // Steps that run after the object's own step: the update after an undelete, the children after a create.
+        private readonly List<MtRestoreStep> _followUps = new List<MtRestoreStep>();
+
+        private void AddFollowUps(MtRestoreStep owner)
+        {
+            foreach (var f in _followUps)
+            {
+                f.Needs = new[] { owner.Id };
+                f.Volatile = owner.Volatile;
+                f.Requested = owner.Requested;
+                Add(f);
+                _plan.Edges.Add(new MtRestoreEdge { From = f.Id, To = owner.Id, Path = "$" });
+            }
+            _followUps.Clear();
+        }
+
+        private MtRestoreStep Decide(MtRestoreRecipe recipe, string type, string key, string backupJson, string[] vol, string name,
+            bool requested, Dictionary<string, string> keyMap, List<string> needs, List<string> warnings)
+        {
+            string liveKey = LiveKeyOf(type, key);
+            string live = GetLive(type, liveKey);
+
+            if (live != null)
+            {
+                var step = UpdateOrNoChange(recipe, type, key, liveKey, backupJson, vol, name, live, keyMap,
+                    string.Equals(liveKey, key, StringComparison.OrdinalIgnoreCase) ? null : "Restored earlier as " + liveKey + ".");
+                return step;
+            }
+
+            if (recipe.Singleton)
+            {
+                return NewStep(type, key, name, MtRestoreAction.Blocked, "The tenant's " + type + " could not be read.");
+            }
+
+            if (recipe.Supports("undelete") && _live.GetDeleted != null)
+            {
+                string deleted = _live.GetDeleted(type, key);
+                if (!string.IsNullOrWhiteSpace(deleted) && deleted != "null")
+                {
+                    if (recipe.Undelete.DelegatedOnly && AppOnly)
+                    {
+                        warnings.Add("A soft-deleted copy exists, but Graph restores it only for a signed-in admin. Sign in as an admin (Connect-Maester -Restore) to keep its original id; app-only, it is recreated with a new id.");
+                    }
+                    else
+                    {
+                        var undo = NewStep(type, key, name, MtRestoreAction.Undelete, "Deleted; restored from the recycle bin with its original id.");
+                        undo.Requests = new[] { new MtRestoreRequest { Method = "POST", Path = recipe.Undelete.RestorePath.Replace("{id}", Uri.EscapeDataString(key), StringComparison.Ordinal) } };
+                        var after = UpdateOrNoChange(recipe, type, key, key, backupJson, vol, name, deleted, keyMap, "After the undelete.");
+                        if (after.Action != MtRestoreAction.NoChange) _followUps.Insert(0, after);
+                        return undo;
+                    }
+                }
+            }
+
+            if (!recipe.Supports("create"))
+            {
+                return NewStep(type, key, name, MtRestoreAction.Blocked, "Deleted, and the recipe for " + type + " cannot create it.");
+            }
+            if (!requested && !IncludeDependencies)
+            {
+                return NewStep(type, key, name, MtRestoreAction.Blocked,
+                    "Deleted, and needed by an object being restored. Recreate it from the backup with -IncludeDependencies, or point the references at another object with -Map @{ '" + key + "' = '<id>' }.");
+            }
+
+            var create = NewStep(type, key, name, MtRestoreAction.Create, requested
+                ? "Deleted; recreated from the backup. It gets a new id; references to the old id in this plan are updated."
+                : "Needed by an object being restored and deleted; recreated from the backup (-IncludeDependencies).");
+            var body = MtRestoreCompare.Normalize(backupJson, recipe, vol, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
+            create.Requests = new[] { new MtRestoreRequest { Method = "POST", Path = recipe.ListPath, Body = body.ToJsonString() } };
+            create.LiveKey = null;
+            if (recipe.Risk == "high") create.Warnings = new[] { "High-risk type: review the body before running; it is created in the state it had in the backup." };
+            if (_live.FindByName != null && !string.IsNullOrEmpty(name))
+            {
+                var found = _live.FindByName(type, name) ?? Array.Empty<string>();
+                if (found.Length > 0)
+                {
+                    var w = new List<string>(create.Warnings ?? Array.Empty<string>())
+                    {
+                        found.Length + " live object(s) named '" + name + "' exist. If one replaces this object, map it with -Map @{ '" + key + "' = '<id>' } instead of creating a second one.",
+                    };
+                    create.Warnings = w.ToArray();
+                }
+            }
+            AddChildren(recipe, type, key, name, backupJson, null, keyMap, created: true);
+            return create;
+        }
+
+        private MtRestoreStep UpdateOrNoChange(MtRestoreRecipe recipe, string type, string key, string liveKey, string backupJson, string[] vol,
+            string name, string liveJson, Dictionary<string, string> keyMap, string note)
+        {
+            var paths = MtRestoreCompare.Differences(backupJson, liveJson, recipe, vol, keyMap, withoutChildren: true);
+            MtRestoreStep step;
+            if (paths.Length == 0)
+            {
+                step = NewStep(type, key, name, MtRestoreAction.NoChange, note ?? "The tenant already matches the backup.");
+            }
+            else if (!recipe.Supports("update"))
+            {
+                step = NewStep(type, key, name, MtRestoreAction.Blocked, "Differs from the backup, and the recipe for " + type + " cannot update it.");
+                step.Properties = paths;
+            }
+            else
+            {
+                step = NewStep(type, key, name, MtRestoreAction.Update, (note == null ? "" : note + " ") + "Differs from the backup in " + paths.Length + " place(s).");
+                step.Properties = paths;
+                var normalized = MtRestoreCompare.Normalize(backupJson, recipe, vol, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
+                var body = new JsonObject();
+                var warnings = new List<string>();
+                foreach (string top in MtRestoreCompare.TopLevel(paths))
+                {
+                    if (Array.IndexOf(recipe.CreateOnly, top) >= 0)
+                    {
+                        warnings.Add(top + " differs, but it can be set only when the object is created; it is left as it is.");
+                        continue;
+                    }
+                    body[top] = normalized.TryGetPropertyValue(top, out JsonNode v) && v != null ? JsonNode.Parse(v.ToJsonString()) : null;
+                }
+                foreach (string always in recipe.AlwaysSend)
+                {
+                    if (!body.ContainsKey(always) && normalized.TryGetPropertyValue(always, out JsonNode v) && v != null) body[always] = JsonNode.Parse(v.ToJsonString());
+                }
+                bool onlyAlwaysSend = true;
+                foreach (var p in body) if (Array.IndexOf(recipe.AlwaysSend, p.Key) < 0) { onlyAlwaysSend = false; break; }
+                if (onlyAlwaysSend)
+                {
+                    // Nothing an update can change: the warnings say what differs, and the step writes nothing.
+                    step.Action = MtRestoreAction.NoChange;
+                    step.Reason = "Differs only in properties that can be set when the object is created (" + string.Join(", ", MtRestoreCompare.TopLevel(paths)) + "); an update cannot change them.";
+                    step.Properties = Array.Empty<string>();
+                }
+                else
+                {
+                    step.Requests = new[] { new MtRestoreRequest { Method = "PATCH", Path = recipe.PathFor(liveKey), Body = body.ToJsonString() } };
+                }
+                if (warnings.Count > 0) step.Warnings = warnings.ToArray();
+            }
+            step.LiveKey = liveKey;
+            step.LiveContentHash = MtRestoreCompare.Hash(liveJson, recipe, vol);
+            AddChildren(recipe, type, key, name, backupJson, liveJson, keyMap, created: false, liveKey: liveKey);
+            return step;
+        }
+
+        private void AddChildren(MtRestoreRecipe recipe, string type, string key, string name, string backupJson, string liveJson,
+            Dictionary<string, string> keyMap, bool created, string liveKey = null)
+        {
+            if (recipe.Children.Length == 0) return;
+            var backupNode = JsonNode.Parse(backupJson) as JsonObject;
+            var liveNode = liveJson == null ? null : JsonNode.Parse(liveJson) as JsonObject;
+            var requests = new List<MtRestoreRequest>();
+            var paths = new List<string>();
+            var warnings = new List<string>();
+            string parentKey = liveKey ?? key;
+            foreach (var child in recipe.Children)
+            {
+                if (!string.IsNullOrEmpty(child.SkipWhenSet) && backupNode != null && backupNode.TryGetPropertyValue(child.SkipWhenSet, out JsonNode set) && set != null &&
+                    !(set is JsonValue sv && sv.TryGetValue(out string ss) && string.IsNullOrEmpty(ss)))
+                {
+                    continue;
+                }
+                var want = Keys(backupNode, child.Property);
+                var have = liveNode == null ? new SortedSet<string>(StringComparer.OrdinalIgnoreCase) : Keys(liveNode, child.Property);
+                foreach (string w in want)
+                {
+                    string refKey = keyMap.TryGetValue(w, out string m) ? m : (Map.TryGetValue(w, out string m2) ? m2 : w);
+                    if (have.Contains(refKey)) continue;
+                    requests.Add(new MtRestoreRequest
+                    {
+                        Method = "POST",
+                        Path = child.AddPath.Replace("{id}", Uri.EscapeDataString(parentKey), StringComparison.Ordinal),
+                        Body = child.AddBody.Replace("{ref}", refKey, StringComparison.Ordinal),
+                        ContinueOnError = true,
+                    });
+                    paths.Add(child.Property);
+                }
+                int extra = 0;
+                foreach (string h in have) if (!want.Contains(h)) extra++;
+                if (extra > 0) warnings.Add(extra + " " + child.Property + " in the tenant are not in the backup; they are kept.");
+            }
+            if (requests.Count == 0 && warnings.Count == 0) return;
+            if (requests.Count == 0)
+            {
+                // Nothing to add; the warning belongs on the object's own step, which the caller is building.
+                _pendingChildWarnings.AddRange(warnings);
+                return;
+            }
+            var step = NewStep(type, key, name, MtRestoreAction.Children,
+                "Adds " + requests.Count + " missing related object(s)" + (created ? " to the recreated object." : "."));
+            step.Requests = requests.ToArray();
+            step.Properties = new List<string>(new SortedSet<string>(paths, StringComparer.Ordinal)).ToArray();
+            step.Warnings = warnings.ToArray();
+            step.LiveKey = parentKey;
+            _followUps.Add(step);
+        }
+
+        private readonly List<string> _pendingChildWarnings = new List<string>();
+
+        private static SortedSet<string> Keys(JsonObject node, string property)
+        {
+            var set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (node != null && node.TryGetPropertyValue(property, out JsonNode v) && v is JsonArray a)
+            {
+                foreach (var item in a)
+                {
+                    if (item is JsonValue iv && iv.TryGetValue(out string s) && !string.IsNullOrEmpty(s)) set.Add(s);
+                    else if (item is JsonObject io && io.TryGetPropertyValue("id", out JsonNode idNode) && idNode is JsonValue idv && idv.TryGetValue(out string sid)) set.Add(sid);
+                }
+            }
+            return set;
+        }
+    }
+}

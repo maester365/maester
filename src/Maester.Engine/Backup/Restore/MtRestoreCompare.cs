@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Maester.Engine.Backup.Restore
+{
+    /// <summary>
+    /// Compares a backed-up object with the live one the way a restore sees them: without the properties Graph sets
+    /// itself, with null the same as missing, with keys mapped to their live values, and with unordered arrays
+    /// compared as sets.
+    /// </summary>
+    public static class MtRestoreCompare
+    {
+        /// <summary>
+        /// Returns the object, normalised for comparison: read-only and volatile properties (dotted paths, through
+        /// arrays too) and OData annotations other than <c>@odata.type</c> left out, null values left out, string values
+        /// that equal a key in <paramref name="keyMap"/> replaced with the mapped key, and the recipe's unordered arrays
+        /// sorted. With <paramref name="withoutChildren"/>, the recipe's children properties are left out too.
+        /// </summary>
+        public static JsonNode Normalize(string objectJson, MtRestoreRecipe recipe, string[] volatileProperties,
+            IDictionary<string, string> keyMap = null, bool withoutChildren = true)
+        {
+            if (recipe == null) throw new ArgumentNullException(nameof(recipe));
+            if (string.IsNullOrWhiteSpace(objectJson)) return null;
+            var node = JsonNode.Parse(objectJson);
+            if (keyMap != null && keyMap.Count > 0) node = JsonNode.Parse(MtRestorePlan.ReplaceKeys(node.ToJsonString(), keyMap));
+            foreach (string path in recipe.ReadOnly) RemovePath(node, path.Split('.'), 0);
+            foreach (string path in volatileProperties ?? Array.Empty<string>()) RemovePath(node, path.Split('.'), 0);
+            if (withoutChildren)
+            {
+                foreach (var child in recipe.Children) RemovePath(node, new[] { child.Property }, 0);
+            }
+            node = Clean(node);
+            foreach (string path in recipe.UnorderedArrays) SortArray(node, path.Split('.'), 0);
+            return node;
+        }
+
+        /// <summary>
+        /// Returns the dotted paths where the backed-up and live objects differ, in ordinal order. A property the recipe
+        /// lists in <c>serverDefaults</c> is not compared when the backup has no value for it.
+        /// </summary>
+        public static string[] Differences(string backupJson, string liveJson, MtRestoreRecipe recipe, string[] volatileProperties,
+            IDictionary<string, string> keyMap = null, bool withoutChildren = true)
+        {
+            var b = Normalize(backupJson, recipe, volatileProperties, keyMap, withoutChildren);
+            var l = Normalize(liveJson, recipe, volatileProperties, null, withoutChildren);
+            foreach (string path in recipe.ServerDefaults)
+            {
+                if (!HasPath(b, path.Split('.'), 0)) RemovePath(l, path.Split('.'), 0);
+            }
+            // A top-level property the backup does not hold at all was not read (it is not in the catalogue's $select,
+            // or the API added it later), so the backup says nothing about it; an explicit null is still compared.
+            if (l is JsonObject lo && JsonNode.Parse(backupJson) is JsonObject raw)
+            {
+                var names = new List<string>();
+                foreach (var p in lo) if (!raw.ContainsKey(p.Key)) names.Add(p.Key);
+                foreach (string n in names) lo.Remove(n);
+            }
+            var paths = new SortedSet<string>(StringComparer.Ordinal);
+            Walk(b, l, string.Empty, paths);
+            var result = new string[paths.Count];
+            paths.CopyTo(result);
+            return result;
+        }
+
+        /// <summary>The SHA-256 of the normalised object, used to tell whether a live object changed after a plan was made.</summary>
+        public static string Hash(string objectJson, MtRestoreRecipe recipe, string[] volatileProperties)
+        {
+            var node = Normalize(objectJson, recipe, volatileProperties, null, false);
+            string text = node == null ? "null" : MtBackupJson.Canonicalize(node.ToJsonString());
+            return MtBackupJson.Sha256Hex(text);
+        }
+
+        /// <summary>The distinct top-level property names of dotted paths (<c>conditions.users.includeUsers[0]</c> gives <c>conditions</c>).</summary>
+        public static string[] TopLevel(IEnumerable<string> paths)
+        {
+            var names = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string p in paths ?? Array.Empty<string>())
+            {
+                if (string.IsNullOrEmpty(p) || p == "$") continue;
+                string name;
+                if (p.StartsWith("[\"", StringComparison.Ordinal))
+                {
+                    int end = p.IndexOf("\"]", StringComparison.Ordinal);
+                    name = end > 2 ? JsonSerializer.Deserialize<string>(p.Substring(1, end)) : p;
+                }
+                else
+                {
+                    int dot = p.IndexOfAny(new[] { '.', '[' });
+                    name = dot < 0 ? p : p.Substring(0, dot);
+                }
+                names.Add(name);
+            }
+            var result = new string[names.Count];
+            names.CopyTo(result);
+            return result;
+        }
+
+        internal static void RemovePath(JsonNode node, string[] parts, int index)
+        {
+            if (node == null || index >= parts.Length) return;
+            if (node is JsonArray array)
+            {
+                foreach (var item in array) RemovePath(item, parts, index);
+                return;
+            }
+            if (!(node is JsonObject obj)) return;
+            if (index == parts.Length - 1)
+            {
+                obj.Remove(parts[index]);
+                return;
+            }
+            if (obj.TryGetPropertyValue(parts[index], out JsonNode child)) RemovePath(child, parts, index + 1);
+        }
+
+        internal static bool HasPath(JsonNode node, string[] parts, int index)
+        {
+            if (node == null) return false;
+            if (index >= parts.Length) return true;
+            if (node is JsonArray array)
+            {
+                foreach (var item in array) if (HasPath(item, parts, index)) return true;
+                return false;
+            }
+            return node is JsonObject obj && obj.TryGetPropertyValue(parts[index], out JsonNode child) && child != null && HasPath(child, parts, index + 1);
+        }
+
+        internal static JsonNode GetPath(JsonNode node, string[] parts)
+        {
+            var current = node;
+            foreach (string part in parts)
+            {
+                if (!(current is JsonObject obj) || !obj.TryGetPropertyValue(part, out current)) return null;
+            }
+            return current;
+        }
+
+        private static void SortArray(JsonNode node, string[] parts, int index)
+        {
+            if (node == null) return;
+            if (index == parts.Length - 1)
+            {
+                if (node is JsonObject o && o.TryGetPropertyValue(parts[index], out JsonNode value) && value is JsonArray a)
+                {
+                    var items = new List<(string Key, JsonNode Node)>();
+                    foreach (var item in a) items.Add((item == null ? "null" : MtBackupJson.Canonicalize(item.ToJsonString()), item));
+                    items.Sort((x, y) => string.CompareOrdinal(x.Key, y.Key));
+                    var sorted = new JsonArray();
+                    foreach (var item in items) sorted.Add(item.Node == null ? null : JsonNode.Parse(item.Node.ToJsonString()));
+                    o[parts[index]] = sorted;
+                }
+                else if (node is JsonArray arr)
+                {
+                    foreach (var item in arr) SortArray(item, parts, index);
+                }
+                return;
+            }
+            if (node is JsonArray list)
+            {
+                foreach (var item in list) SortArray(item, parts, index);
+                return;
+            }
+            if (node is JsonObject obj && obj.TryGetPropertyValue(parts[index], out JsonNode child)) SortArray(child, parts, index + 1);
+        }
+
+        // Leaves out null values and OData annotations other than @odata.type, at every level.
+        private static JsonNode Clean(JsonNode node)
+        {
+            switch (node)
+            {
+                case JsonObject o:
+                    var copy = new JsonObject();
+                    foreach (var p in o)
+                    {
+                        if (p.Value == null) continue;
+                        if (p.Key.StartsWith("@odata.", StringComparison.Ordinal) && p.Key != "@odata.type") continue;
+                        if (p.Key.IndexOf("@odata.", StringComparison.Ordinal) > 0) continue;
+                        copy[p.Key] = Clean(p.Value);
+                    }
+                    return copy;
+                case JsonArray a:
+                    var list = new JsonArray();
+                    foreach (var item in a) list.Add(item == null ? null : Clean(item));
+                    return list;
+                case null:
+                    return null;
+                default:
+                    return JsonNode.Parse(node.ToJsonString());
+            }
+        }
+
+        private static void Walk(JsonNode a, JsonNode b, string path, SortedSet<string> paths)
+        {
+            if (a == null && b == null) return;
+            if (a is JsonObject oa && b is JsonObject ob)
+            {
+                var names = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (var p in oa) names.Add(p.Key);
+                foreach (var p in ob) names.Add(p.Key);
+                foreach (string name in names)
+                {
+                    oa.TryGetPropertyValue(name, out JsonNode va);
+                    ob.TryGetPropertyValue(name, out JsonNode vb);
+                    Walk(va, vb, Join(path, name), paths);
+                }
+                return;
+            }
+            if (a is JsonArray aa && b is JsonArray ab)
+            {
+                int n = Math.Max(aa.Count, ab.Count);
+                for (int i = 0; i < n; i++)
+                {
+                    var va = i < aa.Count ? aa[i] : null;
+                    var vb = i < ab.Count ? ab[i] : null;
+                    string itemPath = (path.Length == 0 ? "$" : path) + "[" + i + "]";
+                    if (i >= aa.Count || i >= ab.Count) { paths.Add(itemPath); continue; }
+                    Walk(va, vb, itemPath, paths);
+                }
+                return;
+            }
+            string ta = a == null ? null : MtBackupJson.Canonicalize(a.ToJsonString());
+            string tb = b == null ? null : MtBackupJson.Canonicalize(b.ToJsonString());
+            if (!string.Equals(ta, tb, StringComparison.Ordinal)) paths.Add(path.Length == 0 ? "$" : path);
+        }
+
+        private static string Join(string path, string name)
+        {
+            bool plain = name.Length > 0 && (char.IsLetter(name[0]) || name[0] == '_' || name[0] == '$');
+            if (plain)
+            {
+                foreach (char c in name) if (!(char.IsLetterOrDigit(c) || c == '_' || c == '$')) { plain = false; break; }
+            }
+            string part = plain ? name : "[" + JsonSerializer.Serialize(name) + "]";
+            if (path.Length == 0) return part;
+            return plain ? path + "." + part : path + part;
+        }
+    }
+}

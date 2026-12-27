@@ -1,0 +1,596 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Maester.Engine.Backup.Restore
+{
+    /// <summary>What a host's transport returned for one request.</summary>
+    public sealed class MtRestoreResponse
+    {
+        /// <summary>HTTP status.</summary>
+        public int Status { get; set; }
+
+        /// <summary>Response body (JSON text), or null.</summary>
+        public string Body { get; set; }
+
+        /// <summary>Seconds the service asked to wait (Retry-After), or 0.</summary>
+        public int RetryAfterSeconds { get; set; }
+
+        /// <summary>True for a 2xx status.</summary>
+        public bool Ok => Status >= 200 && Status < 300;
+    }
+
+    /// <summary>The outcome of one step in a run.</summary>
+    public sealed class MtRestoreStepResult
+    {
+        /// <summary>Step ID.</summary>
+        public string StepId { get; set; }
+
+        /// <summary>Action of the step.</summary>
+        public string Action { get; set; }
+
+        /// <summary>Catalogue type.</summary>
+        public string Type { get; set; }
+
+        /// <summary>Display name.</summary>
+        public string Name { get; set; }
+
+        /// <summary><c>verified</c>, <c>done</c>, <c>noChange</c>, <c>skipped</c>, <c>failed</c> or <c>verifyFailed</c>.</summary>
+        public string Status { get; set; }
+
+        /// <summary>The key the object has in the tenant after the step.</summary>
+        public string LiveKey { get; set; }
+
+        /// <summary>What happened, in a sentence.</summary>
+        public string Message { get; set; }
+
+        /// <summary>Things that went wrong without stopping the step (a member that no longer exists).</summary>
+        public string[] Warnings { get; set; } = Array.Empty<string>();
+    }
+
+    /// <summary>The outcome of a run.</summary>
+    public sealed class MtRestoreRunResult
+    {
+        /// <summary>The plan.</summary>
+        public string PlanId { get; set; }
+
+        /// <summary><c>succeeded</c> (every step verified or already matching), <c>failed</c> or <c>incomplete</c> (steps left to run).</summary>
+        public string Status { get; set; }
+
+        /// <summary>Each step's outcome, in plan order.</summary>
+        public List<MtRestoreStepResult> Steps { get; } = new List<MtRestoreStepResult>();
+
+        /// <summary>A sentence for the console, ending with what to run next when something failed.</summary>
+        public string Message { get; set; }
+    }
+
+    /// <summary>
+    /// Runs a restore plan: sends each step's requests through the host's transport, records every step in the plan's
+    /// journal in the store, and reads each object back until it matches the backup. A run that stops can be started
+    /// again with the same plan, on this or another machine: steps the journal shows as done are not sent again, and
+    /// keys that creates gave are taken from the journal. The runner holds the tenant's store lock while it runs.
+    /// </summary>
+    public sealed class MtRestoreRunner
+    {
+        private readonly MtBackupStore _store;
+        private readonly MtRestorePlan _plan;
+        private readonly IDictionary<string, MtRestoreRecipe> _recipes;
+        private readonly Func<string, string, string, MtRestoreResponse> _send;
+        private readonly Func<string, string, string> _getLive;
+        private readonly Dictionary<string, MtBackupStore.ManifestObject> _index = new Dictionary<string, MtBackupStore.ManifestObject>(StringComparer.Ordinal);
+        private readonly Dictionary<string, long> _lastWrite = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+
+        /// <summary>
+        /// Creates a runner. <paramref name="send"/> takes (method, path, body) and returns the response; it must not
+        /// throw for an HTTP error. <paramref name="getLive"/> takes (type, key) and returns the live object's JSON as
+        /// the planner's live source does (children as arrays of keys), read without any cache, or null when it does
+        /// not exist.
+        /// </summary>
+        public MtRestoreRunner(MtBackupStore store, MtRestorePlan plan, IDictionary<string, MtRestoreRecipe> recipes,
+            Func<string, string, string, MtRestoreResponse> send, Func<string, string, string> getLive)
+        {
+            _store = store ?? throw new ArgumentNullException(nameof(store));
+            _plan = plan ?? throw new ArgumentNullException(nameof(plan));
+            _recipes = recipes ?? throw new ArgumentNullException(nameof(recipes));
+            _send = send ?? throw new ArgumentNullException(nameof(send));
+            _getLive = getLive ?? throw new ArgumentNullException(nameof(getLive));
+            using (var doc = JsonDocument.Parse(_store.ReadManifest(plan.SnapshotId)))
+            {
+                foreach (var o in MtBackupStore.EnumerateManifestObjects(doc.RootElement)) _index[o.Type + "|" + o.Key] = o;
+            }
+        }
+
+        /// <summary>How long verify keeps reading an object back before it reports a difference. Default 60.</summary>
+        public int VerifySeconds { get; set; } = 60;
+
+        /// <summary>Seconds between verify reads. Default 5.</summary>
+        public int VerifyIntervalSeconds { get; set; } = 5;
+
+        /// <summary>Times a request that was throttled (429) or failed on the server (5xx) is sent again. Default 3.</summary>
+        public int Retries { get; set; } = 3;
+
+        /// <summary>Waits the given milliseconds. Tests replace it so they do not wait.</summary>
+        public Action<int> Sleep { get; set; } = ms => System.Threading.Thread.Sleep(ms);
+
+        /// <summary>Called with each journal entry as it is written, for a host's progress display.</summary>
+        public Action<MtRestoreJournalEntry> OnEvent { get; set; }
+
+        /// <summary>Only these steps (and none of the others); null or empty for all.</summary>
+        public string[] StepIds { get; set; }
+
+        /// <summary>
+        /// Runs the plan. Steps already done in the journal are skipped. The run stops at the first step that fails;
+        /// the steps after it are left for a later run.
+        /// </summary>
+        public MtRestoreRunResult Run()
+        {
+            MtRestoreJournal.SavePlan(_store, _plan);
+            using (_store.AcquireLock(_plan.TenantId))
+            {
+                return RunLocked();
+            }
+        }
+
+        private MtRestoreRunResult RunLocked()
+        {
+            var result = new MtRestoreRunResult { PlanId = _plan.PlanId };
+            var states = MtRestoreJournal.StepStates(_store, _plan.PlanId);
+            var keyMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var step in _plan.Steps)
+            {
+                if (step.Action == MtRestoreAction.Create && states.TryGetValue(step.Id, out var st) && IsSafeKey(st.NewKey)) keyMap[step.Key] = st.NewKey;
+            }
+            var only = StepIds == null || StepIds.Length == 0 ? null : new HashSet<string>(StepIds, StringComparer.OrdinalIgnoreCase);
+            var outcome = new Dictionary<string, string>(StringComparer.Ordinal);
+            Journal(new MtRestoreJournalEntry { Status = "runStarted", Message = only == null ? null : "Steps " + string.Join(", ", StepIds) });
+            bool stopped = false;
+            string failedStep = null;
+
+            foreach (var step in _plan.Steps)
+            {
+                var r = new MtRestoreStepResult { StepId = step.Id, Action = step.Action, Type = step.Type, Name = step.Name ?? step.Key, LiveKey = LiveKeyFor(step, keyMap) };
+                result.Steps.Add(r);
+
+                if (states.TryGetValue(step.Id, out var prior) && (prior.Status == "verified" || prior.Status == "done"))
+                {
+                    r.Status = prior.Status;
+                    r.Message = "Done in an earlier run (" + prior.At + ").";
+                    outcome[step.Id] = prior.Status;
+                    continue;
+                }
+                if (step.Action == MtRestoreAction.NoChange)
+                {
+                    r.Status = "noChange";
+                    r.Message = step.Reason;
+                    outcome[step.Id] = "noChange";
+                    continue;
+                }
+                if (step.Action == MtRestoreAction.Blocked)
+                {
+                    r.Status = "skipped";
+                    r.Message = "Blocked: " + step.Reason;
+                    outcome[step.Id] = "skipped";
+                    continue;
+                }
+                if (only != null && !only.Contains(step.Id))
+                {
+                    r.Status = "skipped";
+                    r.Message = "Not selected in this run.";
+                    outcome[step.Id] = "notSelected";
+                    continue;
+                }
+                if (stopped)
+                {
+                    r.Status = "skipped";
+                    r.Message = "Not run: " + failedStep + " failed.";
+                    outcome[step.Id] = "skipped";
+                    continue;
+                }
+                string missing = null;
+                foreach (string need in step.Needs ?? Array.Empty<string>())
+                {
+                    outcome.TryGetValue(need, out string o);
+                    if (o != "verified" && o != "done" && o != "noChange") { missing = need; break; }
+                }
+                if (missing != null)
+                {
+                    r.Status = "skipped";
+                    r.Message = "Not run: it needs " + missing + ", which has not run.";
+                    outcome[step.Id] = "skipped";
+                    Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "skipped", Message = r.Message });
+                    continue;
+                }
+
+                RunStep(step, r, keyMap, alreadyCreated: step.Action == MtRestoreAction.Create && prior != null && IsSafeKey(prior.NewKey));
+                outcome[step.Id] = r.Status;
+                if (r.Status == "failed" || r.Status == "verifyFailed")
+                {
+                    stopped = true;
+                    failedStep = step.Id;
+                }
+            }
+
+            bool anyLeft = false;
+            foreach (var r in result.Steps) if (r.Status == "skipped" && r.Action != MtRestoreAction.Blocked) anyLeft = true;
+            bool anyBlocked = _plan.Steps.Exists(s => s.Action == MtRestoreAction.Blocked);
+            result.Status = stopped ? "failed" : (anyLeft || anyBlocked ? "incomplete" : "succeeded");
+            string diag = "Export-MtRestoreDiagnostic -PlanId " + _plan.PlanId;
+            result.Message = result.Status switch
+            {
+                "succeeded" => "Restore " + _plan.PlanId + " finished: every object matches the backup.",
+                "failed" => "Restore " + _plan.PlanId + " stopped at " + failedStep + ". Fix the cause and run Invoke-MtRestore -PlanId " + _plan.PlanId + " again to continue. To get help, run: " + diag,
+                _ => "Restore " + _plan.PlanId + " ran, but some steps are blocked or were not run; see Get-MtRestore -PlanId " + _plan.PlanId + ". To get help, run: " + diag,
+            };
+            Journal(new MtRestoreJournalEntry { Status = "runEnded", Message = result.Status });
+            return result;
+        }
+
+        private static string LiveKeyFor(MtRestoreStep step, Dictionary<string, string> keyMap)
+        {
+            if (!string.IsNullOrEmpty(step.Key) && keyMap.TryGetValue(step.Key, out string k)) return k;
+            return step.LiveKey ?? step.Key;
+        }
+
+        private void RunStep(MtRestoreStep step, MtRestoreStepResult r, Dictionary<string, string> keyMap, bool alreadyCreated)
+        {
+            if (!_recipes.TryGetValue(step.Type, out var recipe))
+            {
+                Fail(step, r, "There is no restore recipe for " + step.Type + " in this version of Maester.", null, 0, null);
+                return;
+            }
+            Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "started" });
+
+            // Guard: the tenant must still be as it was when the plan was made.
+            if (step.Action == MtRestoreAction.Update && !string.IsNullOrEmpty(step.LiveContentHash))
+            {
+                string live = TryGetLive(step.Type, LiveKeyFor(step, keyMap), out string readError);
+                if (readError != null)
+                {
+                    Fail(step, r, "Could not read the object before writing it: " + readError, null, 0, null);
+                    return;
+                }
+                if (live == null)
+                {
+                    Fail(step, r, "The object was deleted after the plan was made. Make a new plan with New-MtRestorePlan.", null, 0, null);
+                    return;
+                }
+                if (!string.Equals(MtRestoreCompare.Hash(live, recipe, step.Volatile), step.LiveContentHash, StringComparison.Ordinal))
+                {
+                    Fail(step, r, "The object changed in the tenant after the plan was made, so the plan may undo that change. Make a new plan with New-MtRestorePlan.", null, 0, null);
+                    return;
+                }
+            }
+            if (step.Action == MtRestoreAction.Undelete && TryGetLive(step.Type, step.Key, out _) != null)
+            {
+                r.Status = "done";
+                r.LiveKey = step.Key;
+                r.Message = "Already back in the tenant.";
+                Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "done", Message = r.Message });
+                return;
+            }
+
+            foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
+            {
+                string refused = Refused(recipe, step, request);
+                if (refused != null)
+                {
+                    Fail(step, r, refused, request.Method + " " + request.Path, 0, null);
+                    return;
+                }
+            }
+
+            var warnings = new List<string>();
+            string newKey = null;
+            // A create an earlier run sent (the journal holds its new key) is not sent again; it is only verified.
+            foreach (var request in alreadyCreated ? Array.Empty<MtRestoreRequest>() : step.Requests ?? Array.Empty<MtRestoreRequest>())
+            {
+                string path = MtRestorePlan.ReplacePathKeys(request.Path, keyMap);
+                string body = MtRestorePlan.ReplaceKeys(request.Body, keyMap);
+                Throttle(step.Type, recipe.RateLimitPerSecond);
+                var response = SendWithRetry(request.Method, path, body);
+                if (!response.Ok)
+                {
+                    if (request.ContinueOnError)
+                    {
+                        if (response.Status == 400 && (response.Body ?? string.Empty).IndexOf("already exist", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        string w = request.Method + " " + path + " returned " + response.Status.ToString(CultureInfo.InvariantCulture) + ": " + ErrorMessage(response.Body);
+                        warnings.Add(w);
+                        Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "warning", Message = w, Request = request.Method + " " + path, HttpStatus = response.Status, ErrorBody = Trim(response.Body) });
+                        continue;
+                    }
+                    Fail(step, r, "Graph refused the request: " + ErrorMessage(response.Body), request.Method + " " + path, response.Status, response.Body);
+                    return;
+                }
+                if (step.Action == MtRestoreAction.Create && newKey == null)
+                {
+                    newKey = ReadId(response.Body);
+                    if (!IsSafeKey(newKey))
+                    {
+                        Fail(step, r, "The create succeeded but its response holds no id, so later steps cannot refer to it.", request.Method + " " + path, response.Status, response.Body);
+                        return;
+                    }
+                    keyMap[step.Key] = newKey;
+                    // Recorded at once: a crash after this point must not create the object a second time.
+                    Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "created", NewKey = newKey });
+                    MtRestoreJournal.AppendLineage(_store, _plan.TenantId, step.Type, step.Key, newKey, _plan.PlanId);
+                }
+            }
+            r.Warnings = warnings.ToArray();
+            r.LiveKey = LiveKeyFor(step, keyMap);
+
+            string verifyProblem = Verify(step, recipe, r.LiveKey, keyMap, out string[] differing);
+            if (verifyProblem == null)
+            {
+                r.Status = "verified";
+                r.Message = step.Action switch
+                {
+                    MtRestoreAction.Create => "Recreated as " + r.LiveKey + " and read back.",
+                    MtRestoreAction.Undelete => "Restored from the recycle bin and read back.",
+                    MtRestoreAction.Children => "Related objects added and read back.",
+                    _ => "Updated and read back.",
+                };
+                Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "verified", NewKey = newKey, Message = warnings.Count == 0 ? null : warnings.Count + " warning(s)" });
+            }
+            else
+            {
+                r.Status = "verifyFailed";
+                r.Message = verifyProblem;
+                Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "verifyFailed", NewKey = newKey, Message = verifyProblem, Properties = differing });
+            }
+        }
+
+        private string Verify(MtRestoreStep step, MtRestoreRecipe recipe, string liveKey, Dictionary<string, string> keyMap, out string[] differing)
+        {
+            differing = Array.Empty<string>();
+            string backupJson = ReadBackup(step.Type, step.Key);
+            long deadline = _clock.ElapsedMilliseconds + Math.Max(0, VerifySeconds) * 1000L;
+            while (true)
+            {
+                string live = TryGetLive(step.Type, liveKey, out string readError);
+                string problem;
+                if (readError != null)
+                {
+                    problem = "Could not read the object back after the write: " + readError;
+                }
+                else if (live == null)
+                {
+                    problem = "Read back after the write, the object is not in the tenant.";
+                }
+                else if (step.Action == MtRestoreAction.Undelete)
+                {
+                    return null;
+                }
+                else if (step.Action == MtRestoreAction.Children)
+                {
+                    differing = MissingChildren(recipe, backupJson, live, keyMap);
+                    if (differing.Length == 0) return null;
+                    problem = "Read back after the write, " + differing.Length + " related object(s) are still missing: " + string.Join(", ", differing) + ".";
+                }
+                else
+                {
+                    differing = MtRestoreCompare.Differences(backupJson, live, recipe, step.Volatile, keyMap, withoutChildren: true);
+                    var relevant = new List<string>();
+                    foreach (string p in differing)
+                    {
+                        string top = MtRestoreCompare.TopLevel(new[] { p })[0];
+                        if (step.Action == MtRestoreAction.Update && Array.IndexOf(recipe.CreateOnly, top) >= 0) continue;
+                        relevant.Add(p);
+                    }
+                    differing = relevant.ToArray();
+                    if (differing.Length == 0) return null;
+                    problem = "Read back after the write, the object still differs from the backup in " + string.Join(", ", differing) + ". Graph may have changed or refused these values.";
+                }
+                if (_clock.ElapsedMilliseconds >= deadline) return problem;
+                Sleep(Math.Max(0, VerifyIntervalSeconds) * 1000);
+                if (VerifyIntervalSeconds <= 0 && _clock.ElapsedMilliseconds < deadline) return problem;
+            }
+        }
+
+        // A plan is data that may come from another machine, so each request must be one its recipe can make: a PATCH of
+        // the object, a POST to the list, the recycle bin's restore or a child's add path, and nothing else.
+        private static string Refused(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request)
+        {
+            string method = (request.Method ?? string.Empty).ToUpperInvariant();
+            string path = request.Path ?? string.Empty;
+            if (path.IndexOf("..", StringComparison.Ordinal) >= 0 || path.IndexOf('?') >= 0 || path.IndexOf('#') >= 0 || path.IndexOf("://", StringComparison.Ordinal) >= 0)
+            {
+                return "The plan holds a request with a path the restore does not send: " + path;
+            }
+            var allowed = new List<(string Method, string Template)>();
+            switch (step.Action)
+            {
+                case MtRestoreAction.Update: allowed.Add(("PATCH", recipe.ItemPath)); break;
+                case MtRestoreAction.Create: allowed.Add(("POST", recipe.ListPath)); break;
+                case MtRestoreAction.Undelete: if (recipe.Undelete != null) allowed.Add(("POST", recipe.Undelete.RestorePath)); break;
+                case MtRestoreAction.Children: foreach (var c in recipe.Children) allowed.Add(("POST", c.AddPath)); break;
+            }
+            foreach (var (m, template) in allowed)
+            {
+                if (m == method && Matches(template, path)) return null;
+            }
+            return "The plan holds a request that the recipe for " + step.Type + " does not make (" + method + " " + path + "). Make a new plan with New-MtRestorePlan.";
+        }
+
+        private static bool Matches(string template, string path)
+        {
+            if (string.IsNullOrEmpty(template)) return false;
+            var t = template.Split('/');
+            var p = path.Split('/');
+            if (t.Length != p.Length) return false;
+            for (int i = 0; i < t.Length; i++)
+            {
+                if (t[i] == "{id}") { if (p[i].Length == 0) return false; continue; }
+                if (!string.Equals(t[i], p[i], StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            return true;
+        }
+
+        private string GetLive(string type, string key)
+        {
+            string json = _getLive(type, key ?? string.Empty);
+            return string.IsNullOrWhiteSpace(json) || json.Trim() == "null" ? null : json;
+        }
+
+        // A read that failed (the host threw): the message, and null for the object.
+        private string TryGetLive(string type, string key, out string error)
+        {
+            error = null;
+            try
+            {
+                return GetLive(type, key);
+            }
+            catch (Exception ex)
+            {
+                error = ex.InnerException?.Message ?? ex.Message;
+                return null;
+            }
+        }
+
+        private static string[] MissingChildren(MtRestoreRecipe recipe, string backupJson, string liveJson, Dictionary<string, string> keyMap)
+        {
+            var b = JsonNode.Parse(backupJson) as JsonObject;
+            var l = JsonNode.Parse(liveJson) as JsonObject;
+            var missing = new List<string>();
+            foreach (var child in recipe.Children)
+            {
+                if (!string.IsNullOrEmpty(child.SkipWhenSet) && b != null && b.TryGetPropertyValue(child.SkipWhenSet, out JsonNode set) && set != null &&
+                    !(set is JsonValue sv && sv.TryGetValue(out string ss) && string.IsNullOrEmpty(ss)))
+                {
+                    continue;
+                }
+                var have = Keys(l, child.Property);
+                foreach (string want in Keys(b, child.Property))
+                {
+                    string k = keyMap.TryGetValue(want, out string m) ? m : want;
+                    if (!have.Contains(k)) missing.Add(child.Property + "/" + k);
+                }
+            }
+            return missing.ToArray();
+        }
+
+        private static HashSet<string> Keys(JsonObject node, string property)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (node != null && node.TryGetPropertyValue(property, out JsonNode v) && v is JsonArray a)
+            {
+                foreach (var item in a)
+                {
+                    if (item is JsonValue iv && iv.TryGetValue(out string s) && !string.IsNullOrEmpty(s)) set.Add(s);
+                    else if (item is JsonObject io && io.TryGetPropertyValue("id", out JsonNode idNode) && idNode is JsonValue idv && idv.TryGetValue(out string sid)) set.Add(sid);
+                }
+            }
+            return set;
+        }
+
+        private string ReadBackup(string type, string key)
+        {
+            if (!_index.TryGetValue(type + "|" + (key ?? string.Empty), out var entry)) return "{}";
+            using (var doc = JsonDocument.Parse(_store.ReadObject(entry.Sha256)))
+            {
+                return doc.RootElement.TryGetProperty("object", out JsonElement obj) ? obj.GetRawText() : "{}";
+            }
+        }
+
+        private MtRestoreResponse SendWithRetry(string method, string path, string body)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                MtRestoreResponse response;
+                try
+                {
+                    response = _send(method, path, body) ?? new MtRestoreResponse { Status = 0, Body = "{\"error\":{\"message\":\"The transport returned nothing.\"}}" };
+                }
+                catch (Exception ex)
+                {
+                    response = new MtRestoreResponse { Status = 0, Body = new JsonObject { ["error"] = new JsonObject { ["message"] = ex.Message } }.ToJsonString() };
+                }
+                bool retry = response.Status == 429 || response.Status >= 500 || response.Status == 0;
+                if (!retry || attempt >= Retries) return response;
+                int wait = response.RetryAfterSeconds > 0 ? response.RetryAfterSeconds : (int)Math.Pow(2, attempt + 1);
+                Sleep(Math.Min(wait, 120) * 1000);
+            }
+        }
+
+        private void Throttle(string type, double perSecond)
+        {
+            if (perSecond <= 0) return;
+            long gap = (long)Math.Ceiling(1000 / perSecond);
+            if (_lastWrite.TryGetValue(type, out long last))
+            {
+                long wait = last + gap - _clock.ElapsedMilliseconds;
+                if (wait > 0) Sleep((int)wait);
+            }
+            _lastWrite[type] = _clock.ElapsedMilliseconds;
+        }
+
+        private void Fail(MtRestoreStep step, MtRestoreStepResult r, string message, string request, int status, string body)
+        {
+            r.Status = "failed";
+            r.Message = message;
+            Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "failed", Message = message, Request = request, HttpStatus = status, ErrorBody = Trim(body) });
+        }
+
+        private void Journal(MtRestoreJournalEntry entry)
+        {
+            MtRestoreJournal.Append(_store, _plan.PlanId, entry);
+            OnEvent?.Invoke(entry);
+        }
+
+        // A key from a response or the journal goes into later paths, so it may hold only the characters ids use.
+        private static bool IsSafeKey(string key)
+        {
+            if (string.IsNullOrEmpty(key) || key.Length > 256 || key.Contains("..", StringComparison.Ordinal)) return false;
+            foreach (char c in key)
+            {
+                if (!(char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_' || c == '.' || c == ':')) return false;
+            }
+            return true;
+        }
+
+        private static string ReadId(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body)) return null;
+            try
+            {
+                return (JsonNode.Parse(body) as JsonObject)?["id"]?.GetValue<string>();
+            }
+            catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException || ex is FormatException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Graph's error message from an error body, or the body itself.</summary>
+        public static string ErrorMessage(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body)) return "(no response body)";
+            if (body.IndexOf("insufficient_claims", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "The tenant protects this change with Conditional Access (a protected action that needs an authentication context). " +
+                    "Sign in interactively as an admin who can meet it (Connect-Maester -Restore), or make the change in the Entra admin center.";
+            }
+            try
+            {
+                var error = (JsonNode.Parse(body) as JsonObject)?["error"] as JsonObject;
+                string code = error?["code"]?.GetValue<string>();
+                string message = error?["message"]?.GetValue<string>();
+                if (!string.IsNullOrEmpty(message)) return string.IsNullOrEmpty(code) ? message : code + ": " + message;
+            }
+            catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException || ex is FormatException)
+            {
+                // Not JSON; the text is returned below.
+            }
+            return Trim(body);
+        }
+
+        private static string Trim(string body)
+        {
+            if (body == null) return null;
+            return body.Length <= 4000 ? body : body.Substring(0, 4000) + "...";
+        }
+    }
+}
