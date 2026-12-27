@@ -60,7 +60,7 @@ BeforeAll {
             if ($node -is [System.Collections.IList]) { return , @($node | ForEach-Object { & $sort $_ }) }
             return $node
         }
-        $data = if ($Value -is [string]) { if ([string]::IsNullOrWhiteSpace($Value)) { return '' } else { $Value | ConvertFrom-Json -AsHashtable -Depth 50 } } else { $Value | ConvertTo-Json -Depth 50 -Compress | ConvertFrom-Json -AsHashtable -Depth 50 }
+        $data = if ($Value -is [string]) { if ([string]::IsNullOrWhiteSpace($Value)) { return '' } else { $Value | ConvertFrom-Json -AsHashtable -Depth 50 -NoEnumerate } } else { ConvertTo-Json -InputObject $Value -Depth 50 -Compress | ConvertFrom-Json -AsHashtable -Depth 50 -NoEnumerate }
         ConvertTo-Json -InputObject (& $sort $data) -Depth 50 -Compress
     }
 
