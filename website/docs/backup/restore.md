@@ -238,10 +238,10 @@ The eval reads until three reads in a row agree before it judges a step, and wai
 object to show in the recycle bin, or to leave it.
 
 A tenant that protects Conditional Access changes with an authentication context (a protected action) refuses them
-from an app, with 401 or 403. The eval then stops for Conditional Access policies, and for named locations it cannot
-empty the recycle bin, so it skips the recreate and leaves the test location there; Graph empties it after 30 days,
-or delete it in the Entra admin center. Run the eval signed in as an admin who can meet the authentication context to
-test those steps.
+from an app with 401 `insufficient_claims`, and the eval stops for Conditional Access policies. Emptying a Conditional
+Access policy or a named location from the recycle bin is allowed only to a signed-in admin (403 "CDT token is
+required"), so an app-only run skips the recreate and leaves the disabled test object in the recycle bin; Graph empties
+it after 30 days, or delete it in the Entra admin center. Run the eval signed in as an admin to test those steps.
 
 A recipe's `eval` section:
 

@@ -30,7 +30,7 @@
   "undelete": {
     "getPath": "/identity/conditionalAccess/deletedItems/policies/{id}",
     "restorePath": "/identity/conditionalAccess/deletedItems/policies/{id}/restore",
-    "delegatedOnly": true
+    "delegatedOnly": false
   },
   "rateLimitPerSecond": 1,
   "risk": "high",
