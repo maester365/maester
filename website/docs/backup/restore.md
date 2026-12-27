@@ -130,9 +130,39 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
 | `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make. |
 
-The engine checks every recipe when it loads. Copy the closest recipe that ships with Maester, give it an `eval`
-section, run the [live evals](#live-restore-evals) in your test tenant with `-GenerateMockData`, and open a pull
-request with the recipe, the scenarios the run wrote and its `eval-report.md`.
+The engine checks every recipe when it loads. To add one:
+
+1. Start a draft from the catalogue entry: `New-MtRestoreRecipe -Type <type>` writes
+   `./restore-recipes/<service>/<type>/recipe.json` with the Graph paths, a guess at the write permissions, the
+   properties it knows are read-only and an `eval` section. Check every field against the Graph documentation its
+   `notes` link to, and compare it with the closest recipe that ships with Maester.
+2. Make the restore commands load it: put the folder in the `MAESTER_RESTORE_RECIPE_PATH` environment variable
+   (several folders are separated like `PATH`). A recipe there replaces the shipped one for the same type, with a
+   warning.
+
+   ```powershell
+   $env:MAESTER_RESTORE_RECIPE_PATH = (Resolve-Path ./restore-recipes).Path
+   ```
+
+3. Run the [live evals](#live-restore-evals) in a test tenant with `-GenerateMockData`, and fix the recipe until
+   they pass.
+4. Open a pull request to maester365/maester with the recipe in `powershell/assets/backup/restore/<service>/<type>/`,
+   the scenarios the run wrote in `powershell/tests/fixtures/restore/<service>/<type>/` and its `eval-report.md`.
+
+### With an AI agent
+
+The `maester-restore-recipe` skill walks an AI agent, such as Claude Code, GitHub Copilot or Codex, through the
+same steps: it checks that you are signed in to a test tenant, drafts and reviews the recipe, runs the evals,
+fixes what fails and prepares the pull request, and asks you before every write to the tenant and before it opens
+the pull request.
+
+```powershell
+Install-MtAgentSkill            # ~/.claude/skills, read by Claude Code and GitHub Copilot
+Install-MtAgentSkill -Agent Agents -Scope Project   # ./.agents/skills of the current repository
+```
+
+Then ask your agent, for example, "write a Maester restore recipe for entra/administrative-unit and test it in my
+test tenant". When a restore plan blocks a type because it has no recipe, the message names the skill too.
 
 ## Offline restore evals
 
