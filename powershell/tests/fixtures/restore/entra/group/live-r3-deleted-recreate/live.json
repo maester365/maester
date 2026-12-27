@@ -1,0 +1,14 @@
+{
+  "objects": [
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso user",
+        "userPrincipalName": "user@contoso.example"
+      }
+    }
+  ],
+  "deleted": []
+}

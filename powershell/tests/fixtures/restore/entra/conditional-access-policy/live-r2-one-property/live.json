@@ -1,0 +1,68 @@
+{
+  "objects": [
+    {
+      "type": "entra/conditional-access-policy",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "templateId": null,
+        "displayName": "Contoso restore eval conditional-access-policy",
+        "createdDateTime": "2026-12-27T11:19:20.2452341Z",
+        "modifiedDateTime": "2026-12-27T11:19:30.153607Z",
+        "state": "enabledForReportingButNotEnforced",
+        "deletedDateTime": null,
+        "partialEnablementStrategy": null,
+        "sessionControls": null,
+        "conditions": {
+          "userRiskLevels": [],
+          "signInRiskLevels": [],
+          "clientAppTypes": [
+            "all"
+          ],
+          "platforms": null,
+          "locations": null,
+          "times": null,
+          "deviceStates": null,
+          "devices": null,
+          "clientApplications": null,
+          "agents": null,
+          "actionsAndDestinations": null,
+          "applications": {
+            "includeApplications": [
+              "None"
+            ],
+            "excludeApplications": [],
+            "includeUserActions": [],
+            "includeAgentActions": [],
+            "includeAuthenticationContextClassReferences": [],
+            "applicationFilter": null
+          },
+          "users": {
+            "includeUsers": [
+              "None"
+            ],
+            "excludeUsers": [],
+            "includeGroups": [],
+            "excludeGroups": [],
+            "includeRoles": [],
+            "excludeRoles": [],
+            "includeGuestsOrExternalUsers": null,
+            "excludeGuestsOrExternalUsers": null,
+            "userFilter": null
+          }
+        },
+        "grantControls": {
+          "operator": "OR",
+          "builtInControls": [
+            "block"
+          ],
+          "customAuthenticationFactors": [],
+          "termsOfUse": [],
+          "user1@contoso.example": "https://graph.microsoft.com/beta/$metadata#identity/conditionalAccess/policies('fa4efa4e-0000-4000-8000-000000000101')/grantControls/authenticationStrength/$entity",
+          "authenticationStrength": null
+        }
+      }
+    }
+  ],
+  "deleted": []
+}

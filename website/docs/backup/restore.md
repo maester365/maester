@@ -128,10 +128,41 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `blockWhen` | A property value that means the object cannot be restored, with the reason shown. |
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
+| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make. |
 
-The engine checks every recipe when it loads. Copy the closest recipe that ships with Maester, give it the
-offline evals below, then test it with the restore commands against a test tenant. Open a pull request with the
-recipe, its eval scenarios and what you tried.
+The engine checks every recipe when it loads. To add one:
+
+1. Start a draft from the catalogue entry: `New-MtRestoreRecipe -Type <type>` writes
+   `./restore-recipes/<service>/<type>/recipe.json` with the Graph paths, a guess at the write permissions, the
+   properties it knows are read-only and an `eval` section. Check every field against the Graph documentation its
+   `notes` link to, and compare it with the closest recipe that ships with Maester.
+2. Make the restore commands load it: put the folder in the `MAESTER_RESTORE_RECIPE_PATH` environment variable
+   (several folders are separated like `PATH`). A recipe there replaces the shipped one for the same type, with a
+   warning.
+
+   ```powershell
+   $env:MAESTER_RESTORE_RECIPE_PATH = (Resolve-Path ./restore-recipes).Path
+   ```
+
+3. Run the [live evals](#live-restore-evals) in a test tenant with `-GenerateMockData`, and fix the recipe until
+   they pass.
+4. Open a pull request to maester365/maester with the recipe in `powershell/assets/backup/restore/<service>/<type>/`,
+   the scenarios the run wrote in `powershell/tests/fixtures/restore/<service>/<type>/` and its `eval-report.md`.
+
+### With an AI agent
+
+The `maester-restore-recipe` skill walks an AI agent, such as Claude Code, GitHub Copilot or Codex, through the
+same steps: it checks that you are signed in to a test tenant, drafts and reviews the recipe, runs the evals,
+fixes what fails and prepares the pull request, and asks you before every write to the tenant and before it opens
+the pull request.
+
+```powershell
+Install-MtAgentSkill            # ~/.claude/skills, read by Claude Code and GitHub Copilot
+Install-MtAgentSkill -Agent Agents -Scope Project   # ./.agents/skills of the current repository
+```
+
+Then ask your agent, for example, "write a Maester restore recipe for entra/administrative-unit and test it in my
+test tenant". When a restore plan blocks a type because it has no recipe, the message names the skill too.
 
 ## Offline restore evals
 
@@ -153,9 +184,10 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 | R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
 
 A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
-when it has `dependsOn`. A unit test fails a recipe that lacks one. Two evals of the design wait for later work: R9
-(refusing a property or `@odata.type` the recipe has not seen) and R10 (bodies that match ones Graph accepted in a
-recorded live run).
+when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
+`live-*` scenarios a [live eval](#live-restore-evals) run writes; only a write with a 2xx status there shows Graph
+accepted its body. R9 (refusing a property or `@odata.type` the recipe
+has not seen) waits for later work.
 
 A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<scenario>/`, named after its eval
 (`r2-one-property`), with fake ids that start `fa4efa4e` and fake domains:
@@ -172,3 +204,63 @@ A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<sce
 Run them with `./powershell/tests/pester.ps1 -Include 'RestoreScenarios*'`. To write the expected files of a new
 scenario, set `MAESTER_RESTORE_EVAL_DUMP` to a folder and run them: each scenario writes what it planned, sent and
 got there. Read it, check it is what Graph should get, and save it as the scenario's `expected-*.json`.
+
+## Live restore evals
+
+`Invoke-MtRestoreEval` tests recipes against real Microsoft Graph, in a test tenant. For each type it creates its own
+test object, named `MaesterRestoreEval-<type>-<run>`, backs it up into a store of its own, then changes, deletes and
+restores it with `New-MtRestorePlan` and `Invoke-MtRestore`, the same code a real restore runs:
+
+| Eval | What it checks |
+| --- | --- |
+| L1 Round trip, update | The recipe's `eval.change`, made after the backup, is put back, and the object reads back equal to the backup. |
+| L2 Round trip, undelete and recreate | The deleted object comes back from the recycle bin with its id; deleted for good, it is recreated with a new id and reads back equal. |
+| L3 Idempotent | After each restore, a second plan writes nothing, also after a recreate. |
+| L4 Children | A user added to `eval.child` before the backup and removed after it is added back. |
+| L5 Clean up | Every test object is deleted and emptied from the recycle bin, and every other object of the type has the same catalogue properties as before the run (as the type's list returns them; children such as members are not compared). |
+
+```powershell
+Connect-Maester -Restore
+Invoke-MtRestoreEval -Type entra/group -TenantId <test tenant id> -TestTenant -GenerateMockData
+```
+
+It writes only to objects it created. It refuses to delete an object whose name does not start with
+`MaesterRestoreEval-`, removes test objects an earlier run left behind before it starts (only a run whose name shows it started more than two
+hours ago, as a newer one may be someone else's run in progress in a shared test tenant), and refuses a plan that
+would send a value the recipe's `eval.never` forbids. Conditional Access test policies are created disabled, for no
+user and no app, and are only switched to report-only. `-TestTenant` and the id of the connected tenant are required.
+A singleton, such as the authorization policy, has no object of its own to test and is skipped; its offline evals
+cover it. L5 checks the test objects this run created, in the tenant and in the recycle bin; it also reports a change
+another admin made during the run to the catalogue properties of another object of the type (not to its children).
+
+Graph's directory answers lag after a write: a read can still show the old state, or miss an object that is there.
+The eval reads until three reads in a row agree before it judges a step, and waits up to two minutes for a deleted
+object to show in the recycle bin, or to leave it.
+
+A tenant that protects Conditional Access changes with an authentication context (a protected action) refuses them
+from an app with 401 `insufficient_claims`, and the eval stops for Conditional Access policies. Emptying a Conditional
+Access policy or a named location from the recycle bin is allowed only to a signed-in admin (403 "CDT token is
+required"), so an app-only run skips the recreate and leaves the disabled test object in the recycle bin; Graph empties
+it after 30 days, or delete it in the Entra admin center. Run the eval signed in as an admin to test those steps.
+
+A recipe's `eval` section:
+
+| Field | What it says |
+| --- | --- |
+| `create` | The test object's body. Its `displayName` starts with `{name}`, the test object's name; `{nickname}` is the same with letters and digits only. |
+| `change` | The PATCH body the eval sends after the backup. |
+| `child` | A child property (such as `members`) the eval adds a user to before the backup and removes after it. |
+| `purgePath` | The path that deletes the object from the recycle bin for good, such as `/directory/deletedItems/{id}`. |
+| `never` | Values the test object must never hold: `property`, `value` and the `reason`. |
+
+### Mock data from the run
+
+With `-GenerateMockData`, each restore of the run is written as an offline scenario under
+`<OutputPath>/<run>/scenarios/<service>/<type>/live-<eval>-<what>/`, with every write the restore sent and the status
+Graph answered as `expected-requests.json` (a refused write keeps its error status). Every id becomes a fake one that
+starts `fa4efa4e`, the tenant's domains, any other email address and any onmicrosoft.com domain become fake
+`contoso` ones, and the test object's name a Contoso one; a scenario where anything still looks real is not
+written. Each scenario is then replayed against the emulated tenant, and `eval-report.md` says whether it agrees
+with what Graph did. Read the files, copy the scenarios into `powershell/tests/fixtures/restore/`, and paste
+`eval-report.md` into your pull request. The report holds the Maester version, the sign-in type, the tenant's
+licences by SKU and each eval's result, never the tenant's name or id.

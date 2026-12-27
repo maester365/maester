@@ -30,9 +30,47 @@
   "undelete": {
     "getPath": "/identity/conditionalAccess/deletedItems/policies/{id}",
     "restorePath": "/identity/conditionalAccess/deletedItems/policies/{id}/restore",
-    "delegatedOnly": true
+    "delegatedOnly": false
   },
   "rateLimitPerSecond": 1,
   "risk": "high",
-  "notes": "A deleted policy is restored from the Conditional Access recycle bin (30 days, signed-in admin only) with its id; otherwise it is recreated in the state it had in the backup, so review an enabled policy before running. The users, groups, named locations, authentication strength and terms of use it names must exist: groups and named locations are restored with it (-IncludeDependencies recreates them), anything else blocks the step until it is mapped with -Map. Graph allows about one Conditional Access write a second."
+  "notes": "A deleted policy is restored from the Conditional Access recycle bin (30 days, signed-in admin only) with its id; otherwise it is recreated in the state it had in the backup, so review an enabled policy before running. The users, groups, named locations, authentication strength and terms of use it names must exist: groups and named locations are restored with it (-IncludeDependencies recreates them), anything else blocks the step until it is mapped with -Map. Graph allows about one Conditional Access write a second.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "state": "disabled",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "None"
+          ]
+        },
+        "applications": {
+          "includeApplications": [
+            "None"
+          ]
+        },
+        "clientAppTypes": [
+          "all"
+        ]
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "block"
+        ]
+      }
+    },
+    "change": {
+      "state": "enabledForReportingButNotEnforced"
+    },
+    "purgePath": "/identity/conditionalAccess/deletedItems/policies/{id}",
+    "never": [
+      {
+        "property": "state",
+        "value": "enabled",
+        "reason": "An enforced test policy could lock people out."
+      }
+    ]
+  }
 }

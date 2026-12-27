@@ -244,7 +244,15 @@ namespace Maester.Engine.Backup.Restore
                 if (type.DeletedPath != null && Match(type.DeletedPath, segments, out id))
                 {
                     known = true;
-                    if (store.Deleted.TryGetValue(id, out var deleted)) return method == "GET" ? Ok(Select(deleted, query)) : MethodNotAllowed(method, path);
+                    if (store.Deleted.TryGetValue(id, out var deleted))
+                    {
+                        if (method == "GET") return Ok(Select(deleted, query));
+                        if (method != "DELETE") return MethodNotAllowed(method, path);
+                        // Deleted for good, as an admin empties the recycle bin.
+                        store.Deleted.Remove(id);
+                        store.Children.Remove(id);
+                        return NoContent();
+                    }
                 }
             }
             if (known) return NotFound(path);
@@ -278,6 +286,11 @@ namespace Maester.Engine.Backup.Restore
                         known = true;
                         if (store.Live.ContainsKey(id)) return Child(store, child.Key, method, id, body ?? string.Empty);
                     }
+                    if (MatchRef(child.Value + "/{ref}/$ref", segments, out id, out var refId))
+                    {
+                        known = true;
+                        if (store.Live.ContainsKey(id)) return RemoveChild(store, child.Key, method, id, refId);
+                    }
                 }
             }
             if (known) return NotFound(path);
@@ -310,9 +323,21 @@ namespace Maester.Engine.Backup.Restore
                     if (!string.IsNullOrEmpty(filter))
                     {
                         var m = Regex.Match(filter, @"^\s*displayName\s+eq\s+'((?:[^']|'')*)'\s*$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-                        if (!m.Success) return new MtGraphEmulatorResponse { Status = 400, Body = Error("MaesterEmulatorFilter", "The emulated tenant filters only on displayName eq '...': " + filter), Unrouted = true };
-                        var name = m.Groups[1].Value.Replace("''", "'", StringComparison.Ordinal);
-                        items = items.Where(o => string.Equals(o["displayName"]?.GetValue<string>(), name, StringComparison.Ordinal));
+                        var starts = Regex.Match(filter, @"^\s*startswith\(\s*displayName\s*,\s*'((?:[^']|'')*)'\s*\)\s*$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+                        if (!m.Success && !starts.Success)
+                        {
+                            return new MtGraphEmulatorResponse { Status = 400, Body = Error("MaesterEmulatorFilter", "The emulated tenant filters only on displayName eq '...' and startswith(displayName,'...'): " + filter), Unrouted = true };
+                        }
+                        if (m.Success)
+                        {
+                            var name = m.Groups[1].Value.Replace("''", "'", StringComparison.Ordinal);
+                            items = items.Where(o => string.Equals(o["displayName"]?.GetValue<string>(), name, StringComparison.Ordinal));
+                        }
+                        else
+                        {
+                            var prefix = starts.Groups[1].Value.Replace("''", "'", StringComparison.Ordinal);
+                            items = items.Where(o => (o["displayName"]?.GetValue<string>() ?? string.Empty).StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+                        }
                     }
                     var value = new JsonArray(items.OrderBy(o => o["id"]?.GetValue<string>(), StringComparer.Ordinal).Select(o => (JsonNode)Select(o, query)).ToArray());
                     return Ok(new JsonObject { ["value"] = value });
@@ -373,6 +398,14 @@ namespace Maester.Engine.Backup.Restore
             if (ids.Contains(refId, StringComparer.OrdinalIgnoreCase)) return BadRequest("One or more added object references already exist for the following modified properties: '" + property + "'.");
             ids.Add(refId);
             return NoContent();
+        }
+
+        private MtGraphEmulatorResponse RemoveChild(Store store, string property, string method, string id, string refId)
+        {
+            if (method != "DELETE") return MethodNotAllowed(method, store.Type.Path + "/" + id + "/" + property + "/" + refId + "/$ref");
+            if (!store.Children.TryGetValue(id, out var children) || !children.TryGetValue(property, out var ids)) return NotFound(store.Type.Path + "/" + id + "/" + property + "/" + refId);
+            int removed = ids.RemoveAll(v => string.Equals(v, refId, StringComparison.OrdinalIgnoreCase));
+            return removed > 0 ? NoContent() : NotFound(store.Type.Path + "/" + id + "/" + property + "/" + refId);
         }
 
         private MtGraphEmulatorResponse Restore(Store store, string method, string id)
@@ -472,6 +505,22 @@ namespace Maester.Engine.Backup.Restore
                 if (!string.Equals(parts[i], segments[i], StringComparison.OrdinalIgnoreCase)) return false;
             }
             return id != null;
+        }
+
+        private static bool MatchRef(string template, string[] segments, out string id, out string refId)
+        {
+            refId = null;
+            var parts = ("/" + template.Trim('/')).Split('/');
+            int at = Array.IndexOf(parts, "{ref}");
+            if (at < 0 || parts.Length != segments.Length || segments[at].Length == 0 || segments[at] == "$ref")
+            {
+                id = null;
+                return false;
+            }
+            var copy = (string[])segments.Clone();
+            refId = Uri.UnescapeDataString(segments[at]);
+            copy[at] = "{ref}";
+            return Match(template, copy, out id);
         }
 
         private static JsonNode Parse(string body)

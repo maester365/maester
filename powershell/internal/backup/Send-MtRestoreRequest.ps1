@@ -69,5 +69,11 @@
         }
         $response.RetryAfterSeconds = $retryAfter
     }
+    # Invoke-MtRestoreEval keeps a transcript of the writes a restore sends, to turn them into mock data.
+    if ($null -ne $script:MtRestoreEvalTranscript) {
+        $script:MtRestoreEvalTranscript.Add([pscustomobject]@{
+                Method = $Method; Path = $Path; Body = $Body; ApiVersion = $ApiVersion; Status = $response.Status; Response = $response.Body
+            })
+    }
     return $response
 }
