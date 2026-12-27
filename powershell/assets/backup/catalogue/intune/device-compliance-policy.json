@@ -33,7 +33,8 @@
   "volatile": [
     "createdDateTime",
     "lastModifiedDateTime",
-    "modifiedDateTime"
+    "modifiedDateTime",
+    "version"
   ],
   "redact": [],
   "references": [

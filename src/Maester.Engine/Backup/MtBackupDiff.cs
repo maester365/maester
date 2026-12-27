@@ -19,7 +19,9 @@ namespace Maester.Engine.Backup
         /// <para>Objects are matched by (type, key); a singleton's key is empty. An object only in
         /// <paramref name="toSnapshotId"/> is <c>Added</c>, one only in <paramref name="fromSnapshotId"/> is
         /// <c>Removed</c>, and one in both whose <c>contentHash</c> differs is <c>Changed</c>. Objects whose
-        /// content hashes are equal are not reported, even when their volatile properties differ.</para>
+        /// content hashes are equal are not reported, even when their volatile properties differ. Neither is an object whose
+        /// hashes differ but whose objects differ in no path once both envelopes' volatile properties are left out (a
+        /// property that became volatile between the two snapshots).</para>
         /// <para>For a Changed object both stored envelopes are read and their <c>object</c> values compared,
         /// leaving out the properties (dotted paths through objects) named in either envelope's <c>$maester.volatile</c>.
         /// <c>Paths</c> lists every place where the values differ:</para>
@@ -94,11 +96,15 @@ namespace Maester.Engine.Backup
                     continue;
                 }
                 if (string.Equals(pair.Value.ContentHash, later.ContentHash, StringComparison.Ordinal)) continue;
+                // Hashes can differ with no compared path differing: a property became volatile between the two
+                // snapshots (the catalogue grew its volatile list). That is not a change.
+                string[] paths = ChangedPaths(store.ReadObject(pair.Value.Sha256), store.ReadObject(later.Sha256));
+                if (paths.Length == 0) continue;
                 changes.Add(new MtBackupChange
                 {
                     Type = later.Type, Key = later.Key, Name = later.Name ?? pair.Value.Name,
                     Change = MtBackupChangeKind.Changed,
-                    Paths = ChangedPaths(store.ReadObject(pair.Value.Sha256), store.ReadObject(later.Sha256)),
+                    Paths = paths,
                     FromStatus = StatusOf(fromSnapshot, later.Type), ToStatus = StatusOf(toSnapshot, later.Type),
                     FromSha256 = pair.Value.Sha256, ToSha256 = later.Sha256,
                 });
