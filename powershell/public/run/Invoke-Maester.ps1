@@ -1159,15 +1159,19 @@
             # Csv and Excel are produced by Convert-MtResultsToFlatObject, which writes the file
             # itself, so redaction has to happen on a copy of the results rather than on the output.
             # Access tokens come out of every export, whatever -RedactUserIdentity says.
+            # The copy keeps date strings as strings (-DateKind String, PowerShell 7.5 and later), so the CSV and
+            # Excel files show a test's values as the test wrote them.
             $exportResults = $maesterResults
             $exportJson = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
             $exportJsonSafe = ConvertTo-MtRedactedSecret -Content $exportJson
+            $fromJsonParams = @{}
+            if ((Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $fromJsonParams['DateKind'] = 'String' }
             if ($redactNonHtml -and $userIdentityReplacements.Count -gt 0) {
                 $exportResults = $exportJsonSafe |
                     ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements -JsonEncoded |
-                        ConvertFrom-Json
+                        ConvertFrom-Json @fromJsonParams
             } elseif ($exportJsonSafe -ne $exportJson) {
-                $exportResults = $exportJsonSafe | ConvertFrom-Json
+                $exportResults = $exportJsonSafe | ConvertFrom-Json @fromJsonParams
             }
 
             Set-MtConsolePhase 'Reports'
