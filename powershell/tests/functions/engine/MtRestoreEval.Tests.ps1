@@ -1,0 +1,99 @@
+﻿# The live restore eval's recipe section and mock data sanitizer (Maester.Engine.Backup.Restore.MtRestoreEval*).
+BeforeDiscovery {
+    function New-RecipeJson([string] $Eval, [switch] $Singleton) {
+        if ($Singleton) {
+            return '{"type":"entra/x","apiVersion":"v1.0","listPath":"/x","itemPath":"/x","singleton":true,"operations":["update"],"eval":' + $Eval + '}'
+        }
+        '{"type":"entra/x","apiVersion":"v1.0","listPath":"/x","itemPath":"/x/{id}","operations":["update","create"],' +
+        '"children":[{"property":"members","addPath":"/x/{id}/members/$ref","addBody":"{}"}],"eval":' + $Eval + '}'
+    }
+}
+
+BeforeAll {
+    Import-Module "$PSScriptRoot/../../../Maester.psd1" -Force
+}
+
+Describe 'MtRestoreEval' {
+    It 'renders the create body with the name and a letters-and-digits nickname' {
+        $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","apiVersion":"v1.0","listPath":"/x","itemPath":"/x/{id}","operations":["update","create"],"eval":{"create":{"displayName":"{name}","mailNickname":"{nickname}","tags":["{name}"]},"change":{"description":"x"}}}')
+        $name = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor('entra/group', '20261227T090000Z')
+        $name | Should -Be 'MaesterRestoreEval-group-20261227T090000Z'
+        $body = $recipe.Eval.RenderCreate($name) | ConvertFrom-Json
+        $body.displayName | Should -Be $name
+        $body.mailNickname | Should -Be 'MaesterRestoreEvalgroup20261227T090000Z'
+        $body.tags | Should -Be @($name)
+    }
+
+    It 'finds the values a test object must never hold' {
+        $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","apiVersion":"v1.0","listPath":"/x","itemPath":"/x/{id}","operations":["update","create"],"eval":{"create":{"displayName":"{name}","state":"disabled"},"change":{"state":"enabledForReportingButNotEnforced"},"never":[{"property":"state","value":"enabled","reason":"could lock people out"},{"property":"a.trusted","value":"true","reason":"trust"}]}}')
+        @($recipe.Eval.Violations('{"state":"enabled"}')) | Should -Be @('state = enabled: could lock people out')
+        @($recipe.Eval.Violations('{"state":"Enabled"}')).Count | Should -Be 1
+        @($recipe.Eval.Violations('{"a":{"trusted":true}}')).Count | Should -Be 1
+        @($recipe.Eval.Violations('{"state":"disabled","a":{"trusted":false}}')).Count | Should -Be 0
+        @($recipe.Eval.Violations('not json')).Count | Should -Be 0
+    }
+
+    It 'refuses an eval section that <Name>' -ForEach @(
+        @{ Name = 'is on a singleton'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"},"change":{"a":1}}' -Singleton); Message = '*singleton*' }
+        @{ Name = 'has no {name} in the display name'; Json = (New-RecipeJson '{"create":{"displayName":"Test"},"change":{"a":1}}'); Message = '*{name}*' }
+        @{ Name = 'has no change'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"}}'); Message = '*eval.change*' }
+        @{ Name = 'breaks its own never rule'; Json = (New-RecipeJson '{"create":{"displayName":"{name}","state":"enabled"},"change":{"a":1},"never":[{"property":"state","value":"enabled","reason":"r"}]}'); Message = '*breaks its own rule*' }
+        @{ Name = 'names a child the recipe does not have'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"},"change":{"a":1},"child":"owners"}'); Message = '*eval.child*' }
+        @{ Name = 'has a purge path without {id}'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"},"change":{"a":1},"purgePath":"/deleted"}'); Message = '*purgePath*' }
+    ) {
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($Json) } | Should -Throw $Message
+    }
+
+    It 'gives every shipped recipe with an eval a body that creates a test object' {
+        $recipes = & (Get-Module Maester) { Get-MtRestoreRecipe }
+        $withEval = @($recipes.Values | Where-Object { $_.Eval })
+        $withEval.Count | Should -BeGreaterThan 0
+        foreach ($recipe in $withEval) {
+            ($recipe.Eval.RenderCreate('MaesterRestoreEval-x-1') | ConvertFrom-Json).displayName | Should -Be 'MaesterRestoreEval-x-1'
+        }
+        $recipes['entra/conditional-access-policy'].Eval.Violations('{"state":"enabled"}').Count | Should -Be 1
+        ($recipes['entra/conditional-access-policy'].Eval.RenderCreate('n') | ConvertFrom-Json).state | Should -Be 'disabled'
+    }
+}
+
+Describe 'MtRestoreEvalSanitizer' {
+    BeforeEach {
+        $tenant = '11111111-2222-4333-8444-555555555555'
+        $s = [Maester.Engine.Backup.Restore.MtRestoreEvalSanitizer]::new($tenant, [string[]]@('tailspin.com', 'tailspin.onmicrosoft.com'))
+    }
+
+    It 'replaces the tenant id, every other id, the domains and mapped text' {
+        $s.MapText('MaesterRestoreEval-group-20261227T090000Z', 'Contoso restore eval group')
+        $text = '{"t":"11111111-2222-4333-8444-555555555555","a":"aaaaaaaa-2222-4333-8444-555555555555","b":"AAAAAAAA-2222-4333-8444-555555555555","upn":"x@tailspin.onmicrosoft.com","mail":"y@mail.tailspin.com","n":"MaesterRestoreEval-group-20261227T090000Z"}'
+        $clean = $s.Sanitize($text) | ConvertFrom-Json
+        $clean.t | Should -Be 'fa4efa4e-0000-4000-8000-000000000000'
+        $clean.a | Should -Be 'fa4efa4e-0000-4000-8000-000000000101'
+        $clean.b | Should -Be $clean.a
+        $clean.upn | Should -Be 'x@contoso.onmicrosoft.example'
+        $clean.mail | Should -Be 'y@mail.contoso.example'
+        $clean.n | Should -Be 'Contoso restore eval group'
+        @($s.Leftovers($s.Sanitize($text))).Count | Should -Be 0
+    }
+
+    It 'replaces security identifiers, which hold an object id' {
+        $clean = $s.Sanitize('{"a":"S-1-12-1-1442341784-1177360397-1371931780-2393066685","b":"S-1-5-21-1-2-3-500","c":"S-1-12-1-1442341784-1177360397-1371931780-2393066685"}') | ConvertFrom-Json
+        $clean.a | Should -Be 'S-1-12-1-1000-1000-1000-1'
+        $clean.b | Should -Be 'S-1-12-1-1000-1000-1000-2'
+        $clean.c | Should -Be $clean.a
+        @($s.Leftovers('S-1-12-1-1-2-3-4')) | Should -Be @('S-1-12-1-1-2-3-4')
+        @($s.Leftovers($clean.a)).Count | Should -Be 0
+    }
+
+    It 'lists what still looks real' {
+        @($s.Leftovers('{"a":"bbbbbbbb-2222-4333-8444-555555555555","d":"tailspin.com","z":"00000000-0000-0000-0000-000000000000"}')) |
+            Should -Be @('bbbbbbbb-2222-4333-8444-555555555555', 'tailspin.com')
+    }
+
+    It 'keeps a chosen fake id ahead of the next free one, in a copy only' {
+        $copy = $s.Copy()
+        $copy.MapId('cccccccc-2222-4333-8444-555555555555', 'fa4efa4e-eeee-4000-8000-000000000001')
+        $copy.Sanitize('cccccccc-2222-4333-8444-555555555555') | Should -Be 'fa4efa4e-eeee-4000-8000-000000000001'
+        $s.Sanitize('cccccccc-2222-4333-8444-555555555555') | Should -Be 'fa4efa4e-0000-4000-8000-000000000101'
+        { $s.MapId('cccccccc-2222-4333-8444-555555555555', 'not-fake') } | Should -Throw '*fa4efa4e*'
+    }
+}

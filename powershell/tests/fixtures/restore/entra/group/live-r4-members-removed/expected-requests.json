@@ -1,0 +1,10 @@
+[
+  {
+    "method": "POST",
+    "path": "/groups/fa4efa4e-0000-4000-8000-000000000101/members/$ref",
+    "status": 204,
+    "body": {
+      "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/fa4efa4e-0000-4000-8000-000000000102"
+    }
+  }
+]

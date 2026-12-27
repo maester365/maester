@@ -595,7 +595,9 @@ namespace Maester.Engine.Backup.Restore
         public static string ErrorMessage(string body)
         {
             if (string.IsNullOrWhiteSpace(body)) return "(no response body)";
-            if (body.IndexOf("insufficient_claims", StringComparison.OrdinalIgnoreCase) >= 0)
+            // insufficient_claims: a protected action needs an authentication context. "CDT token is required": Graph
+            // allows the call (such as emptying a named location from the recycle bin) only to a signed-in admin.
+            if (body.IndexOf("insufficient_claims", StringComparison.OrdinalIgnoreCase) >= 0 || body.IndexOf("CDT token is required", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 return "The tenant protects this change with Conditional Access (a protected action that needs an authentication context). " +
                     "Sign in interactively as an admin who can meet it (Connect-Maester -Restore), or make the change in the Entra admin center.";

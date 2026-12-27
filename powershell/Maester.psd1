@@ -131,6 +131,7 @@
         'Invoke-MtGraphRequest',
         'Invoke-MtGraphSecurityQuery',
         'Invoke-MtRestore',
+        'Invoke-MtRestoreEval',
         'Invoke-MtServiceCommand',
         'Invoke-MtTest',
         'Merge-MtMaesterResult',

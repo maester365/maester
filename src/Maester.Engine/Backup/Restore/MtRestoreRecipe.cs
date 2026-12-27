@@ -148,6 +148,9 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Notes for people and agents: what the recipe does not restore, and why.</summary>
         public string Notes { get; set; } = string.Empty;
 
+        /// <summary>How Invoke-MtRestoreEval tests the recipe live in a test tenant, or null when it has no live eval.</summary>
+        public MtRestoreEval Eval { get; set; }
+
         /// <summary>True when the recipe supports the operation.</summary>
         public bool Supports(string operation) => Array.IndexOf(Operations ?? Array.Empty<string>(), operation) >= 0;
 
@@ -248,6 +251,7 @@ namespace Maester.Engine.Backup.Restore
                     throw new FormatException(Type + ": every child needs property, addPath and addBody.");
                 }
             }
+            Eval?.Validate(this);
         }
     }
 }

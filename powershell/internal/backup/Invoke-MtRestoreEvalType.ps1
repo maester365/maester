@@ -1,0 +1,288 @@
+﻿function Invoke-MtRestoreEvalType {
+    <#
+    .SYNOPSIS
+    Internal: Runs the live restore evals (L1 to L5) for one recipe type in a test tenant.
+
+    .DESCRIPTION
+    Creates a test object named MaesterRestoreEval-<type>-<run> from the recipe's eval.create body, backs it up into
+    the eval's own store, then changes, deletes and restores it with New-MtRestorePlan and Invoke-MtRestore:
+
+    - L1 round trip, update: the eval.change PATCH is undone by a restore, and the read-back equals the backup.
+    - L2 round trip, undelete and recreate: the deleted object is brought back from the recycle bin with its id, then
+      deleted for good and recreated with a new id; the read-back equals the backup.
+    - L3 idempotent: a plan made after each restore writes nothing.
+    - L4 children: a user added to eval.child before the backup and removed after it is added back.
+    - L5 clean up: every test object is deleted and emptied from the recycle bin, and every other object of the type
+      has the same content as before the run.
+
+    Before each restore the plan's request bodies are checked against the recipe's eval.never rules. Returns the result
+    and, for mock data, what the tenant looked like before each restore and the writes the restore sent.
+
+    .EXAMPLE
+    Invoke-MtRestoreEvalType -Type entra/group -RunId 20261227T090000Z -StorePath ./eval/store -TenantId $tenantId
+
+    Runs the live evals for groups.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([pscustomobject])]
+    param(
+        # The recipe's type.
+        [Parameter(Mandatory)]
+        [string] $Type,
+
+        # The run's id, part of the test object's name.
+        [Parameter(Mandatory)]
+        [string] $RunId,
+
+        # The eval's own backup store.
+        [Parameter(Mandatory)]
+        [string] $StorePath,
+
+        # The test tenant.
+        [Parameter(Mandatory)]
+        [string] $TenantId,
+
+        # How long a restore reads back an object until it matches.
+        [Parameter()]
+        [int] $VerifySeconds = 60
+    )
+
+    $recipe = (Get-MtRestoreRecipe)[$Type]
+    $entry = Get-MtBackupCatalogue -Type $Type
+    $eval = $recipe.Eval
+    $api = [string]$recipe.ApiVersion
+    $name = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($Type, $RunId)
+    $evals = [System.Collections.Generic.List[object]]::new()
+    $captures = [System.Collections.Generic.List[object]]::new()
+    $created = [System.Collections.Generic.List[string]]::new()
+    $users = [System.Collections.Generic.List[string]]::new()
+    $started = [datetime]::UtcNow
+    $failure = $null
+    $before = $null
+    $key = $null
+    $backupJson = $null
+    $volatile = [string[]]@($entry.volatile)
+    $quiet = @{ Confirm = $false; InformationAction = 'SilentlyContinue'; WarningAction = 'SilentlyContinue' }
+
+    $addEval = {
+        param([string] $Id, [string] $Title, [string] $Result, [string] $Detail, [string[]] $Differences)
+        $evals.Add([pscustomobject]@{ Id = $Id; Title = $Title; Result = $Result; Detail = $Detail; Differences = @($Differences | Where-Object { $_ }) })
+    }
+
+    # Reads the object until the test says it is as expected in three reads in a row, or the time is up; returns the
+    # last read. Graph's replicas can answer with the state before a write for a few seconds after it, so one read
+    # that shows the write does not mean the next one will.
+    $readUntil = {
+        param([string] $ObjectKey, [scriptblock] $Until, [int] $Seconds = $VerifySeconds)
+        $deadline = [datetime]::UtcNow.AddSeconds($Seconds)
+        $inRow = 0
+        while ($true) {
+            $json = Read-MtRestoreLiveObject -Entry $entry -Key $ObjectKey
+            $inRow = if (& $Until $json) { $inRow + 1 } else { 0 }
+            if ($inRow -ge 3 -or [datetime]::UtcNow -ge $deadline) { return $json }
+            Start-Sleep -Seconds 2
+        }
+    }
+    $isRestored = { param($json) @(& $differences $json).Count -eq 0 }
+
+    $differences = {
+        param([string] $Live)
+        if (-not $Live) { return @('(the object is not in the tenant)') }
+        @([Maester.Engine.Backup.Restore.MtRestoreCompare]::Differences($backupJson, $Live, $recipe, $volatile, $null, $false))
+    }
+
+    # Plans a restore of the object, refuses a plan that breaks the recipe's eval.never rules, runs it, and keeps what
+    # the tenant looked like before and the writes the restore sent.
+    $restore = {
+        param([string] $Scenario, [string] $EvalId, [string] $Description, [hashtable] $LiveState)
+        $rows = @(New-MtRestorePlan -Path $StorePath -Type $Type -Key $key @quiet 6>$null)
+        foreach ($request in @($rows | ForEach-Object { $_.Requests })) {
+            $broken = @($eval.Violations([string]$request.Body))
+            if ($broken.Count) { throw "Refusing to run a plan for $Type that sends $($broken[0])" }
+        }
+        $writes = @($rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' })
+        $results = @()
+        $from = $script:MtRestoreEvalTranscript.Count
+        if ($writes.Count) {
+            $results = @(Invoke-MtRestore -Path $StorePath -PlanId $rows[0].PlanId -VerifySeconds $VerifySeconds @quiet 6>$null)
+        }
+        $sent = @($script:MtRestoreEvalTranscript | Select-Object -Skip $from)
+        $captures.Add([pscustomobject]@{
+                Name = $Scenario; Eval = $EvalId; Description = $Description; Key = $key; Backup = $backupJson
+                Live = $LiveState; Rows = $rows; Results = $results; Writes = $sent; Users = @($users)
+            })
+        return [pscustomobject]@{ Rows = $rows; Results = $results }
+    }
+
+    $failedSteps = {
+        param($Run)
+        @($Run.Results | Where-Object { $_.Status -notin 'verified', 'done', 'noChange' } | ForEach-Object { "$($_.Action) $($_.Status): $($_.Message)" })
+    }
+
+    $planWrites = {
+        @(New-MtRestorePlan -Path $StorePath -Type $Type -Key $key @quiet 6>$null | Where-Object { $_.Action -ne 'noChange' } |
+                ForEach-Object { "$($_.Action) $($_.Reason)".Trim() })
+    }
+
+    try {
+        # Remove what an earlier run left behind, then note every other object of the type.
+        $inventory = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
+        foreach ($leftover in $inventory.Eval) { $null = Remove-MtRestoreEvalObject -Recipe $recipe -Key $leftover.Id -Confirm:$false }
+        $before = (Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe).Others
+
+        # The test object, and the user it holds as a child.
+        $response = Send-MtRestoreRequest -Method POST -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
+        if ($response.Status -ge 300) { throw "Could not create the test object: Graph answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
+        $key = [string]($response.Body | ConvertFrom-Json).id
+        $created.Add($key)
+        $child = if ($eval.Child) { @($recipe.Children | Where-Object Property -EQ $eval.Child)[0] } else { $null }
+        if ($child) {
+            $user = @((Invoke-MtGraphTransport -Method GET -Uri 'v1.0/users?$top=1&$select=id' -OutputType PSObject).value)[0]
+            if (-not $user) { throw 'The tenant has no user to add to the test object.' }
+            $users.Add([string]$user.id)
+            $addPath = $child.AddPath.Replace('{id}', [uri]::EscapeDataString($key))
+            $addBody = $child.AddBody.Replace('{ref}', [string]$user.id)
+            # Graph can take a few seconds to find a new object.
+            $deadline = [datetime]::UtcNow.AddSeconds($VerifySeconds)
+            do {
+                $added = Send-MtRestoreRequest -Method POST -Path $addPath -Body $addBody -ApiVersion $api
+                if ($added.Status -lt 300) { break }
+                Start-Sleep -Seconds 2
+            } while ([datetime]::UtcNow -lt $deadline)
+            if ($added.Status -ge 300) { throw "Could not add a user to the test object's $($child.Property): $($added.Status) $($added.Body)" }
+        }
+        $hasChild = { param($json) $json -and (-not $child -or ([string]$json).Contains([string]$users[0])) }
+        $backupJson = & $readUntil $key $hasChild
+        if (-not (& $hasChild $backupJson)) { throw 'Graph did not show the new test object in time.' }
+        $null = Write-MtRestoreEvalSnapshot -Path $StorePath -TenantId $TenantId -Object @(@{ type = $Type; key = $key; json = $backupJson }) -Confirm:$false
+
+        # R1: nothing changed, nothing planned.
+        $null = & $restore 'live-r1-no-change' 'R1' 'Backed up and not changed: the plan writes nothing.' @{ objects = @($backupJson) }
+
+        # L1: change a property and restore it.
+        $change = Send-MtRestoreRequest -Method PATCH -Path $recipe.PathFor($key) -Body $eval.RenderChange($name) -ApiVersion $api
+        if ($change.Status -ge 300) { throw "Could not change the test object: $($change.Status) $($change.Body)" }
+        $changed = & $readUntil $key { param($json) @(& $differences $json).Count -gt 0 }
+        $run = & $restore 'live-r2-one-property' 'R2' 'Changed after the backup by the eval: the restore sends one PATCH with that property.' @{ objects = @($changed) }
+        $diff = & $differences (& $readUntil $key $isRestored)
+        $bad = & $failedSteps $run
+        & $addEval 'L1' 'Round trip, update' $(if (-not $bad -and -not $diff -and @($run.Results).Count) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
+        $left = & $planWrites
+        & $addEval 'L3' 'Idempotent after an update' $(if (-not $left) { 'Passed' } else { 'Failed' }) (@($left) -join '; ') @()
+
+        # L4: remove the child and restore it.
+        if ($child) {
+            $removePath = $child.RemovePath.Replace('{id}', [uri]::EscapeDataString($key)).Replace('{ref}', [uri]::EscapeDataString($users[0]))
+            $removed = Send-MtRestoreRequest -Method DELETE -Path $removePath -ApiVersion $api
+            if ($removed.Status -ge 300) { throw "Could not remove the user from the test object: $($removed.Status) $($removed.Body)" }
+            $without = & $readUntil $key { param($json) $json -and -not ([string]$json).Contains([string]$users[0]) }
+            $run = & $restore "live-r4-$($child.Property)-removed" 'R4' "A $($child.Property -replace 's$') removed after the backup is added back." @{ objects = @($without) }
+            $back = & $readUntil $key $hasChild
+            $bad = & $failedSteps $run
+            & $addEval 'L4' "Children ($($child.Property))" $(if (-not $bad -and (& $hasChild $back)) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') @()
+        }
+
+        # L2: delete, then undelete (when the recipe can and the tenant kept it), then recreate.
+        $gone = { param($json) -not $json }
+        if ($recipe.Supports('undelete')) {
+            $null = Send-MtRestoreRequest -Method DELETE -Path $recipe.PathFor($key) -ApiVersion $api
+            $null = & $readUntil $key $gone
+            if ($eval.PurgePath) {
+                # The recycle bin can take a minute or more to list a deleted object: wait for three reads in a row.
+                $binPath = "$api/$($eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($key)).TrimStart('/'))"
+                $seen = 0
+                $until = [datetime]::UtcNow.AddSeconds(120)
+                while ($seen -lt 3 -and [datetime]::UtcNow -lt $until) {
+                    try { $null = Invoke-MtGraphTransport -Method GET -Uri $binPath -OutputType Json; $seen++ } catch { $seen = 0 }
+                    if ($seen -lt 3) { Start-Sleep -Seconds 2 }
+                }
+            }
+            $rows = @(New-MtRestorePlan -Path $StorePath -Type $Type -Key $key @quiet 6>$null)
+            $step = @($rows | Where-Object { $_.Key -eq $key -and $_.Action -ne 'noChange' })[0]
+            if ($step -and $step.Action -eq 'undelete') {
+                $run = & $restore 'live-r3-deleted-undelete' 'R3' 'Deleted after the backup: it is restored from the recycle bin with its id.' @{ objects = @(); deleted = @($backupJson) }
+                $diff = & $differences (& $readUntil $key $isRestored)
+                $bad = & $failedSteps $run
+                & $addEval 'L2' 'Round trip, undelete' $(if (-not $bad -and -not $diff) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
+            } else {
+                $why = if ($step) { "the plan chose $($step.Action): $($step.Reason)" } else { 'the plan had no step for the object' }
+                & $addEval 'L2' 'Round trip, undelete' 'Skipped' $why @()
+            }
+        }
+        if ($recipe.Supports('create')) {
+            $problems = [System.Collections.Generic.List[string]]::new()
+            foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key $key -Confirm:$false)) { $problems.Add($p) }
+            $null = & $readUntil $key $gone
+            if (-not $problems.Count -and $eval.PurgePath) {
+                $binPath = "$api/$($eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($key)).TrimStart('/'))"
+                try {
+                    $null = Invoke-MtGraphTransport -Method GET -Uri $binPath -OutputType Json
+                    $problems.Add('it is still there')
+                } catch {
+                    if ((Get-MtBackupGraphError -ErrorRecord $_).Status -ne 404) { $problems.Add($_.Exception.Message) }
+                }
+            }
+            if ($problems.Count) {
+                # Still in the recycle bin, so a restore would undelete it: the recreate cannot be tested here.
+                & $addEval 'L2' 'Round trip, recreate' 'Skipped' ("The test object could not be emptied from the recycle bin: " + ($problems -join '; ')) @()
+            } else {
+                $run = & $restore 'live-r3-deleted-recreate' 'R3' 'Deleted after the backup and gone from the recycle bin: it is recreated with a new id.' @{ objects = @() }
+                $newKey = @($run.Results | Where-Object { $_.Action -eq 'create' -and $_.LiveKey } | ForEach-Object LiveKey)[0]
+                if ($newKey) { $created.Add([string]$newKey) }
+                $diff = if ($newKey) { & $differences (& $readUntil $newKey $isRestored) } else { @('(nothing was created)') }
+                $bad = @(& $failedSteps $run)
+                & $addEval 'L2' 'Round trip, recreate' $(if (-not $bad -and -not $diff) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
+                $left = & $planWrites
+                & $addEval 'L3' 'Idempotent after a recreate' $(if (-not $left) { 'Passed' } else { 'Failed' }) (@($left) -join '; ') @()
+            }
+        }
+    } catch {
+        $failure = $_.Exception.Message
+    } finally {
+        # L5: remove every test object, and check nothing else changed.
+        $cleanup = [System.Collections.Generic.List[string]]::new()
+        try {
+            $reported = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($k in $created) {
+                foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key $k -Confirm:$false)) { $cleanup.Add($p); $null = $reported.Add($k) }
+            }
+            Start-Sleep -Seconds $(if ($created.Count) { 5 } else { 0 })
+            $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
+            foreach ($leftover in $after.Eval) { $cleanup.Add("Test object still in the tenant: $($leftover.Id) $($leftover.DisplayName)") }
+            if ($eval.PurgePath) {
+                foreach ($k in @($created | Where-Object { -not $reported.Contains($_) })) {
+                    $binPath = "$api/$($eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($k)).TrimStart('/'))"
+                    try {
+                        $null = Invoke-MtGraphTransport -Method GET -Uri $binPath -OutputType Json
+                        $cleanup.Add("Test object still in the recycle bin: $k")
+                    } catch {
+                        if ((Get-MtBackupGraphError -ErrorRecord $_).Status -ne 404) { $cleanup.Add("Could not check the recycle bin for $k`: $($_.Exception.Message)") }
+                    }
+                }
+            }
+            $others = [System.Collections.Generic.List[string]]::new()
+            if ($null -ne $before) {
+                foreach ($id in $before.Keys) {
+                    if (-not $after.Others.ContainsKey($id)) { $others.Add("$id is gone") } elseif ($after.Others[$id] -ne $before[$id]) { $others.Add("$id changed") }
+                }
+                foreach ($id in $after.Others.Keys) { if (-not $before.ContainsKey($id)) { $others.Add("$id is new") } }
+            }
+            if ($others.Count) { $cleanup.Add("Other objects of the type: $($others -join ', ') (a change another admin made during the run also shows here)") }
+        } catch {
+            $cleanup.Add("Clean up failed: $($_.Exception.Message)")
+        }
+        $detail = @($cleanup | Select-Object -Unique) -join '; '
+        & $addEval 'L5' 'Clean up' $(if ($cleanup.Count -or $null -eq $before) { 'Failed' } else { 'Passed' }) $detail @()
+    }
+
+    $status = if ($failure -or @($evals | Where-Object Result -EQ 'Failed').Count) { 'Failed' } else { 'Passed' }
+    [pscustomobject]@{
+        PSTypeName = 'Maester.RestoreEvalResult'
+        Type       = $Type
+        Status     = $status
+        Error      = $failure
+        Evals      = @($evals)
+        Seconds    = [math]::Round(([datetime]::UtcNow - $started).TotalSeconds)
+        Captures   = @($captures)
+    }
+}

@@ -45,6 +45,7 @@
     <Compile Include="Backup/MtBackupStore.cs" />
     <Compile Include="Backup/Restore/MtGraphEmulator.cs" />
     <Compile Include="Backup/Restore/MtRestoreCompare.cs" />
+    <Compile Include="Backup/Restore/MtRestoreEval.cs" />
     <Compile Include="Backup/Restore/MtRestoreJournal.cs" />
     <Compile Include="Backup/Restore/MtRestorePlan.cs" />
     <Compile Include="Backup/Restore/MtRestorePlanner.cs" />
