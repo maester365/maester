@@ -81,8 +81,9 @@
         while ($true) {
             $json = Read-MtRestoreLiveObject -Entry $entry -Key $ObjectKey
             $inRow = if (& $Until $json) { $inRow + 1 } else { 0 }
+            # A read after the time is up does not count, even if it is the third that agrees.
+            if ([datetime]::UtcNow -gt $deadline) { return $json }
             if ($inRow -ge 3) { $read.Settled = $true; return $json }
-            if ([datetime]::UtcNow -ge $deadline) { return $json }
             Start-Sleep -Seconds 2
         }
     }

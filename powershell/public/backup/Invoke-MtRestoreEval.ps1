@@ -84,7 +84,8 @@
     }
 
     # Under Enable-MtGraphFixture the run goes to an emulated tenant: useful to test the eval, but it proves nothing about Graph.
-    $emulated = [bool]$__MtSession.GraphFixture
+    # Record mode still sends every request to Graph, so only Replay and Emulate are not live.
+    $emulated = [bool]$__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -in 'Replay', 'Emulate'
     if ($emulated) { Write-Warning 'Graph replay or emulation is on (Enable-MtGraphFixture): the eval runs against it, not Microsoft Graph, and its report says so.' }
     $recipes = Get-MtRestoreRecipe
     $types = if ($Type) { $Type } else { @($recipes.Values | Where-Object { $_.Eval } | ForEach-Object Type | Sort-Object) }
@@ -181,9 +182,9 @@
         $json = [ordered]@{
             formatVersion = '1.0.0'; runId = $runId; emulated = $emulated; maesterVersion = $version; authType = $authType; licences = @($skus)
             types = @($results | ForEach-Object { [ordered]@{ type = $_.Type; status = $_.Status; error = $sanitizer.Sanitize([string]$_.Error); seconds = $_.Seconds
-                        evals = @($_.Evals | ForEach-Object { [ordered]@{ id = $_.Id; title = $_.Title; result = $_.Result; detail = $sanitizer.Sanitize([string]$_.Detail); differences = @($_.Differences) } }) } })
+                        evals = @($_.Evals | ForEach-Object { [ordered]@{ id = $_.Id; title = $_.Title; result = $_.Result; detail = $sanitizer.Sanitize([string]$_.Detail); differences = @($_.Differences | ForEach-Object { $sanitizer.Sanitize([string]$_) }) } }) } })
             transcript = @($transcript | ForEach-Object { [ordered]@{ method = $_.Method; path = $sanitizer.Sanitize([string]$_.Path); status = $_.Status; body = $sanitizer.Sanitize([string]$_.Body); response = $sanitizer.Sanitize([string]$_.Response) } })
-            scenarios = @($scenarios | ForEach-Object { [ordered]@{ type = $_.Type; name = $_.Name; written = [bool]$_.Folder; leftovers = $_.Leftovers.Count; offline = @($_.Offline) } })
+            scenarios = @($scenarios | ForEach-Object { [ordered]@{ type = $_.Type; name = $_.Name; written = [bool]$_.Folder; leftovers = $_.Leftovers.Count; offline = @($_.Offline | ForEach-Object { $sanitizer.Sanitize([string]$_) }) } })
         }
         # The transcript is meant to be shared: keep it out when the domains could not be made fake, or when anything
         # in the file still looks real.
@@ -195,6 +196,8 @@
             $json.transcript = @()
             $json.transcriptOmitted = $omitted
             $text = ConvertTo-Json -InputObject $json -Depth 20
+            $left = @($sanitizer.Leftovers($text)).Count
+            if ($left) { Write-Warning "eval-result.json still holds $left value(s) that look real (in an error or a difference); read it before you share it." }
         }
         [System.IO.File]::WriteAllText((Join-Path -Path $runFolder -ChildPath 'eval-result.json'), $text, $utf8)
         Write-Information "Restore eval report: $(Join-Path -Path $runFolder -ChildPath 'eval-report.md')" -InformationAction Continue
