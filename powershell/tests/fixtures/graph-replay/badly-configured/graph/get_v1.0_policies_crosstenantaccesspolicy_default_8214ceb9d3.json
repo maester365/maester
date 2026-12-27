@@ -1,0 +1,55 @@
+{
+  "note": "CIS.M365.5.1.6.4 and CIS.M365.5.1.6.5 fail: the service defaults allow outbound B2B direct connect and collaboration for all users and applications.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/crosstenantaccesspolicy/default",
+    "key": "GET v1.0/policies/crosstenantaccesspolicy/default"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "b2bCollaborationOutbound": {
+        "applications": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        },
+        "usersAndGroups": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        }
+      },
+      "b2bDirectConnectOutbound": {
+        "applications": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        },
+        "usersAndGroups": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        }
+      },
+      "id": "fa4efa4e-0000-4000-8000-000000000801",
+      "isServiceDefault": true
+    }
+  }
+}

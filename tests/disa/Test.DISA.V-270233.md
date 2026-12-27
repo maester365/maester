@@ -2,7 +2,7 @@ An enabled Conditional Access policy requires multifactor authentication for all
 
 A password alone is stolen by phishing, spray or reuse every day. Multifactor authentication for every user is the main control against those attacks, which is why DISA rates this rule CAT I.
 
-DISA's check looks for an enabled Conditional Access policy that includes all users and requires MFA, with every exclusion documented with the authorizing official. This test runs [CIS.M365.5.2.2.2](https://maester.dev/docs/tests/CIS.M365.5.2.2.2), which checks that policy. Documenting the exclusions is up to you.
+DISA's check looks for an enabled Conditional Access policy that includes all users and requires MFA, with every exclusion documented with the authorizing official. This test runs [ASD.ISM-1504](https://maester.dev/docs/tests/ASD.ISM-1504), which checks that policy. Documenting the exclusions is up to you.
 
 #### Remediation action
 

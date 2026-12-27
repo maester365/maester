@@ -477,8 +477,8 @@ Describe 'ShimOf' {
     It 'Names the test a built-in shim returns' {
         InModuleScope Maester {
             $tests = @(Get-MtNativeTestInventory -Path (Get-MtMaesterTestFolderPath) -Root (Get-MtMaesterTestFolderPath) -BuiltIn -WarningAction SilentlyContinue)
-            ($tests | Where-Object Id -EQ 'ASD.ISM-1504').ShimOf | Should -Be 'CIS.M365.5.2.2.2'
-            ($tests | Where-Object Id -EQ 'CIS.M365.5.2.2.2').ShimOf | Should -BeNullOrEmpty
+            ($tests | Where-Object Id -EQ 'DISA.V-267341').ShimOf | Should -Be 'ASD.ISM-1504'
+            ($tests | Where-Object Id -EQ 'ASD.ISM-1504').ShimOf | Should -BeNullOrEmpty
         }
     }
 }

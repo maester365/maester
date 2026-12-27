@@ -26,7 +26,7 @@ Get-HostedOutboundSpamFilterPolicy | Set-HostedOutboundSpamFilterPolicy -AutoFor
 * [Microsoft Defender portal - Anti-spam policies](https://security.microsoft.com/antispam)
 * [Exchange admin center - Mail flow rules](https://admin.exchange.microsoft.com/#/transportrules)
 * [Control automatic external email forwarding in Microsoft 365](https://learn.microsoft.com/defender-office-365/outbound-spam-policies-external-email-forwarding)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.2.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.2.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

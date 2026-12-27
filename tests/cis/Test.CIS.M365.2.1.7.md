@@ -1,4 +1,4 @@
-2.1.7 (L1) Ensure that an anti-phishing policy has been created
+2.1.7 (L2) Ensure that an anti-phishing policy has been created
 
 By default, Office 365 includes built-in features that help protect users from phishing attacks. Set up anti-phishing polices to increase this protection, for example by refining settings to better detect and prevent impersonation and spoofing attacks. The default policy applies to all users within the organization and is a single view to fine-tune antiphishing protection. Custom policies can be created and configured for specific users, groups or domains within the organization and will take precedence over the default policy for the scoped users.
 
@@ -20,7 +20,7 @@ Mailboxes that are used for support systems such as helpdesk and billing systems
 4. Under Policies select **Anti-phishing** and click **Create**.
 5. Name the policy, continuing and clicking **Next** as needed:
 
-* Add **Groups** and/or **Domains** that contain a majority of the organization.
+* Add **Groups** and/or **Domains** that cover the organization. CIS v8: the policy must not be scoped so narrowly, for example to a single user or a test group, that most users stay unprotected.
 * Set **Phishing email threshold** to **3 - More Aggressive**
 * Check **Enable users to protect** and add up to 350 users.
 * Check **Enable domains to protect** and check **Include domains I own**.
@@ -84,7 +84,7 @@ New-AntiPhishRule -Name $params.Name -AntiPhishPolicy $params.Name -RecipientDom
 * [Microsoft 365 Defender](https://security.microsoft.com)
 * [Anti-phishing protection in cloud organizations](https://learn.microsoft.com/defender-office-365/anti-phishing-protection-about)
 * [Configure anti-phishing policies for all cloud mailboxes](https://learn.microsoft.com/defender-office-365/anti-phishing-policies-eop-configure)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 102](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.7](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

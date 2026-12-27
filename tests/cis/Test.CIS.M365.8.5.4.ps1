@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy does not let users who dial in by phone bypass the lobby.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.4, L1)
 
     .EXAMPLE
         Test-MtCisTeamsDialInLobbyBypass

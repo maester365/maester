@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Lists member users that are not MFA capable in the authentication methods registration report. The Microsoft Entra Connect synchronization account and agent users (Agent ID), which cannot register authentication methods, are ignored. Emergency access accounts are still checked, because Microsoft requires them to complete MFA, and are labelled in the result. A user without a usable second factor depends on the password alone.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.4, L1)
 
     .EXAMPLE
         Test-MtCisAllMembersMfaCapable

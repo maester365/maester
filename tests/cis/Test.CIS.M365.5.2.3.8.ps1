@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that the smart lockout threshold in Microsoft Entra password protection does not exceed the maximum, which limits how many wrong passwords an attacker can try before the account is locked out. When the threshold is not stored, Microsoft Entra uses its public cloud default of 10.
         With MinimumLockoutDurationSeconds it also checks that an account stays locked for at least that long. When the duration is not stored, Microsoft Entra uses its default of 60 seconds. CIS does not ask for a duration, so it is not checked by default.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.8, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.8, L1)
 
     .EXAMPLE
         Test-MtCisSmartLockoutThreshold

@@ -1,48 +1,65 @@
-﻿function Test-MtCisSpoGuestAccessExpiry {
+﻿function Test-MtCisSpoGuestReauthentication {
     <#
     .SYNOPSIS
-        Ensure guest access to a site or OneDrive will expire automatically
+        Ensure reauthentication with verification code is restricted
 
     .DESCRIPTION
-        7.2.9 (L1) Ensure guest access to a site or OneDrive will expire automatically
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (7.2.9, L1)
+        Checks that guests who sign in with a one-time verification code must sign in again within 15 days
+        or fewer.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (7.2.9, L1)
 
     .EXAMPLE
-        Test-MtCisSpoGuestAccessExpiry
+        Test-MtCisSpoGuestReauthentication
 
-        Returns true if guest access expiration is enabled and set to 30 days
+        Returns true if guests using a verification code must reauthenticate every 15 days or less.
 
     .LINK
-        https://maester.dev/docs/commands/Test-MtCisSpoGuestAccessExpiry
+        https://maester.dev/docs/commands/Test-MtCisSpoGuestReauthentication
     #>
     [MaesterTest(
         Id = 'CIS.M365.7.2.9',
-        Title = 'Ensure guest access to a site or OneDrive will expire automatically',
+        Title = 'Ensure reauthentication with verification code is restricted',
         Product = 'sharepoint',
         Feature = 'external-sharing',
-        Area = 'external-access',
+        Area = 'authentication',
         ResourceType = 'Tenant',
         Severity = 'Medium',
-        UserImpact = 'Medium',
+        UserImpact = 'Low',
         ImplementationCost = 'Low',
-        Mitre = ('T1213.002', 'T1530'),
-        Control = ('cis-m365:7.2.9', 'nist-800-53-r5:AC-2(2)'),
+        Mitre = 'T1078.004',
+        Control = ('cis-m365:7.2.9', 'nist-800-53-r5:IA-5'),
         Service = 'SharePointOnline',
-        Author = 'Mynster9361'
+        Author = 'JeremyFinney-lgtm'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
-    Write-Verbose "Testing guest access expiration settings in SharePoint Online..."
 
-    $return = $true
+    Write-Verbose 'Test-MtCisSpoGuestReauthentication: Checking the verification code settings'
     $spoTenant = Get-MtSpo
-    if ($spoTenant.ExternalUserExpirationRequired -eq $true -and $spoTenant.ExternalUserExpireInDays -eq 30) {
-        $testResult = "Well done. Guest access expiration is enabled and set to 30 days."
+
+    $attestationRequired = $spoTenant.EmailAttestationRequired
+    $reauthDays = $spoTenant.EmailAttestationReAuthDays
+    $testResult = ($attestationRequired -eq $true) -and ($null -ne $reauthDays) -and ($reauthDays -le 15)
+
+    $displayRequired = if ($null -eq $attestationRequired) { 'Not found' } else { $attestationRequired }
+    $displayDays = if ($null -eq $reauthDays) { 'Not found' } else { $reauthDays }
+    $resultMarkdown = if ($testResult) {
+        "Well done. Guests using a verification code must reauthenticate within 15 days or less.`n`n"
+    } elseif ($null -eq $attestationRequired -or $null -eq $reauthDays) {
+        "The verification code settings could not be read from SharePoint Online.`n`n"
     } else {
-        $testResult = "Guest access expiration is not enabled or not set to 30 days ($($spoTenant.ExternalUserExpireInDays) days)."
-        $return = $false
+        "Guests using a verification code are not required to reauthenticate within 15 days.`n`n"
     }
-    Add-MtTestResultDetail -Result $testResult
-    return $return
+    $resultMarkdown += "| Setting | Value | Result |`n"
+    $resultMarkdown += "| --- | --- | --- |`n"
+    $resultMarkdown += "| EmailAttestationRequired | $displayRequired | $(if ($attestationRequired -eq $true) { 'Pass' } else { 'Fail' }) |`n"
+    $resultMarkdown += "| EmailAttestationReAuthDays | $displayDays | $(if ($null -ne $reauthDays -and $reauthDays -le 15) { 'Pass' } else { 'Fail' }) |`n"
+    $resultMarkdown += "| EnableAzureADB2BIntegration | $($spoTenant.EnableAzureADB2BIntegration) | Info |"
+    if ($spoTenant.EnableAzureADB2BIntegration -eq $true) {
+        $resultMarkdown += "`n`n> **Note:** SharePoint and OneDrive integration with Microsoft Entra B2B is enabled, so Entra guest settings take precedence over these SharePoint values for new guests. CIS 5.2.3.7 recommends disabling the Email OTP method; review that control separately."
+    }
+
+    Add-MtTestResultDetail -Result $resultMarkdown
+    return $testResult
 }

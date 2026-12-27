@@ -1,26 +1,26 @@
-An enabled Conditional Access policy requires multifactor authentication for the privileged directory roles, in all cloud apps.
+An enabled Conditional Access policy requires a built-in MFA authentication strength for all users and all resources.
 
-Administrator accounts can change identity, mail and security configuration for the whole organisation. A password alone is enough for an attacker who phished or sprayed it. Requiring MFA at sign-in for these roles makes a stolen password insufficient.
+A password alone is defeated by phishing, password spraying and credential stuffing. CIS v8 goes further than "require multifactor authentication": the policy must use an **authentication strength**, so that the methods users may sign in with are defined, and weak methods can be left out later without editing every policy.
 
-The test passes when one enabled policy lists every role in the set that the test checks: Application, Authentication, Billing, Cloud Application, Conditional Access, Exchange, Global, Helpdesk, Password, Privileged Authentication, Privileged Role, Security, SharePoint and User Administrator roles, plus Global Reader. Policies in report-only mode do not count. Keep emergency access accounts in the policy exclusions.
+The policy must include **All users** and **All resources** with no application excluded, have no condition that narrows it (platforms, locations, client apps, device filter, user or sign-in risk), require one of the built-in strengths **Multifactor authentication**, **Passwordless MFA** or **Phishing-resistant MFA**, and be enabled. If it uses another grant control as well, it must use **Require all the selected controls**. A policy with only **Require multifactor authentication**, or with a custom authentication strength, does not meet CIS v8.
 
-User and group exclusions are not evaluated by this test. Application exclusions are evaluated and must be empty; any excluded application causes the policy to fail. The result lists excluded application IDs. A condition that narrows the policy is reported unless the check is about that condition.
+User and group exclusions are not evaluated: the result lists them so you can check that they are documented and reviewed annually. Excluding the **Directory Synchronization Accounts** role is accepted. An application filter in exclude mode counts as an application exclusion.
 
 #### Remediation action
 
 1. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com).
 2. Go to **Entra ID** > **Conditional Access** > [**Policies**](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies) and select **New policy**.
-3. Under **Users**, select **Include** > **Select users and groups** > **Directory roles** and add every role listed above. Exclude your emergency access accounts.
-4. Under **Target resources**, select **All resources (formerly All cloud apps)** and do not add application exclusions.
-5. Under **Grant**, select **Grant access** and **Require multifactor authentication** (or **Require authentication strength**).
+3. Under **Users**, include **All users**. Exclude your emergency access accounts.
+4. Under **Target resources**, select **All resources (formerly All cloud apps)** and add no exclusions.
+5. Under **Grant**, select **Grant access**, then **Require authentication strength** and choose **Multifactor authentication** (or **Passwordless MFA** or **Phishing-resistant MFA**).
 6. Set **Enable policy** to **On** (use **Report-only** first to measure the impact) and select **Create**.
 
 #### Related links
 
 * [Microsoft Entra admin center - Conditional Access policies](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies)
-* [Require multifactor authentication for administrators with Conditional Access](https://learn.microsoft.com/entra/identity/conditional-access/howto-conditional-access-policy-admin-mfa)
-* [Plan a Conditional Access deployment](https://learn.microsoft.com/entra/identity/conditional-access/plan-conditional-access)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.2.2.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [Conditional Access authentication strength](https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths)
+* [Require MFA for all users with Conditional Access](https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-mfa-strength)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.2.2.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%
