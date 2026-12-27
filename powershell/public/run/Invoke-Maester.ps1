@@ -1158,11 +1158,20 @@
 
             # Csv and Excel are produced by Convert-MtResultsToFlatObject, which writes the file
             # itself, so redaction has to happen on a copy of the results rather than on the output.
+            # Access tokens come out of every export, whatever -RedactUserIdentity says.
+            # The copy keeps date strings as strings (-DateKind String, PowerShell 7.5 and later), so the CSV and
+            # Excel files show a test's values as the test wrote them.
             $exportResults = $maesterResults
+            $exportJson = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
+            $exportJsonSafe = ConvertTo-MtRedactedSecret -Content $exportJson
+            $fromJsonParams = @{}
+            if ((Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $fromJsonParams['DateKind'] = 'String' }
             if ($redactNonHtml -and $userIdentityReplacements.Count -gt 0) {
-                $exportResults = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue |
+                $exportResults = $exportJsonSafe |
                     ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements -JsonEncoded |
-                        ConvertFrom-Json
+                        ConvertFrom-Json @fromJsonParams
+            } elseif ($exportJsonSafe -ne $exportJson) {
+                $exportResults = $exportJsonSafe | ConvertFrom-Json @fromJsonParams
             }
 
             Set-MtConsolePhase 'Reports'
@@ -1185,7 +1194,7 @@
                     $jsonResults = $maesterResults | Select-Object -Property * -ExcludeProperty Attachments
                     $jsonResults | Add-Member -MemberType NoteProperty -Name 'Attachments' -Value @($maesterResults.Attachments | Select-Object -Property * -ExcludeProperty Content)
                 }
-                $output = $jsonResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
+                $output = $jsonResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements -JsonEncoded
                 }
@@ -1194,7 +1203,7 @@
 
             if (![string]::IsNullOrEmpty($out.OutputAffectedObjectsJsonFile) -and $maesterResults.AffectedObjects) {
                 Write-MtProgress -Activity 'Creating affected objects'
-                $output = ConvertTo-Json -InputObject @($maesterResults.AffectedObjects) -Depth 5 -WarningAction SilentlyContinue
+                $output = ConvertTo-Json -InputObject @($maesterResults.AffectedObjects) -Depth 5 -WarningAction SilentlyContinue | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements -JsonEncoded
                 }
@@ -1206,7 +1215,7 @@
                 @{ Name = 'Tests'; Expression = { $_.Tests -join '; ' } },
                 @{ Name = 'Sources'; Expression = { $_.Sources -join '; ' } },
                 @{ Name = 'Facts'; Expression = { @($_.Facts | Where-Object { $_ } | ForEach-Object { "$($_.Name): $($_.Value)" }) -join '; ' } } |
-                    ConvertTo-Csv -NoTypeInformation
+                    ConvertTo-Csv -NoTypeInformation | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     # Piped so the replacement regex is built once, not once per row.
                     $output = @($output | ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements)
@@ -1216,7 +1225,7 @@
 
             if (![string]::IsNullOrEmpty($out.OutputMarkdownFile)) {
                 Write-MtProgress -Activity 'Creating markdown report'
-                $output = Get-MtMarkdownReport -MaesterResults $maesterResults
+                $output = Get-MtMarkdownReport -MaesterResults $maesterResults | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements
                 }

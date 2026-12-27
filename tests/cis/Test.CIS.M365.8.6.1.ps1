@@ -41,7 +41,7 @@
 
     Write-Verbose 'Test-MtCisTeamsReportSecurityConcerns: Checking if users can report security concerns in Teams to internal destination'
 
-    $messagingPolicy = Get-CsTeamsMessagingPolicy -Identity Global
+    $messagingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMessagingPolicy -Identity Global
     $reportPolicy = @(Get-MtExo -Request ReportSubmissionPolicy) | Select-Object -First 1
     $destinationValues = [ordered]@{
         ReportJunkAddresses        = @($reportPolicy.ReportJunkAddresses)

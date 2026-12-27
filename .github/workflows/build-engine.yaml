@@ -1,4 +1,5 @@
 # Verifies that the committed engine DLL is the build output of src/Maester.Engine
+# (and the Maester.Auth DLLs of src/Maester.Auth)
 # and that it loads and runs on every operating system.
 name: build-engine
 
@@ -12,6 +13,7 @@ on:
       - 'src/**'
       - 'powershell/lib/**'
       - 'build/Build-MaesterEngine.ps1'
+      - 'build/Build-MaesterAuth.ps1'
       - 'build/ci/Test-MaesterWithoutPester.ps1'
       - 'powershell/internal/engine/**'
       - 'powershell/public/run/Invoke-Maester.ps1'
@@ -39,6 +41,10 @@ jobs:
       - name: Rebuild the engine and compare with the committed DLL
         shell: pwsh
         run: ./build/Build-MaesterEngine.ps1 -Verify
+
+      - name: Rebuild Maester.Auth and compare with the committed DLLs
+        shell: pwsh
+        run: ./build/Build-MaesterAuth.ps1 -Verify
 
   load-and-run:
     runs-on: ${{ matrix.os }}

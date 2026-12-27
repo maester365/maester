@@ -35,7 +35,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsMeetingRecording: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.AllowCloudRecording
     $testResult = $setting -eq $false
 

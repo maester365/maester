@@ -36,7 +36,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsExternalMeetingChat: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.AllowExternalNonTrustedMeetingChat
     $testResult = $setting -eq $false
 

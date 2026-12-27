@@ -36,7 +36,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsEmailToChannelDisabled: Checking the Global Teams client configuration'
-    $clientConfig = Get-CsTeamsClientConfiguration -Identity Global
+    $clientConfig = Invoke-MtTeamsCommand -Command Get-CsTeamsClientConfiguration -Identity Global
     $setting = $clientConfig.AllowEmailIntoChannel
     $testResult = $setting -eq $false
 
