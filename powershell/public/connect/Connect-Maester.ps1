@@ -937,6 +937,8 @@
                      }
                   }
                   Connect-PnPOnline @pnpParams -ErrorAction Stop
+                  # Settings read through an earlier PnP connection may be another tenant's.
+                  $__MtSession.SpoCache = @{}
                   Add-ConnectionResult -Name 'SharePoint Online' -Status 'Connected' -Details $spoAdminUrl
                } catch {
                   Write-Verbose "Failed to connect to SharePoint Online: $($_.Exception.Message)"
