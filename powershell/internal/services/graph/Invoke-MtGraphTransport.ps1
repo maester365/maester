@@ -8,6 +8,10 @@
     its paging and batching) and the few helpers that call Graph directly. With Graph record and replay off, which is
     the default, it calls Invoke-MgGraphRequest with exactly the parameters it was given.
 
+    Emulate (Enable-MtGraphFixture -Mode Emulate): nothing is sent. The in-memory tenant of the scenario answers, and
+    remembers writes; an error status is thrown as Invoke-MgGraphRequest throws it, and a path the emulated tenant
+    does not know is added to the missing fixtures of the run.
+
     Record (Enable-MtGraphFixture -Mode Record): the request goes to Graph, and its response is written to the
     fixture set, sanitised (Protect-MtGraphFixtureData) unless the recording was started with -NoSanitize.
     - A paged response gets a stable nextLink in its fixture ($skiptoken=maester-page-<n>), and the real nextLink
@@ -57,6 +61,24 @@
     )
 
     $state = $__MtSession.GraphFixture
+    if ($state -and $state.Mode -eq 'Emulate') {
+        $emulatedBody = if ($null -eq $Body) { $null } elseif ($Body -is [string]) { $Body } else { ConvertTo-Json -InputObject $Body -Depth 20 -Compress }
+        $answer = $state.Emulator.Handle($Method, $Uri.OriginalString, $emulatedBody)
+        $state.Served++
+        Write-Verbose "Graph emulator: $Method $($Uri.OriginalString) -> $($answer.Status)"
+        if ($answer.Unrouted) {
+            $missingKey = "$Method $($Uri.OriginalString)"
+            if (-not $state.Missing.Contains($missingKey)) {
+                $state.Missing[$missingKey] = [pscustomobject]@{ Key = $missingKey; Method = $Method; Uri = $Uri.OriginalString; File = 'live.json'; Count = 0 }
+            }
+            $state.Missing[$missingKey].Count++
+        }
+        if ($answer.Status -ge 400) {
+            $PSCmdlet.ThrowTerminatingError((New-MtGraphFixtureError -Status $answer.Status -Body $answer.Body -Method $Method -Uri $Uri.OriginalString))
+        }
+        if ([string]::IsNullOrEmpty($answer.Body)) { return $null }
+        return ConvertFrom-MtGraphFixtureResponse -Json $answer.Body -OutputType $OutputType
+    }
     if (-not $state -or $state.Mode -notin 'Record', 'Replay') {
         # Off: the call the caller made before record and replay existed.
         return Invoke-MgGraphRequest @PSBoundParameters

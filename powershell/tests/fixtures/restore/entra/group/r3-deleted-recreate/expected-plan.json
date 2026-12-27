@@ -1,0 +1,14 @@
+[
+  {
+    "type": "entra/group",
+    "key": "fa4efa4e-0000-4000-8000-00000000d001",
+    "action": "create",
+    "status": "verified"
+  },
+  {
+    "type": "entra/group",
+    "key": "fa4efa4e-0000-4000-8000-00000000d001",
+    "action": "children",
+    "status": "verified"
+  }
+]

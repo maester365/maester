@@ -1,0 +1,8 @@
+[
+  {
+    "method": "POST",
+    "path": "/identity/conditionalAccess/deletedItems/policies/fa4efa4e-0000-4000-8000-00000000c001/restore",
+    "status": 200,
+    "body": null
+  }
+]

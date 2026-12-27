@@ -1,0 +1,24 @@
+[
+  {
+    "type": "entra/group",
+    "key": "fa4efa4e-0000-4000-8000-00000000d001",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-00000000d001",
+      "displayName": "Contoso break-glass exclusions",
+      "description": "Accounts excluded from Conditional Access",
+      "mailNickname": "cabreakglass",
+      "mailEnabled": false,
+      "securityEnabled": true,
+      "groupTypes": [],
+      "members": [
+        "fa4efa4e-0000-4000-8000-00000000a001",
+        "fa4efa4e-0000-4000-8000-00000000a002"
+      ],
+      "owners": [
+        "fa4efa4e-0000-4000-8000-00000000a003"
+      ],
+      "createdDateTime": "2026-01-01T00:00:00Z",
+      "securityIdentifier": "S-1-12-1-1"
+    }
+  }
+]
