@@ -8,7 +8,7 @@
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')]
         [string] $Service
     )
 

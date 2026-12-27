@@ -39,6 +39,14 @@
         $eventService = 'Teams'
         $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json' }
         $uri = '{0}/Skype.Policy/configurations/{1}' -f $authority, $configurationType
+    } elseif ($Connection.Service -eq 'SharePointOnline') {
+        $path = Get-MtSpoRestPath -Command $Command
+        if (-not $path) { throw "$Command has no REST form that Maester knows." }
+        $method = 'Get'
+        $body = $null
+        $eventService = 'SharePoint'
+        $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json;odata=nometadata' }
+        $uri = '{0}/{1}' -f $authority, $path
     } else {
         $method = 'Post'
         $body = @{ CmdletInput = @{ CmdletName = $Command; Parameters = $Parameters } } |

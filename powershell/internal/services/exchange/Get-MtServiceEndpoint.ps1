@@ -1,7 +1,7 @@
 ﻿function Get-MtServiceEndpoint {
     <#
     .SYNOPSIS
-    Returns the host of the Exchange Online or Security & Compliance admin API for an environment.
+    Returns the host of the Exchange Online, Security & Compliance, Teams or SharePoint admin API for an environment.
 
     .DESCRIPTION
     The hosts are the ones the ExchangeOnlineManagement module connects to, named by the same environment
@@ -11,13 +11,26 @@
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')]
         [string] $Service,
 
         [Parameter()]
         [ValidateSet('O365Default', 'O365USGovGCCHigh', 'O365USGovDoD', 'O365China')]
-        [string] $Environment = 'O365Default'
+        [string] $Environment = 'O365Default',
+
+        # For SharePointOnline: the tenant's initial domain, such as contoso.onmicrosoft.com. The admin host is
+        # named after it (contoso-admin.sharepoint.com).
+        [Parameter()]
+        [string] $Organization
     )
+
+    if ($Service -eq 'SharePointOnline') {
+        if ($Organization -notmatch '^([A-Za-z0-9-]+)\.onmicrosoft\.(com|us|cn)$') {
+            throw "The SharePoint admin host is named after the tenant's initial domain, such as contoso.onmicrosoft.com. Pass it, or the admin host itself (https://contoso-admin.sharepoint.com)."
+        }
+        $suffix = @{ O365Default = 'sharepoint.com'; O365USGovGCCHigh = 'sharepoint.us'; O365USGovDoD = 'dps.mil'; O365China = 'sharepoint.cn' }[$Environment]
+        return 'https://{0}-admin.{1}' -f $Matches[1].ToLowerInvariant(), $suffix
+    }
 
     $endpoints = @{
         ExchangeOnline     = @{

@@ -17,7 +17,7 @@
     .EXAMPLE
     Test-MtConnection -Service All
 
-    Checks if the current session is connected to all Microsoft 365 services including Azure, Microsoft Graph, Exchange Online, Exchange Online Protection (SecurityCompliance), SharePoint Online (PnP), and Microsoft Teams. Returns a Boolean value.
+    Checks if the current session is connected to all Microsoft 365 services including Azure, Microsoft Graph, Exchange Online, Exchange Online Protection (SecurityCompliance), SharePoint Online (PnP or REST), and Microsoft Teams. Returns a Boolean value.
 
     .EXAMPLE
     Test-MtConnection -Details
@@ -268,6 +268,13 @@
                     $IsConnected = $null -ne ($MtConnections.SharePointOnline)
                 } catch {
                     Write-Debug "SharePointOnline: $false"
+                }
+            }
+            if (-not $IsConnected) {
+                $restConnection = Get-MtServiceRestConnectionSummary -Service SharePointOnline
+                if ($restConnection) {
+                    $MtConnections.SharePointOnline = $restConnection
+                    $IsConnected = $true
                 }
             }
             Write-Verbose "SharePointOnline: $IsConnected"
