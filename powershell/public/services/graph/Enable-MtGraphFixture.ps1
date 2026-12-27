@@ -85,11 +85,13 @@
     .EXAMPLE
     ```powershell
     Enable-MtGraphFixture -Mode Emulate -Path ./powershell/tests/fixtures/restore/entra/group -Scenario r2-one-property
-    New-MtRestorePlan -Path ./store -Type entra/group -Key fa4efa4e-0000-4000-8000-00000000d001
+    New-MtRestorePlan -Path ./eval-store -Type entra/group -Key fa4efa4e-0000-4000-8000-00000000d001
     (Get-MtGraphFixtureStatus).Requests
     ```
 
-    Plans a restore against an emulated tenant and lists the requests the plan read.
+    Plans a restore against an emulated tenant and lists the requests the plan read. Use a throwaway backup store
+    (here ./eval-store, holding a snapshot of the scenario's backup.json): a restore run records its journal and the
+    ids of objects it created in the store, and those records would mislead a later run against another tenant.
 
     .LINK
     https://maester.dev/docs/commands/Enable-MtGraphFixture
