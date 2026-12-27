@@ -57,11 +57,11 @@
         $authority = $baseUri.GetLeftPart([System.UriPartial]::Authority)
         $uri = '{0}/adminapi/beta/{1}/InvokeCommand' -f $authority, [uri]::EscapeDataString($Connection.TenantId)
     }
-    # Never follow a redirect: PowerShell would follow it to whatever host and port it names. Give up on a
-    # host that does not answer in two minutes rather than wait out every address it has.
+    # Never follow a redirect: PowerShell would follow it to whatever host and port it names. The timeout
+    # covers the whole request, and some reads (DLP policies in a large tenant) take minutes to answer.
     $request = @{
         Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; ErrorAction = 'Stop'
-        MaximumRedirection = 0; TimeoutSec = 120
+        MaximumRedirection = 0; TimeoutSec = 600
     }
     if ($body) { $request['Body'] = $body; $request['ContentType'] = 'application/json' }
 
