@@ -6,7 +6,7 @@ Describe 'DISA STIG checks' {
     It 'The idle session timeout passes at 15 minutes and fails at an hour or when none is set' {
         InModuleScope Maester {
             Mock Add-MtTestResultDetail {}
-            $policy = { param($value) @([pscustomobject]@{ displayName = 'Timeout'; definition = @("{`"ActivityBasedTimeoutPolicy`":{`"Version`":1,`"ApplicationPolicies`":[{`"ApplicationId`":`"default`",`"WebSessionIdleTimeout`":`"$value`"}]}}") }) }
+            $policy = { param($value) @([pscustomobject]@{ displayName = 'Timeout'; isOrganizationDefault = $true; definition = @("{`"ActivityBasedTimeoutPolicy`":{`"Version`":1,`"ApplicationPolicies`":[{`"ApplicationId`":`"default`",`"WebSessionIdleTimeout`":`"$value`"}]}}") }) }
             Mock Invoke-MtGraphRequest { & $policy '00:15:00' } -ParameterFilter { $RelativeUri -eq 'policies/activityBasedTimeoutPolicies' }
             Test-MtDisaIdleSessionTimeout | Should -BeTrue
             Test-MtDisaEntraIdleSessionTimeout | Should -BeTrue
@@ -15,6 +15,30 @@ Describe 'DISA STIG checks' {
             Test-MtDisaIdleSessionTimeout -MaximumIdleTimeoutMinutes 60 | Should -BeTrue
             Mock Invoke-MtGraphRequest { @() } -ParameterFilter { $RelativeUri -eq 'policies/activityBasedTimeoutPolicies' }
             Test-MtDisaIdleSessionTimeout | Should -BeFalse
+        }
+    }
+
+    It 'An inactive policy or an application-specific timeout alone leaves the default unset' {
+        InModuleScope Maester {
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    displayName = 'Inactive'
+                    isOrganizationDefault = $false
+                    definition = @('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"ApplicationId":"default","WebSessionIdleTimeout":"00:15:00"}]}}')
+                }
+            }
+            $timeout = Get-MtActivityBasedTimeout
+            $timeout.Timeout | Should -BeNullOrEmpty
+            $timeout.PolicyName | Should -BeNullOrEmpty
+
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    displayName = 'Portal only'
+                    isOrganizationDefault = $true
+                    definition = @('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"ApplicationId":"c44b4083-3bb0-49c1-b47d-974e53cbdf3c","WebSessionIdleTimeout":"00:15:00"}]}}')
+                }
+            }
+            (Get-MtActivityBasedTimeout).Timeout | Should -BeNullOrEmpty
         }
     }
 

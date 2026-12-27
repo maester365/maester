@@ -24,7 +24,7 @@ Describe 'Literal tenant names in CIS Conditional Access results' {
                 'subscribedSkus' { @() }
                 'roleManagement/directory/roleDefinitions' { [pscustomobject]@{ id=$script:adminRoles[0]; templateId=$script:adminRoles[0]; displayName='Global Administrator'; isBuiltIn=$true } }
                 'roleManagement/directory/roleAssignments' { [pscustomobject]@{ roleDefinitionId=$script:adminRoles[0]; directoryScopeId='/'; principalId='admin-user'; principal=[pscustomobject]@{ '@odata.type'='#microsoft.graph.user'; id='admin-user' } } }
-                'policies/activityBasedTimeoutPolicies' { [pscustomobject]@{ definition=@('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"WebSessionIdleTimeout":"03:00:00"}]}}') } }
+                'policies/activityBasedTimeoutPolicies' { [pscustomobject]@{ isOrganizationDefault=$true; definition=@('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"ApplicationId":"default","WebSessionIdleTimeout":"03:00:00"}]}}') } }
                 default { throw "Unexpected endpoint: $RelativeUri" }
             }
         }
