@@ -28,6 +28,11 @@
         FolderAnonymousLinkType      = @('None', 'View', 'Edit')
         SharingDomainRestrictionMode = @('None', 'AllowList', 'BlockList')
     }
+    # SharingScope starts at -1 (Uninitialized: the service follows DefaultSharingLinkType).
+    $scopes = @{ -1 = 'Uninitialized'; 0 = 'Anyone'; 1 = 'Organization'; 2 = 'SpecificPeople' }
+    foreach ($name in 'CoreDefaultShareLinkScope', 'OneDriveDefaultShareLinkScope', 'CoreLoopDefaultSharingLinkScope', 'OneDriveLoopDefaultSharingLinkScope') {
+        $names[$name] = $scopes
+    }
     $renamed = @{ OneDriveSharingCapability = 'ODBSharingCapability' }
 
     $result = [ordered]@{}
@@ -39,9 +44,12 @@
         if (-not $result.Contains($name)) { continue }
         $value = $result[$name]
         $number = 0
-        if ($null -ne $value -and $value -isnot [bool] -and [int]::TryParse([string]$value, [ref]$number) -and
-            $number -ge 0 -and $number -lt $names[$name].Count) {
-            $result[$name] = $names[$name][$number]
+        if ($null -eq $value -or $value -is [bool] -or -not [int]::TryParse([string]$value, [ref]$number)) { continue }
+        $known = $names[$name]
+        if ($known -is [hashtable]) {
+            if ($known.ContainsKey($number)) { $result[$name] = $known[$number] }
+        } elseif ($number -ge 0 -and $number -lt $known.Count) {
+            $result[$name] = $known[$number]
         }
     }
     return [pscustomobject]$result

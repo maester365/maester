@@ -321,7 +321,7 @@ Describe 'SharePoint Online over REST' {
             function global:Get-PnPTenant { [CmdletBinding()] param() }
             $script:removePnPStub = $true
         }
-        $script:spoTenant = '{"SharingCapability":2,"ODBSharingCapability":3,"DefaultSharingLinkType":1,"DefaultLinkPermission":1,"FileAnonymousLinkType":2,"FolderAnonymousLinkType":0,"SharingDomainRestrictionMode":9,"LegacyAuthProtocolsEnabled":true,"EmailAttestationReAuthDays":30,"SharingAllowedDomainList":null}'
+        $script:spoTenant = '{"SharingCapability":2,"ODBSharingCapability":3,"DefaultSharingLinkType":1,"DefaultLinkPermission":1,"FileAnonymousLinkType":2,"FolderAnonymousLinkType":0,"SharingDomainRestrictionMode":9,"LegacyAuthProtocolsEnabled":true,"EmailAttestationReAuthDays":30,"SharingAllowedDomainList":null,"CoreDefaultShareLinkScope":-1,"OneDriveDefaultShareLinkScope":2}'
     }
     AfterAll {
         if ($script:removePnPStub) { Remove-Item -Path Function:\Get-PnPTenant -ErrorAction SilentlyContinue }
@@ -356,6 +356,8 @@ Describe 'SharePoint Online over REST' {
         $tenant.FileAnonymousLinkType | Should -Be 'Edit'
         $tenant.FolderAnonymousLinkType | Should -Be 'None'
         # A number with no known name stays a number; other values stay as sent.
+        $tenant.CoreDefaultShareLinkScope | Should -Be 'Uninitialized'
+        $tenant.OneDriveDefaultShareLinkScope | Should -Be 'SpecificPeople'
         $tenant.SharingDomainRestrictionMode | Should -Be 9
         $tenant.LegacyAuthProtocolsEnabled | Should -BeTrue
         $tenant.EmailAttestationReAuthDays | Should -Be 30
