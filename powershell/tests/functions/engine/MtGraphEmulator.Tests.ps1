@@ -28,6 +28,19 @@ BeforeAll {
 }
 
 Describe 'MtGraphEmulator' {
+    It 'removes a child reference, and deletes an object from the recycle bin for good' {
+        $e = New-TestEmulator
+        $e.Handle('DELETE', 'v1.0/groups/fa4efa4e-0000-4000-8000-00000000d001/members/fa4efa4e-0000-4000-8000-00000000a001/$ref', $null).Status | Should -Be 204
+        ($e.GetObject('entra/group', 'fa4efa4e-0000-4000-8000-00000000d001') | ConvertFrom-Json).members.Count | Should -Be 0
+        $e.Handle('DELETE', 'v1.0/groups/fa4efa4e-0000-4000-8000-00000000d001/members/fa4efa4e-0000-4000-8000-00000000a001/$ref', $null).Status | Should -Be 404
+        $e.Handle('GET', 'v1.0/groups/fa4efa4e-0000-4000-8000-00000000d001/members/fa4efa4e-0000-4000-8000-00000000a001/$ref', $null).Status | Should -Be 405
+
+        $e.IsDeleted('entra/group', 'fa4efa4e-0000-4000-8000-00000000d002') | Should -BeTrue
+        $e.Handle('DELETE', 'v1.0/directory/deletedItems/fa4efa4e-0000-4000-8000-00000000d002', $null).Status | Should -Be 204
+        $e.IsDeleted('entra/group', 'fa4efa4e-0000-4000-8000-00000000d002') | Should -BeFalse
+        $e.Handle('GET', 'v1.0/directory/deletedItems/fa4efa4e-0000-4000-8000-00000000d002', $null).Status | Should -Be 404
+    }
+
     It 'reads an object with $select and filters a collection on displayName' {
         $e = New-TestEmulator
         $r = $e.Handle('GET', 'v1.0/groups/fa4efa4e-0000-4000-8000-00000000d001?$select=displayName', $null)
@@ -37,7 +50,9 @@ Describe 'MtGraphEmulator' {
         $o.displayName | Should -Be "O'Brien team"
         $filter = [uri]::EscapeDataString("displayName eq 'O''Brien team'")
         ($e.Handle('GET', "v1.0/groups?`$filter=$filter", $null).Body | ConvertFrom-Json).value.Count | Should -Be 1
-        $e.Handle('GET', 'v1.0/groups?$filter=startswith(displayName,''O'')', $null).Status | Should -Be 400
+        ($e.Handle('GET', 'v1.0/groups?$filter=startswith(displayName,''o'')', $null).Body | ConvertFrom-Json).value.Count | Should -Be 1
+        ($e.Handle('GET', 'v1.0/groups?$filter=startswith(displayName,''Nobody'')', $null).Body | ConvertFrom-Json).value.Count | Should -Be 0
+        $e.Handle('GET', 'v1.0/groups?$filter=mailNickname eq ''x''', $null).Status | Should -Be 400
     }
 
     It 'remembers a PATCH, a create, a member added and an undelete' {

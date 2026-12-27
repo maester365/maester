@@ -40,5 +40,20 @@
     "delegatedOnly": false
   },
   "risk": "medium",
-  "notes": "A deleted Microsoft 365 group is restored from the recycle bin (30 days) with its id, members and owners; a security group is not kept in the recycle bin, so it is recreated with a new id and its members and owners are added back one by one (a member that no longer exists is reported and skipped). A dynamic group's members follow from its rule and are not added. Members and owners in the tenant but not in the backup are kept. Groups synced from on-premises AD are not restored."
+  "notes": "A deleted Microsoft 365 group is restored from the recycle bin (30 days) with its id, members and owners; a security group is not kept in the recycle bin, so it is recreated with a new id and its members and owners are added back one by one (a member that no longer exists is reported and skipped). A dynamic group's members follow from its rule and are not added. Members and owners in the tenant but not in the backup are kept. Groups synced from on-premises AD are not restored.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "mailNickname": "{nickname}",
+      "mailEnabled": false,
+      "securityEnabled": true,
+      "groupTypes": []
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "child": "members",
+    "purgePath": "/directory/deletedItems/{id}"
+  }
 }

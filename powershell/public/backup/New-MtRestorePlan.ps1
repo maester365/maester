@@ -101,7 +101,7 @@
         $live = Get-MtRestoreLiveSource -Recipes $recipes
         $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snapshot, $recipes, $live.LiveSource)
         $planner.IncludeDependencies = $IncludeDependencies.IsPresent
-        $planner.AppOnly = ([string]$context.AuthType -eq 'AppOnly')
+        $planner.AppOnly = (Test-MtGraphAppOnlyContext -Context $context)
         $planner.MaesterVersion = [string]$ExecutionContext.SessionState.Module.Version
         if ($Map) { foreach ($k in $Map.Keys) { $planner.Map[[string]$k] = [string]$Map[$k] } }
         foreach ($pair in [Maester.Engine.Backup.Restore.MtRestoreJournal]::ReadLineage($store, [string]$context.TenantId).GetEnumerator()) {
