@@ -30,7 +30,8 @@
     $handler = [System.Net.Http.HttpClientHandler]::new()
     $handler.AllowAutoRedirect = $false
     $client = [System.Net.Http.HttpClient]::new($handler)
-    $client.Timeout = [timespan]::FromSeconds(60)
+    # As long as the transport's own request: the first request is a real read, and some take minutes.
+    $client.Timeout = [timespan]::FromSeconds(600)
     $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post, $uri)
     foreach ($name in $Headers.Keys) {
         if ($name -ne 'Accept') { $null = $request.Headers.TryAddWithoutValidation($name, [string]$Headers[$name]) }
@@ -53,8 +54,12 @@
             }
             Write-Verbose "Security & Compliance: the tenant is served by $regional."
             $Connection.BaseUri = $regional
+            $Connection.ResolveRegion = $false
+        } elseif ($status -ge 200 -and $status -lt 300) {
+            # The global host serves the tenant.
+            $Connection.ResolveRegion = $false
         }
-        $Connection.ResolveRegion = $false
+        # Any other answer (throttling, a server or token error) decides nothing: the lookup runs again next time.
     } finally {
         $response.Dispose()
         $client.Dispose()

@@ -26,7 +26,7 @@
     $parameters = @{}
     if ($Identity) { $parameters['Identity'] = $Identity }
 
-    if ((Get-MtTeamsConfigurationType -Command $Command) -and (Get-MtServiceConnection -Service Teams)) {
+    if ((Get-MtTeamsConfigurationType -Command $Command) -and (Test-MtServiceRestUsable -Service Teams -ModuleCommand $Command)) {
         try {
             return Invoke-MtServiceCommand -Service Teams -Command $Command -Parameters $parameters
         } catch {

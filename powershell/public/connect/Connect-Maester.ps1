@@ -759,7 +759,14 @@
          if (-not $UseRest) { continue }
          $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
          if ($restServices.Count -eq 0) { continue }
-         $restParams = @{ Service = $restServices; Environment = $ExchangeEnvironmentName; UseDeviceCode = $UseDeviceCode }
+         # Forget the earlier connection of each service first, so a failed sign-in (or a missing certificate)
+         # never leaves another tenant's token answering reads.
+         if ($__MtSession.ServiceTokens) {
+            foreach ($name in $restServices) { $null = $__MtSession.ServiceTokens.Remove($name) }
+            $__MtSession.ServiceCache = @{}
+            $__MtSession.ExoCache = @{}
+         }
+         $restParams = @{ UseDeviceCode = $UseDeviceCode }
          if ($TenantId) { $restParams['TenantId'] = $TenantId }
          if ($RestOrganization) { $restParams['Organization'] = $RestOrganization }
          if ($RestComplianceEndpointUri) { $restParams['ComplianceEndpointUri'] = $RestComplianceEndpointUri }
@@ -777,12 +784,27 @@
             $restParams['Certificate'] = $restCertificate
             $restParams['ClientId'] = $RestClientId
          }
-         try {
-            foreach ($result in (Connect-MtServiceRest @restParams)) {
-               Add-ConnectionResult -Name $result.Name -Status $result.Status -Details $result.Details
+         # Teams follows -TeamsEnvironmentName when it is given, as the module path does; otherwise Exchange's cloud.
+         $restTeamsEnvironment = if ($TeamsEnvironmentName) {
+            @{ TeamsGCCH = 'O365USGovGCCHigh'; TeamsDOD = 'O365USGovDoD'; TeamsChina = 'O365China' }[$TeamsEnvironmentName]
+         }
+         if (-not $restTeamsEnvironment) { $restTeamsEnvironment = $ExchangeEnvironmentName }
+         $restGroups = if ($restTeamsEnvironment -eq $ExchangeEnvironmentName) {
+            , @{ Service = $restServices; Environment = $ExchangeEnvironmentName }
+         } else {
+            @(
+               @{ Service = @($restServices | Where-Object { $_ -ne 'Teams' }); Environment = $ExchangeEnvironmentName }
+               @{ Service = @($restServices | Where-Object { $_ -eq 'Teams' }); Environment = $restTeamsEnvironment }
+            ) | Where-Object { $_.Service.Count -gt 0 }
+         }
+         foreach ($group in $restGroups) {
+            try {
+               foreach ($result in (Connect-MtServiceRest @restParams -Service $group.Service -Environment $group.Environment)) {
+                  Add-ConnectionResult -Name $result.Name -Status $result.Status -Details $result.Details
+               }
+            } catch {
+               foreach ($name in $group.Service) { Add-ConnectionResult -Name $name -Status 'Failed' -Details (Get-ErrorSummary $_) }
             }
-         } catch {
-            foreach ($name in $restServices) { Add-ConnectionResult -Name $name -Status 'Failed' -Details (Get-ErrorSummary $_) }
          }
       }
 

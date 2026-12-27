@@ -73,6 +73,13 @@
     $account = $null
 
     foreach ($name in $Service) {
+        # A sign-in that fails must not leave an earlier connection, perhaps to another tenant, answering reads.
+        if ($__MtSession.ServiceTokens -and $__MtSession.ServiceTokens.ContainsKey($name)) {
+            $__MtSession.ServiceTokens.Remove($name)
+            $__MtSession.ServiceCache = @{}
+            $__MtSession.ExoCache = @{}
+            if ($name -eq 'Teams') { $__MtSession.TeamsCache = @{} }
+        }
         try {
             $endpoint = if ($name -eq 'SecurityCompliance' -and $ComplianceEndpointUri) {
                 $ComplianceEndpointUri.GetLeftPart([System.UriPartial]::Authority)

@@ -27,7 +27,7 @@
         [string] $Service = 'ExchangeOnline'
     )
 
-    if (Get-MtServiceConnection -Service $Service) {
+    if (Test-MtServiceRestUsable -Service $Service -ModuleCommand $Command) {
         try {
             return Invoke-MtServiceCommand -Service $Service -Command $Command -Parameters $Parameters
         } catch {

@@ -143,7 +143,7 @@
         "ManagementRoleAssignment"       = @{ Command = 'Get-ManagementRoleAssignment' }
         # Always Exchange Online's copy: the Security & Compliance one reports ingestion as off (#1802).
         "AdminAuditLogConfig"            = @{ Command = 'Get-AdminAuditLogConfig' }
-        "UnifiedAuditLogRetentionPolicy" = @{ Command = 'Get-UnifiedAuditLogRetentionPolicy' }
+        "UnifiedAuditLogRetentionPolicy" = @{ Command = 'Get-UnifiedAuditLogRetentionPolicy'; Service = 'SecurityCompliance' }
         "EXOMailboxAudit"                = @{ Command = 'Get-Mailbox'; Parameters = @{ RecipientTypeDetails = 'UserMailbox'; ResultSize = 'Unlimited' } }
         "MailboxAuditBypassAssociation"  = @{ Command = 'Get-MailboxAuditBypassAssociation'; Parameters = @{ ResultSize = 'Unlimited' } }
         "EmailTenantSettings"            = @{ Command = 'Get-EmailTenantSettings' }
@@ -167,7 +167,7 @@
         $restCommand = $restCommands[$Request]
         if ($restCommand) {
             $restService = if ($restCommand.Service) { $restCommand.Service } else { 'ExchangeOnline' }
-            if (Get-MtServiceConnection -Service $restService) {
+            if (Test-MtServiceRestUsable -Service $restService -ModuleCommand (($commands.$Request -split '\s', 2)[0])) {
                 $restParameters = if ($restCommand.Parameters) { $restCommand.Parameters } else { @{} }
                 try {
                     $response = Invoke-MtServiceCommand -Service $restService -Command $restCommand.Command -Parameters $restParameters

@@ -95,7 +95,8 @@
         $__MtSession.ServiceCache[$key] = $pages
     }
 
-    if ($Raw) { return , $pages }
+    # A copy, so a caller that changes the array does not change the cached pages.
+    if ($Raw) { return , ([string[]]$pages.Clone()) }
     # Decoded on every read, so a caller that changes an object does not change what the next caller sees.
     # One object per row down the pipeline, as the module's cmdlets send them, not one array.
     $rows = ConvertFrom-MtServiceJson -Page $pages

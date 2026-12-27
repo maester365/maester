@@ -1158,11 +1158,16 @@
 
             # Csv and Excel are produced by Convert-MtResultsToFlatObject, which writes the file
             # itself, so redaction has to happen on a copy of the results rather than on the output.
+            # Access tokens come out of every export, whatever -RedactUserIdentity says.
             $exportResults = $maesterResults
+            $exportJson = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue
+            $exportJsonSafe = ConvertTo-MtRedactedSecret -Content $exportJson
             if ($redactNonHtml -and $userIdentityReplacements.Count -gt 0) {
-                $exportResults = $maesterResults | ConvertTo-Json -Depth 5 -WarningAction SilentlyContinue |
+                $exportResults = $exportJsonSafe |
                     ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements -JsonEncoded |
                         ConvertFrom-Json
+            } elseif ($exportJsonSafe -ne $exportJson) {
+                $exportResults = $exportJsonSafe | ConvertFrom-Json
             }
 
             Set-MtConsolePhase 'Reports'
@@ -1216,7 +1221,7 @@
 
             if (![string]::IsNullOrEmpty($out.OutputMarkdownFile)) {
                 Write-MtProgress -Activity 'Creating markdown report'
-                $output = Get-MtMarkdownReport -MaesterResults $maesterResults
+                $output = Get-MtMarkdownReport -MaesterResults $maesterResults | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     $output = ConvertTo-MtRedactedReportContent -Content $output -ReplacementMap $userIdentityReplacements
                 }

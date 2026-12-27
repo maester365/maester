@@ -466,3 +466,30 @@ Describe 'Test-MtOrcaMdoAvailable over REST' {
         { InModuleScope Maester { Test-MtOrcaMdoAvailable } } | Should -Throw
     }
 }
+
+Describe 'REST reads and module fallback' {
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
+    }
+
+    It 'returns a copy of the cached pages with -Raw' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-MtServiceTransport { , @('{"value":[{"Name":"a"}]}') }
+        $raw = Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-AcceptedDomain -Raw
+        $raw[0] = '{"value":[]}'
+        (Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-AcceptedDomain).Name | Should -Be 'a'
+    }
+
+    It 'reads through the module, with a warning, when the REST token has expired' {
+        New-Module -Name tmpEXO_rest_expired_mttest -ScriptBlock {
+            function Get-ArcConfig { [PSCustomObject]@{ Identity = 'from module' } }
+        } | Import-Module -Global -Force
+        try {
+            Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken -Expires ([datetimeoffset]::UtcNow.AddHours(-1).ToUnixTimeSeconds())) -Organization 'contoso.onmicrosoft.com'
+            (Get-MtExo -Request ArcConfig -WarningVariable warned -WarningAction SilentlyContinue).Identity | Should -Be 'from module'
+            "$warned" | Should -Not -BeNullOrEmpty
+        } finally {
+            Remove-Module tmpEXO_rest_expired_mttest -Force
+        }
+    }
+}

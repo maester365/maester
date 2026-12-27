@@ -75,6 +75,14 @@ Describe 'Connect-MtServiceRest' {
             Should -Throw '*client ID*'
     }
 
+    It 'forgets the earlier connection when the new sign-in fails' {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{ ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' } } }
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-0000-0000-000000000099' } }
+        $results = InModuleScope Maester { Connect-MtServiceRest -Service ExchangeOnline -UseDeviceCode }
+        $results.Status | Should -Be 'Failed'
+        InModuleScope Maester { $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeFalse }
+    }
+
     It 'does not take the initial domain from a Graph connection to another tenant' {
         Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-0000-0000-000000000099' } }
         $results = InModuleScope Maester { Connect-MtServiceRest -Service ExchangeOnline -UseDeviceCode }
