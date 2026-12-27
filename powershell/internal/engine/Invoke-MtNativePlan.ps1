@@ -18,7 +18,10 @@
         [Parameter(Mandatory)] [pscustomobject] $RunConfig,
         [Parameter()] [AllowNull()] [pscustomobject] $Selection,
         # None, Normal, Detailed or Diagnostic (design section 5.4).
-        [Parameter()] [string] $Verbosity = 'None'
+        [Parameter()] [string] $Verbosity = 'None',
+        # When provided, result rows are added here instead of written to the output stream so progress lines
+        # can stream directly to the output pipeline (used in Azure Automation runbooks without -PassThru).
+        [Parameter()] [AllowNull()] [System.Collections.Generic.List[object]] $ResultList
     )
 
     $maester = $ExecutionContext.SessionState.Module
@@ -118,6 +121,9 @@
         }
         $laneNames = [string[]]@($laneTotals.Keys)
         $ci = if ($console.Mode -ne 'Interactive') { $console.CI } else { $null }
+        $isAzureAutomation = [bool]($console.PSObject.Properties['AzureAutomation'] -and $console.AzureAutomation)
+        $emitHeartbeat = [bool]($ci -or $isAzureAutomation)
+        $streamOutput = $null -ne $ResultList
         $heartbeat = @{ Done = 0; Failed = 0; Total = $workItems.Count; Clock = [System.Diagnostics.Stopwatch]::StartNew(); Last = [System.Diagnostics.Stopwatch]::StartNew() }
 
         $writeStartLines = $Verbosity -in 'Detailed', 'Diagnostic'
@@ -125,6 +131,8 @@
 
         # Rows are made as each test finishes, so the live counts use the same result as the report.
         $converted = @{}
+        $streamedLines = $null
+        if ($streamOutput) { $streamedLines = [System.Collections.Concurrent.ConcurrentQueue[string]]::new() }
         $starting = {
             param($item)
             if ($events) {
@@ -133,7 +141,11 @@
             }
             # Console output must never fail a test run.
             try {
-                if (-not $renderer -and $writeStartLines) { Write-MtConsoleLine (Format-MtConsoleText "Running $(ConvertTo-MtConsoleSafeText $item.Id -Console $console)" -Style Dim -Console $console) }
+                if (-not $renderer -and $writeStartLines) {
+                    $startLine = Format-MtConsoleText "Running $(ConvertTo-MtConsoleSafeText $item.Id -Console $console)" -Style Dim -Console $console
+                    # Inside Invoke-MtEngineRun, ScriptBlock.Invoke discards Stream 1; queue for the outer streaming consumer.
+                    if ($streamOutput) { $streamedLines.Enqueue($startLine) } else { Write-MtConsoleLine $startLine }
+                }
             } catch { Write-Debug "Console output failed for $($item.Id): $_" }
         }
         $finished = {
@@ -149,20 +161,22 @@
             $row = ConvertTo-MtNativeRow -PlanRow $result.Tag.PlanRow -RunResult $result -Instance $result.Tag.Instance -ForeignModuleLoaded:$foreign
             $converted[$result] = $row
             # The row is kept before anything is drawn: a console failure must never cost the run its results.
-            try {
-                if ($renderer) {
-                    $renderer.ItemFinished([string]$result.Id, [string]$row.Result, [string]$row.Severity)
-                    # The dashboard has no scrollback: what the test wrote is replayed once the screen is restored.
-                    if ($renderer.IsFullScreen -and ($result.Warnings.Count + $result.Verbose.Count + $result.Debug.Count + $result.Information.Count) -gt 0) { Add-MtDeferredOutput -RunResult $result }
-                }
-                if ($writeResultLines) { Write-MtNativeResultLine -Row $row -Console $console }
-                $heartbeat.Done++
-                if ($row.Result -in 'Failed', 'Error') { $heartbeat.Failed++ }
-                if ($ci -and $heartbeat.Done -lt $heartbeat.Total -and ($heartbeat.Done % 50 -eq 0 -or $heartbeat.Last.Elapsed.TotalSeconds -ge 10)) {
-                    Write-MtRunHeartbeat -Done $heartbeat.Done -Total $heartbeat.Total -Failed $heartbeat.Failed -Elapsed $heartbeat.Clock.Elapsed -Console $console
-                    $heartbeat.Last.Restart()
-                }
-            } catch { Write-Debug "Console output failed for $($result.Id): $_" }
+            if (-not $streamOutput) {
+                try {
+                    if ($renderer) {
+                        $renderer.ItemFinished([string]$result.Id, [string]$row.Result, [string]$row.Severity)
+                        # The dashboard has no scrollback: what the test wrote is replayed once the screen is restored.
+                        if ($renderer.IsFullScreen -and ($result.Warnings.Count + $result.Verbose.Count + $result.Debug.Count + $result.Information.Count) -gt 0) { Add-MtDeferredOutput -RunResult $result }
+                    }
+                    if ($writeResultLines) { Write-MtNativeResultLine -Row $row -Console $console }
+                    $heartbeat.Done++
+                    if ($row.Result -in 'Failed', 'Error') { $heartbeat.Failed++ }
+                    if ($emitHeartbeat -and $heartbeat.Done -lt $heartbeat.Total -and ($heartbeat.Done % 50 -eq 0 -or $heartbeat.Last.Elapsed.TotalSeconds -ge 10)) {
+                        Write-MtRunHeartbeat -Done $heartbeat.Done -Total $heartbeat.Total -Failed $heartbeat.Failed -Elapsed $heartbeat.Clock.Elapsed -Console $console
+                        $heartbeat.Last.Restart()
+                    }
+                } catch { Write-Debug "Console output failed for $($result.Id): $_" }
+            }
             if ($events) {
                 foreach ($w in $result.Warnings) { Send-MtRunEvent 'log' ([ordered]@{ level = 'warning'; message = [string]$w.Message; testId = [string]$result.Id }) }
                 Send-MtRunEvent 'test.finished' ([ordered]@{
@@ -174,8 +188,12 @@
         }
 
         if ($ci) { Write-MtCIGroup -Name "Maester: $($workItems.Count) native tests" -Console $console }
-        $results = @()
+        $results = [System.Collections.Generic.List[object]]::new()
         $engineFailure = $null
+        $previousInTestRun = $script:__MtInTestRun
+        $previousStreamedQueue = $script:__MtStreamedOutputQueue
+        $script:__MtInTestRun = $true
+        if ($streamOutput) { $script:__MtStreamedOutputQueue = $streamedLines }
         try {
             if ($renderer) {
                 # The attributes of the tests, once: the insight panels of the dashboard count the results by them.
@@ -185,7 +203,28 @@
                 catch { Write-Debug "Console renderer start failed: $_" }
             }
             try {
-                $results = @(Invoke-MtEngineRun -WorkItem $workItems.ToArray() -Module $maester -OnItemStarting $starting -OnItemFinished $finished -Renderer $renderer)
+                if ($streamOutput) {
+                    Invoke-MtEngineRun -WorkItem $workItems.ToArray() -Module $maester -OnItemStarting $starting -OnItemFinished $finished -Renderer $renderer | ForEach-Object {
+                        $r = $_
+                        $results.Add($r)
+                        $row = if ($converted.ContainsKey($r)) { $converted[$r] } else { ConvertTo-MtNativeRow -PlanRow $r.Tag.PlanRow -RunResult $r -Instance $r.Tag.Instance }
+                        try {
+                            $dequeued = [ref]([string]$null)
+                            while ($streamedLines.TryDequeue($dequeued)) { Write-MtConsoleLine $dequeued.Value }
+                            if ($writeResultLines) { Write-MtNativeResultLine -Row $row -Console $console }
+                            $heartbeat.Done++
+                            if ($row.Result -in 'Failed', 'Error') { $heartbeat.Failed++ }
+                            if ($emitHeartbeat -and $heartbeat.Done -lt $heartbeat.Total -and ($heartbeat.Done % 50 -eq 0 -or $heartbeat.Last.Elapsed.TotalSeconds -ge 10)) {
+                                Write-MtRunHeartbeat -Done $heartbeat.Done -Total $heartbeat.Total -Failed $heartbeat.Failed -Elapsed $heartbeat.Clock.Elapsed -Console $console
+                                $heartbeat.Last.Restart()
+                            }
+                        } catch { Write-Debug "Console output failed for $($r.Id): $_" }
+                    }
+                } else {
+                    foreach ($r in @(Invoke-MtEngineRun -WorkItem $workItems.ToArray() -Module $maester -OnItemStarting $starting -OnItemFinished $finished -Renderer $renderer)) {
+                        $results.Add($r)
+                    }
+                }
             } catch [System.Management.Automation.PipelineStoppedException] {
                 throw
             } catch {
@@ -193,6 +232,14 @@
                 $engineFailure = $_
             }
         } finally {
+            $script:__MtInTestRun = $previousInTestRun
+            $script:__MtStreamedOutputQueue = $previousStreamedQueue
+            if ($streamedLines) {
+                try {
+                    $dequeued = [ref]([string]$null)
+                    while ($streamedLines.TryDequeue($dequeued)) { Write-MtConsoleLine $dequeued.Value }
+                } catch { Write-Debug "Failed draining queued console line: $_" }
+            }
             if ($renderer) {
                 try { $renderer.Stop() } catch { Write-Debug "Console renderer stop failed: $_" }
                 if ($ownRenderer) { $script:__MtConsoleRenderer = $null }
@@ -200,7 +247,8 @@
             if ($ci) { Write-MtCIGroup -End -Console $console }
         }
         if ($engineFailure) {
-            # No result objects came back: use the rows made as each test finished, in the order of the work items.
+            # Recover rows made as each test finished, in the order of the work items (mutually exclusive with $results
+            # so results already streamed before the failure are not appended twice).
             foreach ($item in $workItems) {
                 $done = $converted.Keys | Where-Object { [object]::ReferenceEquals($_.Tag, $item.Tag) -or $_.Id -eq $item.Id } | Select-Object -First 1
                 if ($done) { $rows.Add($converted[$done]) }
@@ -208,12 +256,17 @@
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                     [System.InvalidOperationException]::new("The test run stopped early: $($engineFailure.Exception.Message) $($rows.Count) result(s) were kept.", $engineFailure.Exception),
                     'MaesterEngineRunFailed', [System.Management.Automation.ErrorCategory]::OperationStopped, $null))
+        } else {
+            foreach ($result in $results) {
+                # Items the run never started (Ctrl+C) get a result but no OnItemFinished call.
+                $row = if ($converted.ContainsKey($result)) { $converted[$result] } else { ConvertTo-MtNativeRow -PlanRow $result.Tag.PlanRow -RunResult $result -Instance $result.Tag.Instance }
+                $rows.Add($row)
+            }
         }
-        foreach ($result in $results) {
-            # Items the run never started (Ctrl+C) get a result but no OnItemFinished call.
-            $row = if ($converted.ContainsKey($result)) { $converted[$result] } else { ConvertTo-MtNativeRow -PlanRow $result.Tag.PlanRow -RunResult $result -Instance $result.Tag.Instance }
-            $rows.Add($row)
-        }
+    }
+    if ($null -ne $ResultList) {
+        foreach ($row in $rows) { $ResultList.Add($row) }
+        return
     }
     $rows.ToArray()
 }
@@ -331,7 +384,13 @@ function Expand-MtTestFamily {
     if ($PlanRow.TimeoutSeconds -gt 0) { $sourceItem.TimeoutSeconds = $PlanRow.TimeoutSeconds }
     # What the source writes and requests is sent to -OnEvent with the ID of the family.
     if ($RunEvent) { $RunEvent.TestId = [string]$test.Id }
-    $source = @(Invoke-MtEngineRun -WorkItem $sourceItem -Module $ExecutionContext.SessionState.Module) | Select-Object -First 1
+    $previousInTestRun = $script:__MtInTestRun
+    $script:__MtInTestRun = $true
+    try {
+        $source = @(Invoke-MtEngineRun -WorkItem $sourceItem -Module $ExecutionContext.SessionState.Module) | Select-Object -First 1
+    } finally {
+        $script:__MtInTestRun = $previousInTestRun
+    }
     # The box of what the source wrote with Write-MtTestOutput closes with it.
     Write-MtTestOutput -Complete
     if ($RunEvent) { $RunEvent.TestId = $null }
