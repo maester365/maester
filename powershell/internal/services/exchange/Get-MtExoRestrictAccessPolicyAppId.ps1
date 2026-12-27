@@ -25,7 +25,7 @@
     param()
 
     try {
-        $policies = @(Get-ApplicationAccessPolicy -ErrorAction Stop)
+        $policies = @(Invoke-MtExoCommand -Command Get-ApplicationAccessPolicy)
     } catch {
         # Exchange REST preserves the server exception type even when its message is localized.
         $remoteException = $_.Exception.Data['RemoteException']

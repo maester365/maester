@@ -1,0 +1,18 @@
+{
+  "name": "r3-deleted-recreate",
+  "eval": "R3",
+  "description": "A security group is not kept in the recycle bin: it is recreated with a new id, then its members and owners are added back.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001"
+    }
+  ],
+  "apply": true
+}

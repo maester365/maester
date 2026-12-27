@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "sharepoint/sharepoint-settings",
+  "displayName": "SharePoint settings",
+  "service": "sharepoint",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/admin/sharepoint/settings",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "SharePointTenantSettings.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/admin/sharepoint/settings"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "SPOTenantSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp"
+  ]
+}

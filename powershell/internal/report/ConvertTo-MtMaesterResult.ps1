@@ -62,8 +62,11 @@
             $org = Invoke-MtGraphRequest -RelativeUri 'organization'
             return $org.DisplayName
         } elseif (Test-MtConnection Teams) {
-            $tenant = Get-CsTenant
-            return $tenant.DisplayName
+            # Over REST alone (Set-MtServiceToken) there is no tenant name; the module may be loaded but not connected.
+            if (Get-Command Get-CsTenant -ListImported -ErrorAction SilentlyContinue) {
+                try { return (Get-CsTenant -ErrorAction Stop).DisplayName } catch { Write-Verbose "Get-CsTenant: $($_.Exception.Message)" }
+            }
+            return 'TenantName (not connected to Graph)'
         } else {
             return 'TenantName (not connected to Graph)'
         }
@@ -74,8 +77,12 @@
             $mgContext = Get-MgContext
             return $mgContext.TenantId
         } elseif (Test-MtConnection Teams) {
-            $tenant = Get-CsTenant
-            return $tenant.TenantId
+            if (Get-Command Get-CsTenant -ListImported -ErrorAction SilentlyContinue) {
+                try { return (Get-CsTenant -ErrorAction Stop).TenantId } catch { Write-Verbose "Get-CsTenant: $($_.Exception.Message)" }
+            }
+            $restConnection = Get-MtServiceRestConnectionSummary -Service Teams
+            if ($restConnection) { return $restConnection.TenantId }
+            return 'TenantId (not connected to Graph)'
         } else {
             return 'TenantId (not connected to Graph)'
         }

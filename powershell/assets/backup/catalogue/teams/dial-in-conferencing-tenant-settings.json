@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/dial-in-conferencing-tenant-settings",
+  "displayName": "Dial in conferencing tenant settings",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsOnlineDialInConferencingTenantSettings",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csonlinedialinconferencingtenantsettings",
+    "create": null,
+    "update": {
+      "command": "Set-CsOnlineDialInConferencingTenantSettings"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsDialInConferencingTenantSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

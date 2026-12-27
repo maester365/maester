@@ -1,0 +1,8 @@
+[
+  {
+    "method": "POST",
+    "path": "/identity/conditionalAccess/deletedItems/namedLocations/fa4efa4e-0000-4000-8000-000000000101/restore",
+    "status": 200,
+    "body": null
+  }
+]

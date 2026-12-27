@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/emergency-calling-policy",
+  "displayName": "Emergency calling policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsEmergencyCallingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsemergencycallingpolicy",
+    "create": {
+      "command": "New-CsTeamsEmergencyCallingPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsEmergencyCallingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsEmergencyCallingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

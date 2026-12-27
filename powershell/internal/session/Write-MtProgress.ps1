@@ -27,6 +27,11 @@
         [switch]$Completed
     )
 
+    # While a test runs, the status is that test, which has events of its own.
+    if ($__MtSession.RunEvents -and -not $Completed -and -not $__MtSession.RunEvents.TestId) {
+        Write-MtRunLogEvent $(if ($Status) { "${Activity}: $(([string]$Status).Trim())" } else { $Activity })
+    }
+
     # An interactive Invoke-Maester run shows progress with its console renderer instead of Write-Progress
     # (see Maester.Engine.MtConsoleRenderer for why).
     if ($script:__MtConsoleRenderer) {

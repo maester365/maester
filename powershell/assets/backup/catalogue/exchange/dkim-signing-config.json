@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/dkim-signing-config",
+  "displayName": "DKIM signing config",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-DkimSigningConfig",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-dkimsigningconfig",
+    "create": {
+      "command": "New-DkimSigningConfig"
+    },
+    "update": {
+      "command": "Set-DkimSigningConfig"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXODkimSigningConfig"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

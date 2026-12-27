@@ -40,7 +40,7 @@
         'Application Exchange Full Access'     = @('Mail.ReadWrite', 'Mail.Send', 'MailboxSettings.ReadWrite', 'Calendars.ReadWrite', 'Contacts.ReadWrite')
     }
 
-    $assignments = @(Get-ManagementRoleAssignment -RoleAssigneeType ServicePrincipal -ErrorAction Stop |
+    $assignments = @(Invoke-MtExoCommand -Command Get-ManagementRoleAssignment -Parameters @{ RoleAssigneeType = 'ServicePrincipal' } |
         Where-Object { $_.Enabled -and $_.Role -like 'Application *' })
 
     foreach ($assignment in $assignments) {

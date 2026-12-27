@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/inbound-blocked-number-pattern",
+  "displayName": "Inbound blocked number pattern",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsInboundBlockedNumberPattern",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csinboundblockednumberpattern",
+    "create": {
+      "command": "New-CsInboundBlockedNumberPattern"
+    },
+    "update": {
+      "command": "Set-CsInboundBlockedNumberPattern"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsInboundBlockedNumberPattern"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

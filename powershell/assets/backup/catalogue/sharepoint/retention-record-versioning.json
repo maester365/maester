@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "sharepoint/retention-record-versioning",
+  "displayName": "Retention record versioning",
+  "service": "sharepoint",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "sharepointAdmin",
+    "path": "/_api/SP.CompliancePolicy.SPPolicyStoreProxy.GetAdvancedRecordVersioningDisabled",
+    "singleton": true,
+    "query": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Sites.FullControl.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SPORetentionLabelsSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

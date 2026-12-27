@@ -1,0 +1,13 @@
+{
+  "type": "entra/authorization-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/authorizationPolicy/authorizationPolicy",
+  "itemPath": "/policies/authorizationPolicy/authorizationPolicy",
+  "singleton": true,
+  "operations": ["update"],
+  "permissions": ["Policy.ReadWrite.Authorization"],
+  "readOnly": ["id", "displayName", "description", "createdDateTime", "modifiedDateTime"],
+  "unorderedArrays": ["allowInvitesFrom", "permissionGrantPolicyIdsAssignedToDefaultUserRole", "enabledPreviewFeatures"],
+  "risk": "high",
+  "notes": "One policy per tenant; only the properties that differ are sent. It decides what every user may do (invite guests, create apps, consent), so review the plan before running."
+}

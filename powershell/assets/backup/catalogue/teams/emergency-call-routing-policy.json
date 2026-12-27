@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/emergency-call-routing-policy",
+  "displayName": "Emergency call routing policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsEmergencyCallRoutingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsemergencycallroutingpolicy",
+    "create": {
+      "command": "New-CsTeamsEmergencyCallRoutingPolicy"
+    },
+    "update": {
+      "command": "Set-CsTeamsEmergencyCallRoutingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsEmergencyCallRoutingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

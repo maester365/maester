@@ -148,12 +148,13 @@ function Get-MtDashboardMessageDefault {
 function Set-MtConsolePhase {
     <#
     .SYNOPSIS
-    Tells the console renderer of an interactive run which phase the run is in: Prepare, Run tests, Results or Reports.
+    Tells the console renderer of an interactive run, and the -OnEvent script block, which phase the run is in: Prepare, Run tests, Results or Reports.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Updates the console display only.')]
     [CmdletBinding()]
     param([Parameter(Mandatory, Position = 0)] [string] $Name)
     if ($script:__MtConsoleRenderer) { $script:__MtConsoleRenderer.StartPhase($Name) }
+    if ($__MtSession.RunEvents) { Send-MtRunEvent 'phase' @{ name = $Name } }
 }
 
 function Initialize-MtDashboard {

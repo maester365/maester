@@ -23,6 +23,17 @@
     .PARAMETER Privileged
     If specified, includes privileged permission scopes for read-write operations.
 
+    .PARAMETER Backup
+    If specified, includes the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled
+    Microsoft Graph types of the backup catalogue. Only read permissions are added. A permission that Microsoft Graph
+    offers only as a delegated permission is skipped with a warning, and its type is not read by the app.
+
+    .PARAMETER Restore
+    If specified, includes the permissions that a Maester Backup restore (New-MtRestorePlan, Invoke-MtRestore) needs,
+    which include write permissions such as Policy.ReadWrite.ConditionalAccess. Give them to a separate app used only
+    for restores, not to the app that runs Maester on a schedule. Bringing back a deleted Conditional Access policy or
+    named location with its id works only for a signed-in admin, so an app recreates them with new ids instead.
+
     .PARAMETER Scopes
     Additional custom permission scopes to include beyond the default Maester scopes.
 
@@ -59,6 +70,16 @@
     Creates a new Maester app with mail sending capabilities.
 
     .EXAMPLE
+    New-MtMaesterApp -Name "Maester Backup" -Backup
+
+    Creates a new Maester app that can also read the configuration that Backup-MtTenant backs up.
+
+    .EXAMPLE
+    New-MtMaesterApp -Name "Maester Restore" -Restore
+
+    Creates a separate Maester app that can restore configuration from a Maester Backup (Invoke-MtRestore).
+
+    .EXAMPLE
     New-MtMaesterApp -Privileged -Scopes @("User.Read.All", "Group.Read.All")
 
     Creates a new Maester app with privileged scopes and additional custom scopes.
@@ -88,6 +109,12 @@
 
         # Include privileged permission scopes
         [switch] $Privileged,
+
+        # Include the read permissions that Maester Backup needs
+        [switch] $Backup,
+
+        # Include the permissions that a Maester Backup restore needs (write permissions)
+        [switch] $Restore,
 
         # Additional custom permission scopes
         [string[]] $Scopes = @(),
@@ -184,6 +211,8 @@
     if ($SendMail) { $scopeParams['SendMail'] = $true }
     if ($SendTeamsMessage) { $scopeParams['SendTeamsMessage'] = $true }
     if ($Privileged) { $scopeParams['Privileged'] = $true }
+    if ($Backup) { $scopeParams['Backup'] = $true }
+    if ($Restore) { $scopeParams['Restore'] = $true }
 
     $requiredScopes = Get-MtGraphScope @scopeParams
 

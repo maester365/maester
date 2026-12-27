@@ -32,6 +32,9 @@ jobs:
   create-preview-release:
     needs: [build-report, build-engine]
     runs-on: ubuntu-latest
+    # The PowerShell Gallery key is an environment secret of psgallery-preview, which only deploys from main.
+    if: github.ref == 'refs/heads/main'
+    environment: psgallery-preview
     permissions:
       contents: write
       actions: read

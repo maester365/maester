@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/access-review-definition",
+  "displayName": "Access review definition",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/identityGovernance/accessReviews/definitions",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "status"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "AccessReview.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/accessreviewscheduledefinition",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/accessReviews/definitions"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/accessReviews/definitions/{id}"
+    },
+    "notes": "Microsoft365DSC has this as AADAccessReviewDefinition, a Data resource."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "entraexporter",
+    "maester",
+    "zta"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "purview/device-configuration-policy",
+  "displayName": "Device configuration policy",
+  "service": "purview",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "compliance",
+    "command": "Get-DeviceConfigurationPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-deviceconfigurationpolicy",
+    "create": {
+      "command": "New-DeviceConfigurationPolicy"
+    },
+    "update": {
+      "command": "Set-DeviceConfigurationPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SCDeviceConfigurationPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

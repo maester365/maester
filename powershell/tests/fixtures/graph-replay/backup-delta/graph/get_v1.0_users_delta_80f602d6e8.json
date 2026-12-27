@@ -1,0 +1,29 @@
+{
+  "note": "Backup delta, incremental read: Adele's manager taken away.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/delta?$deltatoken=fa4efa4e-users-1",
+    "key": "GET v1.0/users/delta?$deltatoken=fa4efa4e-users-1"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users",
+      "@odata.deltaLink": "https://graph.microsoft.com/v1.0/users/delta?$deltatoken=fa4efa4e-users-2",
+      "value": [
+        {
+          "displayName": "Adele",
+          "id": "fa4efa4e-0000-4000-8000-000000000c01",
+          "manager@delta": {
+            "@odata.type": "#microsoft.graph.user",
+            "@removed": {
+              "reason": "deleted"
+            },
+            "id": "fa4efa4e-0000-4000-8000-000000000c02"
+          },
+          "userPrincipalName": "adele@contoso.example"
+        }
+      ]
+    }
+  }
+}

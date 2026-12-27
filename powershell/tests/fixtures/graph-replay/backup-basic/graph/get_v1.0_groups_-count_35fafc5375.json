@@ -1,0 +1,12 @@
+{
+  "note": "Backup-MtTenant counts the groups before it reads them (Get-MtBackupTypeCount), for the total of its progress.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/$count",
+    "key": "GET v1.0/groups/$count"
+  },
+  "response": {
+    "status": 200,
+    "body": 2
+  }
+}

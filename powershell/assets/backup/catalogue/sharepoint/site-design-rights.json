@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "sharepoint/site-design-rights",
+  "displayName": "Site design rights",
+  "service": "sharepoint",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "sharepoint",
+    "command": "Get-PnPSiteDesignRights",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "PrincipalName",
+  "name": "DisplayName",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Sites.FullControl.All"
+  ],
+  "restore": {
+    "docs": "https://pnp.github.io/powershell/cmdlets/Get-PnPSiteDesignRights.html",
+    "create": null,
+    "update": null,
+    "notes": "Get-PnPSiteDesignRights reads the rights of one site design (-Identity <site design id>); read it for each sharepoint/site-design."
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SPOSiteDesignRights"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

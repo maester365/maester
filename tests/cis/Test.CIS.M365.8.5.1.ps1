@@ -35,7 +35,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsAnonymousJoin: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.AllowAnonymousUsersToJoinMeeting
     $testResult = $setting -eq $false
 

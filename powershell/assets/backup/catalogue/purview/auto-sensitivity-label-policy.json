@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "purview/auto-sensitivity-label-policy",
+  "displayName": "Auto sensitivity label policy",
+  "service": "purview",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "compliance",
+    "command": "Get-AutoSensitivityLabelPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Name",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-autosensitivitylabelpolicy",
+    "create": {
+      "command": "New-AutoSensitivityLabelPolicy"
+    },
+    "update": {
+      "command": "Set-AutoSensitivityLabelPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SCAutoSensitivityLabelPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/identity-b2x-user-flow",
+  "displayName": "Identity B2X user flow",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identity/b2xUserFlows",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "identityProviders",
+      "path": "/identity/b2xUserFlows/{id}/identityProviders",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "userAttributeAssignments",
+      "path": "/identity/b2xUserFlows/{id}/userAttributeAssignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "apiConnectorConfiguration",
+      "path": "/identity/b2xUserFlows/{id}/apiConnectorConfiguration",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "languages",
+      "path": "/identity/b2xUserFlows/{id}/languages",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "clientSecret"
+  ],
+  "references": [],
+  "permissions": [
+    "IdentityUserFlow.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/b2xidentityuserflow?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identity/b2xUserFlows"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identity/b2xUserFlows/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADIdentityB2XUserFlow"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/teams-protection-policy-rule",
+  "displayName": "Teams protection policy rule",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-TeamsProtectionPolicyRule",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-teamsprotectionpolicyrule",
+    "create": {
+      "command": "New-TeamsProtectionPolicyRule"
+    },
+    "update": {
+      "command": "Set-TeamsProtectionPolicyRule"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOTeamsProtectionPolicyRule"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

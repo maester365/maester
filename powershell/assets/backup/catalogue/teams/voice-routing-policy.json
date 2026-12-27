@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/voice-routing-policy",
+  "displayName": "Voice routing policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsOnlineVoiceRoutingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csonlinevoiceroutingpolicy",
+    "create": {
+      "command": "New-CsOnlineVoiceRoutingPolicy"
+    },
+    "update": {
+      "command": "Set-CsOnlineVoiceRoutingPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsVoiceRoutingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

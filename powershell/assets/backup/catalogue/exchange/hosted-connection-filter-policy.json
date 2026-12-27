@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/hosted-connection-filter-policy",
+  "displayName": "Hosted connection filter policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-HostedConnectionFilterPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-hostedconnectionfilterpolicy",
+    "create": {
+      "command": "New-HostedConnectionFilterPolicy"
+    },
+    "update": {
+      "command": "Set-HostedConnectionFilterPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOHostedConnectionFilterPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

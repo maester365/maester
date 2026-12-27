@@ -1,0 +1,78 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/administrative-unit",
+  "displayName": "Administrative unit",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/directory/administrativeUnits",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "members",
+      "path": "/directory/administrativeUnits/{id}/members",
+      "apiVersion": "v1.0",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": []
+    },
+    {
+      "property": "scopedRoleMembers",
+      "path": "/directory/administrativeUnits/{id}/scopedRoleMembers",
+      "apiVersion": "v1.0",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.members[*]",
+    "$.scopedRoleMembers[*].roleMemberInfo.id"
+  ],
+  "permissions": [
+    "AdministrativeUnit.Read.All",
+    "RoleManagement.Read.Directory"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/administrativeunit",
+    "create": {
+      "method": "POST",
+      "path": "/directory/administrativeUnits"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/directory/administrativeUnits/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAdministrativeUnit"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp"
+  ]
+}
