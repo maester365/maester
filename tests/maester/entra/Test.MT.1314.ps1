@@ -50,24 +50,30 @@
         }
 
         if ($scope.AzureRoot) {
-            $azurePolicies = @()
+            # Collected before it is returned, so a denied read never leaves half of the Azure approvers.
             try {
-                $azurePolicies = @(Get-MtAzureRoleAssignmentData -Scope $scope.AzureRoot `
-                        -Collection roleManagementPolicyAssignments -IncludeInheritedRoot)
+                $azureApprovers = @(
+                    foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $scope.AzureRoot `
+                            -Collection roleManagementPolicyAssignments -IncludeInheritedRoot) {
+                        $name = $scope.AzureRoles[($assignment.roleDefinitionId -split '/')[-1]]
+                        if (-not $name) { continue }
+                        $rules = $assignment.effectiveRules
+                        if (-not $rules) {
+                            if (-not $assignment.policyId) { throw "Missing Azure role policy for $name." }
+                            $policy = Invoke-MtAzureRequest -RelativeUri $assignment.policyId -ApiVersion '2020-10-01' -ErrorAction Stop
+                            # Invoke-MtAzureRequest returns nothing when Azure answers 401 or 403.
+                            if ($null -eq $policy) {
+                                throw [System.UnauthorizedAccessException]::new("The account cannot read the Azure role policy for $name.")
+                            }
+                            $rules = $policy.properties.rules
+                        }
+                        Get-MtTier0PimApprover -Rules $rules -Name "Azure root $name"
+                    }
+                )
+                $azureApprovers
             } catch [System.UnauthorizedAccessException] {
                 Write-Verbose $_.Exception.Message
                 $scope.Coverage += ' Azure role activation approvers were not assessed because the account cannot read the Azure role policies.'
-            }
-            foreach ($assignment in $azurePolicies) {
-                $name = $scope.AzureRoles[($assignment.roleDefinitionId -split '/')[-1]]
-                if (-not $name) { continue }
-                $rules = $assignment.effectiveRules
-                if (-not $rules) {
-                    if (-not $assignment.policyId) { throw "Missing Azure role policy for $name." }
-                    $policy = Invoke-MtAzureRequest -RelativeUri $assignment.policyId -ApiVersion '2020-10-01' -ErrorAction Stop
-                    $rules = $policy.properties.rules
-                }
-                Get-MtTier0PimApprover -Rules $rules -Name "Azure root $name"
             }
         }
 

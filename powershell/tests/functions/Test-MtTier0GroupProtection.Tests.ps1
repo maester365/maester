@@ -371,11 +371,32 @@ Describe 'Tier 0 group protection' {
         }
     }
 
-    It 'Says the Azure approvers were not assessed when Azure denies reading the role policies' {
-        InModuleScope Maester {
+    It 'Says the Azure approvers were not assessed when Azure denies reading <Denied>' -ForEach @(
+        @{ Denied = 'the role policies' }
+        @{ Denied = 'the rules of a role policy' }
+        @{ Denied = 'the next page of role policies' }
+    ) {
+        InModuleScope Maester -Parameters @{ Denied = $Denied } {
+            param($Denied)
             Mock Get-MtTenantContext { @{ TenantId = 'tenant'; Services = @{ Azure = $true } } }
             Mock Invoke-MtAzureRequest { @{ value = @() } }
-            Mock Invoke-MtAzureRequest { $null } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
+            Mock Invoke-MtAzureRequest { $null } -ParameterFilter { $RelativeUri -eq '/policies/owner' }
+            Mock Invoke-MtAzureRequest {
+                switch ($Denied) {
+                    'the role policies' { $null }
+                    'the next page of role policies' {
+                        @{ value = @(); nextLink = 'https://management.azure.com/next?token=page2' }
+                    }
+                    default {
+                        @{ value = @(@{ properties = @{
+                                        scope            = '/providers/Microsoft.Management/managementGroups/tenant'
+                                        roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635'
+                                        policyId         = '/policies/owner'
+                                    } }) }
+                    }
+                }
+            } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
+            Mock Invoke-AzRestMethod { @{ StatusCode = 403; Content = '{}' } }
             Mock Invoke-MtGraphRequest { @{ roleDefinitionId = 'unrelated' } } -ParameterFilter {
                 $RelativeUri -eq 'policies/roleManagementPolicyAssignments'
             }

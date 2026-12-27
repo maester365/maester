@@ -50,6 +50,9 @@
         if (-not $page.nextLink) { break }
         if (-not $seen.Add($page.nextLink)) { throw "Azure repeated a continuation for $Collection." }
         $response = Invoke-AzRestMethod -Method GET -Path ([uri]$page.nextLink).PathAndQuery -ErrorAction Stop
+        if ($response.StatusCode -in 401, 403) {
+            throw [System.UnauthorizedAccessException]::new("The account cannot read Azure $Collection at $Scope.")
+        }
         if ($response.StatusCode -ne 200) { throw "Azure $Collection paging failed (HTTP $($response.StatusCode))." }
         $page = $response.Content | ConvertFrom-Json -ErrorAction Stop
     }
