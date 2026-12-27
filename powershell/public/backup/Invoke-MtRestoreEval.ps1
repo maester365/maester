@@ -86,7 +86,8 @@
     $recipes = Get-MtRestoreRecipe
     $types = if ($Type) { $Type } else { @($recipes.Values | Where-Object { $_.Eval } | ForEach-Object Type | Sort-Object) }
     $runId = [datetime]::UtcNow.ToString('yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture)
-    $runFolder = Join-Path -Path $OutputPath -ChildPath $runId
+    # .NET file writes use the process folder, not PowerShell's location: work with a full path.
+    $runFolder = Join-Path -Path $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath) -ChildPath $runId
     $storePath = Join-Path -Path $runFolder -ChildPath 'store'
     $authType = if (Test-MtGraphAppOnlyContext -Context $context) { 'AppOnly' } else { 'Delegated' }
 

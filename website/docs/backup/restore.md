@@ -155,7 +155,8 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 
 A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
 when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
-`live-*` scenarios a [live eval](#live-restore-evals) run writes. R9 (refusing a property or `@odata.type` the recipe
+`live-*` scenarios a [live eval](#live-restore-evals) run writes; only a write with a 2xx status there shows Graph
+accepted its body. R9 (refusing a property or `@odata.type` the recipe
 has not seen) waits for later work.
 
 A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<scenario>/`, named after its eval
@@ -214,7 +215,7 @@ A recipe's `eval` section:
 
 | Field | What it says |
 | --- | --- |
-| `create` | The test object's body. `{name}` is its display name and `{nickname}` the same with letters and digits only. |
+| `create` | The test object's body. Its `displayName` starts with `{name}`, the test object's name; `{nickname}` is the same with letters and digits only. |
 | `change` | The PATCH body the eval sends after the backup. |
 | `child` | A child property (such as `members`) the eval adds a user to before the backup and removes after it. |
 | `purgePath` | The path that deletes the object from the recycle bin for good, such as `/directory/deletedItems/{id}`. |
@@ -223,9 +224,10 @@ A recipe's `eval` section:
 ### Mock data from the run
 
 With `-GenerateMockData`, each restore of the run is written as an offline scenario under
-`<OutputPath>/<run>/scenarios/<service>/<type>/live-<eval>-<what>/`, with the writes Graph accepted as
-`expected-requests.json`. Every id becomes a fake one that starts `fa4efa4e`, the tenant's domains become
-`contoso.example`, and the test object's name a Contoso one; a scenario where anything still looks real is not
+`<OutputPath>/<run>/scenarios/<service>/<type>/live-<eval>-<what>/`, with every write the restore sent and the status
+Graph answered as `expected-requests.json` (a refused write keeps its error status). Every id becomes a fake one that
+starts `fa4efa4e`, the tenant's domains, any other email address and any onmicrosoft.com domain become fake
+`contoso` ones, and the test object's name a Contoso one; a scenario where anything still looks real is not
 written. Each scenario is then replayed against the emulated tenant, and `eval-report.md` says whether it agrees
 with what Graph did. Read the files, copy the scenarios into `powershell/tests/fixtures/restore/`, and paste
 `eval-report.md` into your pull request. The report holds the Maester version, the sign-in type, the tenant's

@@ -98,11 +98,16 @@ namespace Maester.Engine.Backup.Restore
             if (!recipe.Supports("create")) throw new FormatException(type + ": eval needs the create operation, to make its own test object.");
             if (Create == null || Create.Count == 0) throw new FormatException(type + ": eval.create is empty.");
             string displayName = Create.TryGetPropertyValue("displayName", out var dn) && dn is JsonValue dv && dv.TryGetValue<string>(out string d) ? d : null;
-            if (displayName == null || displayName.IndexOf("{name}", StringComparison.Ordinal) < 0)
+            if (displayName == null || !displayName.StartsWith("{name}", StringComparison.Ordinal))
             {
-                throw new FormatException(type + ": eval.create.displayName must hold {name}, so the eval can find and remove its own objects.");
+                throw new FormatException(type + ": eval.create.displayName must start with {name}, so the eval can find and remove its own objects.");
             }
             if (Change == null || Change.Count == 0) throw new FormatException(type + ": eval.change is empty.");
+            if (Change.TryGetPropertyValue("displayName", out var cn) &&
+                !(cn is JsonValue cv && cv.TryGetValue<string>(out string changed) && changed.StartsWith("{name}", StringComparison.Ordinal)))
+            {
+                throw new FormatException(type + ": eval.change.displayName must start with {name}, so the eval can still remove the object if the restore fails.");
+            }
             foreach (var rule in Never ?? Array.Empty<MtRestoreBlockWhen>())
             {
                 if (rule == null || string.IsNullOrWhiteSpace(rule.Property) || string.IsNullOrWhiteSpace(rule.Value) || string.IsNullOrWhiteSpace(rule.Reason))
@@ -175,6 +180,11 @@ namespace Maester.Engine.Backup.Restore
         private const string FakeSidPrefix = "S-1-12-1-1000-1000-1000-";
 
         private readonly Dictionary<string, string> _ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // An email address or user principal name in a domain that is not already a fake one, and a tenant's initial
+        // domain: caught even when the tenant's domains could not be read.
+        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex InitialDomain = new Regex(@"(?<![A-Za-z0-9-])[A-Za-z0-9-]+\.onmicrosoft\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly List<KeyValuePair<string, string>> _text = new List<KeyValuePair<string, string>>();
         private readonly List<string> _domains = new List<string>();
@@ -229,6 +239,7 @@ namespace Maester.Engine.Backup.Restore
             var copy = new MtRestoreEvalSanitizer(null, _domains.ToArray());
             foreach (var p in _ids) copy._ids[p.Key] = p.Value;
             foreach (var p in _sids) copy._sids[p.Key] = p.Value;
+            foreach (var p in _emails) copy._emails[p.Key] = p.Value;
             copy._text.AddRange(_text);
             copy._next = _next;
             return copy;
@@ -256,12 +267,31 @@ namespace Maester.Engine.Backup.Restore
                 string fake = d.EndsWith(".onmicrosoft.com", StringComparison.OrdinalIgnoreCase) ? "contoso.onmicrosoft.example" : "contoso.example";
                 result = Regex.Replace(result, "(?<![A-Za-z0-9-])" + Regex.Escape(d) + "(?![A-Za-z0-9-])", fake, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             }
+            result = InitialDomain.Replace(result, "contoso.onmicrosoft.example");
+            result = Email.Replace(result, m =>
+            {
+                if (IsFakeAddress(m.Value)) return m.Value;
+                if (!_emails.TryGetValue(m.Value, out string fake))
+                {
+                    fake = "user" + (_emails.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "@contoso.example";
+                    _emails[m.Value] = fake;
+                }
+                return fake;
+            });
             return result;
+        }
+
+        private static bool IsFakeAddress(string address)
+        {
+            int at = address.LastIndexOf('@');
+            string domain = at < 0 ? address : address.Substring(at + 1);
+            return domain.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || string.Equals(domain, "example", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
         /// What in the text still looks real: an id that does not start <c>fa4efa4e</c> (other than the all-zero id), a
-        /// security identifier, a domain of the tenant, or a mapped piece of text.
+        /// security identifier, a domain of the tenant, an initial (onmicrosoft.com) domain, an email address outside a fake
+        /// .example domain, or a mapped piece of text.
         /// </summary>
         public string[] Leftovers(string text)
         {
@@ -278,6 +308,11 @@ namespace Maester.Engine.Backup.Restore
             foreach (string d in _domains)
             {
                 if (text.IndexOf(d, StringComparison.OrdinalIgnoreCase) >= 0) found.Add(d);
+            }
+            foreach (Match m in InitialDomain.Matches(text)) found.Add(m.Value);
+            foreach (Match m in Email.Matches(text))
+            {
+                if (!IsFakeAddress(m.Value)) found.Add(m.Value);
             }
             foreach (var p in _text)
             {

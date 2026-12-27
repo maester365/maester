@@ -28,8 +28,13 @@ Describe 'Invoke-MtRestoreEval' {
         $script:Out = Join-Path -Path $TestDrive -ChildPath 'out'
         $script:Results = @(Invoke-MtRestoreEval -Type entra/group, entra/named-location-policy, entra/authorization-policy -TenantId $script:TenantId -TestTenant `
                 -OutputPath $script:Out -GenerateMockData -VerifySeconds 5 -Confirm:$false -WarningAction SilentlyContinue 6>$null)
-        # Read before the scenario replays at the end of the run turned the emulated tenant off.
         $script:Report = Get-Content -LiteralPath $script:Results[0].Report -Raw
+        $script:EmulatorAfter = & (Get-Module Maester) { $__MtSession.GraphFixture.Emulator }
+    }
+
+    It 'leaves the emulated tenant it was given on after replaying the mock data' {
+        [object]::ReferenceEquals($script:EmulatorAfter, $script:Emulator) | Should -BeTrue
+        (& (Get-Module Maester) { (Get-MgContext).TenantId }) | Should -Be $script:TenantId
     }
 
     AfterAll {

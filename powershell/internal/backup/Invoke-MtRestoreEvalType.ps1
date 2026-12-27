@@ -175,16 +175,28 @@
             $removePath = $child.RemovePath.Replace('{id}', [uri]::EscapeDataString($key)).Replace('{ref}', [uri]::EscapeDataString($users[0]))
             $removed = Send-MtRestoreRequest -Method DELETE -Path $removePath -ApiVersion $api
             if ($removed.Status -ge 300) { throw "Could not remove the user from the test object: $($removed.Status) $($removed.Body)" }
-            $without = & $readUntil $key { param($json) $json -and -not ([string]$json).Contains([string]$users[0]) }
-            $run = & $restore "live-r4-$($child.Property)-removed" 'R4' "A $($child.Property -replace 's$') removed after the backup is added back." @{ objects = @($without) }
-            $back = & $readUntil $key $hasChild
-            $bad = & $failedSteps $run
-            & $addEval 'L4' "Children ($($child.Property))" $(if (-not $bad -and (& $hasChild $back)) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') @()
+            $isWithout = { param($json) $json -and -not ([string]$json).Contains([string]$users[0]) }
+            $without = & $readUntil $key $isWithout
+            if (-not (& $isWithout $without)) {
+                # Without a visible removal the restore has nothing to add back, and L4 would pass without testing it.
+                & $addEval 'L4' "Children ($($child.Property))" 'Skipped' "The removed $($child.Property -replace 's$') still showed after $VerifySeconds seconds." @()
+            } else {
+                $run = & $restore "live-r4-$($child.Property)-removed" 'R4' "A $($child.Property -replace 's$') removed after the backup is added back." @{ objects = @($without) }
+                $back = & $readUntil $key $hasChild
+                $bad = & $failedSteps $run
+                & $addEval 'L4' "Children ($($child.Property))" $(if (-not $bad -and @($run.Results).Count -and (& $hasChild $back)) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') @()
+            }
         }
 
         # L2: delete, then undelete (when the recipe can and the tenant kept it), then recreate.
         $gone = { param($json) -not $json }
         if ($recipe.Supports('undelete')) {
+            # Never delete an object that no longer carries the test prefix (someone may have renamed it during the run).
+            $current = Read-MtRestoreLiveObject -Entry $entry -Key $key
+            $currentName = if ($current) { [string]($current | ConvertFrom-Json).displayName } else { '' }
+            if (-not $currentName.StartsWith([Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix, [System.StringComparison]::Ordinal)) {
+                throw "The test object $key is now named '$currentName', not $([Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix)...; the eval does not delete it."
+            }
             $null = Send-MtRestoreRequest -Method DELETE -Path $recipe.PathFor($key) -ApiVersion $api
             $null = & $readUntil $key $gone
             if ($eval.PurgePath) {
@@ -248,6 +260,15 @@
             }
             Start-Sleep -Seconds $(if ($created.Count) { 5 } else { 0 })
             $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
+            # A test object the run lost track of, such as one a failed restore created: remove it too.
+            $untracked = @($after.Eval | Where-Object { -not $created.Contains([string]$_.Id) })
+            if ($untracked.Count) {
+                foreach ($leftover in $untracked) {
+                    foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key ([string]$leftover.Id) -Confirm:$false)) { $cleanup.Add($p) }
+                }
+                Start-Sleep -Seconds 5
+                $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
+            }
             foreach ($leftover in $after.Eval) { $cleanup.Add("Test object still in the tenant: $($leftover.Id) $($leftover.DisplayName)") }
             if ($eval.PurgePath) {
                 foreach ($k in @($created | Where-Object { -not $reported.Contains($_) })) {

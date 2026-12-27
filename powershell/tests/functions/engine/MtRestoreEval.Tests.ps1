@@ -36,6 +36,8 @@ Describe 'MtRestoreEval' {
     It 'refuses an eval section that <Name>' -ForEach @(
         @{ Name = 'is on a singleton'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"},"change":{"a":1}}' -Singleton); Message = '*singleton*' }
         @{ Name = 'has no {name} in the display name'; Json = (New-RecipeJson '{"create":{"displayName":"Test"},"change":{"a":1}}'); Message = '*{name}*' }
+        @{ Name = 'puts text before {name} in the display name'; Json = (New-RecipeJson '{"create":{"displayName":"Test-{name}"},"change":{"a":1}}'); Message = '*start with {name}*' }
+        @{ Name = 'changes the display name to one without the prefix'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"},"change":{"displayName":"Renamed"}}'); Message = '*eval.change.displayName*' }
         @{ Name = 'has no change'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"}}'); Message = '*eval.change*' }
         @{ Name = 'breaks its own never rule'; Json = (New-RecipeJson '{"create":{"displayName":"{name}","state":"enabled"},"change":{"a":1},"never":[{"property":"state","value":"enabled","reason":"r"}]}'); Message = '*breaks its own rule*' }
         @{ Name = 'names a child the recipe does not have'; Json = (New-RecipeJson '{"create":{"displayName":"{name}"},"change":{"a":1},"child":"owners"}'); Message = '*eval.child*' }
@@ -82,6 +84,16 @@ Describe 'MtRestoreEvalSanitizer' {
         $clean.c | Should -Be $clean.a
         @($s.Leftovers('S-1-12-1-1-2-3-4')) | Should -Be @('S-1-12-1-1-2-3-4')
         @($s.Leftovers($clean.a)).Count | Should -Be 0
+    }
+
+    It 'replaces email addresses and initial domains it was not told about' {
+        $clean = $s.Sanitize('{"a":"Jane.Doe@northwind-real.com","b":"northwindreal.onmicrosoft.com","c":"jane.doe@northwind-real.com","d":"someone@contoso.example"}') | ConvertFrom-Json
+        $clean.a | Should -Be 'user1@contoso.example'
+        $clean.b | Should -Be 'contoso.onmicrosoft.example'
+        $clean.c | Should -Be $clean.a
+        $clean.d | Should -Be 'someone@contoso.example'
+        @($s.Leftovers('mail jane@northwind-real.com at northwindreal.onmicrosoft.com')) | Should -Be @('jane@northwind-real.com', 'northwindreal.onmicrosoft.com')
+        @($s.Leftovers('someone@contoso.example')).Count | Should -Be 0
     }
 
     It 'lists what still looks real' {

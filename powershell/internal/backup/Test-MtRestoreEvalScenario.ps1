@@ -48,6 +48,10 @@
     $expectedRequests = @(& $read 'expected-requests.json' | Where-Object { $_ })
     $store = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('maester-eval-' + [guid]::NewGuid().ToString('n'))
     $problems = [System.Collections.Generic.List[string]]::new()
+    # The replay turns on a fixture of its own; a fixture the caller had on (an emulated tenant in Maester's tests) is
+    # put back afterwards, with its in-memory state and its command stand-ins.
+    $previous = $__MtSession.GraphFixture
+    $standIns = @{ 'Get-MgContext' = ${function:script:Get-MgContext}; 'Invoke-MgGraphRequest' = ${function:script:Invoke-MgGraphRequest} }
     try {
         $null = Write-MtRestoreEvalSnapshot -Path $store -TenantId $scenario.context.tenantId -At ([datetime]'2026-12-01T01:00:00Z') -Confirm:$false -Object @(
             $backup | ForEach-Object { @{ type = $_.type; key = $_.key; json = ($_.object | ConvertTo-Json -Depth 50 -Compress) } })
@@ -77,7 +81,12 @@
     } catch {
         $problems.Add("replay failed: $($_.Exception.Message)")
     } finally {
-        $null = Disable-MtGraphFixture
+        if ($__MtSession.GraphFixture -and -not [object]::ReferenceEquals($__MtSession.GraphFixture, $previous)) { $null = Disable-MtGraphFixture }
+        if ($previous) {
+            $__MtSession.GraphFixture = $previous
+            foreach ($name in @($standIns.Keys)) { if ($standIns[$name]) { Set-Item -Path "function:script:$name" -Value $standIns[$name] } }
+            Clear-MtGraphCache
+        }
         Remove-Item -LiteralPath $store -Recurse -Force -ErrorAction SilentlyContinue
     }
     return [string[]]$problems.ToArray()

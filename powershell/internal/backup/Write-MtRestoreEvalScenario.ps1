@@ -91,7 +91,7 @@
     $texts = [ordered]@{}
     foreach ($name in $files.Keys) { $texts[$name] = ConvertTo-Json -InputObject $files[$name] -Depth 50 }
     $leftovers = @($texts.Values | ForEach-Object { $s.Leftovers($_) } | Sort-Object -Unique)
-    $folder = Join-Path -Path $Root -ChildPath (Join-Path -Path $Type -ChildPath $Capture.Name)
+    $folder = Join-Path -Path $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root) -ChildPath (Join-Path -Path $Type -ChildPath $Capture.Name)
     if ($leftovers.Count) {
         return [pscustomobject]@{ Folder = $null; Name = $Capture.Name; Leftovers = $leftovers }
     }
