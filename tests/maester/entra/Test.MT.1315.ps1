@@ -17,7 +17,7 @@
         Feature            = 'identity-governance',
         Area               = 'privileged-access',
         ResourceType       = 'Group',
-        Severity           = 'High',
+        Severity           = 'Medium',
         UserImpact         = 'Low',
         ImplementationCost = 'Medium',
         Mitre              = 'T1098.003',
