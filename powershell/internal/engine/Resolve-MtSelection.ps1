@@ -323,8 +323,11 @@ function Get-MtPesterSelectionPlan {
         }
     }
 
-    # IDs named by the user that match no test. Wildcards and family instances are never unknown.
-    $named = @($Selection.TestId) + @($Selection.ExcludeTestId) + @($enabledRows.Keys)
+    # IDs named by the user that match no test. Wildcards and family instances are never unknown. Every
+    # TestSettings row counts, not only those with Enabled: a Severity-only row for a renumbered or retired
+    # ID would otherwise be ignored without a word.
+    $settingIds = @($RunConfig.TestSettings | Where-Object { $null -ne $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
+    $named = @($Selection.TestId) + @($Selection.ExcludeTestId) + $settingIds
     $unknown = foreach ($id in ($named | Where-Object { $_ -and -not $_.Contains('*') } | Select-Object -Unique)) {
         if ($knownIds.Contains($id)) { continue }
         if ($familyParents | Where-Object { $id -eq $_ -or $id -like "$_.*" }) { continue }
