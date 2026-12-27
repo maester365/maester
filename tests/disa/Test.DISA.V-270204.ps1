@@ -40,7 +40,8 @@
         Service = 'Graph',
         License = 'AAD_PREMIUM',
         Lifecycle = 'Preview',
-        Author = 'merill'
+        Author = 'merill',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
