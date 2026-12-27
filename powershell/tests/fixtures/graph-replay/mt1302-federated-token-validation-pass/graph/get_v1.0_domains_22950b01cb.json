@@ -1,0 +1,33 @@
+{
+  "note": "MT.1302: tenant has one managed root domain and two verified federated root domains.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/domains",
+    "key": "GET v1.0/domains"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "authenticationType": "Managed",
+          "id": "contoso.onmicrosoft.com",
+          "isRoot": true,
+          "isVerified": true
+        },
+        {
+          "authenticationType": "Federated",
+          "id": "contoso.com",
+          "isRoot": true,
+          "isVerified": true
+        },
+        {
+          "authenticationType": "Federated",
+          "id": "fabrikam.com",
+          "isRoot": true,
+          "isVerified": true
+        }
+      ]
+    }
+  }
+}

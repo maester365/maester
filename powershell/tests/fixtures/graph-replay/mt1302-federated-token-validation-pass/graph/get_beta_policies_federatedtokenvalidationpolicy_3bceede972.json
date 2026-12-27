@@ -1,0 +1,18 @@
+{
+  "note": "MT.1302: federatedTokenValidationPolicy enforces validation for all root domains.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/federatedtokenvalidationpolicy",
+    "key": "GET beta/policies/federatedtokenvalidationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "validatingDomains": {
+        "@odata.type": "#microsoft.graph.allDomains",
+        "rootDomains": "all"
+      }
+    }
+  }
+}
