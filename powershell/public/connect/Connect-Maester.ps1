@@ -762,17 +762,19 @@
       }
 
       'MaesterRest' {
-         if (-not $UseRest) { continue }
          $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
          if ($restServices.Count -eq 0) { continue }
-         # Forget the earlier connection of each service first, so a failed sign-in (or a missing certificate)
-         # never leaves another tenant's token answering reads.
+         # Forget the earlier REST connection of each service first, so a failed sign-in (or a missing
+         # certificate) never leaves another tenant's token answering reads. Without -UseRest the service
+         # connects through its module, which reads only while no REST token is kept.
          if ($__MtSession.ServiceTokens) {
             foreach ($name in $restServices) { $null = $__MtSession.ServiceTokens.Remove($name) }
             $__MtSession.ServiceCache = @{}
             $__MtSession.ExoCache = @{}
             $__MtSession.SpoCache = @{}
+            $__MtSession.TeamsCache = @{}
          }
+         if (-not $UseRest) { continue }
          $restParams = @{ UseDeviceCode = $UseDeviceCode }
          if ($SharePointAdminUrl) { $restParams['SharePointAdminUrl'] = $SharePointAdminUrl }
          if ($SharePointClientId) { $restParams['SharePointClientId'] = $SharePointClientId }

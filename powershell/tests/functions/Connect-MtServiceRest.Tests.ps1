@@ -106,6 +106,12 @@ Describe 'Connect-MtServiceRest' {
         InModuleScope Maester { $__MtSession.ServiceTokens['SharePointOnline'].BaseUri | Should -Be 'https://fabrikam-admin.sharepoint.com' }
     }
 
+    It 'finds the SharePoint admin host from Graph when -TenantId names the tenant by a domain' {
+        $results = InModuleScope Maester { Connect-MtServiceRest -Service SharePointOnline -TenantId 'contoso.onmicrosoft.com' -UseDeviceCode }
+        $results.Status | Should -Be 'Connected'
+        [MtFakeTokenBroker]::Calls[0].Scope | Should -Be 'https://contoso-admin.sharepoint.com/.default'
+    }
+
     It 'fails SharePoint Online when the sign-in is for another tenant than Graph''s admin host' {
         Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-0000-0000-000000000099' } }
         $results = InModuleScope Maester { Connect-MtServiceRest -Service SharePointOnline -UseDeviceCode }

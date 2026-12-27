@@ -101,9 +101,10 @@
             $graphTenant = $null
             if ($name -eq 'SharePointOnline' -and -not $SharePointAdminUrl -and -not $Organization) {
                 # The admin host is named after the initial domain, so it is needed before the sign-in. Graph's is
-                # right only for Graph's tenant; the token is checked against it below.
+                # right only for Graph's tenant, which -TenantId may name as a GUID or a domain, so the token's
+                # tenant is checked against Graph's below instead of comparing -TenantId here.
                 $graphContext = Get-MgContext -ErrorAction SilentlyContinue
-                if ($graphContext -and (-not $TenantId -or [string]$graphContext.TenantId -eq $TenantId)) {
+                if ($graphContext) {
                     $Organization = Get-MtInitialDomain
                     $graphTenant = [string]$graphContext.TenantId
                 }

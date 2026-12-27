@@ -360,6 +360,8 @@ Describe 'SharePoint Online over REST' {
         $tenant.LegacyAuthProtocolsEnabled | Should -BeTrue
         $tenant.EmailAttestationReAuthDays | Should -Be 30
         $null = Get-MtSpo
+        # Get-PnPTenant and Get-SPOTenant read the same resource, so they share one cached read.
+        $null = Invoke-MtServiceCommand -Service SharePointOnline -Command Get-PnPTenant
         Should -Invoke -ModuleName Maester Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
             $Method -eq 'Get' -and $Uri -eq 'https://contoso-admin.sharepoint.com/_api/SPO.Tenant'
         }

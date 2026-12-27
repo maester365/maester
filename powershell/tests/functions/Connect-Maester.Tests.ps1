@@ -411,6 +411,25 @@ Describe 'Connect-Maester connection summary' {
         ($script:connectionSummaryRows | Where-Object Service -like '*(REST)').Status | Should -Be @('Connected', 'Connected', 'Connected')
     }
 
+    It 'forgets an earlier REST connection of a service it connects through the module' {
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens = @{
+                Teams          = [pscustomobject]@{ Service = 'Teams'; TenantId = 'old' }
+                ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' }
+            }
+        }
+        Mock Connect-MtServiceRest -ModuleName Maester { throw 'should not be called' }
+
+        Connect-Maester -Service Teams 6>$null
+
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens.ContainsKey('Teams') | Should -BeFalse
+            $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeTrue
+            $__MtSession.ServiceTokens = @{}
+        }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+    }
+
     It 'Passes the Teams environment together with -UseDeviceCode' {
         Mock Get-MgContext -ModuleName Maester {
             [pscustomobject]@{

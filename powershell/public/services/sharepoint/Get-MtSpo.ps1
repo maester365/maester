@@ -9,7 +9,8 @@
     (_api/SPO.Tenant) and returns the settings shaped like Get-PnPTenant's output; otherwise it calls
     Get-PnPTenant.
     Results are cached in $__MtSession.SpoCache for the duration of the session.
-    Use -ClearCache to force a fresh retrieval.
+    Use -ClearCache to call Get-PnPTenant again. Over REST, -ClearCache reshapes the settings but does not read
+    them again: a run reports on one snapshot, so the REST read stays in the session's service cache.
 
     .EXAMPLE
     Get-MtSpo
@@ -19,14 +20,14 @@
     .EXAMPLE
     Get-MtSpo -ClearCache
 
-    Clears the cached settings and retrieves fresh data from Get-PnPTenant.
+    Clears the cached settings and, without a SharePoint Online token, retrieves fresh data from Get-PnPTenant.
 
     .LINK
     https://maester.dev/docs/commands/Get-MtSpo
     #>
     [CmdletBinding()]
     param(
-        # Clear the cached SPO tenant settings and retrieve fresh data.
+        # Clear the cached SPO tenant settings (fresh data from Get-PnPTenant; over REST, the session's read).
         [switch]$ClearCache
     )
 

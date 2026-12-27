@@ -86,7 +86,9 @@
     # The key holds the parameters in a fixed order, so the same read is cached once.
     $sorted = [ordered]@{}
     foreach ($name in ($Parameters.Keys | Sort-Object)) { $sorted[$name] = $Parameters[$name] }
-    $key = '{0}|{1}|{2}' -f $Service, $Command.ToLowerInvariant(), ($sorted | ConvertTo-Json -Depth 10 -Compress)
+    # SharePoint commands that read the same resource (Get-PnPTenant, Get-SPOTenant) share one cache entry.
+    $cacheCommand = if ($Service -eq 'SharePointOnline') { Get-MtSpoRestPath -Command $Command } else { $Command }
+    $key = '{0}|{1}|{2}' -f $Service, $cacheCommand.ToLowerInvariant(), ($sorted | ConvertTo-Json -Depth 10 -Compress)
 
     if (-not $__MtSession.ServiceCache) { $__MtSession.ServiceCache = @{} }
     if ($__MtSession.ServiceCache.ContainsKey($key)) {
