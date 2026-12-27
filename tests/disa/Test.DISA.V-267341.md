@@ -2,7 +2,7 @@ An enabled Conditional Access policy requires multifactor authentication for all
 
 Intune sign-ins are handled by Microsoft Entra ID, so multifactor authentication for Intune users is a Conditional Access policy for all users.
 
-This test runs [CIS.M365.5.2.2.2](https://maester.dev/docs/tests/CIS.M365.5.2.2.2), which checks for an enabled Conditional Access policy that requires MFA for all users.
+This test runs [ASD.ISM-1504](https://maester.dev/docs/tests/ASD.ISM-1504), which checks for an enabled Conditional Access policy that requires MFA for all users.
 
 #### Remediation action
 

@@ -1267,6 +1267,14 @@
       "LastSeenFile": "tests/cis/Test-MtCisTeamsReportSecurityConcerns.Tests.ps1"
     },
     {
+      "LegacyId": "CIS.M365.7.2.11",
+      "CurrentId": "CIS.M365.7.2.10",
+      "Rule": "manual",
+      "FirstSeenCommit": "f4687fb2a99b68e9ee52e368b1d83a0543b20151",
+      "LastSeenCommit": "6a2b3d421d8d396f0e6916b89d17299aff31d41e",
+      "LastSeenFile": "tests/cis/Test-MtCisSpoDefaultSharingLinkPermission.Tests.ps1"
+    },
+    {
       "LegacyId": "CISA.MS.EXO.03.1",
       "CurrentId": "CISA.MS.EXO.3.1",
       "Rule": "title",

@@ -1,5 +1,5 @@
 ﻿BeforeDiscovery {
-    $script:CisLiteralNameCases = foreach ($id in @('1.3.2') + @(1..13 + 15..17 | ForEach-Object { "5.2.2.$_" })) {
+    $script:CisLiteralNameCases = foreach ($id in @('1.3.2') + @(1..13 + 15..18 | ForEach-Object { "5.2.2.$_" })) {
         foreach ($state in @('enabled', 'disabled', 'enabledForReportingButNotEnforced')) {
             @{ Id = "CIS.M365.$id"; State = $state; Expected = $state -eq 'enabled' }
         }
@@ -8,7 +8,8 @@
 BeforeAll {
     $script:root = (Resolve-Path "$PSScriptRoot/../../..").Path
     Import-Module "$script:root/powershell/Maester.psd1" -Force
-    $script:adminRoles = @(& (Get-Module Maester) { Get-MtCisAdministratorRole | ForEach-Object Id })
+    # CIS v8 5.2.2.4 and 5.2.2.5 cover the assigned administrators, read from the role assignment mocks: Global Administrator.
+    $script:adminRoles = @('62e90394-69f5-4237-9190-012177145e10')
 }
 Describe 'Literal tenant names in CIS Conditional Access results' {
     BeforeEach {
@@ -20,6 +21,9 @@ Describe 'Literal tenant names in CIS Conditional Access results' {
             switch ($RelativeUri) {
                 'identity/conditionalAccess/namedLocations' { @() }
                 'organization' { [pscustomobject]@{ displayName = 'Report test tenant' } }
+                'subscribedSkus' { @() }
+                'roleManagement/directory/roleDefinitions' { [pscustomobject]@{ id=$script:adminRoles[0]; templateId=$script:adminRoles[0]; displayName='Global Administrator'; isBuiltIn=$true } }
+                'roleManagement/directory/roleAssignments' { [pscustomobject]@{ roleDefinitionId=$script:adminRoles[0]; directoryScopeId='/'; principalId='admin-user'; principal=[pscustomobject]@{ '@odata.type'='#microsoft.graph.user'; id='admin-user' } } }
                 'policies/activityBasedTimeoutPolicies' { [pscustomobject]@{ definition=@('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"WebSessionIdleTimeout":"03:00:00"}]}}') } }
                 default { throw "Unexpected endpoint: $RelativeUri" }
             }
@@ -40,11 +44,14 @@ Describe 'Literal tenant names in CIS Conditional Access results' {
                 $scope.applications.includeApplications=@('Office365');$scope.clientAppTypes=@('browser')
                 $controls.sessionControls=@{applicationEnforcedRestrictions=@{isEnabled=$true}}
             }
+            'CIS.M365.5.2.2.1' { $controls.grantControls.builtInControls=@();$controls.grantControls.authenticationStrength=@{id='00000000-0000-0000-0000-000000000002'} }
+            'CIS.M365.5.2.2.2' { $controls.grantControls.builtInControls=@();$controls.grantControls.authenticationStrength=@{id='00000000-0000-0000-0000-000000000004';allowedCombinations=@('windowsHelloForBusiness','fido2','x509CertificateMultiFactor')} }
             'CIS.M365.5.2.2.3' { $scope.clientAppTypes=@('exchangeActiveSync','other');$controls.grantControls.builtInControls=@('block') }
             'CIS.M365.5.2.2.4' { $controls.sessionControls=@{persistentBrowser=@{isEnabled=$true;mode='never'};signInFrequency=@{isEnabled=$true;frequencyInterval='everyTime'}} }
-            'CIS.M365.5.2.2.5' { $controls.grantControls.builtInControls=@();$controls.grantControls.authenticationStrength=@{id='strength';allowedCombinations=@('fido2')} }
+            'CIS.M365.5.2.2.5' { $controls.grantControls.builtInControls=@();$controls.grantControls.authenticationStrength=@{id='00000000-0000-0000-0000-000000000004';allowedCombinations=@('windowsHelloForBusiness','fido2','x509CertificateMultiFactor')} }
             'CIS.M365.5.2.2.6' {
-                $scope.userRiskLevels=@('high');$controls.grantControls.operator='AND';$controls.grantControls.builtInControls=@('mfa','passwordChange')
+                $scope.userRiskLevels=@('high');$controls.grantControls.operator='AND';$controls.grantControls.builtInControls=@('riskRemediation')
+                $controls.grantControls.authenticationStrength=@{id='00000000-0000-0000-0000-000000000002'}
                 $controls.sessionControls=@{signInFrequency=@{isEnabled=$true;frequencyInterval='everyTime'}}
             }
             'CIS.M365.5.2.2.7' { $scope.signInRiskLevels=@('medium','high');$controls.grantControls.builtInControls=@('block') }
@@ -67,6 +74,7 @@ Describe 'Literal tenant names in CIS Conditional Access results' {
                 $controls.sessionControls=@{secureSignInSession=@{isEnabled=$true}}
             }
             'CIS.M365.5.2.2.17' { $scope.authenticationFlows=@{transferMethods=@('authenticationTransfer')};$controls.grantControls.builtInControls=@('block') }
+            'CIS.M365.5.2.2.18' { $controls.sessionControls=@{signInFrequency=@{isEnabled=$true;frequencyInterval='everyTime'}} }
         }
         $script:policy = [pscustomobject]@{
             id = 'standalone-policy'

@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that the tenant federation configuration blocks communication with accounts in trial Teams
         tenants.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.2.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.2.4, L1)
 
     .EXAMPLE
         Test-MtCisTeamsTrialTenantsBlocked

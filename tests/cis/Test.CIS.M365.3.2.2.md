@@ -21,7 +21,7 @@ The test requires the Teams workload with **TeamsLocation** including **All**, w
 * [Create and deploy data loss prevention policies](https://learn.microsoft.com/purview/dlp-create-deploy-policy)
 * [Data loss prevention and Microsoft Teams](https://learn.microsoft.com/purview/dlp-microsoft-teams)
 * [DLP policy reference - Administrative units](https://learn.microsoft.com/purview/dlp-policy-reference#administrative-units)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 3.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 3.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

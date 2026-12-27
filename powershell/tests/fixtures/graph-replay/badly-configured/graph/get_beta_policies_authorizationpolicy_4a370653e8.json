@@ -1,0 +1,16 @@
+{
+  "note": "CIS.M365.5.1.2.7 (EIDSCA.AP05) and CIS.M365.5.2.4.6 (EIDSCA.AP01) fail: users can sign up for email-based subscriptions and administrators can use SSPR.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/authorizationpolicy",
+    "key": "GET beta/policies/authorizationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "allowedToSignUpEmailBasedSubscriptions": true,
+      "allowedToUseSSPR": true,
+      "id": "authorizationPolicy"
+    }
+  }
+}

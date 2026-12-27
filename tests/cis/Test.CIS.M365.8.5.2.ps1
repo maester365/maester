@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy does not allow anonymous users and dial-in callers to start a meeting. The test reads AllowAnonymousUsersToStartMeeting, the setting behind Anonymous users and dial-in callers can start a meeting in the Teams admin center.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.2, L1)
 
     .EXAMPLE
         Test-MtCisTeamsAnonymousStartMeeting
