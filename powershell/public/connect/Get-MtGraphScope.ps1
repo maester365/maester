@@ -39,6 +39,13 @@
     tier (Backup-MtTenant -All) included: User.Read.All, Group.Read.All, Member.Read.Hidden,
     Application.Read.All, Device.Read.All and DelegatedPermissionGrant.Read.All.
 
+    .Example
+    Connect-MgGraph -Scopes (Get-MtGraphScope -Restore)
+
+    Connects to Microsoft Graph with the scopes required to run Maester and the write permissions that a Maester Backup
+    restore (Invoke-MtRestore) needs for the types that have a restore recipe, such as
+    Policy.ReadWrite.ConditionalAccess and Group.ReadWrite.All. Use it only for the session that restores.
+
     .LINK
     https://maester.dev/docs/commands/Get-MtGraphScope
     #>
@@ -61,7 +68,12 @@
         # enabled Microsoft Graph type of the backup catalogue (Get-MtBackupCatalogue), the directory tier's large data sets
         # (users, groups, service principals...) included. Only read permissions are added.
         [Parameter(Mandatory = $false)]
-        [switch] $Backup
+        [switch] $Backup,
+        # If specified, the cmdlet will include the permissions that a Maester Backup restore (New-MtRestorePlan,
+        # Invoke-MtRestore) needs: the permissions of every restore recipe, which include write permissions. Never part of
+        # the default scopes; ask for them only in the session that restores.
+        [Parameter(Mandatory = $false)]
+        [switch] $Restore
     )
 
     # Any changes made to these permission scopes should be reflected in the documentation.
@@ -147,6 +159,15 @@
         foreach ($backupScope in $backupScopes) {
             if ($scopes -notcontains $backupScope) {
                 $scopes += $backupScope
+            }
+        }
+    }
+
+    if ($Restore) {
+        Write-Verbose -Message 'Adding the permissions of the Maester Backup restore recipes.'
+        foreach ($restoreScope in @(Get-MtRestoreRecipePermission)) {
+            if ($scopes -notcontains $restoreScope) {
+                $scopes += $restoreScope
             }
         }
     }

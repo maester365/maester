@@ -43,6 +43,12 @@
     <Compile Include="Backup/MtBackupObjectVersion.cs" />
     <Compile Include="Backup/MtBackupSnapshotInfo.cs" />
     <Compile Include="Backup/MtBackupStore.cs" />
+    <Compile Include="Backup/Restore/MtRestoreCompare.cs" />
+    <Compile Include="Backup/Restore/MtRestoreJournal.cs" />
+    <Compile Include="Backup/Restore/MtRestorePlan.cs" />
+    <Compile Include="Backup/Restore/MtRestorePlanner.cs" />
+    <Compile Include="Backup/Restore/MtRestoreRecipe.cs" />
+    <Compile Include="Backup/Restore/MtRestoreRunner.cs" />
     <Compile Include="InvokeMtEngineRunCommand.cs" />
     <Compile Include="MaesterTestAttribute.cs" />
     <Compile Include="MtConsoleFeeds.cs" />

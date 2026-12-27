@@ -98,6 +98,11 @@
    Connects to Microsoft Graph with the Maester scopes and the read permissions that Maester Backup (Backup-MtTenant) needs to read every enabled Microsoft Graph type of the backup catalogue. Only read permissions are requested.
 
 .EXAMPLE
+   Connect-Maester -Restore
+
+   Connects to Microsoft Graph with the Maester scopes and the write permissions that a Maester Backup restore (Invoke-MtRestore) needs. Sign in as an admin: some restores, such as bringing back a deleted Conditional Access policy with its id, work only for a signed-in admin.
+
+.EXAMPLE
    Connect-Maester -Environment USGov -AzureEnvironment AzureUSGovernment -ExchangeEnvironmentName O365USGovGCCHigh
 
    Connects to US Government environments for Microsoft Graph, Azure, and Exchange Online.
@@ -147,6 +152,11 @@
 
    Preview. Signs in as an app with a certificate, for automation. The app needs the Exchange.ManageAsApp permission and an Exchange role for Exchange Online, and a Teams role for Teams.
 
+.EXAMPLE
+   Connect-Maester -Service Graph,SharePointOnline -UseRest
+
+   Preview. Reads the SharePoint Online tenant settings over the SharePoint admin REST API instead of PnP.PowerShell. The admin host is named after the tenant's initial domain; pass -SharePointAdminUrl when it is not. An app needs the SharePoint Sites.FullControl.All application permission.
+
 .LINK
    https://maester.dev/docs/commands/Connect-Maester
 #>
@@ -169,12 +179,16 @@
       # If specified, the cmdlet will include the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled Microsoft Graph types of the backup catalogue. Only read permissions are requested.
       [switch] $Backup,
 
+      # If specified, the cmdlet will include the permissions that a Maester Backup restore (New-MtRestorePlan, Invoke-MtRestore) needs, which include write permissions. Use it only for the session that restores.
+      [switch] $Restore,
+
       # If specified, the cmdlet will use the device code flow to authenticate to Graph and Azure.
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
       [switch] $UseDeviceCode,
 
-      # Preview. Reads Exchange Online, Security & Compliance and Teams over REST, without their PowerShell modules:
-      # Maester signs in itself, in the browser or with -UseDeviceCode, with the modules' public client IDs.
+      # Preview. Reads Exchange Online, Security & Compliance, Teams and SharePoint Online over REST, without their
+      # PowerShell modules: Maester signs in itself, in the browser or with -UseDeviceCode, with the modules' public
+      # client IDs (for SharePoint Online, -SharePointClientId when given, else the SharePoint Online Management Shell's).
       # For app-only sign-in pass -RestClientId, -TenantId and -RestCertificate or -RestCertificateThumbprint.
       [switch] $UseRest,
 
@@ -698,7 +712,7 @@
             try {
 
                $scopes = Get-MtGraphScope -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage `
-                  -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup
+                  -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
 
                $connectParams = @{
                   Scopes        = $scopes
@@ -727,7 +741,7 @@
                   if ($graphConnectError) {
                      $null = Write-MtGraphConsentHelp -ErrorRecord $graphConnectError -GraphClientId $GraphClientId `
                         -TenantId $TenantId -Environment $Environment `
-                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup
+                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
                   }
                }
 
@@ -756,17 +770,28 @@
       }
 
       'MaesterRest' {
-         if (-not $UseRest) { continue }
-         $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
+         $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
          if ($restServices.Count -eq 0) { continue }
-         # Forget the earlier connection of each service first, so a failed sign-in (or a missing certificate)
-         # never leaves another tenant's token answering reads.
-         if ($__MtSession.ServiceTokens) {
-            foreach ($name in $restServices) { $null = $__MtSession.ServiceTokens.Remove($name) }
-            $__MtSession.ServiceCache = @{}
-            $__MtSession.ExoCache = @{}
+         # Forget the earlier REST connection of each service first, so a failed sign-in (or a missing
+         # certificate) never leaves another tenant's token answering reads. Without -UseRest the service
+         # connects through its module, which reads only while no REST token is kept.
+         # Only the reads of a service whose token goes are dropped; other services keep their snapshot.
+         foreach ($name in $restServices) {
+            if (-not $__MtSession.ServiceTokens -or -not $__MtSession.ServiceTokens.ContainsKey($name)) { continue }
+            $null = $__MtSession.ServiceTokens.Remove($name)
+            if ($__MtSession.ServiceCache) {
+               foreach ($key in @($__MtSession.ServiceCache.Keys | Where-Object { "$_".StartsWith("$name|") })) { $__MtSession.ServiceCache.Remove($key) }
+            }
+            switch ($name) {
+               'SharePointOnline' { $__MtSession.SpoCache = @{} }
+               'Teams' { $__MtSession.TeamsCache = @{} }
+               default { $__MtSession.ExoCache = @{} }
+            }
          }
+         if (-not $UseRest) { continue }
          $restParams = @{ UseDeviceCode = $UseDeviceCode }
+         if ($SharePointAdminUrl) { $restParams['SharePointAdminUrl'] = $SharePointAdminUrl }
+         if ($SharePointClientId) { $restParams['SharePointClientId'] = $SharePointClientId }
          if ($TenantId) { $restParams['TenantId'] = $TenantId }
          if ($RestOrganization) { $restParams['Organization'] = $RestOrganization }
          if ($RestComplianceEndpointUri) { $restParams['ComplianceEndpointUri'] = $RestComplianceEndpointUri }
@@ -868,7 +893,9 @@
       }
 
       'PnP.PowerShell' {
-         # SharePoint Online via PnP — must run AFTER Graph to avoid Microsoft.Graph.Core DLL conflict
+         # SharePoint Online via PnP — must run AFTER Graph to avoid Microsoft.Graph.Core DLL conflict.
+         # With -UseRest, SharePoint Online is signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          if ($Service -contains 'SharePointOnline' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to SharePoint Online via PnP'
 
@@ -918,6 +945,8 @@
                      }
                   }
                   Connect-PnPOnline @pnpParams -ErrorAction Stop
+                  # Settings read through an earlier PnP connection may be another tenant's.
+                  $__MtSession.SpoCache = @{}
                   Add-ConnectionResult -Name 'SharePoint Online' -Status 'Connected' -Details $spoAdminUrl
                } catch {
                   Write-Verbose "Failed to connect to SharePoint Online: $($_.Exception.Message)"

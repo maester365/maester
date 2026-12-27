@@ -24,6 +24,12 @@
     If specified, includes the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled
     Microsoft Graph types of the backup catalogue. Only read permissions are added.
 
+    .PARAMETER Restore
+    If specified, includes the permissions that a Maester Backup restore (New-MtRestorePlan, Invoke-MtRestore) needs,
+    which include write permissions such as Policy.ReadWrite.ConditionalAccess. Give them to a separate app used only
+    for restores, not to the app that runs Maester on a schedule. Bringing back a deleted Conditional Access policy or
+    named location with its id works only for a signed-in admin, so an app recreates them with new ids instead.
+
     .PARAMETER Scopes
     Additional custom permission scopes to include beyond the default Maester scopes.
 
@@ -84,6 +90,11 @@
         [Parameter(Mandatory = $false, ParameterSetName = 'ByApplicationId')]
         [switch] $Backup,
 
+        # Include the permissions that a Maester Backup restore needs (write permissions)
+        [Parameter(Mandatory = $false, ParameterSetName = 'ById')]
+        [Parameter(Mandatory = $false, ParameterSetName = 'ByApplicationId')]
+        [switch] $Restore,
+
         # Additional custom permission scopes
         [Parameter(Mandatory = $false, ParameterSetName = 'ById')]
         [Parameter(Mandatory = $false, ParameterSetName = 'ByApplicationId')]
@@ -134,6 +145,7 @@
             if ($SendTeamsMessage) { $scopeParams['SendTeamsMessage'] = $true }
             if ($Privileged) { $scopeParams['Privileged'] = $true }
             if ($Backup) { $scopeParams['Backup'] = $true }
+            if ($Restore) { $scopeParams['Restore'] = $true }
 
             $requiredScopes = Get-MtGraphScope @scopeParams
 

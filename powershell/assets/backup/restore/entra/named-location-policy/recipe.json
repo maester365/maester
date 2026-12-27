@@ -1,0 +1,21 @@
+{
+  "type": "entra/named-location-policy",
+  "apiVersion": "beta",
+  "listPath": "/identity/conditionalAccess/namedLocations",
+  "itemPath": "/identity/conditionalAccess/namedLocations/{id}",
+  "operations": ["update", "undelete", "create"],
+  "permissions": ["Policy.ReadWrite.ConditionalAccess", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime"],
+  "createOnly": ["@odata.type"],
+  "alwaysSend": ["@odata.type"],
+  "unorderedArrays": ["ipRanges", "countriesAndRegions"],
+  "naturalKey": ["displayName"],
+  "undelete": {
+    "getPath": "/identity/conditionalAccess/deletedItems/namedLocations/{id}",
+    "restorePath": "/identity/conditionalAccess/deletedItems/namedLocations/{id}/restore",
+    "delegatedOnly": true
+  },
+  "rateLimitPerSecond": 1,
+  "risk": "medium",
+  "notes": "Graph needs @odata.type (#microsoft.graph.ipNamedLocation or #microsoft.graph.countryNamedLocation) in every write, and a location cannot change from one kind to the other. A deleted location is restored from the Conditional Access recycle bin (30 days, signed-in admin only) with its id; otherwise it is recreated with a new id and the policies in the same plan are pointed at it."
+}
