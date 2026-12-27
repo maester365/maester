@@ -1284,13 +1284,16 @@
 
             # Maester Backup (opt-in): a snapshot of the configuration, with the connection and session cache of the run.
             # The test results are already written, so a backup that fails only warns.
+            $backupSnapshot = $null
             if ($BackupAll -and -not $Backup) {
                 Write-Warning '-BackupAll applies only with -Backup. No backup was taken.'
             }
             if ($Backup -and -not $DryRun) {
                 Write-MtProgress -Activity 'Backing up the tenant configuration' -Force
                 try {
-                    $backupParameters = @{ Path = $BackupPath; Confirm = $false; ErrorAction = 'Stop' }
+                    # The backup shows its progress in the run's dashboard (or its lines), and its summary is written
+                    # under the summary of the tests, below.
+                    $backupParameters = @{ Path = $BackupPath; Confirm = $false; ErrorAction = 'Stop'; ConsoleView = 'Embedded' }
                     if ($BackupAll) { $backupParameters.All = $true }
                     $backupSnapshot = Backup-MtTenant @backupParameters
                     if ($backupSnapshot) {
@@ -1314,6 +1317,7 @@
             try {
                 if (-not $NonInteractive.IsPresent) {
                     Write-MtRunSummary -MaesterResults $maesterResults -ReportPath $out.OutputHtmlFile -Console $console -Renderer $renderer
+                    if ($backupSnapshot) { Write-MtBackupSummary -Snapshot $backupSnapshot -Console $console -Compact }
                     # Maester runs on sponsorships: say so, with a link to maester.dev/sponsor (Output.SponsorMessage).
                     if (-not ($outputSection -and $outputSection.PSObject.Properties['SponsorMessage'] -and $outputSection.SponsorMessage -eq $false)) {
                         Write-MtSponsorMessage -Console $console

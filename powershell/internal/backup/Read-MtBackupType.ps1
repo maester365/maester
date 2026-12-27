@@ -162,10 +162,13 @@
     if ($deltaSpec -and $DeltaBase -and $deltaSpec.incremental -eq $true) {
         $filledCache = $false
         try {
+            Update-MtBackupView -Phase changes
             $changeRead = Read-MtBackupDelta -Entry $Entry -Link $DeltaBase.Link
             # From here on the attempt reads objects and their children by id, which the session cache keeps.
             $filledCache = $true
             if ([string]::IsNullOrEmpty($changeRead.DeltaLink)) { throw 'Graph sent no delta link on the last page.' }
+            # The total an incremental read shows is the changes the delta query returned, not the objects of the tenant.
+            Update-MtBackupView -Total $changeRead.Changes.Count -TotalKind changes -Changes $changeRead.Changes.Count
 
             $previous = @{}
             foreach ($ref in @($DeltaBase.Record.objects)) { if ($ref) { $previous[[string]$ref.key] = $ref } }
@@ -177,6 +180,7 @@
                 property = 'object'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
                 select = $source.select; expand = $source.expand; single = $true; ids = $false; ignoreErrors = @('404')
             }
+            if ($changedKeys.Count -gt 0) { Update-MtBackupView -Phase reread -Detail "$($changedKeys.Count)" }
             $values = Read-MtBackupGraphChild -Child $objectRead -ParentKey $changedKeys -DefaultApiVersion $apiVersion
             foreach ($id in $changedKeys) {
                 $reread = $values[$id]
@@ -203,6 +207,7 @@
                 foreach ($object in $objects) {
                     if (-not $isDeltaChild -or -not $previous.ContainsKey($object.Key)) { $readKeys.Add($object.Key) }
                 }
+                if ($readKeys.Count) { Update-MtBackupView -Phase children -Detail "$property of $($readKeys.Count) object$(if ($readKeys.Count -ne 1) { 's' })" }
                 $perObject[$property] = if ($readKeys.Count) { Read-MtBackupGraphChild -Child $child -ParentKey ([string[]]$readKeys) -DefaultApiVersion $apiVersion } else { @{} }
             }
             foreach ($object in $objects) {
@@ -258,6 +263,7 @@
             # older than the link it gets: that link could skip a change those responses miss, so it is not kept. A
             # delta query that failed (an expired token) cached nothing the full read asks for, so its link is kept.
             if ($filledCache) { $result.KeepLink = $false }
+            Update-MtBackupView -FullRead
         }
     }
 
@@ -271,6 +277,7 @@
         # the list returns is at least as new as the link (unless the session cache answers the list, see
         # Test-MtBackupCachedRead, in which case Backup-MtTenant keeps no link).
         try {
+            Update-MtBackupView -Phase delta -Detail $(if ($useDeltaChildren) { "with $($deltaChildNames -join ', ')" } else { 'its delta link' })
             $deltaRead = Read-MtBackupDelta -Entry $Entry -Latest:(-not $useDeltaChildren)
         } catch {
             $deltaInfo = Get-MtBackupGraphError -ErrorRecord $_
@@ -288,6 +295,7 @@
             property = 'value'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
             select = $source.select; single = $true; ids = $false; ignoreErrors = $ignoreErrors
         }
+        Update-MtBackupView -Phase list
         $keyValues = Read-MtBackupGraphChild -Child $keyRead -ParentKey $sourceKeys -DefaultApiVersion $apiVersion
         $keyErrors = @(foreach ($key in $sourceKeys) { if ($keyValues[$key].Error) { [pscustomobject]@{ Key = $key; Error = $keyValues[$key].Error } } })
         foreach ($keyError in $keyErrors) { & $setLicenceReason $keyError.Error }
@@ -307,6 +315,7 @@
             })
     } else {
         try {
+            Update-MtBackupView -Phase list
             $items = @(Invoke-MtGraphRequest @request)
         } catch {
             $errorInfo = Get-MtBackupGraphError -ErrorRecord $_
@@ -365,6 +374,7 @@
                 })
         }
         if ($readKeys.Count -gt 0) {
+            Update-MtBackupView -Phase children -Detail "$property of $($readKeys.Count) object$(if ($readKeys.Count -ne 1) { 's' })"
             $perObject = Read-MtBackupGraphChild -Child $child -ParentKey $readKeys -DefaultApiVersion $apiVersion
             foreach ($key in $perObject.Keys) { $childValues[$key] = $perObject[$key] }
         }
