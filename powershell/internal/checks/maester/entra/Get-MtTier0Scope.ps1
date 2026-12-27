@@ -58,9 +58,22 @@
                 '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9' = 'User Access Administrator'
                 'f58310d9-a9f6-439a-9e8d-f62e7b41a168' = 'Role Based Access Control Administrator'
             }
-            foreach ($collection in 'roleAssignments', 'roleEligibilityScheduleInstances') {
-                foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $root -Collection $collection `
-                        -IncludeInheritedRoot) {
+            # Both collections are read before either is used, so a denied read never leaves half of the Azure data.
+            $azureAssignments = @{}
+            $coverage = 'Checked Entra ID, Azure root scope (/), and the Azure tenant root management group.'
+            try {
+                foreach ($collection in 'roleAssignments', 'roleEligibilityScheduleInstances') {
+                    $azureAssignments[$collection] = @(Get-MtAzureRoleAssignmentData -Scope $root `
+                            -Collection $collection -IncludeInheritedRoot)
+                }
+            } catch [System.UnauthorizedAccessException] {
+                Write-Verbose $_.Exception.Message
+                $root = $null
+                $azureAssignments = @{}
+                $coverage = 'Entra ID only. Azure was not assessed because the account cannot read role assignments at the Azure tenant root management group.'
+            }
+            foreach ($collection in $azureAssignments.Keys) {
+                foreach ($assignment in $azureAssignments[$collection]) {
                     $roleId = ($assignment.roleDefinitionId -split '/')[-1]
                     if (-not $azureRoles.ContainsKey($roleId)) { continue }
                     if (-not $assignment.principalType -or -not $assignment.principalId) {
@@ -78,7 +91,6 @@
                 }
             }
             $directGroupIds.UnionWith($azureGroups)
-            $coverage = 'Checked Entra ID, Azure root scope (/), and the Azure tenant root management group.'
         }
     }
 

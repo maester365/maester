@@ -48,7 +48,8 @@ For the preview Tier 0 group checks, grant these additional read permissions:
 - **RoleManagementPolicy.Read.AzureADGroup** for MT.1314 only to read group activation approval policies.
 
 `Connect-Maester -IncludePreview` requests both delegated permissions. MT.1314 and MT.1315 also check Azure
-root scope (`/`) and the tenant root management group when Azure is connected to the same tenant.
+root scope (`/`) and the tenant root management group when Azure is connected to the same tenant and the account
+can read role assignments there. Otherwise they check Entra ID only and the result says so.
 Graph-only runs check Entra ID only.
 
 To run the preview Tenant Configuration Management drift test (MT.1254), also grant this application permission:

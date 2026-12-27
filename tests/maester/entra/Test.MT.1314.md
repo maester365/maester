@@ -10,7 +10,7 @@ Referenced groups pass only if they are **RAGs** or cloud-only, assigned securit
 
 PIM for Groups supports cloud-only, assigned security and Microsoft 365 groups. The check reads their eligibility and approval policies even when a Microsoft 365 group is not role-assignable. It skips PIM queries for dynamic, synced, mail-enabled security and RMAU-managed groups. Users, transitive PIM chains, and approval enforcement are not assessed.
 
-**Tier 0 scope:** Entra roles (Application, Cloud Application, Conditional Access, Domain Name, Global, Hybrid Identity, Identity Governance, Intune, Privileged Authentication, Privileged Role, Security Administrator, Partner Tier2 Support) and, when Azure is connected to the same tenant, Owner, User Access Administrator, and Role Based Access Control Administrator assignments at Azure **root scope (`/`)** or the **tenant root management group**. Graph-only runs skip Azure; no references returns Not Applicable. Use `Connect-Maester -IncludePreview` for PIM group read scopes.
+**Tier 0 scope:** Entra roles (Application, Cloud Application, Conditional Access, Domain Name, Global, Hybrid Identity, Identity Governance, Intune, Privileged Authentication, Privileged Role, Security Administrator, Partner Tier2 Support) and, when Azure is connected to the same tenant, Owner, User Access Administrator, and Role Based Access Control Administrator assignments at Azure **root scope (`/`)** or the **tenant root management group**. Graph-only runs skip Azure, and so do runs where the account cannot read role assignments at the tenant root management group; the result says so. No references returns Not Applicable. Use `Connect-Maester -IncludePreview` for PIM group read scopes.
 
 #### Remediation action
 

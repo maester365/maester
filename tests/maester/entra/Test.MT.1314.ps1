@@ -50,8 +50,15 @@
         }
 
         if ($scope.AzureRoot) {
-            foreach ($assignment in Get-MtAzureRoleAssignmentData -Scope $scope.AzureRoot `
-                    -Collection roleManagementPolicyAssignments -IncludeInheritedRoot) {
+            $azurePolicies = @()
+            try {
+                $azurePolicies = @(Get-MtAzureRoleAssignmentData -Scope $scope.AzureRoot `
+                        -Collection roleManagementPolicyAssignments -IncludeInheritedRoot)
+            } catch [System.UnauthorizedAccessException] {
+                Write-Verbose $_.Exception.Message
+                $scope.Coverage += ' Azure role activation approvers were not assessed because the account cannot read the Azure role policies.'
+            }
+            foreach ($assignment in $azurePolicies) {
                 $name = $scope.AzureRoles[($assignment.roleDefinitionId -split '/')[-1]]
                 if (-not $name) { continue }
                 $rules = $assignment.effectiveRules

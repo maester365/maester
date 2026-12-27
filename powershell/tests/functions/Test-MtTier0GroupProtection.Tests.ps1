@@ -316,10 +316,82 @@ Describe 'Tier 0 group protection' {
         }
     }
 
-    It 'Does not report a pass if Azure denies an assignment read' {
+    It 'Keeps the Entra results and says Azure was not assessed when Azure denies reading <Denied>' -ForEach @(
+        @{ Denied = 'roleAssignments' }
+        @{ Denied = 'roleEligibilityScheduleInstances' }
+    ) {
+        InModuleScope Maester -Parameters @{ Denied = $Denied } {
+            param($Denied)
+            Mock Get-MtTenantContext { @{ TenantId = 'tenant'; Services = @{ Azure = $true } } }
+            Mock Invoke-MtAzureRequest {
+                # Invoke-MtAzureRequest returns nothing when Azure answers 401 or 403.
+                if ($RelativeUri -like "*/$Denied") { return $null }
+                @{ value = @(@{ properties = @{
+                                scope            = '/providers/Microsoft.Management/managementGroups/tenant'
+                                roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635'
+                                principalType    = 'Group'
+                                principalId      = 'azure-group'
+                            } }) }
+            }
+            Mock Get-MtDirectoryRoleAssignment {
+                @{ EligibleChecked = $true; Assignments = @(@{
+                            principalId = 'rag'; directoryScopeId = '/'
+                            principal   = @{ '@odata.type' = '#microsoft.graph.group'; id = 'rag' }
+                        }) }
+            }
+            Mock Invoke-MtGraphRequest {
+                foreach ($id in $UniqueId) {
+                    @{
+                        id = $id; displayName = "Group $id"; visibility = 'Private'; groupTypes = @()
+                        onPremisesSyncEnabled = $false; securityEnabled = $true; mailEnabled = $false
+                        isAssignableToRole = $id -eq 'rag'; isManagementRestricted = $false
+                    }
+                }
+            } -ParameterFilter { $RelativeUri -eq 'groups' }
+            Mock Invoke-MtGraphRequest {
+                @{
+                    memberType = 'direct'; accessId = 'member'
+                    principal  = @{ '@odata.type' = '#microsoft.graph.group'; id = 'unprotected' }
+                }
+            } -ParameterFilter {
+                $RelativeUri -eq 'identityGovernance/privilegedAccess/group/eligibilityScheduleInstances'
+            }
+            Mock Invoke-MtGraphRequest {
+                if ($Filter -like "*scopeType eq 'DirectoryRole'") { @(@{ roleDefinitionId = 'unrelated' }) } else { @() }
+            } -ParameterFilter { $RelativeUri -eq 'policies/roleManagementPolicyAssignments' }
+
+            Test-MtTier0PimGroup | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter {
+                $Result -match '\[Group unprotected\]' -and $Result -notmatch 'azure-group' -and
+                $Result -match 'Entra ID only\. Azure was not assessed because the account cannot read role assignments'
+            }
+            Should -Not -Invoke Invoke-MtAzureRequest -ParameterFilter {
+                $RelativeUri -like '*/roleManagementPolicyAssignments'
+            }
+        }
+    }
+
+    It 'Says the Azure approvers were not assessed when Azure denies reading the role policies' {
         InModuleScope Maester {
             Mock Get-MtTenantContext { @{ TenantId = 'tenant'; Services = @{ Azure = $true } } }
-            Mock Invoke-MtAzureRequest { $null }
+            Mock Invoke-MtAzureRequest { @{ value = @() } }
+            Mock Invoke-MtAzureRequest { $null } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
+            Mock Invoke-MtGraphRequest { @{ roleDefinitionId = 'unrelated' } } -ParameterFilter {
+                $RelativeUri -eq 'policies/roleManagementPolicyAssignments'
+            }
+
+            Test-MtTier0PimGroup | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -Times 1 -Exactly -ParameterFilter {
+                $SkippedBecause -eq 'NotApplicable' -and $Result -match 'Checked Entra ID' -and
+                $Result -match 'Azure role activation approvers were not assessed'
+            }
+        }
+    }
+
+    It 'Still stops on an Azure failure that is not a missing permission' {
+        InModuleScope Maester {
+            Mock Get-MtTenantContext { @{ TenantId = 'tenant'; Services = @{ Azure = $true } } }
+            Mock Invoke-MtAzureRequest { @{ error = @{ code = 'InternalServerError' } } }
             { Test-MtTier0PimGroup } | Should -Throw '*Could not read Azure roleAssignments*'
         }
     }

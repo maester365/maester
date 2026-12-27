@@ -2,6 +2,10 @@
     <#
     .SYNOPSIS
     Reads active, eligible or policy assignments made at an exact Azure scope.
+
+    .DESCRIPTION
+    Throws System.UnauthorizedAccessException when the account may not read the scope, so callers can
+    tell a missing permission from any other failure.
     #>
     [CmdletBinding()]
     param(
@@ -25,10 +29,14 @@
     }
 
     $page = Invoke-MtAzureRequest @request -ErrorAction Stop
+    # Invoke-MtAzureRequest returns nothing when Azure answers 401 or 403.
+    if ($null -eq $page) {
+        throw [System.UnauthorizedAccessException]::new("The account cannot read Azure $Collection at $Scope.")
+    }
     $seen = [System.Collections.Generic.HashSet[string]]::new()
     while ($true) {
         if ($null -eq $page -or $page.error -or $page.value -isnot [System.Collections.IList]) {
-            throw "Could not read Azure $Collection at $Scope. Check Azure read permissions."
+            throw "Could not read Azure $Collection at $Scope."
         }
         foreach ($item in $page.value) {
             if (-not $item.properties.scope -or -not $item.properties.roleDefinitionId) {
