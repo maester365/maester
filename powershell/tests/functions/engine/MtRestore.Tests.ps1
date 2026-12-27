@@ -173,7 +173,8 @@
 Describe 'MtRestoreRecipe' {
     It 'loads the shipped recipes' {
         $script:recipes.Keys | Sort-Object | Should -Be @($script:authz, $script:ca, $script:group, $script:nl)
-        $script:recipes[$script:ca].Undelete.DelegatedOnly | Should -BeTrue
+        # Tested app-only on a live tenant: a Conditional Access policy comes back from the recycle bin.
+        $script:recipes[$script:ca].Undelete.DelegatedOnly | Should -BeFalse
         $script:recipes[$script:authz].Singleton | Should -BeTrue
     }
 
@@ -288,7 +289,15 @@ Describe 'MtRestorePlanner and MtRestoreRunner' {
         Set-Live -Tenant $t -Type $script:nl -Key $script:nlKey -Object (Get-NamedLocation)
         $t.Deleted["$($script:ca)|$($script:caKey)"] = ((Get-CaPolicy) | ConvertTo-Json -Depth 10 -Compress)
 
-        $plan = (New-Planner -Store $store -SnapshotId $snap -Tenant $t -AppOnly).Plan(@(New-Target -Type $script:ca -Key $script:caKey))
+        # The shipped Conditional Access recipe undeletes app-only; a recipe that marks the undelete delegated-only recreates.
+        (New-Planner -Store $store -SnapshotId $snap -Tenant $t -AppOnly).Plan(@(New-Target -Type $script:ca -Key $script:caKey)).Steps[0].Action |
+            Should -Be 'undelete'
+        $script:recipes[$script:ca].Undelete.DelegatedOnly = $true
+        try {
+            $plan = (New-Planner -Store $store -SnapshotId $snap -Tenant $t -AppOnly).Plan(@(New-Target -Type $script:ca -Key $script:caKey))
+        } finally {
+            $script:recipes[$script:ca].Undelete.DelegatedOnly = $false
+        }
         $plan.Steps[0].Action | Should -Be 'create'
         ($plan.Steps[0].Warnings -join ' ') | Should -Match 'signed-in admin'
     }

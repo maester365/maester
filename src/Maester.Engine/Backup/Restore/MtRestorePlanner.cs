@@ -237,7 +237,7 @@ namespace Maester.Engine.Backup.Restore
             var backup = ReadBackup(type, key);
             if (!_recipes.TryGetValue(type, out var recipe))
             {
-                var s = Blocked(type, key, backup.Name, "There is no restore recipe for " + type + " yet. To add one, see https://maester.dev/docs/backup/restore#adding-a-restore-recipe.", requested);
+                var s = Blocked(type, key, backup.Name, "There is no restore recipe for " + type + " yet. Start one with New-MtRestoreRecipe -Type " + type + ", or let your AI agent write and test it with the maester-restore-recipe skill (Install-MtAgentSkill); see https://maester.dev/docs/backup/restore#adding-a-restore-recipe.", requested);
                 _visited[id] = s;
                 return s;
             }

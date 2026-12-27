@@ -120,7 +120,7 @@
         $message = "Restore plan $($plan.PlanId): $writes step(s) write to the tenant, $blocked blocked."
         if ($writes) { $message += " Review the steps, then run: Invoke-MtRestore -PlanId $($plan.PlanId)" }
         if (@($plan.Steps | Where-Object { $_.Action -eq 'blocked' -and $_.Reason -match '^There is no restore recipe' }).Count) {
-            $message += ' Some types have no restore recipe yet; see https://maester.dev/docs/backup/restore to add one.'
+            $message += ' Some types have no restore recipe yet. Start one with New-MtRestoreRecipe, or install the maester-restore-recipe skill (Install-MtAgentSkill) and ask your AI agent to write and test it; see https://maester.dev/docs/backup/restore#adding-a-restore-recipe.'
         }
         Write-Information $message -InformationAction Continue
 
