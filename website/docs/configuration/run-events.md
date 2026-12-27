@@ -56,6 +56,7 @@ The types, in the order they come in a run:
 | `request` | After each request | See [Requests](#requests) |
 | `output` | When a long-running test or a pack writes output | See [Output of a test](#output-of-a-test) |
 | `log` | When Maester writes a message | `level` (`info`, `warning` or `error`), `message`, `testId` |
+| `backup.started` and the other `backup.*` events | With `-Backup`, after the reports | See [Backup](#backup) |
 | `run.finished` | Last | `completed`, `seconds`, and the counts `total`, `passed`, `failed`, `errors`, `investigate`, `skipped` and `notRun` |
 
 `completed` is `false` when the run stopped early: an error, a setting that is not valid, or Ctrl+C.
@@ -87,6 +88,30 @@ and `test.finished` events and are not in the plan. The counts in `run.finished`
 | `batch` | How many requests a Graph batch held, `0` for a single request |
 
 A request that a test sends without Maester's helpers, for example with a Teams cmdlet, has no event.
+
+### Backup
+
+`Invoke-Maester -Backup` takes a [Maester Backup](../backup/index.md) snapshot after the reports are written. Its
+progress comes as these events, in this order, with a `request` event for each Graph read in between:
+
+| Type | Sent | Fields |
+| --- | --- | --- |
+| `backup.started` | Once, when the store is locked and the snapshot id is chosen | `snapshotId`, `tenantId`, `path` (the store), `selection` (what was selected, such as `Config, Users`), `read` (`incremental` when users and groups are read for their changes where an earlier snapshot can be continued, `full` with `-Full` or when no selected type can be), `types` (how many types will be read) |
+| `backup.type.started` | When a type starts | `backupType` (such as `entra/user`), `service`, `name` (its display name), `index` (from 1), `types`, `read` (`full` or `incremental`), `from` (the snapshot an incremental read continues from) |
+| `backup.type.progress` | At most once a second while a type is read and written, and when its step changes | `backupType`, `phase` (`count`, `delta`, `changes`, `list`, `children`, `reread` or `write`), `fetched` (objects read so far from the pages of a list), `done` (objects written), `total`, `totalKind`, `name` (the object written last), and the changes so far: `added`, `changed`, `unchanged` |
+| `backup.type.finished` | When a type is done | `backupType`, `status` (`complete`, `partial`, `failed`, `forbidden` or `notLicensed`), `read`, `objects`, `newFiles`, `compared`, `added`, `changed`, `removed`, `unchanged`, `gaps`, `seconds` |
+| `backup.finished` | Last | `completed`, `seconds`, and for a completed backup `snapshotId`, `status`, `types`, `objects`, `newFiles`, `comparedTypes`, `added`, `changed`, `removed`, `unchanged` and `gaps` |
+
+`total` is the number of objects when Graph could count them before the read (users, groups, service principals,
+app registrations and devices, with one `$count` request) or once the read is done. For an incremental read
+`totalKind` is `changes`: the total is the number of changes the delta query returned, not the objects of the
+tenant. It is empty when nothing is known yet.
+
+The changes compare each object with the last snapshot of the store that backed up its type, by its content hash
+(which leaves out volatile properties such as `modifiedDateTime`, as `Compare-MtBackup` does). `compared` is `false`
+when there is nothing to compare with: the first backup of the type, a snapshot that read it in another scope
+(`-CloudUsersAndGroupsOnly`), or a read that failed. `removed` counts the objects that snapshot had and this one does
+not, once the type is done.
 
 ### Output of a test
 
