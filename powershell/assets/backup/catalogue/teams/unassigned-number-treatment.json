@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/unassigned-number-treatment",
+  "displayName": "Unassigned number treatment",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsUnassignedNumberTreatment",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsunassignednumbertreatment",
+    "create": {
+      "command": "New-CsTeamsUnassignedNumberTreatment"
+    },
+    "update": {
+      "command": "Set-CsTeamsUnassignedNumberTreatment"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsUnassignedNumberTreatment"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

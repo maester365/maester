@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/education-configuration",
+  "displayName": "Education configuration",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsEducationConfiguration",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamseducationconfiguration",
+    "create": null,
+    "update": {
+      "command": "Set-CsTeamsEducationConfiguration"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsEducationConfiguration"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -105,6 +105,27 @@ Describe 'Connect-Maester' {
             -ParameterFilter { $IncludePreview }
     }
 
+    It 'Passes Backup to Get-MtGraphScope and its scopes to Connect-MgGraph' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All', 'Policy.Read.All') }
+
+        Connect-Maester -Backup
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Backup }
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Scopes -join ',') -eq 'Directory.Read.All,Policy.Read.All'
+        }
+    }
+
+    It 'Does not ask for the backup permissions by default' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All') }
+
+        Connect-Maester
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Backup }
+    }
+
     It 'Passes an explicit ClientTimeout to Connect-MgGraph' {
         Mock Connect-MgGraph -ModuleName Maester {}
 

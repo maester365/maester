@@ -1,0 +1,42 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/role-management-policy-assignment",
+  "displayName": "Directory role PIM policy assignment",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/policies/roleManagementPolicyAssignments",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": "scopeId eq '/' and scopeType eq 'DirectoryRole'",
+    "headers": null
+  },
+  "key": "id",
+  "name": "roleDefinitionId",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "RoleManagementPolicy.Read.Directory"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicyassignment",
+    "create": null,
+    "update": null,
+    "notes": "Graph needs the filter scopeId eq '/' and scopeType eq 'DirectoryRole'. Links each directory role to its PIM policy; Graph keeps one per role and they cannot be created or changed."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester",
+    "zta"
+  ]
+}

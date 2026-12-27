@@ -31,6 +31,18 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Backup/Browser/MtBackupBrowser.cs" />
+    <Compile Include="Backup/Browser/MtBackupBrowserModel.cs" />
+    <Compile Include="Backup/Browser/MtBackupSearch.cs" />
+    <Compile Include="Backup/Browser/MtConsoleScreen.cs" />
+    <Compile Include="Backup/MtBackupChange.cs" />
+    <Compile Include="Backup/MtBackupDiff.cs" />
+    <Compile Include="Backup/MtBackupHistory.cs" />
+    <Compile Include="Backup/MtBackupJson.cs" />
+    <Compile Include="Backup/MtBackupObjectRef.cs" />
+    <Compile Include="Backup/MtBackupObjectVersion.cs" />
+    <Compile Include="Backup/MtBackupSnapshotInfo.cs" />
+    <Compile Include="Backup/MtBackupStore.cs" />
     <Compile Include="InvokeMtEngineRunCommand.cs" />
     <Compile Include="MaesterTestAttribute.cs" />
     <Compile Include="MtConsoleFeeds.cs" />

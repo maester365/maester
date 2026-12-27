@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/token-lifetime-policy",
+  "displayName": "Token lifetime policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/tokenLifetimePolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/tokenlifetimepolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/policies/tokenLifetimePolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/tokenLifetimePolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADTokenLifetimePolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter"
+  ]
+}

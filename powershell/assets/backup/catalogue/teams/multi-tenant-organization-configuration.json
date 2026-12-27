@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/multi-tenant-organization-configuration",
+  "displayName": "Multi tenant organization configuration",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsMultiTenantOrganizationConfiguration",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-csteamsmultitenantorganizationconfiguration",
+    "create": null,
+    "update": {
+      "command": "Set-CsTeamsMultiTenantOrganizationConfiguration"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsMultiTenantOrganizationConfiguration"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

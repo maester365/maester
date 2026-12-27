@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "teams/tenant-blocked-calling-numbers",
+  "displayName": "Tenant blocked calling numbers",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTenantBlockedCallingNumbers",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/teams/set-cstenantblockedcallingnumbers",
+    "create": null,
+    "update": {
+      "command": "Set-CsTenantBlockedCallingNumbers"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "TeamsTenantBlockedCallingNumbers"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

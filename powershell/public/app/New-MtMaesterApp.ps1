@@ -23,6 +23,11 @@
     .PARAMETER Privileged
     If specified, includes privileged permission scopes for read-write operations.
 
+    .PARAMETER Backup
+    If specified, includes the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled
+    Microsoft Graph types of the backup catalogue. Only read permissions are added. A permission that Microsoft Graph
+    offers only as a delegated permission is skipped with a warning, and its type is not read by the app.
+
     .PARAMETER Scopes
     Additional custom permission scopes to include beyond the default Maester scopes.
 
@@ -59,6 +64,11 @@
     Creates a new Maester app with mail sending capabilities.
 
     .EXAMPLE
+    New-MtMaesterApp -Name "Maester Backup" -Backup
+
+    Creates a new Maester app that can also read the configuration that Backup-MtTenant backs up.
+
+    .EXAMPLE
     New-MtMaesterApp -Privileged -Scopes @("User.Read.All", "Group.Read.All")
 
     Creates a new Maester app with privileged scopes and additional custom scopes.
@@ -88,6 +98,9 @@
 
         # Include privileged permission scopes
         [switch] $Privileged,
+
+        # Include the read permissions that Maester Backup needs
+        [switch] $Backup,
 
         # Additional custom permission scopes
         [string[]] $Scopes = @(),
@@ -184,6 +197,7 @@
     if ($SendMail) { $scopeParams['SendMail'] = $true }
     if ($SendTeamsMessage) { $scopeParams['SendTeamsMessage'] = $true }
     if ($Privileged) { $scopeParams['Privileged'] = $true }
+    if ($Backup) { $scopeParams['Backup'] = $true }
 
     $requiredScopes = Get-MtGraphScope @scopeParams
 

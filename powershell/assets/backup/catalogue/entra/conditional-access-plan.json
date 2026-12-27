@@ -1,0 +1,58 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/conditional-access-plan",
+  "displayName": "Conditional Access plan",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identity/conditionalAccess/plans",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "rules",
+      "path": "/identity/conditionalAccess/plans/{id}/rules",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/identity/conditionalAccess/plans"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identity/conditionalAccess/plans/{id}"
+    },
+    "notes": "Preview. A plan holds shared conditions and rules that Graph turns into Conditional Access policies."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester"
+  ]
+}
