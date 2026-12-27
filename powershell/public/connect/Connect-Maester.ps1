@@ -767,12 +767,18 @@
          # Forget the earlier REST connection of each service first, so a failed sign-in (or a missing
          # certificate) never leaves another tenant's token answering reads. Without -UseRest the service
          # connects through its module, which reads only while no REST token is kept.
-         if ($__MtSession.ServiceTokens) {
-            foreach ($name in $restServices) { $null = $__MtSession.ServiceTokens.Remove($name) }
-            $__MtSession.ServiceCache = @{}
-            $__MtSession.ExoCache = @{}
-            $__MtSession.SpoCache = @{}
-            $__MtSession.TeamsCache = @{}
+         # Only the reads of a service whose token goes are dropped; other services keep their snapshot.
+         foreach ($name in $restServices) {
+            if (-not $__MtSession.ServiceTokens -or -not $__MtSession.ServiceTokens.ContainsKey($name)) { continue }
+            $null = $__MtSession.ServiceTokens.Remove($name)
+            if ($__MtSession.ServiceCache) {
+               foreach ($key in @($__MtSession.ServiceCache.Keys | Where-Object { "$_".StartsWith("$name|") })) { $__MtSession.ServiceCache.Remove($key) }
+            }
+            switch ($name) {
+               'SharePointOnline' { $__MtSession.SpoCache = @{} }
+               'Teams' { $__MtSession.TeamsCache = @{} }
+               default { $__MtSession.ExoCache = @{} }
+            }
          }
          if (-not $UseRest) { continue }
          $restParams = @{ UseDeviceCode = $UseDeviceCode }

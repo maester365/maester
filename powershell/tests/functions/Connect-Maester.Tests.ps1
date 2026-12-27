@@ -417,6 +417,8 @@ Describe 'Connect-Maester connection summary' {
                 Teams          = [pscustomobject]@{ Service = 'Teams'; TenantId = 'old' }
                 ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' }
             }
+            $__MtSession.ServiceCache = @{ 'Teams|get-csteamsclientconfiguration|{}' = 1; 'ExchangeOnline|get-organizationconfig|{}' = 2 }
+            $__MtSession.ExoCache = @{ OrganizationConfig = 3 }
         }
         Mock Connect-MtServiceRest -ModuleName Maester { throw 'should not be called' }
 
@@ -425,7 +427,10 @@ Describe 'Connect-Maester connection summary' {
         InModuleScope Maester {
             $__MtSession.ServiceTokens.ContainsKey('Teams') | Should -BeFalse
             $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeTrue
-            $__MtSession.ServiceTokens = @{}
+            # Exchange keeps its snapshot; only Teams' cached reads go.
+            @($__MtSession.ServiceCache.Keys) | Should -Be @('ExchangeOnline|get-organizationconfig|{}')
+            $__MtSession.ExoCache.ContainsKey('OrganizationConfig') | Should -BeTrue
+            $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{}
         }
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
     }
