@@ -41,6 +41,7 @@
     try {
         $response = $client.SendAsync($request).GetAwaiter().GetResult()
     } catch {
+        $client.Dispose()
         throw "Maester could not reach Security & Compliance at $($baseUri.Host): $($_.Exception.GetBaseException().Message)"
     } finally {
         $request.Dispose()
