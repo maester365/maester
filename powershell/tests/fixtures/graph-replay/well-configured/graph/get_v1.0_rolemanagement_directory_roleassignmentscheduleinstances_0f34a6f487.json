@@ -39,6 +39,19 @@
           },
           "principalId": "fa4efa4e-0000-4000-8000-000000000501",
           "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10"
+        },
+        {
+          "assignmentType": "Assigned",
+          "directoryScopeId": "/",
+          "endDateTime": null,
+          "id": "assignment-fa4efa4e-0000-4000-8000-000000001310",
+          "memberType": "Direct",
+          "principal": {
+            "@odata.type": "#microsoft.graph.group",
+            "id": "fa4efa4e-0000-4000-8000-000000001310"
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000001310",
+          "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10"
         }
       ]
     }
