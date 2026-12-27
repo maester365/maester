@@ -23,6 +23,7 @@
     "CIS.M365.5.2.2.18": "Passed",
     "CIS.M365.5.2.4.6": "Passed",
     "CISA.MS.AAD.5.2": "Passed",
+    "MT.1016": "Passed",
     "MT.1041": "Skipped",
     "MT.1073": "Passed",
     "MT.1076": "Skipped",

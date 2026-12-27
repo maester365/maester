@@ -24,6 +24,8 @@
         # Switching between the tenant and a Graph fixture set (record and replay) starts with an empty cache.
         'powershell/public/services/graph/Enable-MtGraphFixture.ps1'
         'powershell/public/services/graph/Disable-MtGraphFixture.ps1'
+        # Replays a restore recipe's fixtures, then puts the caller's own fixture set back.
+        'powershell/internal/backup/Test-MtRestoreEvalScenario.ps1'
         'powershell/internal/session/Clear-ModuleVariable.ps1'
     )
 

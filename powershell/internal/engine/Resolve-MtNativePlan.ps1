@@ -307,7 +307,10 @@ function Test-MtApplicability {
     if (-not $TenantContext) { return $null }
 
     $tenantTypes = if (@($Test.TenantType).Count -gt 0) { @($Test.TenantType) } else { @('Workforce') }
-    if ($Enforce.TenantType -and $TenantContext.TenantType -ne 'Unknown' -and $TenantContext.TenantType -notin $tenantTypes) {
+    $isExternalOnlyOnWorkforce = @($Test.TenantType).Count -gt 0 -and
+        'Workforce' -notin $tenantTypes -and
+        $TenantContext.TenantType -eq 'Workforce'
+    if (($Enforce.TenantType -or $isExternalOnlyOnWorkforce) -and -not [string]::IsNullOrWhiteSpace([string]$TenantContext.TenantType) -and $TenantContext.TenantType -ne 'Unknown' -and $TenantContext.TenantType -notin $tenantTypes) {
         return & $fail 'TenantTypeMismatch' "This test applies to $($tenantTypes -join ', ') tenants; this tenant is $($TenantContext.TenantType)." 'NotSupported'
     }
     if ($Enforce.Cloud -and @($Test.Cloud).Count -gt 0 -and $TenantContext.Cloud -ne 'Unknown' -and $TenantContext.Cloud -notin $Test.Cloud) {

@@ -1,5 +1,5 @@
 {
-  "note": "CIS.M365.5.2.2.18 passes: all users, guests included, sign in again every 24 hours.",
+  "note": "CIS.M365.5.2.2.18 passes: all users, guests included, sign in again every 24 hours. MT.1016 passes: one policy requires MFA for every guest type from all external tenants.",
   "request": {
     "method": "GET",
     "uri": "beta/identity/conditionalaccess/policies",
@@ -47,6 +47,46 @@
               "value": 24
             }
           },
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeGuestsOrExternalUsers": null,
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeGuestsOrExternalUsers": {
+                "externalTenants": {
+                  "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+                  "membershipKind": "all"
+                },
+                "guestOrExternalUserTypes": "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider"
+              },
+              "includeRoles": [],
+              "includeUsers": []
+            }
+          },
+          "displayName": "Require MFA for guests",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0201",
           "state": "enabled"
         }
       ]
