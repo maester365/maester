@@ -10,7 +10,8 @@
     such account is still enabled.
 
     This check does the same: it reads every enabled user, members and guests, and fails when one of them is
-    inactive for the given number of days (35 by default). Microsoft Entra ID has no setting that disables
+    inactive for the given number of days (35 by default). It also flags accounts for which Microsoft Graph
+    records neither an interactive sign-in nor a creation date. Microsoft Entra ID has no setting that disables
     accounts by itself, so the fix is a process (an access review of inactive users, or an automation) that
     disables them.
 
@@ -19,7 +20,7 @@
     .EXAMPLE
     Test-MtDisaInactiveAccount
 
-    Returns true when every enabled user signed in within the last 35 days.
+    Returns true when no enabled account exceeds the 35-day inactivity limit.
 
     .LINK
     https://maester.dev/docs/tests/DISA.V-270204
@@ -55,12 +56,19 @@
         if ($user.accountEnabled -ne $true) { continue }
         # The STIG's audit reads the interactive sign-in only.
         $lastSignIn = Get-MtUserLastSignIn -User $user -InteractiveOnly
-        $isInactive = if ($lastSignIn) { $lastSignIn -lt $cutoff } else { $user.createdDateTime -and ([datetime]$user.createdDateTime).ToUniversalTime() -lt $cutoff }
+        # Older accounts can predate both the creation and sign-in records in Graph.
+        $isInactive = if ($lastSignIn) {
+            $lastSignIn -lt $cutoff
+        } else {
+            -not $user.createdDateTime -or ([datetime]$user.createdDateTime).ToUniversalTime() -lt $cutoff
+        }
         if ($isInactive) {
             [pscustomobject]@{
                 userPrincipalName = $user.userPrincipalName
                 UserType          = $user.userType
-                LastSignIn        = if ($lastSignIn) { $lastSignIn.ToString('yyyy-MM-dd') } else { 'Never' }
+                LastSignIn        = if ($lastSignIn) { $lastSignIn.ToString('yyyy-MM-dd') }
+                                    elseif ($user.createdDateTime) { 'Never' }
+                                    else { 'Not recorded (creation date not recorded)' }
             }
         }
     }
@@ -68,7 +76,7 @@
     $testResult = $inactive.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Every enabled user signed in within the last $MaximumInactiveDays days ($($users.Count) users checked)."
+        $testResultMarkdown = "Well done. No enabled account exceeds the $MaximumInactiveDays-day inactivity limit ($($users.Count) users checked)."
     } else {
         $shown = @($inactive | Sort-Object LastSignIn, userPrincipalName | Select-Object -First 100)
         $table = "| User | Type | Last interactive sign-in |`n| --- | --- | --- |`n"
