@@ -660,12 +660,12 @@
         {
           "Test": "CIS.M365.6.3.1",
           "Relation": "Same",
-          "Reason": "Same three roles on the default policy, found by the IsDefault flag."
+          "Reason": "Shim of MT.1041, so it checks exactly the same thing."
         },
         {
           "Test": "MT.1041",
-          "Relation": "Narrower",
-          "Reason": "Finds the default by name: if the default policy was renamed it matches nothing and passes, and if another policy was made default it checks the wrong one."
+          "Relation": "Same",
+          "Reason": "Same three roles on the default policy, found by the IsDefault flag."
         }
       ]
     },
