@@ -315,6 +315,69 @@ Describe 'Teams over REST' {
     }
 }
 
+Describe 'SharePoint Online over REST' {
+    BeforeAll {
+        if (-not (Get-Command Get-PnPTenant -ErrorAction SilentlyContinue)) {
+            function global:Get-PnPTenant { [CmdletBinding()] param() }
+            $script:removePnPStub = $true
+        }
+        $script:spoTenant = '{"SharingCapability":2,"ODBSharingCapability":3,"DefaultSharingLinkType":1,"DefaultLinkPermission":1,"FileAnonymousLinkType":2,"FolderAnonymousLinkType":0,"SharingDomainRestrictionMode":9,"LegacyAuthProtocolsEnabled":true,"EmailAttestationReAuthDays":30,"SharingAllowedDomainList":null}'
+    }
+    AfterAll {
+        if ($script:removePnPStub) { Remove-Item -Path Function:\Get-PnPTenant -ErrorAction SilentlyContinue }
+    }
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.SpoCache = @{} }
+    }
+
+    It 'keeps the token on the admin host named after the initial domain' {
+        Set-MtServiceToken -Service SharePointOnline -AccessToken (New-TestToken) -Organization 'Contoso.onmicrosoft.com'
+        InModuleScope Maester { $__MtSession.ServiceTokens['SharePointOnline'].BaseUri | Should -Be 'https://contoso-admin.sharepoint.com' }
+        Test-MtConnection -Service SharePointOnline | Should -BeTrue
+    }
+
+    It 'takes the admin host as given, and needs it or the initial domain' {
+        Set-MtServiceToken -Service SharePointOnline -AccessToken (New-TestToken) -EndpointUri 'https://fabrikam-admin.sharepoint.com/'
+        InModuleScope Maester { $__MtSession.ServiceTokens['SharePointOnline'].BaseUri | Should -Be 'https://fabrikam-admin.sharepoint.com' }
+        { Set-MtServiceToken -Service SharePointOnline -AccessToken (New-TestToken) } | Should -Throw '*initial domain*'
+        InModuleScope Maester { Get-MtServiceEndpoint -Service SharePointOnline -Environment O365USGovGCCHigh -Organization 'contoso.onmicrosoft.us' } |
+            Should -Be 'https://contoso-admin.sharepoint.us'
+    }
+
+    It 'reads the tenant settings with one GET and names the values as Get-PnPTenant does' {
+        Set-MtServiceToken -Service SharePointOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Invoke-WebRequest { [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = $script:spoTenant } }
+        Mock -ModuleName Maester Get-PnPTenant { throw 'should not be called' }
+        $tenant = Get-MtSpo
+        $tenant.SharingCapability | Should -Be 'ExternalUserAndGuestSharing'
+        $tenant.OneDriveSharingCapability | Should -Be 'ExistingExternalUserSharingOnly'
+        $tenant.DefaultSharingLinkType | Should -Be 'Direct'
+        $tenant.DefaultLinkPermission | Should -Be 'View'
+        $tenant.FileAnonymousLinkType | Should -Be 'Edit'
+        $tenant.FolderAnonymousLinkType | Should -Be 'None'
+        # A number with no known name stays a number; other values stay as sent.
+        $tenant.SharingDomainRestrictionMode | Should -Be 9
+        $tenant.LegacyAuthProtocolsEnabled | Should -BeTrue
+        $tenant.EmailAttestationReAuthDays | Should -Be 30
+        $null = Get-MtSpo
+        Should -Invoke -ModuleName Maester Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+            $Method -eq 'Get' -and $Uri -eq 'https://contoso-admin.sharepoint.com/_api/SPO.Tenant'
+        }
+    }
+
+    It 'refuses a SharePoint cmdlet with no REST form, and parameters' {
+        Set-MtServiceToken -Service SharePointOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        { Invoke-MtServiceCommand -Service SharePointOnline -Command Get-PnPSite } | Should -Throw '*no REST form*'
+        { Invoke-MtServiceCommand -Service SharePointOnline -Command Get-SPOTenant -Parameters @{ Detailed = $true } } | Should -Throw '*no parameters*'
+    }
+
+    It 'reads through PnP without a token' {
+        Mock -ModuleName Maester Get-PnPTenant { [pscustomobject]@{ SharingCapability = 'Disabled' } }
+        (Get-MtSpo).SharingCapability | Should -Be 'Disabled'
+        Should -Invoke -ModuleName Maester Get-PnPTenant -Times 1 -Exactly
+    }
+}
+
 Describe 'Test-MtTeamsAllowAllKnownDomain' {
     It 'reads the module form: a type name with AllowAllKnownDomains' {
         $value = [pscustomobject]@{}

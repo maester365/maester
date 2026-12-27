@@ -1,10 +1,13 @@
 ﻿function Get-MtSpo {
     <#
     .SYNOPSIS
-    Retrieves SharePoint Online tenant settings via PnP with session caching.
+    Retrieves SharePoint Online tenant settings, over REST or via PnP, with session caching.
 
     .DESCRIPTION
-    Returns the full SPO tenant configuration from Get-PnPTenant.
+    Returns the full SPO tenant configuration. When Maester keeps a SharePoint Online token (Connect-Maester
+    -UseRest or Set-MtServiceToken -Service SharePointOnline), it reads the SharePoint admin REST API
+    (_api/SPO.Tenant) and returns the settings shaped like Get-PnPTenant's output; otherwise it calls
+    Get-PnPTenant.
     Results are cached in $__MtSession.SpoCache for the duration of the session.
     Use -ClearCache to force a fresh retrieval.
 
@@ -34,7 +37,11 @@
 
     if ($null -eq $__MtSession.SpoCache['SpoTenant']) {
         Write-Verbose "SPO tenant settings not in cache, requesting."
-        $response = Get-PnPTenant -ErrorAction Stop
+        $response = if (Test-MtServiceRestUsable -Service SharePointOnline -ModuleCommand 'Get-PnPTenant') {
+            ConvertFrom-MtSpoTenant -Tenant (Invoke-MtServiceCommand -Service SharePointOnline -Command Get-SPOTenant | Select-Object -First 1)
+        } else {
+            Get-PnPTenant -ErrorAction Stop
+        }
         $__MtSession.SpoCache['SpoTenant'] = $response
     } else {
         Write-Verbose "SPO tenant settings in cache."

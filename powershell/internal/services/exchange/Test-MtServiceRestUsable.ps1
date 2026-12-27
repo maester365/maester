@@ -12,7 +12,7 @@
     [OutputType([bool])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')]
         [string] $Service,
 
         # The module cmdlet that can answer instead.

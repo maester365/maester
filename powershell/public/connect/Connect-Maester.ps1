@@ -147,6 +147,11 @@
 
    Preview. Signs in as an app with a certificate, for automation. The app needs the Exchange.ManageAsApp permission and an Exchange role for Exchange Online, and a Teams role for Teams.
 
+.EXAMPLE
+   Connect-Maester -Service Graph,SharePointOnline -UseRest
+
+   Preview. Reads the SharePoint Online tenant settings over the SharePoint admin REST API instead of PnP.PowerShell. The admin host is named after the tenant's initial domain; pass -SharePointAdminUrl when it is not. An app needs the SharePoint Sites.FullControl.All application permission.
+
 .LINK
    https://maester.dev/docs/commands/Connect-Maester
 #>
@@ -173,8 +178,9 @@
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
       [switch] $UseDeviceCode,
 
-      # Preview. Reads Exchange Online, Security & Compliance and Teams over REST, without their PowerShell modules:
-      # Maester signs in itself, in the browser or with -UseDeviceCode, with the modules' public client IDs.
+      # Preview. Reads Exchange Online, Security & Compliance, Teams and SharePoint Online over REST, without their
+      # PowerShell modules: Maester signs in itself, in the browser or with -UseDeviceCode, with the modules' public
+      # client IDs (for SharePoint Online, -SharePointClientId when given, else the SharePoint Online Management Shell's).
       # For app-only sign-in pass -RestClientId, -TenantId and -RestCertificate or -RestCertificateThumbprint.
       [switch] $UseRest,
 
@@ -757,7 +763,7 @@
 
       'MaesterRest' {
          if (-not $UseRest) { continue }
-         $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
+         $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
          if ($restServices.Count -eq 0) { continue }
          # Forget the earlier connection of each service first, so a failed sign-in (or a missing certificate)
          # never leaves another tenant's token answering reads.
@@ -765,8 +771,11 @@
             foreach ($name in $restServices) { $null = $__MtSession.ServiceTokens.Remove($name) }
             $__MtSession.ServiceCache = @{}
             $__MtSession.ExoCache = @{}
+            $__MtSession.SpoCache = @{}
          }
          $restParams = @{ UseDeviceCode = $UseDeviceCode }
+         if ($SharePointAdminUrl) { $restParams['SharePointAdminUrl'] = $SharePointAdminUrl }
+         if ($SharePointClientId) { $restParams['SharePointClientId'] = $SharePointClientId }
          if ($TenantId) { $restParams['TenantId'] = $TenantId }
          if ($RestOrganization) { $restParams['Organization'] = $RestOrganization }
          if ($RestComplianceEndpointUri) { $restParams['ComplianceEndpointUri'] = $RestComplianceEndpointUri }
@@ -868,7 +877,9 @@
       }
 
       'PnP.PowerShell' {
-         # SharePoint Online via PnP — must run AFTER Graph to avoid Microsoft.Graph.Core DLL conflict
+         # SharePoint Online via PnP — must run AFTER Graph to avoid Microsoft.Graph.Core DLL conflict.
+         # With -UseRest, SharePoint Online is signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          if ($Service -contains 'SharePointOnline' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to SharePoint Online via PnP'
 

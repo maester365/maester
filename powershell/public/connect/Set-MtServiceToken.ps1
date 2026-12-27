@@ -1,34 +1,38 @@
 ﻿function Set-MtServiceToken {
     <#
     .SYNOPSIS
-    Gives Maester an access token for Exchange Online, Security & Compliance or Teams, so it reads them over
-    REST without their PowerShell module.
+    Gives Maester an access token for Exchange Online, Security & Compliance, Teams or SharePoint Online, so it
+    reads them over REST without their PowerShell module.
 
     .DESCRIPTION
     Maester can read Exchange Online and Security & Compliance settings by calling their admin REST API, the
     same API the ExchangeOnlineManagement module uses, and Teams policies through the configuration API the
-    MicrosoftTeams module uses, so no module or remote PowerShell session is needed. Set-MtServiceToken keeps
-    the token for the session. Get-MtExo and the Teams checks then send their reads over REST, and
-    Test-MtConnection reports the service as connected.
+    MicrosoftTeams module uses, and SharePoint Online tenant settings through the SharePoint admin REST API
+    (_api/SPO.Tenant) instead of PnP.PowerShell, so no module or remote PowerShell session is needed.
+    Set-MtServiceToken keeps the token for the session. Get-MtExo, Get-MtSpo and the Teams checks then send
+    their reads over REST, and Test-MtConnection reports the service as connected.
 
     The token must be issued for the service's resource and carry an admin role that can read it. For
     Exchange Online and Security & Compliance in the global cloud the resource is https://outlook.office365.com,
     for example an app-only token from an app with the Exchange.ManageAsApp permission and an Exchange role
     assigned. For Teams it is 48ac35b8-9aa8-4d74-927d-1f4a14a0b239 (Skype and Teams Tenant Admin API), with
-    the Teams Administrator or Global Reader role.
+    the Teams Administrator or Global Reader role. For SharePoint Online it is the tenant's admin host, such as
+    https://contoso-admin.sharepoint.com, for example an app-only token from an app with the SharePoint
+    Sites.FullControl.All application permission, or a SharePoint Administrator's token.
 
     The token is kept in memory only, never written to disk or the report. Disconnect-Maester clears it.
     Maester does not renew it: call Set-MtServiceToken again with a new token before it expires.
 
     .PARAMETER Service
-    The service the token is for: ExchangeOnline, SecurityCompliance or Teams.
+    The service the token is for: ExchangeOnline, SecurityCompliance, Teams or SharePointOnline.
 
     .PARAMETER AccessToken
     The access token, as a SecureString.
 
     .PARAMETER Organization
     The tenant's initial domain, such as contoso.onmicrosoft.com. Exchange routes each request by this
-    domain. Required for ExchangeOnline and SecurityCompliance; not used for Teams.
+    domain. Required for ExchangeOnline and SecurityCompliance; not used for Teams. For SharePointOnline it names
+    the admin host (contoso-admin.sharepoint.com); pass it or -EndpointUri.
 
     .PARAMETER Environment
     The cloud, as Connect-ExchangeOnline names it: O365Default, O365USGovGCCHigh, O365USGovDoD or O365China.
@@ -36,7 +40,8 @@
 
     .PARAMETER EndpointUri
     The service's host, such as https://aus01b.ps.compliance.protection.outlook.com. Use it when the default
-    host for the environment is not the one your tenant answers on.
+    host for the environment is not the one your tenant answers on, or for SharePointOnline when the admin host
+    is not named after the initial domain (https://contoso-admin.sharepoint.com).
 
     .EXAMPLE
     $token = ConvertTo-SecureString $exchangeToken -AsPlainText -Force
@@ -50,13 +55,18 @@
 
     Reads Teams policies over REST, without the MicrosoftTeams module.
 
+    .EXAMPLE
+    Set-MtServiceToken -Service SharePointOnline -AccessToken $spoToken -EndpointUri https://contoso-admin.sharepoint.com
+
+    Reads the SharePoint Online tenant settings over REST, without PnP.PowerShell.
+
     .LINK
     https://maester.dev/docs/commands/Set-MtServiceToken
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')]
         [string] $Service,
 
         [Parameter(Mandatory)]
@@ -74,7 +84,7 @@
         [uri] $EndpointUri
     )
 
-    if ($Service -ne 'Teams' -and [string]::IsNullOrWhiteSpace($Organization)) {
+    if ($Service -in 'ExchangeOnline', 'SecurityCompliance' -and [string]::IsNullOrWhiteSpace($Organization)) {
         throw "-Organization is required for $Service`: pass the tenant's initial domain, such as contoso.onmicrosoft.com."
     }
 
@@ -88,7 +98,7 @@
         if ($EndpointUri.Scheme -ne 'https') { throw 'EndpointUri must be an https address.' }
         $EndpointUri.GetLeftPart([System.UriPartial]::Authority)
     } else {
-        Get-MtServiceEndpoint -Service $Service -Environment $Environment
+        Get-MtServiceEndpoint -Service $Service -Environment $Environment -Organization $Organization
     }
 
     Write-Verbose "Set-MtServiceToken: $Service on $baseUri for tenant $($claims.tid)"
@@ -111,4 +121,5 @@
     $__MtSession.OrcaCache = @{}
     $__MtSession.ServiceCache = @{}
     if ($Service -eq 'Teams') { $__MtSession.TeamsCache = @{} }
+    if ($Service -eq 'SharePointOnline') { $__MtSession.SpoCache = @{} }
 }

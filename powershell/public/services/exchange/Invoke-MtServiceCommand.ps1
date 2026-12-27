@@ -1,13 +1,15 @@
 ﻿function Invoke-MtServiceCommand {
     <#
     .SYNOPSIS
-    Runs a read-only Exchange Online, Security & Compliance or Teams cmdlet over REST, with no PowerShell
-    module.
+    Runs a read-only Exchange Online, Security & Compliance, Teams or SharePoint Online cmdlet over REST, with
+    no PowerShell module.
 
     .DESCRIPTION
     Sends the cmdlet to the service's admin REST API, the API the ExchangeOnlineManagement module uses itself,
     with the token kept by Set-MtServiceToken. A Teams Get-Cs cmdlet that reads a policy type is sent to the
-    Teams configuration API the MicrosoftTeams module uses, and takes only -Identity. Results are cached for the session like every other Maester
+    Teams configuration API the MicrosoftTeams module uses, and takes only -Identity. For SharePoint Online,
+    Get-SPOTenant (or Get-PnPTenant) reads the tenant settings from the SharePoint admin REST API, as the API
+    sends them, and takes no parameters. Results are cached for the session like every other Maester
     read, so a run reports on one snapshot of the tenant.
 
     Only Get- and Test- cmdlets run: Maester reads configuration and never changes it.
@@ -17,7 +19,7 @@
     (for Teams, every policy of the type, whatever -Identity says).
 
     .PARAMETER Service
-    ExchangeOnline, SecurityCompliance or Teams.
+    ExchangeOnline, SecurityCompliance, Teams or SharePointOnline.
 
     .PARAMETER Command
     The cmdlet to run, such as Get-AcceptedDomain.
@@ -45,7 +47,7 @@
     [OutputType([object[]], [string[]])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams')]
+        [ValidateSet('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')]
         [string] $Service,
 
         [Parameter(Mandatory, Position = 0)]
@@ -74,6 +76,11 @@
         if ($unsupported) { throw "$Command over REST takes only -Identity, not $($unsupported -join ', ')." }
         $identity = [string]$Parameters['Identity']
         $Parameters = @{}
+    } elseif ($Service -eq 'SharePointOnline') {
+        if (-not (Get-MtSpoRestPath -Command $Command)) {
+            throw "$Command has no REST form that Maester knows. Read it through PnP.PowerShell."
+        }
+        if ($Parameters.Count) { throw "$Command over REST takes no parameters." }
     }
 
     # The key holds the parameters in a fixed order, so the same read is cached once.
@@ -85,7 +92,11 @@
     if ($__MtSession.ServiceCache.ContainsKey($key)) {
         Write-Verbose "$Command ($Service) in cache."
         if ($__MtSession.RunEvents) {
-            $eventService, $eventMethod = if ($Service -eq 'Teams') { 'Teams', 'GET' } else { 'Exchange', 'POST' }
+            $eventService, $eventMethod = switch ($Service) {
+                'Teams' { 'Teams', 'GET' }
+                'SharePointOnline' { 'SharePoint', 'GET' }
+                default { 'Exchange', 'POST' }
+            }
             Send-MtRunRequestEvent -Service $eventService -Method $eventMethod -Path $Command -FromCache
         }
         $pages = $__MtSession.ServiceCache[$key]
