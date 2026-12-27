@@ -83,6 +83,9 @@
         throw "You are connected to tenant $($context.TenantId), not $TenantId. Connect to the test tenant, or pass its id."
     }
 
+    # Under Enable-MtGraphFixture the run goes to an emulated tenant: useful to test the eval, but it proves nothing about Graph.
+    $emulated = [bool]$__MtSession.GraphFixture
+    if ($emulated) { Write-Warning 'Graph replay or emulation is on (Enable-MtGraphFixture): the eval runs against it, not Microsoft Graph, and its report says so.' }
     $recipes = Get-MtRestoreRecipe
     $types = if ($Type) { $Type } else { @($recipes.Values | Where-Object { $_.Eval } | ForEach-Object Type | Sort-Object) }
     $runId = [datetime]::UtcNow.ToString('yyyyMMddTHHmmssZ', [cultureinfo]::InvariantCulture)
@@ -139,7 +142,7 @@
         $scenarioRoot = Join-Path -Path $runFolder -ChildPath 'scenarios'
         foreach ($r in $results) {
             foreach ($capture in $r.Captures) {
-                $written = Write-MtRestoreEvalScenario -Root $scenarioRoot -Type $r.Type -Capture $capture -Sanitizer $sanitizer -AuthType $authType -Confirm:$false
+                $written = Write-MtRestoreEvalScenario -Root $scenarioRoot -Type $r.Type -Capture $capture -Sanitizer $sanitizer -AuthType $authType -Emulated:$emulated -Confirm:$false
                 $offline = if ($written.Folder) { @(Test-MtRestoreEvalScenario -Folder $written.Folder) } else { @() }
                 $scenarios.Add([pscustomobject]@{ Type = $r.Type; Name = $written.Name; Folder = $written.Folder; Leftovers = $written.Leftovers; Offline = $offline })
             }
@@ -151,6 +154,7 @@
     $null = $report.AppendLine('## Maester restore eval report').AppendLine()
     $null = $report.AppendLine("- Maester $version, PowerShell $($PSVersionTable.PSVersion), $authType sign-in")
     $null = $report.AppendLine("- Run $runId")
+    if ($emulated) { $null = $report.AppendLine('- **Against an emulated tenant (Enable-MtGraphFixture), not Microsoft Graph: this run is not evidence of what Graph accepts.**') }
     $null = $report.AppendLine("- Licences: $(if ($skus) { $skus -join ', ' } else { 'not read' })").AppendLine()
     $null = $report.AppendLine('| Type | Eval | Result | Detail |').AppendLine('| --- | --- | --- | --- |')
     $cell = { param([string] $text) ($sanitizer.Sanitize($text) -replace '\|', '\|' -replace '\r?\n', ' ') }
@@ -174,7 +178,7 @@
         $utf8 = [System.Text.UTF8Encoding]::new($false)
         [System.IO.File]::WriteAllText((Join-Path -Path $runFolder -ChildPath 'eval-report.md'), $report.ToString(), $utf8)
         $json = [ordered]@{
-            formatVersion = '1.0.0'; runId = $runId; maesterVersion = $version; authType = $authType; licences = @($skus)
+            formatVersion = '1.0.0'; runId = $runId; emulated = $emulated; maesterVersion = $version; authType = $authType; licences = @($skus)
             types = @($results | ForEach-Object { [ordered]@{ type = $_.Type; status = $_.Status; error = $sanitizer.Sanitize([string]$_.Error); seconds = $_.Seconds
                         evals = @($_.Evals | ForEach-Object { [ordered]@{ id = $_.Id; title = $_.Title; result = $_.Result; detail = $sanitizer.Sanitize([string]$_.Detail); differences = @($_.Differences) } }) } })
             transcript = @($transcript | ForEach-Object { [ordered]@{ method = $_.Method; path = $sanitizer.Sanitize([string]$_.Path); status = $_.Status; body = $sanitizer.Sanitize([string]$_.Body); response = $sanitizer.Sanitize([string]$_.Response) } })

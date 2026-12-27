@@ -70,20 +70,30 @@
     }
 
     # Reads the object until the test says it is as expected in three reads in a row, or the time is up; returns the
-    # last read. Graph's replicas can answer with the state before a write for a few seconds after it, so one read
-    # that shows the write does not mean the next one will.
+    # last read, and sets $read.Settled to whether the three reads agreed. Graph's replicas can answer with the state
+    # before a write for a few seconds after it, so one read that shows the write does not mean the next one will.
+    $read = @{ Settled = $false }
     $readUntil = {
         param([string] $ObjectKey, [scriptblock] $Until, [int] $Seconds = $VerifySeconds)
         $deadline = [datetime]::UtcNow.AddSeconds($Seconds)
         $inRow = 0
+        $read.Settled = $false
         while ($true) {
             $json = Read-MtRestoreLiveObject -Entry $entry -Key $ObjectKey
             $inRow = if (& $Until $json) { $inRow + 1 } else { 0 }
-            if ($inRow -ge 3 -or [datetime]::UtcNow -ge $deadline) { return $json }
+            if ($inRow -ge 3) { $read.Settled = $true; return $json }
+            if ([datetime]::UtcNow -ge $deadline) { return $json }
             Start-Sleep -Seconds 2
         }
     }
     $isRestored = { param($json) @(& $differences $json).Count -eq 0 }
+    # A restore passes only when the object read back equal three times in a row.
+    $restoredDiff = {
+        param([string] $ObjectKey)
+        $diff = @(& $differences (& $readUntil $ObjectKey $isRestored))
+        if (-not $diff.Count -and -not $read.Settled) { $diff = @("(it read back as restored, but not three times in a row within $VerifySeconds seconds)") }
+        $diff
+    }
 
     $differences = {
         param([string] $Live)
@@ -143,8 +153,9 @@
 
         # The test object, and the user it holds as a child.
         $response = Send-MtRestoreRequest -Method POST -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
-        if ($response.Status -ge 300) { throw "Could not create the test object: Graph answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
+        if ($response.Status -lt 200 -or $response.Status -ge 300) { throw "Could not create the test object: Graph answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
         $key = [string]($response.Body | ConvertFrom-Json).id
+        if ([string]::IsNullOrWhiteSpace($key)) { throw 'Graph created the test object but did not return its id; clean up finds it by its name.' }
         $created.Add($key)
         $child = if ($eval.Child) { @($recipe.Children | Where-Object Property -EQ $eval.Child)[0] } else { $null }
         if ($child) {
@@ -175,7 +186,7 @@
         if ($change.Status -ge 300) { throw "Could not change the test object: $($change.Status) $($change.Body)" }
         $changed = & $readUntil $key { param($json) @(& $differences $json).Count -gt 0 }
         $run = & $restore 'live-r2-one-property' 'R2' 'Changed after the backup by the eval: the restore sends one PATCH with that property.' @{ objects = @($changed) }
-        $diff = & $differences (& $readUntil $key $isRestored)
+        $diff = & $restoredDiff $key
         $bad = & $failedSteps $run
         & $addEval 'L1' 'Round trip, update' $(if (-not $bad -and -not $diff -and @($run.Results).Count) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
         $left = & $planWrites
@@ -188,13 +199,18 @@
             if ($removed.Status -ge 300) { throw "Could not remove the user from the test object: $($removed.Status) $($removed.Body)" }
             $isWithout = { param($json) $json -and -not ([string]$json).Contains([string]$users[0]) }
             $without = & $readUntil $key $isWithout
-            if (-not (& $isWithout $without)) {
+            if (-not $read.Settled) {
                 # Without a visible removal the restore has nothing to add back, and L4 would pass without testing it.
                 & $addEval 'L4' "Children ($($child.Property))" 'Skipped' "The removed $($child.Property -replace 's$') still showed after $VerifySeconds seconds." @()
             } else {
                 $run = & $restore "live-r4-$($child.Property)-removed" 'R4' "A $($child.Property -replace 's$') removed after the backup is added back." @{ objects = @($without) }
                 $back = & $readUntil $key $hasChild
-                $bad = & $failedSteps $run
+                $backSettled = $read.Settled
+                $bad = @(& $failedSteps $run)
+                # The restore must have sent the add, and Graph must have accepted it.
+                $accepted = @($captures[$captures.Count - 1].Writes | Where-Object { $_.Method -eq 'POST' -and [string]$_.Path -eq $addPath -and $_.Status -ge 200 -and $_.Status -lt 300 })
+                if (-not $accepted.Count) { $bad += "Graph did not accept an add of the $($child.Property -replace 's$')" }
+                if (-not $backSettled) { $bad += "the $($child.Property -replace 's$') did not read back three times in a row" }
                 & $addEval 'L4' "Children ($($child.Property))" $(if (-not $bad -and @($run.Results).Count -and (& $hasChild $back)) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') @()
             }
         }
@@ -224,7 +240,7 @@
             $step = @($rows | Where-Object { $_.Key -eq $key -and $_.Action -ne 'noChange' })[0]
             if ($step -and $step.Action -eq 'undelete') {
                 $run = & $restore 'live-r3-deleted-undelete' 'R3' 'Deleted after the backup: it is restored from the recycle bin with its id.' @{ objects = @(); deleted = @($backupJson) }
-                $diff = & $differences (& $readUntil $key $isRestored)
+                $diff = & $restoredDiff $key
                 $bad = & $failedSteps $run
                 & $addEval 'L2' 'Round trip, undelete' $(if (-not $bad -and -not $diff) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
             } else {
@@ -252,7 +268,7 @@
                 $run = & $restore 'live-r3-deleted-recreate' 'R3' 'Deleted after the backup and gone from the recycle bin: it is recreated with a new id.' @{ objects = @() }
                 $newKey = @($run.Results | Where-Object { $_.Action -eq 'create' -and $_.LiveKey } | ForEach-Object LiveKey)[0]
                 if ($newKey) { $created.Add([string]$newKey) }
-                $diff = if ($newKey) { & $differences (& $readUntil $newKey $isRestored) } else { @('(nothing was created)') }
+                $diff = if ($newKey) { & $restoredDiff $newKey } else { @('(nothing was created)') }
                 $bad = @(& $failedSteps $run)
                 & $addEval 'L2' 'Round trip, recreate' $(if (-not $bad -and -not $diff) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
                 $left = & $planWrites
@@ -266,8 +282,12 @@
         $cleanup = [System.Collections.Generic.List[string]]::new()
         try {
             $reported = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-            foreach ($k in $created) {
-                foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key $k -Confirm:$false)) { $cleanup.Add($p); $null = $reported.Add($k) }
+            foreach ($k in @($created | Where-Object { $_ })) {
+                try {
+                    foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key $k -Confirm:$false)) { $cleanup.Add($p); $null = $reported.Add($k) }
+                } catch {
+                    $cleanup.Add("Could not remove test object $k`: $($_.Exception.Message)"); $null = $reported.Add($k)
+                }
             }
             Start-Sleep -Seconds $(if ($created.Count) { 5 } else { 0 })
             $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe
@@ -275,7 +295,11 @@
             $untracked = @($after.Eval | Where-Object { -not $created.Contains([string]$_.Id) -and ([string]$_.DisplayName).StartsWith($name, [System.StringComparison]::Ordinal) })
             if ($untracked.Count) {
                 foreach ($leftover in $untracked) {
-                    foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key ([string]$leftover.Id) -Confirm:$false)) { $cleanup.Add($p) }
+                    try {
+                        foreach ($p in @(Remove-MtRestoreEvalObject -Recipe $recipe -Key ([string]$leftover.Id) -Confirm:$false)) { $cleanup.Add($p) }
+                    } catch {
+                        $cleanup.Add("Could not remove test object $($leftover.Id)`: $($_.Exception.Message)")
+                    }
                 }
                 Start-Sleep -Seconds 5
                 $after = Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe

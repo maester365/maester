@@ -182,7 +182,9 @@ namespace Maester.Engine.Backup.Restore
         private readonly Dictionary<string, string> _ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // An email address or user principal name in a domain that is not already a fake one, and a tenant's initial
         // domain: caught even when the tenant's domains could not be read.
-        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        // The domain of an address whose local part the email pattern did not take, such as one with a JSON escape in it.
+        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex InitialDomain = new Regex(@"(?<![A-Za-z0-9-])[A-Za-z0-9-]+\.onmicrosoft\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -278,6 +280,7 @@ namespace Maester.Engine.Backup.Restore
                 }
                 return fake;
             });
+            result = AtDomain.Replace(result, m => IsFakeAddress(m.Value) ? m.Value : "@contoso.example");
             return result;
         }
 
@@ -313,6 +316,10 @@ namespace Maester.Engine.Backup.Restore
             foreach (Match m in Email.Matches(text))
             {
                 if (!IsFakeAddress(m.Value)) found.Add(m.Value);
+            }
+            foreach (Match m in AtDomain.Matches(text))
+            {
+                if (!IsFakeAddress(m.Value)) found.Add(m.Groups[1].Value);
             }
             foreach (var p in _text)
             {

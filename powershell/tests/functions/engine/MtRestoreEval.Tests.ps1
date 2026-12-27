@@ -92,8 +92,16 @@ Describe 'MtRestoreEvalSanitizer' {
         $clean.b | Should -Be 'contoso.onmicrosoft.example'
         $clean.c | Should -Be $clean.a
         $clean.d | Should -Be 'someone@contoso.example'
-        @($s.Leftovers('mail jane@northwind-real.com at northwindreal.onmicrosoft.com')) | Should -Be @('jane@northwind-real.com', 'northwindreal.onmicrosoft.com')
+        @($s.Leftovers('mail jane@northwind-real.com at northwindreal.onmicrosoft.com')) | Should -Be @('jane@northwind-real.com', 'northwind-real.com', 'northwindreal.onmicrosoft.com')
         @($s.Leftovers('someone@contoso.example')).Count | Should -Be 0
+    }
+
+    It 'keeps JSON valid when an address holds an escape, and leaves @odata keys alone' {
+        $clean = $s.Sanitize('{"@odata.type":"#microsoft.graph.group","d":"alice\u002Bops@northwind-real.com"}')
+        $parsed = $clean | ConvertFrom-Json
+        $parsed.'@odata.type' | Should -Be '#microsoft.graph.group'
+        $parsed.d | Should -BeLike '*@contoso.example'
+        @($s.Leftovers($clean)).Count | Should -Be 0
     }
 
     It 'lists what still looks real' {
