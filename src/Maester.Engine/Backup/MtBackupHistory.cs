@@ -19,7 +19,9 @@ namespace Maester.Engine.Backup
         /// <remarks>
         /// <para>A version is a run of snapshots that hold the object with the same <c>contentHash</c>, so a change to
         /// a volatile property alone (such as <c>modifiedDateTime</c>) does not start a new version. A content hash
-        /// that comes back after another one starts a new version.</para>
+        /// that comes back after another one starts a new version. Two content hashes whose objects differ in no path once
+        /// the volatile properties of both envelopes are left out (a property that became volatile between the two
+        /// snapshots) are the same version; the version takes the newer hash.</para>
         /// <para>Only snapshots that read the object's type in full (status <c>complete</c> or <c>partial</c>, as
         /// <see cref="MtBackupDiff.IsComparable"/>) say anything about it. In such a snapshot an object that is not
         /// listed was removed: the version before ends, and its <see cref="MtBackupObjectVersion.RemovedInSnapshotId"/>
@@ -92,6 +94,15 @@ namespace Maester.Engine.Backup
 
                 if (found.Name != null) name = found.Name;
                 lastSeenScope = scope;
+                // Hashes that differ only because a property became volatile between the two snapshots (the
+                // catalogue grew its volatile list) are the same version: the objects differ in no compared path.
+                string[] changedPaths = null;
+                if (current != null && !removedSinceCurrent &&
+                    !string.Equals(current.ContentHash, found.ContentHash, StringComparison.Ordinal))
+                {
+                    changedPaths = MtBackupDiff.ChangedPaths(store.ReadObject(current.LastSha256), store.ReadObject(found.Sha256));
+                    if (changedPaths.Length == 0) current.ContentHash = found.ContentHash;
+                }
                 if (current != null && !removedSinceCurrent &&
                     string.Equals(current.ContentHash, found.ContentHash, StringComparison.Ordinal))
                 {
@@ -122,7 +133,7 @@ namespace Maester.Engine.Backup
                 else
                 {
                     next.Change = MtBackupChangeKind.Changed;
-                    next.Paths = MtBackupDiff.ChangedPaths(store.ReadObject(current.LastSha256), store.ReadObject(found.Sha256));
+                    next.Paths = changedPaths;
                 }
                 versions.Add(next);
                 versionSnapshots.Add(new List<string> { info.SnapshotId });

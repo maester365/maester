@@ -38,7 +38,9 @@ a test names:
 | 12 | Require MFA for all users turned to report-only (`state`: `enabledForReportingButNotEnforced`) |
 | 13 | SharePoint sharing widened to external users and guests |
 
-The compliance policies' `version` goes up every day and is not volatile, so each one shows as changed every day.
+The compliance policies' `version` goes up every day, as Intune raises it on every write. It is volatile (as in the catalogue), so
+a compliance policy shows as changed only on the days its settings change (5 and 11): the daily bump tests that volatile
+properties are left out of the comparison.
 
 ## expected.json
 
