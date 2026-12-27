@@ -1215,7 +1215,7 @@
                 @{ Name = 'Tests'; Expression = { $_.Tests -join '; ' } },
                 @{ Name = 'Sources'; Expression = { $_.Sources -join '; ' } },
                 @{ Name = 'Facts'; Expression = { @($_.Facts | Where-Object { $_ } | ForEach-Object { "$($_.Name): $($_.Value)" }) -join '; ' } } |
-                    ConvertTo-Csv -NoTypeInformation
+                    ConvertTo-Csv -NoTypeInformation | ConvertTo-MtRedactedSecret
                 if ($redactNonHtml) {
                     # Piped so the replacement regex is built once, not once per row.
                     $output = @($output | ConvertTo-MtRedactedReportContent -ReplacementMap $userIdentityReplacements)
