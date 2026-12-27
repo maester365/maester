@@ -39,16 +39,28 @@
 
     Write-Verbose 'Test-MtCisThirdPartyAndCustomApps: Checking the Teams org-wide app settings'
 
+    # The org-wide app settings have no REST read in Maester yet, so a Teams connection over REST alone
+    # (Set-MtServiceToken) can't answer this test.
+    if (-not (Get-Command Get-M365UnifiedTenantSettings -ListImported -ErrorAction SilentlyContinue)) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'This test reads the org-wide app settings through the MicrosoftTeams module. Connect to Teams with Connect-Maester -Service Teams.'
+        return $null
+    }
+
     try {
         $tenantSettings = @(Get-M365UnifiedTenantSettings -SettingNames GlobalApp, PrivateApp -ErrorAction Stop)
     } catch {
+        # The module is imported (or auto-loaded) but not connected: a Teams connection over REST alone.
+        if ($_.Exception.Message -match 'Connect-MicrosoftTeams') {
+            Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'This test reads the org-wide app settings through the MicrosoftTeams module. Connect to Teams with Connect-Maester -Service Teams.'
+            return $null
+        }
         if ($_.Exception.Message -match '(?i)(application[- ]based|app[- ]only|application authentication).{0,100}(not supported|unsupported)|(not supported|unsupported).{0,100}(application[- ]based|app[- ]only|application authentication)') {
             Add-MtTestResultDetail -SkippedBecause NotSupportedAppPermission
             return $null
         }
         throw
     }
-    $customAppSetting = Get-CsTeamsSettingsCustomApp
+    $customAppSetting = Invoke-MtTeamsCommand -Command Get-CsTeamsSettingsCustomApp
 
     $thirdParty = ($tenantSettings | Where-Object { $_.SettingName -eq 'GlobalApp' } | Select-Object -First 1).SettingValue
     $custom = ($tenantSettings | Where-Object { $_.SettingName -eq 'PrivateApp' } | Select-Object -First 1).SettingValue

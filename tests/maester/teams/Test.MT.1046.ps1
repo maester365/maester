@@ -26,7 +26,7 @@
     [OutputType([bool])]
     param()
 
-    $TeamsMeetingPolicyGlobal = Get-CsTeamsMeetingPolicy | Where-Object { $_.Identity -eq "Global" }
+    $TeamsMeetingPolicyGlobal = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy | Where-Object { $_.Identity -eq "Global" }
     Write-Verbose "Found Global Teams Meeting policy ``$($TeamsMeetingPolicyGlobal.Identity)``"
     $portalLink_MeetingPolicy = "https://admin.teams.microsoft.com/policies/meetings"
 

@@ -103,7 +103,7 @@
 
     # Get application access policies
     try {
-        $appAccessPolicies = Get-ApplicationAccessPolicy -ErrorAction Stop |
+        $appAccessPolicies = Invoke-MtExoCommand -Command Get-ApplicationAccessPolicy |
             Where-Object { $_.AccessRight -eq 'RestrictAccess' }
     } catch {
         # Exchange REST preserves the server exception type even when its message is localized.

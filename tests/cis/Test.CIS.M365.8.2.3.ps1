@@ -38,11 +38,11 @@
 
     Write-Verbose 'Test-MtCisCommunicateInitiateExternalTeamsUsers: Checking if external unmanaged Teams users cannot initiate conversations'
 
-    $federation = Get-CsTenantFederationConfiguration
+    $federation = Invoke-MtTeamsCommand -Command Get-CsTenantFederationConfiguration
     $orgSetting = $federation.AllowTeamsConsumerInbound
     $policySetting = $null
     if ($orgSetting -ne $false) {
-        $externalAccessPolicy = Get-CsExternalAccessPolicy -Identity Global
+        $externalAccessPolicy = Invoke-MtTeamsCommand -Command Get-CsExternalAccessPolicy -Identity Global
         $policySetting = $externalAccessPolicy.EnableTeamsConsumerInbound
     }
     $testResult = $orgSetting -eq $false -or $policySetting -eq $false

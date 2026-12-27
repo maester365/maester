@@ -38,11 +38,11 @@
 
     Write-Verbose 'Test-MtCisCommunicateWithUnmanagedTeamsUsers: Checking if communication with unmanaged Teams users is disabled'
 
-    $federation = Get-CsTenantFederationConfiguration
+    $federation = Invoke-MtTeamsCommand -Command Get-CsTenantFederationConfiguration
     $orgSetting = $federation.AllowTeamsConsumer
     $policySetting = $null
     if ($orgSetting -ne $false) {
-        $externalAccessPolicy = Get-CsExternalAccessPolicy -Identity Global
+        $externalAccessPolicy = Invoke-MtTeamsCommand -Command Get-CsExternalAccessPolicy -Identity Global
         $policySetting = $externalAccessPolicy.EnableTeamsConsumerAccess
     }
     $testResult = $orgSetting -eq $false -or $policySetting -eq $false

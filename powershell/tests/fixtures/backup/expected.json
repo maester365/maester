@@ -10,33 +10,6 @@
             "state"
           ],
           "type": "global-secure-access/forwarding-profile"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -54,33 +27,6 @@
             "authenticationMethodConfigurations[2].state"
           ],
           "type": "entra/authentication-method-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -98,33 +44,6 @@
             "countriesAndRegions[3]"
           ],
           "type": "entra/named-location-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -142,33 +61,6 @@
             "state"
           ],
           "type": "entra/conditional-access-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -187,29 +79,10 @@
         },
         {
           "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
           "paths": [
-            "firewallEnabled",
-            "version"
+            "firewallEnabled"
           ],
           "type": "intune/device-compliance-policy"
         }
@@ -227,33 +100,6 @@
           "name": "Require phishing-resistant MFA for admins",
           "paths": [],
           "type": "entra/conditional-access-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -280,33 +126,6 @@
             "assignments[0]"
           ],
           "type": "intune/configuration-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -331,33 +150,6 @@
             "minimumPinLength"
           ],
           "type": "intune/app-protection-policy-ios"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -375,33 +167,6 @@
             "conditions.users.excludeUsers[2]"
           ],
           "type": "entra/conditional-access-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -428,33 +193,6 @@
             "settings[1].settingInstance.choiceSettingValue.value"
           ],
           "type": "intune/configuration-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -469,26 +207,7 @@
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
           "paths": [
-            "osMinimumVersion",
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
+            "osMinimumVersion"
           ],
           "type": "intune/device-compliance-policy"
         }
@@ -508,33 +227,6 @@
             "state"
           ],
           "type": "entra/conditional-access-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
         }
       ],
       "from": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
@@ -544,33 +236,6 @@
     },
     {
       "changes": [
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000191",
-          "name": "Windows 11 baseline compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000192",
-          "name": "iOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
-        {
-          "change": "Changed",
-          "key": "c0a7e1f2-0000-4000-8000-000000000193",
-          "name": "macOS compliance",
-          "paths": [
-            "version"
-          ],
-          "type": "intune/device-compliance-policy"
-        },
         {
           "change": "Changed",
           "key": "",
@@ -3076,7 +2741,7 @@
           "  \"id\": \"c0a7e1f2-0000-4000-8000-000000000191\","
         ],
         [
-          12,
+          2,
           "  \"osMinimumVersion\": \"10.0.22621\","
         ],
         [
@@ -3089,11 +2754,7 @@
         ],
         [
           1,
-          "  \"secureBootEnabled\": true,"
-        ],
-        [
-          14,
-          "  \"version\": 14"
+          "  \"secureBootEnabled\": true"
         ],
         [
           1,
@@ -3106,170 +2767,25 @@
       "versions": [
         {
           "change": "Added",
-          "contentHash": "8b5e8676323665af11c3cb71d4d4e7adb64adfcc8e612db0f725542f21fa0826",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "firstSnapshotId": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
+          "lastSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "paths": [],
           "removedInSnapshotId": null,
-          "snapshotCount": 1,
+          "snapshotCount": 11,
           "version": 1
         },
         {
           "change": "Changed",
-          "contentHash": "4d7a0292f83c4094cebb29cee0396e05fdaad0d606afb5c8cdc28b13a5e5d300",
-          "firstSnapshotId": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 2
-        },
-        {
-          "change": "Changed",
-          "contentHash": "4ce3e1c424308c925e12cc430ceb7489cebf352be9b057380494866a377fee93",
-          "firstSnapshotId": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 3
-        },
-        {
-          "change": "Changed",
-          "contentHash": "36ba6855438e585666fcd4e34f87997bec28eb0c425517c0b092a1d15e0e36db",
-          "firstSnapshotId": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 4
-        },
-        {
-          "change": "Changed",
-          "contentHash": "749be1269833fa9c7579ebe4e4debee5883cb458d522bc7a7e549b5970c26dee",
-          "firstSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 5
-        },
-        {
-          "change": "Changed",
-          "contentHash": "664e7ed91d3480aa72c4030c4f801827ea9284034e6974beb69c3c0fba61ae3e",
-          "firstSnapshotId": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 6
-        },
-        {
-          "change": "Changed",
-          "contentHash": "346ffae13679607fa84bcc98d6a8399057ee2192cef35a9fb56c1cbeacbb937d",
-          "firstSnapshotId": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 7
-        },
-        {
-          "change": "Changed",
-          "contentHash": "0b98f191fa42b1e9ea3ae6f14399ee93d47dab072f2158e3bd9cd4433f574399",
-          "firstSnapshotId": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 8
-        },
-        {
-          "change": "Changed",
-          "contentHash": "84c5b85d71b5581c7a193cc09410b9409458cfc000ef236088595bae4c91da6c",
-          "firstSnapshotId": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 9
-        },
-        {
-          "change": "Changed",
-          "contentHash": "ff984e3f4dedbfda035b73cad53869418451c452bdf3d40b3e67907c90fcdd7d",
-          "firstSnapshotId": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 10
-        },
-        {
-          "change": "Changed",
-          "contentHash": "d80123fd56190638bf251d7423491786762d99e6a16920842c38e1fcef77af91",
-          "firstSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 11
-        },
-        {
-          "change": "Changed",
-          "contentHash": "e4c96dcb0f878a9a644afeb763d8e86b25ed28e3dcd20ddfd9fe5cdf4de85d16",
+          "contentHash": "091f9fab924fb57b60335788eabad55613a731914fbd18838d7b35f61305d97d",
           "firstSnapshotId": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "osMinimumVersion",
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 12
-        },
-        {
-          "change": "Changed",
-          "contentHash": "eb46bd87cf272c2fe64c52a6d70476d1b99b957fab51049711ab00fca0c106bf",
-          "firstSnapshotId": "20261213T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261213T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 13
-        },
-        {
-          "change": "Changed",
-          "contentHash": "21fb13519839907a30c4a021cf4c85183afab9650222a972a93187cfe0a70336",
-          "firstSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "lastSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "paths": [
-            "version"
+            "osMinimumVersion"
           ],
           "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 14
+          "snapshotCount": 3,
+          "version": 2
         }
       ]
     },
@@ -3341,11 +2857,7 @@
         ],
         [
           1,
-          "  \"securityBlockJailbrokenDevices\": true,"
-        ],
-        [
-          14,
-          "  \"version\": 14"
+          "  \"securityBlockJailbrokenDevices\": true"
         ],
         [
           1,
@@ -3358,169 +2870,13 @@
       "versions": [
         {
           "change": "Added",
-          "contentHash": "d0797400cd54ac185285fba67ca54c58267b8cc37c07f228db7773fdd8b352fd",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "firstSnapshotId": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
+          "lastSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "paths": [],
           "removedInSnapshotId": null,
-          "snapshotCount": 1,
+          "snapshotCount": 14,
           "version": 1
-        },
-        {
-          "change": "Changed",
-          "contentHash": "fe1efe22020e4f4d2a32e57ff3b91159bd7d6a5363c4273d46b3404d53bca956",
-          "firstSnapshotId": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 2
-        },
-        {
-          "change": "Changed",
-          "contentHash": "73d5722abc7092d25f5e7f2345fdfea3dfb19a420aa61e3915712c9795658aa7",
-          "firstSnapshotId": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 3
-        },
-        {
-          "change": "Changed",
-          "contentHash": "853f879a6036b3ab4332cd147719675fcf507915ad04210590026726d817a659",
-          "firstSnapshotId": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 4
-        },
-        {
-          "change": "Changed",
-          "contentHash": "919fe01de4ff5a30e3705645dd33dc9652f57560ea109874a930be6856d9d5b0",
-          "firstSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 5
-        },
-        {
-          "change": "Changed",
-          "contentHash": "ef5ed098814edd7223bdc74a0830554a93da7ea23dad437be3944a07749dbcac",
-          "firstSnapshotId": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 6
-        },
-        {
-          "change": "Changed",
-          "contentHash": "6c6a07ea59d4d8ad09c0107ea08c104b106bdc66c19401b43f731f3efa77a2e5",
-          "firstSnapshotId": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 7
-        },
-        {
-          "change": "Changed",
-          "contentHash": "7f894e3c28ff6255d830230ce827d5059ac70df017763fd38abdc14ae4cfe2a9",
-          "firstSnapshotId": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 8
-        },
-        {
-          "change": "Changed",
-          "contentHash": "90c4dbb01dfcc714d9892b6715ff4ad178b95fee6210646a84074a1d687be560",
-          "firstSnapshotId": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 9
-        },
-        {
-          "change": "Changed",
-          "contentHash": "91e3b8d6bcf042d5096cd617bc4906435b4170c4fdf573acbfaebf8ee1fff820",
-          "firstSnapshotId": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 10
-        },
-        {
-          "change": "Changed",
-          "contentHash": "e07038d7c8d91c98165a1d489972cf1b791ddcff18cdf1fe83de4a7a8fadc253",
-          "firstSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 11
-        },
-        {
-          "change": "Changed",
-          "contentHash": "f05763bb0c0c3894625e3ff46f9ae43b80e079d2948acbd32f3715cf44521cf4",
-          "firstSnapshotId": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 12
-        },
-        {
-          "change": "Changed",
-          "contentHash": "9d7f44959304d9f2fd691e7fda0da4fa82bbb5ebaf30faf95e39941feb0e9cec",
-          "firstSnapshotId": "20261213T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261213T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 13
-        },
-        {
-          "change": "Changed",
-          "contentHash": "2585440a8e7c47fa00eeed03cc4ef588a8cfb4d31d9b86bec7e3692aa47af4ac",
-          "firstSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 14
         }
       ]
     },
@@ -3575,7 +2931,7 @@
           "  \"displayName\": \"macOS compliance\","
         ],
         [
-          6,
+          2,
           "  \"firewallEnabled\": true,"
         ],
         [
@@ -3588,11 +2944,7 @@
         ],
         [
           1,
-          "  \"systemIntegrityProtectionEnabled\": true,"
-        ],
-        [
-          14,
-          "  \"version\": 14"
+          "  \"systemIntegrityProtectionEnabled\": true"
         ],
         [
           1,
@@ -3605,170 +2957,25 @@
       "versions": [
         {
           "change": "Added",
-          "contentHash": "969b62d769479494f0870ad73977d58ce85572a3b7b2ee017a6b57cdfd7b0c4b",
+          "contentHash": "b8284e377d85c84beea9bf7fdfd0d913f083a9960cc0233dc8e92206168299aa",
           "firstSnapshotId": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261201T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
+          "lastSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "paths": [],
           "removedInSnapshotId": null,
-          "snapshotCount": 1,
+          "snapshotCount": 5,
           "version": 1
         },
         {
           "change": "Changed",
-          "contentHash": "59f1425be3b2da87bf72d972b3aa10b1e4acd57df3ae8d69f41abb98ed144545",
-          "firstSnapshotId": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261202T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 2
-        },
-        {
-          "change": "Changed",
-          "contentHash": "4a06b089db20ef1c1a3c8d433ea56ec965098cb24ae0b0ba5efef8eca543906f",
-          "firstSnapshotId": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261203T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 3
-        },
-        {
-          "change": "Changed",
-          "contentHash": "5a15ea3a84352f28f08a708cdf988bd09a8c510f0346b3093da1c2504cd6351f",
-          "firstSnapshotId": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261204T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 4
-        },
-        {
-          "change": "Changed",
-          "contentHash": "386342d578013e3720cf2c20bd2cb5b8190c4647cc52ac57222442d6d313bc48",
-          "firstSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261205T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 5
-        },
-        {
-          "change": "Changed",
-          "contentHash": "3971504cfb1bf0d65c052dd9066a74b5b9c262841ea3ffc88f58f8e37036c611",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "firstSnapshotId": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261206T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "firewallEnabled",
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 6
-        },
-        {
-          "change": "Changed",
-          "contentHash": "682bf4ecaa6e7cf81299aef538168759e41b23dd5a9a6cc9bd8673c569014c4d",
-          "firstSnapshotId": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261207T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 7
-        },
-        {
-          "change": "Changed",
-          "contentHash": "95b2e308879b9181c28ef125e82044d5c575bfbcb3472d6e16573d76923f6ce1",
-          "firstSnapshotId": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261208T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 8
-        },
-        {
-          "change": "Changed",
-          "contentHash": "c1f0495d9738fbcc5fd90fd9d98db27ff9c1a47d483026d947e961196fb9903c",
-          "firstSnapshotId": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261209T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 9
-        },
-        {
-          "change": "Changed",
-          "contentHash": "da045c455841b7d58afe105cc8c28df99c689dceb5c95f8d65a0d7510fa2aab5",
-          "firstSnapshotId": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261210T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 10
-        },
-        {
-          "change": "Changed",
-          "contentHash": "d57254bf7a450b6c12b27015940a5692c3cb99b2a372c89ab60a04b0fac10722",
-          "firstSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261211T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 11
-        },
-        {
-          "change": "Changed",
-          "contentHash": "65f78590bdb7f9a3003a68f9ac753dc1db000c7aaf989dbd341dfa32fba9b0b3",
-          "firstSnapshotId": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261212T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 12
-        },
-        {
-          "change": "Changed",
-          "contentHash": "7ba1d61bc1a7944c285d8fcb9ed94307c9cd045f996534e63b209d002972454c",
-          "firstSnapshotId": "20261213T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "lastSnapshotId": "20261213T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
-          "paths": [
-            "version"
-          ],
-          "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 13
-        },
-        {
-          "change": "Changed",
-          "contentHash": "770b117343943b984a27feb4da8bdc1e382c0508ee310b290206f46b87503f57",
-          "firstSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "lastSnapshotId": "20261214T021000Z_c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70",
           "paths": [
-            "version"
+            "firewallEnabled"
           ],
           "removedInSnapshotId": null,
-          "snapshotCount": 1,
-          "version": 14
+          "snapshotCount": 9,
+          "version": 2
         }
       ]
     },
@@ -4160,24 +3367,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "8b5e8676323665af11c3cb71d4d4e7adb64adfcc8e612db0f725542f21fa0826",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "80ab70fd0854927ac09b70a483977f6ba39642376cafecfec2efb5273c998c1a",
+          "sha256": "03ac51eacdcccc5f0117c07ae79bc26b2c2cc78da31abb4eb24810dcff05bff7",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "d0797400cd54ac185285fba67ca54c58267b8cc37c07f228db7773fdd8b352fd",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "d2fc079178f85c37abc52bc50b2b0e980ab803ceb9e6e7e41b1ea2df97b30a1e",
+          "sha256": "dae40b6c670aee14aab233c76d5233974ad5ae1a396fec25e61690fac9ab7930",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "969b62d769479494f0870ad73977d58ce85572a3b7b2ee017a6b57cdfd7b0c4b",
+          "contentHash": "b8284e377d85c84beea9bf7fdfd0d913f083a9960cc0233dc8e92206168299aa",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "e2781fa8d94dca7ed4b816446573cd037a2b8b93d05cfb2b35ed492cf8c55364",
+          "sha256": "f5ffd5a32ed0f5ee650eeb942b93a042461fee28eab8260ad7d035c29016351c",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -4419,24 +3626,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "4d7a0292f83c4094cebb29cee0396e05fdaad0d606afb5c8cdc28b13a5e5d300",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "1feaa854f23bb3a1c8701ded1b0fe82b249b61c4b8c2fa4b58d688e1e5a7541b",
+          "sha256": "e96ed4b7c39b0e1a9ac2ca3011c5f9c69d1d3f27c563dc9bece8f951a9c22290",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "fe1efe22020e4f4d2a32e57ff3b91159bd7d6a5363c4273d46b3404d53bca956",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "eb405ca65b1b5fee1d4203fc2cdfa4bc4e2434e139a4f11cba1bc375d4d00265",
+          "sha256": "d9bac7ff2f93f37bb30c327358bc7fda13eb871380cfe1b0d554cc8f74ef2301",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "59f1425be3b2da87bf72d972b3aa10b1e4acd57df3ae8d69f41abb98ed144545",
+          "contentHash": "b8284e377d85c84beea9bf7fdfd0d913f083a9960cc0233dc8e92206168299aa",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "109e38264412418a3a99e111ca8a919061e109f0811fe27761ab0120c6af3a30",
+          "sha256": "cd1d5522cf2bf2f63ff31c00f27729063d3c996d8fa454382d0273884f6a8bdb",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -4678,24 +3885,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "4ce3e1c424308c925e12cc430ceb7489cebf352be9b057380494866a377fee93",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "bde955f9236bfe456dae0f1e875335847b17812c6c96a7476546d44a2617536c",
+          "sha256": "5845b9e2584aa1f7ab52083b5668c0775360093fa23be911dde6b3a7206251ce",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "73d5722abc7092d25f5e7f2345fdfea3dfb19a420aa61e3915712c9795658aa7",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "46fd27b40fea8963b00ed1ef5aa74a66ebbf76df5195c90d779effce465f4afd",
+          "sha256": "8b38aa7918660df269768810d453c190ab36090a46d7227730928f9d50e01118",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "4a06b089db20ef1c1a3c8d433ea56ec965098cb24ae0b0ba5efef8eca543906f",
+          "contentHash": "b8284e377d85c84beea9bf7fdfd0d913f083a9960cc0233dc8e92206168299aa",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "727fcf75152154c96ed72db257b681247e93f33452dc5c980a8322d8ccaa4589",
+          "sha256": "901ae0b15ad8d9ac1b99536b10f4f82762d6ecbe7926c3aed4a19e814ce9b065",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -4937,24 +4144,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "36ba6855438e585666fcd4e34f87997bec28eb0c425517c0b092a1d15e0e36db",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "99a26663374377e16694b7f2eea5d3a83ea6704d9354050c49bd9ac99c5dbf58",
+          "sha256": "79cd5f441fba1326aa41d599fc90a55f8aefd84bb9db781dac2ef554ec79a49b",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "853f879a6036b3ab4332cd147719675fcf507915ad04210590026726d817a659",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "c907378bacd95f27e1c2628ffad79725cd70d6b72ccf5ef9de31bb1e3d40c3f7",
+          "sha256": "4c38503e8d7c65ccab44089b534e70d38a9dbe396b7335b261d4a9225c50c090",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "5a15ea3a84352f28f08a708cdf988bd09a8c510f0346b3093da1c2504cd6351f",
+          "contentHash": "b8284e377d85c84beea9bf7fdfd0d913f083a9960cc0233dc8e92206168299aa",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "45e4a725ce76ca99244a2ea095519f4e7d26d4fe1216e93ef74fe4d10ea193e0",
+          "sha256": "ce0ce2787f716f64dc88b0d57147dc9314fcb81f64615eed357d072967d1fa0b",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -5196,24 +4403,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "749be1269833fa9c7579ebe4e4debee5883cb458d522bc7a7e549b5970c26dee",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "3096cb21207f105511d7051b390e71bb205718bfe95cbb6570c366cb085439fd",
+          "sha256": "21f834f4b6e2b81abc7b37a678e7f4ebde0f75f9d4a5dfb12eb2bfe2c4c01cce",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "919fe01de4ff5a30e3705645dd33dc9652f57560ea109874a930be6856d9d5b0",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "99b53ab1892f3c26a005429f473bc095cfcc742b91b9dc688bb5eaf345fd633e",
+          "sha256": "a8bc98656de801f04e69f0dad11e098cf84b28200d9f37a3d1df319628084099",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "386342d578013e3720cf2c20bd2cb5b8190c4647cc52ac57222442d6d313bc48",
+          "contentHash": "b8284e377d85c84beea9bf7fdfd0d913f083a9960cc0233dc8e92206168299aa",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "519bfe444426afe403c83cbd2425b87eea8b196e05ecd4dba81e154bbd1165e3",
+          "sha256": "09ce2c54290a9e7312e6ee9b3e668474b0a052fb3cd4940e1527e55deb9125fd",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -5462,24 +4669,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "664e7ed91d3480aa72c4030c4f801827ea9284034e6974beb69c3c0fba61ae3e",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "4632c786b6bcb05237e075fe957640c503b7928af09014f3e075b9466b9b480c",
+          "sha256": "d13b03bededa7fe2cab4ef6ab06315fd9e2dd5d28ad59e91097fb213593944e5",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "ef5ed098814edd7223bdc74a0830554a93da7ea23dad437be3944a07749dbcac",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "cfcc54bb63db1b5b6dbef89674ab669924b78536da4d7fca58479414323ac0f8",
+          "sha256": "1b95d61985a76dde2e1117f75258cc1d3f7c87a3b344655d172bb0842f662fec",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "3971504cfb1bf0d65c052dd9066a74b5b9c262841ea3ffc88f58f8e37036c611",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "304736f62e47a776c80f649750698692b23a43ffd0426e4393b88c15077ea15c",
+          "sha256": "dce5f5f75af4f998f0fb7613476ee59517f0215a4b847ad80762fdf73ac5cbc0",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -5735,24 +4942,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "346ffae13679607fa84bcc98d6a8399057ee2192cef35a9fb56c1cbeacbb937d",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "5fee581d8d0321eea1c63595f848c16b6d60502a8ea927746d0b74a8a7394a7b",
+          "sha256": "04009ad1b7749908eb207facbb26ae11fcf9870d765f24c46b9858744e2b4780",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "6c6a07ea59d4d8ad09c0107ea08c104b106bdc66c19401b43f731f3efa77a2e5",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "46beb72f043679fc3f7b128f0770576bddfb1b1d33933710403376cada5699d2",
+          "sha256": "1d1aaa7b2eece904386dc858586ab19fe0382602eb95cd084fcfa080bf007311",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "682bf4ecaa6e7cf81299aef538168759e41b23dd5a9a6cc9bd8673c569014c4d",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "f84d35a676639d1c4ed74e42407339e2c7723aae06b38cfb39fd899842a7fd95",
+          "sha256": "04e440d3e347dc0b837ab1a6bffe591ee606ee749f3c9db64329d046994d9b3e",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -6008,24 +5215,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "0b98f191fa42b1e9ea3ae6f14399ee93d47dab072f2158e3bd9cd4433f574399",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "03c69121176d1b8151d3e9191da3c72c39eed7ec11aba4c55e61c9d2fbeb425e",
+          "sha256": "df57cad7a67858c758e99b6e780b3d40ee10e678ca39b562a4a54b279c94b374",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "7f894e3c28ff6255d830230ce827d5059ac70df017763fd38abdc14ae4cfe2a9",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "d1fe86749f610aaecf929c1a1055c563ebab028b0825460cfcdb4bf2d8045929",
+          "sha256": "4eeff4bc2f5a26f4f5393928525b0bc3016ecb9b0438e6bfaaf1e59e90a79568",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "95b2e308879b9181c28ef125e82044d5c575bfbcb3472d6e16573d76923f6ce1",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "95b32dcfd42eb8f69cc3e896cac4a26f9b949746f9432a4d6b8eeea96b15188b",
+          "sha256": "dcb9544ee9f7e29c1bb0f81c3abcc8636956b3d9a0e999f03c0ba6c9d58cff75",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -6274,24 +5481,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "84c5b85d71b5581c7a193cc09410b9409458cfc000ef236088595bae4c91da6c",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "84a0984517e0bc1402ed36593801b552d147247ff9c0f78afe39dbe747229a74",
+          "sha256": "d98939f242170361134fd7220ceae82420042c7b6c827a959fbf10a6b6861bd5",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "90c4dbb01dfcc714d9892b6715ff4ad178b95fee6210646a84074a1d687be560",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "ef3942d5e9d7f3e1c1f793cf4e80de8af9f67ed3488a594a7afd2786854e2997",
+          "sha256": "9d8a78f001f699b06cf01c957f8242198cad18198a88ffe23cfc8e0f4b061139",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "c1f0495d9738fbcc5fd90fd9d98db27ff9c1a47d483026d947e961196fb9903c",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "f3cff927c0e82c4864160bc143bebe78048eb293f58af643e8ea706d15ad02e2",
+          "sha256": "359fb018d8c9041ae26cf9c8bb170156e8f03b7e1c113b3fd87172ed496b75b4",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -6540,24 +5747,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "ff984e3f4dedbfda035b73cad53869418451c452bdf3d40b3e67907c90fcdd7d",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "df9c196fcd1d6f3ac3046f3bb6ccba3a06c55fc3deb029dfb78497f539de3926",
+          "sha256": "387d450f40e44b1f118b09c1544d8db2994fe12cf711834641ae171efaeb5b12",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "91e3b8d6bcf042d5096cd617bc4906435b4170c4fdf573acbfaebf8ee1fff820",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "105e18886495636f650a2f712e0fb9ab287abef6d0902b21947c40d5c79dca9e",
+          "sha256": "845833315facc5cafb386fa421279ecf4720d0cb4b553a94d1154db20ca300f5",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "da045c455841b7d58afe105cc8c28df99c689dceb5c95f8d65a0d7510fa2aab5",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "a53b7598a1221aead615b92098d9bca2f4986ae0c390cf5bca434e57156bb5c6",
+          "sha256": "c5e7761c226a712fea0a43b645961db16111485fc455ef1b6032f6dedc71c557",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -6806,24 +6013,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "d80123fd56190638bf251d7423491786762d99e6a16920842c38e1fcef77af91",
+          "contentHash": "1319df1c0db5b9b8bc98f2f021f93d2e8901d4fcb31456f1e58c6e017f0d7f67",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "63190c2dd783db5b46aef49edfc26816aee192f307d83e32a28d11a0564cd593",
+          "sha256": "5b89d0a87ab1981d5d79a8840b5df6e852198bb7996be1528e49b647231aaa6c",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "e07038d7c8d91c98165a1d489972cf1b791ddcff18cdf1fe83de4a7a8fadc253",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "4fde3f69b848d7924a126a076289a53867a98844fc4136275652425a23263b58",
+          "sha256": "1904dc4e0d896ba8de0945216806eb0c280a1ae9f37d3ff2591a4ba7ee91b877",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "d57254bf7a450b6c12b27015940a5692c3cb99b2a372c89ab60a04b0fac10722",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "b2c4477fdd9596ed382c8ff3b3ca7abfd1ab2ee95932de2cf5e080077cfe6a64",
+          "sha256": "869f632eebf919d4c5bc23a4575d0fb4bd271d30ee978beda7ad3a5d79e42e65",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -7072,24 +6279,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "e4c96dcb0f878a9a644afeb763d8e86b25ed28e3dcd20ddfd9fe5cdf4de85d16",
+          "contentHash": "091f9fab924fb57b60335788eabad55613a731914fbd18838d7b35f61305d97d",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "d3aed34161a434f63d7be174b75d6964e4cfb8312a5a056fd0e87e7b3fb7a139",
+          "sha256": "482de687b65ed724144d98b8e053580b78ef031126f4103c9c47a5f8e35cb969",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "f05763bb0c0c3894625e3ff46f9ae43b80e079d2948acbd32f3715cf44521cf4",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "1b8c5226ba5902a4ef22a157e78eac17bdef57ce115119ae38eb7d56dd1babe6",
+          "sha256": "3b3498cd068f58730d0034a60d869202fb9c05db0f9283a0bc398c96d865c3b1",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "65f78590bdb7f9a3003a68f9ac753dc1db000c7aaf989dbd341dfa32fba9b0b3",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "19ca1b853da74a52d346e17cdd4678b5d062da85f7bff5acdd28a74b78a25ec7",
+          "sha256": "9e8f03b005710ea0b8452ed34befa57c224290bf7c1ba95065dfa8226fba4ebd",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -7338,24 +6545,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "eb46bd87cf272c2fe64c52a6d70476d1b99b957fab51049711ab00fca0c106bf",
+          "contentHash": "091f9fab924fb57b60335788eabad55613a731914fbd18838d7b35f61305d97d",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "48384ae84b48295ecf5db79bb1f4e7f8e7c45055395bf7527ca7919ad0b27742",
+          "sha256": "4c3b0e452e10b671106245f479621411f38b2f37beb3177643d263375e6dbd72",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "9d7f44959304d9f2fd691e7fda0da4fa82bbb5ebaf30faf95e39941feb0e9cec",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "b8a213269313d252e46adb0a34dd69a65b2ed88fe3d620ba59f6edfc08b71ea1",
+          "sha256": "0e5063e09ef5c99c84a3cda0f7646c524426ff73e0b8bf07f49a2e88a27d692e",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "7ba1d61bc1a7944c285d8fcb9ed94307c9cd045f996534e63b209d002972454c",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "b0800bd071147f74f6d5589cf56a08098317ef0b9a17197b6f153ec27213b8a7",
+          "sha256": "d48e8f98d90883979d5ca7545769031d2572f0e108a41bccf733b4ce2a2a98a7",
           "type": "intune/device-compliance-policy"
         },
         {
@@ -7604,24 +6811,24 @@
           "type": "intune/device-and-app-management-assignment-filter"
         },
         {
-          "contentHash": "21fb13519839907a30c4a021cf4c85183afab9650222a972a93187cfe0a70336",
+          "contentHash": "091f9fab924fb57b60335788eabad55613a731914fbd18838d7b35f61305d97d",
           "key": "c0a7e1f2-0000-4000-8000-000000000191",
           "name": "Windows 11 baseline compliance",
-          "sha256": "73391fd2e43b14659c6aab24a0b6ec163a63a171350666e974abb482ed969885",
+          "sha256": "6cb461b4e02ced41c29ec7e49ff27a38a28f2151c27410e7417059d7446fd6ed",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "2585440a8e7c47fa00eeed03cc4ef588a8cfb4d31d9b86bec7e3692aa47af4ac",
+          "contentHash": "38738da7f1cd658297f4396826a743633b9e1d2df2ea2848a7421aa36f13d569",
           "key": "c0a7e1f2-0000-4000-8000-000000000192",
           "name": "iOS compliance",
-          "sha256": "99199d06b8e3cd26c29a8623a8a42442d0aecc362e3bcd01c326fd97c34cf9e9",
+          "sha256": "00fa850f9a68717d60fec5467c9d4fc150beb129cf7bfa738962c7bb2ff2babe",
           "type": "intune/device-compliance-policy"
         },
         {
-          "contentHash": "770b117343943b984a27feb4da8bdc1e382c0508ee310b290206f46b87503f57",
+          "contentHash": "e466204b05853d6e6980b19d20a1c086d4e499400ba6023ac806facd85dda66f",
           "key": "c0a7e1f2-0000-4000-8000-000000000193",
           "name": "macOS compliance",
-          "sha256": "7e04c9d2f0efa2929882de790fc4fe12e4dc5e02933cacb722f716e48046d27c",
+          "sha256": "3c59f010397c9c8264cd10889af88a2d90282e3bdbcca9cf9f949ba49dc1045a",
           "type": "intune/device-compliance-policy"
         },
         {

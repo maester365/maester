@@ -35,7 +35,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsMeetingChatAnonymous: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.MeetingChatEnabledType
     $testResult = $setting -in @('EnabledExceptAnonymous', 'EnabledInMeetingOnlyForAllExceptAnonymous', 'Disabled')
 

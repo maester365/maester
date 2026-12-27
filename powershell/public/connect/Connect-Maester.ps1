@@ -137,6 +137,16 @@
 
    Connects to Microsoft Graph and to the service of an installed Maester Pack, through the pack's connector. Get-MtConnector lists the services of the installed packs.
 
+.EXAMPLE
+   Connect-Maester -Service Graph,ExchangeOnline,SecurityCompliance,Teams -UseRest
+
+   Preview. Connects to Microsoft Graph, then signs in to Exchange Online, Security & Compliance and Teams with Maester's own sign-in, so the tests read them over REST without the ExchangeOnlineManagement and MicrosoftTeams modules.
+
+.EXAMPLE
+   Connect-Maester -Service ExchangeOnline,Teams -UseRest -TenantId $tenantId -RestClientId $appId -RestCertificate $certificate -RestOrganization contoso.onmicrosoft.com
+
+   Preview. Signs in as an app with a certificate, for automation. The app needs the Exchange.ManageAsApp permission and an Exchange role for Exchange Online, and a Teams role for Teams.
+
 .LINK
    https://maester.dev/docs/commands/Connect-Maester
 #>
@@ -162,6 +172,27 @@
       # If specified, the cmdlet will use the device code flow to authenticate to Graph and Azure.
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
       [switch] $UseDeviceCode,
+
+      # Preview. Reads Exchange Online, Security & Compliance and Teams over REST, without their PowerShell modules:
+      # Maester signs in itself, in the browser or with -UseDeviceCode, with the modules' public client IDs.
+      # For app-only sign-in pass -RestClientId, -TenantId and -RestCertificate or -RestCertificateThumbprint.
+      [switch] $UseRest,
+
+      # With -UseRest: the client ID of the app that signs in with a certificate.
+      [string] $RestClientId,
+
+      # With -UseRest: the app's certificate, with its private key.
+      [System.Security.Cryptography.X509Certificates.X509Certificate2] $RestCertificate,
+
+      # With -UseRest: the thumbprint of the app's certificate in the CurrentUser or LocalMachine My store.
+      [ValidatePattern('^[0-9A-Fa-f]{40}$')]
+      [string] $RestCertificateThumbprint,
+
+      # With -UseRest: the tenant's initial domain, such as contoso.onmicrosoft.com. Read from Microsoft Graph when not given.
+      [string] $RestOrganization,
+
+      # With -UseRest: the Security & Compliance host, when the tenant does not answer on the default one.
+      [uri] $RestComplianceEndpointUri,
 
       # The environment to connect to. Default is Global. Supported values include China, Germany, Global, USGov, USGovDoD.
       [ValidateSet('China', 'Germany', 'Global', 'USGov', 'USGovDoD')]
@@ -289,7 +320,8 @@
 
    # Use an explicit module processing order so Microsoft Graph always connects before PnP.PowerShell.
    # This avoids relying on Get-ModuleImportOrder, which may reorder modules by bundled DLL version.
-   $OrderedImport = @('Az.Accounts', 'ExchangeOnlineManagement', 'Microsoft.Graph.Authentication', 'MicrosoftTeams', 'PnP.PowerShell')
+   # MaesterRest (Connect-Maester -UseRest) runs after Graph, which tells it the tenant's initial domain.
+   $OrderedImport = @('Az.Accounts', 'ExchangeOnlineManagement', 'Microsoft.Graph.Authentication', 'MaesterRest', 'MicrosoftTeams', 'PnP.PowerShell')
    switch ($OrderedImport) {
 
       'Az.Accounts' {
@@ -516,6 +548,8 @@
       }
 
       'ExchangeOnlineManagement' {
+         # With -UseRest, Exchange Online and Security & Compliance are signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          $exchangeModuleInstalled = $true
          if ($Service -contains 'ExchangeOnline' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Exchange Online'
@@ -721,7 +755,62 @@
          }
       }
 
+      'MaesterRest' {
+         if (-not $UseRest) { continue }
+         $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
+         if ($restServices.Count -eq 0) { continue }
+         # Forget the earlier connection of each service first, so a failed sign-in (or a missing certificate)
+         # never leaves another tenant's token answering reads.
+         if ($__MtSession.ServiceTokens) {
+            foreach ($name in $restServices) { $null = $__MtSession.ServiceTokens.Remove($name) }
+            $__MtSession.ServiceCache = @{}
+            $__MtSession.ExoCache = @{}
+         }
+         $restParams = @{ UseDeviceCode = $UseDeviceCode }
+         if ($TenantId) { $restParams['TenantId'] = $TenantId }
+         if ($RestOrganization) { $restParams['Organization'] = $RestOrganization }
+         if ($RestComplianceEndpointUri) { $restParams['ComplianceEndpointUri'] = $RestComplianceEndpointUri }
+         $restCertificate = $RestCertificate
+         if (-not $restCertificate -and $RestCertificateThumbprint) {
+            $restCertificate = @('Cert:\CurrentUser\My', 'Cert:\LocalMachine\My' | ForEach-Object {
+                  Get-Item -LiteralPath "$_\$RestCertificateThumbprint" -ErrorAction SilentlyContinue
+               }) | Select-Object -First 1
+            if (-not $restCertificate) {
+               foreach ($name in $restServices) { Add-ConnectionResult -Name $name -Status 'Failed' -Details "No certificate with thumbprint $RestCertificateThumbprint in the CurrentUser or LocalMachine My store" }
+               continue
+            }
+         }
+         if ($restCertificate) {
+            $restParams['Certificate'] = $restCertificate
+            $restParams['ClientId'] = $RestClientId
+         }
+         # Teams follows -TeamsEnvironmentName when it is given, as the module path does; otherwise Exchange's cloud.
+         $restTeamsEnvironment = if ($TeamsEnvironmentName) {
+            @{ TeamsGCCH = 'O365USGovGCCHigh'; TeamsDOD = 'O365USGovDoD'; TeamsChina = 'O365China' }[$TeamsEnvironmentName]
+         }
+         if (-not $restTeamsEnvironment) { $restTeamsEnvironment = $ExchangeEnvironmentName }
+         $restGroups = if ($restTeamsEnvironment -eq $ExchangeEnvironmentName) {
+            , @{ Service = $restServices; Environment = $ExchangeEnvironmentName }
+         } else {
+            @(
+               @{ Service = @($restServices | Where-Object { $_ -ne 'Teams' }); Environment = $ExchangeEnvironmentName }
+               @{ Service = @($restServices | Where-Object { $_ -eq 'Teams' }); Environment = $restTeamsEnvironment }
+            ) | Where-Object { $_.Service.Count -gt 0 }
+         }
+         foreach ($group in $restGroups) {
+            try {
+               foreach ($result in (Connect-MtServiceRest @restParams -Service $group.Service -Environment $group.Environment)) {
+                  Add-ConnectionResult -Name $result.Name -Status $result.Status -Details $result.Details
+               }
+            } catch {
+               foreach ($name in $group.Service) { Add-ConnectionResult -Name $name -Status 'Failed' -Details (Get-ErrorSummary $_) }
+            }
+         }
+      }
+
       'MicrosoftTeams' {
+         # With -UseRest, Teams is signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          if ($Service -contains 'Teams' -or $Service -contains 'All') {
             $teamsEnvironment = if ($TeamsEnvironmentName) { $TeamsEnvironmentName } else {
                @{ O365USGovGCCHigh = 'TeamsGCCH'; O365USGovDoD = 'TeamsDOD'; O365China = 'TeamsChina' }[$ExchangeEnvironmentName]

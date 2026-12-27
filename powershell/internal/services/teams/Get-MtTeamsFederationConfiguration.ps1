@@ -5,7 +5,7 @@
     param()
 
     if (-not $__MtSession.TeamsCache.ContainsKey('FederationConfigurations')) {
-        $__MtSession.TeamsCache['FederationConfigurations'] = @(Get-CsTenantFederationConfiguration -ErrorAction Stop)
+        $__MtSession.TeamsCache['FederationConfigurations'] = @(Invoke-MtTeamsCommand -Command Get-CsTenantFederationConfiguration)
     }
 
     $configurations = @($__MtSession.TeamsCache['FederationConfigurations'])

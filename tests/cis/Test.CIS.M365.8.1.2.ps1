@@ -40,7 +40,7 @@
     )
 
     Write-Verbose 'Test-MtCisTeamsEmailToChannelDisabled: Checking the Global Teams client configuration'
-    $clientConfig = Get-CsTeamsClientConfiguration -Identity Global
+    $clientConfig = Invoke-MtTeamsCommand -Command Get-CsTeamsClientConfiguration -Identity Global
     $setting = $clientConfig.AllowEmailIntoChannel
     # RestrictedSenderList holds the accepted SMTP domains as one string separated by semicolons.
     $domains = @(([string]$clientConfig.RestrictedSenderList) -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
