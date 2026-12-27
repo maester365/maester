@@ -80,7 +80,7 @@
     # whether its token still works, so each answer is reported as it comes.
     $services = [ordered]@{}
     $probed = @{}
-    $graphReplay = $__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -eq 'Replay'
+    $graphReplay = $__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -in 'Replay', 'Emulate'
     foreach ($name in $Service) {
         $canonical = Resolve-MtServiceName -Name $name -Registry $registry
         if (-not $canonical) { continue }

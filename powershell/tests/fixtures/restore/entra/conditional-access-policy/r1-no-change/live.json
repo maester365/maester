@@ -1,0 +1,113 @@
+{
+  "objects": [
+    {
+      "type": "entra/conditional-access-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000c001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000c001",
+        "displayName": "Block legacy sign-in outside the office",
+        "state": "enabledForReportingButNotEnforced",
+        "conditions": {
+          "users": {
+            "includeUsers": [
+              "All"
+            ],
+            "excludeUsers": [],
+            "includeGroups": [],
+            "excludeGroups": [
+              "fa4efa4e-0000-4000-8000-00000000d001"
+            ]
+          },
+          "applications": {
+            "includeApplications": [
+              "All"
+            ],
+            "excludeApplications": []
+          },
+          "locations": {
+            "includeLocations": [
+              "All"
+            ],
+            "excludeLocations": [
+              "fa4efa4e-0000-4000-8000-00000000b001"
+            ]
+          },
+          "clientAppTypes": [
+            "exchangeActiveSync",
+            "other"
+          ]
+        },
+        "grantControls": {
+          "operator": "OR",
+          "builtInControls": [
+            "block"
+          ]
+        },
+        "modifiedDateTime": "2026-12-20T00:00:00Z"
+      }
+    },
+    {
+      "type": "entra/named-location-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000b001",
+      "object": {
+        "@odata.type": "#microsoft.graph.ipNamedLocation",
+        "id": "fa4efa4e-0000-4000-8000-00000000b001",
+        "displayName": "Contoso office",
+        "isTrusted": true,
+        "ipRanges": [
+          {
+            "@odata.type": "#microsoft.graph.iPv4CidrRange",
+            "cidrAddress": "203.0.113.0/24"
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000d001",
+        "displayName": "Contoso break-glass exclusions",
+        "description": "Accounts excluded from Conditional Access",
+        "mailNickname": "cabreakglass",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [
+          "fa4efa4e-0000-4000-8000-00000000a001",
+          "fa4efa4e-0000-4000-8000-00000000a002"
+        ],
+        "owners": [
+          "fa4efa4e-0000-4000-8000-00000000a003"
+        ]
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a001",
+        "displayName": "Break Glass One",
+        "userPrincipalName": "break.glass.one@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Break Glass Two",
+        "userPrincipalName": "break.glass.two@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a003",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a003",
+        "displayName": "Identity Admin",
+        "userPrincipalName": "identity.admin@contoso.example"
+      }
+    }
+  ]
+}

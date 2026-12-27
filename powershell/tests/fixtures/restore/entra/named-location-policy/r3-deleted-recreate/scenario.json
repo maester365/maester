@@ -1,0 +1,18 @@
+{
+  "name": "r3-deleted-recreate",
+  "eval": "R3",
+  "description": "The location is gone and not in the recycle bin: a POST without read-only properties, and a new id.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/named-location-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000b001"
+    }
+  ],
+  "apply": true
+}
