@@ -321,6 +321,23 @@
             $script:TestResult | Should -Match 'PIM-eligible role assignments were not checked'
         }
 
+        It 'keeps the direct role and adds a note when role-assignable groups cannot be read' {
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @(
+                        [pscustomobject]@{ principalId = 'user-2'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' },
+                        [pscustomobject]@{ principalId = 'group-1'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' }
+                    )
+                    EligibleChecked = $true
+                }
+            }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'groups' }
+
+            Test-MtEntraUnremediatedMediumRiskUser | Should -BeFalse
+            $script:TestResult | Should -Match '1 of them hold a privileged directory role'
+            $script:TestResult | Should -Match 'roles held through a group may be missing'
+        }
+
         It 'still reports the users when role assignments cannot be read' {
             Mock -ModuleName Maester Get-MtDirectoryRoleAssignment { throw 'Forbidden' }
 
