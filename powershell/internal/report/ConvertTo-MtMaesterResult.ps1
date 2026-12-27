@@ -754,8 +754,9 @@ function New-MtResultConfig {
     foreach ($t in @(Get-MtTestCatalog)) { if ($t.Id) { $catalog[$t.Id] = $t } }
     $settings = foreach ($row in $Rows) {
         $entry = [ordered]@{ Id = $row.Id; Title = $row.Title; Severity = $row.Severity }
-        $default = if ($row.ParentId -and $catalog.ContainsKey($row.ParentId)) { $catalog[$row.ParentId].Severity } elseif ($catalog.ContainsKey($row.Id)) { $catalog[$row.Id].Severity } else { $null }
-        if ($default) { $entry.DefaultSeverity = $default }
+        $catalogEntry = if ($row.ParentId -and $catalog.ContainsKey($row.ParentId)) { $catalog[$row.ParentId] } elseif ($catalog.ContainsKey($row.Id)) { $catalog[$row.Id] } else { $null }
+        if ($catalogEntry -and $catalogEntry.Severity) { $entry.DefaultSeverity = $catalogEntry.Severity }
+        if ($catalogEntry -and $catalogEntry.Title -and $catalogEntry.Title -ne $row.Title) { $entry.DefaultTitle = $catalogEntry.Title }
         $user = if ($RunConfig.TestSettingsHash -and $RunConfig.TestSettingsHash.ContainsKey($row.Id)) { $RunConfig.TestSettingsHash[$row.Id] } else { $null }
         if ($user) {
             foreach ($p in $user.PSObject.Properties) { if ($p.Name -notin 'Id', 'Title', 'Severity') { $entry[$p.Name] = $p.Value } }
