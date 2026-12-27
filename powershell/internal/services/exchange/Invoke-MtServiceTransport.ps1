@@ -105,12 +105,22 @@
             }
             $pages.Add($content)
 
+            # Only the top-level @odata.nextLink matters, however deep the rows are. Teams answers with a bare
+            # array, which has no next page. A page that is not JSON fails the read rather than end it early.
             $next = $null
             try {
-                # Teams answers with a bare array, which has no next page.
-                $json = $content | ConvertFrom-Json -Depth 5 -ErrorAction Stop
-                if ($json -isnot [array]) { $next = [string]$json.'@odata.nextLink' }
-            } catch { $next = $null }
+                $document = [System.Text.Json.JsonDocument]::Parse($content)
+            } catch {
+                throw [System.Net.Http.HttpRequestException]::new("$Command`: the service answered with a page that is not JSON.")
+            }
+            try {
+                $nextProperty = [System.Text.Json.JsonElement]::new()
+                if ($document.RootElement.ValueKind -eq [System.Text.Json.JsonValueKind]::Object -and
+                    $document.RootElement.TryGetProperty('@odata.nextLink', [ref]$nextProperty) -and
+                    $nextProperty.ValueKind -eq [System.Text.Json.JsonValueKind]::String) {
+                    $next = $nextProperty.GetString()
+                }
+            } finally { $document.Dispose() }
             if ($next) {
                 $nextUri = [uri]$next
                 # Never send the token to another host than the one the connection names.

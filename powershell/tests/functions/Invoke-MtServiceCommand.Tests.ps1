@@ -417,12 +417,52 @@ Describe 'Access tokens stay out of errors and reports' {
 
     It 'redacts bearer values and JSON Web Tokens from report text' {
         InModuleScope Maester {
-            $text = '{"Authorization":"Bearer abc.def-ghi","raw":"eyJhbGciOiJub25lIn0.eyJ0aWQiOiJ4In0.c2ln","Message":"keep me"}'
+            $text = '{"Authorization":"Bearer abc.def-ghi.jklmnopqrstuvwxyz","raw":"eyJhbGciOiJub25lIn0.eyJ0aWQiOiJ4In0.c2ln","Message":"keep me"}'
             $redacted = ConvertTo-MtRedactedSecret -Content $text
             $redacted | Should -Not -Match 'abc\.def'
             $redacted | Should -Not -Match 'eyJhbGci'
             $redacted | Should -Match 'keep me'
             $redacted | Should -Match 'Bearer \[redacted token\]'
         }
+    }
+
+    It 'redacts Markdown-escaped tokens and keeps prose about bearer tokens' {
+        InModuleScope Maester {
+            $escaped = ConvertTo-Json -InputObject 'token: eyJhbGci\_OiJub25lIn0.eyJ0aWQi\_OiJ4In0.c2\_ln end' -Compress
+            ConvertTo-MtRedactedSecret -Content $escaped | Should -Not -Match 'eyJ'
+            ($escaped | ConvertTo-MtRedactedSecret | ConvertFrom-Json) | Should -Match 'end$'
+            ConvertTo-MtRedactedSecret -Content 'Session tokens are bearer tokens. Finding: Bearer token' |
+                Should -Be 'Session tokens are bearer tokens. Finding: Bearer token'
+        }
+    }
+
+    It 'reads the next page however deep the rows are' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        $script:pageCount = 0
+        Mock -ModuleName Maester Invoke-WebRequest {
+            $script:pageCount++
+            $content = if ($script:pageCount -eq 1) {
+                '{"value":[{"Name":"a","Conditions":{"a":{"b":{"c":{"d":{"e":1}}}}}}],"@odata.nextLink":"https://outlook.office365.com/adminapi/beta/x/InvokeCommand?$skiptoken=2"}'
+            } else { '{"value":[{"Name":"b"}]}' }
+            [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = $content }
+        }
+        (Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-TransportRule).Name | Should -Be @('a', 'b')
+    }
+}
+
+Describe 'Test-MtOrcaMdoAvailable over REST' {
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
+    }
+
+    It 'is false when the service refuses the read, and fails the read on a server error' {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        $script:refused = InModuleScope Maester { New-MtServiceError -Command Get-AtpPolicyForO365 -StatusCode 400 -Content '' }
+        $script:serverError = InModuleScope Maester { New-MtServiceError -Command Get-AtpPolicyForO365 -StatusCode 503 -Content '' }
+        Mock -ModuleName Maester Invoke-MtServiceTransport { throw $script:refused }
+        InModuleScope Maester { Test-MtOrcaMdoAvailable } | Should -BeFalse
+        InModuleScope Maester { $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
+        Mock -ModuleName Maester Invoke-MtServiceTransport { throw $script:serverError }
+        { InModuleScope Maester { Test-MtOrcaMdoAvailable } } | Should -Throw
     }
 }

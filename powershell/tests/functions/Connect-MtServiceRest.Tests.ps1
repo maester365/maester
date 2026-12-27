@@ -29,6 +29,7 @@ Describe 'Connect-MtServiceRest' {
         [MtFakeTokenBroker]::Calls.Clear()
         Mock -ModuleName Maester Get-MtAuthBroker { [MtFakeTokenBroker] }
         Mock -ModuleName Maester Get-MtInitialDomain { 'contoso.onmicrosoft.com' }
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-0000-0000-000000000001' } }
     }
     AfterEach {
         InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{} }
@@ -73,6 +74,14 @@ Describe 'Connect-MtServiceRest' {
         { InModuleScope Maester { Connect-MtServiceRest -Service Teams -Certificate ([System.Security.Cryptography.X509Certificates.X509Certificate2]::new([byte[]]@())) } } |
             Should -Throw '*client ID*'
     }
+
+    It 'does not take the initial domain from a Graph connection to another tenant' {
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-0000-0000-000000000099' } }
+        $results = InModuleScope Maester { Connect-MtServiceRest -Service ExchangeOnline -UseDeviceCode }
+        $results.Status | Should -Be 'Failed'
+        "$($results.Details)" | Should -Match 'RestOrganization'
+        Should -Invoke -ModuleName Maester Get-MtInitialDomain -Times 0 -Exactly
+    }
 }
 
 Describe 'Get-MtAuthBroker' {
@@ -81,4 +90,5 @@ Describe 'Get-MtAuthBroker' {
         $broker.FullName | Should -Be 'Maester.Auth.MtTokenBroker'
         [System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($broker.Assembly).Name | Should -Be 'Maester.Auth'
     }
+
 }

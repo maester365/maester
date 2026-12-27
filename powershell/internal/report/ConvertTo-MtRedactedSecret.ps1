@@ -19,7 +19,9 @@
 
     process {
         if ([string]::IsNullOrEmpty($Content)) { return $Content }
-        $redacted = [regex]::Replace($Content, 'eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*', '[redacted token]')
-        return [regex]::Replace($redacted, '(?i)(Bearer\s+)(?!\[redacted)[A-Za-z0-9._~+/-]+=*', '$1[redacted token]')
+        # Backslashes before "_" count as part of a token: Markdown escapes "_" as "\_", and JSON escapes that backslash again.
+        $redacted = [regex]::Replace($Content, 'eyJ(?:[A-Za-z0-9_-]|\\+_){8,}\\*\.(?:[A-Za-z0-9_-]|\\+_){8,}\\*\.(?:[A-Za-z0-9_-]|\\+_)*', '[redacted token]')
+        # An opaque bearer value is long; "bearer tokens" in a description is not one.
+        return [regex]::Replace($redacted, '(?i)(Bearer\s+)(?!\[redacted)(?:[A-Za-z0-9._~+/-]|\\+_){20,}=*', '$1[redacted token]')
     }
 }

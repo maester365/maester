@@ -19,6 +19,17 @@
             $null = Get-MtExo -Request AtpPolicyForO365 -WarningAction SilentlyContinue
             return $true
         } catch {
+            # Only the service's own refusal means the organization has no Defender for Office 365. A timeout,
+            # throttling or a server error is a failed read, which the run reports instead of caching an
+            # ORCA collection without the Defender settings.
+            $status = 0
+            $exception = $_.Exception
+            while ($exception) {
+                if ($exception.Data -and $exception.Data.Contains('StatusCode')) { $status = [int]$exception.Data['StatusCode']; break }
+                $exception = $exception.InnerException
+            }
+            if (-not $status -and $_.Exception.Message -match 'failed over REST \((\d{3})\)') { $status = [int]$Matches[1] }
+            if ($status -lt 400 -or $status -ge 500 -or $status -in 401, 408, 429) { throw }
             Write-Verbose "Defender for Office 365 not detected over REST: $($_.Exception.Message)"
             return $false
         }

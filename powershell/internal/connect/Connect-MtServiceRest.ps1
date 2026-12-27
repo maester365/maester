@@ -99,7 +99,12 @@
                 $tokenParams['EndpointUri'] = $endpoint
             }
             if ($name -ne 'Teams') {
-                if (-not $Organization) { $Organization = Get-MtInitialDomain }
+                if (-not $Organization) {
+                    # Graph's initial domain is right only when Graph is signed in to the token's tenant.
+                    $tokenTenant = [string](ConvertFrom-MtJwtPayload -Token $result['AccessToken']).tid
+                    $graphContext = Get-MgContext -ErrorAction SilentlyContinue
+                    if ($graphContext -and [string]$graphContext.TenantId -eq $tokenTenant) { $Organization = Get-MtInitialDomain }
+                }
                 if (-not $Organization) {
                     throw 'Maester could not find the tenant''s initial domain. Connect to Microsoft Graph too, or pass -RestOrganization contoso.onmicrosoft.com.'
                 }
