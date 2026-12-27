@@ -1,0 +1,53 @@
+[
+  {
+    "method": "POST",
+    "path": "/identity/conditionalAccess/deletedItems/namedLocations/fa4efa4e-0000-4000-8000-00000000b001/restore",
+    "status": 200,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/identity/conditionalAccess/policies",
+    "status": 201,
+    "body": {
+      "conditions": {
+        "applications": {
+          "excludeApplications": [],
+          "includeApplications": [
+            "All"
+          ]
+        },
+        "clientAppTypes": [
+          "exchangeActiveSync",
+          "other"
+        ],
+        "locations": {
+          "excludeLocations": [
+            "fa4efa4e-0000-4000-8000-00000000b001"
+          ],
+          "includeLocations": [
+            "All"
+          ]
+        },
+        "users": {
+          "excludeGroups": [
+            "fa4efa4e-0000-4000-8000-00000000d001"
+          ],
+          "excludeUsers": [],
+          "includeGroups": [],
+          "includeUsers": [
+            "All"
+          ]
+        }
+      },
+      "displayName": "Block legacy sign-in outside the office",
+      "grantControls": {
+        "builtInControls": [
+          "block"
+        ],
+        "operator": "OR"
+      },
+      "state": "enabledForReportingButNotEnforced"
+    }
+  }
+]

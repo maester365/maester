@@ -1,0 +1,18 @@
+[
+  {
+    "type": "entra/named-location-policy",
+    "key": "fa4efa4e-0000-4000-8000-00000000b001",
+    "object": {
+      "@odata.type": "#microsoft.graph.ipNamedLocation",
+      "id": "fa4efa4e-0000-4000-8000-00000000b001",
+      "displayName": "Contoso office",
+      "isTrusted": true,
+      "ipRanges": [
+        {
+          "@odata.type": "#microsoft.graph.iPv4CidrRange",
+          "cidrAddress": "203.0.113.0/24"
+        }
+      ]
+    }
+  }
+]

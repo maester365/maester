@@ -1,0 +1,18 @@
+{
+  "name": "r7-bad-request",
+  "eval": "R7",
+  "description": "Graph refuses the create (400): the run stops, reports the error and adds no members.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001"
+    }
+  ],
+  "apply": true
+}

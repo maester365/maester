@@ -1,0 +1,11 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/identity/conditionalAccess/namedLocations/fa4efa4e-0000-4000-8000-00000000b001",
+    "status": 204,
+    "body": {
+      "isTrusted": true,
+      "@odata.type": "#microsoft.graph.ipNamedLocation"
+    }
+  }
+]

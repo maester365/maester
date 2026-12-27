@@ -129,7 +129,46 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
 
-The engine checks every recipe when it loads. Copy the closest recipe that ships with Maester, then test it with
-the restore commands against a test tenant, and add the Graph responses as mock data, as the
-[Graph fixtures guide](../writing-tests/graph-fixtures.md) describes. Open a pull request with the recipe, its tests
-and what you tried.
+The engine checks every recipe when it loads. Copy the closest recipe that ships with Maester, give it the
+offline evals below, then test it with the restore commands against a test tenant. Open a pull request with the
+recipe, its eval scenarios and what you tried.
+
+## Offline restore evals
+
+Every recipe passes a standard set of evals with no tenant, on every pull request. Each eval is a scenario: the
+objects as backed up, the tenant before the restore, and what the plan and the run must do. The unit tests plan and
+run the restore against an emulated tenant that remembers writes (`Enable-MtGraphFixture -Mode Emulate`), so a PATCH
+shows in the next read, a create gets a new id, and an undelete moves the object out of the recycle bin.
+
+| Eval | What it checks |
+| --- | --- |
+| R1 No change | The backup equals the tenant, or differs only in volatile properties: the plan writes nothing. |
+| R2 One property changed | The plan is one PATCH holding only that property. |
+| R3 Object deleted | Undeleted from the recycle bin with its id, or created without read-only properties, with every reference resolved. |
+| R4 Children changed | A missing member or owner is added back with the type's own call; others in the tenant stay. |
+| R5 Missing reference | An object that names something gone and not in the backup is blocked, naming it; nothing is sent. |
+| R6 Idempotent | After a run that succeeded, a second plan writes nothing. Every scenario checks it. |
+| R7 Errors | A 429 or 5xx is retried; a 400 or 403 stops the run at that step and reports Graph's error. |
+| R8 Dry run | Planning sends no write. Every scenario checks it. |
+| R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
+
+A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
+when it has `dependsOn`. A unit test fails a recipe that lacks one. Two evals of the design wait for later work: R9
+(refusing a property or `@odata.type` the recipe has not seen) and R10 (bodies that match ones Graph accepted in a
+recorded live run).
+
+A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<scenario>/`, named after its eval
+(`r2-one-property`), with fake ids that start `fa4efa4e` and fake domains:
+
+| File | What it holds |
+| --- | --- |
+| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `map`) and `apply` (run the plan, or only plan it). |
+| `backup.json` | The objects as backed up: `type`, `key` and `object`, as Graph returns them. |
+| `live.json` | The tenant before the restore: `objects`, `deleted` (in the recycle bin) and `faults`, each a `method`, a regular expression over the `path`, a `status`, an optional error `body` and how many `times` (0 for every request). |
+| `expected-plan.json` | The plan's steps in order (`type`, `key`, `action`) and each step's `status` after the run. |
+| `expected-requests.json` | The writes the run sends, in order: `method`, `path` (without the API version), Graph's `status` and the `body`. |
+| `expected-after.json` | Optional: properties objects must have afterwards, or `"deleted": true`. |
+
+Run them with `./powershell/tests/pester.ps1 -Include 'RestoreScenarios*'`. To write the expected files of a new
+scenario, set `MAESTER_RESTORE_EVAL_DUMP` to a folder and run them: each scenario writes what it planned, sent and
+got there. Read it, check it is what Graph should get, and save it as the scenario's `expected-*.json`.
