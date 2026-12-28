@@ -19,27 +19,37 @@
     $unreadable = [System.Collections.Generic.List[object]]::new()
 
     foreach ($type in $types) {
+        $name = switch ($type) {
+            'passwordAddition' { 'the block on password addition' }
+            'passwordLifetime' { 'password lifetime' }
+            'asymmetricKeyLifetime' { 'certificate lifetime' }
+        }
+        # Entra uses an exclusive upper bound (181 days enforces 180 days or less).
+        if ($type -ne 'passwordAddition') { $limit = $MaxDays - 1 }
         $gaps = [System.Collections.Generic.List[string]]::new()
         $errors = [System.Collections.Generic.List[object]]::new()
         $check = {
             param($Scope, [switch]$Custom)
-            if ($null -eq $Scope) { throw "Missing policy data for $type." }
+            if ($null -eq $Scope) { throw "Missing policy data for $name." }
             $rules = @($Scope.$collection | Where-Object restrictionType -EQ $type)
             if (!$rules.Count) {
-                if (!$Custom) { return 'not configured' }
+                if (!$Custom) { return 'is not configured' }
                 return # A custom policy inherits the default for an omitted restriction.
             }
             $rule = $rules[0]
-            if ($rules.Count -gt 1 -or $rule.state -notin 'enabled', 'disabled', 'audit') { throw "Invalid $type restriction." }
-            if ($rule.state -ne 'enabled') { return $rule.state }
+            if ($rules.Count -gt 1 -or $rule.state -notin 'enabled', 'disabled', 'audit') { throw "Invalid restriction for $name." }
+            if ($rule.state -eq 'audit') { return 'is in report mode' }
+            if ($rule.state -eq 'disabled') { return 'is disabled' }
             $date = $rule.restrictForAppsCreatedAfterDateTime
-            if ($null -ne $date -and "$date" -ne '/Date(-62135596800000)/' -and [datetimeoffset]$date -ne [datetimeoffset]::MinValue) {
-                return 'does not cover all creation dates'
+            if ($null -ne $date -and "$date" -ne '/Date(-62135596800000)/') {
+                # A local offset can move the minimum date outside the valid DateTimeOffset range.
+                $year = if ($date -is [datetimeoffset]) { $date.Year } else { ([datetime]$date).Year }
+                if ($year -gt 1) { return 'does not cover all creation dates' }
             }
             if ($type -ne 'passwordAddition') {
                 $days = [Xml.XmlConvert]::ToTimeSpan($rule.maxLifetime).TotalDays
-                if ($days -le 0) { throw "Invalid $type lifetime." }
-                if ($days -gt $MaxDays) { return "maximum lifetime exceeds $MaxDays days" }
+                if ($days -le 0) { throw "Invalid $name." }
+                if ($days -gt $MaxDays) { return "exceeds $limit days" }
             }
         }
 
@@ -50,7 +60,10 @@
             foreach ($scope in 'applicationRestrictions', 'servicePrincipalRestrictions') {
                 try {
                     $gap = & $check $policy.$scope
-                    if ($gap) { $gaps.Add("$scope ($type): $gap.") }
+                    if ($gap) {
+                        $target = if ($scope -eq 'applicationRestrictions') { 'applications' } else { 'service principals' }
+                        $gaps.Add("For $target, $name $gap.")
+                    }
                 } catch { $errors.Add($_) }
             }
             if (!$gaps.Count) {
@@ -61,12 +74,12 @@
                         if (!$custom.isEnabled) { continue }
                         $gap = & $check $custom.restrictions -Custom
                         if (!$gap) { continue }
-                        if (!$custom.id) { throw "Missing custom policy ID for $type." }
+                        if (!$custom.id) { throw "Missing custom policy ID for $name." }
                         $id = [guid]$custom.id
                         $targets = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri "policies/appManagementPolicies/$id/appliesTo?`$select=id" -ErrorAction Stop)
                         if ($targets.Count) {
-                            if (!($targets | Where-Object id)) { throw "Missing assignment ID for $type." }
-                            $gaps.Add("$(Get-MtSafeMarkdown $custom.displayName) ($type): $gap for $($targets.Count) assigned objects.")
+                            if (!($targets | Where-Object id)) { throw "Missing assignment ID for $name." }
+                            $gaps.Add("In $(Get-MtSafeMarkdown $custom.displayName), $name $gap ($($targets.Count) assigned).")
                         }
                     } catch { $errors.Add($_) }
                 }
@@ -75,11 +88,11 @@
 
         if ($gaps.Count) {
             $issues.AddRange($gaps)
-            if ($errors.Count) { $issues.Add("Some $type settings could not be verified.") }
+            if ($errors.Count) { $issues.Add("Some settings for $name could not be verified.") }
         } elseif ($errors.Count) {
             $unreadable.AddRange($errors)
         } else {
-            $setting = if ($type -eq 'passwordAddition') { 'block password addition' } else { "enforce $type with a maximum of $MaxDays days" }
+            $setting = if ($type -eq 'passwordAddition') { 'block password addition' } else { "limit $name to $limit days or less" }
             $message = "Well done. The effective policies $setting for applications and service principals."
             if ($unreadable.Count) { $message += ' The separate check for a block on password addition was incomplete.' }
             Add-MtTestResultDetail -Result $message

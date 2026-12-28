@@ -53,6 +53,14 @@
     AfterEach { Disable-MtGraphFixture }
 
     It '5.<Check> returns <Expected> for <Case>' -ForEach @(
+        foreach ($id in 5..7) {
+            @{ Check = $id; Case = 'the minimum ISO date'; Date = '0001-01-01T00:00:00Z'; Expected = 'Passed' }
+            @{ Check = $id; Case = 'the minimum ISO date without an offset'; Date = '0001-01-01T00:00:00'; Expected = 'Passed' }
+            @{ Check = $id; Case = 'the minimum date with an offset'; Date = [datetimeoffset]::MinValue; Expected = 'Passed' }
+            @{ Check = $id; Case = 'the minimum UTC date'; Date = [datetime]::SpecifyKind([datetime]::MinValue, [DateTimeKind]::Utc); Expected = 'Passed' }
+            @{ Check = $id; Case = 'the minimum date without a time zone'; Date = [datetime]::MinValue; Expected = 'Passed' }
+            @{ Check = $id; Case = 'the legacy minimum date'; Date = '/Date(-62135596800000)/'; Expected = 'Passed' }
+        }
         @{ Check = 5; Case = 'both scopes with a null date'; Expected = 'Passed' }
         @{ Check = 5; Case = 'a disabled default policy'; Disabled = $true; Expected = 'Failed' }
         @{ Check = 5; Case = 'a missing restriction on service principals'; Missing = $true; Expected = 'Failed' }
@@ -62,11 +70,11 @@
         @{ Check = 5; Case = 'an unreadable date'; Date = 'not-a-date'; Expected = 'Error' }
         @{ Check = 5; Case = 'an unreadable state and a proven gap'; State = 'unknownFutureValue'; Missing = $true; Expected = 'Failed' }
         @{ Check = 6; Case = 'a full password block and no lifetime restriction'; Block = $true; Missing = $true; Expected = 'Passed' }
-        @{ Check = 6; Case = '181 days without a start date'; Expected = 'Passed' }
-        @{ Check = 6; Case = '182 days for applications'; Lifetime = 'P182D'; Expected = 'Failed' }
+        @{ Check = 6; Case = '181 days without a start date'; Message = 'limit password lifetime to 180 days'; Expected = 'Passed' }
+        @{ Check = 6; Case = '182 days for applications'; Lifetime = 'P182D'; Message = 'password lifetime exceeds 180 days'; Expected = 'Failed' }
         @{ Check = 6; Case = 'no lifetime limit for service principals'; Missing = $true; Expected = 'Failed' }
-        @{ Check = 7; Case = '366 days without a start date'; Expected = 'Passed' }
-        @{ Check = 7; Case = '367 days for applications'; Lifetime = 'P367D'; Expected = 'Failed' }
+        @{ Check = 7; Case = '366 days without a start date'; Message = 'limit certificate lifetime to 365 days'; Expected = 'Passed' }
+        @{ Check = 7; Case = '367 days for applications'; Lifetime = 'P367D'; Message = 'certificate lifetime exceeds 365 days'; Expected = 'Failed' }
         @{ Check = 7; Case = 'a malformed lifetime'; Lifetime = 'not-a-duration'; Expected = 'Error' }
         @{ Check = 7; Case = 'no certificate limit for service principals'; Missing = $true; Expected = 'Failed' }
         @{ Check = 7; Case = 'disabled certificate enforcement'; State = 'disabled'; Expected = 'Failed' }
@@ -89,7 +97,14 @@
             if ($Check -eq 5) { $apps.passwordCredentials[0].state = $State }
             else { $apps.keyCredentials[0].state = $State }
         }
-        if ($Date) { $apps.passwordCredentials[0].restrictForAppsCreatedAfterDateTime = $Date }
+        if ($Date) {
+            $rule = switch ($Check) {
+                5 { $apps.passwordCredentials[0] }
+                6 { $apps.passwordCredentials[1] }
+                7 { $apps.keyCredentials[0] }
+            }
+            $rule | Add-Member -NotePropertyName restrictForAppsCreatedAfterDateTime -NotePropertyValue $Date -Force
+        }
         if ($Check -eq 6 -and -not $Block) { $apps.passwordCredentials[0].state = 'disabled' }
         if ($Lifetime) {
             if ($Check -eq 6) { $apps.passwordCredentials[1].maxLifetime = $Lifetime }
@@ -111,6 +126,10 @@
             $row.ResultDetail.TestResult | Should -Match 'denied access'
         }
         $row.Result | Should -Be $Expected
+        if ($Message) { $row.ResultDetail.TestResult | Should -Match $Message }
+        if ($Expected -in 'Passed', 'Failed') {
+            $row.ResultDetail.TestResult | Should -Not -Match 'passwordAddition|passwordLifetime|asymmetricKeyLifetime|applicationRestrictions|servicePrincipalRestrictions'
+        }
     }
 
     It '5.<Check> returns <Expected> for <Case>' -ForEach @(
@@ -120,8 +139,8 @@
         @{ Check = 5; Case = 'a custom date cutoff'; Cutoff = $true; Expected = 'Failed' }
         @{ Check = 6; Case = 'an assigned exception to both password rules'; Expected = 'Failed' }
         @{ Check = 6; Case = 'an assigned exception to addition with lifetime enforced'; KeepLifetime = $true; Expected = 'Passed' }
-        @{ Check = 6; Case = 'a longer custom password lifetime'; Lifetime = 'P182D'; Expected = 'Failed' }
-        @{ Check = 7; Case = 'a longer custom certificate lifetime'; Lifetime = 'P367D'; Expected = 'Failed' }
+        @{ Check = 6; Case = 'a longer custom password lifetime'; Lifetime = 'P182D'; Message = 'password lifetime exceeds 180 days'; Expected = 'Failed' }
+        @{ Check = 7; Case = 'a longer custom certificate lifetime'; Lifetime = 'P367D'; Message = 'certificate lifetime exceeds 365 days'; Expected = 'Failed' }
         @{ Check = 7; Case = 'a custom report-only certificate rule'; Expected = 'Failed' }
         @{ Check = 6; Case = 'a proven lifetime despite an unreadable password exception'; Status = 403; KeepLifetime = $true; Expected = 'Passed' }
         @{ Check = 7; Case = 'a forbidden assignment read'; Status = 403; Expected = 'Skipped' }
@@ -158,6 +177,10 @@
 
         $row = Invoke-MtTest -Id "CISA.MS.AAD.5.$Check" -Config @{} -WarningAction SilentlyContinue
         $row.Result | Should -Be $Expected
+        if ($Message) { $row.ResultDetail.TestResult | Should -Match $Message }
+        if ($Expected -in 'Passed', 'Failed') {
+            $row.ResultDetail.TestResult | Should -Not -Match 'passwordAddition|passwordLifetime|asymmetricKeyLifetime|applicationRestrictions|servicePrincipalRestrictions'
+        }
         if ($Expected -eq 'Failed' -and -not $Gap) { $row.ResultDetail.TestResult | Should -Match 'Pilot apps' }
         if ($Gap) {
             $row.ResultDetail.TestResult | Should -Match 'Assigned exception'
