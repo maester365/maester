@@ -533,6 +533,17 @@ tokens it gets with it. Global Reader cannot read the Fabric or Power Platform a
 A service the connection cannot read is a `forbidden` gap for each of its types, and the run backs up everything else.
 With no Azure connection the types are skipped, as for a service with no token.
 
+## Continue a backup that stopped
+
+With `-CheckpointPath`, a backup saves each finished type in a file. When it stops part way, run the same command
+again: it keeps the types it finished and reads the rest.
+
+```powershell
+Backup-MtTenant -All -CheckpointPath ./maester-backup.checkpoint
+```
+
+See [Continue a stopped run or backup](../configuration/continue-a-run.md).
+
 ## Run it on a schedule
 
 A backup is most useful when it runs every day without anyone thinking about it. If you already

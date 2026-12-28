@@ -139,6 +139,12 @@
     Backs up the configuration, then saves who changed the key configuration types since the last run, from the
     tenant's Entra and Intune audit logs (Backup-MtAuditHistory).
 
+    .EXAMPLE
+    Backup-MtTenant -All -CheckpointPath ./backup.checkpoint
+
+    Backs up everything and saves each finished type in ./backup.checkpoint. When the backup is stopped, the same
+    command continues it: the types that were read in full are kept, and the others are read.
+
     .LINK
     https://maester.dev/docs/commands/Backup-MtTenant
     #>
@@ -194,6 +200,14 @@
         # events and warns once at the end. Inside Invoke-Maester -Backup the events go to the run's own -OnEvent.
         [Parameter()]
         [scriptblock] $OnEvent,
+
+        # Save each finished type in this file, and continue from the file when it exists: the types it holds are not read
+        # again. Use the same path to continue a backup that was stopped. Types that failed or were read in part are read
+        # again. The snapshot is written only when every type is done, and the file is then deleted. It is used only by a
+        # backup with the same options, Maester version, tenant and account, for 24 hours after the backup started, and
+        # only while the store has no newer snapshot of the tenant.
+        [Parameter()]
+        [string] $CheckpointPath,
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
@@ -426,6 +440,7 @@
     # The console view (Start-MtBackupView). While a dashboard it opened has the screen, the warnings and errors of the
     # run are kept and written after it, as Invoke-Maester does with its own.
     $completed = $false
+    $checkpoint = $null
     $serviceReads = $null
     $mtDashboardWarnings = [System.Collections.ArrayList]::new()
     $mtDashboardErrors = [System.Collections.ArrayList]::new()
@@ -487,7 +502,40 @@
             Write-Verbose "Backup: the earlier snapshots could not be listed ($($_.Exception.Message)). The changes are not counted."
         }
 
+        if ($CheckpointPath) {
+            $checkpointFile = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CheckpointPath)
+            try {
+                $checkpointFingerprint = Get-MtCheckpointFingerprint -Value ([ordered]@{ store = $root; selection = $selection; full = [bool]$Full; catalogue = $CataloguePath })
+                $checkpoint = Open-MtCheckpoint -Path $checkpointFile -Kind backup -Fingerprint $checkpointFingerprint
+                # The saved types are older than a snapshot written since, and must not replace it as the latest.
+                if ($checkpoint.Continued -and $earlierSnapshots.Count -and
+                    [string]::CompareOrdinal(([string]$earlierSnapshots[-1]).Substring(0, 16), $checkpoint.StartedAt.ToString('yyyyMMddTHHmmssZ', $invariant)) -ge 0) {
+                    Reset-MtCheckpoint -Checkpoint $checkpoint -Fingerprint $checkpointFingerprint
+                    $checkpoint.Reason = 'the store has a newer snapshot of the tenant'
+                }
+                if ($checkpoint.Reason) { Write-Warning "The backup starts from its first type: '$checkpointFile' cannot be continued because $($checkpoint.Reason)." }
+            } catch {
+                Write-Warning "The backup cannot save its progress in '$checkpointFile': $($_.Exception.Message)"
+                Close-MtCheckpoint -Checkpoint $checkpoint
+                $checkpoint = $null
+            }
+        }
+        # The types a stopped backup finished. A type is read again when a file it lists is no longer in the store.
+        $savedTypes = @{}
+        if ($checkpoint -and $checkpoint.Continued) {
+            foreach ($entry in $selected) {
+                $saved = $null
+                if (-not $checkpoint.Items.TryGetValue([string]$entry.type, [ref] $saved)) { continue }
+                $missing = $false
+                foreach ($ref in $saved.Record.objects) { if (-not (Test-MtBackupObject -Store $store -Sha256 ([string]$ref.sha256))) { $missing = $true; break } }
+                if ($missing) { Write-Verbose "Backup: $($entry.type) is read again: the store no longer has all its files." } else { $savedTypes[[string]$entry.type] = $saved }
+            }
+            # The snapshot is from when its first type was read. Its id has the time it was continued, so it is the latest.
+            $startedAt = $checkpoint.StartedAt
+        }
+
         $viewParameters = @{
+            SavedType = $savedTypes.Count
             TenantId = $tenantId; Path = $root; Selection = (Format-MtBackupSelection -Selection ([pscustomobject]$selection)); Type = [object[]]$selected.ToArray()
             SnapshotId = $snapshotId; Read = $(if ($Full) { 'full' } else { 'incremental' }); View = $ConsoleView
             PreviousSnapshotId = $(if ($earlierSnapshots.Count) { $earlierSnapshots[-1] } else { $null })
@@ -495,11 +543,33 @@
         $view = Start-MtBackupView @viewParameters
         if ($view.OwnsRenderer -and $view.Mode -eq 'Dashboard') { $PSDefaultParameterValues = Get-MtDashboardMessageDefault -Default $defaultParameterValues }
         # The Exchange Online, Security & Compliance and Teams reads start now and run while the Graph types are read.
-        $serviceReads = Start-MtBackupServiceRead -Entry ([object[]]@($selected | Where-Object { [string]$_.source.kind -eq 'cmdlet' }))
+        $serviceReads = Start-MtBackupServiceRead -Entry ([object[]]@($selected | Where-Object { [string]$_.source.kind -eq 'cmdlet' -and -not $savedTypes.ContainsKey([string]$_.type) }))
 
         for ($i = 0; $i -lt $selected.Count; $i++) {
             $entry = $selected[$i]
             $typeName = [string]$entry.type
+            if ($savedTypes.ContainsKey($typeName)) {
+                # Finished before the backup was stopped: its objects are in the store and its record is in the checkpoint.
+                $saved = $savedTypes[$typeName]
+                $result = $saved.Result
+                $counter = New-MtBackupChangeCounter
+                $counter.Compared = [bool]$result.Compared
+                $counter.SnapshotId = $result.ComparedWith
+                foreach ($kind in 'Added', 'Changed', 'Removed', 'Unchanged') {
+                    $counter[$kind] = [int]$result.$kind
+                    if ($counter.Compared) { $changeTotals[$kind] += $counter[$kind] }
+                }
+                if ($counter.Compared) { $changeTotals.Compared++ }
+                Start-MtBackupViewType -Entry $entry -Index ($i + 1) -Read ([string]$result.Read) -Counter $counter
+                $newFileCount += [int]$result.NewFiles
+                $objectCount += [int]$result.Objects
+                foreach ($gap in @($saved.Gaps)) { if ($gap) { $gaps.Add($gap) } }
+                if ([string]$result.Read -eq 'incremental') { $incrementalTypes.Add($typeName) }
+                $typeRecords.Add($saved.Record)
+                $typeResults.Add([pscustomobject]$result)
+                Complete-MtBackupViewType -Status ([string]$result.Status) -Objects ([int]$result.Objects) -NewFiles ([int]$result.NewFiles) -Gaps @($saved.Gaps)
+                continue
+            }
             $isCloudOnly = [bool]($CloudUsersAndGroupsOnly -and $entry.source.cloudOnly)
             $isIncremental = [bool]($entry.source.delta -and $entry.source.delta.incremental -eq $true)
             $deltaBase = $null
@@ -620,22 +690,28 @@
             $typeRecords.Add($typeRecord)
             $typeGaps = @($read.Gaps | Where-Object { $_ })
             Complete-MtBackupViewType -Status ([string]$read.Status) -Objects $refs.Count -NewFiles $typeNewFiles -Gaps $typeGaps
-            $typeResults.Add([pscustomobject]@{
-                    Type         = $typeName
-                    Service      = Get-MtBackupServiceName -Service ([string]$entry.service)
-                    Status       = [string]$read.Status
-                    Read         = if ($isIncrementalRead) { 'incremental' } else { 'full' }
-                    Changes      = if ($isIncrementalRead) { [int]$read.Delta.changes } else { $null }
-                    Objects      = $refs.Count
-                    NewFiles     = $typeNewFiles
-                    Compared     = [bool]$counter.Compared
-                    ComparedWith = if ($counter.Compared) { $counter.SnapshotId } else { $null }
-                    Added        = $counter.Added
-                    Changed      = $counter.Changed
-                    Removed      = $counter.Removed
-                    Unchanged    = $counter.Unchanged
-                    Gaps         = $typeGaps.Count
-                })
+            $typeResult = [ordered]@{
+                Type         = $typeName
+                Service      = Get-MtBackupServiceName -Service ([string]$entry.service)
+                Status       = [string]$read.Status
+                Read         = if ($isIncrementalRead) { 'incremental' } else { 'full' }
+                Changes      = if ($isIncrementalRead) { [int]$read.Delta.changes } else { $null }
+                Objects      = $refs.Count
+                NewFiles     = $typeNewFiles
+                Compared     = [bool]$counter.Compared
+                ComparedWith = if ($counter.Compared) { $counter.SnapshotId } else { $null }
+                Added        = $counter.Added
+                Changed      = $counter.Changed
+                Removed      = $counter.Removed
+                Unchanged    = $counter.Unchanged
+                Gaps         = $typeGaps.Count
+            }
+            $typeResults.Add([pscustomobject]$typeResult)
+            # Saved after backup.type.finished, so a listener that stops the backup when it gets the event keeps the type
+            # from being saved. A type that failed or was read in part is read again when the backup continues.
+            if ($checkpoint -and [string]$read.Status -in 'complete', 'notLicensed') {
+                Add-MtCheckpointItem -Checkpoint $checkpoint -Id $typeName -Value ([ordered]@{ Record = $typeRecord; Result = $typeResult; Gaps = [object[]]$typeGaps })
+            }
             $read = $null
         }
         foreach ($entry in $skipped) {
@@ -658,10 +734,14 @@
             types            = [object[]]$typeRecords.ToArray()
             gaps             = [object[]]@($gaps)
         }
+        # A backup that was stopped and continued: its types were read between startedAt and completedAt, with these breaks.
+        if ($savedTypes.Count) { $manifest.continuedAt = [string[]]$checkpoint.ContinuedAt }
         $manifestPath = Write-MtBackupManifest -Store $store -ManifestJson (ConvertTo-Json -InputObject $manifest -Depth 20 -Compress)
         $completed = $true
     } finally {
         $PSDefaultParameterValues = $defaultParameterValues
+        # The snapshot is written: there is nothing left to continue. A backup that was stopped keeps the file.
+        Close-MtCheckpoint -Checkpoint $checkpoint -Remove:$completed
         Stop-MtBackupServiceRead -Handle $serviceReads
         if ($lock) { $lock.Dispose() }
         # A run that failed or was stopped gives the console back, without a summary.

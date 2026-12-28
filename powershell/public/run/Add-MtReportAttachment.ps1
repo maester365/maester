@@ -97,15 +97,17 @@
     $existing = @($__MtSession.ReportAttachments | Where-Object { $_.Name -eq $Name -and $_.TestId -eq $testId })
     foreach ($item in $existing) { $null = $__MtSession.ReportAttachments.Remove($item) }
 
-    $__MtSession.ReportAttachments.Add([pscustomobject][ordered]@{
-            Id          = [guid]::NewGuid().ToString('n')
-            Name        = $Name
-            TestId      = $testId
-            ContentType = $ContentType
-            FileName    = $fileName
-            Size        = $bytes.Length
-            Encoding    = 'gzip+base64'
-            Content     = $compressed
-        })
+    $attachment = [pscustomobject][ordered]@{
+        Id          = [guid]::NewGuid().ToString('n')
+        Name        = $Name
+        TestId      = $testId
+        ContentType = $ContentType
+        FileName    = $fileName
+        Size        = $bytes.Length
+        Encoding    = 'gzip+base64'
+        Content     = $compressed
+    }
+    $__MtSession.ReportAttachments.Add($attachment)
+    if ($__MtSession.RunCheckpoint) { $__MtSession.RunCheckpoint.Attachments.Add($attachment) }
     Write-Verbose ("Attached '{0}' to the report: {1:N1} MB, {2:N1} MB embedded." -f $Name, ($bytes.Length / 1MB), ($compressed.Length / 1MB))
 }

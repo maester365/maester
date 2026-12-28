@@ -33,6 +33,13 @@
 
     $state = $__MtSession.RunEvents
     if (-not $state) { return }
+
+    # For the checkpoint of a run: the requests of the running test that got no answer, or were refused. A retry that
+    # worked takes the request off again. A 400 and a 404 are answers.
+    if ($null -ne $state.FailedRequests) {
+        if (-not $Failed) { $null = $state.FailedRequests.Remove("$Method $Path") }
+        elseif ($Status -notin 400, 404) { $null = $state.FailedRequests.Add("$Method $Path") }
+    }
     $shown = $Path
     $scheme = $shown.IndexOf('://')
     if ($scheme -gt 0 -and $scheme -lt 6) {
