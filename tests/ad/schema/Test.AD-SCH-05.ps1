@@ -29,7 +29,7 @@
         Severity = 'Low',
         UserImpact = 'Low',
         ImplementationCost = 'Medium',
-        Mitre = 'None',
+        Mitre = 'T1078.003',
         Service = 'ActiveDirectory',
         Permission = 'ActiveDirectory:Ldap:Schema/*:ReadProperty',
         Author = 'soulemike'

@@ -35,7 +35,7 @@ The result is **Investigate**. Schema revision is not a functional level or the 
 
 #### Related links
 
-- [Schema updates in Windows Server](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/schema-updates)
+- [Schema updates in Windows Server](https://learn.microsoft.com/windows-server/identity/ad-ds/deploy/schema-updates)
 
 <!--- Results --->
 %TestResult%

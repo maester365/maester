@@ -192,6 +192,7 @@ Describe 'Active Directory test source safety' {
         # Public AD check commands, and AD checks migrated to native tests (tests/ad/**/Test.*.ps1).
         $adCommandFiles = @(Get-ChildItem (Join-Path $repositoryRoot 'powershell/public/ad') -Recurse -Filter 'Test-MtAd*.ps1' -ErrorAction SilentlyContinue) +
         @(Get-ChildItem (Join-Path $repositoryRoot 'tests/ad') -Recurse -Filter 'Test.*.ps1')
+        # New-MtADQuery only builds a definition; Invoke-MtADQuery enforces the connection before reading.
         $guardedCollectors = @('Get-MtADDomainState', 'Get-MtADDacls', 'Get-MtADGpoState', 'Invoke-MtADQuery')
 
         # Thin native AD tests call a shared helper in powershell/internal/checks/ad/ instead of a collector.

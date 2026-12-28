@@ -24,13 +24,13 @@ A pass does not verify computer class links, encryption extensions, client polic
 #### Remediation action
 
 1. Confirm that Windows LAPS is intended to back up passwords to Active Directory and verify schema read access on the queried domain controller.
-2. If the definitions are missing and AD backup is intended, follow Microsoft's [Windows LAPS deployment guide for Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory) to extend the schema.
+2. If the definitions are missing and AD backup is intended, follow Microsoft's [Windows LAPS deployment guide for Active Directory](https://learn.microsoft.com/windows-server/identity/laps/laps-scenarios-windows-server-active-directory) to extend the schema.
 3. Verify the deployment separately: confirm the intended backup and rotation policy, review encryption settings, limit password retrieval to authorized administrators, and monitor retrieval through your auditing process.
-4. If legacy Microsoft LAPS is still in use, plan the [migration to Windows LAPS](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-migration).
+4. If legacy Microsoft LAPS is still in use, plan the [migration to Windows LAPS](https://learn.microsoft.com/windows-server/identity/laps/laps-scenarios-migration).
 
 #### Related links
 
-- [Windows LAPS schema and rights extensions](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-technical-reference)
+- [Windows LAPS schema and rights extensions](https://learn.microsoft.com/windows-server/identity/laps/laps-technical-reference)
 
 <!--- Results --->
 %TestResult%
