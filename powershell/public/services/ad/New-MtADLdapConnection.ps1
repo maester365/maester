@@ -61,6 +61,7 @@
         throw 'Active Directory is not connected. Run Connect-Maester -Service ActiveDirectory first.'
     }
 
+    Write-Verbose "Using the Active Directory connection to $($evidence.ResolvedServer) ($($evidence.AuthenticationMode), $($evidence.TlsMode))."
     # Built from the validated evidence: the domain controller is never discovered again here.
     $connection = if ($MetadataOnly) { $null } else { New-MtAdProtocolConnection -ProtocolEvidence $evidence }
 

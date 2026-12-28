@@ -44,7 +44,8 @@ Describe 'New-MtADLdapConnection' {
                 TlsMode                    = 'Ldaps'
                 AuthenticationMode         = 'Kerberos'
             }
-            $password = ConvertTo-SecureString 'not-a-real-password' -AsPlainText -Force
+            $password = [securestring]::new()
+            foreach ($character in 'not-a-real-password'.ToCharArray()) { $password.AppendChar($character) }
             $__MtSession.ADCredential = [pscredential]::new('CONTOSO\reader', $password)
             Mock Test-MtConnection { $true }
             Mock New-MtAdProtocolConnection { 'bound-connection' }
