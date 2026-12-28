@@ -21413,6 +21413,11 @@
       "tests": 2
     },
     {
+      "name": "RequireDnsHostName",
+      "type": "switch",
+      "tests": 1
+    },
+    {
       "name": "RequiredPolicyTypes",
       "type": "string[]",
       "tests": 2
@@ -21445,7 +21450,7 @@
     {
       "name": "Strict",
       "type": "switch",
-      "tests": 3
+      "tests": 5
     }
   ],
   "rubric": {
