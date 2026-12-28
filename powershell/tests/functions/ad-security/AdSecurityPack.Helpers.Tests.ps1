@@ -54,7 +54,15 @@ Describe 'Get-AdsecSysvolPolicy' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Flag decoders' -Skip:(-not $IsWindows) {
+Describe 'Get-AdsecLdapContext on Linux and macOS' -Skip:$IsWindows {
+    It 'returns nothing, before it connects or keeps any state' {
+        Mock New-MtADLdapConnection { throw 'should not be called' }
+        Get-AdsecLdapContext | Should -BeNullOrEmpty
+        Should -Invoke New-MtADLdapConnection -Times 0 -Exactly
+    }
+}
+
+Describe 'Flag decoders' {
     It 'names userAccountControl flags' {
         $flags = ConvertFrom-AdsecUserAccountControl -Value 0x10220
         $flags | Should -Contain 'PASSWD_NOTREQD'
@@ -90,7 +98,7 @@ Describe 'Flag decoders' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Value converters' -Skip:(-not $IsWindows) {
+Describe 'Value converters' {
     It 'converts FILETIME and treats 0 and max as never' {
         ConvertFrom-AdsecFileTime -Value 133500000000000000 | Should -Be ([datetime]::FromFileTimeUtc(133500000000000000))
         ConvertFrom-AdsecFileTime -Value 0 | Should -BeNullOrEmpty
@@ -105,7 +113,7 @@ Describe 'Value converters' -Skip:(-not $IsWindows) {
         ConvertFrom-AdsecGeneralizedTime -Value 'garbage' | Should -BeNullOrEmpty
     }
 
-    It 'converts SID and GUID bytes' {
+    It 'converts SID and GUID bytes' -Skip:(-not $IsWindows) {
         $sid = "$script:DomainSid-1105"
         (ConvertTo-AdsecSid -Value (ConvertTo-TestSidBytes -Sid $sid)).Value | Should -Be $sid
         $guid = [guid]::NewGuid()
@@ -224,7 +232,7 @@ Describe 'Security descriptors and ACEs' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Exclusions' -Skip:(-not $IsWindows) {
+Describe 'Exclusions' {
     It 'matches distinguished names, SIDs and names without case' {
         Mock Get-MtSetting { @{ 'ADSEC.1001' = @('CN=Kiosk,OU=Shared,DC=lab,DC=test', 'S-1-5-21-1-2-3-1105') } } -ParameterFilter { $Name -eq 'ADSEC.Exclusions' }
         $exclusions = Get-AdsecExclusion -TestId 'ADSEC.1001'
@@ -267,7 +275,7 @@ Describe 'Result formatting' {
     }
 }
 
-Describe 'INI parsing' -Skip:(-not $IsWindows) {
+Describe 'INI parsing' {
     It 'reads a UTF-16 security template' {
         $path = Join-Path $TestDrive 'GptTmpl.inf'
         "[Unicode]`r`nUnicode=yes`r`n[Registry Values]`r`nMACHINE\System\CurrentControlSet\Control\Lsa\NoLMHash=4,0`r`n; comment`r`n[Privilege Rights]`r`nSeDebugPrivilege = *S-1-5-32-544" |
@@ -672,7 +680,7 @@ Describe 'AD CS template model' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Change history helpers' -Skip:(-not $IsWindows) {
+Describe 'Change history helpers' {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Now = [datetime]::UtcNow
@@ -735,7 +743,7 @@ Describe 'Change history helpers' -Skip:(-not $IsWindows) {
         Get-AdsecAttributeMetadata -DistinguishedName 'CN=x' | Should -BeNullOrEmpty
     }
 
-    It 'reads a deleted member from Deleted Objects: name, SID and deletion time' {
+    It 'reads a deleted member from Deleted Objects: name, SID and deletion time' -Skip:(-not $IsWindows) {
         Mock Get-AdsecSessionCache { $script:TestCache }
         $script:TestCache = @{}
         Mock Invoke-AdsecLdapSearch -ParameterFilter { $IncludeDeleted } {
@@ -785,7 +793,7 @@ Describe 'Change history helpers' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Duration formatting' -Skip:(-not $IsWindows) {
+Describe 'Duration formatting' {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Now = [datetime]::UtcNow
@@ -1154,7 +1162,7 @@ Describe 'Remote server helpers' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Session cache' -Skip:(-not $IsWindows) {
+Describe 'Session cache' {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

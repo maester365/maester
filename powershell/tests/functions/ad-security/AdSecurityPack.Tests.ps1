@@ -68,10 +68,10 @@ BeforeAll {
     }
 }
 
-Describe 'Every check' -Skip:(-not $IsWindows) {
+Describe 'Every check' {
     BeforeEach { Set-TestHealthyDomain }
 
-    It '<Name> (<File>) runs against a healthy domain and returns a result' -ForEach $script:CheckFunctions {
+    It '<Name> (<File>) runs against a healthy domain and returns a result' -Skip:(-not $IsWindows) -ForEach $script:CheckFunctions {
         $result = & $Name
         $result | Should -BeIn @($true, $false, $null)
     }
@@ -99,7 +99,7 @@ Describe 'Checks pass on a healthy domain' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Complete-AdsecCheck' -Skip:(-not $IsWindows) {
+Describe 'Complete-AdsecCheck' {
     BeforeEach {
         Mock Add-MtTestResultDetail { }
         Mock Get-MtSetting { $Default }
@@ -122,7 +122,7 @@ Describe 'Complete-AdsecCheck' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Small helpers' -Skip:(-not $IsWindows) {
+Describe 'Small helpers' {
     It 'Format-AdsecList caps the list' {
         Format-AdsecList -Value @('a', 'b', 'c') -Max 2 | Should -Be 'a, b and 1 more'
         Format-AdsecList -Value @('a', $null, '') | Should -Be 'a'
@@ -139,7 +139,7 @@ Describe 'Small helpers' -Skip:(-not $IsWindows) {
         Get-AdsecDnBinaryDn -Value 'CN=bob,DC=lab,DC=test' | Should -Be 'CN=bob,DC=lab,DC=test'
     }
 
-    It 'Get-AdsecDnLabel resolves foreign security principals and unescapes names' {
+    It 'Get-AdsecDnLabel resolves foreign security principals and unescapes names' -Skip:(-not $IsWindows) {
         Mock Resolve-AdsecSid { 'Everyone' }
         Get-AdsecDnLabel -DistinguishedName 'CN=S-1-1-0,CN=ForeignSecurityPrincipals,DC=lab,DC=test' | Should -Be 'Everyone'
         Get-AdsecDnLabel -DistinguishedName 'CN=Smith\, John,OU=People,DC=lab,DC=test' | Should -Be 'Smith, John'
@@ -501,7 +501,7 @@ Describe 'Server checks with no connection' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Further LDAP checks with no connection' -Skip:(-not $IsWindows) {
+Describe 'Further LDAP checks with no connection' {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
