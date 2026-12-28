@@ -369,6 +369,20 @@ Describe 'SharePoint Online over REST' {
         }
     }
 
+    It 'names <Property> <Number> as Get-PnPTenant does: <Name>' -ForEach @(
+        @{ Property = 'ConditionalAccessPolicy'; Number = 0; Name = 'AllowFullAccess' }
+        @{ Property = 'ConditionalAccessPolicy'; Number = 1; Name = 'AllowLimitedAccess' }
+        @{ Property = 'ConditionalAccessPolicy'; Number = 2; Name = 'BlockAccess' }
+        @{ Property = 'ConditionalAccessPolicy'; Number = 3; Name = 'AuthenticationContext' }
+        @{ Property = 'MarkNewFilesSensitiveByDefault'; Number = 0; Name = 'AllowExternalSharing' }
+        @{ Property = 'MarkNewFilesSensitiveByDefault'; Number = 1; Name = 'BlockExternalSharing' }
+        @{ Property = 'FileAnonymousLinkType'; Number = 3; Name = 'ViewUpload' }
+        @{ Property = 'FolderAnonymousLinkType'; Number = 3; Name = 'ViewUpload' }
+    ) {
+        $tenant = InModuleScope Maester -Parameters @{ Tenant = [pscustomobject]@{ $Property = $Number } } { param($Tenant) ConvertFrom-MtSpoTenant -Tenant $Tenant }
+        $tenant.$Property | Should -BeExactly $Name
+    }
+
     It 'refuses a SharePoint cmdlet with no REST form, and parameters' {
         Set-MtServiceToken -Service SharePointOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
         { Invoke-MtServiceCommand -Service SharePointOnline -Command Get-PnPSite } | Should -Throw '*no REST form*'
