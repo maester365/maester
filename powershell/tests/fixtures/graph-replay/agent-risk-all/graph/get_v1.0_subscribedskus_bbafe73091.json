@@ -1,0 +1,38 @@
+{
+  "note": "Both the Microsoft Entra ID P2 and Agent 365 service plans are enabled.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/subscribedskus",
+    "key": "GET v1.0/subscribedskus"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "skuId": "9a18296a-025f-4e37-9ffa-30bf8d1ce775",
+          "skuPartNumber": "MICROSOFT_365_E7",
+          "capabilityStatus": "Enabled",
+          "prepaidUnits": {
+            "enabled": 5
+          },
+          "consumedUnits": 2,
+          "servicePlans": [
+            {
+              "servicePlanId": "eec0eb4f-6444-4f95-aba0-50c24d67f998",
+              "servicePlanName": "AAD_PREMIUM_P2",
+              "appliesTo": "User",
+              "provisioningStatus": "Success"
+            },
+            {
+              "servicePlanId": "d0ce5ebb-9db0-491f-b780-8973a1d815fe",
+              "servicePlanName": "AGENT_365",
+              "appliesTo": "User",
+              "provisioningStatus": "Success"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
