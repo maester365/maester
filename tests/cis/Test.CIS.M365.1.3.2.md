@@ -18,7 +18,7 @@ User and group exclusions are not evaluated by this test. Application exclusions
 * [Microsoft 365 admin center - Idle session timeout](https://admin.microsoft.com/#/Settings/SecurityPrivacy/:/Settings/L1/IdleSessionTimeout)
 * [Idle session timeout for Microsoft 365](https://learn.microsoft.com/microsoft-365/admin/manage/idle-session-timeout-web-apps)
 * [Conditional Access: session controls](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-session)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 1.3.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 1.3.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

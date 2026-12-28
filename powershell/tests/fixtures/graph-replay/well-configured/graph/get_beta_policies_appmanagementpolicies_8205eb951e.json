@@ -1,0 +1,15 @@
+{
+  "note": "No custom app management policies.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/appmanagementpolicies",
+    "key": "GET beta/policies/appmanagementpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#policies/appManagementPolicies",
+      "value": []
+    }
+  }
+}

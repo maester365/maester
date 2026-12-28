@@ -1,0 +1,21 @@
+[
+  {
+    "type": "entra/named-location-policy",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "@odata.type": "#microsoft.graph.ipNamedLocation",
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "displayName": "Contoso restore eval named-location-policy",
+      "modifiedDateTime": "2026-12-27T09:24:34.0965882Z",
+      "createdDateTime": "2026-12-27T09:24:34.0965882Z",
+      "deletedDateTime": null,
+      "isTrusted": false,
+      "ipRanges": [
+        {
+          "@odata.type": "#microsoft.graph.iPv4CidrRange",
+          "cidrAddress": "192.0.2.0/24"
+        }
+      ]
+    }
+  }
+]

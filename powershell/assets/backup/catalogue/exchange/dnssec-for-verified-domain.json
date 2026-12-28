@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/dnssec-for-verified-domain",
+  "displayName": "Dnssec for verified domain",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-DnssecStatusForVerifiedDomain",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/get-dnssecstatusforverifieddomain",
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXODnssecForVerifiedDomain"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

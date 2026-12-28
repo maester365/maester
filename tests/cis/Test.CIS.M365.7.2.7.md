@@ -1,46 +1,33 @@
-7.2.7 (L1) Ensure link sharing is restricted in SharePoint and OneDrive
+When external sharing is turned on, every user who can share SharePoint and OneDrive content can also share it with people outside the organization. If an account is compromised, the attacker gets the same right and can send files to an outside address.
 
-This setting sets the default link type that a user will see when sharing content in OneDrive or SharePoint. It does not restrict or exclude any other options. The recommended state is **Specific people (only the people the user specifies) or Only people in your organization** (more restrictive).
+Limiting external sharing to members of specific security groups means only the people in those groups can share with external users. Other users can still work with their files and sites, but they cannot share them externally until they are added to a group. The members must also be allowed to invite guests in the Microsoft Entra external collaboration settings.
 
-## Rationale
+Microsoft Entra organizational relationship settings, such as **Members can invite** and **Guests can invite**, can be more restrictive than SharePoint and take precedence for B2B invitations. This test checks the SharePoint group allowlist only; it does not verify those tenant-wide Entra settings.
 
-By defaulting to specific people, the user will first need to consider whether or not the content being shared should be accessible by the entire organization versus select individuals. This aids in reinforcing the concept of least privilege.
+#### Remediation action
 
-## Impact
+1. Create or choose a Microsoft Entra security group that contains the users who are allowed to share externally. Microsoft 365 groups are not accepted.
+2. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
+3. Go to **Policies** > **Sharing**.
+4. Expand **More external sharing settings**.
+5. Select **Allow only users in specific security groups to share externally**, then select **Manage security groups**.
+6. Add the group (up to 12 groups can be added). Under **Can share with**, keep **Authenticated guests only** (the default). A group set to **Anyone** can also share Anyone links, which need no sign-in, so it does not satisfy this check. At least one group must be set to **Authenticated guests only**.
+7. Select **Save**.
 
-Changing the default sharing link type influences the user experience when sharing files and folders in SharePoint and OneDrive. The configured default option will appear pre-selected in the sharing dialog, guiding users toward the organization's preferred sharing method.
-
-**October 2026 service change:** Microsoft is retiring SharePoint one-time passcode (OTP) authentication for commercial tenants. As retirement reaches a tenant, external users without a matching Microsoft Entra B2B guest account can lose access to previously shared **Specific people** links. Changing the default link type affects new links; it does not repair access to existing links. To restore access, create a matching guest account or share or reshare at least one item or site with that person. Microsoft Entra B2B email OTP remains supported.
-
-## Remediation
-
-1. Navigate to [SharePoint admin center](https://admin.microsoft.com/sharepoint)
-2. Click to expand **Policies** > **Sharing**.
-3. Scroll to **File and folder links.**
-4. Set **Choose the type of link that's selected by default when users share files and folders in SharePoint and OneDrive to Specific people (only the people the user specifies) or Only people in your organization.**
-
-### PowerShell
-
-1. Connect to SharePoint Online using `Connect-SPOService`
-2. Run the following command:
+To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run the following, replacing the placeholder with the object ID of your security group. The list you pass replaces the current one. The check reads this list, as the CIS PowerShell audit does. Groups in -WhoCanShareAnonymousAllowList (set to **Anyone** in the admin center) are shown in the results but do not count.
 
 ```powershell
-Set-SPOTenant -DefaultSharingLinkType Direct
+Set-PnPTenant -WhoCanShareAuthenticatedGuestAllowList '<group object id>'
 ```
 
-1. Or, to set a more restrictive state:
+#### Related links
 
-```powershell
-Set-SPOTenant -DefaultSharingLinkType Internal
-```
-
->Default Value: Only people in your organization (Internal)
-
-## Related Links
-
-* [Set-SPOTenant](https://learn.microsoft.com/powershell/module/microsoft.online.sharepoint.powershell/set-spotenant?view=sharepoint-ps)
-* [Microsoft Entra B2B integration and SharePoint OTP retirement](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 480](https://www.cisecurity.org/benchmark/microsoft_365)
+* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+* [External sharing overview](https://learn.microsoft.com/sharepoint/external-sharing-overview)
+* [Allow only members in specific security groups to share SharePoint and OneDrive files and folders externally](https://learn.microsoft.com/sharepoint/manage-security-groups)
+* [Microsoft Entra B2B integration for SharePoint and OneDrive](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
+* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.7](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

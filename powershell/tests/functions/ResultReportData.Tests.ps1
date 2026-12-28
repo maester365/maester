@@ -47,6 +47,41 @@ Describe 'Get-MtResultFramework' {
         }
     }
 
+    It 'Keeps two NIST statement IDs under the same parent without adding a match for the whole control' {
+        InModuleScope Maester {
+            $row = [pscustomobject]@{ Control = @('nist-800-53-r5:IA-5c', 'nist-800-53-r5:IA-5g', 'nist-800-53-r5:IA-5c') }
+            $nist = Get-MtResultFramework -InputObject $row
+            $nist.Complete | Should -BeFalse
+            @($nist.Requirements.Id) | Should -BeExactly @('IA-5c', 'IA-5g')
+            foreach ($statement in $nist.Requirements) {
+                $statement.ParentId | Should -BeExactly 'IA-5'
+                $statement.Title | Should -Be 'Authenticator Management'
+                $statement.Family | Should -Be 'Identification and Authentication'
+            }
+        }
+    }
+
+    It 'Keeps the enhancement as the parent of a NIST statement and lists it separately only when named' {
+        InModuleScope Maester {
+            $row = [pscustomobject]@{ Control = @('nist-800-53-r5:SC-7(10)(a)') }
+            $nist = Get-MtResultFramework -InputObject $row
+            @($nist.Requirements.Id) | Should -BeExactly @('SC-7(10)(a)')
+            $nist.Requirements[0].ParentId | Should -BeExactly 'SC-7(10)'
+            $row.Control += 'nist-800-53-r5:SC-7(10)'
+            $both = Get-MtResultFramework -InputObject $row
+            @($both.Requirements.Id) | Should -BeExactly @('SC-7(10)', 'SC-7(10)(a)')
+            $both.Requirements[0].PSObject.Properties.Name | Should -Not -Contain 'ParentId'
+            $both.Requirements[1].Title | Should -Be $both.Requirements[0].Title
+        }
+    }
+
+    It 'Does not guess a NIST statement from an unknown ID or suffix' {
+        InModuleScope Maester {
+            $row = [pscustomobject]@{ Control = @('nist-800-53-r5:ZZ-999a', 'nist-800-53-r5:IA-5z', 'nist-800-53-r5:IA-5C', 'nist-800-53-r5:SC-7(10)(z)') }
+            (Get-MtResultFramework -InputObject $row).Requirements | Should -BeNullOrEmpty
+        }
+    }
+
     It 'Gives no entry for a framework Maester does not ship' {
         InModuleScope Maester {
             $__MtSession.DiscoveredFramework = $null
@@ -380,6 +415,43 @@ Describe 'ConvertTo-MtMaesterResult report data' {
     }
 }
 
+Describe 'New-MtResultConfig' {
+    It 'Says for every test whether the config set its severity' {
+        InModuleScope Maester {
+            $userRows = @(
+                [pscustomobject]@{ Id = 'CONTOSO.1'; Severity = 'Critical' }
+                [pscustomobject]@{ Id = 'MT.1024.signinRiskPolicy'; Severity = 'Medium' }
+                # As written by the full export of an older report.
+                [pscustomobject]@{ Id = 'MT.1001'; Enabled = $false; DefaultSeverity = 'Low' }
+                [pscustomobject]@{ Id = 'MT.1059'; Severity = 'Low' }
+            )
+            $hash = @{}
+            foreach ($userRow in $userRows) { $hash[$userRow.Id] = $userRow }
+            $config = [pscustomobject]@{ GlobalSettings = [pscustomobject]@{}; TestSettings = $userRows; TestSettingsHash = $hash }
+            $rows = @(
+                [pscustomobject]@{ Id = 'CONTOSO.1'; ParentId = $null; Title = 'Custom'; Severity = 'Critical' }
+                [pscustomobject]@{ Id = 'CONTOSO.2'; ParentId = $null; Title = 'Custom'; Severity = 'Low' }
+                [pscustomobject]@{ Id = 'MT.1024.userRiskPolicy'; ParentId = 'MT.1024'; Title = 'Instance'; Severity = 'High' }
+                [pscustomobject]@{ Id = 'MT.1024.signinRiskPolicy'; ParentId = 'MT.1024'; Title = 'Instance'; Severity = 'Medium' }
+                [pscustomobject]@{ Id = 'MT.1059.one'; ParentId = 'MT.1059'; Title = 'Instance of a configured family'; Severity = 'Low' }
+                [pscustomobject]@{ Id = 'MT.1001'; ParentId = $null; Title = 'Built-in'; Severity = 'Medium' }
+            )
+
+            $settings = @{}
+            foreach ($setting in (New-MtResultConfig -RunConfig $config -Rows $rows -NativeRows $rows).TestSettings) { $settings[$setting.Id] = $setting }
+
+            $settings['CONTOSO.1'].SeverityFromConfig | Should -BeTrue
+            $settings['CONTOSO.2'].SeverityFromConfig | Should -BeFalse -Because 'the severity is the test''s own'
+            $settings['MT.1024.userRiskPolicy'].SeverityFromConfig | Should -BeFalse -Because 'the severity is the instance''s own'
+            $settings['MT.1024.signinRiskPolicy'].SeverityFromConfig | Should -BeTrue -Because 'the config can set the family''s default'
+            $settings['MT.1059.one'].SeverityFromConfig | Should -BeTrue -Because 'an instance takes the severity set for its family'
+            $settings['MT.1001'].SeverityFromConfig | Should -BeFalse
+            $settings['MT.1001'].Enabled | Should -BeFalse
+            $settings['MT.1001'].DefaultSeverity | Should -Be 'Medium' -Because 'the default is the test''s, not a value from the config'
+        }
+    }
+}
+
 Describe 'Family instance Fields' {
     It 'Writes the simple values of an instance''s Fields to its row and leaves out the rest' {
         InModuleScope Maester {
@@ -442,8 +514,8 @@ Describe 'ShimOf' {
     It 'Names the test a built-in shim returns' {
         InModuleScope Maester {
             $tests = @(Get-MtNativeTestInventory -Path (Get-MtMaesterTestFolderPath) -Root (Get-MtMaesterTestFolderPath) -BuiltIn -WarningAction SilentlyContinue)
-            ($tests | Where-Object Id -EQ 'ASD.ISM-1504').ShimOf | Should -Be 'CIS.M365.5.2.2.2'
-            ($tests | Where-Object Id -EQ 'CIS.M365.5.2.2.2').ShimOf | Should -BeNullOrEmpty
+            ($tests | Where-Object Id -EQ 'DISA.V-267341').ShimOf | Should -Be 'ASD.ISM-1504'
+            ($tests | Where-Object Id -EQ 'ASD.ISM-1504').ShimOf | Should -BeNullOrEmpty
         }
     }
 }

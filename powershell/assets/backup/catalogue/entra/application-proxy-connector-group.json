@@ -1,0 +1,79 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/application-proxy-connector-group",
+  "displayName": "Application proxy connector group",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/onPremisesPublishingProfiles/applicationProxy/connectorGroups",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [
+    {
+      "property": "members",
+      "path": "/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{id}/members",
+      "apiVersion": "beta",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [
+        "ConnectorGroup_NotFound"
+      ]
+    },
+    {
+      "property": "applications",
+      "path": "/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{id}/applications",
+      "apiVersion": "beta",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [
+        "ApplicationsForGroup_NotFound"
+      ]
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Directory.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/connectorgroup?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADConnectorGroupApplicationProxy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter"
+  ]
+}

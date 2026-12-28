@@ -10,31 +10,40 @@ Rationale: When users can install their own Outlook add-ins, it creates security
 Connect-ExchangeOnline
 ```
 
-1. Get the current role assignment policy:
+1. Get the default role assignment policy:
 
 ```powershell
-Get-RoleAssignmentPolicy | Where-Object { $_.IsDefault }
+$policy = Get-RoleAssignmentPolicy | Where-Object { $_.IsDefault }
+$policy | Format-List Name, AssignedRoles
 ```
 
 1. Check which app-related roles are assigned:
 
 ```powershell
-Get-ManagementRoleAssignment -RoleAssignee "Default Role Assignment Policy" | Where-Object { $_.Role -like "My*Apps" }
+Get-ManagementRoleAssignment -RoleAssignee $policy.Name | Where-Object { $_.Role -like "My*Apps" }
 ```
 
 1. Remove the app installation permissions from the default policy:
 
 ```powershell
-Get-ManagementRoleAssignment -RoleAssignee "Default Role Assignment Policy" | Where-Object { $_.Role -like "My*Apps" } | Remove-ManagementRoleAssignment -Confirm:$false
+$policy = Get-RoleAssignmentPolicy | Where-Object { $_.IsDefault }
+$addInRoles = 'My Custom Apps', 'My Marketplace Apps', 'My ReadWriteMailbox Apps'
+if ($policy) {
+    Get-ManagementRoleAssignment -RoleAssignee $policy.Name | Where-Object { $_.Role -in $addInRoles } | Remove-ManagementRoleAssignment -Confirm:$false
+} else {
+    Write-Warning 'No default role assignment policy was returned, so nothing was removed.'
+}
 ```
 
 1. Verify the changes:
 
 ```powershell
-Get-ManagementRoleAssignment -RoleAssignee "Default Role Assignment Policy" | Where-Object { $_.Role -like "My*Apps" }
+$policy = Get-RoleAssignmentPolicy | Where-Object { $_.IsDefault }
+$policy.Name
+$policy.AssignedRoles
 ```
 
-The result should return no assignments.
+The result should show the name of the default policy, and the roles listed below it should not include **My Custom Apps**, **My Marketplace Apps** or **My ReadWriteMailbox Apps**.
 
 #### Related links
 

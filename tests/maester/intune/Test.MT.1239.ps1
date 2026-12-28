@@ -1,7 +1,7 @@
 ﻿function Test-MtIosAppProtectionDataTransfer {
     <#
     .SYNOPSIS
-    Ensure at least one assigned iOS app protection policy keeps organization data inside managed apps.
+    Ensure every assigned iOS app protection policy keeps organization data inside managed apps.
 
     .DESCRIPTION
     This is the control a device compliance policy cannot provide. A tenant can require a compliant,
@@ -14,14 +14,16 @@
     and whether the app's data is included in the device backup. Any one of them left open is a route
     out, so all four are read from the same policy.
 
-    This test passes if at least one iOS app protection policy that is assigned to a group restricts
+    This test passes if every iOS app protection policy that is assigned to a group restricts
     data transfer and clipboard sharing to managed apps, blocks save-as to personal locations and
     blocks the app data backup.
+
+    The result is Investigate when some assigned policies meet the requirement and others do not.
 
     .EXAMPLE
     Test-MtIosAppProtectionDataTransfer
 
-    Returns true if at least one assigned iOS app protection policy blocks organization data from leaving managed apps.
+    Returns true if every assigned iOS app protection policy blocks organization data from leaving managed apps.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtIosAppProtectionDataTransfer
@@ -83,7 +85,13 @@
             $_.SaveAsBlocked -and $_.DataBackupBlocked -and
             $_.IsAssigned
         })
-    $testResult = $compliant.Count -gt 0
+    $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.OutboundDataTransfer -in @('managedApps', 'none') -and $_.ClipboardSharingLevel -in @('managedApps', 'managedAppsWithPasteIn', 'blocked') -and $_.SaveAsBlocked -and $_.DataBackupBlocked) })
+    # Pass only when every assigned policy meets the requirement. One strict policy on a pilot group
+    # must not pass a tenant whose other assigned policies leave users unprotected, and where both reach
+    # a user the policy deployed first takes precedence, so the weaker one can be the one that applies.
+    # Some assigned but not all is Investigate.
+    $testResult = $compliant.Count -gt 0 -and $gaps.Count -eq 0
+    $needsInvestigation = $compliant.Count -gt 0 -and $gaps.Count -gt 0
 
     $testResultMarkdown = "Found $($policies.Count) iOS app protection policy/policies in Intune.`n`n"
     $testResultMarkdown += "| Policy | Send data to | Clipboard | Save as | App data backup | Assignments |`n"
@@ -98,12 +106,11 @@
     }
 
     if ($testResult) {
-        $testResultMarkdown += "`nWell done. At least one assigned iOS app protection policy keeps organization data inside managed apps."
-        $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.OutboundDataTransfer -in @('managedApps', 'none') -and $_.ClipboardSharingLevel -in @('managedApps', 'managedAppsWithPasteIn', 'blocked') -and $_.SaveAsBlocked -and $_.DataBackupBlocked) })
-        if ($gaps.Count -gt 0) {
-            $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) assigned policy/policies do not meet this requirement. "
-            $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it."
-        }
+        $testResultMarkdown += "`nWell done. Every assigned iOS app protection policy keeps organization data inside managed apps."
+    } elseif ($needsInvestigation) {
+        $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) of the assigned policy/policies do not meet this requirement. "
+        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, the policy deployed first takes precedence, so the weaker one can be the one that applies. "
+        $testResultMarkdown += "Which users are protected depends on which policy reaches them, so this needs review."
     } else {
         $unassigned = @($policies | Where-Object { ($_.OutboundDataTransfer -in @('managedApps', 'none') -and $_.ClipboardSharingLevel -in @('managedApps', 'managedAppsWithPasteIn', 'blocked') -and $_.SaveAsBlocked -and $_.DataBackupBlocked) -and -not $_.IsAssigned })
         if ($unassigned.Count -gt 0) {
@@ -121,6 +128,9 @@
     }
 
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
+    if ($needsInvestigation) {
+        return $null
+    }
     return $testResult
 }

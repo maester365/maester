@@ -15,7 +15,7 @@ Function Get-ORCACollection
     [ORCAService]$Collection["Services"] = [ORCAService]::EOP
 
     # Determine if MDO is available by checking for presence of an MDO command
-    if($(Get-command Get-AtpPolicyForO365 -ErrorAction:SilentlyContinue))
+    if(Test-MtOrcaMdoAvailable)
     {
         $Collection["Services"] += [ORCAService]::MDO
     }
@@ -42,7 +42,7 @@ Function Get-ORCACollection
     if($SCC -and $Collection["Services"] -band [ORCAService]::MDO)
     {
         Write-Verbose "$(Get-Date) Getting Protection Alerts"
-        $Collection["ProtectionAlert"] = Get-ProtectionAlert | Where-Object {$_.IsSystemRule}
+        $Collection["ProtectionAlert"] = Get-MtExo -Request ProtectionAlert | Where-Object {$_.IsSystemRule}
     }
 
     Write-Verbose "$(Get-Date) Getting EOP Preset Policy Settings"
@@ -50,7 +50,7 @@ Function Get-ORCACollection
 
     Write-Verbose "$(Get-Date) Getting Quarantine Policy Settings"
     $Collection["QuarantinePolicy"] =  Get-MtExo -Request QuarantinePolicy
-    $Collection["QuarantinePolicyGlobal"]  = Get-QuarantinePolicy -QuarantinePolicyType GlobalQuarantinePolicy
+    $Collection["QuarantinePolicyGlobal"]  = Get-MtExo -Request QuarantinePolicyGlobal
 
     If($Collection["Services"] -band [ORCAService]::MDO)
     {
@@ -95,7 +95,7 @@ Function Get-ORCACollection
     {
         Try
         {
-            $Collection["MXReports"] += Get-MxRecordReport -Domain $($d.DomainName) -ErrorAction:SilentlyContinue
+            $Collection["MXReports"] += Invoke-MtExoCommand -Command Get-MxRecordReport -Parameters @{ Domain = [string]$d.DomainName }
         }
         Catch
         {

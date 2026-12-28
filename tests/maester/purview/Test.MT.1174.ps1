@@ -45,7 +45,7 @@
     Write-Verbose "Test-MtPurviewAiInsiderRiskPolicy: Checking for Insider Risk Management policies using the Risky AI usage template."
 
     try {
-        $policies = Get-InsiderRiskPolicy -ErrorAction Stop
+        $policies = Invoke-MtExoCommand -Service SecurityCompliance -Command Get-InsiderRiskPolicy
     } catch {
         $exception = $_.Exception
         $errorId = $_.FullyQualifiedErrorId

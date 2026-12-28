@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$skiptoken=maester-page-2&$top=1",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040/members?$skiptoken=maester-page-2&$top=1"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "accountEnabled": true,
+          "id": "fa4efa4e-0000-4000-8000-0000000e0071"
+        }
+      ]
+    }
+  }
+}

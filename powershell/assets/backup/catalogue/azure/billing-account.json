@@ -1,0 +1,92 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/billing-account",
+  "displayName": "Billing account",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/providers/Microsoft.Billing/billingAccounts",
+    "singleton": false,
+    "query": {
+      "api-version": "2024-04-01"
+    }
+  },
+  "key": "id",
+  "name": "name",
+  "children": [
+    {
+      "property": "policy",
+      "path": "{id}/policies/default",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": [],
+      "query": {
+        "api-version": "2024-04-01"
+      }
+    },
+    {
+      "property": "associatedTenants",
+      "path": "{id}/associatedTenants",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": [],
+      "query": {
+        "api-version": "2024-04-01"
+      }
+    },
+    {
+      "property": "scheduledActions",
+      "path": "{id}/providers/Microsoft.CostManagement/scheduledActions",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": [],
+      "query": {
+        "api-version": "2023-11-01"
+      }
+    },
+    {
+      "property": "billingRoleAssignments",
+      "path": "{id}/billingRoleAssignments",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": [],
+      "query": {
+        "api-version": "2024-04-01"
+      }
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "AzureBillingAccountPolicy",
+    "AzureBillingAccountsAssociatedTenant",
+    "AzureBillingAccountScheduledAction",
+    "AzureBillingAccountsRoleAssignment"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

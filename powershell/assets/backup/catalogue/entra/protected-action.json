@@ -1,0 +1,51 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/protected-action",
+  "displayName": "Protected action",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/roleManagement/directory/resourceNamespaces/microsoft.directory/resourceActions",
+    "singleton": false,
+    "select": [
+      "id",
+      "name",
+      "description",
+      "authenticationContextId",
+      "isAuthenticationContextSettable"
+    ],
+    "expand": null,
+    "filter": "authenticationContextId ne null",
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "RoleManagement.Read.Directory"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/unifiedrbacresourceaction?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/roleManagement/directory/resourceNamespaces/microsoft.directory/resourceActions/{id}"
+    },
+    "notes": "Only the directory resource actions that have an authentication context (protected actions); a restore sets authenticationContextId on each."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester",
+    "zta"
+  ]
+}

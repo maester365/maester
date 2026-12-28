@@ -9,6 +9,7 @@ serves with no network. One folder per scenario:
 | `badly-configured` | A tenant with the settings Maester flags: tests fail. |
 | `empty` | A new tenant: no licences, no synchronization, nothing assigned. |
 | `insufficient-permissions` | Graph answers 403 to some requests. |
+| `backup-basic` | Not a test scenario: the reads of `Backup-MtTenant` for the test backup catalogue in `../backup/catalogue`. It has no expectations; `functions/backup/Backup-MtTenant.Replay.Tests.ps1` runs it. |
 
 Each scenario has `scenario.json` (the connection replay reports and the result each test must have, in
 `expectations`), `index.json` (every request and its file) and `graph/` (one file per request).

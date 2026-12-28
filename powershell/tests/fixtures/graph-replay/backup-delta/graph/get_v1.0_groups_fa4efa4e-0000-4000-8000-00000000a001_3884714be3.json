@@ -1,0 +1,18 @@
+{
+  "note": "Backup delta, incremental read: a changed group read again by its id.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001?$select=id,displayName,securityEnabled,onPremisesSyncEnabled",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a001?$select=id,displayName,securityEnabled,onPremisesSyncEnabled"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups(id,displayName,securityEnabled,onPremisesSyncEnabled)/$entity",
+      "displayName": "All employees",
+      "id": "fa4efa4e-0000-4000-8000-00000000a001",
+      "onPremisesSyncEnabled": null,
+      "securityEnabled": true
+    }
+  }
+}

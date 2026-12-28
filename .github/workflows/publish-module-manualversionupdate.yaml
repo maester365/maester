@@ -32,6 +32,9 @@ jobs:
   create-release:
     needs: [build-validation, build-report, build-engine]
     runs-on: ubuntu-latest
+    # The PowerShell Gallery key is an environment secret of psgallery-release, which only deploys from main.
+    if: github.ref == 'refs/heads/main'
+    environment: psgallery-release
     permissions:
       contents: write
       actions: read
@@ -39,7 +42,7 @@ jobs:
     steps:
       - name: Generate maester-bot app token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ secrets.MAESTER_BOT_APP_ID }}
           private-key: ${{ secrets.MAESTER_BOT_PRIVATE_KEY }}
@@ -124,7 +127,7 @@ jobs:
         run: node ./build/Update-WebsiteReleaseVersion.mjs "$MODULE_VERSION"
 
       - name: Create website release version pull request
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ steps.app-token.outputs.token }}
           commit-message: 'ci(docs): update website release version ${{ steps.moduleversion.outputs.tag }}'

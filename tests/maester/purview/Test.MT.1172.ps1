@@ -72,7 +72,9 @@
         Add-MtTestResultDetail -Result $testResultMarkdown
         return $enabled
     } catch {
-        if ($_.Exception.Response -and $_.Exception.Response.StatusCode -in @(401, 403)) {
+        if ($_.FullyQualifiedErrorId -eq 'MtExoAuditCommandUnavailable') {
+            Add-MtTestResultDetail -SkippedBecause NotSupported -Result $_.Exception.Message
+        } elseif ($_.Exception.Response -and $_.Exception.Response.StatusCode -in @(401, 403)) {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
         } else {
             Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_

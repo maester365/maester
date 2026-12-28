@@ -1,0 +1,76 @@
+{
+  "type": "entra/conditional-access-policy",
+  "apiVersion": "beta",
+  "listPath": "/identity/conditionalAccess/policies",
+  "itemPath": "/identity/conditionalAccess/policies/{id}",
+  "operations": ["update", "undelete", "create"],
+  "permissions": ["Policy.ReadWrite.ConditionalAccess", "Policy.Read.All", "Application.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime", "templateId"],
+  "unorderedArrays": [
+    "conditions.users.includeUsers", "conditions.users.excludeUsers",
+    "conditions.users.includeGroups", "conditions.users.excludeGroups",
+    "conditions.users.includeRoles", "conditions.users.excludeRoles",
+    "conditions.applications.includeApplications", "conditions.applications.excludeApplications",
+    "conditions.locations.includeLocations", "conditions.locations.excludeLocations",
+    "conditions.platforms.includePlatforms", "conditions.platforms.excludePlatforms",
+    "conditions.clientAppTypes", "conditions.signInRiskLevels", "conditions.userRiskLevels",
+    "grantControls.builtInControls", "grantControls.termsOfUse"
+  ],
+  "naturalKey": ["displayName"],
+  "dependsOn": [
+    { "path": "$.conditions.locations.includeLocations[*]", "type": "entra/named-location-policy", "ignore": ["All", "AllTrusted"] },
+    { "path": "$.conditions.locations.excludeLocations[*]", "type": "entra/named-location-policy", "ignore": ["All", "AllTrusted"] },
+    { "path": "$.conditions.users.includeGroups[*]", "type": "entra/group" },
+    { "path": "$.conditions.users.excludeGroups[*]", "type": "entra/group" },
+    { "path": "$.conditions.users.includeUsers[*]", "type": "entra/user", "ignore": ["All", "None", "GuestsOrExternalUsers"] },
+    { "path": "$.conditions.users.excludeUsers[*]", "type": "entra/user", "ignore": ["All", "None", "GuestsOrExternalUsers"] },
+    { "path": "$.grantControls.authenticationStrength.id", "type": "entra/authentication-strength-policy" },
+    { "path": "$.grantControls.termsOfUse[*]", "type": "entra/agreement" }
+  ],
+  "undelete": {
+    "getPath": "/identity/conditionalAccess/deletedItems/policies/{id}",
+    "restorePath": "/identity/conditionalAccess/deletedItems/policies/{id}/restore",
+    "delegatedOnly": false
+  },
+  "rateLimitPerSecond": 1,
+  "risk": "high",
+  "notes": "A deleted policy is restored from the Conditional Access recycle bin (30 days, signed-in admin only) with its id; otherwise it is recreated in the state it had in the backup, so review an enabled policy before running. The users, groups, named locations, authentication strength and terms of use it names must exist: groups and named locations are restored with it (-IncludeDependencies recreates them), anything else blocks the step until it is mapped with -Map. Graph allows about one Conditional Access write a second.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "state": "disabled",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "None"
+          ]
+        },
+        "applications": {
+          "includeApplications": [
+            "None"
+          ]
+        },
+        "clientAppTypes": [
+          "all"
+        ]
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "block"
+        ]
+      }
+    },
+    "change": {
+      "state": "enabledForReportingButNotEnforced"
+    },
+    "purgePath": "/identity/conditionalAccess/deletedItems/policies/{id}",
+    "never": [
+      {
+        "property": "state",
+        "value": "enabled",
+        "reason": "An enforced test policy could lock people out."
+      }
+    ]
+  }
+}

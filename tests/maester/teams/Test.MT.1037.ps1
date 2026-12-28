@@ -26,7 +26,7 @@
     [OutputType([bool])]
     param()
 
-    $teamsMeetingPolicy = Get-CsTeamsMeetingPolicy
+    $teamsMeetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy
     Write-Verbose "Found $(@($teamsMeetingPolicy).Count) Teams Meeting policies"
 
     # Secure Score Name: Configure which users are allowed to present in Teams meetings

@@ -1,0 +1,47 @@
+{
+  "objects": [
+    {
+      "type": "entra/authorization-policy",
+      "key": "",
+      "object": {
+        "id": "authorizationPolicy",
+        "displayName": "Authorization Policy",
+        "allowInvitesFrom": "everyone",
+        "allowedToSignUpEmailBasedSubscriptions": false,
+        "blockMsolPowerShell": true,
+        "defaultUserRolePermissions": {
+          "allowedToCreateApps": false,
+          "allowedToCreateSecurityGroups": false,
+          "allowedToReadOtherUsers": true
+        }
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a001",
+        "displayName": "Break Glass One",
+        "userPrincipalName": "break.glass.one@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Break Glass Two",
+        "userPrincipalName": "break.glass.two@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a003",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a003",
+        "displayName": "Identity Admin",
+        "userPrincipalName": "identity.admin@contoso.example"
+      }
+    }
+  ]
+}
