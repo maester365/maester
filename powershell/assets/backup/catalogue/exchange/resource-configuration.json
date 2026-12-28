@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/resource-configuration",
+  "displayName": "Resource configuration",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-ResourceConfig",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-resourceconfig",
+    "create": null,
+    "update": {
+      "command": "Set-ResourceConfig"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOResourceConfiguration"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

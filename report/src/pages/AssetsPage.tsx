@@ -456,7 +456,7 @@ export default function AssetsPage() {
                 <p className="text-gray-500 dark:text-gray-400">
                     This report has no assets: no test recorded any, the run used{" "}
                     <code className="rounded bg-gray-100 px-1 py-0.5 font-mono text-sm dark:bg-gray-800">
-                        -ExcludeAffectedObjects
+                        -ExcludeAssets
                     </code>
                     , or an older version of Maester made it. Run Maester 3.0 without that switch to collect the assets
                     behind each result.

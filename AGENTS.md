@@ -68,6 +68,9 @@ still need a fixture, and `New-MtGraphFixture` writes one.
   `website/scripts/update-license-service-plans.mjs`. `powershell/assets/ConsoleContributors.json` (the dashboard's
   Featured contributor list) is written by `./build/Update-ConsoleContributors.ps1` from
   the website's contributor data.
+- The Maester Backup catalogue, `powershell/assets/backup/catalogue/`, is generated: edit
+  `build/backup/catalogue-overrides.psd1` and rerun `./build/backup/New-MtBackupCatalogue.ps1` (guide:
+  `website/docs/backup/catalogue.md`).
 - Never commit the website data that each build generates: the command pages in `website/docs/commands/`
   (everything but `readme.mdx`), `website/src/data/test-catalog.json`, `contributors.json`, `sponsors.json`,
   `community-packs.json` and `catalog-history.json`. They are ignored by git. `website/scripts/prepare-data.mjs`
@@ -126,8 +129,8 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   `secure-score/` (no tests: the Secure Score catalogue that other suites' tests name), and `custom/`
   (reserved for users; never commit tests there).
 - `powershell/public/` (exported) is grouped by job: `run/`, `connect/`, `report/`, `app/`,
-  `packs/`, `services/<service>/`. `powershell/internal/` uses `engine/`, `session/`, `connect/`,
-  `report/`, `app/`, `packs/`, `services/<service>/`, `checks/<suite>/<service>/`, `generated/`,
+  `packs/`, `backup/`, `services/<service>/`. `powershell/internal/` uses `engine/`, `session/`, `connect/`,
+  `report/`, `app/`, `packs/`, `backup/`, `services/<service>/`, `checks/<suite>/<service>/`, `generated/`,
   `utility/`. Nothing sits directly in `public/` or `internal/`.
 - `packs/<name>/` at the repository root holds the Maester Packs that ship with Maester (ID `maester.<name>`,
   a code of the pack's own such as `ZTA`, test IDs `<Code>.<n>` without the `MP.` that installed packs use). They are not under `tests/`: a pack loads into its own private
@@ -141,6 +144,15 @@ enforces them. When writing or reviewing a change, check every added, moved or r
   `git mv` it from `internal/services/<service>/` to `public/services/<service>/`, add it to
   `FunctionsToExport`, and give it full comment-based help (see "Making an internal helper public"
   in the contributing guide). Exporting a command makes it public API; flag a promotion in review.
+
+## Active Directory LDAP (when applicable)
+
+If a check needs a new AD LDAP read, prefer `New-MtADQuery` / `Invoke-MtADQuery` after checking whether an
+existing check or collector provides the data. Declare `Service = 'ActiveDirectory'`, connect outside the
+test, select explicit attributes and escape filter assertion values with `ConvertTo-MtLdapFilterValue`.
+Do not bypass the cache or treat missing required data as compliance. Other services, non-LDAP AD reads and
+existing collectors keep their current paths. See `website/docs/advanced/ad-query-collection.md` for result
+handling and opt-in migration.
 
 ## Reviewing a test for duplicates
 

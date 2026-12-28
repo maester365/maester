@@ -950,6 +950,71 @@ Describe 'Affected objects' {
             $map['33333333-3333-3333-3333-333333333333'] | Should -Be 'object-user-002'
         }
 
+        It 'Should not map a display name that is an ordinary word of the report text' {
+            $results = [PSCustomObject]@{
+                AffectedObjects = @(
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-003'
+                        Id = '44444444-4444-4444-4444-444444444444'; DisplayName = 'Admin'
+                        UserPrincipalName = 'admin@contoso.com'
+                    },
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-004'
+                        Id = '55555555-5555-5555-5555-555555555555'; DisplayName = 'Jane Doe'
+                    }
+                )
+                Tests = @(
+                    [PSCustomObject]@{ Name = 'MT.1024: Designate more than one global admin.'; Title = 'Designate more than one global admin.' }
+                )
+            }
+            $result = InModuleScope Maester -Parameters @{ Results = $results } {
+                param($Results)
+                $map = Get-MtUserIdentityReplacementMap -MaesterResults $Results
+                [PSCustomObject]@{
+                    Map  = $map
+                    Text = ConvertTo-MtRedactedReportContent -Content 'Designate more than one global admin. Owner Jane Doe, Admin' -ReplacementMap $map
+                }
+            }
+
+            $result.Map.ContainsKey('Admin') | Should -BeFalse
+            $result.Map['admin@contoso.com'] | Should -Be 'object-user-003'
+            $result.Map['44444444-4444-4444-4444-444444444444'] | Should -Be 'object-user-003'
+            $result.Map['Jane Doe'] | Should -Be 'object-user-004'
+            $result.Text | Should -Be 'Designate more than one global admin. Owner object-user-004, Admin'
+        }
+
+        It 'Should map a name, UPN or id that a check has in its title' {
+            $results = [PSCustomObject]@{
+                AffectedObjects = @(
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-005'
+                        Id = '66666666-6666-6666-6666-666666666666'; DisplayName = 'Jane Doe'; Tests = @('CT.0001.1')
+                    },
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-006'
+                        Id = '77777777-7777-7777-7777-777777777777'; DisplayName = 'guest@contoso.com'
+                    },
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-007'
+                        Id = '88888888-8888-8888-8888-888888888888'; DisplayName = '88888888-8888-8888-8888-888888888888'
+                    }
+                )
+                Tests = @(
+                    [PSCustomObject]@{ Id = 'CT.0001.1'; Name = 'CT.0001.1: Owner should use MFA (Jane Doe)'; Title = 'Owner should use MFA (Jane Doe)' },
+                    [PSCustomObject]@{ Id = 'CT.0002.1'; Name = 'CT.0002.1: Guest should be blocked (guest@contoso.com)'; Title = 'Guest should be blocked (guest@contoso.com)' },
+                    [PSCustomObject]@{ Id = 'CT.0002.2'; Name = 'CT.0002.2: Guest should be blocked (88888888-8888-8888-8888-888888888888)'; Title = 'Guest should be blocked (88888888-8888-8888-8888-888888888888)' }
+                )
+            }
+            $map = InModuleScope Maester -Parameters @{ Results = $results } {
+                param($Results)
+                Get-MtUserIdentityReplacementMap -MaesterResults $Results
+            }
+
+            $map['Jane Doe'] | Should -Be 'object-user-005'
+            $map['guest@contoso.com'] | Should -Be 'object-user-006'
+            $map['88888888-8888-8888-8888-888888888888'] | Should -Be 'object-user-007'
+        }
+
         It 'Should map the UPNs in the connection summary details' {
             $map = InModuleScope Maester {
                 Get-MtUserIdentityReplacementMap -MaesterResults ([PSCustomObject]@{
@@ -1351,6 +1416,88 @@ Describe 'Affected objects' {
             }
 
             $redacted | Should -Be 'object-b and object-a'
+        }
+
+        It 'Should redact a UPN that Get-MtSafeMarkdown escaped' {
+            $redacted = InModuleScope Maester {
+                $upns = 'jane.doe@contoso.com', "jane_o'neil_fabrikam.com#EXT#@contoso.onmicrosoft.com", '_svc@contoso.com'
+                $content = ($upns | ForEach-Object { Get-MtSafeMarkdown -Text $_ }) -join ' | '
+                ConvertTo-MtRedactedReportContent -Content $content -ReplacementMap @{
+                    'jane.doe@contoso.com'                                  = 'object-user-001'
+                    "jane_o'neil_fabrikam.com#EXT#@contoso.onmicrosoft.com" = 'object-user-002'
+                    '_svc@contoso.com'                                      = 'object-user-003'
+                }
+            }
+
+            $redacted | Should -Be 'object-user-001 | object-user-002 | object-user-003'
+        }
+
+        It 'Should redact a display name with <Character> that Get-MtSafeMarkdown escaped' -ForEach @(
+            @{ Character = '_'; DisplayName = 'John_Smith' }
+            @{ Character = '[ ]'; DisplayName = 'Paul Weber [IT]' }
+            @{ Character = '( )'; DisplayName = 'Ann Lee (HR)' }
+            @{ Character = '*'; DisplayName = 'Star*Admin' }
+            @{ Character = '`'; DisplayName = 'Tick`Name' }
+            @{ Character = '!'; DisplayName = 'Hey! Admin' }
+            @{ Character = '|'; DisplayName = 'Ops | Support' }
+            @{ Character = '< >'; DisplayName = 'Ops <Lead>' }
+            @{ Character = '~'; DisplayName = 'Tilde~Name' }
+            @{ Character = ':'; DisplayName = 'Ops: Lead' }
+            @{ Character = '@'; DisplayName = 'Ops @ Lead' }
+            @{ Character = '\'; DisplayName = 'Back\Slash' }
+            @{ Character = 'www.'; DisplayName = 'Admin www.contoso' }
+            @{ Character = 'an entity'; DisplayName = 'Ops &copy; Lead' }
+        ) {
+            $result = InModuleScope Maester -Parameters @{ DisplayName = $DisplayName } {
+                param($DisplayName)
+                $escaped = Get-MtSafeMarkdown -Text $DisplayName
+                $map = @{ $DisplayName = 'object-user-001' }
+                [pscustomobject]@{
+                    Escaped  = $escaped
+                    Markdown = ConvertTo-MtRedactedReportContent -Content "| $escaped | x |" -ReplacementMap $map
+                    Json     = ConvertTo-MtRedactedReportContent -Content (ConvertTo-Json @{ Text = "| $escaped | x |" } -Compress) -ReplacementMap $map -JsonEncoded
+                }
+            }
+
+            $result.Escaped | Should -Not -BeExactly $DisplayName
+            $result.Markdown | Should -Be '| object-user-001 | x |'
+            ($result.Json | ConvertFrom-Json).Text | Should -Be '| object-user-001 | x |'
+        }
+
+        It 'Should redact a known UPN with <Case>' -ForEach @(
+            @{ Case = 'a hyphen and a word after it'; Content = 'jane.doe@contoso.com-old'; Expected = 'object-user-001-old' }
+            @{ Case = 'a letter before it'; Content = 'xjane.doe@contoso.com'; Expected = 'xobject-user-001' }
+            @{ Case = 'an underscore after it'; Content = 'jane.doe@contoso.com_2'; Expected = 'object-user-001_2' }
+            @{ Case = 'a hyphenated word before it'; Content = 'old-jane.doe@contoso.com'; Expected = 'old-object-user-001' }
+            @{ Case = 'escaping and a hyphen after it'; Content = 'jane.doe\@contoso.com-old'; Expected = 'object-user-001-old' }
+        ) {
+            $redacted = InModuleScope Maester -Parameters @{ Content = $Content } {
+                param($Content)
+                ConvertTo-MtRedactedReportContent -Content "owner $Content." -ReplacementMap @{
+                    'jane.doe@contoso.com' = 'object-user-001'
+                    'bob@contoso.com'      = 'object-user-002'
+                }
+            }
+
+            $redacted | Should -Be "owner $Expected."
+        }
+
+        It 'Should leave an unknown UPN that contains no known one' {
+            InModuleScope Maester {
+                ConvertTo-MtRedactedReportContent -Content 'mail someone@fabrikam.com-x now' -ReplacementMap @{ 'jane.doe@contoso.com' = 'object-user-001' }
+            } | Should -Be 'mail someone@fabrikam.com-x now'
+        }
+
+        It 'Should redact an escaped UPN in json output' {
+            $redacted = InModuleScope Maester {
+                $json = ConvertTo-Json @{ Text = "| $(Get-MtSafeMarkdown -Text 'Jane Doe') | $(Get-MtSafeMarkdown -Text 'jane.doe@contoso.com') |" } -Compress
+                ConvertTo-MtRedactedReportContent -Content $json -JsonEncoded -ReplacementMap @{
+                    'jane.doe@contoso.com' = 'object-user-001'
+                    'Jane Doe'             = 'object-user-001'
+                }
+            }
+
+            ($redacted | ConvertFrom-Json).Text | Should -Be '| object-user-001 | object-user-001 |'
         }
     }
 }

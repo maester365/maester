@@ -37,6 +37,13 @@ If you know them, add where the setting is read from (a Microsoft Graph endpoint
 licence the feature needs, and any exceptions your organization allows. Say when you do not know: the assistant
 should look the endpoint up, not make one up.
 
+If the setting requires an Active Directory LDAP read, say so. Ask the assistant to
+check for an existing test or collector first, then use the exported AD query API for
+new LDAP retrievals. The [AD query guide](../advanced/ad-query-collection.md), also
+available as [plain Markdown](https://maester.dev/docs/advanced/ad-query-collection.md),
+documents the API and its result shape. This guidance is specific to Active Directory;
+other products should use their existing data-access commands.
+
 ## A custom test
 
 A custom test lives in your own folder, such as `./custom`, and never leaves your organization. The assistant
@@ -77,6 +84,9 @@ Declare Service and License in the attribute instead of checking connections or 
 try/catch, and return $true or $false. Check the files with Get-MtTest -Path ./custom.
 
 Do not invent Graph endpoints or property names: say so when you are not sure one exists.
+If this test needs Active Directory LDAP data, first check for an existing test or collector that already provides
+it. For a new LDAP read, use New-MtADQuery, Invoke-MtADQuery and ConvertTo-MtLdapFilterValue as described at
+https://maester.dev/docs/advanced/ad-query-collection.md. Do not apply this AD-specific instruction to other products.
 ```
 
 ## A test for Maester

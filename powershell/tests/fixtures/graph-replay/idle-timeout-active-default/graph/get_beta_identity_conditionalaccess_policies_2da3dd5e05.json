@@ -1,0 +1,40 @@
+{
+  "note": "Enforce app restrictions for Office 365 browser sessions.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "includeApplications": [
+                "Office365"
+              ]
+            },
+            "clientAppTypes": [
+              "browser"
+            ],
+            "users": {
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Browser restrictions",
+          "id": "fa4efa4e-0000-4000-8000-000000000133",
+          "sessionControls": {
+            "applicationEnforcedRestrictions": {
+              "isEnabled": true
+            }
+          },
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}

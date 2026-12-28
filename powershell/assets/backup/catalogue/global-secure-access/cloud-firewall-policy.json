@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "global-secure-access/cloud-firewall-policy",
+  "displayName": "Cloud firewall policy",
+  "service": "global-secure-access",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/networkAccess/cloudFirewallPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "NetworkAccess.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/networkaccess.cloudfirewallpolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/networkAccess/cloudFirewallPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/networkAccess/cloudFirewallPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADNetworkAccessCloudFirewallPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

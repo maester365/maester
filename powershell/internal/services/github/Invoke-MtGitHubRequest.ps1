@@ -70,14 +70,17 @@
     if ($MaxPages) { $cacheKey += "|MaxPages=$MaxPages" }
     if (-not $DisableCache -and $__MtSession.GitHubCache.ContainsKey($cacheKey)) {
         Write-Verbose "GitHub cache hit: $absUri"
+        if ($__MtSession.RunEvents) { Send-MtRunRequestEvent -Service GitHub -Path $absUri -Status 200 -FromCache }
         return $__MtSession.GitHubCache[$cacheKey]
     }
 
     function Invoke-Page ([string]$Uri) {
         Invoke-MtGitHubRateLimitGuard -Api REST
+        $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
         try {
             # Match connection probes: bound header waiting and each stalled body read.
             $wr = Invoke-WebRequest -Uri $Uri -Headers $headers -Method GET -UseBasicParsing -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 30 -ErrorAction Stop
+            if ($requestClock) { Send-MtRunRequestEvent -Service GitHub -Path $Uri -Status $wr.StatusCode -Clock $requestClock; $requestClock = $null }
 
             Invoke-MtGitHubRateLimitGuard -Api REST -Headers $wr.Headers
 
@@ -112,6 +115,7 @@
             $linkHeader = Get-MtGitHubResponseHeaderValue -Headers $wr.Headers -Name 'Link'
             return [PSCustomObject]@{ Body = $body; Link = $linkHeader; ContentKind = $kind; AccessLimited = $limited }
         } catch {
+            if ($requestClock) { Send-MtRunRequestEvent -Service GitHub -Path $Uri -Status $(if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode }) -Failed -Clock $requestClock }
             Invoke-MtGitHubRateLimitGuard -Api REST -ErrorRecord $_
             throw
         }

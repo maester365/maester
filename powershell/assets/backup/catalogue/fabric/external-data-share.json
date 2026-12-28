@@ -1,0 +1,32 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "fabric/external-data-share",
+  "displayName": "External data share",
+  "service": "fabric",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "fabric",
+    "path": "/v1/admin/items/externalDataShares",
+    "singleton": false,
+    "query": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Data shared with users in other tenants, by item and recipient."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

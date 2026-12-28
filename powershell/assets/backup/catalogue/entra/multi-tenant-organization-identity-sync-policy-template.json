@@ -1,0 +1,46 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/multi-tenant-organization-identity-sync-policy-template",
+  "displayName": "Multi tenant organization identity sync policy template",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/crossTenantAccessPolicy/templates/multiTenantOrganizationIdentitySynchronization",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/multitenantorganizationidentitysyncpolicytemplate?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/crossTenantAccessPolicy/templates/multiTenantOrganizationIdentitySynchronization"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADMultiTenantOrganizationIdentitySyncPolicyTemplate"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

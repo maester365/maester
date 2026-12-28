@@ -4,6 +4,7 @@
     Use-MtModuleFunction -Name @(
         'Test-MtEntitlementManagementDeletedGroups'
         'Test-MtEntitlementManagementInactivePolicies'
+        'Test-MtEntitlementManagementValidApprovers'
         'Test-MtEntitlementManagementOrphanedResources'
     )
 
@@ -149,6 +150,13 @@
             '^identityGovernance/entitlementManagement/accessPackageCatalogs/([^/]+)/accessPackageResources$' {
                 return @{ status = 200; body = @{ value = $script:Tenant.CatalogResources[$Matches[1]].ToArray() } }
             }
+            '^groups/([^/?]+)\?' {
+                $Group = $script:Tenant.Groups[$Matches[1]]
+                if ($Group -and $RelativeUri.Contains('$expand=members($select=id,accountEnabled)')) {
+                    return @{ status = 200; body = $Group }
+                }
+                throw "Unexpected group request: $RelativeUri"
+            }
             '^groups/([^/]+)$' {
                 if ($script:Tenant.Groups.ContainsKey($Matches[1])) {
                     return @{ status = 200; body = $script:Tenant.Groups[$Matches[1]] }
@@ -170,6 +178,7 @@ Describe 'Entitlement management check parity' {
     BeforeEach {
         Clear-MtGraphCache
         $script:Requests = [System.Collections.Generic.List[string]]::new()
+        $script:BatchSizes = [System.Collections.Generic.List[int]]::new()
         $script:Details = [System.Collections.Generic.List[string]]::new()
         $script:UnexpectedRequests = [System.Collections.Generic.List[string]]::new()
         $script:FailedBatchUri = $null
@@ -180,7 +189,7 @@ Describe 'Entitlement management check parity' {
         Mock -ModuleName Maester Get-MgEnvironment { @{ GraphEndpoint = 'https://graph.microsoft.com/' } }
         # Pass through the real request and cache code so assertions count Graph HTTP exchanges.
         Mock -ModuleName Maester Invoke-MtGraphRequest {
-            & $script:GraphRequest -RelativeUri $RelativeUri -ApiVersion $ApiVersion -ErrorAction Stop
+            & $script:GraphRequest -RelativeUri $RelativeUri -ApiVersion $ApiVersion -DisablePaging:$DisablePaging -ErrorAction Stop
         }
         Mock -ModuleName Maester Invoke-MgGraphRequest {
             $Request = [uri]::UnescapeDataString(([string]$Uri -replace '^/?beta/', '')).Replace('+', ' ')
@@ -189,6 +198,7 @@ Describe 'Entitlement management check parity' {
                 if ($Request -eq '$batch') {
                     $Batch = ConvertFrom-Json -InputObject $Body
                     if ($Batch.requests.Count -gt 20) { throw 'Batch exceeds the limit of 20 requests.' }
+                    $script:BatchSizes.Add($Batch.requests.Count)
                     $Responses = foreach ($Item in $Batch.requests) {
                         $Url = [uri]::UnescapeDataString($Item.url.TrimStart('/')).Replace('+', ' ')
                         $Response = if ($Url -in $script:FailedBatchUri, $script:DeniedUri) {
@@ -368,6 +378,28 @@ Describe 'Entitlement management check parity' {
                 ''
             ) -join "`n")
         $script:UnexpectedRequests | Should -BeNullOrEmpty
+    }
+
+    It 'batches distinct MT.1109 approver groups across packages and reuses their cached responses' {
+        $script:Tenant = New-MtEntitlementFixture -PackageCount 2 -CatalogCount 2 -GroupCount 22
+        $ids = @($script:Tenant.Groups.psbase.Keys | Sort-Object)
+        foreach ($id in $ids) {
+            $script:Tenant.Groups[$id].members = @(@{ '@odata.type' = '#microsoft.graph.user'; id = "user-$id"; accountEnabled = $true })
+        }
+        foreach ($index in 0, 1) {
+            $settings = $script:Tenant.Policies["package-$index"][0].requestApprovalSettings
+            $settings.isApprovalRequired = $true
+            $settings.approvalStages[0].primaryApprovers = @(
+                foreach ($id in $ids[($index * 10)..($index * 10 + 11)]) {
+                    @{ '@odata.type' = '#microsoft.graph.groupMembers'; id = $id }
+                }
+            )
+        }
+
+        Test-MtEntitlementManagementValidApprovers | Should -BeTrue
+        $script:UnexpectedRequests | Should -BeNullOrEmpty
+        $script:BatchSizes.ToArray() | Should -Be @(20, 2)
+        $script:Requests.Count | Should -Be 5 -Because 'one package list, two policy reads and two batches suffice'
     }
 
     It 'recovers from one group lookup failing in a batch' {

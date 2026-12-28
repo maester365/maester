@@ -235,6 +235,15 @@ commands. One pack does not see another pack's functions unless it requires that
 `Exports`. This keeps cooperating packs from colliding; it is not a security boundary, because code in the same
 PowerShell process can reach anything in it (see [Pack security](./security.md)).
 
+For a pack test that reads Active Directory, declare
+`Service = 'ActiveDirectory'` and connect with
+`Connect-Maester -Service ActiveDirectory` outside the test; the service is opt-in.
+Reuse an existing test or collector if it already provides the data. For a new LDAP
+read, use the exported query commands with explicit attributes and handle the
+`DistinguishedName` plus `Attributes`-dictionary result shape. See
+[Modular Active Directory queries](../advanced/ad-query-collection.md) for filters,
+missing-attribute ambiguity, caching and the unchanged legacy collectors.
+
 The scan flags, and raises the risk of, what a reviewer should look at: binary files, dynamic code
 (`Invoke-Expression`, `[scriptblock]::Create`), starting processes, requests to hosts that `Uses.Network` does not
 list, and module imports that `Uses.Modules` does not list.
@@ -380,10 +389,20 @@ function Test-CntGoogleWorkspace {
 - `Set-MtConnectionState` keeps what the tests need for the PowerShell session only; `Get-MtConnectionState`
   reads it back in a test or helper. A pack can read its own connection and those of packs it requires, never
   another pack's.
-- `Test` decides whether the tests that need the service run. With `ExpiresOn` in the state, Maester calls `Renew`
-  shortly before it expires.
+- `Test` decides whether the tests that need the service run. Return a single Boolean and send diagnostic
+  messages to `Write-Verbose`. Keep credentials and other sensitive settings out of those messages.
+  With `ExpiresOn` in the state, Maester calls `Renew` shortly before it expires.
 - The service name is `<Code>.<Name>`. Tests declare it like any service: `Service = 'CNT.GoogleWorkspace'`.
   `"OptIn": true` makes its tests not run, rather than skipped, while it is not connected.
+
+In builds with the [fix for #2889](https://github.com/maester365/maester/issues/2889), each `Connect-Maester`
+attempt starts without the previous state for that service. Maester discards any state saved during the
+attempt if `Connect`, `Renew` or `Test` reports an error, or if `Test` returns anything other than a single
+Boolean `$true`. Extra output from `Test` can make earlier builds accept a failed connection.
+
+Maester displays messages that native tools write to standard error, including progress and sign-in
+prompts. These messages alone do not fail a connection. Keep secrets out of this output. Check the
+tool's exit code and throw an error if the command failed.
 
 ## Publishing your pack
 

@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/device-and-app-management-assignment-filter",
+  "displayName": "Device and app management assignment filter",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/assignmentFilters",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/assignmentFilters"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/assignmentFilters/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneDeviceAndAppManagementAssignmentFilter"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

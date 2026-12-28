@@ -1,0 +1,21 @@
+{
+  "name": "r11-dependency-chain",
+  "eval": "R11",
+  "description": "The policy and its named location are both gone: with -IncludeDependencies the location is recreated first and the policy points at its new id.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/conditional-access-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000c001"
+    }
+  ],
+  "apply": true,
+  "options": {
+    "includeDependencies": true
+  }
+}

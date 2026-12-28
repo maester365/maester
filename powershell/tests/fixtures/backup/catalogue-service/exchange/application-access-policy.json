@@ -1,0 +1,41 @@
+{
+  "type": "exchange/application-access-policy",
+  "displayName": "Application access policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-ApplicationAccessPolicy",
+    "singleton": false,
+    "parameters": null,
+    "ignoreErrors": [
+      "404"
+    ]
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

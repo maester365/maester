@@ -1,0 +1,20 @@
+{
+  "note": "CIS.M365.5.1.5.1 passes: user consent is turned off, so only owner consent policies are assigned.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/authorizationpolicy",
+    "key": "GET v1.0/policies/authorizationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "defaultUserRolePermissions": {
+        "permissionGrantPoliciesAssigned": [
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-chat",
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+        ]
+      },
+      "id": "authorizationPolicy"
+    }
+  }
+}

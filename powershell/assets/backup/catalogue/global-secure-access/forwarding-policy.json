@@ -1,0 +1,51 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "global-secure-access/forwarding-policy",
+  "displayName": "Forwarding policy",
+  "service": "global-secure-access",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/networkAccess/forwardingPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": [
+      "policyRules"
+    ],
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "NetworkAccessPolicy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/networkaccess.forwardingpolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/networkAccess/forwardingPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/networkAccess/forwardingPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADNetworkAccessForwardingPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

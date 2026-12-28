@@ -1,0 +1,49 @@
+{
+  "objects": [
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a001",
+        "displayName": "Break Glass One",
+        "userPrincipalName": "break.glass.one@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Break Glass Two",
+        "userPrincipalName": "break.glass.two@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a003",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a003",
+        "displayName": "Identity Admin",
+        "userPrincipalName": "identity.admin@contoso.example"
+      }
+    }
+  ],
+  "deleted": [
+    {
+      "type": "entra/named-location-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000b001",
+      "object": {
+        "@odata.type": "#microsoft.graph.ipNamedLocation",
+        "id": "fa4efa4e-0000-4000-8000-00000000b001",
+        "displayName": "Contoso office",
+        "isTrusted": true,
+        "ipRanges": [
+          {
+            "@odata.type": "#microsoft.graph.iPv4CidrRange",
+            "cidrAddress": "203.0.113.0/24"
+          }
+        ]
+      }
+    }
+  ]
+}

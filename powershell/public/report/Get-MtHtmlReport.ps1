@@ -160,7 +160,7 @@
                 $hasInventory = @($MaesterResults) + @($MaesterResults.Tenants) |
                     Where-Object { $_ -and $_.PSObject.Properties.Name -contains 'AffectedObjects' }
                 if (-not $hasInventory) {
-                    Write-Warning "RedactUserIdentity: the results carry no AffectedObjects, so no user identities can be redacted. Generate them with Invoke-Maester -IncludeAffectedObjects."
+                    Write-Warning "RedactUserIdentity: the results carry no AffectedObjects, so no user identities can be redacted. Run Invoke-Maester without -ExcludeAssets to collect them."
                 }
             }
         }
@@ -208,7 +208,7 @@
         }
 
         Write-Verbose "Generating HTML report."
-        $json = $reportResults | ConvertTo-Json -Depth $depth -Compress -WarningAction Ignore
+        $json = $reportResults | ConvertTo-Json -Depth $depth -Compress -WarningAction Ignore | ConvertTo-MtRedactedSecret
         # Redact the JSON text before it is compressed.
         if ($RedactUserIdentity -ne 'None') {
             $json = ConvertTo-MtRedactedReportContent -Content $json -ReplacementMap $replacements -JsonEncoded

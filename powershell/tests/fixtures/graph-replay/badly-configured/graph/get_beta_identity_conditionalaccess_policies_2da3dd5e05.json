@@ -1,0 +1,55 @@
+{
+  "note": "CIS.M365.5.2.2.18 fails: the only sign-in frequency policy asks every 7 days.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "signInRiskLevels": [],
+            "userRiskLevels": [],
+            "users": {
+              "excludeGroups": [],
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Sign-in frequency 7 days for all users",
+          "grantControls": null,
+          "id": "fa4efa4e-0000-4000-8000-000000000901",
+          "sessionControls": {
+            "signInFrequency": {
+              "authenticationType": "primaryAndSecondaryAuthentication",
+              "frequencyInterval": "timeBased",
+              "isEnabled": true,
+              "type": "days",
+              "value": 7
+            }
+          },
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}

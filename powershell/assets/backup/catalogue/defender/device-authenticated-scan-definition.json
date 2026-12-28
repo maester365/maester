@@ -1,0 +1,40 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "defender/device-authenticated-scan-definition",
+  "displayName": "Device authenticated scan definition",
+  "service": "defender",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "defenderEndpoint",
+    "path": "/api/DeviceAuthenticatedScanDefinitions",
+    "singleton": false,
+    "query": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [
+    "AuthPassphrase",
+    "ClientSecret",
+    "Password"
+  ],
+  "references": [],
+  "permissions": [
+    "Machine.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "DefenderDeviceAuthenticatedScanDefinition"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

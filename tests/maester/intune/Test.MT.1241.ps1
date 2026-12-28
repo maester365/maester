@@ -1,7 +1,7 @@
 ﻿function Test-MtIosAppProtectionMinimumVersion {
     <#
     .SYNOPSIS
-    Ensure at least one assigned iOS app protection policy requires a minimum OS and app version.
+    Ensure every assigned iOS app protection policy requires a minimum OS and app version.
 
     .DESCRIPTION
     On an unenrolled phone, the conditional launch rules of an app protection policy are the only
@@ -17,13 +17,15 @@
     configured, so this test treats an empty value as not configured rather than as a version that
     compares favourably.
 
-    This test passes if at least one iOS app protection policy that is assigned to a group sets both
+    This test passes if every iOS app protection policy that is assigned to a group sets both
     a minimum OS version and a minimum app version.
+
+    The result is Investigate when some assigned policies meet the requirement and others do not.
 
     .EXAMPLE
     Test-MtIosAppProtectionMinimumVersion
 
-    Returns true if at least one assigned iOS app protection policy requires a minimum OS and app version.
+    Returns true if every assigned iOS app protection policy requires a minimum OS and app version.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtIosAppProtectionMinimumVersion
@@ -87,7 +89,13 @@
             -not [string]::IsNullOrWhiteSpace($_.MinimumRequiredAppVersion) -and
             $_.IsAssigned
         })
-    $testResult = $compliant.Count -gt 0
+    $gaps = @($policies | Where-Object { $_.IsAssigned -and -not (-not [string]::IsNullOrWhiteSpace($_.MinimumRequiredOsVersion) -and -not [string]::IsNullOrWhiteSpace($_.MinimumRequiredAppVersion)) })
+    # Pass only when every assigned policy meets the requirement. One strict policy on a pilot group
+    # must not pass a tenant whose other assigned policies leave users unprotected, and where both reach
+    # a user the policy deployed first takes precedence, so the weaker one can be the one that applies.
+    # Some assigned but not all is Investigate.
+    $testResult = $compliant.Count -gt 0 -and $gaps.Count -eq 0
+    $needsInvestigation = $compliant.Count -gt 0 -and $gaps.Count -gt 0
 
     $testResultMarkdown = "Found $($policies.Count) iOS app protection policy/policies in Intune.`n`n"
     $testResultMarkdown += "| Policy | Minimum iOS version | Minimum app version | Minimum SDK version | Assignments |`n"
@@ -101,12 +109,11 @@
     }
 
     if ($testResult) {
-        $testResultMarkdown += "`nWell done. At least one assigned iOS app protection policy requires a minimum OS and app version."
-        $gaps = @($policies | Where-Object { $_.IsAssigned -and -not (-not [string]::IsNullOrWhiteSpace($_.MinimumRequiredOsVersion) -and -not [string]::IsNullOrWhiteSpace($_.MinimumRequiredAppVersion)) })
-        if ($gaps.Count -gt 0) {
-            $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) assigned policy/policies do not meet this requirement. "
-            $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it."
-        }
+        $testResultMarkdown += "`nWell done. Every assigned iOS app protection policy requires a minimum OS and app version."
+    } elseif ($needsInvestigation) {
+        $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) of the assigned policy/policies do not meet this requirement. "
+        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, the policy deployed first takes precedence, so the weaker one can be the one that applies. "
+        $testResultMarkdown += "Which users are protected depends on which policy reaches them, so this needs review."
     } else {
         $unassigned = @($policies | Where-Object { (-not [string]::IsNullOrWhiteSpace($_.MinimumRequiredOsVersion) -and -not [string]::IsNullOrWhiteSpace($_.MinimumRequiredAppVersion)) -and -not $_.IsAssigned })
         if ($unassigned.Count -gt 0) {
@@ -124,6 +131,9 @@
     }
 
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
+    if ($needsInvestigation) {
+        return $null
+    }
     return $testResult
 }

@@ -179,7 +179,7 @@ dotted camelCase; for a fact the list does not have, use a prefix of your own (`
 
 Use the `Type` and `Id` the page records for the object: `User`, `Group`, `Device`, `ServicePrincipal` and
 `ConditionalAccessPolicy` by object id, `AppRegistration` by its appId. Facts are kept only while `Invoke-Maester`
-collects affected objects, so the call does nothing in a run with `-ExcludeAffectedObjects`. The Zero Trust Assessment
+collects affected objects, so the call does nothing in a run with `-ExcludeAssets`. The Zero Trust Assessment
 pack uses this to add what its tenant export says about each object (see
 [Facts on the Assets page](../packs/zero-trust-assessment.md#facts-on-the-assets-page)).
 

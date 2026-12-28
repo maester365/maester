@@ -1,36 +1,34 @@
-Ensure Microsoft Purview sensitivity labels are published to users and at least one published label is scoped to **files**, so Microsoft 365 Copilot honors and inherits labels onto AI-generated content.
+This test checks whether an enforced Microsoft Purview policy publishes at least one file-scoped sensitivity label to users or groups. A targeted publication is sufficient. The test checks the configured audience. It does not verify delivery to individual users or whether Microsoft 365 Copilot inherits a label.
 
-Microsoft 365 Copilot only:
+A policy must be in `Enforce` mode and enabled when the service exposes `Enabled`. The test matches label IDs across the full label inventory. If a policy lists only technical names, each name must resolve to one label ID. Display names can be shared or renamed and are never used to match labels.
 
-- **Honors** sensitivity labels (respecting encryption and usage rights from labelled source files).
-- **Inherits** the most restrictive label from the source files used to generate a response onto the new generated content.
+The report lists the configured audiences of policies that publish file-scoped labels.
 
-…**when** sensitivity labels are actually published to users in your tenant. If no label policy is published, or no published label is scoped to files (SharePoint, OneDrive, Office documents), Copilot has no labelling signal to apply, and DSPM for AI cannot report on label-based oversharing risks.
+- **All users** requires an explicit all-users target with no exclusions or administrative unit restrictions.
+- **Selected users or groups** means the policy targets specific recipients.
+- **Restricted** means the policy has exclusions or an administrative unit scope.
+- **Restrictions not verified** means the policy has an all-users target but the service did not expose all the restriction fields.
 
-The test passes when **all** of the following are true:
-
-- At least one **label policy** is published / enforced (`Get-LabelPolicy` with `Mode = Enforce`).
-- At least one **label** has the `File` scope (`Get-Label` where `ContentType` includes `File`).
-- That file-scoped label is **included in a published label policy** (a file-scoped label that exists but isn't in any published policy does not count as compliant).
+If no publication can be confirmed and a label reference or its audience cannot be resolved, the result is **Investigate**. A policy without any targets does not count as a publication. A policy for email alone cannot establish the audience of a file label.
 
 #### Remediation action
 
-1. Open the [Microsoft Purview portal — Information Protection — Labels](https://purview.microsoft.com/informationprotection/labels).
-2. Create or edit a sensitivity label and ensure **Files** is selected under "Define the scope for this label".
-3. Open **Label policies** and publish the label to the relevant users or groups.
-4. Verify with PowerShell after a few minutes:
+1. Open [Information Protection in Microsoft Purview](https://purview.microsoft.com/informationprotection/labels).
+2. Create or edit a sensitivity label and select **Files** in its scope.
+3. In **Label policies**, publish that label to the intended users or groups. Check exclusions and administrative units on that policy.
+4. Verify the label identity and the policy configuration in Security & Compliance PowerShell.
 
    ```powershell
-   Connect-IPPSSession
-   Get-LabelPolicy | Where-Object { $_.Mode -eq 'Enforce' }
-   Get-Label | Where-Object { $_.ContentType -match 'File' }
+   Get-Label | Format-Table Name, Guid, ImmutableId, ContentType
+   Get-LabelPolicy | Where-Object { $_.Mode -eq 'Enforce' } |
+       Format-List Name, Enabled, Labels, ScopedLabels, ExchangeLocation, ExchangeLocationException, ModernGroupLocation, ModernGroupLocationException, PolicyRBACScopes
    ```
 
 #### Related links
 
-- [Microsoft Learn — Sensitivity labels overview](https://learn.microsoft.com/purview/sensitivity-labels)
-- [Microsoft Learn — Microsoft 365 Copilot data protection and sensitivity labels](https://learn.microsoft.com/copilot/microsoft-365/microsoft-365-copilot-privacy)
-- [Microsoft Learn — How Copilot inherits sensitivity labels](https://learn.microsoft.com/purview/sensitivity-labels-coauthoring)
+- [Create and publish sensitivity labels](https://learn.microsoft.com/purview/create-sensitivity-labels)
+- [How label policies work](https://learn.microsoft.com/purview/sensitivity-labels#what-label-policies-can-do)
+- [Administrative units for labeling policies](https://learn.microsoft.com/purview/get-started-with-sensitivity-labels#support-for-administrative-units)
 
 <!--- Results --->
 %TestResult%

@@ -1,0 +1,17 @@
+{
+  "note": "MT.1315 must still evaluate the live catalog when this catalog disappears after enumeration.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-000000001316/accesspackageresources",
+    "key": "GET beta/identitygovernance/entitlementmanagement/accesspackagecatalogs/fa4efa4e-0000-4000-8000-000000001316/accesspackageresources"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "Request_ResourceNotFound",
+        "message": "The catalog no longer exists."
+      }
+    }
+  }
+}

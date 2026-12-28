@@ -35,7 +35,13 @@
     [OutputType([bool])]
     param()
 
-    $config = Get-MtExo -Request AdminAuditLogConfig
+    try {
+        $config = Get-MtExo -Request AdminAuditLogConfig
+    } catch {
+        if ($_.FullyQualifiedErrorId -ne 'MtExoAuditCommandUnavailable') { throw }
+        Add-MtTestResultDetail -SkippedBecause NotSupported -Result $_.Exception.Message
+        return $null
+    }
 
     $testResult = $config.UnifiedAuditLogIngestionEnabled
 

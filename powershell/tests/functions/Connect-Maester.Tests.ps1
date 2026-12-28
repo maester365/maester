@@ -105,6 +105,27 @@ Describe 'Connect-Maester' {
             -ParameterFilter { $IncludePreview }
     }
 
+    It 'Passes Backup to Get-MtGraphScope and its scopes to Connect-MgGraph' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All', 'Policy.Read.All') }
+
+        Connect-Maester -Backup
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Backup }
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Scopes -join ',') -eq 'Directory.Read.All,Policy.Read.All'
+        }
+    }
+
+    It 'Does not ask for the backup permissions by default' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All') }
+
+        Connect-Maester
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Backup }
+    }
+
     It 'Passes an explicit ClientTimeout to Connect-MgGraph' {
         Mock Connect-MgGraph -ModuleName Maester {}
 
@@ -373,6 +394,47 @@ Describe 'Connect-Maester connection summary' {
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
     }
 
+    It 'signs in to Exchange Online, Security & Compliance and Teams itself with -UseRest, after Graph and without the modules' {
+        Mock Connect-MtServiceRest -ModuleName Maester {
+            foreach ($name in $Service) { [pscustomobject]@{ Name = "$name (REST)"; Status = 'Connected'; Details = 'admin@contoso.com' } }
+        }
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance, Teams -UseRest -UseDeviceCode 6>$null
+
+        Should -Invoke Connect-MtServiceRest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Service -join ',') -eq 'ExchangeOnline,SecurityCompliance,Teams' -and $UseDeviceCode
+        }
+        Should -Invoke Connect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        ($script:connectionSummaryRows | Where-Object Service -like '*(REST)').Status | Should -Be @('Connected', 'Connected', 'Connected')
+    }
+
+    It 'forgets an earlier REST connection of a service it connects through the module' {
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens = @{
+                Teams          = [pscustomobject]@{ Service = 'Teams'; TenantId = 'old' }
+                ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' }
+            }
+            $__MtSession.ServiceCache = @{ 'Teams|get-csteamsclientconfiguration|{}' = 1; 'ExchangeOnline|get-organizationconfig|{}' = 2 }
+            $__MtSession.ExoCache = @{ OrganizationConfig = 3 }
+        }
+        Mock Connect-MtServiceRest -ModuleName Maester { throw 'should not be called' }
+
+        Connect-Maester -Service Teams 6>$null
+
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens.ContainsKey('Teams') | Should -BeFalse
+            $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeTrue
+            # Exchange keeps its snapshot; only Teams' cached reads go.
+            @($__MtSession.ServiceCache.Keys) | Should -Be @('ExchangeOnline|get-organizationconfig|{}')
+            $__MtSession.ExoCache.ContainsKey('OrganizationConfig') | Should -BeTrue
+            $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{}
+        }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+    }
+
     It 'Passes the Teams environment together with -UseDeviceCode' {
         Mock Get-MgContext -ModuleName Maester {
             [pscustomobject]@{
@@ -505,22 +567,46 @@ Describe 'Connect-Maester connection summary' {
         $teams.Details | Should -Be 'Run: Install-Module MicrosoftTeams -Scope CurrentUser'
     }
 
-    It 'Notes the Exchange Online UPN when Security & Compliance connects on the retry' {
-        Mock Connect-IPPSSession -ModuleName Maester { throw 'Operation did not start in the allotted time.' } -ParameterFilter { -not $UserPrincipalName }
-        Mock Connect-IPPSSession -ModuleName Maester {} -ParameterFilter { $UserPrincipalName -eq 'admin@contoso.com' }
-        Mock Get-MtExo -ModuleName Maester { [pscustomobject]@{ UserPrincipalName = 'admin@contoso.com' } } -ParameterFilter { $Request -eq 'ConnectionInformation' }
+    It 'Signs in to Security & Compliance once, with the Exchange Online UPN and the <Exchange> endpoints (#875)' -ForEach @(
+        @{ Exchange = 'O365Default'; Uri = 'https://ps.compliance.protection.outlook.com/powershell-liveid/'; Authority = 'https://login.microsoftonline.com/organizations' }
+        @{ Exchange = 'O365USGovGCCHigh'; Uri = 'https://ps.compliance.protection.office365.us/powershell-liveid/'; Authority = 'https://login.microsoftonline.us/organizations' }
+    ) {
+        Connect-Maester -Service ExchangeOnline, SecurityCompliance -ExchangeEnvironmentName $Exchange 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Status | Should -Be 'Connected'
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 1 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $UserPrincipalName -eq 'admin@contoso.com' -and $ConnectionUri -eq $Uri -and $AzureADAuthorizationEndpointUri -eq $Authority -and
+            $BypassMailboxAnchoring
+        }
+    }
+
+    It 'Uses <Expected> for Security & Compliance when <Case> (#875)' -ForEach @(
+        @{ Case = 'several sessions are open'; Expected = 'the newest connected Exchange Online user'; Upn = 'new@contoso.com'; Sessions = @(
+                @{ IsEopSession = $false; State = 'Connected'; UserPrincipalName = 'old@fabrikam.com' }
+                @{ IsEopSession = $false; State = 'Connected'; UserPrincipalName = 'new@contoso.com' }
+                @{ IsEopSession = $false; State = 'Broken'; UserPrincipalName = 'broken@contoso.com' }
+                @{ IsEopSession = $true; State = 'Connected'; UserPrincipalName = 'compliance@contoso.com' }
+            )
+        }
+        @{ Case = 'the newest Exchange Online session is app-only'; Expected = 'no UPN'; Upn = ''; Sessions = @(
+                @{ IsEopSession = $false; State = 'Connected'; UserPrincipalName = 'old@fabrikam.com' }
+                @{ IsEopSession = $false; State = 'Connected'; UserPrincipalName = 'OAuthUser@contoso.onmicrosoft.com' }
+            )
+        }
+        @{ Case = 'Exchange Online is not connected'; Expected = 'no UPN'; Upn = ''; Sessions = @() }
+    ) {
+        $script:mtTestSessions = $Sessions | ForEach-Object { [pscustomobject]($_ + @{ ModuleName = 'tmp' }) }
+        Mock Get-ConnectionInformation -ModuleName Maester { $script:mtTestSessions }
 
         Connect-Maester -Service ExchangeOnline, SecurityCompliance 6>$null
 
-        $scc = $script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance'
-        $scc.Status | Should -Be 'Connected'
-        $scc.Details | Should -Be 'Using UPN admin@contoso.com from Exchange Online'
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 1 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 1 -Exactly -ParameterFilter { [string]$UserPrincipalName -eq $Upn }
     }
 
-    It 'Keeps the GCC High endpoints when Security & Compliance connects on the retry' {
-        Mock Connect-IPPSSession -ModuleName Maester { throw 'Operation did not start in the allotted time.' } -ParameterFilter { -not $UserPrincipalName }
-        Mock Connect-IPPSSession -ModuleName Maester {} -ParameterFilter { $UserPrincipalName -eq 'admin@contoso.us' }
-        Mock Get-MtExo -ModuleName Maester { [pscustomobject]@{ UserPrincipalName = 'admin@contoso.us' } } -ParameterFilter { $Request -eq 'ConnectionInformation' }
+    It 'Retries Security & Compliance without a UPN, on the same endpoints, when the UPN sign-in fails (#875)' {
+        Mock Connect-IPPSSession -ModuleName Maester { throw 'Sign-in with the UPN failed.' } -ParameterFilter { $UserPrincipalName }
 
         Connect-Maester -Service ExchangeOnline, SecurityCompliance -ExchangeEnvironmentName O365USGovGCCHigh 6>$null
 
@@ -529,6 +615,56 @@ Describe 'Connect-Maester connection summary' {
             $ConnectionUri -eq 'https://ps.compliance.protection.office365.us/powershell-liveid/' -and
             $AzureADAuthorizationEndpointUri -eq 'https://login.microsoftonline.us/organizations'
         }
+    }
+
+    It 'Reports the first sign-in error when Security & Compliance cannot connect with a UPN of <Upn> (#875)' -ForEach @(
+        @{ Upn = 'admin@contoso.com'; Expected = 'Sign-in with the UPN failed.' }
+        @{ Upn = 'OAuthUser@contoso.onmicrosoft.com'; Expected = 'Operation did not start in the allotted time.' }
+    ) {
+        $script:mtTestSessions = [pscustomobject]@{ IsEopSession = $false; State = 'Connected'; UserPrincipalName = $Upn; ModuleName = 'tmp' }
+        Mock Get-ConnectionInformation -ModuleName Maester { $script:mtTestSessions }
+        Mock Connect-IPPSSession -ModuleName Maester { throw 'Operation did not start in the allotted time.' }
+        Mock Connect-IPPSSession -ModuleName Maester { throw 'Sign-in with the UPN failed.' } -ParameterFilter { $UserPrincipalName }
+
+        Connect-Maester -Service ExchangeOnline, SecurityCompliance 6>$null
+
+        $scc = $script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance'
+        $scc.Status | Should -Be 'Failed'
+        $scc.Details | Should -Be $Expected
+    }
+
+    It 'Reports Security & Compliance as not installed, without a retry, when Connect-IPPSSession is missing' {
+        Mock Connect-IPPSSession -ModuleName Maester { throw [System.Management.Automation.CommandNotFoundException]::new('Connect-IPPSSession') }
+
+        Connect-Maester -Service ExchangeOnline, SecurityCompliance 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Status | Should -Be 'Not installed'
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'Still connects the other services when Exchange Online is connected over REST and the module is missing' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Get-ConnectionInformation -ModuleName Maester { throw [System.Management.Automation.CommandNotFoundException]::new('Get-ConnectionInformation') }
+        Mock Connect-IPPSSession -ModuleName Maester { throw [System.Management.Automation.CommandNotFoundException]::new('Connect-IPPSSession') }
+
+        Connect-Maester -Service SecurityCompliance, Graph 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Status | Should -Be 'Not installed'
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Graph').Status | Should -Be 'Connected'
+    }
+
+    It 'Shows the user of the newest session of each kind in the summary' {
+        Mock Get-ConnectionInformation -ModuleName Maester {
+            foreach ($user in 'old@fabrikam.com', 'new@contoso.com') {
+                [pscustomobject]@{ IsEopSession = $false; State = 'Connected'; UserPrincipalName = $user; ModuleName = 'tmp' }
+                [pscustomobject]@{ IsEopSession = $true; State = 'Connected'; UserPrincipalName = "scc-$user"; ModuleName = 'tmp' }
+            }
+        }
+
+        Connect-Maester -Service ExchangeOnline, SecurityCompliance 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Exchange Online').Details | Should -Be 'new@contoso.com'
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Details | Should -Be 'scc-new@contoso.com'
     }
 
     It 'Signs in to Teams in the <Teams> cloud when -ExchangeEnvironmentName is <Exchange>' -ForEach @(

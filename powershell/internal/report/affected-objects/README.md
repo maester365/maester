@@ -6,20 +6,22 @@ and external systems such as GitHub. The result is attached to the Maester resul
 the top-level `AffectedObjects` property, written to `<name>-affected-objects.json` (and
 `<name>-affected-objects.csv` with `-ExportCsv`), and rendered on the **Assets** page of the HTML report.
 
-## Opting in
+## Opting out
 
-Collection is off by default: `Invoke-Maester -IncludeAffectedObjects` turns it on and the html
-report then offers the **Assets** page. The switch sets
-`$__MtSession.IncludeAffectedObjects`, which gates the per-test `RelatedObjects` capture in
-`Add-MtTestResultDetail`, and is passed to `ConvertTo-MtMaesterResult`, which gates the merge
-and the `AffectedObjects` property. A report generated without it carries none of this data (no
-`RelatedObjects` on the test results, no affected objects entries in `OutputFiles`) and the report's
-sidebar does not offer the page.
+Collection is on by default, and the html report offers the **Assets** page when any test
+recorded an object. `Invoke-Maester` sets `$__MtSession.IncludeAffectedObjects`, which gates the
+per-test `RelatedObjects` capture in `Add-MtTestResultDetail`, and passes the same value to
+`ConvertTo-MtMaesterResult`, which gates the merge and the `AffectedObjects` property.
+`Invoke-Maester -ExcludeAssets` (or its older name, `-ExcludeAffectedObjects`) turns collection
+off: the results then carry none of this data (no `RelatedObjects` on the test results, no affected
+objects entries in `OutputFiles`) and the report's sidebar does not offer the page.
+`-IncludeAffectedObjects`, which turned collection on before Maester 3.0, is kept so that older
+scripts still run, and changes nothing.
 
 `-RedactUserIdentity` needs the inventory to know which values belong to which user, so it
-collects one even when `-IncludeAffectedObjects` was not passed. In that case `Invoke-Maester`
-removes the `AffectedObjects` property again once the replacement map has been built, so the
-report does not grow and the page does not appear unasked.
+collects one even when `-ExcludeAssets` is passed. In that case `Invoke-Maester`
+removes the `AffectedObjects` property once the replacement map has been built and writes no
+affected objects files, so the outputs leave the list out as asked.
 
 `Get-MtHtmlReport` embeds a slim copy: per record only `System`, `Type`, `Id`, `DisplayName`,
 `PortalLink`, `Tests` and a `Referenced` flag (true when a check pointed at the object rather than
@@ -275,7 +277,12 @@ With `-JsonEncoded` only json string values are rewritten, never property names,
 named like a property (`Severity`) cannot leave the report unparseable. Object ids and UPNs are
 found by their shape and looked up in a dictionary, and only the remaining values (display names
 and escaped forms) go into a regex alternation, so a tenant with tens of thousands of cached users
-does not slow redaction down. `Get-MtAffectedObjectUniqueId` is the
+does not slow redaction down. A display name that is also a whole word of the report's own text
+(a user called `Admin` while a test title says `global admin`) is left out of the map, because it
+could not be told apart from that text once the report is a string; the user's id and UPN are still
+redacted. `Get-MtUserIdentityReplacementMap` checks the title, name and description of the tests that
+did not report that user, because a check that runs once per user can have the name in its title.
+`Get-MtAffectedObjectUniqueId` is the
 single place the id is derived, so the html report, the json/markdown exports and the objects
 files all use the same token. It lower-cases the `System|Type|Id` identity before hashing,
 because the grouping that feeds it is case-insensitive while URL casing is not stable across

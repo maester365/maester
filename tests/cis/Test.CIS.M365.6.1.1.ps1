@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the Exchange Online organisation configuration and passes when AuditDisabled is false, so that mailbox auditing is on by default for every mailbox.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.1.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.1.1, L1)
 
     .EXAMPLE
         Test-MtCisOrganizationAuditEnabled

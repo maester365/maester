@@ -1,0 +1,35 @@
+{
+  "scenario": "mt1290-foreign-secret",
+  "fixtures": [
+    {
+      "key": "GET beta/policies/defaultappmanagementpolicy",
+      "file": "graph/get_beta_policies_defaultappmanagementpolicy_276fa13e41.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001001/approleassignments?$select=appRoleId,resourceId,resourceDisplayName",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000001001_approleassignments_5439750a5b.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001005?$select=id,appId,displayName,appRoles",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000001005_eb3328e5c8.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals?$select=id,appId,displayName,appOwnerOrganizationId,servicePrincipalType,preferredSingleSignOnMode,preferredTokenSigningKeyThumbprint,passwordCredentials,keyCredentials",
+      "file": "graph/get_v1.0_serviceprincipals_be1a014461.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}

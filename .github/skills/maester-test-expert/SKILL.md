@@ -6,11 +6,12 @@ description: >-
   Test.<ID>.ps1 with a [MaesterTest] attribute plus Test.<ID>.md), its attributes, or a
   user's custom test, including converting Pester-format tests. Covers the [MaesterTest]
   attribute, choosing Product, Feature, Area, ResourceType, Severity, UserImpact,
-  ImplementationCost, Mitre and Control (CIS, CISA and NIST SP 800-53 mappings) with the attribute rubric and the taxonomy, Service/License
+  ImplementationCost, Mitre and Control (CIS, CISA, ASD, DISA STIG, Secure Score and NIST SP 800-53 mappings) with the attribute rubric and the taxonomy, Service/License
   gates, test parameters, families, Graph API data retrieval, Add-MtTestResultDetail
-  formatting, the MT, CIS, CISA, ASD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
+  formatting, the MT, CIS, CISA, ASD, DISA, AD, EIDSCA and ORCA suites, remediation guidance, Entra ID,
   Exchange, SharePoint, Teams, Defender, Conditional Access, and the validation checklist
   for new checks.
+  Also covers the cached LDAP query API when a check needs Active Directory data.
 metadata:
   audience: "Contributors writing or reviewing checks"
   summary: "The full guide to writing a check: layout, templates, attributes, rubric, validation and remediation."
@@ -199,7 +200,7 @@ in [Choosing the attribute values](#choosing-the-attribute-values).
 | `UserImpact` | string | `Low`, `Medium`, `High` | Yes, unless `Severity` is `Info` | Leave it out of an `Info` check. |
 | `ImplementationCost` | string | `Low`, `Medium`, `High` | Yes, unless `Severity` is `Info` | Leave it out of an `Info` check. |
 | `Mitre` | string[] | ATT&CK technique IDs (`T1110`, `T1110.003`), or the single value `None` | Yes | At most five. Never a technique beside one of its own sub-techniques. |
-| `Control` | string[] | `<framework-key>:<requirement-id>` | CIS, CISA and ASD checks | The requirements the check implements or supports. A CIS check sets `Control = 'cis-m365:5.1.5.1'`, a CISA check `Control = 'cisa-scuba:MS.AAD.3.1'`, an ASD check `Control = 'essential-eight:ISM-1504'`; any other check may name the same requirements. The first one that a framework file knows becomes the `Benchmark` of the result. For a shipped framework the requirement must exist in its file. |
+| `Control` | string[] | `<framework-key>:<requirement-id>` | CIS, CISA, ASD and DISA checks | The requirements the check implements or supports. A CIS check sets `Control = 'cis-m365:5.1.5.1'`, a CISA check `Control = 'cisa-scuba:MS.AAD.3.1'`, an ASD check `Control = 'essential-eight:ISM-1504'`, a DISA check the STIG rule it checks, `Control = 'disa-stig-entra-id:V-270233'`; any other check may name the same requirements. The first one that a framework file knows becomes the `Benchmark` of the result. For a shipped framework the requirement must exist in its file. |
 | `Service` | string[] | `Graph`, `Azure`, `ExchangeOnline`, `SecurityCompliance`, `SharePointOnline`, `Teams`, `Dataverse`, `AzureDevOps`, `GitHub`, `ActiveDirectory`, or `None` | Yes | All listed must be connected. Registry: `powershell/assets/MaesterServiceRegistry.psd1`. |
 | `License` | string[] | Tokens from `powershell/assets/MaesterLicenseTable.psd1`; `A&B` = both | No | Tenant needs any one element. |
 | `Permission` | string[] | `<Service>:<Kind>:<Name>`; `\|` joins alternatives | No | The permissions the check needs, for example `'Graph:Scope:Policy.Read.All'`. Every element is needed; inside an element any one alternative is enough, least privileged first. The service must be in `Service`, the kind one the service registry lists for it. Recorded; not enforced in 3.0. See "Permission" in `website/docs/writing-tests/index.mdx`. |
@@ -223,8 +224,8 @@ Reserved names (rejected today): `OptionalService`, `TimeoutSeconds`.
 Licence tokens: `AAD_PREMIUM` (Entra ID P1 or better), `AAD_PREMIUM_P2`, `Entra_Identity_Governance`,
 `AAD_WRKLDID_P1`, `AAD_WRKLDID_P2`, `ATP_ENTERPRISE` (MDO P1 or P2), `THREAT_INTELLIGENCE` (MDO P2),
 `SAFEDOCS` (Safe Documents, which neither MDO plan includes),
-`EOP_ENTERPRISE`, `EXCHANGE_S_STANDARD`, `EXCHANGE_DLP`, `M365_ADVANCED_AUDITING`, `DEFENDER_XDR`,
-`LOCKBOX_ENTERPRISE`, `INTUNE_A`. Built-in checks use only these; add a token to the table if you need a new one.
+`EOP_ENTERPRISE`, `EXCHANGE_S_STANDARD`, `EXCHANGE_DLP`, `COMMUNICATIONS_DLP` (Teams DLP), `M365_ADVANCED_AUDITING`,
+`DEFENDER_XDR`, `LOCKBOX_ENTERPRISE`, `INTUNE_A`, `AGENT_365`. The table is the source of truth if this list falls behind. Built-in checks use only these; add a token to the table if you need a new one.
 
 ### Return values and outcomes
 
@@ -329,6 +330,8 @@ checked against the registry once before a run.
 
 ## Data Retrieval
 
+### Microsoft Graph
+
 **Always prefer `Invoke-MtGraphRequest` over `Invoke-MgGraphRequest` or `Get-Mg*` cmdlets.** It provides:
 
 - **Built-in caching** -- reduces API calls when multiple checks query the same endpoint.
@@ -357,6 +360,44 @@ through these helpers; never assign `$script:`, `$global:` or `$__MtSession` sta
 
 New Graph permission scopes go in `Get-MtGraphScope`.
 
+### Active Directory (LDAP)
+
+For **new LDAP retrieval** in built-in checks, custom collectors and packs, use the public
+`New-MtADQuery` / `Invoke-MtADQuery` layer rather than `Get-AD*`, private LDAP helpers or a new
+`LdapConnection`. First look for an existing check or collector that already provides the required
+result; do not duplicate its inventory. Existing collectors and the legacy query catalog are unchanged:
+migrating one is a separate opt-in change, not a prerequisite for new queries.
+
+```powershell
+# Inside a native test that declares Service = 'ActiveDirectory'. Connect outside the test.
+$query = New-MtADQuery -Name User -Attributes sAMAccountName,userAccountControl
+$entries = @(Invoke-MtADQuery -Query $query)
+# After checking the entry and attribute are present, read the useraccountcontrol array, not Enabled.
+```
+
+- Declare `Service = 'ActiveDirectory'`; the engine handles the opt-in connection gate and errors.
+  Do not add connection guards, blanket catches, or cache resets/refreshes inside a check.
+- Select explicit attributes. Use `ConvertTo-MtLdapFilterValue` for interpolated assertion values;
+  it escapes neither a DN nor an entire filter. Wildcards, OIDs, attribute options and known secret
+  attributes are rejected. Never assume the query layer gives permission to read an attribute.
+- Results have `DistinguishedName` plus an `Attributes` dictionary with array-valued attributes.
+  Known names are converted; unknown wire bytes and security descriptors stay binary. Do not assume
+  legacy properties such as `Enabled` exist. Verify required attributes before evaluating a result;
+  absent/unreadable data must not become a pass. Decide what a successful empty collection means for
+  this requirement. Retrieval or range failures throw and are not cached; let the engine report them.
+- Paging, range continuation, connection cleanup and result copying belong to the query layer.
+  Reuse its per-query cache; it is not an atomic directory snapshot or a whole-forest inventory.
+  Full AD/run resets and disconnect clear it; target, credential or connection changes invalidate it.
+  Legacy category-scoped resets do not clear these query results.
+- CIM, SYSVOL, SMB, remoting and parsed legacy GPO/DACL inventories still use their existing service
+  helpers. The query layer reads LDAP attributes; it does not replace those transports or projections.
+- If an existing collector is explicitly migrated, preserve its attributes, filters, controls,
+  projections, category dependencies and missing-data behavior, and coordinate query/aggregate
+  invalidation first. Compare old/new fixtures and test failure paths before switching callers.
+
+The full query contract and migration adapter are in
+[Modular Active Directory queries](../../../website/docs/advanced/ad-query-collection.md).
+
 ## Result Formatting
 
 ```powershell
@@ -373,8 +414,9 @@ Add-MtTestResultDetail -Result $result -Investigate
 Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'All alerts have been suppressed.'
 ```
 
-`-GraphObjectType`: `Users`, `Groups`, `Devices`, `ConditionalAccess`, `AuthenticationMethod`,
-`AuthorizationPolicy`, `ConsentPolicy`, `Domains`, `IdentityProtection`, `UserRole`.
+`-GraphObjectType`: `Users`, `Groups`, `Devices`, `ServicePrincipals`, `ConditionalAccess`, `ConditionalAccessPlan`,
+`AuthenticationMethod`, `AuthorizationPolicy`, `ConsentPolicy`, `Domains`, `IdentityProtection`, `UserRole`,
+`AccessPackages`, `AccessPackageCatalogs`.
 
 Output messages: a pass message starts with "Well done." and describes the positive outcome; a fail message says
 what is wrong and what to change; tables have header and separator rows; link to the admin portal where possible.
@@ -440,7 +482,8 @@ Fill in `Control` on every new check. Do not leave it out because it is optional
 only when nothing applies. It is the only way a check is mapped to a framework. Work through these in order:
 
 1. **The requirement the check is written for.** A CIS check lists `cis-m365:<id>` or `cis-github:<id>`, a
-   CISA check lists `cisa-scuba:<id>` and an ASD check `essential-eight:<ISM id>` (or `ism:<ISM id>`), first. If the requirement is not in the suite's framework file yet, add it
+   CISA check lists `cisa-scuba:<id>`, an ASD check `essential-eight:<ISM id>` (or `ism:<ISM id>`) and a DISA check
+   `disa-stig-<benchmark>:<V-id>` (`disa-stig-entra-id`, `disa-stig-intune-mdm` or `disa-stig-intune-desktop`), first. If the requirement is not in the suite's framework file yet, add it
    there with its facts (level and profiles, or criticality) in the same pull request.
 2. **A CIS, CISA or ASD requirement that asks for the same setting, or a Secure Score improvement action that checks exactly the same.** A Maester check that verifies what
    `cisa-scuba:MS.AAD.3.1` asks for lists it. A check that checks everything a Microsoft Secure Score improvement
@@ -472,7 +515,7 @@ benchmark requirement, and when reviewing one:
    rule that must be Block. Use the web tools; cite the page.
 3. **Decide:**
    - Same check: write a **shim**, a test with its own `Id`, `Title`, `Control`, `Author` and `.md` whose body is
-     `return <the other test's function>` (`return Test-MtCisMfaForEveryUser`).
+     `return <the other test's function>` (`return Test-MtCisSmartLockoutThreshold -MaximumLockoutThreshold $MaximumLockoutThreshold`).
    - Same check, different value that the other test takes as a parameter: a shim with its own parameter whose
      default is the benchmark's value, passed on (`return Test-MtCisSmartLockoutThreshold -MaximumLockoutThreshold $MaximumLockoutThreshold`).
    - Something no test checks, or a rule no parameter covers: a check of its own. Read data through
@@ -629,7 +672,8 @@ families. Once converted, delete the Pester file: the native test runs and the P
 longer does.
 
 A user's custom native test lives in their `custom/` folder, uses their own ID prefix (not `MT.`, `CISA.`, `CIS.`,
-`EIDSCA.`, `ORCA.`, `AD-`, `AZDO.`, `MT1060.`, or `MP.`, which is reserved for Maester Packs), needs a `.md`, and needs only `Id` and `Title` in its attribute.
+`EIDSCA.`, `ORCA.`, `AD-`, `AZDO.`, `MT1060.`, `ASD.`, `DISA.`, `ZTA.`, or `MP.`, which is reserved for Maester Packs;
+the list is `ReservedPrefixes` in `powershell/assets/MaesterTestSchema.psd1`), needs a `.md`, and needs only `Id` and `Title` in its attribute.
 It may set `Product`, `Feature`, `Area` and `ResourceType` to values of its own (a value that matches the taxonomy
 is stored as the key), may tag freely and may use `Control`; the rubric applies to it only if its owner wants it
 to. It can call only Maester's exported commands; to reuse a built-in check it calls `Invoke-MtTest -Id <ID>`.
@@ -646,6 +690,9 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 - [ ] No blanket `try { } catch { Add-MtTestResultDetail -SkippedBecause Error ... }`.
 - [ ] `-SkippedBecause NotApplicable` (not `$null`) when the check does not apply.
 - [ ] Data retrieval uses `Invoke-MtGraphRequest` or Maester helpers.
+- [ ] New LDAP retrieval uses `New-MtADQuery` / `Invoke-MtADQuery`, declares `Service = 'ActiveDirectory'`,
+      selects explicit attributes and handles missing required data without a false pass. Existing
+      collectors are not implicitly migrated; no private transport or per-check cache reset is added.
 - [ ] No hard-coded GUIDs, tenant IDs or names; tunables are described parameters.
 - [ ] No writes to `$script:`, `$global:`, `$env:` or `$__MtSession`.
 - [ ] `Platform = 'Windows'` if it uses Windows-only commands.
@@ -662,12 +709,16 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
       the description or the remediation text.
 - [ ] No `Category` or `Preview`; no `Tag` for product, feature, area, suite, benchmark, licence,
       severity or the ID. `Lifecycle = 'Preview'` and the `LongRunning` flag where they apply.
-- [ ] A CIS, CISA or ASD check sets `Control` to its requirement (`cis-m365:<id>`, `cis-github:<id>`, `cisa-scuba:<id>`,
-      `essential-eight:<id>` or `ism:<id>`), first, and the requirement is in the suite's framework file.
+- [ ] A CIS, CISA, ASD or DISA check sets `Control` to its requirement (`cis-m365:<id>`, `cis-github:<id>`, `cisa-scuba:<id>`,
+      `essential-eight:<id>`, `ism:<id>` or `disa-stig-<benchmark>:<V-id>`), first, and the requirement is in the suite's framework file.
 - [ ] `Control` was considered for every check: a CIS or CISA requirement that asks for the same setting, a
       Secure Score improvement action that checks exactly what the check checks, and NIST SP 800-53 controls
       from `powershell/assets/MaesterNistControls.json` (none when a `cisa-scuba` reference already brings
       them). Left empty only when nothing applies.
+- [ ] `tests/secure-score/frameworks/secure-score.json` searched for improvement actions on the same setting, and the
+      check added to the entry of each one in `build/secure-score/secure-score-crosswalk.json` as `Same`, `Broader`
+      or `Narrower`, with the reason. Only `Same` also goes in `Control`; leave out an action the check differs from
+      both ways.
 - [ ] `[CmdletBinding()]` and `[OutputType([bool])]`; comment-based help inside the function.
 - [ ] `Get-MtTest <ID>` (without `-Path`) reports no errors.
 
@@ -714,6 +765,8 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 | Hard-coded thresholds or object IDs | Users cannot tune the check | Make them described parameters |
 | Multi-line `#` comment above a parameter | Only the last line is read as its description | One-line comment or `.PARAMETER` |
 | `Invoke-MgGraphRequest` / `Get-Mg*` | Bypasses caching | `Invoke-MtGraphRequest` |
+| New LDAP retrieval through `Get-AD*`, a private transport or a new connection | Duplicates query caching, paging and range handling; custom tests cannot call private helpers | Use `New-MtADQuery` / `Invoke-MtADQuery`; retain existing collectors unless migration was requested |
+| Reading `Enabled` or another legacy flat property from an AD query entry | The query layer returns `Attributes` arrays, so the value is missing | Read the requested attribute and explicitly project the legacy shape if needed |
 | Using `-Severity` or `-TestTitle` on `Add-MtTestResultDetail` | Ignored for single-result checks | Set them in the attribute |
 | Editing generated EIDSCA/ORCA files | Overwritten | Change the generator or the test files |
 | Adding the function to `FunctionsToExport` | Check functions are internal in 3.0 | Don't |
@@ -725,12 +778,13 @@ to. It can call only Maester's exported commands; to reuse a built-in check it c
 - `tests/maester/entra/Test.MT.1198.ps1` -- check with a `ValidateRange` parameter, `LongRunning`.
 - `tests/maester/drift/Test.MT.1060.ps1` -- family with `InstanceSource` and `$Instance`, `Service = 'None'`.
 - `tests/cisa/entra/Test.CISA.MS.AAD.3.5.ps1` -- CISA check.
-- `tests/cisa/exchange/Test.CISA.MS.EXO.14.1.ps1` -- check with a `RelatedProduct`.
+- `tests/cisa/exchange/Test.CISA.MS.SECURITYSUITE.6.1.ps1` -- check with a `RelatedProduct`.
 - `tests/maester/azure-devops/Test.AZDO.1045.ps1` -- `Info` check with `Mitre = 'None'` and `Lifecycle = 'Preview'`.
 - `tests/eidsca/Test.EIDSCA.AF01.ps1` -- generated thin check comparing a tenant value.
 - `tests/orca/Test.ORCA.100.ps1` -- generated ORCA check.
 - `website/docs/writing-tests/index.mdx` -- the full native test guide.
 - `website/docs/writing-tests/attribute-rubric.md` -- how to choose each attribute value.
+- `website/docs/advanced/ad-query-collection.md` -- the preferred new LDAP query layer and opt-in collector migration.
 - `powershell/assets/MaesterTaxonomy.psd1` -- the product, feature, area and resource type keys.
 - `website/docs/configuration/applicability.mdx` -- gate order and reason codes.
 
