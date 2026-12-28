@@ -33,6 +33,10 @@
     $workItems = [System.Collections.Generic.List[object]]::new()
     $savedIds = [System.Collections.Generic.List[string]]::new()
     $fileHashes = @{}
+    $connections = @{}
+    # The facts of saved tests, put back at the place each test has in the run.
+    $pendingFacts = [System.Collections.Generic.Queue[object]]::new()
+    $started = @{ Count = 0 }
 
     # The events of an Invoke-Maester -OnEvent run. A test or an instance source that calls Invoke-MtTest comes here
     # too: its tests are part of that test, not of the run.
@@ -80,8 +84,8 @@
             Clear-MtNativeTestState -Id $p.Test.Id
             $hash = $null
             if ($Checkpoint) {
-                $hash = Get-MtTestCheckpointHash -PlanRow $p -FileHash $fileHashes
-                $saved = Restore-MtRunCheckpointRow -Checkpoint $Checkpoint -Id $p.Test.Id -Hash $hash
+                $hash = Get-MtTestCheckpointHash -PlanRow $p -FileHash $fileHashes -Connection $connections
+                $saved = Restore-MtRunCheckpointRow -Checkpoint $Checkpoint -Id $p.Test.Id -Hash $hash -PendingFact $pendingFacts -Before $workItems.Count
                 if ($saved) { $rows.Add($saved); $savedIds.Add([string]$p.Test.Id); continue }
             }
             $item = New-MtNativeWorkItem -PlanRow $p -Id $p.Test.Id -Module $module -Parameters $p.Parameters
@@ -102,8 +106,8 @@
             $instanceRow = if ($expansion.PlanRows.ContainsKey([string]$instance.Id)) { $expansion.PlanRows[[string]$instance.Id] } else { $p }
             $hash = $null
             if ($Checkpoint) {
-                $hash = Get-MtTestCheckpointHash -PlanRow $instanceRow -Instance $instance -FileHash $fileHashes
-                $saved = Restore-MtRunCheckpointRow -Checkpoint $Checkpoint -Id $instanceId -Hash $hash
+                $hash = Get-MtTestCheckpointHash -PlanRow $instanceRow -Instance $instance -FileHash $fileHashes -Connection $connections
+                $saved = Restore-MtRunCheckpointRow -Checkpoint $Checkpoint -Id $instanceId -Hash $hash -PendingFact $pendingFacts -Before $workItems.Count
                 if ($saved) { $rows.Add($saved); $savedIds.Add($instanceId); continue }
             }
             $parameters = @{} + $instanceRow.Parameters
@@ -156,6 +160,8 @@
         $starting = {
             param($item)
             if ($Checkpoint) {
+                while ($pendingFacts.Count -and $pendingFacts.Peek().Before -le $started.Count) { Restore-MtRunCheckpointFact -Fact $pendingFacts.Dequeue().Facts }
+                $started.Count++
                 # What the last test, or an instance source, recorded is not this test's.
                 $Checkpoint.Facts.Clear()
                 $Checkpoint.Attachments.Clear()
@@ -292,6 +298,8 @@
             }
         }
     }
+    # The saved tests that come after the last test that ran.
+    while ($pendingFacts.Count) { Restore-MtRunCheckpointFact -Fact $pendingFacts.Dequeue().Facts }
     if ($null -ne $ResultList) {
         foreach ($row in $rows) { $ResultList.Add($row) }
         return

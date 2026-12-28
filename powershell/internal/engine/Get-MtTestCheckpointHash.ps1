@@ -5,12 +5,12 @@
 
     .DESCRIPTION
     Covers the parameters and the timeout of the test, the content of its file when it does not ship with Maester
-    (the version of Maester is part of the checkpoint's fingerprint), the pack it comes from, and the family instance. A test
-    of GitHub or Active Directory is also tied to the organization or domain the session is connected to: those
-    connections can change while the Microsoft Graph connection, which the fingerprint has, stays the same.
+    (the version of Maester is part of the checkpoint's fingerprint), the pack it comes from, and the family instance. It
+    is also tied to what the session is connected to for the services the test reads, and as whom
+    (Get-MtCheckpointConnection).
 
     .EXAMPLE
-    Get-MtTestCheckpointHash -PlanRow $row -FileHash @{}
+    Get-MtTestCheckpointHash -PlanRow $row -FileHash @{} -Connection @{}
 
     Returns the hash of a test.
     #>
@@ -28,7 +28,11 @@
 
         # The hashes of the files read so far, by path.
         [Parameter(Mandatory)]
-        [hashtable] $FileHash
+        [hashtable] $FileHash,
+
+        # The connections read so far, by service.
+        [Parameter(Mandatory)]
+        [hashtable] $Connection
     )
 
     $test = $PlanRow.Test
@@ -37,11 +41,10 @@
         if (-not $FileHash.ContainsKey($test.File)) { $FileHash[$test.File] = [string](Get-FileHash -LiteralPath $test.File -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash }
         $file = $FileHash[$test.File]
     }
-    $services = @($test.Service)
-    $target = @(
-        if ($services -contains 'GitHub') { [string](Get-ObjectProperty $__MtSession.GitHubConnection 'Organization') }
-        if ($services -contains 'ActiveDirectory') { [string](Get-ObjectProperty $__MtSession.ADConnection 'ResolvedDomain') }
-    )
+    $target = @(foreach ($service in @($test.Service | Where-Object { $_ })) {
+            if (-not $Connection.ContainsKey($service)) { $Connection[$service] = [string[]]@(Get-MtCheckpointConnection -Service $service) }
+            $Connection[$service]
+        })
     $text = ConvertTo-Json -Depth 5 -Compress -WarningAction SilentlyContinue -InputObject ([ordered]@{
             parameters = @($PlanRow.EffectiveParameters); timeout = $PlanRow.TimeoutSeconds; file = $file
             package = $(if ($test.PSObject.Properties['Package']) { $test.Package }); instance = $Instance; target = $target

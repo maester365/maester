@@ -104,6 +104,49 @@ Describe 'Backup-MtTenant -CheckpointPath' {
         $script:Reads | Should -Contain 'policies/authorizationPolicy'
     }
 
+    It 'starts again when the snapshots cannot be listed, because a newer one could be missed' {
+        script:Invoke-StoppedRun
+        Mock -ModuleName Maester Get-MtBackupSnapshot { throw 'denied' }
+        $warnings = $null
+        $null = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -ConsoleView None -CheckpointPath $script:Checkpoint -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings -join '' | Should -Match 'could not be listed'
+        $script:Reads | Should -Contain 'policies/authorizationPolicy'
+    }
+
+    It 'reads a type again when its service is connected as another account' {
+        Mock -ModuleName Maester Get-MtCheckpointConnection { "$script:Account" }
+        $script:Account = 'first'
+        script:Invoke-StoppedRun
+        $script:FailPolicies = $false
+        $script:Account = 'second'
+        (script:Invoke-Run).Status | Should -Be 'complete'
+        $script:Reads | Should -Contain 'policies/authorizationPolicy'
+        $script:Reads | Should -Contain 'deviceManagement/deviceConfigurations'
+    }
+
+    It 'says which snapshot a saved incremental read started from' {
+        script:Invoke-StoppedRun
+        Mock -ModuleName Maester Start-MtBackupViewType {}
+        & (Get-Module Maester) {
+            param($file)
+            $lines = Get-Content $file
+            $lines = foreach ($line in $lines) {
+                $item = $line | ConvertFrom-Json
+                if ($item.id -eq 'entra/authorization-policy') {
+                    $value = [System.Management.Automation.PSSerializer]::Deserialize([string]$item.value)
+                    $value.Result.Read = 'incremental'
+                    $value.Record.delta = @{ read = 'incremental'; from = 'the-snapshot' }
+                    $item.value = [System.Management.Automation.PSSerializer]::Serialize($value, 20)
+                }
+                $item | ConvertTo-Json -Compress -Depth 5
+            }
+            [System.IO.File]::WriteAllText($file, ($lines -join "`n") + "`n")
+        } $script:Checkpoint
+        $script:FailPolicies = $false
+        $null = script:Invoke-Run
+        Should -Invoke -ModuleName Maester Start-MtBackupViewType -ParameterFilter { $Read -eq 'incremental' -and $From -eq 'the-snapshot' } -Times 1 -Exactly
+    }
+
     It 'starts again when the store has a newer snapshot, so older objects never become the latest' {
         script:Invoke-StoppedRun
         $null = Backup-MtTenant -Path $script:Store -CataloguePath $script:CataloguePath -ConsoleView None

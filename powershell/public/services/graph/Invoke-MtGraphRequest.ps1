@@ -327,7 +327,7 @@
                 if (!$DisableBatching -and ($RelativeUri.Count -gt 1 -or $UniqueId.Count -gt 1)) {
                     $batchUrl = $uriQueryEndpointFinal.Uri.AbsoluteUri -replace ('^{0}' -f [regex]::Escape($VersionedBaseUri)), ''
                     # Kept beside the request rather than on it, so the key never reaches the batch body.
-                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; State = 'Pending'; Body = $null; Error = $null }
+                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; State = 'Pending'; Status = 0; Body = $null; Error = $null }
                     if ($UseBatchCache) {
                         if ((Get-MtGraphNotFoundCache).ContainsKey($requestCacheKey)) {
                             Write-Verbose ("Using graph cache (not found): $requestCacheKey")
@@ -431,6 +431,7 @@
                     $slot = $batchSlotById[[string]$response.id]
                     if (-not $slot) { continue }
                     $status = [int]$response.status
+                    $slot.Status = $status
                     $graphError = if ($response.body) { Get-ObjectProperty $response.body 'error' }
                     if ($status -eq 404) {
                         Write-Verbose "Graph returned 404 Not Found for '$($slot.Url)' in a batch. Skipping it."
@@ -467,6 +468,12 @@
                         $message = "Graph sent no response for '$($slot.Url)' in a batch, after $BatchMaxAttempts attempts."
                         $slot.Error = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestNotAnswered', [System.Management.Automation.ErrorCategory]::InvalidResult, $slot.Url)
                         $slot.State = 'Failed'
+                    }
+                    # For the checkpoint of a run, as Send-MtRunRequestEvent does for a request of its own: the batch
+                    # itself was answered. A 400 and a 404 are answers.
+                    if ($__MtSession.RunEvents -and $null -ne $__MtSession.RunEvents.FailedRequests) {
+                        if ($slot.State -eq 'Failed' -and $slot.Status -ne 400) { $null = $__MtSession.RunEvents.FailedRequests.Add("$Method $($slot.Url)") }
+                        else { $null = $__MtSession.RunEvents.FailedRequests.Remove("$Method $($slot.Url)") }
                     }
                 }
                 . $writeResolvedSlots

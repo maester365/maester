@@ -108,6 +108,9 @@
         Content     = $compressed
     }
     $__MtSession.ReportAttachments.Add($attachment)
-    if ($__MtSession.RunCheckpoint) { $__MtSession.RunCheckpoint.Attachments.Add($attachment) }
+    if ($__MtSession.RunCheckpoint) {
+        foreach ($item in $existing) { $null = $__MtSession.RunCheckpoint.Attachments.Remove($item) }
+        $__MtSession.RunCheckpoint.Attachments.Add($attachment)
+    }
     Write-Verbose ("Attached '{0}' to the report: {1:N1} MB, {2:N1} MB embedded." -f $Name, ($bytes.Length / 1MB), ($compressed.Length / 1MB))
 }

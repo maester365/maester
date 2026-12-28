@@ -51,6 +51,8 @@
     $options = [System.IO.FileStreamOptions]@{ Mode = 'OpenOrCreate'; Access = 'ReadWrite'; Share = 'None' }
     if (-not $IsWindows) { $options.UnixCreateMode = [System.IO.UnixFileMode]'UserRead, UserWrite' }
     $stream = [System.IO.FileStream]::new($Path, $options)
+    # The mode above is for a new file only. A file that was there gets it before anything is written to it.
+    $restrict = { if (-not $IsWindows) { [System.IO.File]::SetUnixFileMode($stream.SafeFileHandle, $options.UnixCreateMode) } }
 
     $checkpoint = @{
         Path = $Path; Stream = $stream; Kind = $Kind; StartedAt = $now; ContinuedAt = [System.Collections.Generic.List[string]]::new()
@@ -66,7 +68,8 @@
             $reader = [System.IO.StreamReader]::new($stream, $utf8, $false, 65536, $true)
             try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
             # Only a file that Maester wrote is ever emptied: a mistyped path must not cost the user another file.
-            if (-not $text.StartsWith('{"v":', [System.StringComparison]::Ordinal)) { throw 'The file exists and is not a checkpoint. Choose another path.' }
+            if ($text -cnotmatch '\A\{"v":\d+,"kind":"[a-z]+","fingerprint":"') { throw 'The file exists and is not a checkpoint. Choose another path.' }
+            & $restrict
             $lines = $text.Split("`n")
             # The text after the last line feed is empty, or a line that was being written when the process stopped.
             if ($lines[-1]) { $complete = $false }
@@ -104,6 +107,7 @@
                 return $checkpoint
             }
         }
+        & $restrict
         Reset-MtCheckpoint -Checkpoint $checkpoint -Fingerprint $Fingerprint
         return $checkpoint
     } catch {

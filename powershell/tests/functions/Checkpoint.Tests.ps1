@@ -130,6 +130,56 @@ Describe 'Invoke-Maester -CheckpointPath' {
         $second.Ran | Should -Not -Contain 'CONTOSO.1' -Because 'the retry got an answer'
     }
 
+    It 'Runs a test again when a request in a batch was refused, and keeps one that was answered <_> after a retry' -ForEach 400, 404 {
+        Mock -ModuleName Maester Invoke-MtGraphRequestCache {
+            [pscustomobject]@{ responses = @(
+                    [pscustomobject]@{ id = '0'; status = 200; body = [pscustomobject]@{ id = 'a' } }
+                    [pscustomobject]@{ id = '1'; status = 403; body = [pscustomobject]@{ error = [pscustomobject]@{ code = 'Forbidden'; message = 'No' } } }
+                ) }
+        }
+        New-CheckpointTest -Folder $folder -Id 'CONTOSO.2' -Body 'try { $null = Invoke-MtGraphRequest -RelativeUri "users/a", "users/b" -DisablePaging } catch { Write-Verbose "refused" }; $false'
+        New-CheckpointTest -Folder $folder -Id 'CONTOSO.1' -Body "& (Get-Module Maester) { Send-MtRunRequestEvent -Service Graph -Path '/v1.0/users' -Status 500 -Failed; Send-MtRunRequestEvent -Service Graph -Path '/v1.0/users' -Status $_ -Failed }; `$true"
+        Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-000000000000'; Environment = 'Global' } }
+        $null = Invoke-CheckpointRun -Folder $folder -StopAfter 'CONTOSO.4'
+        Should -Invoke -ModuleName Maester Invoke-MtGraphRequestCache -Times 1 -ParameterFilter { $Method -eq 'POST' }
+        $second = Invoke-CheckpointRun -Folder $folder
+        $second.Ran | Should -Contain 'CONTOSO.2'
+        $second.Ran | Should -Not -Contain 'CONTOSO.1'
+    }
+
+    It 'Runs a test again when its service is connected as another account' {
+        $file = Join-Path $folder 'Test.CONTOSO.1.ps1'
+        (Get-Content $file -Raw).Replace("Service = 'None'", "Service = 'GitHub'") | Set-Content $file
+        $connect = { param($login, $uri) & (Get-Module Maester) { param($l, $u) $__MtSession.GitHubConnection = [pscustomobject]@{ Connected = $true; Organization = 'contoso'; ApiBaseUri = $u; TokenLogin = $l } } $login $uri }
+        try {
+            & $connect 'first' 'https://api.github.com'
+            $null = Invoke-CheckpointRun -Folder $folder -StopAfter 'CONTOSO.4'
+            $bytes = [System.IO.File]::ReadAllBytes("$folder.checkpoint")
+            (Invoke-CheckpointRun -Folder $folder).Ran | Should -Not -Contain 'CONTOSO.1'
+            foreach ($other in @('second', 'https://api.github.com'), @('first', 'https://api.contoso.ghe.com')) {
+                [System.IO.File]::WriteAllBytes("$folder.checkpoint", $bytes)
+                & $connect @other
+                (Invoke-CheckpointRun -Folder $folder).Ran | Should -Contain 'CONTOSO.1' -Because "$other is another connection"
+            }
+        } finally {
+            & (Get-Module Maester) { $__MtSession.GitHubConnection = $null }
+        }
+    }
+
+    It 'Keeps the fact of the later test when the earlier one runs again, and one attachment of each name' {
+        $fact = 'Add-MtAffectedObjectFact -Type User -Id "fa4efa4e-0000-4000-8000-000000000c01" -Source "Contoso" -Fact @{ Name = "State"; Value = "VALUE" }; Add-MtTestResultDetail -Result "See [user](https://entra.microsoft.com/#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/fa4efa4e-0000-4000-8000-000000000c01)"; $false'
+        New-CheckpointTest -Folder $folder -Id 'CONTOSO.1' -Body ('& (Get-Module Maester) { Send-MtRunRequestEvent -Service Graph -Path "/v1.0/users" -Status 403 -Failed }; ' + $fact.Replace('VALUE', 'earlier'))
+        New-CheckpointTest -Folder $folder -Id 'CONTOSO.2' -Body ('1..2 | ForEach-Object { Add-MtReportAttachment -Name "Notes" -Content "<!DOCTYPE html><html><body>$_</body></html>" }; ' + $fact.Replace('VALUE', 'later'))
+        $whole = Invoke-CheckpointRun -Folder $folder
+        $null = Invoke-CheckpointRun -Folder $folder -StopAfter 'CONTOSO.4'
+        $run = Invoke-CheckpointRun -Folder $folder
+        $run.Ran | Should -Contain 'CONTOSO.1'
+        $run.Ran | Should -Not -Contain 'CONTOSO.2'
+        $whole.Results.AffectedObjects.Facts.Value | Should -Be 'later'
+        $run.Results.AffectedObjects.Facts.Value | Should -Be 'later'
+        @($run.Results.Attachments) | Should -HaveCount 1
+    }
+
     It 'Saves and continues without -OnEvent' {
         $parameters = @{ Path = $folder; SkipBuiltIn = $true; SkipPack = $true; SkipGraphConnect = $true; NonInteractive = $true; DisableTelemetry = $true; SkipVersionCheck = $true; PassThru = $true; OutputFolder = "$folder-out"; CheckpointPath = "$folder.checkpoint" }
         $null = Invoke-CheckpointRun -Folder $folder -StopAfter 'CONTOSO.4'
@@ -231,6 +281,9 @@ Describe 'Open-MtCheckpoint' {
         Set-Content $file 'My notes'
         { & $open $file } | Should -Throw '*not a checkpoint*'
         Get-Content $file | Should -Be 'My notes'
+        Set-Content $file '{"v":1,"notes":"keep me"}'
+        { & $open $file } | Should -Throw '*not a checkpoint*'
+        Get-Content $file | Should -Be '{"v":1,"notes":"keep me"}'
     }
 
     It 'Refuses a file that another run has open' {
@@ -241,5 +294,11 @@ Describe 'Open-MtCheckpoint' {
 
     It 'Is readable by its owner only' -Skip:$IsWindows {
         [string][System.IO.File]::GetUnixFileMode($file) | Should -Be 'UserWrite, UserRead'
+        foreach ($text in '', [System.IO.File]::ReadAllText($file)) {
+            [System.IO.File]::WriteAllText($file, $text)
+            [System.IO.File]::SetUnixFileMode($file, 'UserRead, UserWrite, GroupRead, OtherRead')
+            (& $open $file).Stream.Dispose()
+            [string][System.IO.File]::GetUnixFileMode($file) | Should -Be 'UserWrite, UserRead' -Because 'a file that was there is restricted too'
+        }
     }
 }
