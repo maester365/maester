@@ -11,7 +11,8 @@
         Defender settings can also be set outside an Antivirus policy, in Windows security baselines and
         settings catalog policies. These Windows policies are
         returned as SupplementalPolicies when they set at least one Defender setting
-        (device_vendor_msft_policy_config_defender_* or device_vendor_msft_defender_configuration_*). Test-MdePolicyCompliance
+        (device_vendor_msft_policy_config_defender_* or device_vendor_msft_defender_configuration_*) other than attack
+        surface reduction rules and controlled folder access, which are not Antivirus settings. Test-MdePolicyCompliance
         counts a supplemental policy only when it sets the setting being checked, so a baseline that leaves a
         setting alone changes nothing.
         Older template-based security baselines (deviceManagement/intents) are not read.
@@ -73,6 +74,8 @@
     # Defender through a security baseline alone, and the checks should evaluate it rather than skip. The settings
     # are read through the session cache, so Test-MdePolicyCompliance reads them again at no cost. Errors are not
     # caught, for the same reason as above.
+    # Attack surface reduction (ASR) rules and controlled folder access share the Defender prefix, but no check
+    # reads them: a policy that sets nothing else must not turn a skipped tenant into a failed one.
     $supplementalPolicies = @($supplementalPolicies | Where-Object {
             $settingsParams = @{
                 RelativeUri = "deviceManagement/configurationPolicies/$($_.id)/settings"
@@ -82,7 +85,10 @@
             $settings = @(Invoke-MtGraphRequest @settingsParams)
             @($settings | Where-Object {
                     $definitionId = "$($_.settingInstance.settingDefinitionId)"
-                    $definitionId -like 'device_vendor_msft_policy_config_defender_*' -or $definitionId -like 'device_vendor_msft_defender_configuration_*'
+                    ($definitionId -like 'device_vendor_msft_policy_config_defender_*' -and
+                    $definitionId -notlike 'device_vendor_msft_policy_config_defender_attacksurfacereduction*' -and
+                    $definitionId -notlike 'device_vendor_msft_policy_config_defender_*controlledfolderaccess*') -or
+                    $definitionId -like 'device_vendor_msft_defender_configuration_*'
                 }).Count -gt 0
         })
 

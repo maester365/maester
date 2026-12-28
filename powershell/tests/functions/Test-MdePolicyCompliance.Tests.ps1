@@ -331,7 +331,7 @@ Describe 'Get-MdePolicyConfiguration' {
     }
 
     AfterAll {
-        InModuleScope Maester { Remove-Variable -Scope Script -Name MdeTestPolicies -ErrorAction SilentlyContinue }
+        InModuleScope Maester { Remove-Variable -Scope Script -Name MdeTestPolicies, MdeTestSettings -ErrorAction SilentlyContinue }
     }
 
     It 'keeps assigned policies, drops unassigned ones, and records the filtering it applied' {
@@ -371,6 +371,25 @@ Describe 'Get-MdePolicyConfiguration' {
             $config = Get-MdePolicyConfiguration
             $config.SupplementalPolicies.name | Should -Be @('Security Baseline for Windows 10 and later', 'Defender settings catalog', 'Local admin merge') -Because 'a policy without Defender settings, an unassigned baseline, a firewall policy and a macOS policy are left out'
             $config.TotalCount | Should -Be 5 -Because 'a baseline with Defender settings counts, so a tenant that manages Defender only through a baseline is evaluated instead of skipped'
+        }
+    }
+
+    It 'counts a settings catalog policy with attack surface reduction settings only when it also sets an Antivirus setting (<Label>)' -ForEach @(
+        @{ Label = 'ASR rules only'; Settings = @('attacksurfacereductionrules', 'attacksurfacereductiononlyexclusions'); Expected = 0 }
+        @{ Label = 'controlled folder access only'; Settings = @('enablecontrolledfolderaccess', 'controlledfolderaccessprotectedfolders'); Expected = 0 }
+        @{ Label = 'ASR rules and network protection'; Settings = @('attacksurfacereductionrules', 'enablenetworkprotection'); Expected = 1 }
+    ) {
+        InModuleScope Maester -Parameters @{ Settings = $Settings; Expected = $Expected } {
+            param($Settings, $Expected)
+            $script:MdeTestPolicies = @([pscustomobject]@{ id = 's1'; name = 'Settings catalog'; platforms = 'windows10'; templateReference = [pscustomobject]@{ templateDisplayName = $null; templateFamily = 'none' } })
+            $script:MdeTestSettings = $Settings
+            Mock Invoke-MtGraphRequest {
+                if ($RelativeUri -like '*/settings') {
+                    return @($script:MdeTestSettings | ForEach-Object { [pscustomobject]@{ settingInstance = [pscustomobject]@{ settingDefinitionId = "device_vendor_msft_policy_config_defender_$_" } } })
+                }
+                @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } })
+            }
+            (Get-MdePolicyConfiguration).TotalCount | Should -Be $Expected
         }
     }
 

@@ -1,0 +1,37 @@
+{
+  "name": "issue-2208-asr-rules-only",
+  "description": "Issue 2208: no Defender Antivirus policy or security baseline; an assigned settings catalog policy sets only attack surface reduction (ASR) rules and their exclusions. ASR settings share the device_vendor_msft_policy_config_defender_ prefix, but none of the Antivirus checks reads them, so MT.1148 to MT.1171 must all be skipped.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1148": "Skipped",
+    "MT.1149": "Skipped",
+    "MT.1150": "Skipped",
+    "MT.1151": "Skipped",
+    "MT.1152": "Skipped",
+    "MT.1153": "Skipped",
+    "MT.1154": "Skipped",
+    "MT.1155": "Skipped",
+    "MT.1156": "Skipped",
+    "MT.1157": "Skipped",
+    "MT.1158": "Skipped",
+    "MT.1159": "Skipped",
+    "MT.1160": "Skipped",
+    "MT.1161": "Skipped",
+    "MT.1162": "Skipped",
+    "MT.1163": "Skipped",
+    "MT.1164": "Skipped",
+    "MT.1165": "Skipped",
+    "MT.1166": "Skipped",
+    "MT.1167": "Skipped",
+    "MT.1168": "Skipped",
+    "MT.1169": "Skipped",
+    "MT.1170": "Skipped",
+    "MT.1171": "Skipped"
+  }
+}
