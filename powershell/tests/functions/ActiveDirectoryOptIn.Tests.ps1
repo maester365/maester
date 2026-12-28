@@ -30,6 +30,7 @@ Describe 'Active Directory collectors require an explicit connection' {
         Mock Get-ADDomain -ModuleName Maester { throw 'Get-ADDomain must not be called without an explicit connection.' }
         Mock Get-ADRootDSE -ModuleName Maester { throw 'Get-ADRootDSE must not be called without an explicit connection.' }
         Mock Get-GPO -ModuleName Maester { throw 'Get-GPO must not be called without an explicit connection.' }
+        Mock New-MtAdProtocolConnection -ModuleName Maester { throw 'LDAP must not be opened without a validated Active Directory connection.' }
     }
 
     AfterEach {
@@ -65,6 +66,22 @@ Describe 'Active Directory collectors require an explicit connection' {
         Get-MtADGpoState | Should -BeNullOrEmpty
         Should -Invoke Get-ADRootDSE -ModuleName Maester -Times 0 -Exactly
         Should -Invoke Get-GPO -ModuleName Maester -Times 0 -Exactly
+    }
+
+    It 'Allows defining a query offline but requires a validated connection to run it' {
+        $query = New-MtADQuery -Name User -Attributes sAMAccountName
+        { Invoke-MtADQuery -Query $query } | Should -Throw '*must validate a target*'
+
+        InModuleScope Maester {
+            $__MtSession.ADConnection = [PSCustomObject]@{
+                Connected         = $true
+                ProtocolValidated = $false
+                ResolvedServer    = 'dc01.example.com'
+            }
+        }
+
+        { Invoke-MtADQuery -Query $query } | Should -Throw '*must validate a target*'
+        Should -Invoke New-MtAdProtocolConnection -ModuleName Maester -Times 0 -Exactly
     }
 }
 

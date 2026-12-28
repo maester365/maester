@@ -22,6 +22,13 @@ These LDAP settings do not disable SMB/SYSVOL or WSMan protection. A domain cont
 
 The permission model documents the exact minimum permissions each built-in AD test requires. It does not describe human role names (e.g., Domain Admin); it describes the technical permission a test needs to retrieve its data.
 
+The permission examples and behavior notes below describe the existing built-in
+checks and collectors. For new Active Directory LDAP reads, first reuse an existing
+check or collector when it already meets the requirement; otherwise prefer the
+exported [Active Directory query API](./ad-query-collection.md). That API does not
+replace the existing collectors or cover non-LDAP data such as SYSVOL files, CIM,
+SMB or remoting.
+
 ## Permission Format
 
 Every AD test declares its permissions via the `[MaesterTest]` `Permission` attribute as one or more strings in this format:
