@@ -63,6 +63,18 @@ Describe 'New-MtADLdapConnection' {
         }
     }
 
+    It 'opens nothing with -MetadataOnly' {
+        InModuleScope Maester {
+            Mock Test-MtConnection { $true }
+            Mock New-MtAdProtocolConnection { 'bound-connection' }
+            $__MtSession.ADConnection = [ordered]@{ ProtocolValidated = $true; ResolvedServer = 'dc01.contoso.com'; TlsMode = 'Ldaps'; AuthenticationMode = 'Negotiate' }
+            $result = New-MtADLdapConnection -MetadataOnly
+            Should -Invoke New-MtAdProtocolConnection -Times 0
+            $result.Connection | Should -BeNullOrEmpty
+            $result.ConnectionId | Should -Be (New-MtADLdapConnection).ConnectionId
+        }
+    }
+
     It 'gives a new ConnectionId after Active Directory is connected again' {
         InModuleScope Maester {
             Mock Test-MtConnection { $true }
