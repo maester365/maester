@@ -70,9 +70,22 @@ Describe 'Maester Backup catalogue' {
         $offenders | Should -BeNullOrEmpty -Because '{id} is where the parent key goes'
     }
 
-    It 'catalogues cmdlet and REST entries as not enabled' {
-        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -in 'cmdlet', 'rest' -and $_.Entry.enabled } | ForEach-Object Relative)
-        $offenders | Should -BeNullOrEmpty -Because 'they wait for the shared REST transport (phase 1 runs Graph entries only)'
+    It 'catalogues REST entries as not enabled' {
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'rest' -and $_.Entry.enabled } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty -Because 'they wait for the shared REST transport'
+    }
+
+    It 'enables only the cmdlet entries Backup-MtTenant can read over REST' {
+        # Exchange Online and Security & Compliance run any Get- cmdlet over the admin API; Teams only the cmdlets that
+        # Get-MtTeamsConfigurationType knows a REST form for. SharePoint is not read yet.
+        $mapFile = Join-Path $script:RepoRoot 'powershell/internal/services/teams/Get-MtTeamsConfigurationType.ps1'
+        $teamsCommands = @([regex]::Matches((Get-Content -LiteralPath $mapFile -Raw), "'(Get-Cs[A-Za-z0-9]+)'\s*=") | ForEach-Object { $_.Groups[1].Value })
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'cmdlet' -and $_.Entry.enabled } | Where-Object {
+                $source = $_.Entry.source
+                $source.endpoint -notin 'exchange', 'compliance', 'teams' -or $source.command -notmatch '^Get-' -or
+                ($source.endpoint -eq 'teams' -and $source.command -notin $teamsCommands)
+            } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty -Because 'an enabled cmdlet entry is read over REST, which needs a Get- cmdlet on an endpoint Backup-MtTenant reads'
     }
 
     It 'asks only for read permissions in enabled Graph entries' {

@@ -95,6 +95,79 @@
         rest   = @()
     }
 
+    # The cmdlet entries Backup-MtTenant reads, over REST with the token Set-MtServiceToken keeps (no module). Each was
+    # read on a test tenant with a Global Reader app: Exchange Online and Security & Compliance with the admin API
+    # (InvokeCommand), Teams with the configuration API, whose output was compared with the MicrosoftTeams module's.
+    # Left out: cmdlets that need a parameter to list anything (Get-MailboxFolderPermission, Get-RoleGroupMember,
+    # Get-TenantAllowBlockListItems, Get-DnssecStatusForVerifiedDomain, Get-InsiderRiskEntityList); one object per
+    # mailbox or user, which grows with the tenant (Get-MailboxAuditBypassAssociation, Get-AuthenticationPolicy
+    # assignments, Get-MeetingInsightsSettings, Get-Place, Get-MigrationBatch); built-in data that another type holds
+    # (Get-DataClassification, the SIT rule packages, which take a minute); cmdlets a reader role cannot run (403:
+    # Get-AvailabilityConfig, Get-EmailAddressPolicy, Get-GlobalAddressList, Get-ResourceConfig, the eDiscovery cases,
+    # searches and holds, insider risk, audit retention and security filters); and the Teams types the configuration
+    # API does not serve (auto attendants, call queues, application instances, schedules, banner text, group policy
+    # assignments, PSTN usages, phone number and custom app settings).
+    EnabledCmdletTypes        = @(
+        # Exchange Online
+        'exchange/accepted-domain', 'exchange/active-sync-device-access-rule'
+        'exchange/active-sync-organization-settings', 'exchange/address-book-policy', 'exchange/admin-audit-log-config'
+        'exchange/anti-phish-policy', 'exchange/anti-phish-rule', 'exchange/application-access-policy'
+        'exchange/arc-config', 'exchange/atp-built-in-protection-rule', 'exchange/atp-policy-for-o365'
+        'exchange/atp-protection-policy-rule', 'exchange/authentication-policy', 'exchange/cas-mailbox-plan'
+        'exchange/data-at-rest-encryption-policy', 'exchange/data-encryption-policy', 'exchange/dkim-signing-config'
+        'exchange/email-tenant-settings', 'exchange/eop-protection-policy-rule', 'exchange/external-in-outlook'
+        'exchange/hosted-connection-filter-policy', 'exchange/hosted-content-filter-policy'
+        'exchange/hosted-content-filter-rule', 'exchange/hosted-outbound-spam-filter-policy'
+        'exchange/hosted-outbound-spam-filter-rule', 'exchange/inbound-connector'
+        'exchange/intra-organization-connector', 'exchange/irm-configuration', 'exchange/journal-rule'
+        'exchange/mailbox-plan', 'exchange/malware-filter-policy', 'exchange/malware-filter-rule'
+        'exchange/management-scope', 'exchange/message-classification', 'exchange/migration-endpoint'
+        'exchange/mobile-device-mailbox-policy', 'exchange/ome-configuration', 'exchange/on-premises-organization'
+        'exchange/organization-config', 'exchange/organization-relationship', 'exchange/outbound-connector'
+        'exchange/owa-mailbox-policy', 'exchange/perimeter-configuration', 'exchange/phish-sim-override-rule'
+        'exchange/policy-tip-config', 'exchange/quarantine-policy', 'exchange/remote-domain'
+        'exchange/report-submission-policy', 'exchange/report-submission-rule', 'exchange/retention-policy'
+        'exchange/retention-policy-tag', 'exchange/role-assignment-policy', 'exchange/role-group'
+        'exchange/safe-attachment-policy', 'exchange/safe-attachment-rule', 'exchange/safe-links-policy'
+        'exchange/safe-links-rule', 'exchange/sec-ops-override-rule', 'exchange/sharing-policy', 'exchange/smime-config'
+        'exchange/teams-protection-policy', 'exchange/teams-protection-policy-rule'
+        'exchange/tenant-allow-block-list-spoof-items', 'exchange/transport-config', 'exchange/transport-rule'
+        # Security & Compliance (Purview)
+        'purview/adaptive-scope', 'purview/app-retention-compliance-policy', 'purview/app-retention-compliance-rule'
+        'purview/auto-sensitivity-label-policy', 'purview/auto-sensitivity-label-rule', 'purview/compliance-tag'
+        'purview/device-conditional-access-policy', 'purview/device-conditional-access-rule'
+        'purview/device-configuration-policy', 'purview/device-configuration-rule', 'purview/dlp-compliance-policy'
+        'purview/dlp-compliance-rule', 'purview/dlp-keyword-dictionary', 'purview/dlp-sensitive-information-type'
+        'purview/file-plan-property-authority', 'purview/file-plan-property-category'
+        'purview/file-plan-property-citation', 'purview/file-plan-property-department'
+        'purview/file-plan-property-reference-id', 'purview/file-plan-property-sub-category', 'purview/label-policy'
+        'purview/protection-alert', 'purview/retention-compliance-policy', 'purview/retention-compliance-rule'
+        'purview/retention-event-type', 'purview/role-group', 'purview/sensitivity-label'
+        # Teams
+        'teams/acs-federation-configuration', 'teams/ai-policy', 'teams/app-permission-policy', 'teams/app-setup-policy'
+        'teams/application-access-policy', 'teams/application-meeting-configuration', 'teams/audio-conferencing-policy'
+        'teams/call-hold-policy', 'teams/call-park-policy', 'teams/calling-policy', 'teams/channels-policy'
+        'teams/client-configuration', 'teams/compliance-recording-policy', 'teams/cortana-policy'
+        'teams/dial-in-conferencing-tenant-settings', 'teams/education-assignments-app-policy'
+        'teams/education-configuration', 'teams/emergency-call-routing-policy', 'teams/emergency-calling-policy'
+        'teams/enhanced-encryption-policy', 'teams/events-policy', 'teams/external-access-configuration'
+        'teams/federation-configuration', 'teams/feedback-policy', 'teams/files-policy'
+        'teams/guest-calling-configuration', 'teams/guest-meeting-configuration', 'teams/guest-messaging-configuration'
+        'teams/inbound-blocked-number-pattern', 'teams/inbound-exempt-number-pattern', 'teams/ip-phone-policy'
+        'teams/media-connectivity-policy', 'teams/meeting-broadcast-configuration', 'teams/meeting-broadcast-policy'
+        'teams/meeting-configuration', 'teams/meeting-policy', 'teams/messaging-configuration', 'teams/messaging-policy'
+        'teams/mobility-policy', 'teams/multi-tenant-organization-configuration', 'teams/network-roaming-policy'
+        'teams/notification-and-feeds-policy', 'teams/online-audio-conferencing-routing-policy'
+        'teams/online-pstn-gateway', 'teams/online-voicemail-policy', 'teams/room-video-tele-conferencing-policy'
+        'teams/shifts-policy', 'teams/sip-devices-configuration', 'teams/targeting-policy', 'teams/templates-policy'
+        'teams/tenant-blocked-calling-numbers', 'teams/tenant-dial-plan', 'teams/tenant-network-region'
+        'teams/tenant-network-site', 'teams/tenant-network-subnet', 'teams/tenant-trusted-ip-address'
+        'teams/translation-rule', 'teams/unassigned-number-treatment', 'teams/update-management-policy'
+        'teams/upgrade-configuration', 'teams/upgrade-policy', 'teams/vdi-policy', 'teams/video-interop-service-provider'
+        'teams/virtual-appointments-policy', 'teams/voice-applications-policy', 'teams/voice-route'
+        'teams/voice-routing-policy', 'teams/work-location-detection-policy', 'teams/workload-policy'
+    )
+
     # Configuration resources with nothing to back up.
     SkipResources             = @{
         M365DSCRuleEvaluation = 'evaluates rules over other resources; reads no configuration of its own'
@@ -368,6 +441,9 @@
         # Exchange Online
         'cmdlet:exchange:get-mobiledevicemailboxpolicy' = @{ Name = 'mobile-device-mailbox-policy' }
         'cmdlet:exchange:get-accepteddomain' = @{ Name = 'accepted-domain' }
+        # Exchange answers 404 ("The operation couldn't be performed because object ... couldn't be found") when the
+        # tenant has no application access policy.
+        'cmdlet:exchange:get-applicationaccesspolicy' = @{ IgnoreErrors = @('404') }
         'cmdlet:exchange:get-organizationconfig' = @{ Name = 'organization-config'; Singleton = $true }
 
         # SharePoint and OneDrive
