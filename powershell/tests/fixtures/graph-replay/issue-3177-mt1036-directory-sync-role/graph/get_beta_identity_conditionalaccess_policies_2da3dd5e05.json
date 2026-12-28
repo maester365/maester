@@ -1,0 +1,51 @@
+{
+  "note": "An MFA policy for all users that excludes only the Directory Synchronization Accounts role.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeRoles": [
+                "d29b2b05-8046-44ba-8758-1e26182fcf32"
+              ],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Require MFA for all users",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0103",
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}
