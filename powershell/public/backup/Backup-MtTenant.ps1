@@ -99,6 +99,12 @@
 
     Shows what could not be backed up, and why.
 
+    .EXAMPLE
+    Backup-MtTenant -AuditHistory
+
+    Backs up the configuration, then saves who changed the key configuration types since the last run, from the
+    tenant's Entra and Intune audit logs (Backup-MtAuditHistory).
+
     .LINK
     https://maester.dev/docs/commands/Backup-MtTenant
     #>
@@ -137,6 +143,15 @@
         # groups are read incrementally otherwise: only what changed since the last snapshot that read them).
         [Parameter()]
         [switch] $Full,
+
+        # Also save who changed the key configuration since the last run, from the tenant's audit logs
+        # (Backup-MtAuditHistory), to the same store once the snapshot is written. The summary's AuditHistory has the result.
+        [Parameter()]
+        [switch] $AuditHistory,
+
+        # With -AuditHistory: the ids of users, groups, apps or devices whose changes are kept too (Backup-MtAuditHistory -KeyObject).
+        [Parameter()]
+        [string[]] $AuditKeyObject,
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
@@ -507,6 +522,16 @@
         if (-not $completed) { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) }
     }
 
+    $auditSummary = $null
+    if ($AuditHistory) {
+        # A failed read of the audit logs never fails the snapshot: each source's status is in the summary.
+        try {
+            $auditSummary = Backup-MtAuditHistory -Path $root -KeyObject $AuditKeyObject -Confirm:$false -WhatIf:$false
+        } catch {
+            Write-Warning "The audit history was not saved: $($_.Exception.Message)"
+        }
+    }
+
     $snapshotSummary = [pscustomobject]@{
         PSTypeName              = 'Maester.BackupSnapshotSummary'
         SnapshotId              = $snapshotId
@@ -533,6 +558,8 @@
         Duration                = $completedAt - $startedAt
         # One row per type read: its status, how it was read, its objects, new files, changes and gaps.
         TypeResults             = [object[]]$typeResults.ToArray()
+        # With -AuditHistory: what Backup-MtAuditHistory saved (Sources, Changes); otherwise $null.
+        AuditHistory            = $auditSummary
     }
     Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
     $snapshotSummary

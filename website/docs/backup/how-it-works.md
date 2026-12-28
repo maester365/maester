@@ -97,6 +97,7 @@ maester-backup/
   objects/<first 2 hex>/<sha256>.json          one object, named by the SHA-256 of its bytes
   snapshots/<yyyyMMddTHHmmssZ>_<tenantId>.json one manifest per run
   locks/                                       <tenantId>.lock while a run writes
+  audit/<tenantId>/                            the audit history (see Audit history), apart from the snapshots
 ```
 
 One store can hold the snapshots of several tenants. A snapshot's id is the time the run started (UTC) and the
