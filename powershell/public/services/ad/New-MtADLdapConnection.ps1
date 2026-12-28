@@ -16,6 +16,10 @@
 
     The caller owns the connection: dispose it when finished. Throws when Active Directory is not connected.
 
+    The connection is not limited to searches: any request sent on it runs as the connected account, and Active
+    Directory's permissions are the only limit. Maester itself only reads, so connect Maester with a read-only
+    account, and run only packs and custom tests you trust.
+
     With -MetadataOnly, returns the same object with Connection set to $null and opens nothing, so a caller that
     keeps a connection open can compare ConnectionId cheaply and open a new connection only when it has changed.
 
@@ -38,8 +42,10 @@
     Returns the server, naming contexts, account and ConnectionId without opening a connection.
 
     .EXAMPLE
-    if ($script:ad.ConnectionId -ne (New-MtADLdapConnection -MetadataOnly).ConnectionId) {
-        if ($script:ad) { $script:ad.Connection.Dispose() }
+    if (-not (Get-Variable -Name ad -Scope Script -ErrorAction Ignore)) { $script:ad = $null }
+    $current = New-MtADLdapConnection -MetadataOnly
+    if ($null -eq $script:ad -or $script:ad.ConnectionId -ne $current.ConnectionId) {
+        if ($null -ne $script:ad) { $script:ad.Connection.Dispose() }
         $script:ad = New-MtADLdapConnection
     }
 
@@ -61,7 +67,15 @@
         throw 'Active Directory is not connected. Run Connect-Maester -Service ActiveDirectory first.'
     }
 
-    Write-Verbose "Using the Active Directory connection to $($evidence.ResolvedServer) ($($evidence.AuthenticationMode), $($evidence.TlsMode))."
+    # The host the connection binds to, by the same rule as New-MtAdProtocolConnection: without TLS, a plaintext
+    # password goes only to the server the user named.
+    $server = if ($evidence.TlsMode -eq 'None' -and [bool]$evidence.AllowPlaintextPassword -and
+        -not [string]::IsNullOrWhiteSpace($evidence.RequestedServer)) {
+        [string]$evidence.RequestedServer
+    } else {
+        [string]$evidence.ResolvedServer
+    }
+    Write-Verbose "Using the Active Directory connection to $server ($($evidence.AuthenticationMode), $($evidence.TlsMode))."
     # Built from the validated evidence: the domain controller is never discovered again here.
     $connection = if ($MetadataOnly) { $null } else { New-MtAdProtocolConnection -ProtocolEvidence $evidence }
 
@@ -73,13 +87,22 @@
         [Environment]::UserName
     }
 
-    # The same connection state object stays in the session until Connect-Maester connects again.
-    $identity = '{0}|{1}|{2}|{3}|{4}' -f $evidence.ResolvedServer, $evidence.AuthenticationMode, $evidence.TlsMode, $account,
-        [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($evidence)
+    # The connection state stays in the session until Connect-Maester connects again, which stores a new one. Tag
+    # each state with an identifier the first time it is used here, so a new connection always gets a new one.
+    $generation = if ($evidence -is [System.Collections.IDictionary]) {
+        if (-not $evidence.Contains('LdapConnectionGeneration')) { $evidence['LdapConnectionGeneration'] = [guid]::NewGuid().ToString() }
+        $evidence['LdapConnectionGeneration']
+    } else {
+        if (-not $evidence.PSObject.Properties['LdapConnectionGeneration']) {
+            $evidence | Add-Member -NotePropertyName LdapConnectionGeneration -NotePropertyValue ([guid]::NewGuid().ToString())
+        }
+        $evidence.LdapConnectionGeneration
+    }
+    $identity = '{0}|{1}|{2}|{3}|{4}' -f $server, $evidence.AuthenticationMode, $evidence.TlsMode, $account, $generation
 
     [pscustomobject]@{
         Connection                 = $connection
-        Server                     = [string]$evidence.ResolvedServer
+        Server                     = $server
         Domain                     = [string]$evidence.ResolvedDomain
         Forest                     = [string]$evidence.ResolvedForest
         DefaultNamingContext       = [string]$evidence.DefaultNamingContext

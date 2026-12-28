@@ -76,6 +76,15 @@ Describe 'New-MtADLdapConnection' {
         }
     }
 
+    It 'reports the server a plaintext connection binds to' {
+        InModuleScope Maester {
+            Mock Test-MtConnection { $true }
+            $__MtSession.ADConnection = [ordered]@{ ProtocolValidated = $true; ResolvedServer = 'dc01.contoso.com'; RequestedServer = 'dc02.contoso.com'
+                TlsMode = 'None'; AllowPlaintextPassword = $true; AuthenticationMode = 'Basic' }
+            (New-MtADLdapConnection -MetadataOnly).Server | Should -Be 'dc02.contoso.com'
+        }
+    }
+
     It 'gives a new ConnectionId after Active Directory is connected again' {
         InModuleScope Maester {
             Mock Test-MtConnection { $true }
