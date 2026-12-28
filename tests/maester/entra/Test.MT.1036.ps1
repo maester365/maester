@@ -177,10 +177,12 @@ function Test-MtCaGap {
 
         $_.Conditions.Users.ExcludeUsers | ForEach-Object { $excludedUsers.Add($_) | Out-Null }
         $_.Conditions.Users.ExcludeGroups | ForEach-Object { $excludedGroups.Add($_) | Out-Null }
-        if ($_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32') {
+        $_.Conditions.Users.ExcludeRoles | ForEach-Object {
             # Role: 'Directory Synchronization Accounts' excluded
             # Policy: 'Multifactor authentication for Microsoft partners and vendors'
-            $_.Conditions.Users.ExcludeRoles | ForEach-Object { $excludedRoles.Add($_) | Out-Null }
+            if ($_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32') {
+                $excludedRoles.Add($_) | Out-Null
+            }
         }
         $_.Conditions.Applications.ExcludeApplications | ForEach-Object { $excludedApplications.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.ExcludeServicePrincipals | ForEach-Object { $excludedServicePrincipals.Add($_) | Out-Null }
@@ -290,7 +292,7 @@ function Test-MtCaGap {
                     $DisplayName = "${Object} (Unable to resolve GUID)"
                 }
                 $testResult += "`n    Role: ${DisplayName}`n"
-                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $_
+                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
             }
         }
         # Add application objects to results

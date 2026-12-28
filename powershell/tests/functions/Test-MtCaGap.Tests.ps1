@@ -21,6 +21,8 @@
                 [string[]]$IncludeAgentUsers,
                 [string[]]$ExcludeAgentUsers,
                 [string[]]$ExcludeGroups = @(),
+                [string[]]$IncludeRoles = @(),
+                [string[]]$ExcludeRoles = @(),
                 [string[]]$BuiltInControls = @()
             )
             $clientApplications = $null
@@ -51,8 +53,8 @@
                         excludeUsers  = @($ExcludeUsers)
                         includeGroups = @()
                         excludeGroups = @($ExcludeGroups)
-                        includeRoles  = @()
-                        excludeRoles  = @()
+                        includeRoles  = @($IncludeRoles)
+                        excludeRoles  = @($ExcludeRoles)
                     }
                     applications       = [pscustomobject]@{ includeApplications = @('All'); excludeApplications = @() }
                     clientApplications = $clientApplications
@@ -221,6 +223,42 @@
             Test-MtCaGap -EmergencyAccessAccounts @(@{ UserPrincipalName = 'gone@contoso.com' }) | Should -BeFalse
             $script:TestResult | Should -Match '(?m)^    User: breakglass1$'
             $script:TestResult | Should -Match 'could not be resolved'
+        }
+    }
+
+    Context 'Issue 3177' {
+        It 'ignores the excluded Directory Synchronization Accounts role' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles 'd29b2b05-8046-44ba-8758-1e26182fcf32' -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'reports the excluding policy for an excluded role without fallback and omits Directory Synchronization Accounts' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -eq 'directoryRoles' -and $UniqueId -eq '4a5d8f65-41da-4de4-8968-e035b65339cf') {
+                    return [pscustomobject]@{ displayName = 'Reports Reader' }
+                }
+                throw 'Not found'
+            }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles @('d29b2b05-8046-44ba-8758-1e26182fcf32', '4a5d8f65-41da-4de4-8968-e035b65339cf') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Role: Reports Reader$'
+            $script:TestResult | Should -Match "Excluded in policy 'All users MFA'"
+            $script:TestResult | Should -Not -Match 'd29b2b05-8046-44ba-8758-1e26182fcf32'
+        }
+
+        It 'passes when another enabled policy includes the excluded role as a fallback' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles @('d29b2b05-8046-44ba-8758-1e26182fcf32', '4a5d8f65-41da-4de4-8968-e035b65339cf') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Reports Reader fallback' -IncludeRoles '4a5d8f65-41da-4de4-8968-e035b65339cf' -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
         }
     }
 
