@@ -41,6 +41,8 @@ Describe 'Read-MtBackupRestType' {
     BeforeEach {
         $script:Calls = [System.Collections.Generic.List[object]]::new()
         $script:Answers = @{}
+        $script:ConnectionTenant = $script:TenantId
+        Mock -ModuleName Maester Get-MtBackupRestConnection { [pscustomobject]@{ Endpoint = $Endpoint; Connected = $true; TenantId = $script:ConnectionTenant } }
         Mock -ModuleName Maester Invoke-MtBackupRestRequest {
             $script:Calls.Add([pscustomobject]@{ Endpoint = $Endpoint; Path = $Path; Method = $Method })
             foreach ($pattern in $script:Answers.Keys) {
@@ -54,8 +56,8 @@ Describe 'Read-MtBackupRestType' {
         }
     }
 
-    It 'reads the rows of the list property an entry names, keyed by a property of each row' {
-        $script:Answers['/v1/admin/tenantsettings'] = '{"tenantSettings":[{"settingName":"AllowGuests","title":"Guests can access Fabric","enabled":true,"tenantSettingGroup":"Export"},{"settingName":"PublishToWeb","title":"Publish to web","enabled":false}]}'
+    It 'reads the rows of value when the entry names no list property, keyed by a property of each row' {
+        $script:Answers['/v1/admin/tenantsettings'] = '{"value":[{"settingName":"AllowGuests","title":"Guests can access Fabric","enabled":true,"tenantSettingGroup":"Export"},{"settingName":"PublishToWeb","title":"Publish to web","enabled":false}]}'
 
         $result = Read-TestType 'fabric/tenant-settings'
 
@@ -67,8 +69,8 @@ Describe 'Read-MtBackupRestType' {
     }
 
     It 'follows continuationUri and nextLink to the last page' {
-        $script:Answers['/v1/admin/tenantsettings'] = '{"tenantSettings":[{"settingName":"A","title":"A"}],"continuationUri":"https://api.fabric.example/v1/admin/tenantsettings?continuationToken=2"}'
-        $script:Answers['https://api.fabric.example/*'] = '{"tenantSettings":[{"settingName":"B","title":"B"}]}'
+        $script:Answers['/v1/admin/tenantsettings'] = '{"value":[{"settingName":"A","title":"A"}],"continuationUri":"https://api.fabric.example/v1/admin/tenantsettings?continuationToken=2"}'
+        $script:Answers['https://api.fabric.example/*'] = '{"value":[{"settingName":"B","title":"B"}]}'
 
         $result = Read-TestType 'fabric/tenant-settings'
 
@@ -193,6 +195,55 @@ Describe 'Read-MtBackupRestType' {
         $script:Calls | Should -HaveCount 0
     }
 
+    It 'reads nothing with a connection for another tenant, and stores why' {
+        $script:ConnectionTenant = 'fa4efa4e-0000-4000-8000-0000000000ff'
+
+        $result = Read-TestType 'fabric/tenant-settings'
+
+        $result.Status | Should -Be 'failed'
+        $result.Gaps[0].detail | Should -BeLike '*is for tenant fa4efa4e-0000-4000-8000-0000000000ff*'
+        $script:Calls | Should -HaveCount 0
+    }
+
+    It 'makes an answer without its list a gap rather than an empty type' {
+        $script:Answers['/v1/admin/tenantsettings'] = '{"tenantSettings":[{"settingName":"A","title":"A"}]}'
+
+        $result = Read-TestType 'fabric/tenant-settings'
+
+        $result.Status | Should -Be 'failed'
+        $result.Gaps[0].detail | Should -BeLike "*no 'value' list*"
+    }
+
+    It 'reads the management groups but makes the type partial when the subscriptions cannot be listed' {
+        $cache = @{
+            managementGroup   = @([pscustomobject]@{ Kind = 'managementGroup'; Path = 'providers/Microsoft.Management/managementGroups/root'; Name = 'Root' })
+            subscription      = @()
+            subscriptionError = (New-TestErrorRecord 'GET /subscriptions failed with status 403 (AuthorizationFailed): denied')
+        }
+        $script:Answers['/providers/Microsoft.Management/managementGroups/root/*'] = '{"value":[{"id":"/x/r1","name":"r1"}]}'
+
+        $result = Read-TestType 'azure/role-assignment' -ScopeCache $cache
+
+        $result.Status | Should -Be 'partial'
+        $result.Objects | Should -HaveCount 1
+        $result.Gaps[0].detail | Should -BeLike 'The Azure subscriptions could not be listed: *'
+    }
+
+    It 'stores one gap per list and reads nothing when no scope could be listed' {
+        $cache = @{
+            managementGroup      = @()
+            managementGroupError = (New-TestErrorRecord 'GET /providers/Microsoft.Management/managementGroups failed with status 403 (AuthorizationFailed): denied')
+            subscription         = @()
+            subscriptionError    = (New-TestErrorRecord 'GET /subscriptions failed with status 403 (AuthorizationFailed): denied')
+        }
+
+        $result = Read-TestType 'azure/role-assignment' -ScopeCache $cache
+
+        $result.Status | Should -Be 'forbidden'
+        $result.Gaps | Should -HaveCount 2
+        $script:Calls | Should -HaveCount 0
+    }
+
     It 'reads a single child at the object key path' {
         $script:Answers['/providers/Microsoft.Management/managementGroups`?*'] = '{"value":[{"id":"/providers/Microsoft.Management/managementGroups/root","name":"root","properties":{"displayName":"Tenant Root Group"}}]}'
         $script:Answers['/providers/Microsoft.Management/managementGroups/root`?*'] = '{"id":"/providers/Microsoft.Management/managementGroups/root","properties":{"children":[{"name":"platform"}]}}'
@@ -306,7 +357,7 @@ Describe 'Backup-MtTenant with Azure, Fabric and Power Platform types' {
             [pscustomobject]@{ Endpoint = $Endpoint; Name = $Endpoint; Connected = $connected; Reason = $(if (-not $connected) { "No $Endpoint connection." }); BaseUri = 'https://x.example'; Token = $null }
         }
         Mock -ModuleName Maester Invoke-MtBackupRestRequest {
-            if ($Path -like '/v1/admin/tenantsettings*') { return '{"tenantSettings":[{"settingName":"AllowGuests","title":"Guests"}]}' }
+            if ($Path -like '/v1/admin/tenantsettings*') { return '{"value":[{"settingName":"AllowGuests","title":"Guests"}]}' }
             throw "No mock answer for $Path"
         }
     }

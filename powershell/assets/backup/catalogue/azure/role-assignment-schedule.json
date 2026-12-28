@@ -21,9 +21,7 @@
   "key": "id",
   "name": "properties.expandedProperties.roleDefinition.displayName",
   "children": [],
-  "volatile": [
-    "properties.startDateTime"
-  ],
+  "volatile": [],
   "redact": [],
   "references": [],
   "permissions": [],

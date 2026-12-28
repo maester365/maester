@@ -9,8 +9,7 @@
     "endpoint": "fabric",
     "path": "/v1/admin/tenantsettings",
     "singleton": false,
-    "query": null,
-    "list": "tenantSettings"
+    "query": null
   },
   "key": "settingName",
   "name": "title",
@@ -23,7 +22,7 @@
     "docs": null,
     "create": null,
     "update": null,
-    "notes": "Every Fabric tenant setting with the security groups it applies to and excludes. The response lists the settings under tenantSettings, not value. Needs the Fabric administrator role (Global Reader cannot read the Fabric admin API)."
+    "notes": "Every Fabric tenant setting with the security groups it applies to and excludes. Needs the Fabric administrator role (Global Reader cannot read the Fabric admin API)."
   },
   "enabled": true,
   "m365dsc": [

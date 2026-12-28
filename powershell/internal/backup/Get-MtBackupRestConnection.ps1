@@ -11,7 +11,8 @@
     - powerPlatform: the session's Power Platform admin API connection, its address and token.
 
     Returns Endpoint, Name (the connection's name for messages: Azure, Microsoft Fabric, Power Platform), Connected,
-    Reason (why it is not connected), BaseUri and Token (a SecureString, for fabric and powerPlatform). An expired token
+    Reason (why it is not connected), BaseUri, Token (a SecureString, for fabric and powerPlatform) and TenantId (the
+    tenant the connection is for, when it says). An expired token
     counts as connected: each type then reports the expiry as its gap, as a Graph read would.
 
     .EXAMPLE
@@ -27,7 +28,7 @@
         [string] $Endpoint
     )
 
-    $result = [pscustomobject]@{ Endpoint = $Endpoint; Name = $Endpoint; Connected = $false; Reason = $null; BaseUri = $null; Token = $null }
+    $result = [pscustomobject]@{ Endpoint = $Endpoint; Name = $Endpoint; Connected = $false; Reason = $null; BaseUri = $null; Token = $null; TenantId = $null }
     switch ($Endpoint) {
         'azureResourceManager' {
             $result.Name = 'Azure'
@@ -40,6 +41,7 @@
             $address = [string]$context.Environment.ResourceManagerUrl
             if ([string]::IsNullOrWhiteSpace($address)) { $address = 'https://management.azure.com/' }
             $result.BaseUri = $address.TrimEnd('/')
+            $result.TenantId = if ($context.Tenant) { [string]$context.Tenant.Id } else { $null }
             $result.Connected = $true
         }
         { $_ -in 'fabric', 'powerPlatform' } {
@@ -63,6 +65,7 @@
             }
             $result.BaseUri = $address.TrimEnd('/')
             $result.Token = $token
+            $result.TenantId = if ($connection.PSObject.Properties['TenantId']) { [string]$connection.TenantId } else { $null }
             $result.Connected = $true
         }
         default {

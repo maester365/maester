@@ -90,7 +90,9 @@
             $items = $null
             if ($document -is [System.Text.Json.Nodes.JsonArray]) { $items = $document }
             elseif ($document -is [System.Text.Json.Nodes.JsonObject]) {
-                $null = $document.TryGetPropertyValue($List, [ref] $items)
+                if (-not $document.TryGetPropertyValue($List, [ref] $items) -or $items -isnot [System.Text.Json.Nodes.JsonArray]) {
+                    throw "The answer to $Path has no '$List' list."
+                }
                 foreach ($link in 'nextLink', 'continuationUri', '@odata.nextLink') {
                     $linkNode = $null
                     if ($document.TryGetPropertyValue($link, [ref] $linkNode) -and $null -ne $linkNode) { $next = [string]$linkNode.GetValue[string](); break }
@@ -112,6 +114,15 @@
         $info
     }
 
+    # The connection must be for the tenant being backed up: Connect-Maester keeps an Az context it finds, which can be
+    # another tenant's than the Graph connection's.
+    $connectionTenant = [string](Get-MtBackupRestConnection -Endpoint $endpoint).TenantId
+    if ($connectionTenant -and $connectionTenant -ne $TenantId) {
+        $result.Status = 'failed'
+        $gaps.Add([ordered]@{ type = $type; key = $null; reason = 'failed'; detail = "The $endpoint connection is for tenant $connectionTenant, not $TenantId, the tenant being backed up. Connect with Connect-Maester -Service Azure -TenantId $TenantId." })
+        return $result
+    }
+
     $path = ([string]$source.path).Replace('{tenantId}', $TenantId)
     $query = & $toQuery $source.query
     # The requests of the entry: one, or one per Azure scope.
@@ -122,13 +133,22 @@
         $scopes = @(Get-MtBackupAzureScope -Kind $kinds -Cache $ScopeCache)
         foreach ($scopeKind in $kinds) {
             $listError = $ScopeCache["$($scopeKind)Error"]
+            if (-not $listError) { continue }
             # A connection that cannot list the management groups (most can't without Reader at the root) still reads
-            # the subscriptions it sees. Only a list that is the type's only scope makes a gap.
-            if ($listError -and $kinds.Count -eq 1) { $null = & $addGap $null $listError "The Azure $($scopeKind)s could not be listed" }
-            elseif ($listError) { Write-Verbose "Backup: $type is not read at management groups: they could not be listed." }
+            # the subscriptions it sees, so that alone is no gap. Any other list that failed is one.
+            if ($scopeKind -eq 'managementGroup' -and $kinds -contains 'subscription' -and -not $ScopeCache['subscriptionError']) {
+                Write-Verbose "Backup: $type is not read at management groups: they could not be listed."
+                continue
+            }
+            $null = & $addGap $null $listError "The Azure $($scopeKind)s could not be listed"
         }
         foreach ($scope in $scopes) { $requests.Add([pscustomobject]@{ Scope = $scope.Path; Path = $path.Replace('{scope}', $scope.Path) + $query }) }
-        if ($gaps.Count -gt 0) { $result.Status = $gaps[0].reason; return $result }
+        if ($gaps.Count -gt 0) {
+            # Nothing listed: the type gets the list's status. Otherwise the scopes that were listed are read, and the type
+            # is partial.
+            if ($requests.Count -eq 0) { $result.Status = $gaps[0].reason; return $result }
+            $result.Status = 'partial'
+        }
     } else {
         $requests.Add([pscustomobject]@{ Scope = $null; Path = $path + $query })
     }

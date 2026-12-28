@@ -525,7 +525,8 @@ tokens it gets with it. Global Reader cannot read the Fabric or Power Platform a
   read. Reader on some subscriptions backs up those. A connection that cannot list the management groups still reads
   the subscriptions it sees.
 - **Microsoft Fabric**: the **Fabric Administrator** role. An app needs the Fabric tenant setting that lets service
-  principals use the read-only admin APIs, with the app in its security group.
+  principals use the read-only admin APIs, with the app in its security group. External data shares are read only where
+  the **External data sharing** tenant setting allows the caller; elsewhere that one type is a gap.
 - **Power Platform**: the **Power Platform Administrator** role. An app must be registered as a Power Platform
   management app (`New-PowerAppManagementApp`).
 

@@ -426,8 +426,8 @@
 
         # Azure Resource Manager, Microsoft Fabric and the Power Platform admin API, read by Backup-MtTenant with the
         # connection Connect-Maester -Service Azure makes (Read-MtBackupRestType).
-        'rest:fabric:v1/admin/tenantsettings' = @{ Enabled = $true; List = 'tenantSettings'; Maester = $true
-            Notes = 'Every Fabric tenant setting with the security groups it applies to and excludes. The response lists the settings under tenantSettings, not value. Needs the Fabric administrator role (Global Reader cannot read the Fabric admin API).' }
+        'rest:fabric:v1/admin/tenantsettings' = @{ Enabled = $true; Maester = $true
+            Notes = 'Every Fabric tenant setting with the security groups it applies to and excludes. Needs the Fabric administrator role (Global Reader cannot read the Fabric admin API).' }
         'rest:powerPlatform:providers/microsoft.businessappplatform/scopes/admin/apipolicies' = @{ Enabled = $true; Maester = $true
             Children = @(
                 @{ Property = 'connectorConfigurations'; Path = '/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/policyconnectorconfigurations'; IgnoreErrors = @('404') }
@@ -441,10 +441,10 @@
         'rest:azureResourceManager:providers/microsoft.aadcustomsecurityattributesdiagnosticsettings/diagnosticsettings' = @{ Enabled = $true }
         'rest:azureResourceManager:providers/microsoft.intune/diagnosticsettings' = @{ Enabled = $true }
         'rest:azureResourceManager:{scope}/providers/microsoft.authorization/roleassignmentschedules' = @{ Enabled = $true; Scope = @('managementGroup', 'subscription')
-            Query = @{ 'api-version' = '2020-10-01'; '$filter' = 'atScope()' }; NameProperty = 'properties.expandedProperties.roleDefinition.displayName'; Volatile = @('properties.startDateTime')
+            Query = @{ 'api-version' = '2020-10-01'; '$filter' = 'atScope()' }; NameProperty = 'properties.expandedProperties.roleDefinition.displayName'
             Notes = 'Active PIM assignments of Azure roles at each management group and subscription the connection sees.' }
         'rest:azureResourceManager:{scope}/providers/microsoft.authorization/roleeligibilityschedules' = @{ Enabled = $true; Scope = @('managementGroup', 'subscription')
-            Query = @{ 'api-version' = '2020-10-01'; '$filter' = 'atScope()' }; NameProperty = 'properties.expandedProperties.roleDefinition.displayName'; Volatile = @('properties.startDateTime')
+            Query = @{ 'api-version' = '2020-10-01'; '$filter' = 'atScope()' }; NameProperty = 'properties.expandedProperties.roleDefinition.displayName'
             Notes = 'Eligible PIM assignments of Azure roles at each management group and subscription the connection sees.' }
 
         # Copilot
