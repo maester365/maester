@@ -20,18 +20,11 @@
     .LINK
     https://maester.dev/docs/commands/Disconnect-Maester
     #>
-   [Alias("Disconnect-MtMaester", "Disconnect-MtGraph")]
+   [Alias("Disconnect-MtMaester")]
    [CmdletBinding()]
    param()
 
-   if ($__MtSession.Connections -contains "Graph" -or $__MtSession.Connections -contains "All") {
-      Write-Verbose -Message "Disconnecting from Microsoft Graph."
-      try {
-         Disconnect-MgGraph -ErrorAction Stop
-      } catch {
-         Write-Warning "Disconnect-MgGraph encountered an error: $($_.Exception.Message)"
-      }
-   }
+   Disconnect-MtGraph
 
    if ($__MtSession.Connections -contains "Azure" -or $__MtSession.Connections -contains "Dataverse" -or $__MtSession.Connections -contains "All") {
       Write-Verbose -Message "Disconnecting from Microsoft Azure."
@@ -70,57 +63,54 @@
       }
    }
 
-   if ($MyInvocation.InvocationName -notmatch '(^|\\)Disconnect-MtGraph$') {
-      $__MtSession.TeamsCache = @{}
-      $__MtSession.ServiceTokens = @{}
-      $__MtSession.ServiceCache = @{}
-      # Forget the accounts and tokens of Maester's own sign-in (Connect-Maester -UseRest).
-      if ($__MtSession.AuthBroker) { $__MtSession.AuthBroker::Clear() }
-      $__MtSession.TeamsUnifiedSettingsAccessToken = $null
-      $__MtSession.TeamsUnifiedSettingsTenantId = $null
-      $__MtSession.TeamsEnvironmentName = $null
-      $__MtSession.PowerPlatformConnection = $null
-      $__MtSession.PowerPlatformCache = @{}
-      $__MtSession.FabricConnection = $null
-      $__MtSession.FabricCache = @{}
+   $__MtSession.TeamsCache = @{}
+   $__MtSession.ServiceTokens = @{}
+   $__MtSession.ServiceCache = @{}
+   # Forget the accounts and tokens of Maester's own sign-in (Connect-Maester -UseRest).
+   if ($__MtSession.AuthBroker) { $__MtSession.AuthBroker::Clear() }
+   $__MtSession.TeamsUnifiedSettingsAccessToken = $null
+   $__MtSession.TeamsUnifiedSettingsTenantId = $null
+   $__MtSession.TeamsEnvironmentName = $null
+   $__MtSession.PowerPlatformConnection = $null
+   $__MtSession.PowerPlatformCache = @{}
+   $__MtSession.FabricConnection = $null
+   $__MtSession.FabricCache = @{}
 
-      # The service list can be replaced by another Connect-Maester call. Clean up a loaded
-      # ADOPS session too, without importing an optional module just to disconnect it.
-      try {
-         if (Get-Module -Name ADOPS) {
-            Write-Verbose -Message 'Disconnecting from Azure DevOps.'
-            Disconnect-ADOPS -ErrorAction Stop
-         }
-      } catch {
-         Write-Warning "Disconnect-ADOPS encountered an error: $($_.Exception.Message)"
-      } finally {
-         $__MtSession.AzureDevOpsConnectionCache = 'NotConnected'
+   # The service list can be replaced by another Connect-Maester call. Clean up a loaded
+   # ADOPS session too, without importing an optional module just to disconnect it.
+   try {
+      if (Get-Module -Name ADOPS) {
+         Write-Verbose -Message 'Disconnecting from Azure DevOps.'
+         Disconnect-ADOPS -ErrorAction Stop
       }
-
-      if ($null -ne $__MtSession.ADConnection) {
-          Write-Verbose -Message "Clearing Active Directory connection data."
-          $__MtSession.ADConnection = $null
-          $__MtSession.ADCredential = $null
-          Clear-MtADCache
-      }
-
-      Write-Verbose -Message "Disconnecting from GitHub."
-      Disconnect-MtGitHub
-
-      # Maester Pack connectors: their Disconnect function, then the state Maester kept for them.
-      foreach ($packService in @($(if ($__MtSession.PackConnections) { $__MtSession.PackConnections.Keys }))) {
-         Write-Verbose -Message "Disconnecting from $packService."
-         try {
-            $null = Invoke-MtPackConnector -Service $packService -Function Disconnect
-         } catch {
-            Write-Verbose "The connector of $packService failed to disconnect: $($_.Exception.Message)"
-         }
-      }
-      $__MtSession.PackConnections = @{}
+   } catch {
+      Write-Warning "Disconnect-ADOPS encountered an error: $($_.Exception.Message)"
+   } finally {
+      $__MtSession.AzureDevOpsConnectionCache = 'NotConnected'
    }
 
-   # Test-MtConnection reads the Exchange Online connection from this cache. Clear it whatever the service list,
-   # Disconnect-MtGraph included, so that a closed session does not read as connected.
+   if ($null -ne $__MtSession.ADConnection) {
+       Write-Verbose -Message "Clearing Active Directory connection data."
+       $__MtSession.ADConnection = $null
+       $__MtSession.ADCredential = $null
+       Clear-MtADCache
+   }
+
+   Write-Verbose -Message "Disconnecting from GitHub."
+   Disconnect-MtGitHub
+
+   # Maester Pack connectors: their Disconnect function, then the state Maester kept for them.
+   foreach ($packService in @($(if ($__MtSession.PackConnections) { $__MtSession.PackConnections.Keys }))) {
+      Write-Verbose -Message "Disconnecting from $packService."
+      try {
+         $null = Invoke-MtPackConnector -Service $packService -Function Disconnect
+      } catch {
+         Write-Verbose "The connector of $packService failed to disconnect: $($_.Exception.Message)"
+      }
+   }
+   $__MtSession.PackConnections = @{}
+
+   # A previous connection may have populated the Exchange cache even if the current service list omits it.
    Clear-MtExoCache
 
    $__MtSession.ConnectionSummary = @()
