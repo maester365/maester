@@ -83,6 +83,7 @@
         'Disable-MtGraphFixture',
         'Disconnect-Maester',
         'Disconnect-MtGitHub',
+        'Disconnect-MtGraph',
         'Enable-MtGraphFixture',
         'Export-MtRestoreDiagnostic',
         'Get-MailAuthenticationRecord',
@@ -174,7 +175,7 @@
     AliasesToExport      = @(
         'Invoke-MtMaester',
         'Connect-MtGraph', 'Connect-MtMaester',
-        'Disconnect-MtGraph', 'Disconnect-MtMaester',
+        'Disconnect-MtMaester',
         'Get-MtMaesterConfigGlobalSetting'
     )
 
