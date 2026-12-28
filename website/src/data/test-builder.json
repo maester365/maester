@@ -8367,6 +8367,16 @@
           ]
         },
         {
+          "id": "MS.AAD.3.9",
+          "tests": [
+            "CISA.MS.AAD.3.9"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7"
+          ]
+        },
+        {
           "id": "MS.AAD.4.1",
           "tests": [
             "CISA.MS.AAD.4.1"
@@ -21125,7 +21135,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 17
+      "tests": 18
     },
     {
       "name": "EvaluationPeriodDays",

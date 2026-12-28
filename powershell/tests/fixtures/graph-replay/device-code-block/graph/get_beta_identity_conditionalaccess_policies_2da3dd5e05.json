@@ -1,0 +1,55 @@
+{
+  "note": "A policy blocks the device code flow for every user and resource.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000003901",
+          "displayName": "Block device code",
+          "state": "enabled",
+          "conditions": {
+            "users": {
+              "includeUsers": [
+                "All"
+              ],
+              "includeGroups": [],
+              "includeRoles": [],
+              "excludeUsers": [],
+              "excludeGroups": [],
+              "excludeRoles": [],
+              "excludeGuestsOrExternalUsers": null
+            },
+            "applications": {
+              "includeApplications": [
+                "All"
+              ],
+              "excludeApplications": [],
+              "includeUserActions": []
+            },
+            "authenticationFlows": {
+              "transferMethods": "deviceCodeFlow"
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "signInRiskLevels": [],
+            "userRiskLevels": [],
+            "insiderRiskLevels": []
+          },
+          "grantControls": {
+            "operator": "OR",
+            "builtInControls": [
+              "block"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
