@@ -17,7 +17,7 @@ Describe 'Invoke-MtTest with the previous ID of a renamed test' {
         $rows[0].Id | Should -Be 'CISA.MS.SECURITYSUITE.1.3'
         # Selected and gated by its service, not left out of the plan as not selected.
         $rows[0].Result | Should -Be 'Skipped'
-        $rows[0].ResultDetail.SkippedReason | Should -Not -Match 'not selected'
+        $rows[0].ReasonCode | Should -Be 'ServiceNotConnected'
     }
 
     It 'runs the renamed test beside a current ID in the same call' {
@@ -26,7 +26,7 @@ Describe 'Invoke-MtTest with the previous ID of a renamed test' {
         $renamed = @($rows | Where-Object Id -EQ 'CISA.MS.SECURITYSUITE.1.3')
         $renamed | Should -HaveCount 1
         $renamed[0].Result | Should -Be 'Skipped'
-        $renamed[0].ResultDetail.SkippedReason | Should -Not -Match 'not selected'
+        $renamed[0].ReasonCode | Should -Be 'ServiceNotConnected'
     }
 
     It 'returns nothing for a retired test' {
