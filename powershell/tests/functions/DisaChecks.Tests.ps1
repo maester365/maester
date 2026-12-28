@@ -42,6 +42,22 @@ Describe 'DISA STIG checks' {
         }
     }
 
+    It 'The default timeout applies when the Azure portal entry comes first' {
+        InModuleScope Maester {
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    displayName = 'Portal and default'
+                    isOrganizationDefault = $true
+                    definition = @('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[
+                        {"ApplicationId":"c44b4083-3bb0-49c1-b47d-974e53cbdf3c","WebSessionIdleTimeout":"00:15:00"},
+                        {"ApplicationId":"default","WebSessionIdleTimeout":"12:00:00"}
+                    ]}}')
+                }
+            }
+            (Get-MtActivityBasedTimeout).Timeout | Should -Be ([timespan]::FromHours(12))
+        }
+    }
+
     It 'The lockout shims need a threshold of 3 and a duration of 900 seconds, and CIS 5.2.3.8 still ignores the duration' {
         InModuleScope Maester {
             Mock Add-MtTestResultDetail {}
