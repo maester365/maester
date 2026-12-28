@@ -2,6 +2,17 @@
     <#
     .SYNOPSIS
     Authentication contexts required to activate PIM roles should be enforced by Conditional Access.
+
+    .DESCRIPTION
+    Checks whether enabled Conditional Access policies cover the eligible users of each Microsoft Entra
+    role that requires an authentication context for activation. The report shows the configured controls
+    and notes when PIM falls back to multifactor authentication because no policy targets the context.
+
+    .EXAMPLE
+    Invoke-MtTest -Id MT.9876
+
+    .LINK
+    https://maester.dev/docs/tests/MT.9876
     #>
     [MaesterTest(
         Id                 = 'MT.9876',
@@ -112,7 +123,8 @@
             # The context replaces an application target. Check the user scope separately.
             $limits[$policy.id] = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AssignedAdministratorRoles -Applications @())
             $grant = $policy.grantControls
-            $controls = @($grant.builtInControls) + @($grant.authenticationStrength.displayName) + @($grant.termsOfUse) + @($grant.customAuthenticationFactors)
+            $controls = @($grant.builtInControls) + @($grant.authenticationStrength.displayName) + @($grant.customAuthenticationFactors)
+            if ($grant.termsOfUse) { $controls += 'terms of use' }
             if ($policy.sessionControls) {
                 $controls += @($policy.sessionControls.PSObject.Properties | Where-Object { $_.Value.isEnabled } | ForEach-Object Name)
             }
@@ -123,7 +135,8 @@
         }
         $notes = [System.Collections.Generic.List[string]]::new()
         $missing = [System.Collections.Generic.List[string]]::new()
-        $uncertain = $plansUnknown
+        # An unreadable plan may add coverage, but cannot undo coverage already proved.
+        $uncertain = $plansUnknown -and !$enabled.Count
         if ($plansUnknown) { $notes.Add('Policy plans could not be verified.') }
 
         if (!$targets.Count) {
@@ -135,17 +148,13 @@
                 $scope = $_.conditions.users
                 $scope.includeRoles -and !$scope.includeGroups -and !($scope.includeUsers | Where-Object { $_ -ne 'None' }) -and !$scope.includeGuestsOrExternalUsers
             })
-            if ($roleOnly.Count -eq $enabled.Count -and !$plansUnknown) {
-                $failed = $true
-                $notes.Add('Only roles are targeted. The user does not yet hold the role being activated.')
-            }
             $principals = $people = @()
             $recoverMembers = $false
             try {
                 # Get-MtRoleMember uses this same cached request but omits unresolved principals.
                 $eligibility = Get-MtDirectoryRoleAssignment -RoleId $roleId -MemberStatus Eligible -ExpandPrincipal -ErrorAction Stop
                 $principals = @($eligibility.Assignments | ForEach-Object principal)
-                if (!$eligibility.EligibleChecked -or ($eligibility.Assignments | Where-Object { !$_.principal.id })) { $uncertain = $true }
+                if (!$eligibility.EligibleChecked -or ($eligibility.Assignments | Where-Object { !$_.principal.id -or !$_.principal.'@odata.type' })) { $uncertain = $true }
                 $people = @(Get-MtRoleMember -RoleId $roleId -MemberStatus Eligible -ErrorAction Stop)
             } catch {
                 $uncertain = $true
@@ -162,7 +171,12 @@
                 } catch { $uncertain = $true }
             }
             $users = @($people | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' -and $_.id } | Sort-Object id -Unique)
-            if (!$users.Count) { $uncertain = $true; $notes.Add('No eligible users could be verified.') }
+            if (!$users.Count -and !$uncertain) {
+                $notes.Add('No user is currently eligible.')
+            } elseif ($roleOnly.Count -eq $enabled.Count -and !$plansUnknown) {
+                $failed = $true
+                $notes.Add('Only roles are targeted. The user does not yet hold the role being activated.')
+            }
             foreach ($person in $users) {
                 $outcomes = foreach ($policy in $enabled) { & $coverage $policy $person.id }
                 if ('Covered' -in $outcomes) { continue }

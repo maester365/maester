@@ -14,6 +14,16 @@ Describe 'PIM activation authentication contexts' {
         Pop-Location
     }
 
+    It 'documents the check with a description, an example and its test page' {
+        $path = Join-Path $PSScriptRoot '../../../tests/maester/entra/Test.MT.9876.ps1'
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
+        $function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+        $help = $function.GetHelpContent()
+        $help.Description | Should -Not -BeNullOrEmpty
+        $help.Examples -join ' ' | Should -Match '\bMT\.9876\b'
+        $help.Links -join ' ' | Should -Match 'https://maester\.dev/docs/tests/MT\.9876\b'
+    }
+
     It 'replays <Scenario> as <Expected>' -ForEach @(
         @{ Scenario = 'pim-context-covered'; Expected = 'Passed'; State = 'enabled' }
         @{ Scenario = 'pim-context-report-only'; Expected = 'Failed'; State = 'report' }
@@ -43,7 +53,11 @@ Describe 'PIM activation authentication contexts' {
         @{ Case = 'eligible-group'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'group-gap-then-denial'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'group-denial-then-gap'; Expected = 'Failed'; Detail = 'Alex Example' }
-        @{ Case = 'no-eligible-users'; Expected = 'Investigate'; Detail = 'No eligible users' }
+        @{ Case = 'no-eligible-users'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
+        @{ Case = 'role-only-no-eligible-users'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
+        @{ Case = 'empty-eligible-group'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
+        @{ Case = 'unreadable-eligible-group'; Expected = 'Investigate' }
+        @{ Case = 'report-only-no-eligible-users'; Expected = 'Failed'; Detail = 'report' }
         @{ Case = 'included-group'; Expected = 'Passed' }
         @{ Case = 'excluded-group'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'two-policies'; Expected = 'Passed' }
@@ -53,6 +67,7 @@ Describe 'PIM activation authentication contexts' {
         @{ Case = 'risk-and-unrestricted'; Expected = 'Passed' }
         @{ Case = 'compliant-device'; Expected = 'Passed'; Detail = 'compliantDevice|compliant device' }
         @{ Case = 'named-strength'; Expected = 'Passed'; Detail = 'Hardware key' }
+        @{ Case = 'terms-of-use'; Expected = 'Passed'; Detail = 'terms of use' }
         @{ Case = 'partial'; Expected = 'Failed'; Detail = 'Sam Example' }
         @{ Case = 'escaped-names'; Expected = 'Failed' }
         @{ Case = 'limited-list'; Expected = 'Failed' }
@@ -62,6 +77,9 @@ Describe 'PIM activation authentication contexts' {
         @{ Case = 'risk'; Expected = 'Investigate' }
         @{ Case = 'plan'; Expected = 'Passed'; Detail = 'Plan rule' }
         @{ Case = 'plan-exclusion'; Expected = 'Failed'; Detail = 'Alex Example' }
+        @{ Case = 'covered-plans-403'; Expected = 'Passed' }
+        @{ Case = 'covered-plans-404'; Expected = 'Passed' }
+        @{ Case = 'outside-unreadable-plans'; Expected = 'Investigate' }
         @{ Case = 'unreadable-plans'; Expected = 'Investigate' }
         @{ Case = 'unreadable-group'; Expected = 'Investigate' }
         @{ Case = 'unreadable-eligibility'; Expected = 'Investigate' }
@@ -110,6 +128,10 @@ Describe 'PIM activation authentication contexts' {
             }
             'disabled' { $policy.state = 'disabled' }
             'compliant-device' { $policy.grantControls.builtInControls = @('compliantDevice') }
+            'terms-of-use' {
+                $policy.grantControls.builtInControls = @()
+                $policy.grantControls.termsOfUse = @('fa4efa4e-0000-4000-8000-000000009809')
+            }
             'named-strength' {
                 $policy.grantControls.builtInControls = @()
                 $policy.grantControls.authenticationStrength = @{ id = 'fa4efa4e-0000-4000-8000-000000009808'; displayName = 'Hardware key' }
@@ -131,6 +153,25 @@ Describe 'PIM activation authentication contexts' {
                 $null = New-MtGraphFixture @fixture -Uri ("v1.0/groups/$groupId" + '?$select=id,displayName') -Response @{ id = $groupId; displayName = 'Emergency group' }
             }
             'no-eligible-users' { $members.value = @() }
+            'role-only-no-eligible-users' {
+                $members.value = @()
+                $users.includeUsers = @()
+                $users.includeRoles = @($roleId)
+            }
+            'report-only-no-eligible-users' {
+                $members.value = @()
+                $policy.state = 'enabledForReportingButNotEnforced'
+            }
+            { $_ -in 'empty-eligible-group', 'unreadable-eligible-group' } {
+                $members.value[0].principalId = $groupId
+                $members.value[0].principal = @{ id = $groupId; '@odata.type' = '#microsoft.graph.group'; displayName = 'Eligible group' }
+                $uri = "v1.0/groups/$groupId/members"
+                if ($Case -eq 'unreadable-eligible-group') {
+                    $null = New-MtGraphFixture @fixture -Uri $uri @denied
+                } else {
+                    $null = New-MtGraphFixture @fixture -Uri $uri -Response @{ value = @() }
+                }
+            }
             { $_ -in 'eligible-group', 'group-gap-then-denial', 'group-denial-then-gap' } {
                 $members.value[0].principalId = $groupId
                 $members.value[0].principal = @{ id = $groupId; '@odata.type' = '#microsoft.graph.group'; displayName = 'Eligible group' }
@@ -162,6 +203,9 @@ Describe 'PIM activation authentication contexts' {
             'location' { $conditions.locations = @{ includeLocations = @('All'); excludeLocations = @('AllTrusted') } }
             'device' { $conditions.devices = @{ deviceFilter = @{ mode = 'exclude'; rule = 'device.isCompliant -eq True' } } }
             'risk' { $conditions.signInRiskLevels = @('high') }
+            'covered-plans-403' { $calls.plans.response.status = 403 }
+            'covered-plans-404' { $calls.plans.response.status = 404 }
+            'outside-unreadable-plans' { $users.includeUsers = @($otherId); $calls.plans.response.status = 403 }
             'unreadable-plans' { $policies.value = @(); $calls.plans.response.status = 403 }
             'unreadable-eligibility' { $users.includeUsers = @($otherId); $eligibility.response.status = 403 }
         }
@@ -217,6 +261,8 @@ Describe 'PIM activation authentication contexts' {
         foreach ($call in $calls.Values) {
             if ($call.response.status -eq 403) {
                 $null = New-MtGraphFixture @fixture -Uri $call.request.uri @denied
+            } elseif ($call.response.status -eq 404) {
+                $null = New-MtGraphFixture @fixture -Uri $call.request.uri -StatusCode 404 -Response @{ error = @{ code = 'Request_ResourceNotFound'; message = 'Not found.' } }
             } else {
                 $null = New-MtGraphFixture @fixture -Uri $call.request.uri -Response $call.response.body
             }
@@ -229,6 +275,10 @@ Describe 'PIM activation authentication contexts' {
         if ($Reason) { $result.ReasonCode | Should -Be $Reason }
         $message = $result.ResultDetail.TestResult
         if ($Detail) { $message | Should -Match $Detail }
+        if ($Case -eq 'terms-of-use') { $message | Should -Not -Match $policy.grantControls.termsOfUse[0] }
+        if ($Case -in 'unreadable-eligibility', 'unreadable-eligible-group') {
+            $message | Should -Not -Match 'No user is currently eligible\.'
+        }
         if ($Case -eq 'escaped-names') {
             foreach ($text in 'Role \[A\]', 'Require \| verify', 'Alex\_Example') {
                 $message | Should -Match ([regex]::Escape($text))
