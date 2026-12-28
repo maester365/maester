@@ -86,6 +86,7 @@ Describe 'Backup-MtAuditHistory' {
         $script:IntuneError = $null
 
         Mock -ModuleName Maester Test-MtConnection { $true }
+        Mock -ModuleName Maester Write-Warning { }
         Mock -ModuleName Maester Get-MgContext { [pscustomobject]@{ TenantId = 'FA4EFA4E-0000-4000-8000-000000000000' } }
         Mock -ModuleName Maester Get-MtBackupStore { [pscustomobject]@{ Root = $Path } }
         Mock -ModuleName Maester Enter-MtBackupStoreLock {
@@ -142,6 +143,46 @@ Describe 'Backup-MtAuditHistory' {
         $change.actor.app | Should -Be 'Sync app'
     }
 
+    It 'keeps an event about two key objects for each of them' {
+        $groupId = 'fa4efa4e-0000-4000-8000-00000000a001'
+        $script:KeyObjectEvents = @([pscustomobject]@{
+                id = 'fa4efa4e-0000-4000-8000-0000000e0004'; activityDateTime = '2026-12-22T09:00:00Z'; loggedByService = 'Core Directory'
+                activityDisplayName = 'Add member to group'; operationType = 'Assign'; result = 'success'
+                initiatedBy = [pscustomobject]@{ user = [pscustomobject]@{ userPrincipalName = 'admin@contoso.com'; id = 'fa4efa4e-0000-4000-8000-000000000a01' } }
+                targetResources = @(
+                    [pscustomobject]@{ id = $groupId; displayName = 'Admins'; type = 'Group'; modifiedProperties = @() }
+                    [pscustomobject]@{ id = $script:UserId; userPrincipalName = 'adele@contoso.com'; type = 'User'; modifiedProperties = @() }
+                )
+            })
+        Backup-MtAuditHistory -Path $script:Store -Source entra -KeyObject $groupId, $script:UserId -Confirm:$false | Out-Null
+        (Get-MtBackupAuditHistory -Path $script:Store -Key $groupId).type | Should -Be 'entra/group'
+        (Get-MtBackupAuditHistory -Path $script:Store -Key $script:UserId).type | Should -Be 'entra/user'
+    }
+
+    It 'reads a key object or a type no earlier run read from the start of the retention' {
+        Backup-MtAuditHistory -Path $script:Store -Source entra -Type entra/conditional-access-policy -Confirm:$false | Out-Null
+        $script:GraphCalls.Clear()
+        Backup-MtAuditHistory -Path $script:Store -Source entra -KeyObject $script:UserId -Confirm:$false | Out-Null
+        foreach ($call in $script:GraphCalls) {
+            $since = [datetime]::Parse(($call.Filter -split 'activityDateTime ge ')[1].Split(' ')[0], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+            ([datetime]::UtcNow - $since).TotalDays | Should -BeGreaterThan 29 -Because $call.Filter
+        }
+        $script:GraphCalls.Clear()
+        Backup-MtAuditHistory -Path $script:Store -Source entra -KeyObject $script:UserId -Confirm:$false | Out-Null
+        foreach ($call in $script:GraphCalls) {
+            $since = [datetime]::Parse(($call.Filter -split 'activityDateTime ge ')[1].Split(' ')[0], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+            ([datetime]::UtcNow - $since).TotalMinutes | Should -BeLessThan 20 -Because $call.Filter
+        }
+    }
+
+    It 'appends after a line a cut-off run left unfinished' {
+        $folder = Join-Path $script:Store "audit/$script:TenantId"
+        $null = New-Item -ItemType Directory -Path $folder -Force
+        [System.IO.File]::WriteAllText((Join-Path $folder '2026-12.jsonl'), '{"id":"entra:cut')
+        Backup-MtAuditHistory -Path $script:Store -Source entra -Confirm:$false -WarningAction SilentlyContinue | Out-Null
+        @(Get-MtBackupAuditHistory -Path $script:Store -Type entra/conditional-access-policy -WarningAction SilentlyContinue).Count | Should -Be 1
+    }
+
     It 'rejects a key object that is not an object id' {
         { Backup-MtAuditHistory -Path $script:Store -KeyObject 'adele@contoso.com' -Confirm:$false } | Should -Throw '*is not an object id*'
     }
@@ -159,6 +200,10 @@ Describe 'Backup-MtAuditHistory' {
         $compliance.type | Should -Be 'intune/device-compliance-policy'
         $compliance.kind | Should -Be 'properties'
         @($compliance.properties.path) | Should -Be @('$.passwordRequired', '$.roleScopeTagIds')
+        # Intune writes booleans as True and False; they are stored as booleans. Ids stay text.
+        $compliance.properties[0].old | Should -BeExactly $false
+        $compliance.properties[0].new | Should -BeExactly $true
+        $compliance.properties[1].new | Should -BeExactly '0'
 
         $catalog = $changes | Where-Object eventId -EQ $script:SettingsCatalogPatch.id
         $catalog.type | Should -Be 'intune/configuration-policy'
@@ -176,21 +221,21 @@ Describe 'Backup-MtAuditHistory' {
         $first = Backup-MtAuditHistory -Path $script:Store -Confirm:$false
         $first.Changes | Should -Be 4
         $firstWindow = ($script:GraphCalls | Where-Object Uri -EQ 'deviceManagement/auditEvents')[0].Filter
-        $since = [datetime]::Parse($firstWindow.Split(' ')[-1], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+        $since = [datetime]::Parse(($firstWindow -split ' ')[2], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
         ([datetime]::UtcNow - $since).TotalDays | Should -BeGreaterThan 700
 
         $script:GraphCalls.Clear()
         $second = Backup-MtAuditHistory -Path $script:Store -Confirm:$false
         $second.Changes | Should -Be 0
         $window = ($script:GraphCalls | Where-Object Uri -EQ 'deviceManagement/auditEvents')[0].Filter
-        $since = [datetime]::Parse($window.Split(' ')[-1], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+        $since = [datetime]::Parse(($window -split ' ')[2], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
         ([datetime]::UtcNow - $since).TotalMinutes | Should -BeLessThan 20
         @(Get-MtBackupAuditHistory -Path $script:Store).Count | Should -Be 4
 
         $script:GraphCalls.Clear()
         Backup-MtAuditHistory -Path $script:Store -Backfill -Confirm:$false | Out-Null
         $window = ($script:GraphCalls | Where-Object Uri -EQ 'deviceManagement/auditEvents')[0].Filter
-        $since = [datetime]::Parse($window.Split(' ')[-1], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+        $since = [datetime]::Parse(($window -split ' ')[2], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
         ([datetime]::UtcNow - $since).TotalDays | Should -BeGreaterThan 700
     }
 
@@ -200,6 +245,7 @@ Describe 'Backup-MtAuditHistory' {
         $summary = Backup-MtAuditHistory -Path $script:Store -Confirm:$false
         $intune = $summary.Sources | Where-Object Source -EQ 'intune'
         $intune.Status | Should -Not -Be 'complete'
+        Should -Invoke -ModuleName Maester Write-Warning -ParameterFilter { $Message -like '*intune audit log could not be read*' }
         ($summary.Sources | Where-Object Source -EQ 'entra').Status | Should -Be 'complete'
         $state = Get-Content (Join-Path $script:Store "audit/$script:TenantId/state.json") -Raw | ConvertFrom-Json
         $state.sources.intune.readTo | Should -BeNullOrEmpty
@@ -208,7 +254,7 @@ Describe 'Backup-MtAuditHistory' {
         $script:GraphCalls.Clear()
         Backup-MtAuditHistory -Path $script:Store -Source intune -Confirm:$false | Out-Null
         $window = ($script:GraphCalls | Where-Object Uri -EQ 'deviceManagement/auditEvents')[0].Filter
-        $since = [datetime]::Parse($window.Split(' ')[-1], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+        $since = [datetime]::Parse(($window -split ' ')[2], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
         ([datetime]::UtcNow - $since).TotalDays | Should -BeGreaterThan 700
     }
 
@@ -224,6 +270,8 @@ Describe 'Backup-MtAuditHistory' {
         $change.type | Should -Be 'intune/device-management-settings'
         $change.key | Should -Be ''
         $change.objectId | Should -Be $script:TenantId
+        @(Get-MtBackupAuditHistory -Path $script:Store -Key '').Count | Should -Be 1
+        @(Get-MtBackupAuditHistory -Path $script:Store -Key 'other').Count | Should -Be 0
     }
 
     It 'does nothing with -WhatIf' {

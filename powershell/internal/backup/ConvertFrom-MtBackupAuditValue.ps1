@@ -24,10 +24,17 @@
     )
 
     if ([string]::IsNullOrEmpty($Value) -or $Value -eq '<null>') { return $null }
-    $first = $Value.TrimStart()[0]
-    if ($first -in '{', '[', '"') {
+    $text = $Value.Trim()
+    # Booleans and null, in JSON or as Intune writes them (True, False). Numbers stay text: an Intune id such as a scope
+    # tag "0" is text in the backed-up object.
+    if ($text -eq 'true') { return $true }
+    if ($text -eq 'false') { return $false }
+    if ($text -ceq 'null') { return $null }
+    if ($text[0] -in '{', '[', '"') {
+        $fromJson = @{ Depth = 100; NoEnumerate = $true; ErrorAction = 'Stop' }
+        if ((Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $fromJson.DateKind = 'String' }
         try {
-            return , (ConvertFrom-Json -InputObject $Value -Depth 100 -NoEnumerate -ErrorAction Stop)
+            return , (ConvertFrom-Json -InputObject $text @fromJson)
         } catch {
             return $Value
         }

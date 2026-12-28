@@ -125,16 +125,25 @@
     $lock = Enter-MtBackupStoreLock -Store $store -TenantId $tenantId
     try {
         $state = Get-MtBackupAuditState -Root $root -TenantId $tenantId
+        # Key objects no earlier run followed are read from the start of the retention, like a backfill.
+        $followedBefore = @($state.keyObjects | Where-Object { $_ } | ForEach-Object { ([string]$_).ToLowerInvariant() })
+        $until = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
         foreach ($name in $Source) {
             $definition = $sources.$name
             $previous = $state.sources.$name
             $farthest = $startedAt.AddDays(-[int]$definition.retentionDays)
             $since = $farthest
-            if (-not $Backfill -and $previous -and $previous.readTo -and $previous.status -eq 'complete') {
+            # The checkpoint covers the types the last run read (none listed: every type). A run that reads a type the last one
+            # didn't reads from the start of the retention, so the history of that type has no gap.
+            $previousTypes = @($previous.types | Where-Object { $_ })
+            $widened = $previousTypes.Count -gt 0 -and ($types.Count -eq 0 -or @($types | Where-Object { $previousTypes -notcontains $_ }).Count -gt 0)
+            if (-not $Backfill -and -not $widened -and $previous -and $previous.readTo -and $previous.status -eq 'complete') {
                 $since = ([datetime]$previous.readTo).ToUniversalTime() - $overlap
                 if ($since -lt $farthest) { $since = $farthest }
             }
-            $window = "activityDateTime ge $($since.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant))"
+            # The window ends when this run started, so a response the session cache kept from an earlier run is never taken
+            # for a newer read.
+            $window = "activityDateTime ge $($since.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)) and activityDateTime le $until"
             $changes = [System.Collections.Generic.List[object]]::new()
             $events = 0
             $status = 'complete'
@@ -153,12 +162,21 @@
                         }
                     }
                     foreach ($id in $keyObjects) {
-                        $filter = "targetResources/any(t:t/id eq '$id') and $window"
+                        $keyWindow = $window
+                        if ($followedBefore -notcontains $id) {
+                            $keyWindow = "activityDateTime ge $($farthest.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)) and activityDateTime le $until"
+                        }
+                        $filter = "targetResources/any(t:t/id eq '$id') and $keyWindow"
                         foreach ($auditEvent in @(Invoke-MtGraphRequest -RelativeUri $definition.path -ApiVersion $definition.apiVersion -Filter $filter -QueryParameters @{ '$top' = 999 })) {
                             if (-not $auditEvent) { continue }
                             $events++
-                            $change = ConvertFrom-MtEntraAuditEvent -AuditEvent $auditEvent -Source $definition -KeyObject $keyObjects -Type @('-')
-                            if ($change -and $keyObjects -contains $change.key) { $changes.Add($change) }
+                            # Matched to this key object only: an event about two key objects (a member added to a group) is
+                            # kept for each, under an id of its own.
+                            $change = ConvertFrom-MtEntraAuditEvent -AuditEvent $auditEvent -Source $definition -KeyObject @($id) -Type @('-')
+                            if ($change -and $change.key -eq $id) {
+                                $change.id = "$($change.id):$id"
+                                $changes.Add($change)
+                            }
                         }
                     }
                 } else {
@@ -174,7 +192,7 @@
                 $graphError = Get-MtBackupGraphError -ErrorRecord $_
                 $status = [string]$graphError.Reason
                 $detail = [string]$graphError.Detail
-                Write-Verbose "The $name audit log could not be read: $detail"
+                Write-Warning "The $name audit log could not be read ($status): $detail"
             }
 
             foreach ($change in $changes) {
@@ -183,15 +201,17 @@
                 if ($singletons.Contains([string]$change.type)) { $change.key = '' }
             }
             $written = 0
-            if ($changes.Count -gt 0) { $written = Write-MtBackupAuditChange -Root $root -TenantId $tenantId -Change $changes.ToArray() }
+            if ($changes.Count -gt 0) { $written = Write-MtBackupAuditChange -Root $root -TenantId $tenantId -Change $changes.ToArray() -Confirm:$false }
             $record = [ordered]@{
                 status     = $status
                 detail     = $detail
                 lastReadAt = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
                 readFrom   = $(if ($previous -and $previous.readFrom) { $previous.readFrom } else { $null })
                 readTo     = $(if ($previous) { $previous.readTo } else { $null })
+                types      = [string[]]$(if ($previous) { $previousTypes } else { @() })
             }
             if ($status -eq 'complete') {
+                $record.types = [string[]]$types
                 $record.readTo = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
                 if (-not $record.readFrom -or ([datetime]$record.readFrom).ToUniversalTime() -gt $since) {
                     $record.readFrom = $since.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
@@ -209,7 +229,7 @@
                 })
         }
         $state | Add-Member -NotePropertyName keyObjects -NotePropertyValue ([string[]]$keyObjects) -Force
-        Write-MtBackupAuditState -Root $root -TenantId $tenantId -State $state
+        Write-MtBackupAuditState -Root $root -TenantId $tenantId -State $state -Confirm:$false
     } finally {
         if ($lock) { $lock.Dispose() }
     }

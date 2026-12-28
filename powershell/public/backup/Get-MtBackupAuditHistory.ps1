@@ -97,7 +97,7 @@
             $at = [string]$change.at
             if ($change.at -is [datetime]) { $at = $change.at.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [cultureinfo]::InvariantCulture); $change.at = $at }
             if ($Type -and $Type -notcontains [string]$change.type) { continue }
-            if ($Key -and [string]$change.key -ne $Key) { continue }
+            if ($PSBoundParameters.ContainsKey('Key') -and [string]$change.key -ne $Key) { continue }
             if ($fromText -and [string]::CompareOrdinal($at, $fromText) -lt 0) { continue }
             if ($toText -and [string]::CompareOrdinal($at, $toText) -ge 0) { continue }
             $change

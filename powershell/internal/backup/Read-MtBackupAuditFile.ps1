@@ -21,10 +21,13 @@
     )
 
     if (-not [System.IO.File]::Exists($Path)) { return }
+    # Values keep date strings as strings where ConvertFrom-Json can (-DateKind String, PowerShell 7.5 and later).
+    $fromJson = @{ Depth = 100; ErrorAction = 'Stop' }
+    if ((Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $fromJson.DateKind = 'String' }
     foreach ($line in [System.IO.File]::ReadLines($Path)) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         try {
-            ConvertFrom-Json -InputObject $line -Depth 100 -ErrorAction Stop
+            ConvertFrom-Json -InputObject $line @fromJson
         } catch {
             Write-Warning "Skipped a line of $Path that is not JSON."
         }

@@ -48,8 +48,20 @@
         if ($lines.Count -eq 0) { continue }
         if ($PSCmdlet.ShouldProcess($file, "Append $($lines.Count) audit changes")) {
             $null = [System.IO.Directory]::CreateDirectory($folder)
+            # A run cut off mid-line leaves a file that doesn't end with a new line: start on a line of its own.
+            if ([System.IO.File]::Exists($file)) {
+                $stream = [System.IO.File]::OpenRead($file)
+                try {
+                    if ($stream.Length -gt 0) {
+                        $null = $stream.Seek(-1, [System.IO.SeekOrigin]::End)
+                        if ($stream.ReadByte() -ne 10) { $lines.Insert(0, '') }
+                    }
+                } finally {
+                    $stream.Dispose()
+                }
+            }
             [System.IO.File]::AppendAllLines($file, $lines, $utf8)
-            $written += $lines.Count
+            $written += @($lines | Where-Object { $_ }).Count
         }
     }
     return $written
