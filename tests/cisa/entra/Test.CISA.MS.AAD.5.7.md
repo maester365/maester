@@ -8,6 +8,8 @@ The default policy and its `asymmetricKeyLifetime` restriction must be enabled. 
 
 Unlike CIS.M365.5.1.5.6, this test checks enabled custom policies as well. A policy that omits a restriction inherits it. A weaker setting matters only if the policy applies to at least one object. The test reads those assignments with Microsoft Graph using Policy.Read.All and Application.Read.All. A denied read can leave the result unverified.
 
+The test notes when an active restriction exempts callers with a [custom security attribute](https://learn.microsoft.com/graph/api/resources/appmanagementpolicyactorexemptions?view=graph-rest-1.0) without changing the result.
+
 #### Remediation action
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), review the default app management policy and the policies assigned to individual applications or service principals.

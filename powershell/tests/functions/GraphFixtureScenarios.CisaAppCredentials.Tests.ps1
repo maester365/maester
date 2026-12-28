@@ -132,6 +132,65 @@
         }
     }
 
+    It '5.<Check> reports caller exemptions without changing <Expected> for <Case>' -ForEach @(
+        @{ Check = 5; Case = 'the default application restriction'; Expected = 'Passed'; Target = 'For applications' }
+        @{ Check = 5; Case = 'a gap in the other default scope'; Expected = 'Failed'; Target = 'For applications'; Gap = $true }
+        @{ Check = 5; Case = 'a disabled default policy'; Expected = 'Failed'; Disabled = $true }
+        @{ Check = 5; Case = 'a report-only restriction'; Expected = 'Failed'; Audit = $true }
+        @{ Check = 6; Case = 'the default service principal restriction'; Expected = 'Passed'; Target = 'For service principals' }
+        @{ Check = 7; Case = 'an assigned custom restriction'; Expected = 'Passed'; Target = 'In Pilot \[A\]' }
+        @{ Check = 7; Case = 'an assigned custom gap'; Expected = 'Failed'; Target = 'In Pilot \[A\]'; Gap = $true }
+        @{ Check = 7; Case = 'an unassigned restriction'; Expected = 'Passed'; Unassigned = $true }
+        @{ Check = 7; Case = 'an unreadable assignment for the note only'; Expected = 'Passed'; Denied = $true }
+        @{ Check = 7; Case = 'no caller exemption'; Expected = 'Passed'; NoActors = $true }
+        @{ Check = 7; Case = 'a gap without a caller exemption'; Expected = 'Failed'; NoActors = $true; Gap = $true }
+    ) {
+        switch ($Check) {
+            5 {
+                $rule = $script:policy.applicationRestrictions.passwordCredentials[0]
+                if ($Gap) { $script:policy.servicePrincipalRestrictions.passwordCredentials[0].state = 'disabled' }
+                if ($Disabled) { $script:policy.isEnabled = $false }
+                if ($Audit) { $rule.state = 'audit' }
+            }
+            6 {
+                $script:policy.applicationRestrictions.passwordCredentials[0].state = 'disabled'
+                $rule = $script:policy.servicePrincipalRestrictions.passwordCredentials[1]
+            }
+            7 {
+                $restrictions = New-CredentialScope
+                $rule = $restrictions.keyCredentials[0]
+                if ($Gap) { $rule.maxLifetime = 'P367D' }
+                $script:custom = @([pscustomobject]@{
+                    id           = 'fa4efa4e-0000-4000-8000-000000005501'
+                    displayName  = 'Pilot [A]'
+                    isEnabled    = $true
+                    restrictions = $restrictions
+                })
+                if (!$Unassigned) { $script:assigned = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000005502' }) }
+                if ($Denied) { $script:assignmentError = 403 }
+            }
+        }
+        if (!$NoActors) {
+            $rule | Add-Member -NotePropertyName excludeActors -NotePropertyValue ([pscustomobject]@{
+                customSecurityAttributes = @([pscustomobject]@{ id = 'Ops_Bypass'; operator = 'equals'; value = 'Pilot|Apps' })
+            })
+        }
+
+        $row = Invoke-MtTest -Id "CISA.MS.AAD.5.$Check" -Config @{} -WarningAction SilentlyContinue
+        $row.Result | Should -Be $Expected
+        $message = $row.ResultDetail.TestResult
+        if ($Target) {
+            $message | Should -Match ([regex]::Escape($Target) + ', .* exempts callers with the custom security attribute ' + [regex]::Escape('Ops\_Bypass equals Pilot\|Apps'))
+            [regex]::Matches($message, 'exempts callers').Count | Should -Be 1
+        } else {
+            $message | Should -Not -Match 'exempts callers'
+        }
+        if ($Denied) { $message | Should -Match 'could not verify' }
+        if ($NoActors -and !$Gap) {
+            Should -Invoke Invoke-MtGraphTransport -ModuleName Maester -Exactly 0 -ParameterFilter { "$Uri" -like '*/appliesTo*' }
+        }
+    }
+
     It '5.<Check> returns <Expected> for <Case>' -ForEach @(
         @{ Check = 5; Case = 'an assigned password exception'; Expected = 'Failed' }
         @{ Check = 5; Case = 'an unassigned password exception'; Unassigned = $true; Expected = 'Passed' }
