@@ -24,12 +24,17 @@
    [CmdletBinding()]
    param()
 
+   function Remove-ConnectedService ([string[]] $ServiceName) {
+      $__MtSession.Connections = @($__MtSession.Connections | Where-Object { $_ -notin $ServiceName })
+   }
+
    Disconnect-MtGraph
 
    if ($__MtSession.Connections -contains "Azure" -or $__MtSession.Connections -contains "Dataverse" -or $__MtSession.Connections -contains "All") {
       Write-Verbose -Message "Disconnecting from Microsoft Azure."
       try {
          Disconnect-AzAccount -ErrorAction Stop | Out-Null
+         Remove-ConnectedService 'Azure', 'Dataverse'
       } catch {
          Write-Verbose "Disconnect-AzAccount encountered an error: $($_.Exception.Message)"
       }
@@ -40,6 +45,7 @@
       try {
          # Without -Confirm:$false the command asks for confirmation, which hangs an unattended run.
          Disconnect-ExchangeOnline -Confirm:$false -ErrorAction Stop
+         Remove-ConnectedService 'ExchangeOnline', 'SecurityCompliance'
       } catch {
          Write-Warning "Disconnect-ExchangeOnline encountered an error: $($_.Exception.Message)"
       }
@@ -48,6 +54,7 @@
       Write-Verbose -Message "Disconnecting from SharePoint Online (PnP)."
       try {
          Disconnect-PnPOnline -ErrorAction Stop
+         Remove-ConnectedService 'SharePointOnline'
       } catch {
          Write-Verbose "Disconnect-PnPOnline encountered an error: $($_.Exception.Message)"
       }
@@ -58,6 +65,7 @@
       Write-Verbose -Message "Disconnecting from Microsoft Teams."
       try {
          Disconnect-MicrosoftTeams -ErrorAction Stop
+         Remove-ConnectedService 'Teams'
       } catch {
          Write-Warning "Disconnect-MicrosoftTeams encountered an error: $($_.Exception.Message)"
       }
@@ -76,13 +84,13 @@
    $__MtSession.FabricConnection = $null
    $__MtSession.FabricCache = @{}
 
-   # The service list can be replaced by another Connect-Maester call. Clean up a loaded
-   # ADOPS session too, without importing an optional module just to disconnect it.
+   # Clean up a loaded ADOPS session without importing an optional module just to disconnect it.
    try {
       if (Get-Module -Name ADOPS) {
          Write-Verbose -Message 'Disconnecting from Azure DevOps.'
          Disconnect-ADOPS -ErrorAction Stop
       }
+      Remove-ConnectedService 'AzureDevOps'
    } catch {
       Write-Warning "Disconnect-ADOPS encountered an error: $($_.Exception.Message)"
    } finally {
@@ -96,19 +104,32 @@
        Clear-MtADCache
    }
 
+   Remove-ConnectedService 'ActiveDirectory'
+
    Write-Verbose -Message "Disconnecting from GitHub."
    Disconnect-MtGitHub
 
-   # Maester Pack connectors: their Disconnect function, then the state Maester kept for them.
-   foreach ($packService in @($(if ($__MtSession.PackConnections) { $__MtSession.PackConnections.Keys }))) {
-      Write-Verbose -Message "Disconnecting from $packService."
-      try {
-         $null = Invoke-MtPackConnector -Service $packService -Function Disconnect
-      } catch {
-         Write-Verbose "The connector of $packService failed to disconnect: $($_.Exception.Message)"
+   # A pack can manage its own connection without saving state in Maester.
+   $packServices = @($__MtSession.PackConnections.psbase.Keys)
+   foreach ($name in $__MtSession.Connections) {
+      if ($name -notin $packServices -and (Get-MtServiceRegistry).Services[$name].Pack) {
+         $packServices += $name
       }
    }
-   $__MtSession.PackConnections = @{}
+   foreach ($packService in $packServices) {
+      Write-Verbose -Message "Disconnecting from $packService."
+      try {
+         Invoke-MtPackConnector -Service $packService -Function Disconnect -ErrorAction Stop 2>&1 | ForEach-Object {
+            if ($_ -is [System.Management.Automation.ErrorRecord]) { throw $_ }
+         }
+         $__MtSession.PackConnections.Remove($packService)
+         Remove-ConnectedService $packService
+      } catch {
+         # Connector errors may contain secrets. Keep the service for another attempt.
+         if ($packService -notin $__MtSession.Connections) { $__MtSession.Connections += $packService }
+         Write-Verbose "The connector of $packService failed to disconnect."
+      }
+   }
 
    # A previous connection may have populated the Exchange cache even if the current service list omits it.
    Clear-MtExoCache
