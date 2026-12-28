@@ -108,6 +108,11 @@ Describe 'Device code flow policies' {
         ($rows | Where-Object Id -eq 'CIS.M365.5.2.2.12').Result | Should -Be $Cis
         $row = $rows | Where-Object Id -eq 'CISA.MS.AAD.3.9'
         $row.Result | Should -Be $Cisa
+        if ($Cisa -eq 'Passed') {
+            $row.ResultDetail.TestResult | Should -Not -Match 'Remove scope limits and unapproved exclusions'
+        } elseif ($Case -eq 'excluded-location') {
+            $row.ResultDetail.TestResult | Should -Match 'Remove scope limits and unapproved exclusions'
+        }
         if ($Case -eq 'excluded-location') { $row.ResultDetail.TestResult | Should -Match 'locations are limited' }
         if ($Case -eq 'device-filter') { $row.ResultDetail.TestResult | Should -Match 'device filter' }
         if ($Case -in 'user', 'group', 'only-user-declared') {

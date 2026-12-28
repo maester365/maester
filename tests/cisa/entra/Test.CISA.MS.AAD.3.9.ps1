@@ -99,7 +99,9 @@
     }
     if ($rows) {
         $message += "`n`n| Policy | Unapproved exclusions or scope limits |`n| --- | --- |`n" + ($rows -join "`n")
-        $message += "`n`nRemove scope limits and unapproved exclusions. List only emergency access users or groups in ``EmergencyAccessAccounts``."
+        if (-not $passed) {
+            $message += "`n`nRemove scope limits and unapproved exclusions. List only emergency access users or groups in ``EmergencyAccessAccounts``."
+        }
     }
     Add-MtTestResultDetail -Result $message
     return $passed
