@@ -1,30 +1,30 @@
-Ensure that no person has permanent access to Azure Subscriptions.
+Ensure that privileged Azure roles are not assigned at the root management group scope.
 
-User Access Administrator is a role that allows an Administrator to perform everything on an Azure Subscription. Global Administrators can gain this permission on the Root Scope in Entra ID, in the properties of the Entra ID tenant. These permissions should only be used in case of emergency and should not be assigned permanently.
+Assignments at the root scope apply across Azure subscriptions and management groups. This check looks for the Contributor, Owner, Reservations Administrator, Role Based Access Control Administrator, and User Access Administrator roles. These roles grant broad resource management or access-management capabilities and should not be assigned at the root scope.
 
-Ensure that no User Access Administrator permissions at the Root Scope are applied.
+The check evaluates active role assignments at the Root Scope; it does not evaluate eligible assignments in Privileged Identity Management.
 
 #### Remediation action
 
-To remove all Admins with Root Scope permissions, as a Global Administrator:
+To review and remove assignments at the tenant root management group:
 
-1. Navigate to Microsoft Azure Portal [https://portal.azure.com](https://portal.azure.com).
-2. Search for **Microsoft Entra ID** and select **Microsoft Entra ID**.
-3. Expand the **Manage** menu and select **Properties**.
-4. On the **Properties** page, go to the **Access management for Azure resources** section.
-5. In the information bar, click **Manage elevated access users**.
-6. Select all User Access Administrators and click **Remove**.
-7. Also check other role assignments, as they need to be removed to pass the tests.
+1. In the [Azure portal](https://portal.azure.com), open **Management groups** and select the tenant root management group.
+2. Select **Access control (IAM)** > **Role assignments**.
+3. Review assignments for **Contributor**, **Owner**, **Reservations Administrator**, **Role Based Access Control Administrator**, and **User Access Administrator**.
+4. Remove assignments that are not required at the root scope. Prefer a narrower scope or an eligible PIM assignment where appropriate.
 
-To remove the admins through CLI:
+Global Administrators who enabled access management for Azure resources can also review and remove their elevated User Access Administrator assignment in Microsoft Entra ID > **Properties** > **Access management for Azure resources**.
 
-```powershell
+To check and remove the admins through CLI:
+```sh
+az role assignment list --scope "/" --all --output table
+
 az role assignment delete --role "User Access Administrator" --assignee adminname@yourdomain.com --scope "/"
 ```
 
 #### Related links
 
-* [Manage who can create Microsoft 365 Groups](https://learn.microsoft.com/microsoft-365/solutions/manage-creation-of-groups?view=o365-worldwide)
+* [Azure built-in roles for privileged access](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/privileged)
 
 <!--- Results --->
 %TestResult%
