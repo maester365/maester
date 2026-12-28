@@ -21128,11 +21128,6 @@
       "tests": 17
     },
     {
-      "name": "EnforceBaseline",
-      "type": "bool",
-      "tests": 2
-    },
-    {
       "name": "EvaluationPeriodDays",
       "type": "int",
       "tests": 1
@@ -21455,7 +21450,7 @@
     {
       "name": "Strict",
       "type": "switch",
-      "tests": 3
+      "tests": 5
     }
   ],
   "rubric": {

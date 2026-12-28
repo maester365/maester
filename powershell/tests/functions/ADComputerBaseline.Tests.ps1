@@ -24,8 +24,8 @@
     }
 
     Context '<Id>' -ForEach @(
-        @{ Id = 'AD-COMP-03'; Check = 'Test-MtAdComputerCreatorSidCount'; Baseline = @{ EnforceBaseline = $true }; Field = 'CreatorSid'; Finding = 'S-1-5-21-1-2-3-1100'; Metric = 'Computers with CreatorSid' }
-        @{ Id = 'AD-COMP-05'; Check = 'Test-MtAdComputerSidHistoryCount'; Baseline = @{ EnforceBaseline = $true }; Field = 'SidHistory'; Finding = @('S-1-5-21-1-2-3-1100', 'S-1-5-21-1-2-3-1101'); Metric = 'Computers with SID History' }
+        @{ Id = 'AD-COMP-03'; Check = 'Test-MtAdComputerCreatorSidCount'; Baseline = @{ Strict = $true }; Field = 'CreatorSid'; Finding = 'S-1-5-21-1-2-3-1100'; Metric = 'Computers with CreatorSid' }
+        @{ Id = 'AD-COMP-05'; Check = 'Test-MtAdComputerSidHistoryCount'; Baseline = @{ Strict = $true }; Field = 'SidHistory'; Finding = @('S-1-5-21-1-2-3-1100', 'S-1-5-21-1-2-3-1101'); Metric = 'Computers with SID History' }
         @{ Id = 'AD-DCOMP-07'; Check = 'Test-MtAdComputerDnsHostNameCount'; Baseline = @{ RequireDnsHostName = $true }; Field = 'DnsHostName'; Finding = ''; Metric = 'Computers without DNS Host Name' }
     ) {
         It 'reports Investigate by default even when findings exist' {
@@ -78,11 +78,11 @@
     It 'checks CreatorSid only on enabled computers and does not assume an unknown state is disabled' {
         $script:State.Computers[0].CreatorSid = 'S-1-5-21-1-2-3-1100'
         $script:State.Computers[0].Enabled = $false
-        Test-MtAdComputerCreatorSidCount -EnforceBaseline $true | Should -BeTrue
+        Test-MtAdComputerCreatorSidCount -Strict | Should -BeTrue
         $script:Detail.Investigate | Should -BeFalse
 
         $script:State.Computers[0].Enabled = $null
-        Test-MtAdComputerCreatorSidCount -EnforceBaseline $true | Should -BeNullOrEmpty
+        Test-MtAdComputerCreatorSidCount -Strict | Should -BeNullOrEmpty
         $script:Detail.Investigate | Should -BeTrue
     }
 }

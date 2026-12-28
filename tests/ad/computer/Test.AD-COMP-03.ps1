@@ -11,7 +11,7 @@
     .EXAMPLE
     Test-MtAdComputerCreatorSidCount
 
-    Reports the CreatorSid count for review. With -EnforceBaseline $true, fails if any
+    Reports the CreatorSid count for review. With -Strict, fails if any
     enabled computer has CreatorSid set.
 
     .LINK
@@ -34,7 +34,7 @@
     [OutputType([bool])]
     param(
         # Require zero enabled computers with CreatorSid set instead of reporting the count for review.
-        [bool] $EnforceBaseline = $false
+        [switch] $Strict
     )
 
     Write-Verbose "Starting Test-MtAdComputerCreatorSidCount"
@@ -49,10 +49,10 @@
     $computers = $adState.Computers
     if (@($computers).Count -eq 0 -or @($computers | Where-Object { -not $_.PSObject.Properties['CreatorSid'] }).Count -gt 0) {
         Add-MtTestResultDetail -Result 'CreatorSid is not collected in the cached computer inventory. This test cannot determine how many accounts have it.' -Investigate
-        if ($EnforceBaseline) { return $null }
+        if ($Strict) { return $null }
         return $false
     }
-    if ($EnforceBaseline -and @($computers | Where-Object { $null -eq $_.Enabled }).Count -gt 0) {
+    if ($Strict -and @($computers | Where-Object { $null -eq $_.Enabled }).Count -gt 0) {
         Add-MtTestResultDetail -Result 'Enabled state is missing for one or more computer accounts. The CreatorSid baseline cannot be evaluated.' -Investigate
         return $null
     }
@@ -75,7 +75,7 @@
     }
 
     $summary = "$creatorSidCount out of $enabledCount enabled computers ($percentage%) have CreatorSid set."
-    if ($EnforceBaseline) {
+    if ($Strict) {
         $summary = if ($creatorSidCount -eq 0) {
             'Well done. No enabled computer accounts have CreatorSid set.'
         } else {
@@ -93,6 +93,6 @@ $summary
 | CreatorSid Percentage | $percentage% |
 "@
 
-    Add-MtTestResultDetail -Result $result -Investigate:(-not $EnforceBaseline)
-    return (-not $EnforceBaseline -or $creatorSidCount -eq 0)
+    Add-MtTestResultDetail -Result $result -Investigate:(-not $Strict)
+    return (-not $Strict -or $creatorSidCount -eq 0)
 }

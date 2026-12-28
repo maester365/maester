@@ -21,7 +21,7 @@ Computer account creation should be tightly controlled:
 
 The cached LDAP computer collector retrieves `mS-DS-CreatorSID` as `CreatorSid`. This check counts enabled computer objects with the attribute populated and reports **Investigate** by default because a recorded creator is not proof of an unauthorized join.
 
-If your computer-join policy requires no enabled computer accounts with `CreatorSid` set, enable pass/fail with `Invoke-MtTest -Id AD-COMP-03 -Parameter @{ EnforceBaseline = $true }` or set `TestSettings[].Parameters.EnforceBaseline` to `true` for this ID in `maester-config.json`. The check fails when one or more enabled accounts have the attribute set and passes otherwise. An empty inventory, an uncollected `CreatorSid` field, or an unknown enabled state in baseline mode is **Investigate**. An unavailable inventory is an **Error**.
+If your computer-join policy requires no enabled computer accounts with `CreatorSid` set, enable pass/fail with `Invoke-MtTest -Id AD-COMP-03 -Parameter @{ Strict = $true }` or set `TestSettings[].Parameters.Strict` to `true` for this ID in `maester-config.json`. The check fails when one or more enabled accounts have the attribute set and passes otherwise. An empty inventory, an uncollected `CreatorSid` field, or an unknown enabled state in baseline mode is **Investigate**. An unavailable inventory is an **Error**.
 
 This attribute is typically set when:
 - A user or service account explicitly creates a computer account
