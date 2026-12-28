@@ -546,6 +546,12 @@ Maester Backup is in **preview**. Phase 1 covers backup and compare for the Grap
 Online, Purview and Teams settings. Feedback is very
 welcome on [GitHub](https://github.com/maester365/maester/issues) or [Discord](https://discord.maester.dev).
 
+## Who changed what between runs
+
+Snapshots show how the tenant looked at each run. To see every change in between, and who made it, save the Entra and
+Intune audit history of the key configuration types with the backup: `Backup-MtTenant -AuditHistory`. See
+[Audit history](./audit-history.md).
+
 ## What's next
 
 These are planned. They are not in Maester yet:

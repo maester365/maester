@@ -119,6 +119,12 @@
 
     Shows what could not be backed up, and why.
 
+    .EXAMPLE
+    Backup-MtTenant -AuditHistory
+
+    Backs up the configuration, then saves who changed the key configuration types since the last run, from the
+    tenant's Entra and Intune audit logs (Backup-MtAuditHistory).
+
     .LINK
     https://maester.dev/docs/commands/Backup-MtTenant
     #>
@@ -157,6 +163,15 @@
         # groups are read incrementally otherwise: only what changed since the last snapshot that read them).
         [Parameter()]
         [switch] $Full,
+
+        # Also save who changed the key configuration since the last run, from the tenant's audit logs
+        # (Backup-MtAuditHistory), to the same store once the snapshot is written. The summary's AuditHistory has the result.
+        [Parameter()]
+        [switch] $AuditHistory,
+
+        # With -AuditHistory: the ids of users, groups, apps or devices whose changes are kept too (Backup-MtAuditHistory -KeyObject).
+        [Parameter()]
+        [string[]] $AuditKeyObject,
 
         # A script block that gets each event of the backup as it happens: backup.started, backup.type.started,
         # backup.type.progress, backup.type.finished and backup.finished, with the requests and warnings, in the format
@@ -607,6 +622,24 @@
         }
     }
 
+    $auditSummary = $null
+    if ($AuditHistory) {
+        # A failed read of the audit logs never fails the snapshot: each source's status is in the summary.
+        $auditEnded = $false
+        try {
+            $auditSummary = Backup-MtAuditHistory -Path $root -KeyObject $AuditKeyObject -Confirm:$false -WhatIf:$false
+            $auditEnded = $true
+        } catch {
+            Write-Warning "The audit history was not saved: $($_.Exception.Message)"
+            $auditEnded = $true
+        } finally {
+            # Stopped while the audit logs were read: gives the console back and ends the run events, as above.
+            if (-not $auditEnded) {
+                try { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) } finally { . $stopEvents }
+            }
+        }
+    }
+
     $snapshotSummary = [pscustomobject]@{
         PSTypeName              = 'Maester.BackupSnapshotSummary'
         SnapshotId              = $snapshotId
@@ -633,6 +666,8 @@
         Duration                = $completedAt - $startedAt
         # One row per type read: its status, how it was read, its objects, new files, changes and gaps.
         TypeResults             = [object[]]$typeResults.ToArray()
+        # With -AuditHistory: what Backup-MtAuditHistory saved (Sources, Changes); otherwise $null.
+        AuditHistory            = $auditSummary
     }
     try {
         Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
