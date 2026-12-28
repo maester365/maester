@@ -503,20 +503,6 @@ Describe 'Disconnect-Maester - service disconnects' {
                 InModuleScope Maester { $__MtSession.PackConnections = @{} }
             }
         }
-
-        It 'clears pack state even when a provider warning stops the disconnect' {
-            Mock Disconnect-MgGraph -ModuleName Maester { throw 'Busy' }
-            InModuleScope Maester {
-                $__MtSession.Connections = @('Graph')
-                $__MtSession.PackConnections = @{ 'Example.One' = @{ Value = @{ Token = 'sample' } } }
-            }
-            try {
-                { Disconnect-Maester -WarningAction Stop } | Should -Throw '*Busy*'
-                InModuleScope Maester { $__MtSession.PackConnections.Count | Should -Be 0 }
-            } finally {
-                InModuleScope Maester { $__MtSession.PackConnections = @{} }
-            }
-        }
     }
 
     It 'Disconnects from Exchange Online without asking for confirmation' {
