@@ -1,0 +1,18 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/authorizationPolicy/authorizationPolicy",
+    "status": 503,
+    "body": {
+      "blockMsolPowerShell": true
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/policies/authorizationPolicy/authorizationPolicy",
+    "status": 204,
+    "body": {
+      "blockMsolPowerShell": true
+    }
+  }
+]

@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/cross-tenant-access-policy",
+  "displayName": "Cross tenant access policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/crossTenantAccessPolicy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/crosstenantaccesspolicy?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/crossTenantAccessPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADCrossTenantAccessPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp"
+  ]
+}

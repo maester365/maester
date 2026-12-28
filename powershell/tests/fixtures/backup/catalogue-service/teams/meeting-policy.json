@@ -1,0 +1,36 @@
+{
+  "type": "teams/meeting-policy",
+  "displayName": "Meeting policy",
+  "service": "teams",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "teams",
+    "command": "Get-CsTeamsMeetingPolicy",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Identity",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

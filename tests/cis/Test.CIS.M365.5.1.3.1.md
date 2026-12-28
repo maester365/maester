@@ -43,7 +43,7 @@ AllowedToCreateSecurityGroups : True
 
 * [Microsoft Entra admin center - Group general settings](https://entra.microsoft.com/#view/Microsoft_AAD_IAM/GroupsManagementMenuBlade/~/General)
 * [Configure group settings in Microsoft Entra ID](https://learn.microsoft.com/entra/fundamentals/how-to-manage-groups)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.1.3.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.1.3.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

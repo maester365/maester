@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure-devops/permission-group",
+  "displayName": "Permission group",
+  "service": "azure-devops",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureDevOpsVssps",
+    "path": "/{organization}/_apis/graph/groups",
+    "singleton": false,
+    "query": {
+      "api-version": "7.1-preview.1"
+    }
+  },
+  "key": "descriptor",
+  "name": "principalName",
+  "children": [
+    {
+      "property": "members",
+      "path": "/{organization}/_apis/GroupEntitlements/{id}/members",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": [],
+      "query": {
+        "api-version": "7.1"
+      }
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "ADOPermissionGroup"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

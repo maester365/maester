@@ -36,12 +36,19 @@
     $requestUri = "$($connection.ApiBaseUri)$RelativeUri"
     $values = [System.Collections.Generic.List[object]]::new()
     while (-not [string]::IsNullOrEmpty($requestUri)) {
-        $response = Invoke-RestMethod -Method $Method `
-            -Uri $requestUri `
-            -Authentication Bearer `
-            -Token $connection.AccessToken `
-            -ContentType 'application/json' `
-            -ErrorAction Stop
+        $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+        $answered = $false
+        try {
+            $response = Invoke-RestMethod -Method $Method `
+                -Uri $requestUri `
+                -Authentication Bearer `
+                -Token $connection.AccessToken `
+                -ContentType 'application/json' `
+                -ErrorAction Stop
+            $answered = $true
+        } finally {
+            if ($requestClock) { Send-MtRunRequestEvent -Service PowerPlatform -Method $Method -Path $requestUri -Status $(if ($answered) { 200 }) -Failed:(-not $answered) -Clock $requestClock }
+        }
 
         if ($null -eq $response -or $response -is [string] -or $null -eq $response.PSObject.Properties['value']) {
             return $response

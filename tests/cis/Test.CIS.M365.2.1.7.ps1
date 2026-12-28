@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Evaluates anti-phishing policies and their highest-priority enabled matching rules. It checks enabled status, phishing threshold, targeted user and organization domain protection, mailbox intelligence and spoof protection, quarantine actions, safety tips, DMARC handling, and recipient scope. The test passes when at least one returned policy meets all checked criteria; it does not require every returned policy to pass.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.7, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.7, L2)
 
     .EXAMPLE
     Test-MtCisSafeAntiPhishingPolicy
@@ -132,7 +132,7 @@
     if ($testResult) {
         $testResultMarkdown = "Well done. An enabled anti-phishing policy and matching rule meet CIS recommendations ($portalLink).`n`n%TestResult%"
     } elseif ($investigatePolicies.Count -gt 0) {
-        $policyList = "'$($investigatePolicies.Name -join "', '")'"
+        $policyList = "'$(@($investigatePolicies | ForEach-Object { Get-MtSafeMarkdown -Text ([string]$_.Name) }) -join "', '")'"
         $investigateReasons = @($investigatePolicies.InvestigateReason | Select-Object -Unique)
         $testResultMarkdown = if ($investigateReasons.Count -gt 1) {
             "Anti-phishing policies $policyList meet the other CIS recommendations, but the check can't confirm who their rules cover. A rule that targets groups depends on who is in the groups, and a rule that combines several kinds of conditions depends on whether it matches all or any of them (MC1546447). The scope line of each policy shows which case applies ($portalLink).`n`n%TestResult%"
@@ -159,11 +159,11 @@
         foreach ($check in $policyReport.Checks) {
             $itemResult = if ($check.Pass) { '✅ Pass' } else { '❌ Fail' }
             $value = if ($null -eq $check.Value) { 'Not returned' } else { @($check.Value) -join ', ' }
-            $resultMd += "| $($policyReport.Name) | $($check.CheckName) | $value | $itemResult |`n"
+            $resultMd += "| $(Get-MtSafeMarkdown -Text ([string]$policyReport.Name)) | $($check.CheckName) | $(Get-MtSafeMarkdown -Text $value) | $itemResult |`n"
         }
     }
 
-    $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+    $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($investigatePolicies.Count -gt 0)
     return $testResult
 }

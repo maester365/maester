@@ -1,0 +1,43 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/my-analytics-feature-config",
+  "displayName": "My analytics feature config",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-DefaultTenantMyAnalyticsFeatureConfig",
+    "singleton": true,
+    "parameters": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-defaulttenantmyanalyticsfeatureconfig",
+    "create": null,
+    "update": {
+      "command": "Set-DefaultTenantMyAnalyticsFeatureConfig"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "O365OrgSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that an activity-based timeout policy sets the web session idle timeout to no more than the allowed number of hours, and that an enabled Conditional Access policy uses app enforced restrictions for browser sessions of Microsoft 365 apps.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (1.3.2, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.3.2, L2)
 
     .EXAMPLE
         Test-MtCisIdleSessionTimeout

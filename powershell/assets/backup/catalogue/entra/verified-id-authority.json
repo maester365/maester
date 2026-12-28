@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/verified-id-authority",
+  "displayName": "Verified ID authority",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "verifiedId",
+    "path": "/v1.0/verifiableCredentials/authorities",
+    "singleton": false,
+    "query": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [
+    {
+      "property": "contracts",
+      "path": "/v1.0/verifiableCredentials/authorities/{id}/contracts",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "VerifiableCredential.Authority.Read",
+    "VerifiableCredential.Contract.Read"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "AADVerifiedIdAuthority",
+    "AADVerifiedIdAuthorityContract"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -307,7 +307,10 @@ function Test-MtApplicability {
     if (-not $TenantContext) { return $null }
 
     $tenantTypes = if (@($Test.TenantType).Count -gt 0) { @($Test.TenantType) } else { @('Workforce') }
-    if ($Enforce.TenantType -and $TenantContext.TenantType -ne 'Unknown' -and $TenantContext.TenantType -notin $tenantTypes) {
+    $isExternalOnlyOnWorkforce = @($Test.TenantType).Count -gt 0 -and
+        'Workforce' -notin $tenantTypes -and
+        $TenantContext.TenantType -eq 'Workforce'
+    if (($Enforce.TenantType -or $isExternalOnlyOnWorkforce) -and -not [string]::IsNullOrWhiteSpace([string]$TenantContext.TenantType) -and $TenantContext.TenantType -ne 'Unknown' -and $TenantContext.TenantType -notin $tenantTypes) {
         return & $fail 'TenantTypeMismatch' "This test applies to $($tenantTypes -join ', ') tenants; this tenant is $($TenantContext.TenantType)." 'NotSupported'
     }
     if ($Enforce.Cloud -and @($Test.Cloud).Count -gt 0 -and $TenantContext.Cloud -ne 'Unknown' -and $TenantContext.Cloud -notin $Test.Cloud) {
@@ -325,7 +328,7 @@ function Test-MtApplicability {
                 $entry = $registry.Services[$s]
                 $legacy = $entry.LegacySkipCode
                 # A pack connector's service names its own connect command.
-                $text = if ($__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -eq 'Replay' -and $s -ne 'Graph') {
+                $text = if ($__MtSession.GraphFixture -and $__MtSession.GraphFixture.Mode -in 'Replay', 'Emulate' -and $s -ne 'Graph') {
                     "Graph replay serves Microsoft Graph only, from fixtures: $(if ($entry.DisplayName) { $entry.DisplayName } else { $s }) is not recorded, so this test does not run offline."
                 } elseif ($entry.ContainsKey('Pack')) { "Not connected to $($entry.DisplayName). Run Connect-Maester -Service $s." } else { Get-MtSkippedReason -SkippedBecause $legacy }
                 return & $fail 'ServiceNotConnected' $text $legacy

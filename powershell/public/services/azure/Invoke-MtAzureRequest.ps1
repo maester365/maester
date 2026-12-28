@@ -92,7 +92,14 @@
 
     Write-Verbose "Invoking REST method: $Method $($params['Uri'] -or $params['Path'])"
     Write-Verbose ($params | ConvertTo-Json -Depth 3)
-    $result = Invoke-AzRest @params
+    $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+    $answered = $false
+    try {
+        $result = Invoke-AzRest @params
+        $answered = $true
+    } finally {
+        if ($requestClock) { Send-MtRunRequestEvent -Service $(if ($Graph) { 'Graph' } else { 'Azure' }) -Method $Method -Path $(if ($Graph) { [string]$params['Uri'] } else { $params['Path'] }) -Status $(if ($answered) { $result.StatusCode }) -Failed:(-not $answered -or $result.StatusCode -ge 400) -Clock $requestClock }
+    }
     if (-not $Graph -and $Method -eq 'GET' -and $result.StatusCode -in 401, 403) {
         Write-Verbose "Azure Resource Manager answered $($result.StatusCode) for $Method $RelativeUri; returning `$null."
         return $null

@@ -380,10 +380,20 @@ function Test-CntGoogleWorkspace {
 - `Set-MtConnectionState` keeps what the tests need for the PowerShell session only; `Get-MtConnectionState`
   reads it back in a test or helper. A pack can read its own connection and those of packs it requires, never
   another pack's.
-- `Test` decides whether the tests that need the service run. With `ExpiresOn` in the state, Maester calls `Renew`
-  shortly before it expires.
+- `Test` decides whether the tests that need the service run. Return a single Boolean and send diagnostic
+  messages to `Write-Verbose`. Keep credentials and other sensitive settings out of those messages.
+  With `ExpiresOn` in the state, Maester calls `Renew` shortly before it expires.
 - The service name is `<Code>.<Name>`. Tests declare it like any service: `Service = 'CNT.GoogleWorkspace'`.
   `"OptIn": true` makes its tests not run, rather than skipped, while it is not connected.
+
+In builds with the [fix for #2889](https://github.com/maester365/maester/issues/2889), each `Connect-Maester`
+attempt starts without the previous state for that service. Maester discards any state saved during the
+attempt if `Connect`, `Renew` or `Test` reports an error, or if `Test` returns anything other than a single
+Boolean `$true`. Extra output from `Test` can make earlier builds accept a failed connection.
+
+Maester displays messages that native tools write to standard error, including progress and sign-in
+prompts. These messages alone do not fail a connection. Keep secrets out of this output. Check the
+tool's exit code and throw an error if the command failed.
 
 ## Publishing your pack
 

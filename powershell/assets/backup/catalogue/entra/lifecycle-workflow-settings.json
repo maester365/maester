@@ -1,0 +1,46 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/lifecycle-workflow-settings",
+  "displayName": "Lifecycle workflow settings",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/lifecycleWorkflows/settings",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "LifecycleWorkflows.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/identitygovernance.lifecyclemanagementsettings?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/lifecycleWorkflows/settings"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADLifecycleWorkflowSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

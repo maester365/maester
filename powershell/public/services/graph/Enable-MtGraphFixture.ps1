@@ -18,6 +18,13 @@
     Get-MtGraphFixtureStatus and at the end of Invoke-Maester. Tests that need another service (Exchange Online,
     Teams, Security & Compliance, Azure and the others) are skipped, because only Microsoft Graph is recorded.
 
+    Emulate: no request is sent either, but the tenant remembers writes, for restore evals and other tests that change
+    the tenant. It is seeded from <Path>/<Scenario>/live.json: objects (type, key, object) by backup catalogue type,
+    deleted objects in the recycle bin, and faults (an error status for matching requests). GET reads at the catalogue's
+    paths, POST to a collection adds an object with a new fake id, PATCH merges, DELETE moves an object to the recycle
+    bin, the restore recipe's undelete path brings it back, and members and owners are added with POST .../$ref.
+    Get-MtGraphFixtureStatus lists every request (Requests) and every path the emulator does not know (Missing).
+
     A fixture set is a folder, <Path>/<Scenario>: scenario.json (the connection and the expected test results),
     index.json (every request and its file) and graph/ (one file per request). Keep several scenarios side by side,
     such as well-configured, badly-configured and empty, so that each test has a known passing and failing case.
@@ -27,7 +34,8 @@
     MAESTER_GRAPH_FIXTURE_SCENARIO and, to record without sanitising, MAESTER_GRAPH_FIXTURE_SANITIZE=0.
 
     .PARAMETER Mode
-    Record writes the responses of a connected tenant to the fixture set. Replay answers requests from it.
+    Record writes the responses of a connected tenant to the fixture set. Replay answers requests from it. Emulate
+    answers requests from an in-memory tenant that remembers writes, seeded from the scenario's live.json.
 
     .PARAMETER Path
     The folder that holds the fixture sets, one subfolder per scenario. Created when recording.
@@ -74,6 +82,17 @@
 
     Runs one test against the badly configured fixture set that ships with Maester's unit tests.
 
+    .EXAMPLE
+    ```powershell
+    Enable-MtGraphFixture -Mode Emulate -Path ./powershell/tests/fixtures/restore/entra/group -Scenario r2-one-property
+    New-MtRestorePlan -Path ./eval-store -Type entra/group -Key fa4efa4e-0000-4000-8000-00000000d001
+    (Get-MtGraphFixtureStatus).Requests
+    ```
+
+    Plans a restore against an emulated tenant and lists the requests the plan read. Use a throwaway backup store
+    (here ./eval-store, holding a snapshot of the scenario's backup.json): a restore run records its journal and the
+    ids of objects it created in the store, and those records would mislead a later run against another tenant.
+
     .LINK
     https://maester.dev/docs/commands/Enable-MtGraphFixture
     #>
@@ -81,7 +100,7 @@
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory, Position = 0)]
-        [ValidateSet('Record', 'Replay')]
+        [ValidateSet('Record', 'Replay', 'Emulate')]
         [string] $Mode,
 
         [Parameter(Mandatory)]
@@ -126,10 +145,19 @@
         Source       = 'Command'
     }
 
-    if ($Mode -eq 'Replay') {
+    if ($Mode -eq 'Emulate') {
+        $liveFile = Join-Path $folder 'live.json'
+        if (-not (Test-Path -LiteralPath $liveFile -PathType Leaf)) {
+            throw "There is no emulated tenant '$Scenario' in '$root': it needs a live.json. Check -Path and -Scenario."
+        }
+        $state.Emulator = New-MtGraphEmulator -Path $liveFile
+    } elseif ($Mode -eq 'Replay') {
         if (-not (Test-Path -LiteralPath (Join-Path $folder 'graph') -PathType Container) -and -not $scenarioData) {
             throw "There is no Graph fixture set '$Scenario' in '$root'. Record one with Enable-MtGraphFixture -Mode Record, or check -Path and -Scenario."
         }
+    }
+
+    if ($Mode -in 'Replay', 'Emulate') {
         $__MtSession.GraphFixture = $state
         # Inside Maester, Get-MgContext reports the recorded connection: Test-MtConnection, Test-MtContext and the
         # checks that read the tenant ID, scopes or auth type need no Connect-MgGraph session.
@@ -156,7 +184,7 @@
             }
             $PSCmdlet.ThrowTerminatingError($unsupported)
         }
-        Write-Verbose "Graph replay is on: responses come from '$folder'. No request is sent to Microsoft Graph."
+        Write-Verbose "Graph $($Mode.ToLowerInvariant()) is on: responses come from '$folder'. No request is sent to Microsoft Graph."
         return Get-MtGraphFixtureStatus
     }
 

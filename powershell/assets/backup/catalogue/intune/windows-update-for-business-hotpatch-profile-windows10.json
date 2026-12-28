@@ -1,0 +1,64 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/windows-update-for-business-hotpatch-profile-windows10",
+  "displayName": "Windows update for business hotpatch profile Windows 10",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/windowsQualityUpdatePolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/windowsQualityUpdatePolicies/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All",
+    "DeviceManagementRBAC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/windowsQualityUpdatePolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/windowsQualityUpdatePolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneWindowsUpdateForBusinessHotpatchProfileWindows10"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "type": "entra/group",
+  "apiVersion": "v1.0",
+  "listPath": "/groups",
+  "itemPath": "/groups/{id}",
+  "operations": ["update", "undelete", "create"],
+  "permissions": ["Group.ReadWrite.All", "GroupMember.ReadWrite.All", "Directory.Read.All"],
+  "readOnly": [
+    "id", "createdDateTime", "renewedDateTime", "expirationDateTime", "deletedDateTime", "mail", "proxyAddresses",
+    "securityIdentifier", "onPremisesSyncEnabled", "onPremisesSecurityIdentifier", "onPremisesSamAccountName",
+    "onPremisesDomainName", "onPremisesNetBiosName", "onPremisesLastSyncDateTime", "onPremisesProvisioningErrors",
+    "serviceProvisioningErrors", "assignedLicenses", "membershipRuleProcessingState"
+  ],
+  "createOnly": ["isAssignableToRole", "resourceBehaviorOptions", "resourceProvisioningOptions", "uniqueName", "mailEnabled", "securityEnabled"],
+  "serverDefaults": ["visibility", "theme", "preferredLanguage", "preferredDataLocation", "classification"],
+  "unorderedArrays": ["groupTypes", "resourceBehaviorOptions", "resourceProvisioningOptions"],
+  "naturalKey": ["displayName", "mailNickname"],
+  "children": [
+    {
+      "property": "members",
+      "addPath": "/groups/{id}/members/$ref",
+      "addBody": "{\"@odata.id\":\"https://graph.microsoft.com/v1.0/directoryObjects/{ref}\"}",
+      "removePath": "/groups/{id}/members/{ref}/$ref",
+      "skipWhenSet": "membershipRule"
+    },
+    {
+      "property": "owners",
+      "addPath": "/groups/{id}/owners/$ref",
+      "addBody": "{\"@odata.id\":\"https://graph.microsoft.com/v1.0/directoryObjects/{ref}\"}",
+      "removePath": "/groups/{id}/owners/{ref}/$ref",
+      "keepOne": true
+    }
+  ],
+  "blockWhen": [
+    { "property": "onPremisesSyncEnabled", "value": "true", "reason": "The group is synced from on-premises Active Directory; restore it there, and Entra Connect brings it back." }
+  ],
+  "undelete": {
+    "getPath": "/directory/deletedItems/{id}",
+    "restorePath": "/directory/deletedItems/{id}/restore",
+    "delegatedOnly": false
+  },
+  "risk": "medium",
+  "notes": "A deleted Microsoft 365 group is restored from the recycle bin (30 days) with its id, members and owners; a security group is not kept in the recycle bin, so it is recreated with a new id and its members and owners are added back one by one (a member that no longer exists is reported and skipped). A dynamic group's members follow from its rule and are not added. Members and owners in the tenant but not in the backup are kept. Groups synced from on-premises AD are not restored.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "mailNickname": "{nickname}",
+      "mailEnabled": false,
+      "securityEnabled": true,
+      "groupTypes": []
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "child": "members",
+    "purgePath": "/directory/deletedItems/{id}"
+  }
+}

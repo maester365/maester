@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Microsoft 365 audit log search should be enabled
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (3.1.1, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (3.1.1, L1)
 
     .EXAMPLE
     Test-MtCisAuditLogSearch
@@ -36,7 +36,13 @@
     param()
 
     Write-Verbose 'Get audit log search status'
-    $auditLogSearch = Get-MtExo -Request AdminAuditLogConfig
+    try {
+        $auditLogSearch = Get-MtExo -Request AdminAuditLogConfig
+    } catch {
+        if ($_.FullyQualifiedErrorId -ne 'MtExoAuditCommandUnavailable') { throw }
+        Add-MtTestResultDetail -SkippedBecause NotSupported -Result $_.Exception.Message
+        return $null
+    }
 
     $usableConfig = @($auditLogSearch | Where-Object { $null -ne $_ -and $null -ne $_.UnifiedAuditLogIngestionEnabled })
     if ($usableConfig.Count -eq 0) {

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Maester.Auth: Maester's own sign-in to Exchange Online, Security & Compliance and Teams, with MSAL.
+    Maester loads it, with its MSAL, into a load context of its own (Get-MtAuthBroker), so it cannot clash
+    with the MSAL that the Graph, Exchange Online, Teams or Az modules load. The built DLLs are committed to
+    powershell/lib/auth/. Rebuild them with ./build/Build-MaesterAuth.ps1 after changing anything here.
+
+    The public surface uses only .NET types (string, X509Certificate2, Dictionary), so PowerShell can call it
+    across the load context boundary.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Maester.Auth</AssemblyName>
+    <RootNamespace>Maester.Auth</RootNamespace>
+    <Version>3.0.0</Version>
+    <LangVersion>12.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="MtTokenBroker.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,65 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/cloud-provisioning-policy-windows365",
+  "displayName": "Cloud provisioning policy Windows 365",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/virtualEndpoint/provisioningPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "notLicensedErrors": [
+      "403 accessDenied"
+    ]
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/virtualEndpoint/provisioningPolicies/{id}/assignments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.assignments[*].target.groupId"
+  ],
+  "permissions": [
+    "CloudPC.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/virtualEndpoint/provisioningPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/virtualEndpoint/provisioningPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneCloudProvisioningPolicyWindows365"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

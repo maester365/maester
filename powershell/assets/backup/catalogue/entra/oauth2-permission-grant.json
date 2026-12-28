@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/oauth2-permission-grant",
+  "displayName": "Delegated permission grant (OAuth2 consent)",
+  "service": "entra",
+  "tier": "directory",
+  "category": "PermissionGrants",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/oauth2PermissionGrants",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "top": 999
+  },
+  "key": "id",
+  "name": "clientId",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [
+    "$.clientId",
+    "$.resourceId",
+    "$.principalId"
+  ],
+  "permissions": [
+    "DelegatedPermissionGrant.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/oauth2permissiongrant",
+    "create": {
+      "method": "POST",
+      "path": "/oauth2PermissionGrants"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/oauth2PermissionGrants/{id}"
+    },
+    "notes": "Every delegated permission consent: for all users (consentType AllPrincipals) and for one user (Principal), which can be many in a tenant that lets users consent."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester",
+    "zta"
+  ]
+}

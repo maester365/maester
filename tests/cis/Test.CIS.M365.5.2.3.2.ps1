@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the custom banned password list in Microsoft Entra password protection is enabled and has at least one word defined, so that passwords that are likely for your organisation are rejected.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.2, L1)
 
     .EXAMPLE
         Test-MtCisCustomBannedPasswordList

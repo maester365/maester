@@ -1,4 +1,4 @@
-5.1.5.6 (L1) Ensure maximum certificate lifetime for applications does not exceed 180 days
+5.1.5.6 (L2) Ensure maximum certificate lifetime for applications does not exceed 180 days
 
 In Microsoft Entra ID, applications and service principals can authenticate using certificate credentials. This setting enforces a tenant-wide maximum lifetime for new certificate credentials added to any application registration or service principal. When enabled, any certificate uploaded must have a validity period that falls within the configured maximum, which for this recommendation is 180 days or less. The policy is implemented through the default app management policy and applies to all applications unless scoped exceptions are configured.
 
@@ -12,7 +12,7 @@ Long-lived certificates extend the window of exploitation if a credential is com
 
 #### Impact
 
-Any automated process, pipeline, or script that uploads certificates with a validity period exceeding the configured maximum will be blocked once the policy is enabled, unless an exception is configured. Organizations will need to update certificate issuance workflows to generate certificates with expiration dates within the allowed range and establish rotation processes for certificates approaching expiry.
+Any automated process, pipeline, or script that uploads certificates with a validity period exceeding the configured maximum will be blocked once the policy is enabled, unless an exception is configured. Organizations will need to update certificate issuance workflows to generate certificates with expiration dates within the allowed range and establish rotation processes for certificates approaching expiry. The limit is enforced when a credential is added or changed, so existing certificates keep working until they are replaced. SAML token-signing certificates are key credentials too and must be rotated within the limit. Exclusions, for example through custom security attributes, reduce the impact for applications that cannot meet it.
 
 #### Remediation action
 
@@ -54,7 +54,7 @@ To remediate using the Microsoft Graph API:
 * [Microsoft Entra admin center - Application policies](https://aka.ms/app-mgmt-policy-ux)
 * [Enforce app management policies in Microsoft Entra ID](https://learn.microsoft.com/graph/api/resources/appmanagementpolicy)
 * [Update tenantAppManagementPolicy](https://learn.microsoft.com/graph/api/tenantappmanagementpolicy-update)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.1.5.6](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.1.5.6](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

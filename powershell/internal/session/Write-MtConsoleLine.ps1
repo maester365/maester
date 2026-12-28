@@ -4,8 +4,13 @@
     Writes a line to the host without disturbing the console renderer of an interactive run.
 
     .DESCRIPTION
-    The line goes through Write-Host, so it reaches the information stream and transcripts. Pass colour as
-    ANSI sequences in the text (see Get-MtConsoleMode).
+    By default the line goes through Write-Host, so it reaches the information stream and transcripts. Pass
+    colour as ANSI sequences in the text (see Get-MtConsoleMode).
+
+    In Azure Automation runbooks, Write-Host (the information stream) is not displayed in job logs. When
+    $__MtSession.ConsoleOutputStream is 'Output' (an Azure Automation run without -PassThru), the line is
+    written with Write-Output; when it is 'Verbose' (for example with -PassThru, so the output pipeline
+    carries only the result object), it is written with Write-Verbose.
 
     While the renderer shows its compact region or status line, the region is erased around the write. While
     the full-screen dashboard owns the screen there is no scrollback to write to: the line is kept and written
@@ -26,7 +31,12 @@
         $renderer.Pause()
         try { Write-Host $Text } finally { $renderer.Resume() }
     } else {
-        Write-Host $Text
+        $stream = if ($__MtSession -and $__MtSession.ContainsKey('ConsoleOutputStream')) { $__MtSession.ConsoleOutputStream } else { 'Host' }
+        switch ($stream) {
+            'Output' { Write-Output $Text }
+            'Verbose' { Write-Verbose $Text }
+            default { Write-Host $Text }
+        }
     }
 }
 
@@ -148,12 +158,13 @@ function Get-MtDashboardMessageDefault {
 function Set-MtConsolePhase {
     <#
     .SYNOPSIS
-    Tells the console renderer of an interactive run which phase the run is in: Prepare, Run tests, Results or Reports.
+    Tells the console renderer of an interactive run, and the -OnEvent script block, which phase the run is in: Prepare, Run tests, Results or Reports.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Updates the console display only.')]
     [CmdletBinding()]
     param([Parameter(Mandatory, Position = 0)] [string] $Name)
     if ($script:__MtConsoleRenderer) { $script:__MtConsoleRenderer.StartPhase($Name) }
+    if ($__MtSession.RunEvents) { Send-MtRunEvent 'phase' @{ name = $Name } }
 }
 
 function Initialize-MtDashboard {

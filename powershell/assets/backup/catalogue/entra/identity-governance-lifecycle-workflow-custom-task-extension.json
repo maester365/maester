@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/identity-governance-lifecycle-workflow-custom-task-extension",
+  "displayName": "Identity governance lifecycle workflow custom task extension",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/lifecycleWorkflows/customTaskExtensions",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "LifecycleWorkflows.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/identitygovernance.customtaskextension?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/lifecycleWorkflows/customTaskExtensions"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/lifecycleWorkflows/customTaskExtensions/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADIdentityGovernanceLifecycleWorkflowCustomTaskExtension"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

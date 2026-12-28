@@ -92,7 +92,7 @@ gives the names, so a report can show them without the Maester module:
 
 ```json
 "Frameworks": [
-  { "Key": "cis-m365", "Name": "CIS Microsoft 365 Foundations Benchmark", "Version": "7.0.0",
+  { "Key": "cis-m365", "Name": "CIS Microsoft 365 Foundations Benchmark", "Version": "8.0.0",
     "Url": "https://www.cisecurity.org/benchmark/microsoft_365", "Complete": true,
     "Requirements": [{ "Id": "1.1.1", "Level": "L1", "Profile": ["E3 Level 1"] }] }
 ]
@@ -104,7 +104,9 @@ gives the names, so a report can show them without the Maester module:
 - `Complete` is `true` when `Requirements` lists the whole catalogue, so a requirement that is missing from every
   row has no test. A catalogue of more than 300 requirements (the ASD ISM) lists only the requirements the rows
   name, with `Complete` `false`.
-- `nist-800-53-r5` lists only the controls the rows name, each with `Title` and `Family`, and `Complete` `false`.
+- `nist-800-53-r5` lists the controls, enhancements and supported statements the rows name, with `Complete` `false`.
+  A statement keeps its exact `Id` (for example, `SC-7(10)(a)`) and takes its `Title` and `Family` from the control
+  or enhancement identified by `ParentId` (`SC-7(10)`). The report lists the parent separately only if a row names it.
 - A framework that a custom suite or a Maester Pack declares has an entry when the run read its framework file, after
   the ones Maester ships and before `nist-800-53-r5`, in order of key. It cannot replace a framework that ships with
   Maester or the NIST catalogue: a custom file with one of their keys is not listed. Within one process, separate
@@ -157,8 +159,8 @@ first, for example `maester-config.json, custom/maester-config.json`, `-Config`,
 found.
 
 When the run has native tests, `MaesterConfig.TestSettings` lists one row per test in the run: `Id`, `Title`, the
-effective `Severity`, `DefaultSeverity` (the attribute's, for built-in tests), and any other keys you set for that
-test. This keeps the report's configuration page complete now that the module no longer ships a row per test.
+effective `Severity`, `DefaultSeverity` (the attribute's, for built-in tests), `SeverityFromConfig` (whether your
+configuration set the severity), and any other keys you set for that test. This keeps the report's configuration page complete now that the module no longer ships a row per test.
 
 ### Top-level Result
 
@@ -247,7 +249,7 @@ about each requirement (see
 first `Control` value of the test that names a requirement in a framework file, with what the file says about it:
 
 ```json
-"Benchmark": { "Framework": "cis-m365", "Version": "7.0.0", "Requirement": "1.1.1",
+"Benchmark": { "Framework": "cis-m365", "Version": "8.0.0", "Requirement": "1.1.1",
                "Level": "L1", "Profile": ["E3 Level 1"] }
 ```
 

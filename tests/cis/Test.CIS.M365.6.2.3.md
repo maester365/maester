@@ -15,7 +15,7 @@ The feature works in Outlook for Windows, Mac, on the web and on mobile. CIS req
 #### Related links
 
 * [Set-ExternalInOutlook](https://learn.microsoft.com/powershell/module/exchange/set-externalinoutlook)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.2.3](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

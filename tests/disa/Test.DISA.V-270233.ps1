@@ -6,12 +6,12 @@
     .DESCRIPTION
     DISA Microsoft Entra ID STIG (V-270233, CAT I): Microsoft Entra ID must be configured to use multifactor authentication (MFA).
 
-    This test runs CIS.M365.5.2.2.2 (Test-MtCisMfaForEveryUser). See the guide for what DISA asks and how the two compare.
+    This test runs ASD.ISM-1504 (Test-MtAsdMfaAllUsers), the MFA-for-all-users check that was CIS.M365.5.2.2.2 up to CIS v7.0.0. See the guide for what DISA asks and how the two compare.
 
     .EXAMPLE
     Test-MtDisaEntraMfa
 
-    Returns the result of CIS.M365.5.2.2.2 with DISA's values.
+    Returns the result of ASD.ISM-1504 with DISA's values.
 
     .LINK
     https://maester.dev/docs/tests/DISA.V-270233
@@ -36,5 +36,5 @@
     [OutputType([bool])]
     param()
 
-    return Test-MtCisMfaForEveryUser
+    return Test-MtAsdMfaAllUsers
 }

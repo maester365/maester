@@ -1,0 +1,52 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/app-management-policy",
+  "displayName": "App management policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/appManagementPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/appmanagementpolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/policies/appManagementPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/appManagementPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAppManagementPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp",
+    "maester"
+  ]
+}
