@@ -138,6 +138,7 @@
         'Invoke-MtServiceCommand',
         'Invoke-MtTest',
         'Merge-MtMaesterResult',
+        'New-MtADLdapConnection',
         'New-MtADQuery',
         'New-MtGraphFixture',
         'New-MtMaesterApp',

@@ -152,3 +152,28 @@ dependencies, and failure/skip behavior. Compare old and new results against fix
 on Windows and Linux. The new query cache currently supports full reset only, so a
 coordinated aggregate invalidation strategy is needed before legacy collectors can
 share it. Do not bypass the session cache as a migration workaround.
+
+## Your own LDAP connection
+
+When a custom test or a Maester Pack needs an LDAP control that `Invoke-MtADQuery` does not offer, such as
+deleted objects, or runs many searches of its own, `New-MtADLdapConnection` opens a new
+`System.DirectoryServices.Protocols.LdapConnection` to the domain controller that
+`Connect-Maester -Service ActiveDirectory` validated. It uses the same authentication mode, TLS mode and
+credential, so the user connects once and gives the credential once. The credential binds the connection
+and is never returned.
+
+```powershell
+$ad = New-MtADLdapConnection
+try {
+    $request = [System.DirectoryServices.Protocols.SearchRequest]::new(
+        $ad.DefaultNamingContext, '(objectClass=domain)', 'Base', 'objectSid')
+    $response = $ad.Connection.SendRequest($request)
+} finally {
+    $ad.Connection.Dispose()
+}
+```
+
+The result also has `Server`, `Domain`, `Forest`, the naming contexts, `TlsMode`, `AuthenticationMode`,
+`Account` and `ConnectionId`, which changes when Active Directory is connected again, so a caller that keeps
+the connection open knows when to open a new one. Searches on this connection do not go through Maester's
+query cache: keep your own results for the run, and read each object once.
