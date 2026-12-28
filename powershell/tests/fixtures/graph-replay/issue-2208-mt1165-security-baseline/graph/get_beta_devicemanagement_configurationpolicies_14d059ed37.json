@@ -1,0 +1,51 @@
+{
+  "note": "An assigned Defender Antivirus policy, an assigned Windows security baseline and a firewall policy, which the antivirus checks ignore.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies",
+    "key": "GET beta/devicemanagement/configurationpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0100",
+          "name": "Windows MDE - U - Antivirus Scan",
+          "platforms": "windows10",
+          "technologies": "mdm,microsoftSense",
+          "templateReference": {
+            "templateDisplayName": "Microsoft Defender Antivirus",
+            "templateDisplayVersion": "Version 1",
+            "templateFamily": "endpointSecurityAntivirus",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0200_1"
+          }
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0110",
+          "name": "Security Baseline for Windows 10 and later",
+          "platforms": "windows10",
+          "technologies": "mdm",
+          "templateReference": {
+            "templateDisplayName": "Security Baseline for Windows 10 and later",
+            "templateDisplayVersion": "Version 24H2",
+            "templateFamily": "baseline",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0210_1"
+          }
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0120",
+          "name": "Windows Firewall",
+          "platforms": "windows10",
+          "technologies": "mdm,microsoftSense",
+          "templateReference": {
+            "templateDisplayName": "Windows Firewall",
+            "templateDisplayVersion": "Version 1",
+            "templateFamily": "endpointSecurityFirewall",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0220_1"
+          }
+        }
+      ]
+    }
+  }
+}
