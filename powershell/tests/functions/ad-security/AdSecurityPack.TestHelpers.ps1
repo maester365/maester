@@ -34,6 +34,16 @@ function New-TestLdapContext {
     }
 }
 
+function ConvertFrom-TestMarkdown {
+    <#
+    .SYNOPSIS
+    Returns result markdown as the report shows it: without the backslashes Get-MtSafeMarkdown adds to values.
+    Escaped pipes stay escaped, so a pipe in a value is never taken for a column border.
+    #>
+    param([string] $Text)
+    return $Text -replace '\\([\\`*_\[\]()!<>~:@.&])', '$1'
+}
+
 function New-TestAcl {
     return , [System.Security.AccessControl.RawAcl]::new(4, 8)
 }

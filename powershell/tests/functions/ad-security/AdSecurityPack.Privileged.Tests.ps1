@@ -260,8 +260,9 @@ Describe 'Privileged access: 3022, 3023, 3017' -Skip:(-not $IsWindows) {
             Mock Get-AdsecDomainController { [pscustomobject]@{ DistinguishedName = 'CN=RODC1,OU=Domain Controllers,DC=lab,DC=test'; ShortName = 'rodc1'; IsReadOnly = $true } }
             Test-MtAdsecRodcDomainConfiguration | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match 'branchusers' -and $Result -match 'rid512' -and $Result -match 'rid518' -and $Result -notmatch '\| rid516 \|' -and
-                $Result -match 'krbtgt_1111' -and $Result -notmatch 'krbtgt_2222' -and $Result -match 'rodc1'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match 'branchusers' -and $text -match 'rid512' -and $text -match 'rid518' -and $text -notmatch '\| rid516 \|' -and
+                $text -match 'krbtgt_1111' -and $text -notmatch 'krbtgt_2222' -and $text -match 'rodc1'
             }
         }
 
@@ -303,7 +304,7 @@ Describe 'Privileged access: 3022, 3023, 3017' -Skip:(-not $IsWindows) {
                 } else { New-TestEntry $DistinguishedName @{ objectSid = ConvertTo-TestSidBytes -Sid $script:Sids[$DistinguishedName] } }
             }
             Test-MtAdsecRodcPasswordPolicy | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'built-in principal Print Operators' -and $Result -match 'does not include: Backup Operators\.' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'built-in principal Print Operators' -and $text -match 'does not include: Backup Operators\.' }
         }
     }
 }
@@ -394,7 +395,7 @@ Describe 'Privileged access: 3024, 3025, 3026' -Skip:(-not $IsWindows) {
 
         It 'lists enabled Tier 0 users with an SPN, not krbtgt, disabled accounts or computers' {
             Test-MtAdsecTier0ServicePrincipalName | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 enabled Tier 0' -and $Result -match 'svc-sql.*MSSQLSvc/sql01\.lab\.test:1433.*Not set \(RC4' -and $Result -notmatch 'krbtgt|old-svc|DC01' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 enabled Tier 0' -and $text -match 'svc-sql.*MSSQLSvc/sql01\.lab\.test:1433.*Not set \(RC4' -and $text -notmatch 'krbtgt|old-svc|DC01' }
         }
 
         It 'passes when no Tier 0 user has an SPN' {

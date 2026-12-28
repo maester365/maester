@@ -19,7 +19,7 @@ Describe 'ADSEC.1001 password not required' -Skip:(-not $IsWindows) {
             [pscustomobject]@{ DistinguishedName = 'CN=Kiosk,OU=Shared,DC=lab,DC=test'; sAMAccountName = 'kiosk'; userAccountControl = '66080'; pwdLastSet = '0'; whenCreated = $null; objectSid = (ConvertTo-TestSidBytes -Sid "$script:DomainSid-1300") }
         }
         Test-MtAdsecPasswordNotRequired | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'kiosk' -and $Result -match 'PASSWD_NOTREQD' -and $Result -match 'Never' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'kiosk' -and $text -match 'PASSWD_NOTREQD' -and $text -match 'Never' }
     }
 
     It 'searches only enabled users with the flag' {
@@ -260,8 +260,9 @@ Describe 'Accounts and passwords: 1020, 1021' -Skip:(-not $IsWindows) {
             }
             Test-MtAdsecSidHistoryPresent | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 SID history' -and $Result -match "$trustedSid-1105 \| old\.test \(trusted\)" -and $Result -match "$goneSid-2200 \| Not trusted" -and
-                $Result -notmatch "$goneSid-512" -and $Result -notmatch "$script:DomainSid-1500"
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 SID history' -and $text -match "$trustedSid-1105 \| old\.test \(trusted\)" -and $text -match "$goneSid-2200 \| Not trusted" -and
+                $text -notmatch "$goneSid-512" -and $text -notmatch "$script:DomainSid-1500"
             }
         }
 
@@ -334,7 +335,7 @@ Describe 'Accounts and passwords: 1022, 1023' -Skip:(-not $IsWindows) {
                 [pscustomobject]@{ DistinguishedName = 'CN=clean,DC=lab,DC=test'; sAMAccountName = 'clean'; objectClass = @('top', 'user'); userAccountControl = '512'; mail = $null; Via = 'Domain Admins'; objectSid = $null }
             }
             Test-MtAdsecTier0Mail | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'admin@lab.test' -and $Result -notmatch 'old@' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'admin@lab.test' -and $text -notmatch 'old@' }
         }
     }
 }
@@ -442,10 +443,11 @@ Describe 'Accounts and passwords: 1024' -Skip:(-not $IsWindows) {
         It 'lists weaker settings of PSOs in use, not stronger PSOs or ones that apply to no one' {
             Test-MtAdsecWeakFineGrainedPolicy | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 setting\(s\)' -and
-                $Result -match 'Service \| 20 \| svc-app \| Minimum password length \| 8 characters \| 15 characters \| 15 or more \| Weaker than the domain policy; Weaker than current guidance' -and
-                $Result -match 'Service .*Account lockout threshold \| Off \(0\) \| 5 failed attempts' -and
-                $Result -notmatch '\| Admins \|' -and $Result -match 'apply to no one and were not checked: Unused'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 setting\(s\)' -and
+                $text -match 'Service \| 20 \| svc-app \| Minimum password length \| 8 characters \| 15 characters \| 15 or more \| Weaker than the domain policy; Weaker than current guidance' -and
+                $text -match 'Service .*Account lockout threshold \| Off \(0\) \| 5 failed attempts' -and
+                $text -notmatch '\| Admins \|' -and $text -match 'apply to no one and were not checked: Unused'
             }
         }
 

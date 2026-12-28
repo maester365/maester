@@ -194,7 +194,7 @@ Describe 'Permissions and ownership: 4002, 4003, 4005, 4006, 4008, 4009, 4011, 4
         Test-MtAdsecPrivilegedObjectOwner | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '\| DC01\$ \| computer \|' -and $Result -match "name-of-$script:Helpdesk" }
         Test-MtAdsecPrivilegedObjectControl | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'WriteProperty \(msDS-KeyCredentialLink\)' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'WriteProperty \(msDS-KeyCredentialLink\)' }
     }
 
     It '4008 reports a Tier 0 user with key credentials but not a domain controller' {
@@ -242,7 +242,7 @@ Describe 'Permissions and ownership: 4002, 4003, 4005, 4006, 4008, 4009, 4011, 4
         }
         Mock Get-AdsecOrganizationalContainer { [pscustomobject]@{ DistinguishedName = 'OU=Apps,DC=lab,DC=test'; IsDomainRoot = $false; Descriptor = $script:Ou } }
         Test-MtAdsecBadSuccessorDmsa | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match "name-of-$script:DomainSid-513 \| CreateChild \(all classes\)" -and $Result -notmatch "name-of-$script:Helpdesk" }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match "name-of-$script:DomainSid-513 \| CreateChild \(all classes\)" -and $text -notmatch "name-of-$script:Helpdesk" }
     }
 
     It '4013 passes when the schema has no dMSA class' {
@@ -298,7 +298,7 @@ Describe 'Permissions and ownership: 4014, 4015, 4016' -Skip:(-not $IsWindows) {
         $script:Descriptor = Get-AdsecSecurityDescriptor -Bytes (ConvertTo-TestSecurityDescriptorBytes -Acl $acl)
         Mock Get-AdsecSecurityDescriptor { $script:Descriptor } -ParameterFilter { $DistinguishedName }
         Test-MtAdsecInstallReplicaRight | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 principal' -and $Result -match "name-of-$script:DomainSid-1400 \| ControlAccess \(DS-Install-Replica\)" -and $Result -notmatch '-1401' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 principal' -and $text -match "name-of-$script:DomainSid-1400 \| ControlAccess \(DS-Install-Replica\)" -and $text -notmatch '-1401' }
     }
 
     Context '4016 DPAPI backup keys' {
@@ -312,8 +312,9 @@ Describe 'Permissions and ownership: 4014, 4015, 4016' -Skip:(-not $IsWindows) {
             Mock Invoke-AdsecLdapSearch { [pscustomobject]@{ DistinguishedName = 'CN=BCKUPKEY_P Secret,CN=System,DC=lab,DC=test'; cn = 'BCKUPKEY_P Secret'; nTSecurityDescriptor = $bytes } }
             Test-MtAdsecDpapiBackupKeyAccess | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 permission' -and $Result -match "BCKUPKEY_P Secret \| name-of-$script:DomainSid-1500 \| ReadProperty \(all properties\)" -and
-                $Result -match "name-of-$script:DomainSid-1501 \| WriteDacl" -and $Result -notmatch 'S-1-5-11'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 permission' -and $text -match "BCKUPKEY_P Secret \| name-of-$script:DomainSid-1500 \| ReadProperty \(all properties\)" -and
+                $text -match "name-of-$script:DomainSid-1501 \| WriteDacl" -and $text -notmatch 'S-1-5-11'
             }
         }
 
@@ -526,9 +527,10 @@ Describe 'Permissions and ownership: 4019' -Skip:(-not $IsWindows) {
         It 'lists control access on the recovery password and the owner of the computer, not the computer itself' {
             Test-MtAdsecBitLockerKeyReaders | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match "name-of-$script:Helpdesk \| 1 \| PC1\$ \| BitLocker recovery \| ControlAccess \(msFVE-RecoveryPassword\)" -and
-                $Result -match "name-of-$script:Joiner \| 1 \| PC2\$ \| BitLocker recovery \| Owner of the computer" -and
-                $Result -notmatch '-2001 ' -and $Result -notmatch '-2002 '
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match "name-of-$script:Helpdesk \| 1 \| PC1\$ \| BitLocker recovery \| ControlAccess \(msFVE-RecoveryPassword\)" -and
+                $text -match "name-of-$script:Joiner \| 1 \| PC2\$ \| BitLocker recovery \| Owner of the computer" -and
+                $text -notmatch '-2001 ' -and $text -notmatch '-2002 '
             }
         }
 
@@ -641,10 +643,11 @@ Describe 'Permissions and ownership: 4020, 4021' -Skip:(-not $IsWindows) {
         It 'lists owners, write access to site links and creating subnets, not control access alone' {
             Test-MtAdsecSiteTopologyControl | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 principal' -and
-                $Result -match "name-of-$script:Network \| 2 \| Container Subnets, Site link DEFAULTIPSITELINK \| CreateChild \(subnet\), WriteProperty \(siteList\)" -and
-                $Result -match "name-of-$script:Joiner \| 1 \| Subnet 10\.1\.0\.0/16 \| Owner" -and
-                $Result -notmatch '-3300'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 principal' -and
+                $text -match "name-of-$script:Network \| 2 \| Container Subnets, Site link DEFAULTIPSITELINK \| CreateChild \(subnet\), WriteProperty \(siteList\)" -and
+                $text -match "name-of-$script:Joiner \| 1 \| Subnet 10\.1\.0\.0/16 \| Owner" -and
+                $text -notmatch '-3300'
             }
         }
 
@@ -696,11 +699,12 @@ Describe 'Permissions and ownership: 4020, 4021' -Skip:(-not $IsWindows) {
         It 'lists deleted accounts and untrusted domains in owners, explicit permissions and group memberships' {
             Test-MtAdsecUnresolvedSid | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '3 SID' -and
-                $Result -match "$script:Deleted \| Account not found in this domain \(deleted\) \| 3 \| .*GPO Workstations.*OU Staff \| Owner, Permission" -and
-                $Result -match "$script:Untrusted \| Domain not trusted \| 1 \| Domain lab\.test \| Permission" -and
-                $Result -match 'S-1-5-21-8-8-8-1300 \| Foreign security principal of a domain not trusted \| 1 \| Group App Users \| Group membership' -and
-                $Result -notmatch '7-7-7' -and $Result -notmatch '-1200 ' -and $Result -notmatch 'S-1-5-11 '
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '3 SID' -and
+                $text -match "$script:Deleted \| Account not found in this domain \(deleted\) \| 3 \| .*GPO Workstations.*OU Staff \| Owner, Permission" -and
+                $text -match "$script:Untrusted \| Domain not trusted \| 1 \| Domain lab\.test \| Permission" -and
+                $text -match 'S-1-5-21-8-8-8-1300 \| Foreign security principal of a domain not trusted \| 1 \| Group App Users \| Group membership' -and
+                $text -notmatch '7-7-7' -and $text -notmatch '-1200 ' -and $text -notmatch 'S-1-5-11 '
             }
         }
 
@@ -782,8 +786,9 @@ Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' -Skip:(-not $
         It 'lists explicit write permissions and ownership, not inherited entries or Apply Group Policy' {
             Test-MtAdsecDomainComputersWrite | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 object' -and $Result -match 'OU=Servers,DC=lab,DC=test \| WriteProperty \(all\) \| objects of class bf967a86' -and
-                $Result -match 'GPO Servers \| Owner \(can change permissions\) \| this object' -and $Result -notmatch 'OU=Child' -and $Result -notmatch '\| DC=lab,DC=test \|'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 object' -and $text -match 'OU=Servers,DC=lab,DC=test \| WriteProperty \(all\) \| objects of class bf967a86' -and
+                $text -match 'GPO Servers \| Owner \(can change permissions\) \| this object' -and $text -notmatch 'OU=Child' -and $text -notmatch '\| DC=lab,DC=test \|'
             }
         }
 
@@ -798,7 +803,7 @@ Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' -Skip:(-not $
         It 'lists a principal outside Tier 0 that can change members' {
             Mock Invoke-AdsecLdapSearch { New-TestEntry 'CN=DnsAdmins,CN=Users,DC=lab,DC=test' @{ objectSid = (ConvertTo-TestSidBytes "$script:DomainSid-1101"); nTSecurityDescriptor = (New-TestSd -Aces @(@{ Sid = "$script:DomainSid-3000"; Mask = 0x20; ObjectType = [guid]'bf9679c0-0de6-11d0-a285-00aa003049e2' }, @{ Sid = "$script:DomainSid-512"; Mask = 0xF01FF })) } }
             Test-MtAdsecDnsAdminsControl | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 principal' -and $Result -match "name-of-$script:DomainSid-3000 \| WriteProperty \(member\)" }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 principal' -and $text -match "name-of-$script:DomainSid-3000 \| WriteProperty \(member\)" }
         }
 
         It 'passes when only Tier 0 principals control it' {
@@ -826,8 +831,9 @@ Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' -Skip:(-not $
         It 'lists readers of a root key and writers of a gMSA, not list rights' {
             Test-MtAdsecGmsaKeyControl | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 permission' -and $Result -match "KDS root key abc \| name-of-$script:DomainSid-3100 \| ReadProperty \(msKds-RootKeyData\)" -and
-                $Result -match "gMSA gmsa-web\$ \| name-of-$script:DomainSid-3200 \| WriteProperty \(all properties\)" -and $Result -notmatch 'S-1-5-11'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 permission' -and $text -match "KDS root key abc \| name-of-$script:DomainSid-3100 \| ReadProperty \(msKds-RootKeyData\)" -and
+                $text -match "gMSA gmsa-web\$ \| name-of-$script:DomainSid-3200 \| WriteProperty \(all properties\)" -and $text -notmatch 'S-1-5-11'
             }
         }
 
@@ -862,7 +868,7 @@ Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' -Skip:(-not $
 
         It 'lists gPLink writers on the OUs above Tier 0 objects, not the Domain Controllers OU or containers' {
             Test-MtAdsecTier0OuGpoLink | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 permission' -and $Result -match "OU=Corp,DC=lab,DC=test \| admin1 \| name-of-$script:DomainSid-3300 \| WriteProperty \(gPLink\)" -and $Result -notmatch '3400' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 permission' -and $text -match "OU=Corp,DC=lab,DC=test \| admin1 \| name-of-$script:DomainSid-3300 \| WriteProperty \(gPLink\)" -and $text -notmatch '3400' }
         }
 
         It 'passes as not applicable when Tier 0 objects sit only in containers and the Domain Controllers OU' {
@@ -890,7 +896,7 @@ Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' -Skip:(-not $
 
         It 'lists principals outside Tier 0 that can change a domain controller''s SYSVOL subscription' {
             Test-MtAdsecSysvolReplicationControl | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 principal' -and $Result -match "name-of-$script:DomainSid-3500 \| 1 \| SYSVOL Subscription \(dc01\) \| WriteProperty \(all properties\)" }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 principal' -and $text -match "name-of-$script:DomainSid-3500 \| 1 \| SYSVOL Subscription \(dc01\) \| WriteProperty \(all properties\)" }
         }
 
         It 'passes when only Tier 0 principals can change them' {

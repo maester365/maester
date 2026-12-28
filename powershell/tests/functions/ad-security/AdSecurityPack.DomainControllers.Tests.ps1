@@ -60,7 +60,7 @@ Describe 'Domain controllers and protocols: 7014, 7015, 7016, 7017' -Skip:(-not 
         Mock Get-AdsecRemoteService { [pscustomobject]@{ Status = 'Read'; State = if ($ComputerName -like 'dc01*') { 'Running' } else { 'Stopped' }; StartMode = 'Auto'; Error = $null } }
         Mock Test-AdsecNamedPipe { [pscustomobject]@{ Status = 'Absent'; Error = $null } }
         Test-MtAdsecDcSpoolerService | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'dc01\.lab\.test \| No \| Running \(start mode Auto\)' -and $Result -notmatch 'dc02' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'dc01\.lab\.test \| No \| Running \(start mode Auto\)' -and $text -notmatch 'dc02' }
         Should -Invoke Test-AdsecNamedPipe -Times 0
     }
 
@@ -88,7 +88,7 @@ Describe 'Domain controllers and protocols: 7014, 7015, 7016, 7017' -Skip:(-not 
         Set-TestRegistry -Computer 'dc01.lab.test' -Name 'CurrentBuildNumber' -Value '20348'
         Set-TestRegistry -Computer 'dc02.lab.test' -Name 'CurrentBuildNumber' -Value '17763'
         Test-MtAdsecDcLdapSigning | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '2 domain controller' -and $Result -match 'dc01\.lab\.test \| 20348 \| 1 \(negotiated, not required\)' -and $Result -match 'dc02\.lab\.test \| 17763 \| Not set' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '2 domain controller' -and $text -match 'dc01\.lab\.test \| 20348 \| 1 \(negotiated, not required\)' -and $text -match 'dc02\.lab\.test \| 17763 \| Not set' }
         Set-TestRegistry -Computer 'dc01.lab.test' -Name 'LDAPServerIntegrity' -Value 2
         Set-TestRegistry -Computer 'dc02.lab.test' -Name 'LDAPServerIntegrity' -Value 2
         Test-MtAdsecDcLdapSigning | Should -BeTrue
@@ -205,11 +205,11 @@ Describe 'Domain controllers and protocols: 7020' -Skip:(-not $IsWindows) {
         Mock Get-AdsecObjectByDn { [pscustomobject]@{ cn = 'Query-Policies' } }
         Mock Invoke-AdsecLdapSearch { [pscustomobject]@{ DistinguishedName = 'CN=Default Query Policy,CN=Query-Policies,CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,DC=lab,DC=test'; name = 'Default Query Policy'; lDAPIPDenyList = @(, [byte[]](192, 0, 2, 1, 255, 255, 255, 255)) } }
         Test-MtAdsecLdapIpDenyList | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'Default Query Policy \| 192\.0\.2\.1 \(mask 255\.255\.255\.255\) \| 1' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'Default Query Policy \| 192\.0\.2\.1 \(mask 255\.255\.255\.255\) \| 1' }
         # As the search returns it: a single value is one byte array.
         Mock Invoke-AdsecLdapSearch { [pscustomobject]@{ DistinguishedName = 'CN=P2,CN=Query-Policies,CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,DC=lab,DC=test'; name = 'P2'; lDAPIPDenyList = [byte[]](10, 1, 2, 3, 255, 255, 255, 0) } }
         Test-MtAdsecLdapIpDenyList | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'P2 \| 10\.1\.2\.3 \(mask 255\.255\.255\.0\) \| 1' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'P2 \| 10\.1\.2\.3 \(mask 255\.255\.255\.0\) \| 1' }
     }
 }
 
@@ -322,7 +322,7 @@ Describe 'Domain controllers and protocols: 7021, 7022, 7023' -Skip:(-not $IsWin
         It 'flags lockout off without judging its duration, and accepts locked until unlocked' {
             $script:Policy.lockoutThreshold = '0'; $script:Policy.lockoutDuration = (Get-TestInterval 1)
             Test-MtAdsecDomainPasswordPolicy | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 setting' -and $Result -match 'Off \(0\)' -and $Result -notmatch 'lockout duration \|' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 setting' -and $text -match 'Off \(0\)' -and $text -notmatch 'lockout duration \|' }
             $script:Policy.lockoutThreshold = '3'; $script:Policy.lockoutDuration = '-9223372036854775808'
             Test-MtAdsecDomainPasswordPolicy | Should -BeTrue
         }
@@ -348,7 +348,7 @@ Describe 'Domain controllers and protocols: 7021, 7022, 7023' -Skip:(-not $IsWin
         It 'fails when not set, counting it as 60 days' {
             Mock Get-AdsecObjectByDn { [pscustomobject]@{ tombstoneLifetime = $null } }
             Test-MtAdsecTombstoneLifetime | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'is 60 days' -and $Result -match 'Not set \(60 days\)' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'is 60 days' -and $text -match 'Not set \(60 days\)' }
         }
 
         It 'is Investigate when the object cannot be read' {
@@ -590,7 +590,7 @@ Describe 'Domain controllers and protocols: 7032, 7033, 7034' -Skip:(-not $IsWin
         $script:Registry["dc02.lab.test|$build"] = '26100'
         $script:Registry['dc02.lab.test|SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.1\Server|Enabled'] = 1
         Test-MtAdsecDcLegacyTls | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'TLS 1.0 \(Windows default\), TLS 1.1 \(Windows default\)' -and $Result -match 'dc02.lab.test \| 26100 \| TLS 1.1 \(turned on\) \|' -and $Result -notmatch 'SSL 3.0 \(' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'TLS 1.0 \(Windows default\), TLS 1.1 \(Windows default\)' -and $text -match 'dc02.lab.test \| 26100 \| TLS 1.1 \(turned on\) \|' -and $text -notmatch 'SSL 3.0 \(' }
     }
 
     It '7033 passes when the old versions are turned off' {
@@ -837,9 +837,10 @@ Describe 'Domain controllers and protocols: 7036' -Skip:(-not $IsWindows) {
             Set-TestHardened 'dc02.lab.test'
             Test-MtAdsecDcLsaHardening | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '3 setting' -and
-                $Result -match 'dc01\.lab\.test \| RunAsPPL \| Not set: LSA protection is off \| 1 \(on, with UEFI lock\) or 2 \(on\) \| ISM-1861; CIS 18\.9\.27\.2' -and
-                $Result -match 'AllowCustomSSPsAPs \| Not set' -and $Result -match 'LmCompatibilityLevel \| Not set \(3\)' -and $Result -notmatch 'dc02'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '3 setting' -and
+                $text -match 'dc01\.lab\.test \| RunAsPPL \| Not set: LSA protection is off \| 1 \(on, with UEFI lock\) or 2 \(on\) \| ISM-1861; CIS 18\.9\.27\.2' -and
+                $text -match 'AllowCustomSSPsAPs \| Not set' -and $text -match 'LmCompatibilityLevel \| Not set \(3\)' -and $text -notmatch 'dc02'
             }
         }
 
@@ -853,8 +854,9 @@ Describe 'Domain controllers and protocols: 7036' -Skip:(-not $IsWindows) {
             Set-TestRegistry -Computer 'dc02.lab.test' -Name 'LmCompatibilityLevel' -Value 3
             Test-MtAdsecDcLsaHardening | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '5 setting' -and $Result -match 'DsrmAdminLogonBehavior \| 2:' -and $Result -match 'NoLMHash \| 0:' -and
-                $Result -match 'EveryoneIncludesAnonymous \| 1:' -and $Result -match 'LimitBlankPasswordUse \| 0:' -and $Result -match 'LmCompatibilityLevel \| 3:'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '5 setting' -and $text -match 'DsrmAdminLogonBehavior \| 2:' -and $text -match 'NoLMHash \| 0:' -and
+                $text -match 'EveryoneIncludesAnonymous \| 1:' -and $text -match 'LimitBlankPasswordUse \| 0:' -and $text -match 'LmCompatibilityLevel \| 3:'
             }
         }
 
@@ -945,10 +947,11 @@ Describe 'Domain controllers and protocols: 7037' -Skip:(-not $IsWindows) {
             Set-TestRegistry -Computer 'dc01.lab.test' -Name 'RestrictNTLMInDomain' -Value 1
             Test-MtAdsecDcNtlmAudit | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '3 NTLM audit setting' -and
-                $Result -match 'dc01\.lab\.test \| AuditNTLMInDomain \| Not set \(off\) \| 7 \(enable all\) \| CIS 2\.3\.11\.12; MDI \| Denied for domain accounts to domain servers \(1\)' -and
-                $Result -match 'AuditReceivingNTLMTraffic \| Not set \(off\) \| 2 \(all accounts\) \| CIS 2\.3\.11\.11; MDI' -and
-                $Result -match 'RestrictSendingNTLMTraffic \| Not set \(allow all, not audited\) \| 1 \(audit all\) or 2 \(deny all\) \| CIS 2\.3\.11\.13; MDI' -and $Result -notmatch 'dc02'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '3 NTLM audit setting' -and
+                $text -match 'dc01\.lab\.test \| AuditNTLMInDomain \| Not set \(off\) \| 7 \(enable all\) \| CIS 2\.3\.11\.12; MDI \| Denied for domain accounts to domain servers \(1\)' -and
+                $text -match 'AuditReceivingNTLMTraffic \| Not set \(off\) \| 2 \(all accounts\) \| CIS 2\.3\.11\.11; MDI' -and
+                $text -match 'RestrictSendingNTLMTraffic \| Not set \(allow all, not audited\) \| 1 \(audit all\) or 2 \(deny all\) \| CIS 2\.3\.11\.13; MDI' -and $text -notmatch 'dc02'
             }
         }
 
@@ -956,7 +959,7 @@ Describe 'Domain controllers and protocols: 7037' -Skip:(-not $IsWindows) {
             Set-TestAudited 'dc01.lab.test'; Set-TestAudited 'dc02.lab.test'
             Set-TestRegistry -Computer 'dc02.lab.test' -Name 'AuditNTLMInDomain' -Value 1
             Test-MtAdsecDcNtlmAudit | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'dc02\.lab\.test \| AuditNTLMInDomain \| 1 \(domain accounts to domain servers only\)' -and $Result -match 'Not restricted \(0\)' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'dc02\.lab\.test \| AuditNTLMInDomain \| 1 \(domain accounts to domain servers only\)' -and $text -match 'Not restricted \(0\)' }
         }
 
         It 'lets one setting be excluded by name' {

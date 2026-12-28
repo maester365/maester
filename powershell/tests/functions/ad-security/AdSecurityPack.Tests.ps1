@@ -111,7 +111,7 @@ Describe 'Complete-AdsecCheck' {
             [pscustomobject]@{ _Ids = @('a'); Account = 'alpha'; Note = 'y' }
         )
         Complete-AdsecCheck -TestId 'ADSEC.9999' -Rows $rows -PassSummary 'ok' -FailSummary '{0} found.' | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '2 found\.' -and $Result -notmatch '_Ids' -and $Result.IndexOf('alpha') -lt $Result.IndexOf('bravo') }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '2 found\.' -and $text -notmatch '_Ids' -and $text.IndexOf('alpha') -lt $text.IndexOf('bravo') }
     }
 
     It 'passes when every row is excluded' {
@@ -190,7 +190,7 @@ Describe 'Targeted failures' -Skip:(-not $IsWindows) {
             [pscustomobject]@{ DistinguishedName = 'CN=mac,DC=lab,DC=test'; sAMAccountName = 'mac'; primaryGroupID = '1105'; objectClass = @('top', 'user'); objectSid = (ConvertTo-TestSidBytes -Sid "$script:DomainSid-1701"); userAccountControl = '512' }
         }
         Test-MtAdsecNonDefaultPrimaryGroup | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'mac' -and $Result -notmatch 'built-in group \(relative' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'mac' -and $text -notmatch 'built-in group \(relative' }
     }
 
     It '1009 skips a trust account whose primary group is not Tier 0, but flags one in Domain Admins' {
@@ -297,7 +297,7 @@ Describe 'Targeted failures' -Skip:(-not $IsWindows) {
             [pscustomobject]@{ DistinguishedName = 'CN=strong,DC=lab,DC=test'; sAMAccountName = 'strong'; altSecurityIdentities = 'X509:<I>DC=test,CN=CA<SR>0a1b2c'; userAccountControl = '512'; objectSid = $null }
         }
         Test-MtAdsecWeakCertificateMapping | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '\| weak \| <I><S>, <RFC822> \|' -and $Result -notmatch '\| strong \|' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '\| weak \| <I><S>, <RFC822> \|' -and $text -notmatch '\| strong \|' }
     }
 
     It '3007 lists operator group members and 3009 a computer in Domain Admins but not a DC' {
@@ -370,13 +370,13 @@ Describe 'Targeted failures' -Skip:(-not $IsWindows) {
         Test-MtAdsecSysvolReplicationFrs | Should -BeTrue
         Mock Get-AdsecObjectByDn -ParameterFilter { $DistinguishedName -eq $global } { [pscustomobject]@{ 'msDFSR-Flags' = '32' } }
         Test-MtAdsecSysvolReplicationFrs | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'Redirected \(32\)' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'Redirected \(32\)' }
         Mock Get-AdsecObjectByDn -ParameterFilter { $DistinguishedName -eq $global } { [pscustomobject]@{ 'msDFSR-Flags' = $null } }
         Mock Get-AdsecObjectByDn -ParameterFilter { $DistinguishedName -like 'CN=Domain System Volume,*' } { [pscustomobject]@{ DistinguishedName = 'x' } }
         Test-MtAdsecSysvolReplicationFrs | Should -BeTrue
         Mock Get-AdsecObjectByDn -ParameterFilter { $DistinguishedName -like 'CN=Domain System Volume,*' } { }
         Test-MtAdsecSysvolReplicationFrs | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'FRS \(File Replication Service\)' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'FRS \(File Replication Service\)' }
     }
 
     It '7013 fails when ms-Mcs-AdmPwd is not confidential and passes when it is absent' {
@@ -394,13 +394,13 @@ Describe 'Targeted failures' -Skip:(-not $IsWindows) {
             [pscustomobject]@{ DistinguishedName = 'CN=inbound.test,CN=System,DC=lab,DC=test'; trustPartner = 'inbound.test'; flatName = 'INBOUND'; trustAttributes = '72'; trustDirection = '1' }
         }
         Test-MtAdsecForestTrustSidHistory | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'partner\.test' -and $Result -notmatch 'inbound\.test' -and $Result -match 'TREAT_AS_EXTERNAL' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'partner\.test' -and $text -notmatch 'inbound\.test' -and $text -match 'TREAT_AS_EXTERNAL' }
     }
 
     It '9502 fails when the seamless SSO account has no encryption types set' {
         Mock Get-AdsecSeamlessSsoAccount { [pscustomobject]@{ DistinguishedName = 'CN=AZUREADSSOACC,DC=lab,DC=test'; sAMAccountName = 'AZUREADSSOACC$'; 'msDS-SupportedEncryptionTypes' = $null; objectSid = $null } }
         Test-MtAdsecSeamlessSsoWeakEncryption | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'Not set \(RC4 by default\)' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'Not set \(RC4 by default\)' }
     }
 }
 

@@ -255,6 +255,13 @@ Describe 'Result formatting' {
         $md | Should -Match ([regex]::Escape('| x\|y | 1, 2 |'))
     }
 
+    It 'shows a value in the tests as the report does, whatever the escaping adds' {
+        $value = 'a_b (c) [d] <e> x@y.test http://www.z.test C:\Tools\*.exe `!~ &copy;'
+        $escaped = Get-MtSafeMarkdown -Text $value
+        $escaped | Should -Not -Be $value
+        ConvertFrom-TestMarkdown $escaped | Should -BeExactly $value
+    }
+
     It 'stops a directory value from showing as a link or an image' {
         Mock Get-MtSetting { 50 } -ParameterFilter { $Name -eq 'ADSEC.MaxRows' }
         $md = Format-AdsecResult -Summary 'Found.' -Rows @([pscustomobject]@{ A = '![x](https://attacker.example/p.png)' })

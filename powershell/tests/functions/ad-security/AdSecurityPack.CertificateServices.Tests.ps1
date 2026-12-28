@@ -121,7 +121,7 @@ Describe 'AD CS: 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5010, 5011' -Sk
         }
         Mock Get-AdsecPkiState { New-TestPkiState -Entry (New-TestTemplateEntry -Name 'Web' -Writer $script:Helpdesk) -Unpublished (New-TestTemplateEntry -Name 'Old' -Owner $script:Helpdesk) }
         Test-MtAdsecAdcsEsc4 | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match "\| Web display \| name-of-$script:Helpdesk \| WriteProperty \(msPKI-Certificate-Name-Flag\) \|" -and $Result -match '1 permission\(s\) of the same kind are on unpublished' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match "\| Web display \| name-of-$script:Helpdesk \| WriteProperty \(msPKI-Certificate-Name-Flag\) \|" -and $text -match '1 permission\(s\) of the same kind are on unpublished' }
     }
 
     It '5005 reports create rights on the Certificate Templates container but not those of the CA computer' {
@@ -131,7 +131,7 @@ Describe 'AD CS: 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5010, 5011' -Sk
             [pscustomobject]@{ DistinguishedName = "CN=Certificate Templates,$script:Base"; cn = 'Certificate Templates'; objectClass = @('top', 'container'); nTSecurityDescriptor = $bytes }
         }
         Test-MtAdsecAdcsEsc5 | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match "\| Certificate Templates \| container \| name-of-$script:Helpdesk \| CreateChild \(all classes\) \|" -and $Result -notmatch '-1500' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match "\| Certificate Templates \| container \| name-of-$script:Helpdesk \| CreateChild \(all classes\) \|" -and $text -notmatch '-1500' }
     }
 
     It '5006 fails for an authentication template without the security extension' {
@@ -228,7 +228,7 @@ Describe 'AD CS: 5017, 5012, 5013, 5014, 5015, 5016' -Skip:(-not $IsWindows) {
 
         It 'fails for the default flags on a build older than the fix' {
             Test-MtAdsecCaClientDcChase | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'LAB-CA' -and $Result -match '17763\.5936' -and $Result -match 'KB5099538 or later \(Windows Server 2019, build 17763\.9020\)' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'LAB-CA' -and $text -match '17763\.5936' -and $text -match 'KB5099538 or later \(Windows Server 2019, build 17763\.9020\)' }
         }
 
         It 'passes, with a note, when the flag is on but the update is installed' {
@@ -262,7 +262,7 @@ Describe 'AD CS: 5017, 5012, 5013, 5014, 5015, 5016' -Skip:(-not $IsWindows) {
     It '5012 fails with EDITF_ATTRIBUTESUBJECTALTNAME2 on, and passes without it' {
         $script:Configuration = New-TestCaConfiguration -EditFlags (0x11014E -bor 0x40000)
         Test-MtAdsecCaSubjectAltNameFlag | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'LAB-CA' -and $Result -match 'EDITF_ATTRIBUTESUBJECTALTNAME2' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'LAB-CA' -and $text -match 'EDITF_ATTRIBUTESUBJECTALTNAME2' }
         $script:Configuration = New-TestCaConfiguration
         Test-MtAdsecCaSubjectAltNameFlag | Should -BeTrue
     }
@@ -311,7 +311,7 @@ Describe 'AD CS: 5017, 5012, 5013, 5014, 5015, 5016' -Skip:(-not $IsWindows) {
         It 'fails for an enrollment web service published over HTTP' {
             $script:Urls = @("1`n4`n0`nhttp://ces.lab.test/LAB-CA_CES_Kerberos/service.svc/CES`n0", "1`n2`n0`nhttps://ces.lab.test/x/service.svc/CES`n0")
             Test-MtAdsecCaWebEnrollmentRelay | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 AD CS web endpoint' -and $Result -match 'http://ces\.lab\.test' -and $Result -notmatch 'https://ces' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 AD CS web endpoint' -and $text -match 'http://ces\.lab\.test' -and $text -notmatch 'https://ces' }
         }
 
         It 'passes when web enrollment requires HTTPS and extended protection, or is not installed' {
@@ -419,7 +419,7 @@ Describe 'AD CS: 5011' -Skip:(-not $IsWindows) {
             }
             Mock Read-AdsecGpoFile { [pscustomobject]@{ Key = 'Software\Policies\Microsoft\SystemCertificates\Root\Certificates\ABCDEF'; ValueName = 'Blob'; Type = 3; Value = $script:Blob } }
             Test-MtAdsecAdcsCaCertificateStrength | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'GPO Trust Root \(Root store\)' -and $Result -match 'RSA 1024-bit key' -and $Result -match 'could not be read.*Locked' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'GPO Trust Root \(Root store\)' -and $text -match 'RSA 1024-bit key' -and $text -match 'could not be read.*Locked' }
         }
 
         It 'leaves out GPO certificates outside the root and intermediate CA stores' {
@@ -472,7 +472,7 @@ Describe 'AD CS: 5018' -Skip:(-not $IsWindows) {
         It 'fails when the filter is not set, listing every category' {
             $script:Configuration = New-TestCaConfiguration -AuditFilter $null
             Test-MtAdsecCaAuditFilter | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'LAB-CA \| ca01\.lab\.test \| Not set \(0\) \| Start and stop the CA service; .*Change CA configuration' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'LAB-CA \| ca01\.lab\.test \| Not set \(0\) \| Start and stop the CA service; .*Change CA configuration' }
         }
 
         It 'names only the categories left out' {

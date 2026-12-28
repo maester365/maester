@@ -65,7 +65,7 @@ Describe 'Hybrid identity: 9505' -Skip:(-not $IsWindows) {
         It 'fails when the key is older than 180 days' {
             $script:KeySet = (Get-Date).AddDays(-400)
             Test-MtAdsecEntraKerberosKeyAge | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'krbtgt_AzureAD \| .* \| 400 \|' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'krbtgt_AzureAD \| .* \| 400 \|' }
         }
 
         It 'passes as not applicable when Entra Kerberos is not set up' {
@@ -130,7 +130,7 @@ Describe 'Hybrid identity: 9506' -Skip:(-not $IsWindows) {
                 New-TestUser -Name 'disabled-synced' -Rid '1203' -Values @{ 'mS-DS-ConsistencyGuid' = $anchor.ToByteArray() } -Uac '514'
             }
             Test-MtAdsecTier0Synchronized | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 enabled Tier 0' -and $Result -match 'synced-admin@lab\.test \| 11111111-2222-3333-4444-555555555555' -and $Result -notmatch 'cloud-free|disabled-synced' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 enabled Tier 0' -and $text -match 'synced-admin@lab\.test \| 11111111-2222-3333-4444-555555555555' -and $text -notmatch 'cloud-free|disabled-synced' }
         }
 
         It 'passes when no Tier 0 user carries the anchor' {

@@ -147,6 +147,6 @@ Describe 'Kerberos and delegation: 2001' -Skip:(-not $IsWindows) {
             New-TestEntry 'CN=svc,DC=lab,DC=test' @{ sAMAccountName = 'svc'; userAccountControl = '512'; 'msDS-AllowedToDelegateTo' = 'http/web' }
         }
         Test-MtAdsecConstrainedDelegation | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'DC01\$ \| Yes: remove it' -and $Result -match 'svc \| No' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'DC01\$ \| Yes: remove it' -and $text -match 'svc \| No' }
     }
 }

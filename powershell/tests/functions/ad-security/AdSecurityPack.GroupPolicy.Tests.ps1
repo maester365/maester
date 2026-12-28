@@ -129,7 +129,7 @@ Describe 'Group Policy: 6002, 6004' -Skip:(-not $IsWindows) {
         }
         Mock Get-AdsecCriticalGpoLink { @{ '{aaaa}' = 'Domain' } }
         Test-MtAdsecGpoEditPermissions | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '\| Baseline \| Domain \|' -and $Result -match 'WriteProperty \(all properties\)' -and $Result -notmatch 'S-1-5-11' -and $Result -match '1 of them are on GPOs linked' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '\| Baseline \| Domain \|' -and $text -match 'WriteProperty \(all properties\)' -and $text -notmatch 'S-1-5-11' -and $text -match '1 of them are on GPOs linked' }
         Test-MtAdsecGpoOwner | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match "\| Baseline \| name-of-$script:Helpdesk \| Domain \|" }
     }
@@ -140,7 +140,7 @@ Describe 'Group Policy: 6002, 6004' -Skip:(-not $IsWindows) {
         Mock Get-AdsecSecurityDescriptor { $script:Plain }
         Mock Get-AdsecSecurityDescriptor { $script:DcOu } -ParameterFilter { $DistinguishedName -like 'OU=Domain Controllers,*' }
         Test-MtAdsecGpoLinkPermissions | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '\| Domain Controllers OU \|' -and $Result -match 'WriteProperty \(gPLink\)' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '\| Domain Controllers OU \|' -and $text -match 'WriteProperty \(gPLink\)' }
     }
 
     It '6004 still reports gPLink write held by a group that is Tier 0 only through an operator group' {
@@ -152,7 +152,7 @@ Describe 'Group Policy: 6002, 6004' -Skip:(-not $IsWindows) {
         $script:Plain = New-TestDescriptor -Build { param($acl) Add-TestObjectAce -Acl $acl -Sid $script:Helpdesk -Mask 0x20 -ObjectType ([guid]'f30e3bbe-9ff0-11d1-b603-0000f80367c1') }
         Mock Get-AdsecSecurityDescriptor { $script:Plain }
         Test-MtAdsecGpoLinkPermissions | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match "name-of-$script:Helpdesk" -and $Result -match 'WriteProperty \(gPLink\)' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match "name-of-$script:Helpdesk" -and $text -match 'WriteProperty \(gPLink\)' }
     }
 }
 
@@ -213,7 +213,7 @@ Describe 'Group Policy: 6005, 6006, 6007, 6008, 6009, 6010, 6011' -Skip:(-not $I
         It 'lists a grant written as a name' {
             $script:Gpos = @(New-TestGpo -Name 'Old' -Files @{ 'Machine\Microsoft\Windows NT\SecEdit\GptTmpl.inf' = $script:Template + "[Privilege Rights]`r`nSeTcbPrivilege = svc-legacy" })
             Test-MtAdsecGpoRightsAssignment | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'svc-legacy \(a name, not a SID\)' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'svc-legacy \(a name, not a SID\)' }
         }
     }
 
@@ -227,7 +227,8 @@ Describe 'Group Policy: 6005, 6006, 6007, 6008, 6009, 6010, 6011' -Skip:(-not $I
             $script:Gpos = @(New-TestGpo -Name 'Agents' -Files @{ 'Machine\Preferences\ScheduledTasks\ScheduledTasks.xml' = $xml })
             Test-MtAdsecGpoTaskPreference | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '1 scheduled task' -and $Result -match 'Deploy agent' -and $Result -match 'Immediate' -and $Result -match 'setup\.exe /quiet' -and $Result -match 'NT AUTHORITY\\System' -and $Result -notmatch 'Gone'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '1 scheduled task' -and $text -match 'Deploy agent' -and $text -match 'Immediate' -and $text -match 'setup\.exe /quiet' -and $text -match 'NT AUTHORITY\\System' -and $text -notmatch 'Gone'
             }
         }
 
@@ -257,7 +258,7 @@ Describe 'Group Policy: 6005, 6006, 6007, 6008, 6009, 6010, 6011' -Skip:(-not $I
             $script:Critical[$gpo.Guid.ToLowerInvariant()] = 'Domain Controllers OU'
             $script:Gpos = @($gpo)
             Test-MtAdsecGpoScriptPath | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'start\.cmd' -and $Result -match "name-of-$script:DomainSid-513" -and $Result -match 'Write \(file\)' -and $Result -match 'Domain Controllers OU' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'start\.cmd' -and $text -match "name-of-$script:DomainSid-513" -and $text -match 'Write \(file\)' -and $text -match 'Domain Controllers OU' }
         }
 
         It 'fails for a script on a server name that does not resolve' {
@@ -369,7 +370,8 @@ Describe 'Group Policy: 6005, 6006, 6007, 6008, 6009, 6010, 6011' -Skip:(-not $I
             Set-Content -LiteralPath (Join-Path $script:Root 'scripts\logon.vbs') -Value 'x'
             Test-MtAdsecSysvolExecutableChange | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-                $Result -match '2 program' -and $Result -match 'new\.cmd' -and $Result -match 'scripts\\logon\.vbs' -and $Result -match '\| Software \|' -and $Result -notmatch 'old\.exe' -and $Result -notmatch 'readme'
+                $text = ConvertFrom-TestMarkdown $Result
+                $text -match '2 program' -and $text -match 'new\.cmd' -and $text -match 'scripts\\logon\.vbs' -and $text -match '\| Software \|' -and $text -notmatch 'old\.exe' -and $text -notmatch 'readme'
             }
         }
 
@@ -491,7 +493,7 @@ Describe 'Group Policy: 6012, 6013, 6014, 6015, 6016, 6017, 6018' -Skip:(-not $I
             Mock Get-AdsecPathWriter { [pscustomobject]@{ Path = $Path; Status = 'Unreachable'; Writers = @(); Error = 'Access is denied.' } }
             Mock Get-AdsecPathWriter { [pscustomobject]@{ Path = $Path; Status = 'Read'; Writers = @([pscustomobject]@{ Sid = "$script:DomainSid-1105"; Rights = @('Write (file)') }); Error = $null } } -ParameterFilter { $Path -like '\\fs1*' }
             Test-MtAdsecGpoDeployedFile | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'Administrators of partner.example' -and $Result -match 'outside this forest' -and $Result -match "name-of-$script:DomainSid-1105" -and $Result -match 'File copy \(Computer\): C:\\Tools\\tool.exe' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'Administrators of partner.example' -and $text -match 'outside this forest' -and $text -match "name-of-$script:DomainSid-1105" -and $text -match 'File copy \(Computer\): C:\\Tools\\tool.exe' }
         }
 
         It 'passes when nothing is deployed' {
@@ -522,7 +524,7 @@ Describe 'Group Policy: 6012, 6013, 6014, 6015, 6016, 6017, 6018' -Skip:(-not $I
             Mock Get-AdsecPathWriter { [pscustomobject]@{ Path = $Path; Status = 'Read'; Writers = @(); Error = $null } }
             Mock Get-Acl { New-TestFileSecurity -Directory -Owner "$script:DomainSid-1105" }
             Test-MtAdsecLogonScriptPermission | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '\(NETLOGON folder\)' -and $Result -match 'Owner' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '\(NETLOGON folder\)' -and $text -match 'Owner' }
         }
     }
 
@@ -634,7 +636,7 @@ Describe 'Group Policy: 6019' -Skip:(-not $IsWindows) {
 
         It 'uses the GPO with the highest precedence and requires the stricter of CIS and MDI' {
             Test-MtAdsecDcAuditPolicy | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '1 audit setting' -and $Result -match 'Directory Service Access \| Failure \| DC audit \(Domain Controllers OU\) \| Success and Failure \| CIS 17\.4\.1 \(Failure\); MDI' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '1 audit setting' -and $text -match 'Directory Service Access \| Failure \| DC audit \(Domain Controllers OU\) \| Success and Failure \| CIS 17\.4\.1 \(Failure\); MDI' }
         }
 
         It 'passes when the winning settings meet both and the force option is on' {

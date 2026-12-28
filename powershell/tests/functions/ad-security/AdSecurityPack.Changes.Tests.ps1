@@ -89,10 +89,11 @@ Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' -Ski
         Mock Get-AdsecDeletedObject -ParameterFilter { $DistinguishedName -eq $unreadable } { $null }
         Test-MtAdsecPrivilegedGroupChange | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-            $Result -match '\| temp \(deleted [^)]+\) \| Added, account since deleted \|' -and
-            $Result -match '\| veteran \(deleted [^)]+\) \| Account deleted while a member \|' -and
-            $Result -match '\| ghost \(deleted\) \| Changed, account since deleted \|' -and
-            $Result -match '1 change\(s\) concern deleted accounts that could not be read'
+            $text = ConvertFrom-TestMarkdown $Result
+            $text -match '\| temp \(deleted [^)]+\) \| Added, account since deleted \|' -and
+            $text -match '\| veteran \(deleted [^)]+\) \| Account deleted while a member \|' -and
+            $text -match '\| ghost \(deleted\) \| Changed, account since deleted \|' -and
+            $text -match '1 change\(s\) concern deleted accounts that could not be read'
         }
         Mock Get-MtSetting -ParameterFilter { $Name -eq 'ADSEC.Exclusions' } { @{ 'ADSEC.9001' = @("$script:DomainSid-4001") } }
         Test-MtAdsecPrivilegedGroupChange | Should -BeFalse
@@ -111,7 +112,7 @@ Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' -Ski
         Mock Get-AdsecDeletedObject -ParameterFilter { $DistinguishedName -eq $quick } { [pscustomobject]@{ Name = 'intruder'; Sid = "$script:DomainSid-4100"; DeletedAt = $script:Now.AddDays(-4).AddHours(3); LastKnownParent = '' } }
         Mock Get-AdsecDeletedObject -ParameterFilter { $DistinguishedName -eq $unknown } { $null }
         Test-MtAdsecEphemeralPrivilegedMember | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '\| intruder \(deleted [^)]+\) \|' -and $Result -match '\| Account deleted \| 3\.0 hours \|' -and $Result -match '1 member\(s\) added in the window have since been deleted' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match '\| intruder \(deleted [^)]+\) \|' -and $text -match '\| Account deleted \| 3\.0 hours \|' -and $text -match '1 member\(s\) added in the window have since been deleted' }
     }
 
     It '9002 tells a removal caused by deleting the account (no Recycle Bin) from an earlier removal' {
@@ -131,9 +132,10 @@ Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' -Ski
         Mock Get-AdsecDeletedObject -ParameterFilter { $DistinguishedName -eq $unknown } { $null }
         Test-MtAdsecEphemeralPrivilegedMember | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ParameterFilter {
-            $Result -match '\| quick \(deleted [^)]+\) \|[^\n]*\| Account deleted \| 20 minutes \|' -and
-            $Result -match '\| tidy \(deleted [^)]+\) \|[^\n]*\| Removed from group \| under a minute \|' -and
-            $Result -match '\| ghost \(deleted\) \|[^\n]*\| Removed, or account deleted \| 1\.5 hours \|'
+            $text = ConvertFrom-TestMarkdown $Result
+            $text -match '\| quick \(deleted [^)]+\) \|[^\n]*\| Account deleted \| 20 minutes \|' -and
+            $text -match '\| tidy \(deleted [^)]+\) \|[^\n]*\| Removed from group \| under a minute \|' -and
+            $text -match '\| ghost \(deleted\) \|[^\n]*\| Removed, or account deleted \| 1\.5 hours \|'
         }
     }
 
@@ -200,7 +202,7 @@ Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' -Ski
             }
         }
         Test-MtAdsecDisplaySpecifierProgram | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'user-Display \(409\)' -and $Result -match 'tool\.exe' -and $Result -notmatch '08eb4fa6' -and $Result -notmatch 'RsAdmin' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'user-Display \(409\)' -and $text -match 'tool\.exe' -and $text -notmatch '08eb4fa6' -and $text -notmatch 'RsAdmin' }
     }
 
     It '9011 and 9012 find a zero-width look-alike of Domain Admins' {
@@ -210,7 +212,7 @@ Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' -Ski
             [pscustomobject]@{ DistinguishedName = 'CN=alice,CN=Users,DC=lab,DC=test'; name = 'alice'; sAMAccountName = 'alice'; displayName = 'Alice'; userPrincipalName = 'alice@lab.test'; objectClass = @('top', 'user') }
         }
         Test-MtAdsecHiddenCharacterName | Should -BeFalse
-        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'Domain Admins\[U\+200B\]' -and $Result -match 'U\+200B' -and $Result -notmatch 'alice' }
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'Domain Admins\[U\+200B\]' -and $text -match 'U\+200B' -and $text -notmatch 'alice' }
         Test-MtAdsecLookAlikeName | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '2 account\(s\)' -and $Result -notmatch 'alice' }
     }
@@ -349,7 +351,7 @@ Describe 'Change detection: 9015, 9016' -Skip:(-not $IsWindows) {
             Mock Invoke-AdsecLdapSearch { New-TestEntry "CN=bob`nCNF:1234,CN=Users,DC=lab,DC=test" @{ objectClass = @('top', 'user'); whenCreated = '20260101000000.0Z' } } -ParameterFilter { $BaseDN -eq 'DC=lab,DC=test' }
             Mock Invoke-AdsecLdapSearch { New-TestEntry 'CN=x,CN=Configuration,DC=lab,DC=test' @{ sAMAccountName = '$DUPLICATE-1f4'; objectClass = @('top', 'user') } } -ParameterFilter { $BaseDN -like 'CN=Configuration*' }
             Test-MtAdsecReplicationConflict | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match 'bob CNF:1234' -and $Result -match 'Duplicate account name' }
+            Should -Invoke Add-MtTestResultDetail -ParameterFilter { $text = ConvertFrom-TestMarkdown $Result; $text -match 'bob CNF:1234' -and $text -match 'Duplicate account name' }
         }
 
         It 'passes when there are none' {
