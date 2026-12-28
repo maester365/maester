@@ -10,8 +10,11 @@
     "path": "/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/tenantIsolationPolicy",
     "singleton": true,
     "query": {
-      "api-version": "2016-11-01"
-    }
+      "api-version": "2020-06-01"
+    },
+    "ignoreErrors": [
+      "404"
+    ]
   },
   "key": "",
   "name": "",
@@ -24,13 +27,14 @@
     "docs": null,
     "create": null,
     "update": null,
-    "notes": ""
+    "notes": "The cross-tenant isolation switch and its inbound and outbound allow list. A tenant that never set it answers 404, stored as not configured."
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "PPTenantIsolationSettings"
   ],
   "learnedFrom": [
-    "m365dsc"
+    "m365dsc",
+    "maester"
   ]
 }

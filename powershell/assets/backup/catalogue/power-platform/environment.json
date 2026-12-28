@@ -1,0 +1,42 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "power-platform/environment",
+  "displayName": "Power Platform environment",
+  "service": "power-platform",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "powerPlatform",
+    "path": "/providers/Microsoft.BusinessAppPlatform/scopes/admin/environments",
+    "singleton": false,
+    "query": {
+      "$expand": "properties.governanceConfiguration",
+      "api-version": "2023-06-01"
+    }
+  },
+  "key": "name",
+  "name": "properties.displayName",
+  "children": [],
+  "volatile": [
+    "properties.lastModifiedTime",
+    "properties.lastActivity",
+    "properties.states"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Each environment with its type, region, security group, Dataverse link and managed-environment governance (sharing limits, solution checker, usage insights)."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "PPPowerAppsEnvironment"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}

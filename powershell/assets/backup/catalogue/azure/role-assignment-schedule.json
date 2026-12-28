@@ -10,13 +10,20 @@
     "path": "/{scope}/providers/Microsoft.Authorization/roleAssignmentSchedules",
     "singleton": false,
     "query": {
+      "$filter": "atScope()",
       "api-version": "2020-10-01"
-    }
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
   },
   "key": "id",
-  "name": "name",
+  "name": "properties.expandedProperties.roleDefinition.displayName",
   "children": [],
-  "volatile": [],
+  "volatile": [
+    "properties.startDateTime"
+  ],
   "redact": [],
   "references": [],
   "permissions": [],
@@ -24,9 +31,9 @@
     "docs": null,
     "create": null,
     "update": null,
-    "notes": ""
+    "notes": "Active PIM assignments of Azure roles at each management group and subscription the connection sees."
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "AzureRoleAssignmentScheduleRequest"
   ],

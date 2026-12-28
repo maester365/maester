@@ -1,6 +1,8 @@
 # Backup fixtures
 
 - `catalogue/`: catalogue entries the Backup-MtTenant unit tests read.
+- `catalogue-rest/`: copies of the Azure, Fabric and Power Platform entries (and one Graph entry) the REST reader's unit
+  tests read (`Backup.Rest.Tests.ps1`).
 - `New-BackupFixtureStore.ps1`: writes a Maester Backup store with 14 daily backups (1 to 14 December 2026) of a
   made-up tenant, `c0a7e1f2-5b6d-4e8a-9f10-2b3c4d5e6f70`, with the engine (`[Maester.Engine.Backup.MtBackupStore]`).
   Objects change from day to day and six types are gaps in every backup (forbidden or not licensed), so every backup

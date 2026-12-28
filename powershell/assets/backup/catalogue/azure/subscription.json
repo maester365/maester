@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/subscription",
+  "displayName": "Subscription",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/subscriptions",
+    "singleton": false,
+    "query": {
+      "api-version": "2022-12-01"
+    }
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "The subscriptions the connection sees, with their state, tags and spending limit."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AzureSubscription"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

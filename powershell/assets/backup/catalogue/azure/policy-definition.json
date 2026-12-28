@@ -1,0 +1,39 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/policy-definition",
+  "displayName": "Custom policy definition",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/policyDefinitions",
+    "singleton": false,
+    "query": {
+      "$filter": "policyType eq 'Custom'",
+      "api-version": "2023-04-01"
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "properties.displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Custom policy definitions only; the built-in ones (thousands) are the same in every tenant."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

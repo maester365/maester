@@ -68,6 +68,22 @@ without loading the modules. Connect them with `Connect-Maester -UseRest` (or gi
   client and meeting configuration, emergency calling and dial plans, and more
 
 A run with no token for one of these services backs up everything else and lists that service's types as skipped.
+
+With `Connect-Maester -Service Azure`, it also reads the governance settings of Azure, Microsoft Fabric and the Power
+Platform, through Azure Resource Manager, the Fabric admin API and the Power Platform admin API:
+
+- **Azure**: the management group tree, subscriptions and the subscription policy, role assignments and custom role
+  definitions, PIM role assignment and eligibility schedules, Azure Policy assignments, custom definitions and
+  initiatives and exemptions, Defender for Cloud plans and security contacts, activity log diagnostic settings and
+  resource locks. Each is read at every management group and subscription the connection can see. Resources
+  themselves (virtual machines, storage accounts, their ARM templates) are not backed up.
+- **Microsoft Fabric**: every tenant setting with the groups it applies to, the overrides of those settings on
+  capacities, domains and workspaces, domains and their role assignments, tags and external data shares.
+- **Power Platform**: the tenant settings, environments with their governance settings, data policies (DLP) with
+  their connector configurations and URL patterns, and tenant isolation.
+- **Diagnostic settings** of Entra ID, Intune and custom security attributes, which say where their logs are sent.
+
+These need a role beyond Global Reader: see [Azure, Fabric and Power Platform](#azure-fabric-power-platform).
 The SharePoint types read with PnP.PowerShell, a few Exchange and Purview cmdlets that need a parameter to list
 anything or a role beyond a reader's, and the Teams settings the configuration API does not serve (auto attendants,
 call queues) are in the catalogue but not read yet.
@@ -499,6 +515,22 @@ the Teams Administrator or Global Reader role for Teams. A cmdlet the role canno
 The reads run in the background while the Graph types are read, four at a time per service, so they add little to a
 whole backup. On their own, Exchange Online and Teams take about 20 seconds in a small tenant; Security & Compliance
 answers slowly and takes about two minutes.
+
+### Azure, Fabric and Power Platform {#azure-fabric-power-platform}
+
+These are read with the Azure connection `Connect-Maester -Service Azure` makes, and the Fabric and Power Platform
+tokens it gets with it. Global Reader cannot read the Fabric or Power Platform admin APIs, so a user or app needs:
+
+- **Azure**: the **Reader** role at the tenant root management group, so every management group and subscription is
+  read. Reader on some subscriptions backs up those. A connection that cannot list the management groups still reads
+  the subscriptions it sees.
+- **Microsoft Fabric**: the **Fabric Administrator** role. An app needs the Fabric tenant setting that lets service
+  principals use the read-only admin APIs, with the app in its security group.
+- **Power Platform**: the **Power Platform Administrator** role. An app must be registered as a Power Platform
+  management app (`New-PowerAppManagementApp`).
+
+A service the connection cannot read is a `forbidden` gap for each of its types, and the run backs up everything else.
+With no Azure connection the types are skipped, as for a service with no token.
 
 ## Run it on a schedule
 

@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/management-group",
+  "displayName": "Management group",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/providers/Microsoft.Management/managementGroups",
+    "singleton": false,
+    "query": {
+      "api-version": "2021-04-01"
+    }
+  },
+  "key": "id",
+  "name": "properties.displayName",
+  "children": [
+    {
+      "property": "details",
+      "path": "{id}",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": [],
+      "query": {
+        "$expand": "children",
+        "api-version": "2021-04-01"
+      }
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Each management group with its parent and children (details), which make the tree. Needs Reader on the management groups (the root one for all of them)."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester"
+  ]
+}

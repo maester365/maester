@@ -1,0 +1,32 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "fabric/tag",
+  "displayName": "Tag",
+  "service": "fabric",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "fabric",
+    "path": "/v1/admin/tags",
+    "singleton": false,
+    "query": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

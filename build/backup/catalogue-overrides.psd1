@@ -424,7 +424,28 @@
         'graph:policies/mobiledevicemanagementpolicies' = @{ Singleton = $false; Key = 'id'; NameProperty = 'displayName'; Permissions = @('Policy.Read.All') }
         'graph:devicemanagement/roleassignments' = @{ References = @('$.scopeMembers[*]', '$.members[*]') }
 
-        'rest:fabric:v1/admin/tenantsettings' = @{ Notes = 'The response lists the settings under tenantSettings, not value.' }
+        # Azure Resource Manager, Microsoft Fabric and the Power Platform admin API, read by Backup-MtTenant with the
+        # connection Connect-Maester -Service Azure makes (Read-MtBackupRestType).
+        'rest:fabric:v1/admin/tenantsettings' = @{ Enabled = $true; List = 'tenantSettings'; Maester = $true
+            Notes = 'Every Fabric tenant setting with the security groups it applies to and excludes. The response lists the settings under tenantSettings, not value. Needs the Fabric administrator role (Global Reader cannot read the Fabric admin API).' }
+        'rest:powerPlatform:providers/microsoft.businessappplatform/scopes/admin/apipolicies' = @{ Enabled = $true; Maester = $true
+            Children = @(
+                @{ Property = 'connectorConfigurations'; Path = '/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/policyconnectorconfigurations'; IgnoreErrors = @('404') }
+                @{ Property = 'urlPatterns'; Path = '/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/urlPatterns'; IgnoreErrors = @('404') }
+            )
+            Notes = 'Data loss prevention policies with their connector groups, connector configurations (endpoint filtering, action rules) and custom connector URL patterns. Needs the Power Platform administrator role.' }
+        'rest:powerPlatform:providers/powerplatform.governance/v1/tenants/{tenantid}/tenantisolationpolicy' = @{ Enabled = $true; Maester = $true; Query = @{ 'api-version' = '2020-06-01' }; IgnoreErrors = @('404')
+            Notes = 'The cross-tenant isolation switch and its inbound and outbound allow list. A tenant that never set it answers 404, stored as not configured.' }
+        'rest:azureResourceManager:providers/microsoft.aadiam/diagnosticsettings' = @{ Enabled = $true
+            Notes = 'Where Entra ID sends its sign-in and audit logs (Log Analytics, storage, event hub). Deleting these stops the logs reaching the SIEM. Needs a role that reads microsoft.aadiam, such as Security Reader.' }
+        'rest:azureResourceManager:providers/microsoft.aadcustomsecurityattributesdiagnosticsettings/diagnosticsettings' = @{ Enabled = $true }
+        'rest:azureResourceManager:providers/microsoft.intune/diagnosticsettings' = @{ Enabled = $true }
+        'rest:azureResourceManager:{scope}/providers/microsoft.authorization/roleassignmentschedules' = @{ Enabled = $true; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2020-10-01'; '$filter' = 'atScope()' }; NameProperty = 'properties.expandedProperties.roleDefinition.displayName'; Volatile = @('properties.startDateTime')
+            Notes = 'Active PIM assignments of Azure roles at each management group and subscription the connection sees.' }
+        'rest:azureResourceManager:{scope}/providers/microsoft.authorization/roleeligibilityschedules' = @{ Enabled = $true; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2020-10-01'; '$filter' = 'atScope()' }; NameProperty = 'properties.expandedProperties.roleDefinition.displayName'; Volatile = @('properties.startDateTime')
+            Notes = 'Eligible PIM assignments of Azure roles at each management group and subscription the connection sees.' }
 
         # Copilot
         # Graph has no list of these settings: each supported setting is read by its friendly id, a 404 (an id Graph no
@@ -457,8 +478,10 @@
     }
 
     # Configuration endpoints that Microsoft365DSC does not read: those CIPP reads (Cipp; URLs only, CIPP is AGPL) and
-    # those Maester's checks and the Zero Trust Assessment read (Maester, Zta). An extra source can carry its type's
-    # facts itself (Filter, Expand, Headers, Children, Volatile, Redact, Restore, Notes, Tier, Category, Enabled, IgnoreErrors, NotLicensedErrors, KeyList, Top, CloudOnly, Delta);
+    # those Maester's checks and the Zero Trust Assessment read (Maester, Zta), and those taken from Microsoft's own API
+    # reference (Learn). An extra source can carry its type's facts itself (Filter, Expand, Headers, Children, Volatile,
+    # Redact, Restore, Notes, Tier, Category, Enabled, IgnoreErrors, NotLicensedErrors, KeyList, Top, CloudOnly, Delta, and
+    # for rest Query, Method, List, Scope);
     # Group gives a second type on a path another type reads its own group key.
     Extras                    = @(
         @{ Kind = 'graph'; Cipp = $true; Service = 'entra'; Path = '/admin/entra/uxSetting'; Name = 'admin-ux-setting'; DisplayName = 'Entra admin center UX setting'; Singleton = $true; Permissions = @('Policy.Read.All') }
@@ -651,6 +674,72 @@
             Permissions = @('DelegatedPermissionGrant.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/oauth2permissiongrant' }
             Notes = 'Every delegated permission consent: for all users (consentType AllPrincipals) and for one user (Principal), which can be many in a tenant that lets users consent.' }
+
+        # Power Platform admin API (Connect-Maester -Service Azure). Needs the Power Platform administrator role.
+        @{ Kind = 'rest'; Maester = $true; M365Dsc = @('PPTenantSettings'); Service = 'power-platform'; Endpoint = 'powerPlatform'; Path = '/providers/Microsoft.BusinessAppPlatform/listTenantSettings'
+            Query = @{ 'api-version' = '2023-06-01' }; Method = 'POST'; Name = 'tenant-settings'; DisplayName = 'Power Platform tenant settings'; Singleton = $true; Enabled = $true
+            Notes = 'The tenant-wide switches: who can create environments and trials, sharing limits, Copilot and AI features, guest access.' }
+        @{ Kind = 'rest'; Maester = $true; M365Dsc = @('PPPowerAppsEnvironment'); Service = 'power-platform'; Endpoint = 'powerPlatform'; Path = '/providers/Microsoft.BusinessAppPlatform/scopes/admin/environments'
+            Query = @{ 'api-version' = '2023-06-01'; '$expand' = 'properties.governanceConfiguration' }; Name = 'environment'; DisplayName = 'Power Platform environment'; Key = 'name'; NameProperty = 'properties.displayName'; Enabled = $true
+            Volatile = @('properties.lastModifiedTime', 'properties.lastActivity', 'properties.states')
+            Notes = 'Each environment with its type, region, security group, Dataverse link and managed-environment governance (sharing limits, solution checker, usage insights).' }
+
+        # Microsoft Fabric admin API (Connect-Maester -Service Azure). Needs the Fabric administrator role.
+        @{ Kind = 'rest'; Learn = $true; Service = 'fabric'; Endpoint = 'fabric'; Path = '/v1/admin/capacities/delegatedTenantSettingOverrides'; Name = 'capacity-setting-override'; DisplayName = 'Capacity tenant setting override'; Enabled = $true
+            Notes = 'The tenant settings a capacity admin overrode, per capacity (id).' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'fabric'; Endpoint = 'fabric'; Path = '/v1/admin/domains/delegatedTenantSettingOverrides'; Name = 'domain-setting-override'; DisplayName = 'Domain tenant setting override'; Enabled = $true
+            Notes = 'The tenant settings a domain admin overrode, per domain (id).' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'fabric'; Endpoint = 'fabric'; Path = '/v1/admin/workspaces/delegatedTenantSettingOverrides'; Name = 'workspace-setting-override'; DisplayName = 'Workspace tenant setting override'; Enabled = $true
+            Notes = 'The tenant settings a workspace admin overrode, per workspace (id).' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'fabric'; Endpoint = 'fabric'; Path = '/v1/admin/domains'; List = 'domains'; Name = 'domain'; DisplayName = 'Domain'; NameProperty = 'displayName'; Enabled = $true
+            Children = @(@{ Property = 'roleAssignments'; Path = '/v1/admin/domains/{id}/roleAssignments' })
+            Notes = 'Domains and subdomains (parentDomainId), their default sensitivity label, and their admins and contributors.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'fabric'; Endpoint = 'fabric'; Path = '/v1/admin/tags'; Name = 'tag'; DisplayName = 'Tag'; NameProperty = 'displayName'; Enabled = $true }
+        @{ Kind = 'rest'; Learn = $true; Service = 'fabric'; Endpoint = 'fabric'; Path = '/v1/admin/items/externalDataShares'; Name = 'external-data-share'; DisplayName = 'External data share'; NameProperty = 'id'; Enabled = $true
+            Notes = 'Data shared with users in other tenants, by item and recipient.' }
+
+        # Azure Resource Manager (Connect-Maester -Service Azure): the governance layer above the resources, at each
+        # management group and subscription the connection sees. The resources themselves are not read.
+        @{ Kind = 'rest'; Maester = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/providers/Microsoft.Management/managementGroups'; Query = @{ 'api-version' = '2021-04-01' }
+            Name = 'management-group'; DisplayName = 'Management group'; NameProperty = 'properties.displayName'; Enabled = $true
+            Children = @(@{ Property = 'details'; Path = '{id}'; Single = $true; Query = @{ 'api-version' = '2021-04-01'; '$expand' = 'children' } })
+            Notes = 'Each management group with its parent and children (details), which make the tree. Needs Reader on the management groups (the root one for all of them).' }
+        @{ Kind = 'rest'; M365Dsc = @('AzureSubscription'); Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/subscriptions'; Query = @{ 'api-version' = '2022-12-01' }
+            Name = 'subscription'; DisplayName = 'Subscription'; NameProperty = 'displayName'; Enabled = $true
+            Notes = 'The subscriptions the connection sees, with their state, tags and spending limit.' }
+        @{ Kind = 'rest'; Maester = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/providers/Microsoft.Subscription/policies/default'; Query = @{ 'api-version' = '2021-10-01' }
+            Name = 'subscription-policy'; DisplayName = 'Subscription policy'; Singleton = $true; Enabled = $true
+            Notes = 'Whether subscriptions may move into or out of the tenant, and who is exempt.' }
+        @{ Kind = 'rest'; Maester = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/roleAssignments'; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2022-04-01'; '$filter' = 'atScope()' }; Name = 'role-assignment'; DisplayName = 'Role assignment'; Enabled = $true
+            Notes = 'Azure RBAC assignments at each management group and subscription (atScope(): those made there and above, each kept once). Assignments on resource groups and resources are not read.' }
+        @{ Kind = 'rest'; Maester = $true; M365Dsc = @('AzureRoleDefinition'); Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/roleDefinitions'; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2022-04-01'; '$filter' = "type eq 'CustomRole'" }; Name = 'role-definition'; DisplayName = 'Custom role definition'; NameProperty = 'properties.roleName'; Enabled = $true
+            Notes = 'Custom roles only; built-in roles are the same in every tenant.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/policyAssignments'; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2023-04-01'; '$filter' = 'atExactScope()' }; Name = 'policy-assignment'; DisplayName = 'Policy assignment'; NameProperty = 'properties.displayName'; Enabled = $true
+            Notes = 'Azure Policy and initiative assignments made at each management group and subscription, with their parameters, exclusions and enforcement mode.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/policyDefinitions'; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2023-04-01'; '$filter' = "policyType eq 'Custom'" }; Name = 'policy-definition'; DisplayName = 'Custom policy definition'; NameProperty = 'properties.displayName'; Enabled = $true
+            Notes = 'Custom policy definitions only; the built-in ones (thousands) are the same in every tenant.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/policySetDefinitions'; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2023-04-01'; '$filter' = "policyType eq 'Custom'" }; Name = 'policy-set-definition'; DisplayName = 'Custom initiative definition'; NameProperty = 'properties.displayName'; Enabled = $true
+            Notes = 'Custom initiatives (policy set definitions) only.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/policyExemptions'; Scope = @('managementGroup', 'subscription')
+            Query = @{ 'api-version' = '2022-07-01-preview'; '$filter' = 'atExactScope()' }; Name = 'policy-exemption'; DisplayName = 'Policy exemption'; NameProperty = 'properties.displayName'; Enabled = $true
+            Notes = 'Exemptions from policy assignments made at each management group and subscription, with their category and expiry.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Security/pricings'; Scope = @('subscription')
+            Query = @{ 'api-version' = '2024-01-01' }; Name = 'defender-plan'; DisplayName = 'Defender for Cloud plan'; Enabled = $true; Volatile = @('properties.freeTrialRemainingTime')
+            Notes = 'Which Defender for Cloud plans are on in each subscription, with their sub-plan and extensions.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Security/securityContacts'; Scope = @('subscription')
+            Query = @{ 'api-version' = '2023-12-01-preview' }; Name = 'security-contact'; DisplayName = 'Defender for Cloud security contact'; Enabled = $true
+            Notes = 'Who Defender for Cloud emails about alerts and attack paths in each subscription.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Insights/diagnosticSettings'; Scope = @('subscription')
+            Query = @{ 'api-version' = '2021-05-01-preview' }; Name = 'activity-log-diagnostic-setting'; DisplayName = 'Activity log diagnostic setting'; Enabled = $true
+            Notes = 'Where each subscription sends its activity log.' }
+        @{ Kind = 'rest'; Learn = $true; Service = 'azure'; Endpoint = 'azureResourceManager'; Path = '/{scope}/providers/Microsoft.Authorization/locks'; Scope = @('subscription')
+            Query = @{ 'api-version' = '2020-05-01' }; Name = 'resource-lock'; DisplayName = 'Resource lock'; Enabled = $true
+            Notes = 'The delete and read-only locks in each subscription, on the subscription, its resource groups and resources.' }
     )
 
     # Top-level Graph paths EntraExporter (MIT) exports, from src/Get-EEDefaultSchema.ps1.

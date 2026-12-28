@@ -1,0 +1,38 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "power-platform/tenant-settings",
+  "displayName": "Power Platform tenant settings",
+  "service": "power-platform",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "powerPlatform",
+    "path": "/providers/Microsoft.BusinessAppPlatform/listTenantSettings",
+    "singleton": true,
+    "query": {
+      "api-version": "2023-06-01"
+    },
+    "method": "POST"
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "The tenant-wide switches: who can create environments and trials, sharing limits, Copilot and AI features, guest access."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "PPTenantSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}
