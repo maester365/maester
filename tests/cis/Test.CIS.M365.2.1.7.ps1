@@ -31,7 +31,7 @@
         Service = ('ExchangeOnline', 'Graph'),
         License = 'ATP_ENTERPRISE',
         Author = 'NZLostboy',
-        Contributor = ('thomas-s-schmidt', 'Mynster9361')
+        Contributor = ('thomas-s-schmidt', 'Mynster9361', 'julien-ly')
     )]
     [CmdletBinding()]
     [OutputType([bool])]

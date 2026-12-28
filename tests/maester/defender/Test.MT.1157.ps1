@@ -43,7 +43,7 @@
         Mitre = 'None',
         Service = 'Graph',
         Author = 'bdrogja',
-        Contributor = 'Gbenrotto'
+        Contributor = ('Gbenrotto', 'julien-ly')
     )]
     [CmdletBinding()]
     [OutputType([bool])]

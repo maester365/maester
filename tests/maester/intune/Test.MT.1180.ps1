@@ -52,7 +52,8 @@
         Control = 'nist-800-53-r5:CM-7(5)',
         Service = 'Graph',
         License = 'INTUNE_A',
-        Author = 'OfirGavish'
+        Author = 'OfirGavish',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]

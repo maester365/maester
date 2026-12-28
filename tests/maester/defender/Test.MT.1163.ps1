@@ -43,7 +43,7 @@
         Control = 'nist-800-53-r5:SI-3',
         Service = 'Graph',
         Author = 'bdrogja',
-        Contributor = 'Gbenrotto'
+        Contributor = ('Gbenrotto', 'julien-ly')
     )]
     [CmdletBinding()]
     [OutputType([bool])]

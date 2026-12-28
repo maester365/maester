@@ -30,7 +30,8 @@
         Mitre = 'None',
         Control = 'nist-800-53-r5:AC-16',
         Service = 'SecurityCompliance',
-        Author = 'OfirGavish'
+        Author = 'OfirGavish',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
