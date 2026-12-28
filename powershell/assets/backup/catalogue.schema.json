@@ -54,7 +54,7 @@
         "notes": { "type": "string" }
       }
     },
-    "enabled": { "description": "false: catalogued but not collected yet. A directory-tier entry that is enabled is collected only when the run asks for it (-All, or -Type with its category or type).", "type": "boolean" },
+    "enabled": { "description": "false: catalogued but not collected yet. A cmdlet entry is collected over REST (Exchange Online, Security & Compliance, Teams); SharePoint cmdlet entries and REST entries are not collected yet. A directory-tier entry that is enabled is collected only when the run asks for it (-All, or -Type with its category or type).", "type": "boolean" },
     "m365dsc": { "description": "The Microsoft365DSC resources the entry covers.", "$ref": "#/$defs/uniqueStrings" },
     "learnedFrom": {
       "type": "array",
@@ -65,7 +65,11 @@
   },
   "allOf": [
     {
-      "if": { "properties": { "source": { "properties": { "kind": { "enum": ["cmdlet", "rest"] } } } } },
+      "if": { "properties": { "source": { "properties": { "kind": { "const": "rest" } } } } },
+      "then": { "properties": { "enabled": { "const": false } } }
+    },
+    {
+      "if": { "properties": { "source": { "properties": { "kind": { "const": "cmdlet" }, "endpoint": { "enum": ["sharepoint", "places"] } } } } },
       "then": { "properties": { "enabled": { "const": false } } }
     },
     {
@@ -139,7 +143,8 @@
         },
         "command": { "type": "string", "pattern": "^Get-[A-Za-z0-9]+$" },
         "singleton": { "type": "boolean" },
-        "parameters": { "type": ["object", "null"] }
+        "parameters": { "type": ["object", "null"] },
+        "ignoreErrors": { "description": "Optional: errors of the cmdlet that mean nothing is configured, so the type is stored empty instead of a gap. Same forms as a Graph source's ignoreErrors.", "$ref": "#/$defs/uniqueStrings", "minItems": 1 }
       }
     },
     "restSource": {

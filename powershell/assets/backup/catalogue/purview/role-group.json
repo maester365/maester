@@ -33,7 +33,7 @@
     "update": null,
     "notes": ""
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "SCRoleGroup"
   ],

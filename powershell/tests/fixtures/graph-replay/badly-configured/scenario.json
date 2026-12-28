@@ -23,6 +23,8 @@
     "CIS.M365.5.2.2.18": "Failed",
     "CIS.M365.5.2.4.6": "Failed",
     "CISA.MS.AAD.5.2": "Failed",
+    "DISA.V-267309": "Failed",
+    "DISA.V-270204": "Failed",
     "MT.1073": "Failed",
     "MT.1107": "Failed",
     "MT.1109": "Failed",

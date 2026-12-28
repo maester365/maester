@@ -36,7 +36,13 @@
     param()
 
     Write-Verbose 'Get audit log search status'
-    $auditLogSearch = Get-MtExo -Request AdminAuditLogConfig
+    try {
+        $auditLogSearch = Get-MtExo -Request AdminAuditLogConfig
+    } catch {
+        if ($_.FullyQualifiedErrorId -ne 'MtExoAuditCommandUnavailable') { throw }
+        Add-MtTestResultDetail -SkippedBecause NotSupported -Result $_.Exception.Message
+        return $null
+    }
 
     $usableConfig = @($auditLogSearch | Where-Object { $null -ne $_ -and $null -ne $_.UnifiedAuditLogIngestionEnabled })
     if ($usableConfig.Count -eq 0) {

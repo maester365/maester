@@ -47,7 +47,8 @@
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
             'Register security information' = @($policy.conditions.applications.includeUserActions) -contains 'urn:user:registersecurityinfo'
-            'Compliant device required' = $grants -contains 'compliantDevice' -and $otherGrants.Count -eq 0
+            'Compliant device required' = $grants -contains 'compliantDevice' -and $otherGrants.Count -eq 0 -and
+                -not (Test-MtCaAdditionalOrGrant -GrantControls $policy.grantControls)
             'Operator is OR' = $policy.grantControls.operator -eq 'OR'
             'Enabled' = $policy.state -eq 'enabled'
         }

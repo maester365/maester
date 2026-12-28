@@ -247,4 +247,100 @@ Describe 'Get-MtPrincipalPrivilegedRole' -Tag 'Unit' {
             $result.GroupsChecked | Should -Be $false
         }
     }
+
+    Context 'Service principals in a role-assignable group' {
+        BeforeEach {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                return @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000000001'; displayName = 'Tier 0 Apps' })
+            } -ParameterFilter { $RelativeUri -eq 'groups' -and $Filter -eq 'isAssignableToRole eq true' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = 'fa4efa4e-0000-4000-8000-000000000001' })
+            } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-1/memberOf' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @() } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-2/memberOf' }
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @([pscustomobject]@{ principalId = 'fa4efa4e-0000-4000-8000-000000000001'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' })
+                    EligibleChecked = $true
+                }
+            }
+        }
+
+        It 'returns a privileged role held through a group the service principal is a member of, without reading group members' {
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-1', 'sp-2' -ServicePrincipal
+
+            @($result.RolesByPrincipal['sp-1']) | Should -Be @('Global Administrator via group Tier 0 Apps')
+            @($result.RolesByPrincipal.Keys) | Should -Be @('sp-1')
+            $result.GroupsChecked | Should -BeTrue
+            Should -Invoke Get-MtGroupMember -ModuleName Maester -Times 0
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-1/memberOf' -and $ApiVersion -eq 'v1.0' }
+        }
+
+        It 'does not return a group role to a service principal that is not a member, and reads no group members' {
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-2' -ServicePrincipal
+
+            $result.RolesByPrincipal.Count | Should -Be 0
+            $result.GroupsChecked | Should -BeTrue
+            Should -Invoke Get-MtGroupMember -ModuleName Maester -Times 0
+        }
+
+        It 'reads group members, not group memberships, without -ServicePrincipal' {
+            $null = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-1'
+
+            Should -Invoke Get-MtGroupMember -ModuleName Maester -Times 1 -Exactly
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 0 -ParameterFilter { $RelativeUri -like 'servicePrincipals/*' }
+        }
+
+        It 'does not read group memberships when no role-assignable group holds a privileged role' {
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @([pscustomobject]@{ principalId = 'not-requested'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' })
+                    EligibleChecked = $true
+                }
+            }
+
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-1' -ServicePrincipal
+
+            $result.RolesByPrincipal.Count | Should -Be 0
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 0 -ParameterFilter { $RelativeUri -like 'servicePrincipals/*' }
+        }
+
+        It 'skips a service principal that is not found and reads the others' {
+            # A single Invoke-MtGraphRequest call throws on a 404. sp-0 is read first.
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Response status code does not indicate success: NotFound (Not Found).' } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-0/memberOf' }
+
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-1', 'sp-0' -ServicePrincipal
+
+            @($result.RolesByPrincipal['sp-1']) | Should -Be @('Global Administrator via group Tier 0 Apps')
+            @($result.RolesByPrincipal.Keys) | Should -Be @('sp-1')
+            $result.GroupsChecked | Should -BeTrue
+        }
+
+        It 'keeps the direct roles and reports it when the group memberships cannot be read' {
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @(
+                        [pscustomobject]@{ principalId = 'sp-1'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' },
+                        [pscustomobject]@{ principalId = 'fa4efa4e-0000-4000-8000-000000000001'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' }
+                    )
+                    EligibleChecked = $true
+                }
+            }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-1/memberOf' }
+
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-1' -ServicePrincipal
+
+            @($result.RolesByPrincipal['sp-1']) | Should -Be @('Global Administrator')
+            $result.GroupsChecked | Should -Be $false
+        }
+
+        It 'still reads the other service principals when one cannot be read' {
+            # sp-0 is read first, so a failure there must not stop sp-1 from being read.
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-0/memberOf' }
+
+            $result = Get-MtPrincipalPrivilegedRole -PrincipalId 'sp-1', 'sp-0' -ServicePrincipal
+
+            @($result.RolesByPrincipal['sp-1']) | Should -Be @('Global Administrator via group Tier 0 Apps')
+            $result.GroupsChecked | Should -Be $false
+        }
+    }
 }

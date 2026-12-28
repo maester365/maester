@@ -94,7 +94,8 @@ See [Require compliant or Microsoft Entra hybrid joined device for administrator
     $builtInControls = @($policy.grantControls.builtInControls)
     $deviceControls = @('compliantDevice', 'domainJoinedDevice')
     $hasDeviceControl = @($builtInControls | Where-Object { $_ -in $deviceControls }).Count -gt 0
-    $hasNonDeviceControl = @($builtInControls | Where-Object { $_ -notin $deviceControls }).Count -gt 0
+    $hasNonDeviceControl = @($builtInControls | Where-Object { $_ -notin $deviceControls }).Count -gt 0 -or
+      (Test-MtCaAdditionalOrGrant -GrantControls $policy.grantControls)
     $requiresDeviceControl = $hasDeviceControl -and (-not $hasNonDeviceControl -or $policy.grantControls.operator -eq 'AND')
 
     if ( $requiresDeviceControl -and

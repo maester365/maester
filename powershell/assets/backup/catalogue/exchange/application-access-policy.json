@@ -9,7 +9,10 @@
     "endpoint": "exchange",
     "command": "Get-ApplicationAccessPolicy",
     "singleton": false,
-    "parameters": null
+    "parameters": null,
+    "ignoreErrors": [
+      "404"
+    ]
   },
   "key": "Identity",
   "name": "Name",
@@ -35,7 +38,7 @@
     },
     "notes": ""
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "EXOApplicationAccessPolicy"
   ],

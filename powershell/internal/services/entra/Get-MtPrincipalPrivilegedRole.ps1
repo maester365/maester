@@ -4,17 +4,19 @@
     Returns the privileged directory roles held by the given principals.
 
     .DESCRIPTION
-    Shared by the Entra ID Protection risk checks (MT.1260 and MT.1261) so the privileged-role lookup lives in one place.
+    Shared by the Entra ID Protection risk checks (MT.1260 to MT.1263) so the privileged-role lookup lives in one place.
 
     For each principal ID passed in, returns the display names of the privileged directory roles assigned to it,
     active or PIM-eligible. Eligible roles get ' (eligible)' after the name. A role counts as privileged when
     Maester's role catalog (Get-MtRoleInfo) marks it IsPrivileged, as MT.1210 does.
 
     A role assigned to a role-assignable group is held by the group's members, so it is also returned for each
-    requested user who is a member, with ' via group <name>' after the name. Role-assignable groups can't be
-    nested, so only their direct members are read. Service principal members are not returned, because Microsoft
-    Graph v1.0 leaves them out of the members list. Membership that is only eligible through PIM for Groups is
-    not read: a user who must activate the membership first is not returned for that group's roles.
+    requested principal who is a member, with ' via group <name>' after the name. Role-assignable groups can't be
+    nested, so only direct membership counts. For users, the members of each such group are read. Microsoft Graph
+    v1.0 leaves service principals out of a group's members list, so with -ServicePrincipal the groups each
+    requested service principal is a direct member of (memberOf) are read instead. Membership that is only
+    eligible through PIM for Groups is not read: a principal who must activate the membership first is not
+    returned for that group's roles.
 
     The scope of an assignment (directoryScopeId) is not checked, so a role scoped to an administrative unit counts
     the same as a tenant-wide one. MT.1210 treats scope the same way.
@@ -22,8 +24,8 @@
     The result has three properties: RolesByPrincipal, a hashtable from principal ID to a list of role names (only
     principals that hold a privileged role are present), EligibleChecked, which is true when PIM-eligible
     assignments were read (they need Microsoft Entra ID P2 or Governance), and GroupsChecked, which is false when
-    reading role-assignable groups or their members failed, so roles held through a group may be missing. A group
-    that is not found (404) is skipped.
+    reading role-assignable groups, their members or a service principal's group memberships failed, so roles held
+    through a group may be missing. A group or service principal that is not found (404) is skipped.
 
     Errors reading role definitions or assignments are not caught, so the caller can report that privileged
     principals could not be identified.
@@ -33,6 +35,11 @@
     $privileged.RolesByPrincipal[$user.id]
 
     Returns the privileged roles held by each risky user.
+
+    .EXAMPLE
+    $privileged = Get-MtPrincipalPrivilegedRole -PrincipalId $riskyServicePrincipals.id -ServicePrincipal
+
+    Returns the privileged roles held by each risky service principal, including roles held through a group.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -40,7 +47,10 @@
         # Object IDs of the users or service principals to look up.
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]] $PrincipalId
+        [string[]] $PrincipalId,
+
+        # The principals are service principals, so read the groups each one is a member of, not group members.
+        [switch] $ServicePrincipal
     )
 
     $wanted = @{}
@@ -93,6 +103,28 @@
                 if ($null -ne $group) { $roleAssignableGroupById[[string]$group.id] = $group }
             }
             $memberIdsByGroup = @{}
+            if ($ServicePrincipal -and @($otherAssignments | Where-Object { $roleAssignableGroupById.ContainsKey($_.PrincipalId) }).Count -gt 0) {
+                # Microsoft Graph v1.0 leaves service principals out of a group's members list, so read the groups
+                # each requested service principal is a direct member of instead.
+                foreach ($id in @($wanted.Keys | Sort-Object)) {
+                    try {
+                        foreach ($membership in @(Invoke-MtGraphRequest -ApiVersion 'v1.0' -RelativeUri "servicePrincipals/$id/memberOf" -Select @('id'))) {
+                            if ($null -eq $membership) { continue }
+                            $groupId = [string]$membership.id
+                            if (-not $memberIdsByGroup.ContainsKey($groupId)) {
+                                $memberIdsByGroup[$groupId] = [System.Collections.Generic.List[string]]::new()
+                            }
+                            $memberIdsByGroup[$groupId].Add($id)
+                        }
+                    } catch {
+                        # A service principal that is not found (404) has no groups to read.
+                        if (Test-MtGraphNotFoundError -ErrorRecord $_) { continue }
+                        # One service principal that can't be read does not stop the others.
+                        Write-Verbose "Could not read the group memberships of a service principal: $($_.Exception.Message)"
+                        $groupsChecked = $false
+                    }
+                }
+            }
             foreach ($groupAssignment in $otherAssignments) {
                 $group = $roleAssignableGroupById[$groupAssignment.PrincipalId]
                 # Not a role-assignable group: a user or service principal that was not requested.
@@ -101,7 +133,10 @@
                 if (-not $memberIdsByGroup.ContainsKey($groupId)) {
                     $memberIdsByGroup[$groupId] = @()
                     try {
-                        $memberIdsByGroup[$groupId] = @(Get-MtGroupMember -GroupId $groupId | Where-Object { $_ } | ForEach-Object { [string]$_.id })
+                        # With -ServicePrincipal the memberships were read above; a failed read already set GroupsChecked to false.
+                        if (-not $ServicePrincipal) {
+                            $memberIdsByGroup[$groupId] = @(Get-MtGroupMember -GroupId $groupId | Where-Object { $_ } | ForEach-Object { [string]$_.id })
+                        }
                     } catch {
                         # One group that can't be read does not stop the others.
                         Write-Verbose "Could not read the members of a role-assignable group: $($_.Exception.Message)"

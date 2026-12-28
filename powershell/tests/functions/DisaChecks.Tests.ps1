@@ -180,6 +180,24 @@ Describe 'DISA STIG checks' {
         }
     }
 
+    It 'Reports each enabled user without an interactive sign-in or a creation date' {
+        InModuleScope Maester {
+            Mock Add-MtTestResultDetail {}
+            Mock Invoke-MtGraphRequest {
+                $now = [datetime]::UtcNow
+                [pscustomobject]@{ accountEnabled = $true; userPrincipalName = 'active'; signInActivity = @{ lastSignInDateTime = $now } }
+                foreach ($name in 'first', 'second', 'third') {
+                    [pscustomobject]@{ accountEnabled = $true; userPrincipalName = $name; userType = 'Member'; createdDateTime = $null }
+                }
+            }
+            Test-MtDisaInactiveAccount | Should -BeFalse
+            Test-MtDisaIntuneDesktopInactiveAccount | Should -BeFalse
+            Should -Invoke -CommandName Add-MtTestResultDetail -Times 2 -Exactly -ParameterFilter {
+                ([regex]::Matches($Result, 'creation date not recorded')).Count -eq 3 -and $Result -notmatch 'active \|'
+            }
+        }
+    }
+
     It 'Get-MtUserLastSignIn returns the latest sign-in in UTC, or nothing' {
         InModuleScope Maester {
             $u = [pscustomobject]@{ signInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-01-01T00:00:00Z'; lastNonInteractiveSignInDateTime = '2026-02-01T00:00:00Z' } }

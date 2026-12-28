@@ -320,5 +320,47 @@
             $script:TestResult | Should -Match 'privileged service principals were not identified'
             $script:Severity | Should -BeNullOrEmpty
         }
+
+        It 'lists a privileged role held through a role-assignable group the service principal is a member of' {
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @([pscustomobject]@{ principalId = 'group-1'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' })
+                    EligibleChecked = $true
+                }
+            }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                return @([pscustomobject]@{ id = 'group-1'; displayName = 'Tier 0 Apps' })
+            } -ParameterFilter { $RelativeUri -eq 'groups' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = 'group-1' })
+            } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-2/memberOf' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { return @() } -ParameterFilter { $RelativeUri -eq 'servicePrincipals/sp-1/memberOf' }
+
+            Test-MtEntraUnremediatedMediumRiskServicePrincipal | Should -BeFalse
+            $script:TestResult | Should -Match 'Global Administrator via group Tier 0 Apps'
+            $script:TestResult | Should -Match '1 of them hold a privileged directory role'
+            $script:TestResult.IndexOf('Fabrikam Backup') | Should -BeLessThan $script:TestResult.IndexOf('Contoso Sync')
+            $script:TestResult | Should -Not -Match 'may be missing'
+        }
+
+        It 'keeps the direct role and adds a note when group memberships cannot be read' {
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @(
+                        [pscustomobject]@{ principalId = 'sp-2'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' },
+                        [pscustomobject]@{ principalId = 'group-1'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' }
+                    )
+                    EligibleChecked = $true
+                }
+            }
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                return @([pscustomobject]@{ id = 'group-1'; displayName = 'Tier 0 Apps' })
+            } -ParameterFilter { $RelativeUri -eq 'groups' }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -like 'servicePrincipals/*/memberOf' }
+
+            Test-MtEntraUnremediatedMediumRiskServicePrincipal | Should -BeFalse
+            $script:TestResult | Should -Match '1 of them hold a privileged directory role'
+            $script:TestResult | Should -Match 'roles held through a group may be missing'
+        }
     }
 }

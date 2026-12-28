@@ -97,6 +97,7 @@ maester-backup/
   objects/<first 2 hex>/<sha256>.json          one object, named by the SHA-256 of its bytes
   snapshots/<yyyyMMddTHHmmssZ>_<tenantId>.json one manifest per run
   locks/                                       <tenantId>.lock while a run writes
+  audit/<tenantId>/                            the audit history (see Audit history), apart from the snapshots
 ```
 
 One store can hold the snapshots of several tenants. A snapshot's id is the time the run started (UTC) and the
@@ -247,8 +248,9 @@ name the snapshots.
 - **Secrets Graph never returns**, such as client secret values, certificate private keys and most passwords. A
   backup can't hold what the API does not give out, so a restore of such an object will need the secret again.
 - **Redacted values**, as described above.
-- **Types that are catalogued but not enabled yet**: Exchange Online, Purview, Teams and most SharePoint settings, which
-  wait for Maester's REST transport, and a few Graph types that need a value from another read first (see each
+- **Types that are catalogued but not enabled yet**: most SharePoint settings, which wait for Maester's REST
+  transport; the Exchange Online and Purview cmdlets that need a parameter or a role beyond a reader's, or that hold one
+  object per mailbox or user; the Teams settings the configuration API does not serve; and a few Graph types that need a value from another read first (see each
   entry's `restore.notes`).
 
 ```powershell
