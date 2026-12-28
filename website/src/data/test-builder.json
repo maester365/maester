@@ -8588,6 +8588,18 @@
           ]
         },
         {
+          "id": "MS.AAD.9.1",
+          "tests": [
+            "CISA.MS.AAD.9.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AC-3",
+            "nist-800-53-r5:AC-6",
+            "nist-800-53-r5:CM-7(4)"
+          ]
+        },
+        {
           "id": "MS.EXO.1.1",
           "tests": [
             "CISA.MS.EXO.1.1"
@@ -8650,6 +8662,16 @@
             "CISA.MS.EXO.4.3"
           ],
           "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-4(5)"
+          ]
+        },
+        {
+          "id": "MS.EXO.4.4",
+          "tests": [
+            "CISA.MS.EXO.4.4"
+          ],
+          "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-4(5)"
           ]
@@ -21122,7 +21144,7 @@
     {
       "name": "AllDomains",
       "type": "switch",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "AllowedForwardingDomains",
