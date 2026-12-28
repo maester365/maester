@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the external sender identification setting in Exchange Online and passes when it is enabled, so that Outlook shows an External tag on messages that come from outside the organisation.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.2.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.2.3, L1)
 
     .EXAMPLE
         Test-MtCisExternalSenderIdentification

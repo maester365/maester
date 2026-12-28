@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Lists the accounts for which mailbox audit logging is bypassed and passes when there are none. An account with audit bypass can read and change mailboxes without leaving an audit record.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.1.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.1.3, L1)
 
     .EXAMPLE
         Test-MtCisMailboxAuditBypass

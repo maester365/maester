@@ -37,7 +37,11 @@
 
         [switch] $Privileged,
 
-        [switch] $IncludePreview
+        [switch] $IncludePreview,
+
+        [switch] $Backup,
+
+        [switch] $Restore
     )
 
     # AADSTS65001: consent not granted. AADSTS90094/AADSTS90095: admin approval required.
@@ -57,6 +61,8 @@
         if ($SendTeamsMessage) { '-SendTeamsMessage' }
         if ($Privileged) { '-Privileged' }
         if ($IncludePreview) { '-IncludePreview' }
+        if ($Backup) { '-Backup' }
+        if ($Restore) { '-Restore' }
     ) -join ' '
     $scopeCommand = "(Get-MtGraphScope $scopeSwitches)".Replace(' )', ')')
 

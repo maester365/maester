@@ -1,0 +1,16 @@
+{
+  "note": "CIS.M365.5.1.2.7 (EIDSCA.AP05) and CIS.M365.5.2.4.6 (EIDSCA.AP01) pass: email-based sign-up and SSPR for administrators are off.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/authorizationpolicy",
+    "key": "GET beta/policies/authorizationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "allowedToSignUpEmailBasedSubscriptions": false,
+      "allowedToUseSSPR": false,
+      "id": "authorizationPolicy"
+    }
+  }
+}

@@ -10,12 +10,27 @@
   },
   "expectations": {
     "CIS.M365.1.1.3": "Failed",
+    "CIS.M365.5.1.2.1": "Failed",
+    "CIS.M365.5.1.2.4": "Failed",
+    "CIS.M365.5.1.2.5": "Failed",
+    "CIS.M365.5.1.2.7": "Failed",
     "CIS.M365.5.1.5.1": "Failed",
+    "CIS.M365.5.1.5.7": "Failed",
+    "CIS.M365.5.1.5.8": "Failed",
+    "CIS.M365.5.1.5.9": "Failed",
+    "CIS.M365.5.1.6.4": "Failed",
+    "CIS.M365.5.1.6.5": "Failed",
+    "CIS.M365.5.2.2.18": "Failed",
+    "CIS.M365.5.2.4.6": "Failed",
     "CISA.MS.AAD.5.2": "Failed",
+    "DISA.V-267309": "Failed",
+    "DISA.V-270204": "Failed",
     "MT.1073": "Failed",
     "MT.1107": "Failed",
     "MT.1109": "Failed",
     "MT.1273.leakedCredentials": "Failed",
-    "MT.1313": "Failed"
+    "MT.1313": "Failed",
+    "MT.1314": "Failed",
+    "MT.1315": "Failed"
   }
 }

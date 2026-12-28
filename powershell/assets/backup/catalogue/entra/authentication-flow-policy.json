@@ -1,0 +1,47 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/authentication-flow-policy",
+  "displayName": "Authentication flow policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/authenticationFlowsPolicy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/authenticationflowspolicy?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/authenticationFlowsPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADAuthenticationFlowPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

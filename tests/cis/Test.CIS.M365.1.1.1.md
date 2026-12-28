@@ -8,7 +8,9 @@ In a hybrid environment, having separate accounts will help ensure that in the e
 
 #### Impact
 
-Administrative users will need to utilize login/logout functionality to switch accounts when performing administrative tasks, which means they will not benefit from SSO. This will require a migration process from the 'daily driver' account to a dedicated admin account. Once the new admin account is created, permission sets should be migrated from the 'daily driver' account to the new admin account. This includes both M365 and Azure RBAC roles. Failure to migrate Azure RBAC roles could prevent an admin from seeing their subscriptions/resources while using their admin account.
+Administrative users will need to utilize login/logout functionality to switch accounts when performing administrative tasks, which means they will not benefit from SSO. This will require a migration process from the 'daily driver' account to a dedicated admin account. Once the new admin account is created, permission sets should be migrated from the 'daily driver' account to the new admin account. This includes both M365 and Azure RBAC roles. Failure to migrate Azure RBAC roles could prevent an admin from seeing their subscriptions/resources while using their admin account. Migrate every role assignment, including Microsoft Entra and Azure RBAC roles that are eligible through Privileged Identity Management, not only the active ones.
+
+When Conditional Access requires a compliant or Microsoft Entra hybrid joined device, the admin account has to sign in from a browser that passes the device identity, for example a separate Microsoft Edge work profile on Windows. Private browsing windows fail the device check and are blocked.
 
 #### Remediation action
 
@@ -22,7 +24,7 @@ Remediation will require first identifying the privileged accounts that are sync
 * [9. Use cloud native accounts for Microsoft Entra roles](https://learn.microsoft.com/entra/identity/role-based-access-control/best-practices#9-use-cloud-native-accounts-for-microsoft-entra-roles)
 * [What is Microsoft Entra?](https://learn.microsoft.com/entra/fundamentals/what-is-entra)
 * [Microsoft Entra built-in roles](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 21](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 1.1.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

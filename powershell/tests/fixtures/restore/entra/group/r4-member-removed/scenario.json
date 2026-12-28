@@ -1,0 +1,18 @@
+{
+  "name": "r4-member-removed",
+  "eval": "R4",
+  "description": "A member was removed: it is added back with the group's own $ref call; members in the tenant but not in the backup stay.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001"
+    }
+  ],
+  "apply": true
+}

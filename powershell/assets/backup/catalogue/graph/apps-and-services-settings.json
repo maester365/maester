@@ -1,0 +1,47 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "graph/apps-and-services-settings",
+  "displayName": "Apps and services settings",
+  "service": "graph",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/admin/appsAndServices/settings",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "OrgSettings-AppsAndServices.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/admin/appsAndServices/settings"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "O365OrgSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}

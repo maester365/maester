@@ -1,0 +1,39 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/defender-plan",
+  "displayName": "Defender for Cloud plan",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Security/pricings",
+    "singleton": false,
+    "query": {
+      "api-version": "2024-01-01"
+    },
+    "scope": [
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [
+    "properties.freeTrialRemainingTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Which Defender for Cloud plans are on in each subscription, with their sub-plan and extensions."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

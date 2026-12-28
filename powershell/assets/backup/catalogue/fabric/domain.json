@@ -1,0 +1,44 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "fabric/domain",
+  "displayName": "Domain",
+  "service": "fabric",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "fabric",
+    "path": "/v1/admin/domains",
+    "singleton": false,
+    "query": null,
+    "list": "domains"
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "roleAssignments",
+      "path": "/v1/admin/domains/{id}/roleAssignments",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Domains and subdomains (parentDomainId), their default sensitivity label, and their admins and contributors."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

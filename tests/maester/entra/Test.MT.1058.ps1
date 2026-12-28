@@ -39,103 +39,46 @@
 
     Write-Verbose 'Running Test-MtSpExchangeAppAccessPolicy'
 
-    # Note: If you make any changes to these lists, please keep them in sync
-    # with the markdown file Test.MT.1058.md
-    # Permissions that application access policies restrict, by the appId of the API that defines them.
-    $mailboxApiPermissions = [ordered]@{
-        # Microsoft Graph
-        '00000003-0000-0000-c000-000000000000' = @(
-            'Mail.Read', 'Mail.ReadBasic', 'Mail.ReadBasic.All', 'Mail.ReadWrite', 'Mail.Send',
-            'MailboxSettings.Read', 'MailboxSettings.ReadWrite',
-            'Calendars.Read', 'Calendars.ReadWrite',
-            'Contacts.Read', 'Contacts.ReadWrite'
-        )
-        # Office 365 Exchange Online: Exchange Web Services (EWS)
-        '00000002-0000-0ff1-ce00-000000000000' = @('full_access_as_app')
-    }
-    $exchangePermissions = @($mailboxApiPermissions.Values | ForEach-Object { $_ })
+    # Every app role assignment on Microsoft Graph and Office 365 Exchange Online, except the default access role, with
+    # each role resolved on the API that defines it. Get-MtExoMailboxAppRoleAssignment lists the permissions an
+    # application access policy restricts.
+    $assignments = @(Get-MtExoMailboxAppRoleAssignment)
+    $unresolvedAssignments = @($assignments | Where-Object { -not $_.Resolved })
 
-    # An app role ID is defined by the API the assignment points to (its resourceId), so it is resolved there.
-    $mailboxApis = @{}
-    foreach ($apiAppId in $mailboxApiPermissions.Keys) {
-        foreach ($api in @(Invoke-MtGraphRequest -RelativeUri 'servicePrincipals' -Filter "appId eq '$apiAppId'")) {
-            $roleValues = @{}
-            foreach ($appRole in @($api.AppRoles)) {
-                $roleValues[[string]$appRole.Id] = $appRole.Value
+    # Service principals with Exchange permissions, one record per app, in the order they were read.
+    $permissionsByApp = [ordered]@{}
+    foreach ($assignment in ($assignments | Where-Object { $_.PolicyRestrictable })) {
+        $spId = [string]$assignment.ServicePrincipal.Id
+        if (-not $permissionsByApp.Contains($spId)) {
+            $permissionsByApp[$spId] = [PSCustomObject]@{
+                ServicePrincipal = $assignment.ServicePrincipal
+                Permissions      = [System.Collections.Generic.List[string]]::new()
             }
-            $mailboxApis[[string]$api.Id] = [PSCustomObject]@{
-                DisplayName = $api.DisplayName
-                RoleValues  = $roleValues
-                Permissions = $mailboxApiPermissions[$apiAppId]
-            }
+        }
+        $permissionsByApp[$spId].Permissions.Add($assignment.Permission)
+    }
+    $principalsWithExchangePerms = foreach ($entry in $permissionsByApp.Values) {
+        [PSCustomObject]@{
+            Id          = $entry.ServicePrincipal.Id
+            DisplayName = $entry.ServicePrincipal.DisplayName
+            AppId       = $entry.ServicePrincipal.AppId
+            Permissions = $entry.Permissions -join ', '
         }
     }
 
-    # Get service principals with Exchange permissions
-    $unresolvedAssignments = [System.Collections.Generic.List[object]]::new()
-    $servicePrincipals = Invoke-MtGraphRequest -RelativeUri 'servicePrincipals'
-    $principalsWithExchangePerms = $servicePrincipals | ForEach-Object {
-        $sp = $_
-        $appRoles = Invoke-MtGraphRequest -RelativeUri "servicePrincipals/$($sp.Id)/appRoleAssignments"
-        $permissions = foreach ($assignment in @($appRoles)) {
-            $api = $mailboxApis[[string]$assignment.ResourceId]
-            # Other APIs, and the default access role (empty GUID), grant no mailbox permission.
-            if (-not $api -or $assignment.AppRoleId -eq [guid]::Empty) {
-                continue
-            }
-            $roleId = [string]$assignment.AppRoleId
-            if (-not $api.RoleValues.ContainsKey($roleId)) {
-                $unresolvedAssignments.Add([PSCustomObject]@{ ServicePrincipal = $sp; Api = $api.DisplayName; AppRoleId = $roleId })
-            } elseif ($api.RoleValues[$roleId] -in $api.Permissions) {
-                $api.RoleValues[$roleId]
-            }
-        }
-
-        if ($permissions) {
-            [PSCustomObject]@{
-                Id          = $sp.Id
-                DisplayName = $sp.DisplayName
-                AppId       = $sp.AppId
-                Permissions = $permissions -join ', '
-            }
-        }
-    }
-
-    # Get application access policies
-    try {
-        $appAccessPolicies = Get-ApplicationAccessPolicy -ErrorAction Stop |
-            Where-Object { $_.AccessRight -eq 'RestrictAccess' }
-    } catch {
-        # Exchange REST preserves the server exception type even when its message is localized.
-        $remoteException = $_.Exception.Data['RemoteException']
-        $policyNotFound = $remoteException -and $remoteException.PSObject.Properties['TypeName'] -and
-            $remoteException.TypeName -eq 'Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException'
-        if ($policyNotFound -or $_.Exception.Message -like "*couldn't be found*") {
-            Write-Verbose -Message 'Test-MtSpExchangeAppAccessPolicy: No application access policies were found.'
-            $appAccessPolicies = $null
-        } else {
-            throw
-        }
-    }
+    # App IDs named by RestrictAccess application access policies.
+    $restrictedAppIds = @(Get-MtExoRestrictAccessPolicyAppId)
 
     $missingPolicies = @()
     $appsWithPolicies = @()
     # A RestrictAccess policy created with -AppId * applies to every application.
-    $restrictsAllApps = $appAccessPolicies.AppId -contains '*'
+    $restrictsAllApps = '*' -in $restrictedAppIds
     foreach ($sp in $principalsWithExchangePerms) {
-        $hasPolicy = $restrictsAllApps -or $appAccessPolicies.AppId -contains $sp.AppId
-        $filteredPermissions = $sp.Permissions -split ', ' | Where-Object { $_ -in $exchangePermissions }
-        $appRecord = [PSCustomObject]@{
-            Id          = $sp.Id
-            DisplayName = $sp.DisplayName
-            AppId       = $sp.AppId
-            Permissions = $filteredPermissions -join ', '
-        }
-
+        $hasPolicy = $restrictsAllApps -or [string]$sp.AppId -in $restrictedAppIds
         if (-not $hasPolicy) {
-            $missingPolicies += $appRecord
+            $missingPolicies += $sp
         } else {
-            $appsWithPolicies += $appRecord
+            $appsWithPolicies += $sp
         }
     }
 

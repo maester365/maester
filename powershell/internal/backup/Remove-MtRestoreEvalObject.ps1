@@ -1,0 +1,98 @@
+﻿function Remove-MtRestoreEvalObject {
+    <#
+    .SYNOPSIS
+    Internal: Deletes a test object a restore eval created, and empties it from the recycle bin.
+
+    .DESCRIPTION
+    Refuses any object whose display name does not start with MaesterRestoreEval-, so the eval can never delete an
+    object it did not create. The object is deleted when it is in the tenant, then deleted for good with the recipe's
+    eval.purgePath when it is in the recycle bin (Graph can take more than a minute to show it there; it waits up to
+    -WaitSeconds). Returns the problems it met, or nothing.
+
+    .EXAMPLE
+    Remove-MtRestoreEvalObject -Recipe $recipe -Key $id
+
+    Deletes the test object and empties it from the recycle bin.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([string[]])]
+    param(
+        # The type's restore recipe (MtRestoreRecipe).
+        [Parameter(Mandatory)]
+        [object] $Recipe,
+
+        # The key of the test object.
+        [Parameter(Mandatory)]
+        [string] $Key,
+
+        # How long to wait for a deleted object to show in the recycle bin.
+        [Parameter()]
+        [int] $WaitSeconds = 120
+    )
+
+    $prefix = [Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix
+    $api = [string]$Recipe.ApiVersion
+    $itemPath = $Recipe.PathFor($Key)
+    $purgePath = if ($Recipe.Eval -and $Recipe.Eval.PurgePath) { $Recipe.Eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($Key)) } else { $null }
+    $problems = [System.Collections.Generic.List[string]]::new()
+    $deletedHere = $false
+
+    # Which name does it have, in the tenant or in the recycle bin? Never touch an object that is not a test object.
+    # Just after a restore, a replica can still answer 404: read three times before taking the object as gone.
+    $live = $null
+    for ($attempt = 1; $attempt -le 3 -and -not $live; $attempt++) {
+        try { $live = Invoke-MtGraphTransport -Method GET -Uri "$api/$($itemPath.TrimStart('/'))?`$select=id,displayName" -OutputType PSObject } catch {
+            if ((Get-MtBackupGraphError -ErrorRecord $_).Status -ne 404) { $problems.Add("Could not read $($Recipe.Type) $Key`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
+            if ($attempt -lt 3) { Start-Sleep -Seconds 2 }
+        }
+    }
+    if ($live) {
+        if (-not ([string]$live.displayName).StartsWith($prefix, [System.StringComparison]::Ordinal)) {
+            throw "Refusing to delete $($Recipe.Type) $Key ('$($live.displayName)'): it is not a $prefix test object."
+        }
+        if ($PSCmdlet.ShouldProcess("$($Recipe.Type) $Key", 'Delete test object')) {
+            $response = Send-MtRestoreRequest -Method DELETE -Path $itemPath -ApiVersion $api
+            $deletedHere = $response.Status -lt 300
+            if ($response.Status -ge 300 -and $response.Status -ne 404) { $problems.Add("Graph refused to delete $($Recipe.Type) $Key ($($response.Status)): $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))") }
+        }
+    }
+    if (-not $purgePath) { return [string[]]$problems.ToArray() }
+
+    # Directory replicas disagree for a while after a delete: a read can miss an object that is there, or still show
+    # one that is gone, and a DELETE can answer 404 for an object a read still shows. So the object counts as emptied
+    # only after three 404 reads in a row, and a DELETE is sent again while reads show it.
+    $deadline = [datetime]::UtcNow.AddSeconds($WaitSeconds)
+    $emptied = $false
+    $absent = 0
+    while ($true) {
+        $deleted = $null
+        try { $deleted = Invoke-MtGraphTransport -Method GET -Uri "$api/$($purgePath.TrimStart('/'))" -OutputType PSObject } catch {
+            $status = (Get-MtBackupGraphError -ErrorRecord $_).Status
+            if ($status -ne 404) { $problems.Add("Could not read the recycle bin entry $purgePath`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
+        }
+        if ($deleted) {
+            $absent = 0
+            if (-not ([string]$deleted.displayName).StartsWith($prefix, [System.StringComparison]::Ordinal)) {
+                throw "Refusing to empty $purgePath ('$($deleted.displayName)') from the recycle bin: it is not a $prefix test object."
+            }
+            if (-not $PSCmdlet.ShouldProcess($purgePath, 'Delete test object for good')) { return [string[]]$problems.ToArray() }
+            $response = Send-MtRestoreRequest -Method DELETE -Path $purgePath -ApiVersion $api
+            if ($response.Status -ge 300 -and $response.Status -ne 404) {
+                $problems.Add("Graph refused to empty $($Recipe.Type) $Key from the recycle bin ($($response.Status)): $(([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body)).TrimEnd('.')). It is emptied by itself after 30 days, or delete it in the admin center.")
+                return [string[]]$problems.ToArray()
+            }
+            $emptied = $true
+        } else {
+            $absent++
+            # Never seen in the recycle bin and not deleted here: a type the recycle bin does not keep, or gone already.
+            if (-not $live -and -not $emptied -and $absent -ge 3) { return [string[]]$problems.ToArray() }
+            if ($emptied -and $absent -ge 3) { return [string[]]$problems.ToArray() }
+        }
+        if ([datetime]::UtcNow -ge $deadline) {
+            if ($emptied) { $problems.Add("$($Recipe.Type) $Key was emptied from the recycle bin but Graph still lists it there; check again later.") }
+            elseif ($deletedHere) { $problems.Add("$($Recipe.Type) $Key was deleted but did not show in the recycle bin within $WaitSeconds seconds, so it was not emptied from it; it is emptied by itself after 30 days.") }
+            return [string[]]$problems.ToArray()
+        }
+        Start-Sleep -Seconds 2
+    }
+}

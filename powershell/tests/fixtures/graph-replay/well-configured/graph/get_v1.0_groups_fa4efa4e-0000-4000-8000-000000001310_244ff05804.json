@@ -1,0 +1,24 @@
+{
+  "note": "MT.1314 must read the PIM membership and ownership settings of this role-assignable Microsoft 365 group.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-000000001310?$select=id,displayName,visibility,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000001310?$select=id,displayName,visibility,isAssignableToRole,isManagementRestricted,groupTypes,onPremisesSyncEnabled,securityEnabled,mailEnabled"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Tier 0 Microsoft 365 group",
+      "groupTypes": [
+        "Unified"
+      ],
+      "id": "fa4efa4e-0000-4000-8000-000000001310",
+      "isAssignableToRole": true,
+      "isManagementRestricted": false,
+      "mailEnabled": true,
+      "onPremisesSyncEnabled": null,
+      "securityEnabled": true,
+      "visibility": "Private"
+    }
+  }
+}

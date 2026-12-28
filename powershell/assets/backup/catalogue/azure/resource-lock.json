@@ -1,0 +1,37 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/resource-lock",
+  "displayName": "Resource lock",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/locks",
+    "singleton": false,
+    "query": {
+      "api-version": "2020-05-01"
+    },
+    "scope": [
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "The delete and read-only locks in each subscription, on the subscription, its resource groups and resources."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

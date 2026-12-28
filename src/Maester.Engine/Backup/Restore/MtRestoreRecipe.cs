@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+
+namespace Maester.Engine.Backup.Restore
+{
+    /// <summary>A property of a type that holds the key of an object of another type.</summary>
+    public sealed class MtRestoreDependency
+    {
+        /// <summary>JSON path of the value: <c>$.a.b</c> for one value, <c>$.a.b[*]</c> for each value of an array.</summary>
+        public string Path { get; set; }
+
+        /// <summary>The catalogue type of the object the value names, such as <c>entra/named-location-policy</c>.</summary>
+        public string Type { get; set; }
+
+        /// <summary>Values that are not keys (such as <c>All</c> or <c>AllTrusted</c>), compared case-insensitively.</summary>
+        public string[] Ignore { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// True when the value may be missing from the tenant without blocking the restore: the step goes ahead and the
+        /// plan lists the missing object as a warning. Used for links Graph accepts to a missing object.
+        /// </summary>
+        public bool Optional { get; set; }
+    }
+
+    /// <summary>A property value that means objects of the type cannot be restored (a group synced from on-premises AD).</summary>
+    public sealed class MtRestoreBlockWhen
+    {
+        /// <summary>Top-level property of the backed-up or live object.</summary>
+        public string Property { get; set; }
+
+        /// <summary>The value, as JSON text (<c>true</c>, <c>"Unified"</c>).</summary>
+        public string Value { get; set; }
+
+        /// <summary>The sentence the blocked step shows.</summary>
+        public string Reason { get; set; }
+    }
+
+    /// <summary>How a deleted object of a type is brought back with its original key.</summary>
+    public sealed class MtRestoreUndelete
+    {
+        /// <summary>Path that reads a deleted object, with <c>{id}</c> for its key.</summary>
+        public string GetPath { get; set; }
+
+        /// <summary>Path that restores it (POST, no body), with <c>{id}</c> for its key.</summary>
+        public string RestorePath { get; set; }
+
+        /// <summary>True when Graph allows it only with a signed-in user (delegated), not app-only.</summary>
+        public bool DelegatedOnly { get; set; }
+    }
+
+    /// <summary>A relationship restored with one request per related object (a group's members or owners).</summary>
+    public sealed class MtRestoreChild
+    {
+        /// <summary>The property of the backed-up object that holds the sorted keys of the related objects.</summary>
+        public string Property { get; set; }
+
+        /// <summary>Path that adds one related object (POST), with <c>{id}</c> for the parent's key.</summary>
+        public string AddPath { get; set; }
+
+        /// <summary>The body of an add, with <c>{ref}</c> for the related object's key.</summary>
+        public string AddBody { get; set; }
+
+        /// <summary>Path that removes one related object (DELETE), with <c>{id}</c> and <c>{ref}</c>.</summary>
+        public string RemovePath { get; set; }
+
+        /// <summary>True when a parent must keep at least one (owners): the last one is never removed.</summary>
+        public bool KeepOne { get; set; }
+
+        /// <summary>A JSON property of the parent: when it is set (such as membershipRule), the relationship is not restored.</summary>
+        public string SkipWhenSet { get; set; }
+    }
+
+    /// <summary>
+    /// How objects of one catalogue type are restored: read from <c>recipe.json</c> under
+    /// <c>powershell/assets/backup/restore/&lt;service&gt;/&lt;type&gt;/</c>. A recipe is data; the restore engine
+    /// (<see cref="MtRestorePlanner"/>) does the work for every type the same way.
+    /// </summary>
+    public sealed class MtRestoreRecipe
+    {
+        private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+        };
+
+        private static readonly HashSet<string> KnownOperations = new HashSet<string>(StringComparer.Ordinal) { "update", "create", "undelete" };
+
+        /// <summary>The catalogue type, such as <c>entra/conditional-access-policy</c>.</summary>
+        public string Type { get; set; }
+
+        /// <summary>Graph API version of every request, <c>v1.0</c> or <c>beta</c>.</summary>
+        public string ApiVersion { get; set; }
+
+        /// <summary>The collection path (POST creates here). For a singleton, the object's path.</summary>
+        public string ListPath { get; set; }
+
+        /// <summary>The path of one object, with <c>{id}</c> for its key. For a singleton, the same as <see cref="ListPath"/>.</summary>
+        public string ItemPath { get; set; }
+
+        /// <summary>True for a type with one object per tenant (key empty), which is only ever updated.</summary>
+        public bool Singleton { get; set; }
+
+        /// <summary>The operations the recipe supports: <c>update</c>, <c>create</c>, <c>undelete</c>.</summary>
+        public string[] Operations { get; set; } = Array.Empty<string>();
+
+        /// <summary>Application or delegated permissions the writes need.</summary>
+        public string[] Permissions { get; set; } = Array.Empty<string>();
+
+        /// <summary>Properties (dotted paths) Graph sets itself: never sent, never compared.</summary>
+        public string[] ReadOnly { get; set; } = Array.Empty<string>();
+
+        /// <summary>Top-level properties that can be set only on create: sent in a POST, never in a PATCH, still compared.</summary>
+        public string[] CreateOnly { get; set; } = Array.Empty<string>();
+
+        /// <summary>Top-level properties sent in every PATCH, changed or not (named locations need <c>@odata.type</c>).</summary>
+        public string[] AlwaysSend { get; set; } = Array.Empty<string>();
+
+        /// <summary>Properties (dotted paths) Graph fills in with a default on create: not compared when the backup has no value.</summary>
+        public string[] ServerDefaults { get; set; } = Array.Empty<string>();
+
+        /// <summary>Array properties (dotted paths) whose order Graph does not keep: compared as sets.</summary>
+        public string[] UnorderedArrays { get; set; } = Array.Empty<string>();
+
+        /// <summary>The properties people tell objects apart by (offered as a match, never used on their own).</summary>
+        public string[] NaturalKey { get; set; } = Array.Empty<string>();
+
+        /// <summary>Properties that hold keys of other objects.</summary>
+        public MtRestoreDependency[] DependsOn { get; set; } = Array.Empty<MtRestoreDependency>();
+
+        /// <summary>Relationships restored with a request per related object.</summary>
+        public MtRestoreChild[] Children { get; set; } = Array.Empty<MtRestoreChild>();
+
+        /// <summary>Property values that block a restore of the object.</summary>
+        public MtRestoreBlockWhen[] BlockWhen { get; set; } = Array.Empty<MtRestoreBlockWhen>();
+
+        /// <summary>How a deleted object is brought back with its key, or null.</summary>
+        public MtRestoreUndelete Undelete { get; set; }
+
+        /// <summary>Most write requests a second for the type (Conditional Access: 1), or 0 for no limit.</summary>
+        public double RateLimitPerSecond { get; set; }
+
+        /// <summary><c>low</c>, <c>medium</c> or <c>high</c>: what a wrong restore of the type can break.</summary>
+        public string Risk { get; set; } = "medium";
+
+        /// <summary>Notes for people and agents: what the recipe does not restore, and why.</summary>
+        public string Notes { get; set; } = string.Empty;
+
+        /// <summary>How Invoke-MtRestoreEval tests the recipe live in a test tenant, or null when it has no live eval.</summary>
+        public MtRestoreEval Eval { get; set; }
+
+        /// <summary>True when the recipe supports the operation.</summary>
+        public bool Supports(string operation) => Array.IndexOf(Operations ?? Array.Empty<string>(), operation) >= 0;
+
+        /// <summary>The path of the object with the key.</summary>
+        public string PathFor(string key) => Singleton ? ItemPath : ItemPath.Replace("{id}", Uri.EscapeDataString(key ?? string.Empty), StringComparison.Ordinal);
+
+        /// <summary>Reads and checks a recipe.</summary>
+        /// <exception cref="FormatException">The JSON is not a valid recipe; the message says what is wrong.</exception>
+        public static MtRestoreRecipe Parse(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) throw new FormatException("A recipe is empty.");
+            MtRestoreRecipe recipe;
+            try
+            {
+                recipe = JsonSerializer.Deserialize<MtRestoreRecipe>(json, Options);
+            }
+            catch (JsonException ex)
+            {
+                throw new FormatException("A recipe is not valid JSON: " + ex.Message, ex);
+            }
+            if (recipe == null) throw new FormatException("A recipe is empty.");
+            recipe.Validate();
+            return recipe;
+        }
+
+        /// <summary>Reads every <c>recipe.json</c> under a folder, keyed by type.</summary>
+        public static Dictionary<string, MtRestoreRecipe> LoadFolder(string root)
+        {
+            var recipes = new Dictionary<string, MtRestoreRecipe>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return recipes;
+            var files = Directory.GetFiles(root, "recipe.json", SearchOption.AllDirectories);
+            Array.Sort(files, StringComparer.Ordinal);
+            foreach (string file in files)
+            {
+                MtRestoreRecipe recipe;
+                try
+                {
+                    recipe = Parse(File.ReadAllText(file));
+                }
+                catch (FormatException ex)
+                {
+                    throw new FormatException(file + ": " + ex.Message, ex);
+                }
+                if (recipes.ContainsKey(recipe.Type)) throw new FormatException(file + ": a second recipe for " + recipe.Type + ".");
+                recipes[recipe.Type] = recipe;
+            }
+            return recipes;
+        }
+
+        private void Validate()
+        {
+            Operations ??= Array.Empty<string>();
+            Permissions ??= Array.Empty<string>();
+            ReadOnly ??= Array.Empty<string>();
+            CreateOnly ??= Array.Empty<string>();
+            AlwaysSend ??= Array.Empty<string>();
+            ServerDefaults ??= Array.Empty<string>();
+            UnorderedArrays ??= Array.Empty<string>();
+            NaturalKey ??= Array.Empty<string>();
+            DependsOn ??= Array.Empty<MtRestoreDependency>();
+            Children ??= Array.Empty<MtRestoreChild>();
+            BlockWhen ??= Array.Empty<MtRestoreBlockWhen>();
+            Notes ??= string.Empty;
+
+            if (string.IsNullOrWhiteSpace(Type) || Type.IndexOf('/') <= 0) throw new FormatException("type must be a catalogue type such as entra/conditional-access-policy.");
+            if (ApiVersion != "v1.0" && ApiVersion != "beta") throw new FormatException(Type + ": apiVersion must be v1.0 or beta.");
+            if (string.IsNullOrWhiteSpace(ListPath) || !ListPath.StartsWith("/", StringComparison.Ordinal)) throw new FormatException(Type + ": listPath must start with /.");
+            if (string.IsNullOrWhiteSpace(ItemPath) || !ItemPath.StartsWith("/", StringComparison.Ordinal)) throw new FormatException(Type + ": itemPath must start with /.");
+            if (!Singleton && ItemPath.IndexOf("{id}", StringComparison.Ordinal) < 0) throw new FormatException(Type + ": itemPath must hold {id}.");
+            if (Operations.Length == 0) throw new FormatException(Type + ": operations is empty.");
+            foreach (string op in Operations)
+            {
+                if (!KnownOperations.Contains(op)) throw new FormatException(Type + ": unknown operation '" + op + "' (update, create, undelete).");
+            }
+            if (Singleton && (Supports("create") || Supports("undelete"))) throw new FormatException(Type + ": a singleton is only updated.");
+            if (Supports("undelete") && (Undelete == null || string.IsNullOrWhiteSpace(Undelete.GetPath) || string.IsNullOrWhiteSpace(Undelete.RestorePath)))
+            {
+                throw new FormatException(Type + ": operation undelete needs undelete.getPath and undelete.restorePath.");
+            }
+            if (Risk != "low" && Risk != "medium" && Risk != "high") throw new FormatException(Type + ": risk must be low, medium or high.");
+            foreach (var d in DependsOn)
+            {
+                if (d == null || string.IsNullOrWhiteSpace(d.Path) || !d.Path.StartsWith("$.", StringComparison.Ordinal)) throw new FormatException(Type + ": every dependsOn needs a path starting $.");
+                if (string.IsNullOrWhiteSpace(d.Type)) throw new FormatException(Type + ": dependsOn " + d.Path + " needs a type.");
+                d.Ignore ??= Array.Empty<string>();
+            }
+            foreach (var b in BlockWhen)
+            {
+                if (b == null || string.IsNullOrWhiteSpace(b.Property) || string.IsNullOrWhiteSpace(b.Value) || string.IsNullOrWhiteSpace(b.Reason))
+                {
+                    throw new FormatException(Type + ": every blockWhen needs property, value and reason.");
+                }
+            }
+            foreach (var c in Children)
+            {
+                if (c == null || string.IsNullOrWhiteSpace(c.Property) || string.IsNullOrWhiteSpace(c.AddPath) || string.IsNullOrWhiteSpace(c.AddBody))
+                {
+                    throw new FormatException(Type + ": every child needs property, addPath and addBody.");
+                }
+            }
+            Eval?.Validate(this);
+        }
+    }
+}

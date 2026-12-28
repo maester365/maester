@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "graph/planner-tenant-settings",
+  "displayName": "Planner tenant settings",
+  "service": "graph",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "tasks",
+    "path": "/taskAPI/tenantAdminSettings/Settings",
+    "singleton": true,
+    "query": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Tasks.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "O365OrgSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

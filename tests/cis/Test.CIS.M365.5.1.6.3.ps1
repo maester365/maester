@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the guest invite settings in the authorization policy and passes when invitations can be sent only by administrators and users with the Guest Inviter role, or by no one.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.6.3, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.6.3, L2)
 
     .EXAMPLE
         Test-MtCisGuestInvitationsLimited

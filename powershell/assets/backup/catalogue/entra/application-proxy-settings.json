@@ -1,0 +1,46 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/application-proxy-settings",
+  "displayName": "Application proxy settings",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/onPremisesPublishingProfiles/applicationProxy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Directory.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/onpremisespublishingprofile?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/onPremisesPublishingProfiles/applicationProxy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADOnPremisesPublishingProfilesSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

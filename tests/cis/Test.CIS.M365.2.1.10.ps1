@@ -4,8 +4,8 @@
         Checks the applicable CIS DMARC requirement for each accepted domain.
 
     .DESCRIPTION
-        Looks up the DMARC record that applies to each accepted domain, falling back to the organisational domain when the domain has no valid record, including a malformed record. Sending domains require quarantine or reject, 100 percent coverage, and mailto aggregate (rua) and forensic (ruf) report addresses. Domains listed in the ParkedDomains parameter require a valid record with p=reject. Every other domain gets the sending-domain audit.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.10, L1)
+        Looks up the DMARC record that applies to each accepted domain, falling back to the organisational domain when the domain has no valid record, including a malformed record. Sending domains require quarantine or reject, 100 percent coverage, and a mailto aggregate (rua) report address; forensic (ruf) reports are optional in CIS v8. Domains listed in the ParkedDomains parameter require a valid record with p=reject. Every other domain gets the sending-domain audit.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.10, L1)
 
     .EXAMPLE
         Test-MtCisDmarcRecordsPublished
@@ -84,7 +84,7 @@
                 'Policy is quarantine or reject' = $policy -in @('quarantine', 'reject')
                 'Applies to 100 percent' = $null -eq $dmarc -or $dmarc.percentage -eq 100 -or $null -eq $dmarc.percentage
                 'Aggregate reports (rua)' = @($dmarc.reportAggregate | Where-Object { $_.mailAddress }).Count -gt 0
-                'Forensic reports (ruf)' = @($dmarc.reportForensic | Where-Object { $_.mailAddress }).Count -gt 0
+                # CIS v8 dropped forensic (ruf) reports from the audit: the tag is optional.
             }
         }
         $failedChecks = @($checks.GetEnumerator() | Where-Object { -not $_.Value } | ForEach-Object { $_.Key })

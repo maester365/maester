@@ -23,6 +23,7 @@ batching and the session cache behave as they do against a tenant. It is off unl
 | --- | --- |
 | `Enable-MtGraphFixture -Mode Record -Path <folder> -Scenario <name>` | Sends requests to Graph as usual and writes every response to `<folder>/<name>`, sanitised. |
 | `Enable-MtGraphFixture -Mode Replay -Path <folder> -Scenario <name>` | Answers every Graph request from `<folder>/<name>`. Nothing is sent. |
+| `Enable-MtGraphFixture -Mode Emulate -Path <folder> -Scenario <name>` | Answers from an in-memory tenant, seeded from `<folder>/<name>/live.json`, that remembers writes. Nothing is sent. |
 | `Disable-MtGraphFixture` | Turns record or replay off, and updates the index of a recording. |
 | `Get-MtGraphFixtureStatus` | Shows the mode, and the requests that had no fixture. |
 | `New-MtGraphFixture` | Writes a hand-made fixture with the file name replay looks for. |
@@ -108,6 +109,31 @@ Only Microsoft Graph is recorded. In replay:
 - Maester Packs and Pester-format custom tests that call `Get-MgContext` or `Invoke-MgGraphRequest` themselves see
   the real Graph SDK, not the recorded connection. Their calls to `Invoke-MtGraphRequest` are replayed.
 - DNS lookups (SPF, DKIM, DMARC tests) are not recorded.
+
+## Emulate a tenant that remembers writes
+
+Replay answers each request with the file recorded for it, so a write changes nothing. Tests that change the tenant,
+such as the [offline restore evals](../backup/restore.md#offline-restore-evals), use `-Mode Emulate` instead: an
+in-memory tenant, seeded from the scenario's `live.json`, that knows every type of the
+[backup catalogue](../backup/catalogue.md) at its Graph path.
+
+```powershell
+Enable-MtGraphFixture -Mode Emulate -Path ./powershell/tests/fixtures/restore/entra/group -Scenario r2-one-property
+Invoke-MtGraphRequest -RelativeUri 'groups/fa4efa4e-0000-4000-8000-00000000d001'
+(Get-MtGraphFixtureStatus).Requests | Format-Table Method, Path, Status
+```
+
+GET reads objects (`$select` and a `displayName eq '...'` filter apply), POST to a collection adds an object with a
+new fake id, PATCH merges top-level properties, DELETE moves an object to the recycle bin, the restore recipe's
+undelete path brings it back, and members and owners are lists of ids added with `POST .../$ref`. `faults` in
+`live.json` answer chosen requests with an error status, to test retries and failures. `Requests` in
+`Get-MtGraphFixtureStatus` lists every request with its status, and `Missing` every path the emulated tenant does not
+know. Such a request fails with the missing-fixture error, not a 404, so a test cannot mistake it for an object that
+does not exist. Batches are answered request by request.
+
+A restore against the emulated tenant still writes its plan, journal and lineage to the backup store, as against a
+real tenant, so use a throwaway store for each run: the offline restore evals build one from the scenario's
+`backup.json` in the test's temporary folder (`Write-ScenarioSnapshot` in `RestoreScenarios.Tests.ps1`).
 
 ## How a fixture set is laid out
 

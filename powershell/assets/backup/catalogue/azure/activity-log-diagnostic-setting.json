@@ -1,0 +1,37 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/activity-log-diagnostic-setting",
+  "displayName": "Activity log diagnostic setting",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Insights/diagnosticSettings",
+    "singleton": false,
+    "query": {
+      "api-version": "2021-05-01-preview"
+    },
+    "scope": [
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Where each subscription sends its activity log."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

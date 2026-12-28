@@ -4,9 +4,9 @@ Entra ID Protection rates a user's risk and tracks a risk state for each flagged
 
 This check reports users whose risk level is **high** and whose risk state is still active and unremediated (`atRisk` or `confirmedCompromised`). States that represent a handled flag (`remediated`, `dismissed`, `confirmedSafe`, `none`) are not reported. The check reads risk only and never changes a user's risk state.
 
-If a reported user holds a privileged directory role, active or PIM-eligible, the result lists the role and shows that entry first, since a compromised admin account puts the whole tenant at risk.
+If a reported user holds a privileged directory role, active or PIM-eligible, directly or as a member of a role-assignable group, the result lists the role and shows that entry first, since a compromised admin account puts the whole tenant at risk. Group membership that is only eligible through PIM for Groups is not read.
 
-The check needs the Microsoft Graph permission `IdentityRiskyUser.Read.All`, which Maester does not request by default. Without it the check is skipped. Connect with `Connect-Maester -IncludePreview`, or grant the permission to the app registration that runs Maester.
+The check needs the Microsoft Graph permission `IdentityRiskyUser.Read.All`, which Maester does not request by default. Without it the check is skipped. To identify privileged users, it also reads directory roles, which needs `RoleManagement.Read.Directory` or `RoleManagement.Read.All`, and the members of role-assignable groups, which needs `GroupMember.Read.All` or `Directory.Read.All`. If those reads fail, the users are still reported with a note. Connect with `Connect-Maester -IncludePreview`, or grant the permission to the app registration that runs Maester.
 
 A companion check, MT.1261, reports on medium-risk users. This check is about the outcome (users actually left unremediated). It is complementary to MT.1253, which checks that a Conditional Access policy requiring risk remediation is in place; one checks the control, this one checks the result.
 

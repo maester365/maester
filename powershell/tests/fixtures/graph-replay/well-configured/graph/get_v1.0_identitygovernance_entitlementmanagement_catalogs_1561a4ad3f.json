@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/identitygovernance/entitlementmanagement/catalogs?$select=id,displayName",
+    "key": "GET v1.0/identitygovernance/entitlementmanagement/catalogs?$select=id,displayName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "Administration",
+          "id": "fa4efa4e-0000-4000-8000-000000001314"
+        }
+      ]
+    }
+  }
+}

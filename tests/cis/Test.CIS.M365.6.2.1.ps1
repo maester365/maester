@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that no enabled transport rule that is not in audit mode redirects mail outside the accepted domains, and that every returned outbound spam policy has automatic forwarding disabled. The default policy must be present to pass.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.2.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.2.1, L1)
 
     .EXAMPLE
         Test-MtCisMailForwardingBlocked
@@ -67,7 +67,12 @@
                     $recipient = $recipientCache[$recipientAddress]
                 }
                 else {
-                    $recipient = Get-Recipient -Identity $recipientAddress -ErrorAction SilentlyContinue | Select-Object -First 1
+                    # A name that is not a recipient is kept as written, as before.
+                    $recipient = try {
+                        Invoke-MtExoCommand -Command Get-Recipient -Parameters @{ Identity = $recipientAddress } | Select-Object -First 1
+                    } catch {
+                        $null
+                    }
                     $recipientCache[$recipientAddress] = $recipient
                 }
                 $recipientAddress = if ($recipient.ExternalEmailAddress) {

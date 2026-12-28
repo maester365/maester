@@ -1,0 +1,66 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/domain",
+  "displayName": "Domain",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/domains",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [
+    {
+      "property": "federationConfiguration",
+      "path": "/domains/{id}/federationConfiguration",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": [
+        "Request_ResourceNotFound"
+      ]
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Domain.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/domains"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/domains/{id}"
+    },
+    "notes": "A new domain must be verified (POST /domains/{id}/verify) before it can be used."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADDomain",
+    "AADDomainFederation"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "cipp",
+    "maester"
+  ]
+}

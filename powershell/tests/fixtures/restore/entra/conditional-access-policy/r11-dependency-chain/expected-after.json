@@ -1,0 +1,46 @@
+[
+  {
+    "type": "entra/named-location-policy",
+    "key": "fa4efa4e-eeee-4000-8000-000000000001",
+    "object": {
+      "displayName": "Contoso office"
+    }
+  },
+  {
+    "type": "entra/conditional-access-policy",
+    "key": "fa4efa4e-eeee-4000-8000-000000000002",
+    "object": {
+      "state": "enabledForReportingButNotEnforced",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [],
+          "includeGroups": [],
+          "excludeGroups": [
+            "fa4efa4e-0000-4000-8000-00000000d001"
+          ]
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": []
+        },
+        "locations": {
+          "includeLocations": [
+            "All"
+          ],
+          "excludeLocations": [
+            "fa4efa4e-eeee-4000-8000-000000000001"
+          ]
+        },
+        "clientAppTypes": [
+          "exchangeActiveSync",
+          "other"
+        ]
+      }
+    }
+  }
+]

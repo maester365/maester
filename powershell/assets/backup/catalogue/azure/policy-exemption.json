@@ -1,0 +1,39 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/policy-exemption",
+  "displayName": "Policy exemption",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/policyExemptions",
+    "singleton": false,
+    "query": {
+      "$filter": "atExactScope()",
+      "api-version": "2022-07-01-preview"
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "properties.displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Exemptions from policy assignments made at each management group and subscription, with their category and expiry."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

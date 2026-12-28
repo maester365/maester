@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the device registration policy and passes when the maximum number of devices that a user can have in Microsoft Entra ID is set and does not exceed the allowed maximum.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.4.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.4.2, L1)
 
     .EXAMPLE
         Test-MtCisMaximumDevicesPerUser

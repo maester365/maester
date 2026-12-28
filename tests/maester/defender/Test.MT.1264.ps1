@@ -23,7 +23,7 @@
         $snapshot = @($snapshotResponse.value) | Select-Object -First 1
         $profiles = @(Invoke-MtGraphRequest -RelativeUri 'security/secureScoreControlProfiles')
     } catch {
-        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+        if ($_.Exception.Message -match '(?i)403|Forbidden|Authorization_RequestDenied') {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return
         }
@@ -90,6 +90,13 @@
             # The service (MDO, AzureAD, EXO...) and category (Apps, Identity...) as tags, so -Tag can pick
             # out one service's actions.
             Tag      = @(@($controlProfile.service, $controlProfile.controlCategory) | Where-Object { $_ } | Select-Object -Unique)
+            # The action's ID as tests/secure-score/frameworks/secure-score.json writes it (the profile id; the
+            # instance ID can differ, see ConvertTo-MtSecureScoreInstanceId) and its points. The report links this
+            # row to the tests that name secure-score:<id> in their Control, and shows the points beside the link.
+            Fields   = [ordered]@{
+                SecureScoreAction = [string]$controlProfile.id
+                SecureScorePoints = "$([double]$controlScore.score) of $([double]$controlProfile.maxScore)"
+            }
             Data     = [pscustomobject]@{
                 ControlScore = $controlScore
                 Profile      = $controlProfile

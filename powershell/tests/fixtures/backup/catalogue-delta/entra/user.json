@@ -1,0 +1,36 @@
+{
+  "type": "entra/user",
+  "displayName": "User",
+  "service": "entra",
+  "tier": "directory",
+  "category": "Users",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/users",
+    "singleton": false,
+    "select": ["id", "userPrincipalName", "displayName", "onPremisesSyncEnabled"],
+    "expand": ["manager($select=id)"],
+    "filter": null,
+    "headers": null,
+    "top": 999,
+    "cloudOnly": { "property": "onPremisesSyncEnabled" },
+    "delta": { "select": ["manager"], "incremental": true }
+  },
+  "key": "id",
+  "name": "userPrincipalName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": ["$.manager.id"],
+  "permissions": ["User.Read.All"],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/user",
+    "create": { "method": "POST", "path": "/users" },
+    "update": { "method": "PATCH", "path": "/users/{id}" },
+    "notes": "A directory-tier type for Maester's tests of delta reads: the delta link from /users/delta?$deltatoken=latest, and incremental runs."
+  },
+  "enabled": true,
+  "m365dsc": ["AADUser"],
+  "learnedFrom": ["m365dsc"]
+}

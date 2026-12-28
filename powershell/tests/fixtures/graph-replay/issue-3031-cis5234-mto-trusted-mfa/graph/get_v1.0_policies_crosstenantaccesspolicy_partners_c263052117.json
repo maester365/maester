@@ -1,0 +1,21 @@
+{
+  "note": "Partner cross-tenant access policy.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/crosstenantaccesspolicy/partners",
+    "key": "GET v1.0/policies/crosstenantaccesspolicy/partners"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "tenantId": "fa4efa4e-0000-4000-8000-0000000f0001",
+          "inboundTrust": {
+            "isMfaAccepted": true
+          }
+        }
+      ]
+    }
+  }
+}

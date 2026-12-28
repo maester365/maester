@@ -1,0 +1,108 @@
+{
+  "note": "MT.1290 passes: no foreign service principal holds a sign-in credential.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals?$select=id,appId,displayName,appOwnerOrganizationId,servicePrincipalType,preferredSingleSignOnMode,preferredTokenSigningKeyThumbprint,passwordCredentials,keyCredentials",
+    "key": "GET v1.0/serviceprincipals?$select=id,appId,displayName,appOwnerOrganizationId,servicePrincipalType,preferredSingleSignOnMode,preferredTokenSigningKeyThumbprint,passwordCredentials,keyCredentials"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "appId": "fa4efa4e-0000-4000-8000-000000002001",
+          "appOwnerOrganizationId": "fa4efa4e-0000-4000-8000-0000000000f1",
+          "displayName": "Fabrikam CRM",
+          "id": "fa4efa4e-0000-4000-8000-000000001001",
+          "keyCredentials": [],
+          "passwordCredentials": [],
+          "preferredSingleSignOnMode": null,
+          "preferredTokenSigningKeyThumbprint": null,
+          "servicePrincipalType": "Application"
+        },
+        {
+          "appId": "fa4efa4e-0000-4000-8000-000000002002",
+          "appOwnerOrganizationId": "fa4efa4e-0000-4000-8000-0000000000f1",
+          "displayName": "Fabrikam Expenses (SAML)",
+          "id": "fa4efa4e-0000-4000-8000-000000001002",
+          "keyCredentials": [
+            {
+              "customKeyIdentifier": "+k76TgAAAAAAAAAAAAAAAAASkAE=",
+              "displayName": "CN=Microsoft Azure Federated SSO Certificate",
+              "endDateTime": "2099-01-01T00:00:00Z",
+              "keyId": "fa4efa4e-0000-4000-8000-000000003002",
+              "startDateTime": "2026-01-01T00:00:00Z",
+              "type": "AsymmetricX509Cert",
+              "usage": "Sign"
+            },
+            {
+              "customKeyIdentifier": "+k76TgAAAAAAAAAAAAAAAAASkAE=",
+              "displayName": "CN=Microsoft Azure Federated SSO Certificate",
+              "endDateTime": "2099-01-01T00:00:00Z",
+              "keyId": "fa4efa4e-0000-4000-8000-000000003003",
+              "startDateTime": "2026-01-01T00:00:00Z",
+              "type": "AsymmetricX509Cert",
+              "usage": "Verify"
+            }
+          ],
+          "passwordCredentials": [
+            {
+              "customKeyIdentifier": "+k76TgAAAAAAAAAAAAAAAAASkAE=",
+              "displayName": null,
+              "endDateTime": "2099-01-01T00:00:00Z",
+              "hint": null,
+              "keyId": "fa4efa4e-0000-4000-8000-000000003001",
+              "secretText": null,
+              "startDateTime": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "preferredSingleSignOnMode": "saml",
+          "preferredTokenSigningKeyThumbprint": "FA4EFA4E00000000000000000000000000129001",
+          "servicePrincipalType": "Application"
+        },
+        {
+          "appId": "fa4efa4e-0000-4000-8000-000000002003",
+          "appOwnerOrganizationId": "fa4efa4e-0000-4000-8000-0000000000f2",
+          "displayName": "contoso-automation",
+          "id": "fa4efa4e-0000-4000-8000-000000001003",
+          "keyCredentials": [
+            {
+              "customKeyIdentifier": "FA4EFA4E0000000000000000000000000000ABCD",
+              "displayName": "CN=contoso-automation",
+              "endDateTime": "2099-01-01T00:00:00Z",
+              "keyId": "fa4efa4e-0000-4000-8000-000000003004",
+              "startDateTime": "2026-01-01T00:00:00Z",
+              "type": "AsymmetricX509Cert",
+              "usage": "Verify"
+            }
+          ],
+          "passwordCredentials": [],
+          "preferredSingleSignOnMode": null,
+          "preferredTokenSigningKeyThumbprint": null,
+          "servicePrincipalType": "ManagedIdentity"
+        },
+        {
+          "appId": "fa4efa4e-0000-4000-8000-000000002004",
+          "appOwnerOrganizationId": "fa4efa4e-0000-4000-8000-000000000000",
+          "displayName": "Contoso HR Sync",
+          "id": "fa4efa4e-0000-4000-8000-000000001004",
+          "keyCredentials": [],
+          "passwordCredentials": [
+            {
+              "customKeyIdentifier": null,
+              "displayName": "HR sync secret",
+              "endDateTime": "2099-01-01T00:00:00Z",
+              "hint": "abc",
+              "keyId": "fa4efa4e-0000-4000-8000-000000003005",
+              "secretText": null,
+              "startDateTime": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "preferredSingleSignOnMode": null,
+          "preferredTokenSigningKeyThumbprint": null,
+          "servicePrincipalType": "Application"
+        }
+      ]
+    }
+  }
+}
