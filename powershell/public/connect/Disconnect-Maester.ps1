@@ -24,7 +24,8 @@
    [CmdletBinding()]
    param()
 
-   function Remove-ConnectedService ([string[]] $ServiceName) {
+   $forgetService = {
+      param([string[]] $ServiceName)
       $__MtSession.Connections = @($__MtSession.Connections | Where-Object { $_ -notin $ServiceName })
    }
 
@@ -34,7 +35,7 @@
       Write-Verbose -Message "Disconnecting from Microsoft Azure."
       try {
          Disconnect-AzAccount -ErrorAction Stop | Out-Null
-         Remove-ConnectedService 'Azure', 'Dataverse'
+         & $forgetService 'Azure', 'Dataverse'
       } catch {
          Write-Verbose "Disconnect-AzAccount encountered an error: $($_.Exception.Message)"
       }
@@ -45,7 +46,7 @@
       try {
          # Without -Confirm:$false the command asks for confirmation, which hangs an unattended run.
          Disconnect-ExchangeOnline -Confirm:$false -ErrorAction Stop
-         Remove-ConnectedService 'ExchangeOnline', 'SecurityCompliance'
+         & $forgetService 'ExchangeOnline', 'SecurityCompliance'
       } catch {
          Write-Warning "Disconnect-ExchangeOnline encountered an error: $($_.Exception.Message)"
       }
@@ -54,23 +55,23 @@
       Write-Verbose -Message "Disconnecting from SharePoint Online (PnP)."
       try {
          Disconnect-PnPOnline -ErrorAction Stop
-         Remove-ConnectedService 'SharePointOnline'
+         & $forgetService 'SharePointOnline'
       } catch {
          Write-Verbose "Disconnect-PnPOnline encountered an error: $($_.Exception.Message)"
       }
-      $__MtSession.SpoCache = @{}
    }
 
    if ($__MtSession.Connections -contains "Teams") {
       Write-Verbose -Message "Disconnecting from Microsoft Teams."
       try {
          Disconnect-MicrosoftTeams -ErrorAction Stop
-         Remove-ConnectedService 'Teams'
+         & $forgetService 'Teams'
       } catch {
          Write-Warning "Disconnect-MicrosoftTeams encountered an error: $($_.Exception.Message)"
       }
    }
 
+   $__MtSession.SpoCache = @{}
    $__MtSession.TeamsCache = @{}
    $__MtSession.ServiceTokens = @{}
    $__MtSession.ServiceCache = @{}
@@ -90,7 +91,7 @@
          Write-Verbose -Message 'Disconnecting from Azure DevOps.'
          Disconnect-ADOPS -ErrorAction Stop
       }
-      Remove-ConnectedService 'AzureDevOps'
+      & $forgetService 'AzureDevOps'
    } catch {
       Write-Warning "Disconnect-ADOPS encountered an error: $($_.Exception.Message)"
    } finally {
@@ -104,7 +105,7 @@
        Clear-MtADCache
    }
 
-   Remove-ConnectedService 'ActiveDirectory'
+   & $forgetService 'ActiveDirectory'
 
    Write-Verbose -Message "Disconnecting from GitHub."
    Disconnect-MtGitHub
@@ -119,7 +120,7 @@
    foreach ($name in $remaining) {
       if (-not $services.ContainsKey($name)) {
          # No installed pack can retry this disconnect.
-         Remove-ConnectedService $name
+         & $forgetService $name
          continue
       }
       if (-not $services[$name].ContainsKey('Pack')) { continue }
@@ -127,7 +128,7 @@
       Write-Verbose -Message "Disconnecting from $name."
       try {
          $null = Invoke-MtPackConnector -Service $name -Function Disconnect -ErrorAction Stop
-         Remove-ConnectedService $name
+         & $forgetService $name
       } catch {
          # Keep only the name for a retry. The error may contain secrets.
          if ($name -notin $__MtSession.Connections) { $__MtSession.Connections += $name }
@@ -135,12 +136,13 @@
       }
    }
    $__MtSession.PackConnections = @{}
-   foreach ($name in $failedPacks) {
-      Write-Warning "The connector of $name failed to disconnect."
-   }
 
    # A previous connection may have populated the Exchange cache even if the current service list omits it.
    Clear-MtExoCache
 
    $__MtSession.ConnectionSummary = @()
+
+   foreach ($name in $failedPacks) {
+      Write-Warning "The connector of $name failed to disconnect."
+   }
 }
