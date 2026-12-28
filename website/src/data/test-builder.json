@@ -8613,6 +8613,16 @@
           ]
         },
         {
+          "id": "MS.EXO.4.4",
+          "tests": [
+            "CISA.MS.EXO.4.4"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SI-4(5)"
+          ]
+        },
+        {
           "id": "MS.EXO.5.1",
           "tests": [
             "CISA.MS.EXO.5.1"
@@ -21080,7 +21090,7 @@
     {
       "name": "AllDomains",
       "type": "switch",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "AllowedForwardingDomains",

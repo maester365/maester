@@ -323,4 +323,113 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
             $script:testResultMarkdown | Should -Be $strictMarkdown
         }
     }
+
+    Describe 'CISA.MS.EXO.4.4' {
+        BeforeAll {
+            Use-MtModuleFunction -Name Test-MtCisaDmarcReport
+        }
+
+        BeforeEach {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'agency.gov')
+            $script:validRecord = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:aggregate@provider.example; ruf=mailto:failure@provider.example;'
+            Mock -ModuleName Maester Get-MailAuthenticationRecord { throw 'Unexpected legacy DNS lookup' }
+        }
+
+        It 'accepts an external reporting service and lists the two destinations separately' {
+            $script:dnsAnswers['_dmarc.agency.gov'] = $script:validRecord
+
+            Test-MtCisaDmarcReport | Should -BeTrue
+
+            $script:testResultMarkdown | Should -Match '^Well done\.'
+            $script:testResultMarkdown | Should -Match 'aggregate\\@provider\.example[^|]*\|[^|]*failure\\@provider\.example'
+        }
+
+        It 'accepts a monitoring policy, whitespace, case variations, and report size limits' {
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=none; RUA = mailto:ops@agency.gov!5m, MAILTO:reports@dmarc.cyber.dhs.gov!100; RUF=mailto:ops@agency.gov!2k'
+            Test-MtCisaDmarcReport | Should -BeTrue
+        }
+
+        It 'fails with <Case>' -ForEach @(
+            @{ Case = 'no agency aggregate address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov; ruf=mailto:ops@agency.gov' }
+            @{ Case = 'two copies of the CISA address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:REPORTS@dmarc.cyber.dhs.gov!12m; ruf=mailto:ops@agency.gov' }
+            @{ Case = 'no CISA aggregate address'; Tags = 'rua=mailto:a@agency.gov,mailto:b@agency.gov; ruf=mailto:ops@agency.gov' }
+            @{ Case = 'no failure address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:a@agency.gov' }
+            @{ Case = 'a different tag containing ruf'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:a@agency.gov; x-ruf=mailto:b@agency.gov' }
+            @{ Case = 'a malformed mail address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:a@agency.gov; ruf=mailto:@agency.gov' }
+            @{ Case = 'an unrelated URI'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,https://a@agency.gov; ruf=mailto:b@agency.gov' }
+        ) {
+            $script:dnsAnswers['_dmarc.agency.gov'] = "v=DMARC1; p=reject; $Tags"
+            Test-MtCisaDmarcReport | Should -BeFalse
+            $script:testResultMarkdown | Should -Match 'agency\.gov \| ❌ Fail'
+        }
+
+        It 'does not combine tags from different accepted domains' {
+            $script:acceptedDomains += New-TestAcceptedDomain -DomainName 'parked.example'
+            $script:dnsAnswers['_dmarc.agency.gov'] = 'v=DMARC1; p=reject; rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:ops@agency.gov'
+            $script:dnsAnswers['_dmarc.parked.example'] = 'v=DMARC1; p=reject; ruf=mailto:ops@agency.gov'
+
+            Test-MtCisaDmarcReport | Should -BeFalse
+            $script:testResultMarkdown | Should -Match 'agency\.gov \| ❌ Fail'
+            $script:testResultMarkdown | Should -Match 'parked\.example \| ❌ Fail'
+        }
+
+        It 'uses the parent record once, reports a failed lookup and omits the coexistence domain' {
+            $script:acceptedDomains += New-TestAcceptedDomain -DomainName 'mail.agency.gov'
+            $script:acceptedDomains += New-TestAcceptedDomain -DomainName 'agency.mail.onmicrosoft.com' -IsCoexistenceDomain $true
+            $script:dnsAnswers['_dmarc.mail.agency.gov'] = New-TestLookup -Name '_dmarc.mail.agency.gov' -Status Error -Message 'Timed out'
+            $script:dnsAnswers['_dmarc.agency.gov'] = $script:validRecord
+
+            Test-MtCisaDmarcReport | Should -BeTrue
+            @($script:dnsQueries | Where-Object { $_ -eq '_dmarc.agency.gov' }) | Should -HaveCount 1
+            $script:dnsQueries | Should -Not -Contain '_dmarc.agency.mail.onmicrosoft.com'
+            $script:testResultMarkdown | Should -Match 'mail\.agency\.gov \| ✅ Pass \| Traditional DNS \| \\_dmarc\.agency\.gov'
+            $script:testResultMarkdown | Should -Match 'Timed out'
+        }
+
+        It 'checks non-government domains only when requested if no .gov domain exists' {
+            $script:acceptedDomains = @(New-TestAcceptedDomain -DomainName 'agency.example')
+            $script:dnsAnswers['_dmarc.agency.example'] = $script:validRecord
+            Test-MtCisaDmarcReport | Should -BeNullOrEmpty
+            $script:skippedBecause | Should -Be 'NotDotGovDomain'
+            $script:dnsQueries | Should -HaveCount 0
+            Test-MtCisaDmarcReport -AllDomains | Should -BeTrue
+        }
+
+        It 'fails when no applicable DMARC record exists' {
+            Test-MtCisaDmarcReport | Should -BeFalse
+            $script:testResultMarkdown | Should -Match 'No applicable DMARC record'
+        }
+
+        It 'fails with multiple records and no parent record' {
+            $script:dnsAnswers['_dmarc.agency.gov'] = @($script:validRecord, $script:validRecord)
+            Test-MtCisaDmarcReport | Should -BeFalse
+            $script:testResultMarkdown | Should -Match 'more than one DMARC record'
+        }
+
+        It 'skips when no resolver is available' {
+            $script:dnsAnswers['_dmarc.agency.gov'] = New-TestLookup -Name '_dmarc.agency.gov' -Status NotAvailable
+            Test-MtCisaDmarcReport | Should -BeNullOrEmpty
+            $script:skippedBecause | Should -Be 'NotSupported'
+        }
+
+        It 'reports an error when the DNS lookup fails and no parent record is available' {
+            $script:dnsAnswers['_dmarc.agency.gov'] = New-TestLookup -Name '_dmarc.agency.gov' -Status Error -Message 'Timed out'
+            { Test-MtCisaDmarcReport } | Should -Throw '*Timed out*'
+        }
+
+        It 'skips an Exchange read denied with HTTP <_>' -ForEach @(401, 403) {
+            $script:httpStatus = $_
+            Mock -ModuleName Maester Get-MtExo {
+                throw [Net.Http.HttpRequestException]::new('Denied', $null, [Net.HttpStatusCode]$script:httpStatus)
+            }
+            Test-MtCisaDmarcReport | Should -BeNullOrEmpty
+            $script:skippedBecause | Should -Be 'NotAuthorized'
+            $script:dnsQueries | Should -HaveCount 0
+        }
+
+        It 'preserves a service error from Exchange' {
+            Mock -ModuleName Maester Get-MtExo { throw [Net.Http.HttpRequestException]::new('Unavailable', $null, [Net.HttpStatusCode]503) }
+            { Test-MtCisaDmarcReport } | Should -Throw '*Unavailable*'
+        }
+    }
 }
