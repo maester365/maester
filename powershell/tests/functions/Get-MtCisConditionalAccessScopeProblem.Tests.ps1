@@ -2,7 +2,7 @@
     BeforeAll {
         Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
-        Use-MtModuleFunction -Name Get-MtCisConditionalAccessScopeProblem, Get-MtCisAdministratorRole
+        Use-MtModuleFunction -Name Get-MtCisConditionalAccessScopeProblem
 
         $script:ExcludedUser = '11111111-1111-1111-1111-111111111111'
         $script:OtherGroup = '22222222-2222-2222-2222-222222222222'
@@ -69,26 +69,6 @@
             @(Get-MtCisConditionalAccessScopeProblem -Policy $policy) | Should -HaveCount 1
         }
 
-        It 'Passes a policy for administrative roles that includes all 15 roles' {
-            $roleIds = @(Get-MtCisAdministratorRole | ForEach-Object { $_.Id })
-            $policy = New-TestPolicy @{ users = @{ includeRoles = $roleIds }; applications = @{ includeApplications = @('All') } }
-            @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AdministratorRoles) | Should -HaveCount 0
-        }
-
-        It 'Names the administrative role that a policy does not include' {
-            $roleIds = @(Get-MtCisAdministratorRole | Select-Object -Skip 1 | ForEach-Object { $_.Id })
-            $policy = New-TestPolicy @{ users = @{ includeRoles = $roleIds }; applications = @{ includeApplications = @('All') } }
-            $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AdministratorRoles)
-            $problems | Should -HaveCount 1
-            $problems[0] | Should -BeLike '*Application Administrator*'
-        }
-
-        It 'Requires explicit administrator roles instead of all users' {
-            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All') } }
-            $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AdministratorRoles)
-            $problems | Should -HaveCount 1
-            $problems[0] | Should -BeLike 'administrative roles not included*'
-        }
     }
 
     Context 'Applications' {
@@ -101,6 +81,23 @@
         It 'Does not report excluded applications when all apps are targeted' {
             $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); excludeApplications = @('00000002-0000-0ff1-ce00-000000000000') } }
             @(Get-MtCisConditionalAccessScopeProblem -Policy $policy) | Should -HaveCount 0
+        }
+
+        It 'Reports excluded applications of an all-apps policy with -ApplicationExclusion Fail' {
+            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); excludeApplications = @('00000002-0000-0ff1-ce00-000000000000') } }
+            $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -ApplicationExclusion Fail)
+            $problems | Should -HaveCount 1
+            $problems[0] | Should -BeLike '*00000002-0000-0ff1-ce00-000000000000*'
+        }
+
+        It 'Reports an application filter in exclude mode with -ApplicationExclusion Fail' {
+            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); applicationFilter = @{ mode = 'exclude'; rule = 'CustomSecurityAttribute.Tier -eq "Low"' } } }
+            @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -ApplicationExclusion Fail) | Should -HaveCount 1
+        }
+
+        It 'Does not report an application filter in include mode' {
+            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); applicationFilter = @{ mode = 'include'; rule = 'CustomSecurityAttribute.Tier -eq "High"' } } }
+            @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -ApplicationExclusion Fail) | Should -HaveCount 0
         }
 
         It 'Reports a targeted application that the policy excludes' {

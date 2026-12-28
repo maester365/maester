@@ -7,7 +7,7 @@
     -Tag, -TestId and the typed selectors (-Product, -Feature, -Area, -Severity, -Suite) replace the config
     lists, and so does -Pack; -ExcludeTag, -ExcludeTestId and -ExcludeProduct add to them; the include switches are true
     when either source sets them. A product named by an alias, such as Entra ID, becomes its key, in -Product and
-    -ExcludeProduct alike.
+    -ExcludeProduct alike. Exact retired AD schema IDs resolve to their registered replacements.
 
     .EXAMPLE
     Resolve-MtSelection -RunConfig $config -BoundParameters $PSBoundParameters
@@ -54,8 +54,8 @@
     [pscustomobject]@{
         Tag                = @(if ($Tag) { $Tag } else { $s.Tag })
         ExcludeTag         = @(@($s.ExcludeTag) + @($ExcludeTag) | Where-Object { $_ } | Select-Object -Unique)
-        TestId             = @(if ($TestId) { $TestId } else { $s.TestId })
-        ExcludeTestId      = @(@($s.ExcludeTestId) + @($ExcludeTestId) | Where-Object { $_ } | Select-Object -Unique)
+        TestId             = @(Resolve-MtLegacyADSchemaSelectionId -Pattern @(if ($TestId) { $TestId } else { $s.TestId }))
+        ExcludeTestId      = @(Resolve-MtLegacyADSchemaSelectionId -Pattern (@($s.ExcludeTestId) + @($ExcludeTestId)))
         Product            = [string[]]@($products)
         ExcludeProduct     = [string[]]@($excludeProducts | Select-Object -Unique)
         Feature            = [string[]]@(& $selector $Feature 'Feature')
@@ -323,8 +323,11 @@ function Get-MtPesterSelectionPlan {
         }
     }
 
-    # IDs named by the user that match no test. Wildcards and family instances are never unknown.
-    $named = @($Selection.TestId) + @($Selection.ExcludeTestId) + @($enabledRows.Keys)
+    # IDs named by the user that match no test. Wildcards and family instances are never unknown. Every
+    # TestSettings row counts, not only those with Enabled: a Severity-only row for a renumbered or retired
+    # ID would otherwise be ignored without a word.
+    $settingIds = @($RunConfig.TestSettings | Where-Object { $null -ne $_ -and $_.Id } | ForEach-Object { [string]$_.Id })
+    $named = @($Selection.TestId) + @($Selection.ExcludeTestId) + $settingIds
     $unknown = foreach ($id in ($named | Where-Object { $_ -and -not $_.Contains('*') } | Select-Object -Unique)) {
         if ($knownIds.Contains($id)) { continue }
         if ($familyParents | Where-Object { $id -eq $_ -or $id -like "$_.*" }) { continue }

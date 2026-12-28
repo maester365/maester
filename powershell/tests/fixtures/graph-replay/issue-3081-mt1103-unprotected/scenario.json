@@ -1,0 +1,14 @@
+{
+  "name": "issue-3081-mt1103-unprotected",
+  "description": "A single Intune role assignment grants access to an unprotected group.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1103": "Failed"
+  }
+}

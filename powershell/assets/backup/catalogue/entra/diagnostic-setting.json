@@ -1,0 +1,36 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/diagnostic-setting",
+  "displayName": "Diagnostic setting",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/providers/microsoft.aadiam/diagnosticSettings",
+    "singleton": false,
+    "query": {
+      "api-version": "2017-04-01-preview"
+    }
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Where Entra ID sends its sign-in and audit logs (Log Analytics, storage, event hub). Deleting these stops the logs reaching the SIEM. Needs a role that reads microsoft.aadiam, such as Security Reader."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AzureDiagnosticSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -560,7 +560,7 @@
             $script:SkippedBecause | Should -Be 'NotAuthorized'
         }
 
-        It 'notes the assigned policies that fall short even when another one passes' {
+        It 'flags for investigation when an assigned policy falls short while another passes' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(
                     (Get-TestIosPolicy -Name 'Strict'),
@@ -568,7 +568,8 @@
                 )
             }
 
-            Test-MtIosAppProtectionPinPolicy | Should -BeTrue
+            Test-MtIosAppProtectionPinPolicy | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
             $script:TestResult | Should -Match 'do not meet this requirement'
         }
 
@@ -649,6 +650,19 @@
             $script:TestResult | Should -Match 'Not configured'
         }
 
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestIosPolicy -Name 'Strict'),
+                    (Get-TestIosPolicy -Name 'Lenient' -OutboundDataTransfer 'allApps' -AssignmentCount 2)
+                )
+            }
+
+            Test-MtIosAppProtectionDataTransfer | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
+        }
+
         It 'fails when the compliant policy is not assigned, and says so' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(Get-TestIosPolicy -AssignmentCount 0 -IsAssignedFlag $false)
@@ -722,6 +736,19 @@
             $script:TestResult | Should -Match 'Not configured'
         }
 
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestIosPolicy -Name 'Strict'),
+                    (Get-TestIosPolicy -Name 'Lenient' -AppDataEncryptionType 'useDeviceSettings' -AssignmentCount 2)
+                )
+            }
+
+            Test-MtIosAppProtectionEncryption | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
+        }
+
         It 'fails when the compliant policy is not assigned, and says so' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(Get-TestIosPolicy -AssignmentCount 0 -IsAssignedFlag $false)
@@ -793,6 +820,19 @@
 
             Test-MtIosAppProtectionMinimumVersion | Should -BeTrue
             $script:TestResult | Should -Match '19\.7\.0'
+        }
+
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestIosPolicy -Name 'Strict'),
+                    (Get-TestIosPolicy -Name 'Lenient' -MinimumRequiredOsVersion $null -AssignmentCount 2)
+                )
+            }
+
+            Test-MtIosAppProtectionMinimumVersion | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
         }
 
         It 'fails when the compliant policy is not assigned, and says so' {
@@ -875,6 +915,19 @@
             Test-MtIosAppProtectionOfflineGracePeriod | Should -BeTrue
         }
 
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestIosPolicy -Name 'Strict'),
+                    (Get-TestIosPolicy -Name 'Lenient' -OfflineBeforeAccessCheckHours $null -AssignmentCount 2)
+                )
+            }
+
+            Test-MtIosAppProtectionOfflineGracePeriod | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
+        }
+
         It 'fails when the compliant policy is not assigned, and says so' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(Get-TestIosPolicy -AssignmentCount 0 -IsAssignedFlag $false)
@@ -954,7 +1007,7 @@
             Test-MtIosAppProtectionDeviceThreatLevel | Should -BeTrue
         }
 
-        It 'notes a permissive level even when another policy passes' {
+        It 'flags for investigation when a permissive assigned policy sits beside a strict one' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(
                     (Get-TestIosPolicy -Name 'Strict'),
@@ -962,7 +1015,8 @@
                 )
             }
 
-            Test-MtIosAppProtectionDeviceThreatLevel | Should -BeTrue
+            Test-MtIosAppProtectionDeviceThreatLevel | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
             $script:TestResult | Should -Match 'admits a device reported as high risk'
         }
 
@@ -1037,6 +1091,19 @@
             }
 
             Test-MtAndroidAppProtectionPinPolicy | Should -BeFalse
+        }
+
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestAndroidPolicy -Name 'Strict'),
+                    (Get-TestAndroidPolicy -Name 'Lenient' -MinimumPinLength 4 -AssignmentCount 2)
+                )
+            }
+
+            Test-MtAndroidAppProtectionPinPolicy | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
         }
 
         It 'fails when the compliant policy is not assigned, and says so' {
@@ -1133,6 +1200,19 @@
             $script:TestResult | Should -Match 'Not configured'
         }
 
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestAndroidPolicy -Name 'Strict'),
+                    (Get-TestAndroidPolicy -Name 'Lenient' -OutboundDataTransfer 'allApps' -AssignmentCount 2)
+                )
+            }
+
+            Test-MtAndroidAppProtectionDataTransfer | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
+        }
+
         It 'fails when the compliant policy is not assigned, and says so' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(Get-TestAndroidPolicy -AssignmentCount 0 -IsAssignedFlag $false)
@@ -1183,7 +1263,7 @@
             Test-MtAndroidAppProtectionEncryption | Should -BeFalse
         }
 
-        It 'notes the contradictory combination even when another policy passes' {
+        It 'flags for investigation when a waived assigned policy sits beside a strict one' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(
                     (Get-TestAndroidPolicy -Name 'Strict'),
@@ -1191,7 +1271,8 @@
                 )
             }
 
-            Test-MtAndroidAppProtectionEncryption | Should -BeTrue
+            Test-MtAndroidAppProtectionEncryption | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
             $script:TestResult | Should -Match 'encrypt nothing on a device that reports device encryption'
         }
 
@@ -1259,6 +1340,19 @@
 
             Test-MtAndroidAppProtectionMinimumVersion | Should -BeTrue
             $script:TestResult | Should -Match 'no minimum security patch'
+        }
+
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestAndroidPolicy -Name 'Strict'),
+                    (Get-TestAndroidPolicy -Name 'Lenient' -MinimumRequiredOsVersion $null -AssignmentCount 2)
+                )
+            }
+
+            Test-MtAndroidAppProtectionMinimumVersion | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
         }
 
         It 'fails when the compliant policy is not assigned, and says so' {
@@ -1333,6 +1427,19 @@
             Test-MtAndroidAppProtectionOfflineGracePeriod | Should -BeFalse
         }
 
+        It 'flags for investigation when an assigned policy falls short while another passes' {
+            Mock -ModuleName Maester Get-MtAppProtectionPolicy {
+                return @(
+                    (Get-TestAndroidPolicy -Name 'Strict'),
+                    (Get-TestAndroidPolicy -Name 'Lenient' -OfflineBeforeAccessCheckHours $null -AssignmentCount 2)
+                )
+            }
+
+            Test-MtAndroidAppProtectionOfflineGracePeriod | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match 'do not meet this requirement'
+        }
+
         It 'fails when the compliant policy is not assigned, and says so' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(Get-TestAndroidPolicy -AssignmentCount 0 -IsAssignedFlag $false)
@@ -1389,7 +1496,7 @@
             $script:TestResult | Should -Match 'warn'
         }
 
-        It 'notes a permissive level even when another policy passes' {
+        It 'flags for investigation when a permissive assigned policy sits beside a strict one' {
             Mock -ModuleName Maester Get-MtAppProtectionPolicy {
                 return @(
                     (Get-TestAndroidPolicy -Name 'Strict'),
@@ -1397,7 +1504,8 @@
                 )
             }
 
-            Test-MtAndroidAppProtectionDeviceThreatLevel | Should -BeTrue
+            Test-MtAndroidAppProtectionDeviceThreatLevel | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
             $script:TestResult | Should -Match 'admits a device reported as high risk'
         }
 

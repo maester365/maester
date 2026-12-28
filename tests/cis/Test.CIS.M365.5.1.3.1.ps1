@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the default user role permissions in the authorization policy and passes when users are not allowed to create security groups in the Microsoft Entra admin centers, with PowerShell or through the API.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.3.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.3.1, L1)
 
     .EXAMPLE
         Test-MtCisUserCannotCreateSecurityGroup

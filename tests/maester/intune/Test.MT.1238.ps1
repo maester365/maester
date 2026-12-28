@@ -1,7 +1,7 @@
 ﻿function Test-MtIosAppProtectionPinPolicy {
     <#
     .SYNOPSIS
-    Ensure at least one assigned iOS app protection policy requires a strong app PIN.
+    Ensure every assigned iOS app protection policy requires a strong app PIN.
 
     .DESCRIPTION
     An app protection policy applies to a phone the organization never enrolled. On such a phone the
@@ -17,13 +17,15 @@
     whether or not a PIN is required, so a policy can carry a six-character minimum while the PIN is
     switched off.
 
-    This test passes if at least one iOS app protection policy that is assigned to a group requires a
+    This test passes if every iOS app protection policy that is assigned to a group requires a
     PIN, blocks simple PINs, requires at least 6 characters and acts after at most 5 failed attempts.
+
+    The result is Investigate when some assigned policies meet the requirement and others do not.
 
     .EXAMPLE
     Test-MtIosAppProtectionPinPolicy
 
-    Returns true if at least one assigned iOS app protection policy requires a strong app PIN.
+    Returns true if every assigned iOS app protection policy requires a strong app PIN.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtIosAppProtectionPinPolicy
@@ -91,7 +93,13 @@
             $_.MaximumPinRetries -le 5 -and
             $_.IsAssigned
         })
-    $testResult = $compliant.Count -gt 0
+    $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.PinRequired -and $_.SimplePinBlocked -and $null -ne $_.MinimumPinLength -and $_.MinimumPinLength -ge 6 -and $null -ne $_.MaximumPinRetries -and $_.MaximumPinRetries -gt 0 -and $_.MaximumPinRetries -le 5) })
+    # Pass only when every assigned policy meets the requirement. One strict policy on a pilot group
+    # must not pass a tenant whose other assigned policies leave users unprotected, and where both reach
+    # a user the policy deployed first takes precedence, so the weaker one can be the one that applies.
+    # Some assigned but not all is Investigate.
+    $testResult = $compliant.Count -gt 0 -and $gaps.Count -eq 0
+    $needsInvestigation = $compliant.Count -gt 0 -and $gaps.Count -gt 0
 
     $testResultMarkdown = "Found $($policies.Count) iOS app protection policy/policies in Intune.`n`n"
     $testResultMarkdown += "| Policy | PIN | Minimum length | Maximum attempts | Simple PIN | Assignments |`n"
@@ -106,12 +114,11 @@
     }
 
     if ($testResult) {
-        $testResultMarkdown += "`nWell done. At least one assigned iOS app protection policy requires a strong app PIN."
-        $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.PinRequired -and $_.SimplePinBlocked -and $null -ne $_.MinimumPinLength -and $_.MinimumPinLength -ge 6 -and $null -ne $_.MaximumPinRetries -and $_.MaximumPinRetries -gt 0 -and $_.MaximumPinRetries -le 5) })
-        if ($gaps.Count -gt 0) {
-            $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) assigned policy/policies do not meet this requirement. "
-            $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it."
-        }
+        $testResultMarkdown += "`nWell done. Every assigned iOS app protection policy requires a strong app PIN."
+    } elseif ($needsInvestigation) {
+        $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) of the assigned policy/policies do not meet this requirement. "
+        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, the policy deployed first takes precedence, so the weaker one can be the one that applies. "
+        $testResultMarkdown += "Which users are protected depends on which policy reaches them, so this needs review."
     } else {
         $unassigned = @($policies | Where-Object { ($_.PinRequired -and $_.SimplePinBlocked -and $null -ne $_.MinimumPinLength -and $_.MinimumPinLength -ge 6 -and $null -ne $_.MaximumPinRetries -and $_.MaximumPinRetries -gt 0 -and $_.MaximumPinRetries -le 5) -and -not $_.IsAssigned })
         if ($unassigned.Count -gt 0) {
@@ -135,6 +142,9 @@
         $testResultMarkdown += "That is a supported trade-off, but the app PIN is then only as strong as the user's device passcode."
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
+    if ($needsInvestigation) {
+        return $null
+    }
     return $testResult
 }

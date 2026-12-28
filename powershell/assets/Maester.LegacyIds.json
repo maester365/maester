@@ -1019,6 +1019,22 @@
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoOwnerDetails.Tests.ps1"
     },
     {
+      "LegacyId": "AD-SCH-02",
+      "CurrentId": "AD-SCH-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/schema/Test-MtAdSchemaModificationYearDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-SCH-04",
+      "CurrentId": "AD-SCH-03",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/schema/Test-MtAdSchemaVersionDetails.Tests.ps1"
+    },
+    {
       "LegacyId": "App management restrictions on applications and service principals is configured and enabled",
       "CurrentId": "MT.1002",
       "Rule": "title",
@@ -1265,6 +1281,14 @@
       "FirstSeenCommit": "3d82ef864339525388e94be7469f304dd3aea67e",
       "LastSeenCommit": "8a08dabc56545cf42ebac9321351463a9f1b121e",
       "LastSeenFile": "tests/cis/Test-MtCisTeamsReportSecurityConcerns.Tests.ps1"
+    },
+    {
+      "LegacyId": "CIS.M365.7.2.11",
+      "CurrentId": "CIS.M365.7.2.10",
+      "Rule": "manual",
+      "FirstSeenCommit": "f4687fb2a99b68e9ee52e368b1d83a0543b20151",
+      "LastSeenCommit": "6a2b3d421d8d396f0e6916b89d17299aff31d41e",
+      "LastSeenFile": "tests/cis/Test-MtCisSpoDefaultSharingLinkPermission.Tests.ps1"
     },
     {
       "LegacyId": "CISA.MS.EXO.03.1",

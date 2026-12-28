@@ -1,0 +1,25 @@
+[
+  {
+    "method": "POST",
+    "path": "/groups",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval group",
+      "groupTypes": [],
+      "mailEnabled": false,
+      "mailNickname": "contosorestoreevalgroup",
+      "resourceBehaviorOptions": [],
+      "resourceProvisioningOptions": [],
+      "securityEnabled": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/groups/fa4efa4e-eeee-4000-8000-000000000001/members/$ref",
+    "status": 204,
+    "body": {
+      "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/fa4efa4e-0000-4000-8000-000000000102"
+    }
+  }
+]

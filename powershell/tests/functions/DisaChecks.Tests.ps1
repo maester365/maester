@@ -6,7 +6,7 @@ Describe 'DISA STIG checks' {
     It 'The idle session timeout passes at 15 minutes and fails at an hour or when none is set' {
         InModuleScope Maester {
             Mock Add-MtTestResultDetail {}
-            $policy = { param($value) @([pscustomobject]@{ displayName = 'Timeout'; definition = @("{`"ActivityBasedTimeoutPolicy`":{`"Version`":1,`"ApplicationPolicies`":[{`"ApplicationId`":`"default`",`"WebSessionIdleTimeout`":`"$value`"}]}}") }) }
+            $policy = { param($value) @([pscustomobject]@{ displayName = 'Timeout'; isOrganizationDefault = $true; definition = @("{`"ActivityBasedTimeoutPolicy`":{`"Version`":1,`"ApplicationPolicies`":[{`"ApplicationId`":`"default`",`"WebSessionIdleTimeout`":`"$value`"}]}}") }) }
             Mock Invoke-MtGraphRequest { & $policy '00:15:00' } -ParameterFilter { $RelativeUri -eq 'policies/activityBasedTimeoutPolicies' }
             Test-MtDisaIdleSessionTimeout | Should -BeTrue
             Test-MtDisaEntraIdleSessionTimeout | Should -BeTrue
@@ -15,6 +15,46 @@ Describe 'DISA STIG checks' {
             Test-MtDisaIdleSessionTimeout -MaximumIdleTimeoutMinutes 60 | Should -BeTrue
             Mock Invoke-MtGraphRequest { @() } -ParameterFilter { $RelativeUri -eq 'policies/activityBasedTimeoutPolicies' }
             Test-MtDisaIdleSessionTimeout | Should -BeFalse
+        }
+    }
+
+    It 'An inactive policy or an application-specific timeout alone leaves the default unset' {
+        InModuleScope Maester {
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    displayName = 'Inactive'
+                    isOrganizationDefault = $false
+                    definition = @('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"ApplicationId":"default","WebSessionIdleTimeout":"00:15:00"}]}}')
+                }
+            }
+            $timeout = Get-MtActivityBasedTimeout
+            $timeout.Timeout | Should -BeNullOrEmpty
+            $timeout.PolicyName | Should -BeNullOrEmpty
+
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    displayName = 'Portal only'
+                    isOrganizationDefault = $true
+                    definition = @('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[{"ApplicationId":"c44b4083-3bb0-49c1-b47d-974e53cbdf3c","WebSessionIdleTimeout":"00:15:00"}]}}')
+                }
+            }
+            (Get-MtActivityBasedTimeout).Timeout | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'The default timeout applies when the Azure portal entry comes first' {
+        InModuleScope Maester {
+            Mock Invoke-MtGraphRequest {
+                [pscustomobject]@{
+                    displayName = 'Portal and default'
+                    isOrganizationDefault = $true
+                    definition = @('{"ActivityBasedTimeoutPolicy":{"ApplicationPolicies":[
+                        {"ApplicationId":"c44b4083-3bb0-49c1-b47d-974e53cbdf3c","WebSessionIdleTimeout":"00:15:00"},
+                        {"ApplicationId":"default","WebSessionIdleTimeout":"12:00:00"}
+                    ]}}')
+                }
+            }
+            (Get-MtActivityBasedTimeout).Timeout | Should -Be ([timespan]::FromHours(12))
         }
     }
 
@@ -137,6 +177,24 @@ Describe 'DISA STIG checks' {
             Test-MtDisaIntuneDesktopInactiveAccount -MaximumInactiveDays 45 | Should -BeTrue
             Mock Invoke-MtGraphRequest { @((& $user 'c@contoso.mil' $null $null $now.AddDays(-100))) }
             Test-MtDisaInactiveAccount | Should -BeFalse
+        }
+    }
+
+    It 'Reports each enabled user without an interactive sign-in or a creation date' {
+        InModuleScope Maester {
+            Mock Add-MtTestResultDetail {}
+            Mock Invoke-MtGraphRequest {
+                $now = [datetime]::UtcNow
+                [pscustomobject]@{ accountEnabled = $true; userPrincipalName = 'active'; signInActivity = @{ lastSignInDateTime = $now } }
+                foreach ($name in 'first', 'second', 'third') {
+                    [pscustomobject]@{ accountEnabled = $true; userPrincipalName = $name; userType = 'Member'; createdDateTime = $null }
+                }
+            }
+            Test-MtDisaInactiveAccount | Should -BeFalse
+            Test-MtDisaIntuneDesktopInactiveAccount | Should -BeFalse
+            Should -Invoke -CommandName Add-MtTestResultDetail -Times 2 -Exactly -ParameterFilter {
+                ([regex]::Matches($Result, 'creation date not recorded')).Count -eq 3 -and $Result -notmatch 'active \|'
+            }
         }
     }
 

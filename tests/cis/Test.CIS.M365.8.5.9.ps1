@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy has cloud meeting recording turned off by default.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.9, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.9, L2)
 
     .EXAMPLE
         Test-MtCisTeamsMeetingRecording
@@ -35,7 +35,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsMeetingRecording: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.AllowCloudRecording
     $testResult = $setting -eq $false
 

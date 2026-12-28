@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks every inbound anti-spam policy and passes when none of them lists allowed sender domains. Mail from an allowed domain skips spam filtering, so a spoofed sender from that domain is delivered.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.14, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.14, L1)
 
     .EXAMPLE
         Test-MtCisAntiSpamAllowedDomain
@@ -54,7 +54,7 @@
     $resultMd = "| Policy | Allowed sender domains | Result |`n"
     $resultMd += "| --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $(if ($row.Count -gt 0) { $row.Domains } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $(if ($row.Count -gt 0) { Get-MtSafeMarkdown $row.Domains } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
 
     if ($testResult) {

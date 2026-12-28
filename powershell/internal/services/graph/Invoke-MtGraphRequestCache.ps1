@@ -76,6 +76,11 @@
                 } else {
                     $results = Invoke-MtGraphTransport -Method $Method -Uri $Uri -Headers $Headers -OutputType $OutputType -Body $Body
                 }
+                if ($OutputType -eq 'Json') {
+                    # The text of the response is split into the text of each object, so Invoke-MtGraphRequest can page,
+                    # batch and cache it without parsing an object, and each object stays as Graph wrote it.
+                    $results = ConvertFrom-MtGraphJsonResponse -Json ([string]$results) -Batch:$isBatch
+                }
                 if ($requestClock) { Send-MtRunRequestEvent -Service Graph -Method $Method -Path $uriString -Status 200 -Clock $requestClock -Retry $attempt -BatchCount $(if ($isBatch) { @($results.responses).Count }) }
                 break
             } catch {

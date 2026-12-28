@@ -325,7 +325,7 @@ Describe 'Disconnect-Maester - service disconnects' {
                 $null = $PSBoundParameters
             }
         }
-        foreach ($cmd in 'Disconnect-ExchangeOnline', 'Disconnect-MicrosoftTeams') {
+        foreach ($cmd in 'Disconnect-ExchangeOnline', 'Disconnect-MicrosoftTeams', 'Disconnect-AzAccount', 'Disconnect-PnPOnline') {
             if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
                 $stubBody = if ($stubBodies.ContainsKey($cmd)) { $stubBodies[$cmd] } else { { } }
                 New-Item -Path "function:global:$cmd" -Value $stubBody | Out-Null
@@ -344,6 +344,8 @@ Describe 'Disconnect-Maester - service disconnects' {
         Mock Disconnect-MgGraph -ModuleName Maester {}
         Mock Disconnect-ExchangeOnline -ModuleName Maester {}
         Mock Disconnect-MicrosoftTeams -ModuleName Maester {}
+        Mock Disconnect-AzAccount -ModuleName Maester {}
+        Mock Disconnect-PnPOnline -ModuleName Maester {}
         Mock Get-Module -ModuleName Maester { $null } -ParameterFilter { $Name -eq 'ADOPS' }
 
         InModuleScope Maester {
@@ -355,6 +357,9 @@ Describe 'Disconnect-Maester - service disconnects' {
         InModuleScope Maester {
             $__MtSession.Connections = @()
             $__MtSession.ExoCache = @{}
+            $__MtSession.SpoCache = @{}
+            $__MtSession.TeamsCache = @{}
+            $__MtSession.ConnectionSummary = @()
         }
     }
 
@@ -406,18 +411,59 @@ Describe 'Disconnect-Maester - service disconnects' {
         InModuleScope Maester { $__MtSession.ExoCache.Count | Should -Be 0 }
     }
 
-    It 'Clears the Exchange Online cache under Disconnect-MtGraph' {
-        # Unlike the Azure DevOps probe, which the alias keeps, this cache is cleared whatever the service list,
-        # because the alias can close Exchange Online and the Exchange Online probe reads this cache.
-        InModuleScope Maester {
-            $__MtSession.Connections = @('Graph')
-            $__MtSession.ExoCache = @{ ConnectionInformation = [pscustomobject]@{ Name = 'ExchangeOnline_1'; State = 'Connected' } }
+    It 'Keeps the other sessions, caches and summary under <Call> with <Services>' -ForEach @(
+        @{ Call = { Disconnect-MtGraph }; Services = @('Graph', 'Azure', 'ExchangeOnline', 'SharePointOnline', 'Teams') }
+        @{ Call = { Maester\Disconnect-MtGraph }; Services = @('All') }
+        @{ Call = { Disconnect-MtGraph }; Services = @('Graph') }
+        @{ Call = { & 'Disconnect-MtGraph' }; Services = @('All') }
+    ) {
+        InModuleScope Maester -Parameters @{ Services = $Services } {
+            param($Services)
+            $__MtSession.Connections = $Services
+            $__MtSession.ConnectionSummary = @(
+                [pscustomobject]@{ Service = 'Microsoft Graph' }
+                [pscustomobject]@{ Service = 'Exchange Online' }
+                [pscustomobject]@{ Service = 'Microsoft Teams' }
+            )
+            $__MtSession.ExoCache = @{ ConnectionInformation = [pscustomobject]@{ State = 'Connected' } }
+            $__MtSession.SpoCache = @{ Tenant = 'cached' }
+            $__MtSession.TeamsCache = @{ Policy = 'cached' }
         }
 
-        Disconnect-MtGraph 6>$null
+        & $Call
 
-        Should -Invoke Disconnect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
-        InModuleScope Maester { $__MtSession.ExoCache.Count | Should -Be 0 }
+        Should -Invoke Disconnect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        foreach ($other in 'Disconnect-AzAccount', 'Disconnect-ExchangeOnline', 'Disconnect-PnPOnline', 'Disconnect-MicrosoftTeams') {
+            Should -Invoke $other -ModuleName Maester -Times 0 -Exactly
+        }
+        InModuleScope Maester {
+            $__MtSession.ConnectionSummary.Service | Should -Be @('Exchange Online', 'Microsoft Teams')
+            $__MtSession.ExoCache.ConnectionInformation.State | Should -Be 'Connected'
+            $__MtSession.SpoCache.Tenant | Should -Be 'cached'
+            $__MtSession.TeamsCache.Policy | Should -Be 'cached'
+        }
+    }
+
+    It 'Disconnects all services through <Command> after a Graph-only disconnect' -ForEach @(
+        @{ Command = 'Disconnect-Maester' }
+        @{ Command = 'Disconnect-MtMaester' }
+    ) {
+        InModuleScope Maester {
+            $__MtSession.Connections = @('All')
+            $__MtSession.ConnectionSummary = @([pscustomobject]@{ Service = 'Exchange Online' })
+            $__MtSession.ExoCache = @{ ConnectionInformation = 'cached' }
+        }
+
+        Disconnect-MtGraph
+        & $Command
+
+        foreach ($other in 'Disconnect-AzAccount', 'Disconnect-ExchangeOnline', 'Disconnect-PnPOnline', 'Disconnect-MicrosoftTeams') {
+            Should -Invoke $other -ModuleName Maester -Times 1 -Exactly
+        }
+        InModuleScope Maester {
+            $__MtSession.ConnectionSummary | Should -BeNullOrEmpty
+            $__MtSession.ExoCache.Count | Should -Be 0
+        }
     }
 
     It 'Still disconnects the other services when <Failing> fails' -ForEach @(

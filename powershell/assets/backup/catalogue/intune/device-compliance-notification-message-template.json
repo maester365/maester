@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/device-compliance-notification-message-template",
+  "displayName": "Device compliance notification message template",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/notificationMessageTemplates",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementRBAC.Read.All",
+    "DeviceManagementServiceConfig.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/deviceManagement/notificationMessageTemplates"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/notificationMessageTemplates/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneDeviceComplianceNotificationMessageTemplate"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -16,7 +16,7 @@ CIS does not prescribe one threshold for every organization: its PowerShell audi
 
 * [MailTips in Exchange Online](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/mailtips/mailtips)
 * [Set-OrganizationConfig](https://learn.microsoft.com/powershell/module/exchange/set-organizationconfig)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.5.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.5.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

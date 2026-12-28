@@ -1,0 +1,14 @@
+{
+  "note": "No compliance policies.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/devicemanagement/devicecompliancepolicies",
+    "key": "GET v1.0/devicemanagement/devicecompliancepolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

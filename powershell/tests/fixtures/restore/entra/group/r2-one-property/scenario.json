@@ -1,0 +1,18 @@
+{
+  "name": "r2-one-property",
+  "eval": "R2",
+  "description": "The description changed: one PATCH holding only description.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001"
+    }
+  ],
+  "apply": true
+}

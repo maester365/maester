@@ -11,7 +11,8 @@
     how a test author runs the test they are writing.
 
     .PARAMETER Id
-    Test IDs to run: exact IDs or '*' wildcards. A family's instance ID runs that instance.
+    Test IDs to run: exact IDs or '*' wildcards. A family's instance ID runs that instance. The previous ID of a
+    built-in test that was renamed runs the test under its current ID.
 
     .PARAMETER Path
     A Test.<ID>.ps1 file or a folder of them. Without -Id every native test in it runs. A path inside a
@@ -115,6 +116,23 @@
                 (Test-MtIdMatch -Id $t.Id -Pattern $Id) -or ($t.InstanceSource -and ($Id | Where-Object { $_ -like "$($t.Id).*" }))
             })
         $unknown = @($Id | Where-Object { $i = $_; -not ($selected | Where-Object { (Test-MtIdMatch -Id $_.Id -Pattern @($i)) -or ($_.InstanceSource -and $i -like "$($_.Id).*") }) })
+        if (-not $Path -and $unknown.Count -gt 0) {
+            # A built-in test that was renamed still runs by its previous ID, so a pack or custom test written
+            # against an older Maester keeps working (Maester.LegacyIds.json).
+            $stillUnknown = [System.Collections.Generic.List[string]]::new()
+            $resolvedIds = [System.Collections.Generic.List[string]]::new()
+            foreach ($i in $unknown) {
+                $currentId = Resolve-MtLegacyTestId -Id $i
+                $current = if ($currentId) { @($pool | Where-Object { $_.Id -eq $currentId }) } else { @() }
+                if ($current.Count -eq 0) { $stillUnknown.Add($i); continue }
+                Write-Verbose "Invoke-MtTest: $i is now $currentId; running $currentId."
+                foreach ($t in $current) { if ($selected -notcontains $t) { $selected += $t } }
+                $resolvedIds.Add($currentId)
+            }
+            $unknown = $stillUnknown.ToArray()
+            # The plan selects by these IDs below, so the current IDs join the requested ones.
+            if ($resolvedIds.Count -gt 0) { $Id = @($Id) + $resolvedIds.ToArray() }
+        }
         if ($unknown.Count -gt 0) {
             Write-Error "No native test matches: $($unknown -join ', '). Use Get-MtTest to list the tests."
             if ($selected.Count -eq 0) { return }

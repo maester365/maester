@@ -52,6 +52,7 @@
     param(
         # The Maester test results returned from `Invoke-Pester -PassThru | ConvertTo-MtMaesterResult`
         # or from `Merge-MtMaesterResult` for multi-tenant reports.
+        # Import-MtMaesterResult must return one result. Combine multiple results with Merge-MtMaesterResult first.
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true)]
         [psobject] $MaesterResults,
 
@@ -66,6 +67,8 @@
     )
 
     process {
+        $MaesterResults = Resolve-MtReportResult -Result $MaesterResults
+
         # Shallow copy of a results or test object, which may be a PSCustomObject or a hashtable.
         $copyWithout = {
             param($Object, [string] $ExcludeProperty)
@@ -208,7 +211,7 @@
         }
 
         Write-Verbose "Generating HTML report."
-        $json = $reportResults | ConvertTo-Json -Depth $depth -Compress -WarningAction Ignore
+        $json = $reportResults | ConvertTo-Json -Depth $depth -Compress -WarningAction Ignore | ConvertTo-MtRedactedSecret
         # Redact the JSON text before it is compressed.
         if ($RedactUserIdentity -ne 'None') {
             $json = ConvertTo-MtRedactedReportContent -Content $json -ReplacementMap $replacements -JsonEncoded
