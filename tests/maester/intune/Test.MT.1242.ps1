@@ -1,7 +1,7 @@
 ﻿function Test-MtIosAppProtectionOfflineGracePeriod {
     <#
     .SYNOPSIS
-    Ensure at least one assigned iOS app protection policy limits offline access to organization data.
+    Ensure every assigned iOS app protection policy limits offline access to organization data.
 
     .DESCRIPTION
     Every revocation an administrator can perform on an unenrolled phone travels through the app
@@ -14,14 +14,16 @@
     and the offline interval before wipe removes the organization's data from a device that never
     comes back.
 
-    This test passes if at least one iOS app protection policy that is assigned to a group sets an
+    This test passes if every iOS app protection policy that is assigned to a group sets an
     offline grace period of at most 12 hours and wipes organization data after at most 90 days
     offline.
+
+    The result is Investigate when some assigned policies meet the requirement and others do not.
 
     .EXAMPLE
     Test-MtIosAppProtectionOfflineGracePeriod
 
-    Returns true if at least one assigned iOS app protection policy limits offline access to organization data.
+    Returns true if every assigned iOS app protection policy limits offline access to organization data.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtIosAppProtectionOfflineGracePeriod
@@ -90,7 +92,13 @@
             $_.OfflineBeforeWipeDays -gt 0 -and $_.OfflineBeforeWipeDays -le 90 -and
             $_.IsAssigned
         })
-    $testResult = $compliant.Count -gt 0
+    $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($null -ne $_.OfflineBeforeAccessCheckHours -and $_.OfflineBeforeAccessCheckHours -gt 0 -and $_.OfflineBeforeAccessCheckHours -le 12 -and $null -ne $_.OfflineBeforeWipeDays -and $_.OfflineBeforeWipeDays -gt 0 -and $_.OfflineBeforeWipeDays -le 90) })
+    # Pass only when every assigned policy meets the requirement. One strict policy on a pilot group
+    # must not pass a tenant whose other assigned policies leave users unprotected, and where both reach
+    # a user the policy deployed first takes precedence, so the weaker one can be the one that applies.
+    # Some assigned but not all is Investigate.
+    $testResult = $compliant.Count -gt 0 -and $gaps.Count -eq 0
+    $needsInvestigation = $compliant.Count -gt 0 -and $gaps.Count -gt 0
 
     $testResultMarkdown = "Found $($policies.Count) iOS app protection policy/policies in Intune.`n`n"
     $testResultMarkdown += "| Policy | Offline grace period | Offline interval before wipe | Assignments |`n"
@@ -103,12 +111,11 @@
     }
 
     if ($testResult) {
-        $testResultMarkdown += "`nWell done. At least one assigned iOS app protection policy limits offline access to organization data."
-        $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($null -ne $_.OfflineBeforeAccessCheckHours -and $_.OfflineBeforeAccessCheckHours -gt 0 -and $_.OfflineBeforeAccessCheckHours -le 12 -and $null -ne $_.OfflineBeforeWipeDays -and $_.OfflineBeforeWipeDays -gt 0 -and $_.OfflineBeforeWipeDays -le 90) })
-        if ($gaps.Count -gt 0) {
-            $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) assigned policy/policies do not meet this requirement. "
-            $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it."
-        }
+        $testResultMarkdown += "`nWell done. Every assigned iOS app protection policy limits offline access to organization data."
+    } elseif ($needsInvestigation) {
+        $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) of the assigned policy/policies do not meet this requirement. "
+        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, the policy deployed first takes precedence, so the weaker one can be the one that applies. "
+        $testResultMarkdown += "Which users are protected depends on which policy reaches them, so this needs review."
     } else {
         $unassigned = @($policies | Where-Object { ($null -ne $_.OfflineBeforeAccessCheckHours -and $_.OfflineBeforeAccessCheckHours -gt 0 -and $_.OfflineBeforeAccessCheckHours -le 12 -and $null -ne $_.OfflineBeforeWipeDays -and $_.OfflineBeforeWipeDays -gt 0 -and $_.OfflineBeforeWipeDays -le 90) -and -not $_.IsAssigned })
         if ($unassigned.Count -gt 0) {
@@ -126,6 +133,9 @@
     }
 
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$needsInvestigation
+    if ($needsInvestigation) {
+        return $null
+    }
     return $testResult
 }
