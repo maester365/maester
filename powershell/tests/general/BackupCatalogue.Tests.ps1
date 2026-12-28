@@ -70,9 +70,22 @@ Describe 'Maester Backup catalogue' {
         $offenders | Should -BeNullOrEmpty -Because '{id} is where the parent key goes'
     }
 
-    It 'catalogues REST entries as not enabled' {
-        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'rest' -and $_.Entry.enabled } | ForEach-Object Relative)
-        $offenders | Should -BeNullOrEmpty -Because 'they wait for the shared REST transport'
+    It 'enables only the REST entries on an endpoint Backup-MtTenant reads' {
+        # Read-MtBackupRestType reads Azure Resource Manager, Microsoft Fabric and the Power Platform admin API, with the
+        # connection Connect-Maester -Service Azure makes; the other REST endpoints are catalogued only.
+        $offenders = @($script:Entries | Where-Object {
+                $_.Entry.source.kind -eq 'rest' -and $_.Entry.enabled -and $_.Entry.source.endpoint -notin 'azureResourceManager', 'fabric', 'powerPlatform'
+            } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty -Because 'Backup-MtTenant has no transport for the other REST endpoints yet'
+    }
+
+    It 'gives a REST entry with {scope} in its path the Azure scopes it is read at, and no other entry a scope' {
+        $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'rest' } | Where-Object {
+                $hasPlaceholder = $_.Entry.source.path -match '\{scope\}'
+                $hasScope = [bool]$_.Entry.source.PSObject.Properties['scope']
+                ($hasScope -ne $hasPlaceholder -and $_.Entry.enabled) -or ($hasScope -and $_.Entry.source.endpoint -ne 'azureResourceManager')
+            } | ForEach-Object Relative)
+        $offenders | Should -BeNullOrEmpty -Because 'scope lists the management groups and subscriptions {scope} is read at'
     }
 
     It 'enables only the cmdlet entries Backup-MtTenant can read over REST' {

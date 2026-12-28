@@ -1,0 +1,29 @@
+{
+  "note": "The active policy sets a 15-minute default. An inactive 12-hour policy appears first.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/activitybasedtimeoutpolicies",
+    "key": "GET v1.0/policies/activitybasedtimeoutpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "definition": [
+            "{\"ActivityBasedTimeoutPolicy\":{\"Version\":1,\"ApplicationPolicies\":[{\"ApplicationId\":\"default\",\"WebSessionIdleTimeout\":\"12:00:00\"}]}}"
+          ],
+          "displayName": "Inactive policy",
+          "isOrganizationDefault": false
+        },
+        {
+          "definition": [
+            "{\"ActivityBasedTimeoutPolicy\":{\"Version\":1,\"ApplicationPolicies\":[{\"ApplicationId\":\"default\",\"WebSessionIdleTimeout\":\"00:15:00\"}]}}"
+          ],
+          "displayName": "Active policy",
+          "isOrganizationDefault": true
+        }
+      ]
+    }
+  }
+}

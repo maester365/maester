@@ -26,7 +26,8 @@
     /deviceManagement/deviceConfigurations) become one entry, because Maester Backup stores the API's own object. A
     resource that reads several endpoints becomes several entries. Graph entries are enabled; a cmdlet entry is enabled when
     EnabledCmdletTypes in the overrides file names it (it was read over REST on a tenant), and REST entries are
-    catalogued with enabled false until the shared REST transport can run them. Directory-tier entries (users,
+    catalogued with enabled false unless the overrides enable them (Enabled = $true): Backup-MtTenant reads the REST
+    entries on the azureResourceManager, fabric and powerPlatform endpoints. Directory-tier entries (users,
     groups, service principals and the other large data sets, from the Extras of the overrides file) are enabled too,
     each with the category Backup-MtTenant -Type accepts for it (Users, Groups...), and Backup-MtTenant reads them
     only when a run asks for them: -All, or -Type with their category or type.
@@ -300,6 +301,15 @@ function Merge-Child {
     }
 }
 
+function ConvertTo-SortedQuery {
+    # A query hashtable with its parameters in ordinal order, so a regenerated file does not change with hash order.
+    param($Query)
+    if ($null -eq $Query) { return $null }
+    $sorted = [ordered]@{}
+    foreach ($name in @($Query.Keys | Sort-Object -Culture 'en-US' -CaseSensitive)) { $sorted[$name] = $Query[$name] }
+    $sorted
+}
+
 function New-Child {
     param([System.Collections.IDictionary] $Definition, $DefaultVersion)
     $child = [ordered]@{
@@ -312,7 +322,7 @@ function New-Child {
         ids          = [bool]$Definition.Ids
         ignoreErrors = if ($Definition.Contains('IgnoreErrors')) { , @($Definition.IgnoreErrors) } else { , @() }
     }
-    if ($Definition.Contains('Query')) { $child.query = $Definition.Query }
+    if ($Definition.Contains('Query')) { $child.query = ConvertTo-SortedQuery $Definition.Query }
     # Opt-in, so the other children stay as they are: the page size of a large relationship (a group's members).
     if ($Definition.Contains('Top')) { $child.top = [int]$Definition.Top }
     $child
@@ -412,7 +422,17 @@ foreach ($groupKey in $groups.Keys) {
                 endpoint  = $primary.Endpoint
                 path      = $primary.Path
                 singleton = $singleton
-                query     = if ($primary.Contains('Query')) { $primary.Query } else { $null }
+                query     = ConvertTo-SortedQuery $(if ($type.Contains('Query')) { $type.Query } elseif ($primary.Contains('Query')) { $primary.Query } else { $null })
+            }
+            # Opt-in, so the other entries stay as they are: a POST list (Method), the property of the answer that holds
+            # the rows (List), the Azure scopes {scope} is read at (Scope) and the errors that mean nothing is configured.
+            foreach ($pair in @(@('Method', 'method'), @('List', 'list'))) {
+                $value = if ($type.Contains($pair[0])) { $type[$pair[0]] } elseif ($primary.Contains($pair[0])) { $primary[$pair[0]] } else { $null }
+                if ($value) { $source[$pair[1]] = [string]$value }
+            }
+            foreach ($pair in @(@('Scope', 'scope'), @('IgnoreErrors', 'ignoreErrors'))) {
+                $values = if ($type.Contains($pair[0])) { @($type[$pair[0]]) } elseif ($primary.Contains($pair[0])) { @($primary[$pair[0]]) } else { @() }
+                if ($values) { $source[$pair[1]] = [string[]] $values }
             }
             $defaultKey = 'id'; $defaultName = 'name'
         }
@@ -504,6 +524,8 @@ foreach ($groupKey in $groups.Keys) {
     if (($pathKey -and $maesterPaths.Contains($pathKey)) -or $type.Maester -or @($members | Where-Object { $_.Contains('Maester') })) { $learnedFrom.Add('maester') }
     # The Zero Trust Assessment's checks (graph-reads-inventory: endpoints they read that the catalogue lacked).
     if ($type.Zta -or @($members | Where-Object { $_.Contains('Zta') })) { $learnedFrom.Add('zta') }
+    # Microsoft's own API reference (learn.microsoft.com), for an endpoint no other project reads.
+    if ($type.Learn -or @($members | Where-Object { $_.Contains('Learn') })) { $learnedFrom.Add('learn') }
 
     $entry = [ordered]@{
         '$schema'   = '../../catalogue.schema.json'

@@ -1,5 +1,7 @@
 An enabled Conditional Access policy requires a compliant device for all users and all cloud apps. A hybrid-joined device may optionally be allowed as an alternative.
 
+With **Require one of the selected controls**, an authentication strength, terms of use, or a custom control can satisfy the policy without a managed device.
+
 A stolen password or session token is far less useful when sign-in is limited to devices that your organisation manages and that meet its security baseline. Unmanaged devices are the usual source of malware that steals tokens.
 
 This is a high-impact control: personal and partner devices lose access unless you provide an alternative such as browser-only access with session controls. Enrol devices in Microsoft Intune and define compliance policies before enabling the policy, and use report-only mode first.

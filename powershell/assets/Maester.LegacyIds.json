@@ -1019,6 +1019,22 @@
       "LastSeenFile": "tests/ad/gpostate/Test-MtAdGpoOwnerDetails.Tests.ps1"
     },
     {
+      "LegacyId": "AD-SCH-02",
+      "CurrentId": "AD-SCH-01",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/schema/Test-MtAdSchemaModificationYearDetails.Tests.ps1"
+    },
+    {
+      "LegacyId": "AD-SCH-04",
+      "CurrentId": "AD-SCH-03",
+      "Rule": "manual",
+      "FirstSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenCommit": "3544a7710fe5b7e3c8da3689b2cfe090f7516282",
+      "LastSeenFile": "tests/ad/schema/Test-MtAdSchemaVersionDetails.Tests.ps1"
+    },
+    {
       "LegacyId": "App management restrictions on applications and service principals is configured and enabled",
       "CurrentId": "MT.1002",
       "Rule": "title",

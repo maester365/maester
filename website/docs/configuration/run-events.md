@@ -92,7 +92,16 @@ A request that a test sends without Maester's helpers, for example with a Teams 
 ### Backup
 
 `Invoke-Maester -Backup` takes a [Maester Backup](../backup/index.md) snapshot after the reports are written. Its
-progress comes as these events, in this order, with a `request` event for each Graph read in between:
+progress comes as these events, in this order, with a `request` event for each Graph read in between.
+`Backup-MtTenant -OnEvent` gives a backup on its own the same events, from `backup.started` to `backup.finished`,
+with no `run.*` events around them:
+
+```powershell
+Backup-MtTenant -OnEvent {
+    param($e)
+    if ($e.type -eq 'backup.type.finished') { Write-Host "$($e.backupType): $($e.objects) objects ($($e.status))" }
+}
+```
 
 | Type | Sent | Fields |
 | --- | --- | --- |

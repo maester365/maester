@@ -235,6 +235,15 @@ commands. One pack does not see another pack's functions unless it requires that
 `Exports`. This keeps cooperating packs from colliding; it is not a security boundary, because code in the same
 PowerShell process can reach anything in it (see [Pack security](./security.md)).
 
+For a pack test that reads Active Directory, declare
+`Service = 'ActiveDirectory'` and connect with
+`Connect-Maester -Service ActiveDirectory` outside the test; the service is opt-in.
+Reuse an existing test or collector if it already provides the data. For a new LDAP
+read, use the exported query commands with explicit attributes and handle the
+`DistinguishedName` plus `Attributes`-dictionary result shape. See
+[Modular Active Directory queries](../advanced/ad-query-collection.md) for filters,
+missing-attribute ambiguity, caching and the unchanged legacy collectors.
+
 The scan flags, and raises the risk of, what a reviewer should look at: binary files, dynamic code
 (`Invoke-Expression`, `[scriptblock]::Create`), starting processes, requests to hosts that `Uses.Network` does not
 list, and module imports that `Uses.Modules` does not list.

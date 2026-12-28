@@ -30,6 +30,7 @@ Describe 'Active Directory collectors require an explicit connection' {
         Mock Get-ADDomain -ModuleName Maester { throw 'Get-ADDomain must not be called without an explicit connection.' }
         Mock Get-ADRootDSE -ModuleName Maester { throw 'Get-ADRootDSE must not be called without an explicit connection.' }
         Mock Get-GPO -ModuleName Maester { throw 'Get-GPO must not be called without an explicit connection.' }
+        Mock New-MtAdProtocolConnection -ModuleName Maester { throw 'LDAP must not be opened without a validated Active Directory connection.' }
     }
 
     AfterEach {
@@ -65,6 +66,22 @@ Describe 'Active Directory collectors require an explicit connection' {
         Get-MtADGpoState | Should -BeNullOrEmpty
         Should -Invoke Get-ADRootDSE -ModuleName Maester -Times 0 -Exactly
         Should -Invoke Get-GPO -ModuleName Maester -Times 0 -Exactly
+    }
+
+    It 'Allows defining a query offline but requires a validated connection to run it' {
+        $query = New-MtADQuery -Name User -Attributes sAMAccountName
+        { Invoke-MtADQuery -Query $query } | Should -Throw '*must validate a target*'
+
+        InModuleScope Maester {
+            $__MtSession.ADConnection = [PSCustomObject]@{
+                Connected         = $true
+                ProtocolValidated = $false
+                ResolvedServer    = 'dc01.example.com'
+            }
+        }
+
+        { Invoke-MtADQuery -Query $query } | Should -Throw '*must validate a target*'
+        Should -Invoke New-MtAdProtocolConnection -ModuleName Maester -Times 0 -Exactly
     }
 }
 
@@ -192,7 +209,8 @@ Describe 'Active Directory test source safety' {
         # Public AD check commands, and AD checks migrated to native tests (tests/ad/**/Test.*.ps1).
         $adCommandFiles = @(Get-ChildItem (Join-Path $repositoryRoot 'powershell/public/ad') -Recurse -Filter 'Test-MtAd*.ps1' -ErrorAction SilentlyContinue) +
         @(Get-ChildItem (Join-Path $repositoryRoot 'tests/ad') -Recurse -Filter 'Test.*.ps1')
-        $guardedCollectors = @('Get-MtADDomainState', 'Get-MtADDacls', 'Get-MtADGpoState')
+        # New-MtADQuery only builds a definition; Invoke-MtADQuery enforces the connection before reading.
+        $guardedCollectors = @('Get-MtADDomainState', 'Get-MtADDacls', 'Get-MtADGpoState', 'Invoke-MtADQuery')
 
         # Thin native AD tests call a shared helper in powershell/internal/checks/ad/ instead of a collector.
         # A helper counts as guarded when it calls a guarded collector itself; helpers are scanned like checks.

@@ -710,8 +710,9 @@ function New-MtResultConfig {
 
     .DESCRIPTION
     TestSettings holds one row per test in the run: Id, Title, the effective Severity, DefaultSeverity
-    (the attribute's, for native tests) and any keys the user set (design section 9). This keeps the
-    report's Config page complete once the module no longer ships a row per test.
+    (the attribute's, for native tests), SeverityFromConfig (whether the config set the severity) and any
+    keys the user set (design section 9). This keeps the report's Config page complete once the module no
+    longer ships a row per test, and lets its export write only what the user set.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an in-memory object only.')]
     [CmdletBinding()]
@@ -756,9 +757,13 @@ function New-MtResultConfig {
         $entry = [ordered]@{ Id = $row.Id; Title = $row.Title; Severity = $row.Severity }
         $default = if ($row.ParentId -and $catalog.ContainsKey($row.ParentId)) { $catalog[$row.ParentId].Severity } elseif ($catalog.ContainsKey($row.Id)) { $catalog[$row.Id].Severity } else { $null }
         if ($default) { $entry.DefaultSeverity = $default }
+        # DefaultSeverity cannot say whether the user set the severity: a custom test has none, and a family
+        # instance can have a severity of its own. Get-MtTestSetting is the lookup that set the row's severity.
+        $applied = Get-MtTestSetting -RunConfig $RunConfig -Id $row.Id -ParentId $row.ParentId
+        $entry.SeverityFromConfig = [bool]($applied -and $applied.Severity)
         $user = if ($RunConfig.TestSettingsHash -and $RunConfig.TestSettingsHash.ContainsKey($row.Id)) { $RunConfig.TestSettingsHash[$row.Id] } else { $null }
         if ($user) {
-            foreach ($p in $user.PSObject.Properties) { if ($p.Name -notin 'Id', 'Title', 'Severity') { $entry[$p.Name] = $p.Value } }
+            foreach ($p in $user.PSObject.Properties) { if ($p.Name -notin 'Id', 'Title', 'Severity', 'DefaultSeverity', 'SeverityFromConfig') { $entry[$p.Name] = $p.Value } }
         }
         [pscustomobject]$entry
     }

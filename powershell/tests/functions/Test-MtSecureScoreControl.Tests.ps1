@@ -289,6 +289,13 @@
 
             { Get-MtSecureScoreControlInstance } | Should -Throw '*Service unavailable*'
         }
+
+        It 'lets a failure that only mentions authorization throw, because it is not a 403' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Authorization service unavailable' } -ParameterFilter { $RelativeUri -eq 'security/secureScores' }
+
+            { Get-MtSecureScoreControlInstance } | Should -Throw '*Authorization service unavailable*'
+            $script:SkippedBecause | Should -BeNullOrEmpty
+        }
     }
 
     Context 'Severity' {

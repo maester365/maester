@@ -545,6 +545,8 @@ export function attributeEntries(state) {
   return entries;
 }
 
+const usesActiveDirectory = (state) => !state.serviceNone && state.services.includes("ActiveDirectory");
+
 export function buildPs1(state, data) {
   const lines = data ? parameterLines(state, data) : [];
   const paramBlock = lines.length ? "param(\n" + lines.join("\n\n") + "\n    )" : "param()";
@@ -552,7 +554,7 @@ export function buildPs1(state, data) {
     .map(([name, text]) => "        " + name + " = " + text)
     .join(",\n");
   const title = state.title.trim() || "Describe the requirement in one line.";
-  return `function ${functionName(state)} {
+  const header = `function ${functionName(state)} {
     <#
     .SYNOPSIS
     ${title}
@@ -569,7 +571,19 @@ ${attribute}
 
     # Read the tenant state. The engine has already checked that the services above are connected,
     # and turns an uncaught error into an Error result, so no connection check or try/catch is needed.
-    $settings = Invoke-MtGraphRequest -RelativeUri 'policies/authorizationPolicy'
+`;
+  if (usesActiveDirectory(state)) {
+    return header + `
+    # For LDAP checks, declare Service = 'ActiveDirectory' and connect outside this test.
+    # Adapt the starter query to the requirement's scope and attributes before enabling it.
+    # $query = New-MtADQuery -Name User -Attributes sAMAccountName,userAccountControl
+    # $settings = @(Invoke-MtADQuery -Query $query)
+    # Check for entries and required attributes before reading the array-valued Attributes dictionary.
+    throw 'Implement the test-specific LDAP query and pass/fail condition before running this scaffold.'
+}
+`;
+  }
+  return header + `    $settings = Invoke-MtGraphRequest -RelativeUri 'policies/authorizationPolicy'
 
     $passed = $null -ne $settings
 
@@ -607,6 +621,17 @@ export function buildAiPrompt(state, data, goal) {
   const what = goal.trim() || "<Describe the setting to check, the value you expect and why it matters.>";
   const ps1 = buildPs1(state, data);
   const lines = [];
+  const ad = usesActiveDirectory(state);
+  const adGuidance = ad ? [
+    "Active Directory data access:",
+    "- Read " + (builtin ? "website/docs/advanced/ad-query-collection.md" : "https://maester.dev/docs/advanced/ad-query-collection.md") + ".",
+    "- For new LDAP retrieval use the exported New-MtADQuery / Invoke-MtADQuery layer, with explicit attributes and ConvertTo-MtLdapFilterValue for interpolated assertion values (not DN escaping). Do not create a private LDAP connection or duplicate paging, range continuation or caching.",
+    "- Declare Service = 'ActiveDirectory' and connect outside the test. Read DistinguishedName and array-valued Attributes, not legacy flat properties such as Enabled. A missing/unreadable required attribute or retrieval error must not become a pass; decide what successful-empty data means for this requirement.",
+    "- Reuse an existing check or collector when it already supplies the required result. Existing collectors are unchanged; migrate one only if explicitly requested, preserving its projections, permissions, dependencies and failure behavior. Non-LDAP data such as SYSVOL/CIM still needs its service helper.",
+    "- Reuse the per-query session cache. Do not clear, refresh or bypass it inside a test or pack helper. Legacy category-scoped resets do not clear these results, and this is not an atomic directory snapshot or whole-forest inventory.",
+    "- Replace the commented starter query and scaffold throw with the actual retrieval and pass/fail condition.",
+    "",
+  ] : [];
   if (builtin) {
     lines.push(
       "I want to add a security check to Maester. Work in my clone of https://github.com/maester365/maester.",
@@ -620,6 +645,7 @@ export function buildAiPrompt(state, data, goal) {
       "- website/docs/writing-tests/index.mdx",
       "- website/docs/writing-tests/attribute-rubric.md",
       "",
+      ...adGuidance,
       "Steps:",
       "1. Look for a test that already checks this setting, in every suite" + (state.product && state.feature && state.product !== NEW && state.feature !== NEW ? " (Get-MtTest -Product " + state.product + " -Feature " + state.feature + ", and a search of tests/ for the setting or endpoint)" : " (Get-MtTest, and a search of tests/ for the setting or endpoint)") + ". If one exists, stop and tell me.",
       "2. Create " + folder + "/Test." + id + ".ps1 and " + folder + "/Test." + id + ".md. Start from the code below, which I made in the test builder at https://maester.dev/test-builder. Check each attribute value against the rubric and tell me which you would change and why.",
@@ -641,13 +667,14 @@ export function buildAiPrompt(state, data, goal) {
       "- https://maester.dev/docs/writing-tests.md",
       "- https://maester.dev/docs/writing-tests/formatting-test-results.md",
       "",
+      ...adGuidance,
       "Steps:",
       "1. Create " + folder + "/Test." + id + ".ps1 and " + folder + "/Test." + id + ".md. Start from the code below, which I made in the test builder at https://maester.dev/test-builder. Keep the ID and the attribute values unless one is wrong, and tell me if you change one.",
-      "2. Write the function body. Use only commands the Maester module exports, such as Invoke-MtGraphRequest and Add-MtTestResultDetail. Declare Service and License instead of checking connections or licences in code, use no outer try/catch, and return $true or $false.",
+      "2. Write the function body. Use only commands the Maester module exports, such as Invoke-MtGraphRequest and Add-MtTestResultDetail" + (ad ? "; for Active Directory LDAP, use New-MtADQuery, Invoke-MtADQuery and ConvertTo-MtLdapFilterValue as applicable" : "") + ". Declare Service and License instead of checking connections or licences in code, use no outer try/catch, and return $true or $false.",
       "3. Write the .md: what is checked and why it matters, and numbered steps to fix it with a link to the admin portal page.",
       "4. Check the files without a tenant: Get-MtTest -Path " + folder + ". Then run the test: Invoke-MtTest -Path " + folder + "/Test." + id + ".ps1",
       "",
-      "If you cannot run commands, give me both files in full and the commands to run. Do not invent Graph endpoints or property names: say so when you are not sure one exists.",
+      "If you cannot run commands, give me both files in full and the commands to run. Do not invent Graph endpoints or property names" + (ad ? ", or LDAP attribute names, filters or schema conversions" : "") + ": say so when you are not sure one exists.",
     );
   }
   lines.push("", "Test." + id + ".ps1:", "", ps1);

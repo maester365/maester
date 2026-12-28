@@ -22,6 +22,13 @@ These LDAP settings do not disable SMB/SYSVOL or WSMan protection. A domain cont
 
 The permission model documents the exact minimum permissions each built-in AD test requires. It does not describe human role names (e.g., Domain Admin); it describes the technical permission a test needs to retrieve its data.
 
+The permission examples and behavior notes below describe the existing built-in
+checks and collectors. For new Active Directory LDAP reads, first reuse an existing
+check or collector when it already meets the requirement; otherwise prefer the
+exported [Active Directory query API](./ad-query-collection.md). That API does not
+replace the existing collectors or cover non-LDAP data such as SYSVOL files, CIM,
+SMB or remoting.
+
 ## Permission Format
 
 Every AD test declares its permissions via the `[MaesterTest]` `Permission` attribute as one or more strings in this format:
@@ -214,6 +221,19 @@ The computer and domain-computer checks were consolidated in the same way. Histo
 | AD-DCOMP-09 | AD-DCOMP-08 |
 
 `AD-GPOL-04` retains its no-enforced-links pass/fail rule with a default severity of **Low**. Review any configuration that deliberately overrides its earlier **Info** severity.
+
+## Retired schema test IDs
+
+| Retired ID | Consolidated into |
+|---|---|
+| AD-SCH-02 | AD-SCH-01 (schema creation-year inventory) |
+| AD-SCH-04 | AD-SCH-03 (schema version and class inventory) |
+
+Both inventories now report **Investigate**. Exact retired IDs work with `-TestId` and `-ExcludeTestId` (and the corresponding `Selection` config fields). Legacy `-Tag` and `-ExcludeTag` selectors still work. Review old exclusions: excluding a retired ID excludes the entire combined check, even if you include it by its current ID. AD-SCH-05 remains separate and reports Windows LAPS and legacy Microsoft LAPS schema status.
+
+Use the surviving ID in `TestSettings` rows; the aliases above apply to selection only.
+
+These three checks share a cached `Invoke-MtADQuery` against the schema naming context of the validated domain controller. The query requires LDAPS or StartTLS; the checks do not fall back to unencrypted LDAP. The legacy `Get-MtADDomainState -Categories Schema` collector is unchanged.
 
 ## Known Misleading Outcomes
 

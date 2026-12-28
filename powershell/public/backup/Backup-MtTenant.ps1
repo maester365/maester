@@ -17,6 +17,14 @@
     Set-MtServiceToken keeps; no module is loaded. These reads run in the background, a few at a time per service,
     while the Graph types are read. The types of a service with no REST token are skipped, and the run says so.
 
+    The Azure, Microsoft Fabric and Power Platform settings (Azure role assignments, policy and Defender plans at each
+    management group and subscription the connection sees; Fabric tenant settings and their overrides; Power Platform
+    tenant settings, environments and DLP policies) are read from Azure Resource Manager, the Fabric admin API and the
+    Power Platform admin API with the connection Connect-Maester -Service Azure makes. Without it they are skipped. They
+    need a role that can read them: Reader on the Azure scopes, the Fabric administrator role, and the Power Platform
+    administrator role. Global Reader does not read the Fabric or Power Platform admin APIs; those types are then
+    forbidden gaps.
+
     Each object is stored once, under the SHA-256 of its content, so an object that has not changed since the last
     snapshot takes no new space. The snapshot's manifest, written last, lists every object of the run, and every
     type that could not be read in full as a gap: a type that needs a permission the connection lacks (forbidden), a
@@ -84,6 +92,12 @@
     Backs up the configuration with the Exchange Online, Purview and Teams settings, read over REST.
 
     .EXAMPLE
+    Connect-Maester -Service Graph, Azure
+    Backup-MtTenant -Service azure, fabric, power-platform
+
+    Backs up the Azure governance settings, the Microsoft Fabric tenant settings and the Power Platform settings.
+
+    .EXAMPLE
     Backup-MtTenant -All
 
     Backs up the configuration and every large data set of the directory tier: users, groups and their members and
@@ -107,10 +121,23 @@
     only their changes.
 
     .EXAMPLE
+    Backup-MtTenant -OnEvent { param($e) if ($e.type -eq 'backup.type.finished') { Write-Host "$($e.backupType): $($e.objects)" } }
+
+    Gives each event of the backup to the script block as it happens (backup.started, backup.type.started,
+    backup.type.progress, backup.type.finished, backup.finished, and the requests and warnings), as
+    Invoke-Maester -OnEvent does for a run. Use it to show the backup's progress in your own app.
+
+    .EXAMPLE
     $snapshot = Backup-MtTenant
     $snapshot.Gaps | Format-Table type, key, reason, detail
 
     Shows what could not be backed up, and why.
+
+    .EXAMPLE
+    Backup-MtTenant -AuditHistory
+
+    Backs up the configuration, then saves who changed the key configuration types since the last run, from the
+    tenant's Entra and Intune audit logs (Backup-MtAuditHistory).
 
     .LINK
     https://maester.dev/docs/commands/Backup-MtTenant
@@ -150,6 +177,23 @@
         # groups are read incrementally otherwise: only what changed since the last snapshot that read them).
         [Parameter()]
         [switch] $Full,
+
+        # Also save who changed the key configuration since the last run, from the tenant's audit logs
+        # (Backup-MtAuditHistory), to the same store once the snapshot is written. The summary's AuditHistory has the result.
+        [Parameter()]
+        [switch] $AuditHistory,
+
+        # With -AuditHistory: the ids of users, groups, apps or devices whose changes are kept too (Backup-MtAuditHistory -KeyObject).
+        [Parameter()]
+        [string[]] $AuditKeyObject,
+
+        # A script block that gets each event of the backup as it happens: backup.started, backup.type.started,
+        # backup.type.progress, backup.type.finished and backup.finished, with the requests and warnings, in the format
+        # of Invoke-Maester -OnEvent (https://maester.dev/docs/configuration/run-events#backup). It runs on the thread of
+        # the backup, which waits for it, and it cannot break the backup: when it throws, the backup goes on without
+        # events and warns once at the end. Inside Invoke-Maester -Backup the events go to the run's own -OnEvent.
+        [Parameter()]
+        [scriptblock] $OnEvent,
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
@@ -228,6 +272,15 @@
         $serviceConnected[$Name]
     }
 
+    # A rest entry is read from Azure Resource Manager, Fabric or the Power Platform admin API with the connection
+    # Connect-Maester -Service Azure made; without it the entry is skipped. Each endpoint is asked once.
+    $restConnections = @{}
+    $testRestConnected = {
+        param([string] $Endpoint)
+        if (-not $restConnections.ContainsKey($Endpoint)) { $restConnections[$Endpoint] = Get-MtBackupRestConnection -Endpoint $Endpoint }
+        $restConnections[$Endpoint]
+    }
+
     $selected = [System.Collections.Generic.List[object]]::new()
     $skipped = [System.Collections.Generic.List[object]]::new()
     $reasons = @{}
@@ -235,8 +288,10 @@
     foreach ($entry in $catalogue) {
         $reason = & $selectedBy $entry
         $kind = [string]$entry.source.kind
-        $connectionName = if ($kind -eq 'cmdlet') { Get-MtBackupServiceConnectionName -Entry $entry } else { $null }
-        $readable = $kind -eq 'graph' -or ($connectionName -and (& $testServiceConnected $connectionName))
+        $connectionName = if ($kind -eq 'cmdlet') { Get-MtBackupServiceConnectionName -Entry $entry } elseif ($kind -eq 'rest') { (& $testRestConnected ([string]$entry.source.endpoint)).Name } else { $null }
+        $readable = $kind -eq 'graph' -or
+            ($kind -eq 'cmdlet' -and $connectionName -and (& $testServiceConnected $connectionName)) -or
+            ($kind -eq 'rest' -and (& $testRestConnected ([string]$entry.source.endpoint)).Connected)
         if ($reason -and $entry.enabled -eq $true -and $readable) {
             $selected.Add($entry)
             $reasons[[string]$entry.type] = $reason
@@ -245,7 +300,11 @@
         if ($reason -and $entry.enabled -eq $true -and $connectionName) {
             if (-not $notConnected.Contains($connectionName)) { $notConnected[$connectionName] = 0 }
             $notConnected[$connectionName]++
-            Write-Verbose "Backup: $($entry.type) is read over REST from $connectionName, which has no token in this session. It is skipped."
+            if ($kind -eq 'rest') {
+                Write-Verbose "Backup: $($entry.type) is read from $($connectionName): $((& $testRestConnected ([string]$entry.source.endpoint)).Reason) It is skipped."
+            } else {
+                Write-Verbose "Backup: $($entry.type) is read over REST from $connectionName, which has no token in this session. It is skipped."
+            }
         } elseif ($reason -and $entry.enabled -eq $true) {
             Write-Verbose "Backup: $($entry.type) is read with a $kind source, which Backup-MtTenant does not run yet. It is skipped."
         } elseif (-not $reason -and [string]$entry.tier -eq 'directory' -and $entry.enabled -eq $true -and
@@ -258,8 +317,13 @@
 
     # Said once per service, when the run picked its types by name (-Type or -Service); a default run backs up what the
     # session is connected to and says so in the verbose stream only.
+    $restNames = @($restConnections.Values | ForEach-Object { $_.Name })
     foreach ($connectionName in $notConnected.Keys) {
-        $message = "Backup: $($notConnected[$connectionName]) $connectionName type(s) were skipped: the session has no REST token for $connectionName. Connect with Connect-Maester -UseRest or Set-MtServiceToken to back them up."
+        $message = if ($connectionName -in $restNames) {
+            "Backup: $($notConnected[$connectionName]) $connectionName type(s) were skipped: the session has no $connectionName connection. Connect with Connect-Maester -Service Azure to back them up."
+        } else {
+            "Backup: $($notConnected[$connectionName]) $connectionName type(s) were skipped: the session has no REST token for $connectionName. Connect with Connect-Maester -UseRest or Set-MtServiceToken to back them up."
+        }
         if ($Type -or $Service) { Write-Warning $message } else { Write-Verbose $message }
     }
 
@@ -291,6 +355,16 @@
             $source = $entry.source
             if ([string]$source.kind -eq 'cmdlet') {
                 $target = "Run $($source.command) over REST ($(Get-MtBackupServiceConnectionName -Entry $entry))"
+                $reason = $reasons[[string]$entry.type]
+                if ($reason -ne 'default') { $target = "$target [added by $reason]" }
+                $null = $PSCmdlet.ShouldProcess($target, "Read $($entry.type)")
+                continue
+            }
+            if ([string]$source.kind -eq 'rest') {
+                $method = if ($source.method) { [string]$source.method } else { 'GET' }
+                $target = "$method $($source.path) on $((& $testRestConnected ([string]$source.endpoint)).Name)"
+                if ([string]$source.path -match '\{scope\}') { $target += " at each $((@($source.scope | Where-Object { $_ }) -join ' and ')) the connection sees" }
+                foreach ($child in @($entry.children | Where-Object { $_ })) { $target += ", then GET $($child.path) for each object" }
                 $reason = $reasons[[string]$entry.type]
                 if ($reason -ne 'default') { $target = "$target [added by $reason]" }
                 $null = $PSCmdlet.ShouldProcess($target, "Read $($entry.type)")
@@ -356,6 +430,25 @@
     $mtDashboardWarnings = [System.Collections.ArrayList]::new()
     $mtDashboardErrors = [System.Collections.ArrayList]::new()
     $defaultParameterValues = $PSDefaultParameterValues
+    # -OnEvent: the run events of this backup, unless it runs inside an Invoke-Maester run that has its own.
+    $ownEvents = $false
+    if ($OnEvent -and -not $__MtSession.RunEvents) {
+        $__MtSession.RunEvents = @{
+            Script = $OnEvent; Sequence = 0; Sending = $false; Failure = $null; Error = $null; TestId = $null; TestsStarted = $false
+            Clock = [System.Diagnostics.Stopwatch]::StartNew()
+            Messages = @(@{ Level = 'warning'; Records = $mtDashboardWarnings; Read = 0 }, @{ Level = 'error'; Records = $mtDashboardErrors; Read = 0 })
+        }
+        $ownEvents = $true
+    }
+    # Ends this backup's run events after backup.finished, and says once if the script block failed.
+    $stopEvents = {
+        if (-not $ownEvents) { return }
+        $state = $__MtSession.RunEvents
+        $__MtSession.RunEvents = $null
+        $ownEvents = $false
+        if ($state -and $state.Failure) { Write-Warning "The -OnEvent script block failed, so it got no more events of this backup. $($state.Failure)" }
+        elseif ($state -and $state.Error) { Write-Warning "The -OnEvent script block reported an error. The first one: $($state.Error)" }
+    }
     try {
         $invariant = [cultureinfo]::InvariantCulture
         # The id names the second the run starts in, so it is chosen inside the lock: a run that finished in this
@@ -381,6 +474,8 @@
         # Incremental reads: the previous manifests, read once for every type, and the Graph endpoint a delta link
         # kept in one must name before it is used (resolved once, as Invoke-MtGraphRequest resolves it).
         $manifestCache = @{}
+        # The Azure management groups and subscriptions the rest entries with a {scope} are read at, listed once.
+        $restScopeCache = @{}
         $graphEndpoint = $null
         $graphEndpointResolved = $false
         # The tenant's snapshots before this one, listed once: the changes of each type are counted against the last
@@ -456,6 +551,8 @@
                     # A failed background read is the type's gap, as the same read in the foreground would give it.
                     $failure = Receive-MtBackupServiceRead -Handle $serviceReads -Type $typeName
                     $read = Read-MtBackupServiceType -Entry $entry -Failure $failure
+                } elseif ([string]$entry.source.kind -eq 'rest') {
+                    $read = Read-MtBackupRestType -Entry $entry -TenantId $tenantId -ScopeCache $restScopeCache
                 } else {
                     $read = Read-MtBackupType -Entry $entry -CloudOnly:$isCloudOnly -DeltaBase $deltaBase -Store $store
                 }
@@ -472,9 +569,9 @@
                 # Written once, so the parsed object is let go now: a large data set is not held twice.
                 $object.Value = $null
                 $json = Protect-MtBackupJson -Json $json -PropertyName ([string[]]@($entry.redact | Where-Object { $_ }))
-                # A cmdlet entry records the cmdlet it was read with, and rest as its API.
+                # A cmdlet entry records the cmdlet it was read with, and rest as its API; a rest entry its path.
                 $isCmdlet = [string]$entry.source.kind -eq 'cmdlet'
-                $apiVersion = if ($isCmdlet) { 'rest' } elseif ($entry.source.apiVersion) { [string]$entry.source.apiVersion } else { 'v1.0' }
+                $apiVersion = if ($isCmdlet -or [string]$entry.source.kind -eq 'rest') { 'rest' } elseif ($entry.source.apiVersion) { [string]$entry.source.apiVersion } else { 'v1.0' }
                 $sourcePath = if ($isCmdlet) { [string]$entry.source.command } else { [string]$entry.source.path }
                 $ref = Write-MtBackupObject -Store $store -Type $typeName -ApiVersion $apiVersion -Source $sourcePath `
                     -Key $object.Key -Name $object.Name -ObjectJson $json -VolatileProperty ([string[]]@($entry.volatile | Where-Object { $_ }))
@@ -568,7 +665,30 @@
         Stop-MtBackupServiceRead -Handle $serviceReads
         if ($lock) { $lock.Dispose() }
         # A run that failed or was stopped gives the console back, without a summary.
-        if (-not $completed) { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) }
+        if (-not $completed) {
+            try { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) } finally { . $stopEvents }
+        }
+    }
+
+    $auditSummary = $null
+    if ($AuditHistory) {
+        # A failed read of the audit logs never fails the snapshot: each source's status is in the summary.
+        $auditEnded = $false
+        # The dashboard is still on screen: its warnings are saved and shown when it closes, as during the snapshot.
+        if ($view.OwnsRenderer -and $view.Mode -eq 'Dashboard') { $PSDefaultParameterValues = Get-MtDashboardMessageDefault -Default $defaultParameterValues }
+        try {
+            $auditSummary = Backup-MtAuditHistory -Path $root -KeyObject $AuditKeyObject -Confirm:$false -WhatIf:$false
+            $auditEnded = $true
+        } catch {
+            Write-Warning "The audit history was not saved: $($_.Exception.Message)"
+            $auditEnded = $true
+        } finally {
+            $PSDefaultParameterValues = $defaultParameterValues
+            # Stopped while the audit logs were read: gives the console back and ends the run events, as above.
+            if (-not $auditEnded) {
+                try { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) } finally { . $stopEvents }
+            }
+        }
     }
 
     $snapshotSummary = [pscustomobject]@{
@@ -597,7 +717,13 @@
         Duration                = $completedAt - $startedAt
         # One row per type read: its status, how it was read, its objects, new files, changes and gaps.
         TypeResults             = [object[]]$typeResults.ToArray()
+        # With -AuditHistory: what Backup-MtAuditHistory saved (Sources, Changes); otherwise $null.
+        AuditHistory            = $auditSummary
     }
-    Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+    try {
+        Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+    } finally {
+        . $stopEvents
+    }
     $snapshotSummary
 }
