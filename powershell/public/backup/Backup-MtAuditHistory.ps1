@@ -129,6 +129,8 @@
         # Key objects no earlier run followed are read from the start of the retention, like a backfill.
         $followedBefore = @($state.keyObjects | Where-Object { $_ } | ForEach-Object { ([string]$_).ToLowerInvariant() })
         $until = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
+        # The key objects are recorded as followed only once an Entra read of them has completed (Intune can't read them).
+        $entraComplete = $false
         foreach ($name in $Source) {
             $definition = $sources.$name
             $previous = $state.sources.$name
@@ -212,6 +214,7 @@
                 types      = [string[]]$(if ($previous) { $previousTypes } else { @() })
             }
             if ($status -eq 'complete') {
+                if ($name -eq 'entra') { $entraComplete = $true }
                 $record.types = [string[]]$types
                 $record.readTo = $startedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
                 if (-not $record.readFrom -or ([datetime]$record.readFrom).ToUniversalTime() -gt $since) {
@@ -229,7 +232,9 @@
                     Changes = $written
                 })
         }
-        $state | Add-Member -NotePropertyName keyObjects -NotePropertyValue ([string[]]$keyObjects) -Force
+        if ($entraComplete) {
+            $state | Add-Member -NotePropertyName keyObjects -NotePropertyValue ([string[]]$keyObjects) -Force
+        }
         Write-MtBackupAuditState -Root $root -TenantId $tenantId -State $state -Confirm:$false
     } finally {
         if ($lock) { $lock.Dispose() }

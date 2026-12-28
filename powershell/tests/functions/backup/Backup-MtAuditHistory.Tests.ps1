@@ -175,6 +175,53 @@ Describe 'Backup-MtAuditHistory' {
         }
     }
 
+    It 'records a key object as followed only after an Entra read of it' {
+        Backup-MtAuditHistory -Path $script:Store -Source entra -Confirm:$false | Out-Null
+        Backup-MtAuditHistory -Path $script:Store -Source intune -KeyObject $script:UserId -Confirm:$false | Out-Null
+        $script:GraphCalls.Clear()
+        Backup-MtAuditHistory -Path $script:Store -Source entra -KeyObject $script:UserId -Confirm:$false | Out-Null
+        $keyCall = @($script:GraphCalls | Where-Object { $_.Filter -like 'targetResources/any*' })[0]
+        $since = [datetime]::Parse(($keyCall.Filter -split 'activityDateTime ge ')[1].Split(' ')[0], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+        ([datetime]::UtcNow - $since).TotalDays | Should -BeGreaterThan 29 -Because $keyCall.Filter
+    }
+
+    It 'keeps the event of a key object when the same event names a policy a rule maps' {
+        $script:KeyObjectEvents = @([pscustomobject]@{
+                id = 'fa4efa4e-0000-4000-8000-0000000e0005'; activityDateTime = '2026-12-22T10:00:00Z'; loggedByService = 'Conditional Access'
+                activityDisplayName = 'Update conditional access policy'; operationType = 'Update'; result = 'success'
+                initiatedBy = [pscustomobject]@{ user = [pscustomobject]@{ userPrincipalName = 'admin@contoso.com'; id = 'fa4efa4e-0000-4000-8000-000000000a01' } }
+                targetResources = @(
+                    [pscustomobject]@{ id = $script:PolicyId; displayName = 'Require MFA'; type = 'Policy'; modifiedProperties = @() }
+                    [pscustomobject]@{ id = $script:UserId; userPrincipalName = 'adele@contoso.com'; type = 'User'; modifiedProperties = @() }
+                )
+            })
+        Backup-MtAuditHistory -Path $script:Store -Source entra -KeyObject $script:UserId -Confirm:$false | Out-Null
+        $change = Get-MtBackupAuditHistory -Path $script:Store -Key $script:UserId
+        $change.type | Should -Be 'entra/user'
+        $change.eventId | Should -Be 'fa4efa4e-0000-4000-8000-0000000e0005'
+    }
+
+    It 'keeps strings that look like dates as the text the audit log gave, in nested values too' {
+        $script:KeyObjectEvents = @([pscustomobject]@{
+                id = 'fa4efa4e-0000-4000-8000-0000000e0006'; activityDateTime = '2026-12-23T09:00:00Z'; loggedByService = 'Core Directory'
+                activityDisplayName = 'Update user'; operationType = 'Update'; result = 'success'
+                initiatedBy = [pscustomobject]@{ app = [pscustomobject]@{ displayName = 'Sync app'; servicePrincipalId = 'fa4efa4e-0000-4000-8000-000000000b01' } }
+                targetResources = @([pscustomobject]@{
+                        id = $script:UserId; userPrincipalName = 'adele@contoso.com'; type = 'User'
+                        modifiedProperties = @([pscustomobject]@{
+                                displayName = 'StsRefreshTokensValidFrom'; oldValue = '[{"at":{"startDateTime":"2026-01-02T03:04:05.1200000+02:00"}}]'
+                                newValue = '"2026-01-02T03:04:05.1200000+02:00"'
+                            })
+                    })
+            })
+        Backup-MtAuditHistory -Path $script:Store -Source entra -KeyObject $script:UserId -Confirm:$false | Out-Null
+        $change = Get-MtBackupAuditHistory -Path $script:Store -Key $script:UserId
+        $change.properties[0].new | Should -BeOfType [string]
+        $change.properties[0].new | Should -Be '2026-01-02T03:04:05.1200000+02:00'
+        $change.properties[0].old[0].at.startDateTime | Should -BeOfType [string]
+        $change.properties[0].old[0].at.startDateTime | Should -Be '2026-01-02T03:04:05.1200000+02:00'
+    }
+
     It 'appends after a line a cut-off run left unfinished' {
         $folder = Join-Path $script:Store "audit/$script:TenantId"
         $null = New-Item -ItemType Directory -Path $folder -Force
