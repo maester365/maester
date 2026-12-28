@@ -1,4 +1,4 @@
-﻿An enabled Conditional Access policy should cover each eligible user when a Microsoft Entra role requires an authentication context for activation in Privileged Identity Management (PIM).
+An enabled Conditional Access policy should cover each eligible user when a Microsoft Entra role requires an authentication context for activation in Privileged Identity Management (PIM).
 
 The order of configuration matters. If no policy targets the context, PIM requires multifactor authentication (MFA) as a fallback. This test passes with a reminder to finish configuring the policy. A disabled or report-only policy can remove that fallback without enforcing the intended control. An eligible user excluded from the policy also loses the fallback. Other sign-in requirements can still apply.
 
