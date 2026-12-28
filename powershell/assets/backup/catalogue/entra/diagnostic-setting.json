@@ -24,9 +24,9 @@
     "docs": null,
     "create": null,
     "update": null,
-    "notes": ""
+    "notes": "Where Entra ID sends its sign-in and audit logs (Log Analytics, storage, event hub). Deleting these stops the logs reaching the SIEM. Needs a role that reads microsoft.aadiam, such as Security Reader."
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "AzureDiagnosticSettings"
   ],

@@ -60,12 +60,12 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["m365dsc", "entraexporter", "cipp", "maester", "zta"] }
+      "items": { "enum": ["m365dsc", "entraexporter", "cipp", "maester", "zta", "learn"] }
     }
   },
   "allOf": [
     {
-      "if": { "properties": { "source": { "properties": { "kind": { "const": "rest" } } } } },
+      "if": { "properties": { "source": { "properties": { "kind": { "const": "rest" }, "endpoint": { "not": { "enum": ["azureResourceManager", "fabric", "powerPlatform"] } } } } } },
       "then": { "properties": { "enabled": { "const": false } } }
     },
     {
@@ -154,17 +154,27 @@
       "properties": {
         "kind": { "const": "rest" },
         "endpoint": {
-          "description": "The API host, named by the REST transport (for example azureResourceManager, powerPlatform, fabric).",
+          "description": "The API host, named by the REST transport. Backup-MtTenant reads azureResourceManager, fabric and powerPlatform, with the connection Connect-Maester -Service Azure makes; the others are catalogued only.",
           "type": "string",
           "pattern": "^[a-z][A-Za-z0-9]*$"
         },
         "path": {
-          "description": "Relative to the host. {placeholders} other than {id} name values the reader supplies.",
+          "description": "Relative to the host. {tenantId} is the tenant being backed up and {scope} each Azure scope that scope names; other {placeholders} than these and {id} name values the reader supplies.",
           "type": "string",
           "pattern": "^/"
         },
         "singleton": { "type": "boolean" },
-        "query": { "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+        "query": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
+        "method": { "description": "Optional: POST for an API that lists with a POST (the Power Platform tenant settings). GET when absent.", "enum": ["GET", "POST"] },
+        "list": { "description": "Optional: the property of the answer that holds the rows (tenantSettings, domains). value when absent.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+        "scope": {
+          "description": "Optional, Azure Resource Manager: the scopes {scope} in the path is read at, once each: the management groups and the subscriptions the connection sees.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["managementGroup", "subscription"] }
+        },
+        "ignoreErrors": { "description": "Optional: errors of the read that mean nothing is configured, as for a Graph source.", "$ref": "#/$defs/uniqueStrings" }
       }
     },
     "child": {

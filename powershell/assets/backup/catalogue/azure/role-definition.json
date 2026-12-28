@@ -1,0 +1,42 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/role-definition",
+  "displayName": "Custom role definition",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/roleDefinitions",
+    "singleton": false,
+    "query": {
+      "$filter": "type eq 'CustomRole'",
+      "api-version": "2022-04-01"
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "properties.roleName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Custom roles only; built-in roles are the same in every tenant."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AzureRoleDefinition"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}
