@@ -7,7 +7,7 @@ sidebar:
 
 For further security checks of on-premises Active Directory (privileged access, permissions, AD CS, Group Policy
 and domain controller hardening), see the [Active Directory Security pack](../packs/ad-security.md), which ships with
-Maester. It connects separately; see [How this differs from the built-in Active Directory tests](../packs/ad-security.md#how-this-differs-from-the-built-in-active-directory-tests).
+Maester. It uses the same connection; see [How this differs from the built-in Active Directory tests](../packs/ad-security.md#how-this-differs-from-the-built-in-active-directory-tests).
 
 ## LDAP Connection Protection
 
