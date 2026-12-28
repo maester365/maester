@@ -17,11 +17,6 @@
     [CmdletBinding()]
     param()
 
-    # Older sessions may still have the All marker. Keep the other providers for Disconnect-Maester.
-    if ($__MtSession.Connections -contains 'All') {
-        $__MtSession.Connections = @((@($__MtSession.Connections -ne 'All') +
-            @('Graph', 'Azure', 'Dataverse', 'ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')) | Select-Object -Unique)
-    }
     if ($__MtSession.Connections -contains 'Graph') {
         Write-Verbose -Message 'Disconnecting from Microsoft Graph.'
         try {

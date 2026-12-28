@@ -455,28 +455,64 @@ Describe 'Disconnect-Maester - service disconnects' {
             }
         }
 
-        It 'keeps pack state for a retry and disconnects a connector without stored state' {
+        It 'clears pack state and retries only the service name when a disconnect fails' {
             InModuleScope Maester {
                 $__MtSession.Connections = @('Example.One', 'Example.Two')
-                $__MtSession.PackConnections = @{ 'Example.One' = @{ Account = 'sample' } }
+                $__MtSession.PackConnections = @{ 'Example.One' = @{ Value = @{ Token = 'sample' } } }
             }
             Mock Get-MtServiceRegistry -ModuleName Maester {
                 @{ Services = @{ 'Example.One' = @{ Pack = @{} }; 'Example.Two' = @{ Pack = @{} } } }
             }
-            Mock Invoke-MtPackConnector -ModuleName Maester { if ($Service -eq 'Example.One') { throw 'Busy' } }
+            Mock Invoke-MtPackConnector -ModuleName Maester { if ($Service -eq 'Example.One') { throw 'private detail' } }
             try {
-                Disconnect-Maester
+                Disconnect-Maester -WarningVariable disconnectWarnings -WarningAction SilentlyContinue
                 InModuleScope Maester {
-                    $__MtSession.PackConnections['Example.One'].Account | Should -Be 'sample'
+                    $__MtSession.PackConnections.Count | Should -Be 0
                     $__MtSession.Connections | Should -Be @('Example.One')
                 }
+                "$disconnectWarnings" | Should -Match 'Example\.One'
+                "$disconnectWarnings" | Should -Not -Match 'private detail'
                 Mock Invoke-MtPackConnector -ModuleName Maester {}
                 Disconnect-Maester
                 InModuleScope Maester {
                     $__MtSession.PackConnections.Count | Should -Be 0
                     $__MtSession.Connections | Should -BeNullOrEmpty
                 }
+                Should -Invoke Invoke-MtPackConnector -ModuleName Maester -Times 2 -Exactly -ParameterFilter { $Service -eq 'Example.One' }
                 Should -Invoke Invoke-MtPackConnector -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Service -eq 'Example.Two' }
+            } finally {
+                InModuleScope Maester { $__MtSession.PackConnections = @{} }
+            }
+        }
+
+        It 'forgets unregistered pack services with and without stored state' {
+            Mock Get-MtServiceRegistry -ModuleName Maester { @{ Services = @{} } }
+            Mock Invoke-MtPackConnector -ModuleName Maester { throw 'No installed pack' }
+            InModuleScope Maester {
+                $__MtSession.Connections = @('Example.Gone', 'Example.Retry')
+                $__MtSession.PackConnections = @{ 'Example.Gone' = @{ Value = @{ Token = 'sample' } } }
+            }
+            try {
+                Disconnect-Maester
+                InModuleScope Maester {
+                    $__MtSession.PackConnections.Count | Should -Be 0
+                    $__MtSession.Connections | Should -BeNullOrEmpty
+                }
+                Should -Invoke Invoke-MtPackConnector -ModuleName Maester -Times 0 -Exactly
+            } finally {
+                InModuleScope Maester { $__MtSession.PackConnections = @{} }
+            }
+        }
+
+        It 'clears pack state even when a provider warning stops the disconnect' {
+            Mock Disconnect-MgGraph -ModuleName Maester { throw 'Busy' }
+            InModuleScope Maester {
+                $__MtSession.Connections = @('Graph')
+                $__MtSession.PackConnections = @{ 'Example.One' = @{ Value = @{ Token = 'sample' } } }
+            }
+            try {
+                { Disconnect-Maester -WarningAction Stop } | Should -Throw '*Busy*'
+                InModuleScope Maester { $__MtSession.PackConnections.Count | Should -Be 0 }
             } finally {
                 InModuleScope Maester { $__MtSession.PackConnections = @{} }
             }
@@ -533,9 +569,9 @@ Describe 'Disconnect-Maester - service disconnects' {
 
     It 'Keeps the other sessions, caches and summary under <Call> with <Services>' -ForEach @(
         @{ Call = { Disconnect-MtGraph }; Services = @('Graph', 'Azure', 'ExchangeOnline', 'SharePointOnline', 'Teams') }
-        @{ Call = { Maester\Disconnect-MtGraph }; Services = @('All') }
+        @{ Call = { Maester\Disconnect-MtGraph }; Services = @('Graph', 'Teams') }
         @{ Call = { Disconnect-MtGraph }; Services = @('Graph') }
-        @{ Call = { & 'Disconnect-MtGraph' }; Services = @('All') }
+        @{ Call = { & 'Disconnect-MtGraph' }; Services = @('Graph', 'ExchangeOnline') }
     ) {
         InModuleScope Maester -Parameters @{ Services = $Services } {
             param($Services)
@@ -569,7 +605,7 @@ Describe 'Disconnect-Maester - service disconnects' {
         @{ Command = 'Disconnect-MtMaester' }
     ) {
         InModuleScope Maester {
-            $__MtSession.Connections = @('All')
+            $__MtSession.Connections = @('Graph', 'Azure', 'ExchangeOnline', 'SharePointOnline', 'Teams')
             $__MtSession.ConnectionSummary = @([pscustomobject]@{ Service = 'Exchange Online' })
             $__MtSession.ExoCache = @{ ConnectionInformation = 'cached' }
         }
