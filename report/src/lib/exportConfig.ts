@@ -9,7 +9,8 @@ export interface TestSetting {
   Severity: string
   Title: string
   DefaultSeverity?: string
-  DefaultTitle?: string
+  /** Whether the run's config set Severity. Missing in reports made before Maester recorded it. */
+  SeverityFromConfig?: boolean
   [key: string]: unknown
 }
 
@@ -28,7 +29,7 @@ const INTERNAL_TEST_SETTING_KEYS = new Set([
   "Title",
   "Severity",
   "DefaultSeverity",
-  "DefaultTitle",
+  "SeverityFromConfig",
 ])
 
 export function cleanEmergencyAccounts(
@@ -52,10 +53,17 @@ function isNonDefaultGlobalValue(value: unknown): boolean {
   return true
 }
 
+/** Whether the run's config set this severity, so that leaving it out of the export would lose it. */
+function isSeverityFromConfig(original: TestSetting): boolean {
+  if (typeof original.SeverityFromConfig === "boolean") return original.SeverityFromConfig
+  // An older report: without a default to compare with, keep the severity instead of dropping it silently.
+  return !original.DefaultSeverity || original.Severity !== original.DefaultSeverity
+}
+
 function stripInternalTestFields(setting: TestSetting): Record<string, unknown> {
   const result: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(setting)) {
-    if (key === "DefaultSeverity" || key === "DefaultTitle" || value === undefined) continue
+    if (key === "DefaultSeverity" || key === "SeverityFromConfig" || value === undefined) continue
     result[key] = value
   }
   return result
@@ -86,7 +94,9 @@ export function buildExportConfig(
       globalSettings[key] = value
     }
   }
-  if (cleanedAccounts.length > 0) {
+  // An empty list clears the accounts of a lower config layer. Leaving it out would bring them back.
+  const hadAccounts = (originalConfig?.GlobalSettings?.EmergencyAccessAccounts ?? []).length > 0
+  if (cleanedAccounts.length > 0 || hadAccounts) {
     globalSettings.EmergencyAccessAccounts = cleanedAccounts
   }
 
@@ -98,25 +108,24 @@ export function buildExportConfig(
   const testSettings: Array<Record<string, unknown>> = []
   for (const setting of editedTestSettings) {
     const original = originalById.get(setting.Id)
-    const defaultSeverity =
-      setting.DefaultSeverity ?? original?.DefaultSeverity ?? original?.Severity
-    const defaultTitle =
-      setting.DefaultTitle ?? original?.DefaultTitle ?? original?.Title
-
-    const severityDiffers = Boolean(setting.Severity) && setting.Severity !== defaultSeverity
-    const titleDiffers = Boolean(setting.Title) && setting.Title !== defaultTitle
+    // An edit is exported even when it returns to the default, because it replaces a lower layer's value.
+    const severityChanged =
+      Boolean(setting.Severity) &&
+      (!original || setting.Severity !== original.Severity || isSeverityFromConfig(original))
+    // Maester generates the titles of family tests, so only a title edited on the page is a change.
+    const titleChanged = Boolean(setting.Title) && setting.Title !== original?.Title
 
     const extraEntries = Object.entries(setting).filter(
       ([key, value]) => !INTERNAL_TEST_SETTING_KEYS.has(key) && value !== undefined
     )
 
-    if (!severityDiffers && !titleDiffers && extraEntries.length === 0) {
+    if (!severityChanged && !titleChanged && extraEntries.length === 0) {
       continue
     }
 
     const entry: Record<string, unknown> = { Id: setting.Id }
-    if (titleDiffers) entry.Title = setting.Title
-    if (severityDiffers) entry.Severity = setting.Severity
+    if (titleChanged) entry.Title = setting.Title
+    if (severityChanged) entry.Severity = setting.Severity
     for (const [key, value] of extraEntries) {
       entry[key] = value
     }

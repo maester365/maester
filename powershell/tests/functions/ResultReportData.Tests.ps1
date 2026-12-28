@@ -415,6 +415,43 @@ Describe 'ConvertTo-MtMaesterResult report data' {
     }
 }
 
+Describe 'New-MtResultConfig' {
+    It 'Says for every test whether the config set its severity' {
+        InModuleScope Maester {
+            $userRows = @(
+                [pscustomobject]@{ Id = 'CONTOSO.1'; Severity = 'Critical' }
+                [pscustomobject]@{ Id = 'MT.1024.signinRiskPolicy'; Severity = 'Medium' }
+                # As written by the full export of an older report.
+                [pscustomobject]@{ Id = 'MT.1001'; Enabled = $false; DefaultSeverity = 'Low' }
+                [pscustomobject]@{ Id = 'MT.1059'; Severity = 'Low' }
+            )
+            $hash = @{}
+            foreach ($userRow in $userRows) { $hash[$userRow.Id] = $userRow }
+            $config = [pscustomobject]@{ GlobalSettings = [pscustomobject]@{}; TestSettings = $userRows; TestSettingsHash = $hash }
+            $rows = @(
+                [pscustomobject]@{ Id = 'CONTOSO.1'; ParentId = $null; Title = 'Custom'; Severity = 'Critical' }
+                [pscustomobject]@{ Id = 'CONTOSO.2'; ParentId = $null; Title = 'Custom'; Severity = 'Low' }
+                [pscustomobject]@{ Id = 'MT.1024.userRiskPolicy'; ParentId = 'MT.1024'; Title = 'Instance'; Severity = 'High' }
+                [pscustomobject]@{ Id = 'MT.1024.signinRiskPolicy'; ParentId = 'MT.1024'; Title = 'Instance'; Severity = 'Medium' }
+                [pscustomobject]@{ Id = 'MT.1059.one'; ParentId = 'MT.1059'; Title = 'Instance of a configured family'; Severity = 'Low' }
+                [pscustomobject]@{ Id = 'MT.1001'; ParentId = $null; Title = 'Built-in'; Severity = 'Medium' }
+            )
+
+            $settings = @{}
+            foreach ($setting in (New-MtResultConfig -RunConfig $config -Rows $rows -NativeRows $rows).TestSettings) { $settings[$setting.Id] = $setting }
+
+            $settings['CONTOSO.1'].SeverityFromConfig | Should -BeTrue
+            $settings['CONTOSO.2'].SeverityFromConfig | Should -BeFalse -Because 'the severity is the test''s own'
+            $settings['MT.1024.userRiskPolicy'].SeverityFromConfig | Should -BeFalse -Because 'the severity is the instance''s own'
+            $settings['MT.1024.signinRiskPolicy'].SeverityFromConfig | Should -BeTrue -Because 'the config can set the family''s default'
+            $settings['MT.1059.one'].SeverityFromConfig | Should -BeTrue -Because 'an instance takes the severity set for its family'
+            $settings['MT.1001'].SeverityFromConfig | Should -BeFalse
+            $settings['MT.1001'].Enabled | Should -BeFalse
+            $settings['MT.1001'].DefaultSeverity | Should -Be 'Medium' -Because 'the default is the test''s, not a value from the config'
+        }
+    }
+}
+
 Describe 'Family instance Fields' {
     It 'Writes the simple values of an instance''s Fields to its row and leaves out the rest' {
         InModuleScope Maester {
