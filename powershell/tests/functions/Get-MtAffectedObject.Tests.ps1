@@ -950,6 +950,71 @@ Describe 'Affected objects' {
             $map['33333333-3333-3333-3333-333333333333'] | Should -Be 'object-user-002'
         }
 
+        It 'Should not map a display name that is an ordinary word of the report text' {
+            $results = [PSCustomObject]@{
+                AffectedObjects = @(
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-003'
+                        Id = '44444444-4444-4444-4444-444444444444'; DisplayName = 'Admin'
+                        UserPrincipalName = 'admin@contoso.com'
+                    },
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-004'
+                        Id = '55555555-5555-5555-5555-555555555555'; DisplayName = 'Jane Doe'
+                    }
+                )
+                Tests = @(
+                    [PSCustomObject]@{ Name = 'MT.1024: Designate more than one global admin.'; Title = 'Designate more than one global admin.' }
+                )
+            }
+            $result = InModuleScope Maester -Parameters @{ Results = $results } {
+                param($Results)
+                $map = Get-MtUserIdentityReplacementMap -MaesterResults $Results
+                [PSCustomObject]@{
+                    Map  = $map
+                    Text = ConvertTo-MtRedactedReportContent -Content 'Designate more than one global admin. Owner Jane Doe, Admin' -ReplacementMap $map
+                }
+            }
+
+            $result.Map.ContainsKey('Admin') | Should -BeFalse
+            $result.Map['admin@contoso.com'] | Should -Be 'object-user-003'
+            $result.Map['44444444-4444-4444-4444-444444444444'] | Should -Be 'object-user-003'
+            $result.Map['Jane Doe'] | Should -Be 'object-user-004'
+            $result.Text | Should -Be 'Designate more than one global admin. Owner object-user-004, Admin'
+        }
+
+        It 'Should map a name, UPN or id that a check has in its title' {
+            $results = [PSCustomObject]@{
+                AffectedObjects = @(
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-005'
+                        Id = '66666666-6666-6666-6666-666666666666'; DisplayName = 'Jane Doe'; Tests = @('CT.0001.1')
+                    },
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-006'
+                        Id = '77777777-7777-7777-7777-777777777777'; DisplayName = 'guest@contoso.com'
+                    },
+                    [PSCustomObject]@{
+                        System = 'EntraID'; Type = 'User'; UniqueId = 'object-user-007'
+                        Id = '88888888-8888-8888-8888-888888888888'; DisplayName = '88888888-8888-8888-8888-888888888888'
+                    }
+                )
+                Tests = @(
+                    [PSCustomObject]@{ Id = 'CT.0001.1'; Name = 'CT.0001.1: Owner should use MFA (Jane Doe)'; Title = 'Owner should use MFA (Jane Doe)' },
+                    [PSCustomObject]@{ Id = 'CT.0002.1'; Name = 'CT.0002.1: Guest should be blocked (guest@contoso.com)'; Title = 'Guest should be blocked (guest@contoso.com)' },
+                    [PSCustomObject]@{ Id = 'CT.0002.2'; Name = 'CT.0002.2: Guest should be blocked (88888888-8888-8888-8888-888888888888)'; Title = 'Guest should be blocked (88888888-8888-8888-8888-888888888888)' }
+                )
+            }
+            $map = InModuleScope Maester -Parameters @{ Results = $results } {
+                param($Results)
+                Get-MtUserIdentityReplacementMap -MaesterResults $Results
+            }
+
+            $map['Jane Doe'] | Should -Be 'object-user-005'
+            $map['guest@contoso.com'] | Should -Be 'object-user-006'
+            $map['88888888-8888-8888-8888-888888888888'] | Should -Be 'object-user-007'
+        }
+
         It 'Should map the UPNs in the connection summary details' {
             $map = InModuleScope Maester {
                 Get-MtUserIdentityReplacementMap -MaesterResults ([PSCustomObject]@{

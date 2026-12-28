@@ -68,6 +68,8 @@ $ExpectedItems = @(
     'Maester.Format.ps1xml'
     'assets'
     'lib/Maester.Engine.dll'
+    'lib/auth/Maester.Auth.dll'
+    'lib/auth/Microsoft.Identity.Client.dll'
     'builtin-pester'
     'builtin-pester/maester-config.json'
     'assets/templates/custom/README.md'

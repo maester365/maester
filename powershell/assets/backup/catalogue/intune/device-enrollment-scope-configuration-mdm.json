@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/device-enrollment-scope-configuration-mdm",
+  "displayName": "Device enrollment scope configuration MDM",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/mobileDeviceManagementPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/policies/mobileDeviceManagementPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/mobileDeviceManagementPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneDeviceEnrollmentScopeConfigurationMdm"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

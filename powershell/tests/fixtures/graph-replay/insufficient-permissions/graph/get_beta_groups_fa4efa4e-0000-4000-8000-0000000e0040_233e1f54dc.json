@@ -1,0 +1,21 @@
+{
+  "note": "MT.1109 cannot verify the expanded user and Graph denies the members request.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Team approvers",
+      "id": "fa4efa4e-0000-4000-8000-0000000e0040",
+      "members": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0072"
+        }
+      ]
+    }
+  }
+}

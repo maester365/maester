@@ -102,6 +102,22 @@ Connecting with privileged scopes is optional. To connect with privileged scopes
 Connect-Maester -Privileged
 ```
 
+#### Maester Backup permissions
+
+[Maester Backup](/docs/backup) (`Backup-MtTenant`) reads more configuration types than the tests do. To sign in with
+the read permissions it needs, use the `-Backup` switch. It adds the read permissions of every enabled Microsoft Graph
+type of the backup catalogue, and never a `ReadWrite` permission.
+
+```powershell
+Connect-Maester -Backup
+```
+
+This is the same as running
+
+```powershell
+Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)
+```
+
 #### Device code
 
 The `-DeviceCode` switch allows you to sign in using the device code flow. This will open a browser window to prompt for authentication and is useful on Windows when you want to avoid single signing on as the current user.
@@ -109,6 +125,16 @@ The `-DeviceCode` switch allows you to sign in using the device code flow. This 
 ```powershell
 Connect-Maester -UseDeviceCode
 ```
+
+If sign-in is blocked with error `53003`, a Conditional Access policy in the tenant stopped it. Many tenants block the device code flow because it is used in phishing attacks. If the policy blocks only the device code flow, run `Connect-Maester` without `-UseDeviceCode` instead of excluding your account from the policy. Otherwise, open the failed sign-in in the Microsoft Entra sign-in logs and check the **Conditional Access** tab to see which policy blocked it.
+
+#### Sign-in window fails on Windows
+
+On Windows, Microsoft Graph PowerShell signs in through Web Account Manager (WAM). This can fail with `InteractiveBrowserCredential authentication failed` in an elevated PowerShell window, or in one started as a different user from the one signed in to Windows. See [microsoftgraph/msgraph-sdk-powershell#3489](https://github.com/microsoftgraph/msgraph-sdk-powershell/issues/3489).
+
+Run `Connect-Maester` in a normal PowerShell window instead. Maester doesn't need an elevated window to connect to Microsoft Graph. If you installed Maester with `-Scope CurrentUser` as a different user, install it again in the normal window.
+
+`Set-MgGraphOption -DisableLoginByWAM $true` has no effect with the default Microsoft Graph PowerShell application. It only works when you [connect using a custom application](#connect-using-a-custom-application), and it requires `Microsoft.Graph.Authentication` 2.35.1 or later. For the steps, see [Web Account Manager (WAM)](https://github.com/microsoftgraph/msgraph-sdk-powershell/blob/main/docs/authentication.md#web-account-manager-wam) in the Microsoft Graph PowerShell documentation.
 
 ### Connect to SharePoint Online (optional)
 
@@ -262,7 +288,7 @@ See the [installation guide](../installation.md#azure-devops) for the permission
 
 ### Connect to US Government, US DoD, China and Germany and other clouds
 
-`Connect-Maester` also provides options to connect to the US Government, China and Germany clouds for Microsoft Graph, Azure and Exchange Online.
+`Connect-Maester` also provides options to connect to the US Government, China, Germany and Bleu clouds for Microsoft Graph, Azure and Exchange Online.
 
 #### US Government
 
@@ -287,6 +313,16 @@ Connect-Maester -Environment China -AzureEnvironment AzureChinaCloud -ExchangeEn
 ```powershell
 Connect-Maester -Environment Germany
 ```
+
+#### Bleu (France)
+
+Bleu needs your own app registration for Microsoft Graph, and version 2.36.1 or later of `Microsoft.Graph.Authentication`. See [Connect to a sovereign cloud with a custom application](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#connect-to-a-sovereign-cloud-with-a-custom-application).
+
+```powershell
+Connect-Maester -Service Graph,ExchangeOnline,SecurityCompliance -Environment BleuCloud -ExchangeEnvironmentName O365Bleu -TenantId <tenant-id> -GraphClientId <client-id>
+```
+
+Maester connects to these three services in Bleu. The `-UseRest` preview doesn't support Bleu yet.
 
 ### Connect using a custom application
 

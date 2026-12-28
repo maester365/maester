@@ -1,0 +1,14 @@
+{
+  "note": "The Tier 0 group of MT.1314 and MT.1315 has no active members, so CIS.M365.5.1.5.7 finds no workload identity in it.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-000000001310/members?$select=id,displayName,appId",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-000000001310/members?$select=id,displayName,appId"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

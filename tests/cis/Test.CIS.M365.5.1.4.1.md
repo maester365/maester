@@ -27,7 +27,7 @@ Restricting the setting requires IT teams to assign enrollment permissions to sp
 * [Microsoft Entra admin center - Device settings](https://entra.microsoft.com/#view/Microsoft_AAD_Devices/DevicesMenuBlade/~/DeviceSettings/menuId/Devices)
 * [Manage device identities by using the Microsoft Entra admin center](https://learn.microsoft.com/entra/identity/devices/manage-device-identities)
 * [Microsoft Incident Response lessons on preventing cloud identity compromise](https://www.microsoft.com/security/blog/2023/12/05/microsoft-incident-response-lessons-on-preventing-cloud-identity-compromise/)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.1.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.1.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -1,0 +1,45 @@
+{
+  "scenario": "issue-3031-cis5234-mto-trusted-mfa",
+  "fixtures": [
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/policies/crosstenantaccesspolicy/default",
+      "file": "graph/get_v1.0_policies_crosstenantaccesspolicy_default_8214ceb9d3.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/policies/crosstenantaccesspolicy/partners",
+      "file": "graph/get_v1.0_policies_crosstenantaccesspolicy_partners_c263052117.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/reports/authenticationmethods/userregistrationdetails?$filter=isMfaCapable eq false",
+      "file": "graph/get_v1.0_reports_authenticationmethods_userregistrationdetails_7c6af460a3.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/tenantrelationships/findtenantinformationbydomainname(domainname='fabrikam.com')",
+      "file": "graph/get_v1.0_tenantrelationships_findtenantinformationbydomainname-domainname-fabrikam.c_c8f84b6340.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-0000000e0001?$select=id,mail,userPrincipalName,identities",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-0000000e0001_979e8d32b7.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/microsoft.graph.agentuser?$select=id",
+      "file": "graph/get_v1.0_users_microsoft.graph.agentuser_4560c6b094.json",
+      "status": 200
+    }
+  ]
+}

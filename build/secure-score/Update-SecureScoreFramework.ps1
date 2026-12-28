@@ -23,6 +23,10 @@
     endpoint of the current connection. Microsoft documents that Secure Score shows the actions of the products the
     tenant has a license for, so run it in a tenant licensed for the products the catalogue covers.
 
+    With -ChangesPath the script reads no tenant: it applies a list of new and retired actions to the current file
+    and keeps every other action. That is how the monthly comparison described in tests/secure-score/README.md
+    reaches this repository.
+
     Nothing is written when the list cannot be read, holds fewer actions than -MinimumCount, or has an ID that a
     Control value cannot hold.
 
@@ -36,12 +40,23 @@
     ./build/secure-score/Update-SecureScoreFramework.ps1 -SourcePath ./profiles.json -Date 2026-12-09
 
     Reads the list from a file saved from the same request, as an array of profiles or as the response with value.
+
+.EXAMPLE
+    ./build/secure-score/Update-SecureScoreFramework.ps1 -ChangesPath ./changes.json
+
+    Adds the actions under new to the current file and marks those under retired as Deprecated.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Build script output for the console')]
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'List')]
 param(
     # A JSON file with the profiles, saved from GET /security/secureScoreControlProfiles. Read from Microsoft Graph when omitted.
+    [Parameter(ParameterSetName = 'List')]
     [string] $SourcePath,
+
+    # A JSON file with the changes to apply to the current file: { "new": [...], "retired": [...] }, where each action
+    # has Id, Service, Category and Status (Current or Deprecated).
+    [Parameter(Mandatory, ParameterSetName = 'Changes')]
+    [string] $ChangesPath,
 
     # The day the list was read, written into the version. Today (UTC) when omitted.
     [ValidatePattern('^\d{4}-\d{2}-\d{2}$')]
@@ -58,7 +73,26 @@ $ErrorActionPreference = 'Stop'
 # .NET resolves a relative path against the process's folder, not the PowerShell location.
 $SuitePath = (Resolve-Path -LiteralPath $SuitePath).Path
 
-if ($SourcePath) {
+if ($ChangesPath) {
+    $changes = Get-Content -LiteralPath $ChangesPath -Raw | ConvertFrom-Json
+    $new = @($changes.new | Where-Object { $_ })
+    $retired = @($changes.retired | Where-Object { $_ })
+    if (-not $new -and -not $retired) { Write-Host 'No new or retired improvement actions. Nothing was written.'; return }
+
+    foreach ($action in $new) {
+        if (-not $action.Service -or -not $action.Category -or $action.Status -cnotin 'Current', 'Deprecated') { throw "The new improvement action '$($action.Id)' needs a Service, a Category and a Status of Current or Deprecated. Nothing was written." }
+    }
+    $current = @((Get-Content -LiteralPath (Join-Path $SuitePath 'frameworks/secure-score.json') -Raw | ConvertFrom-Json).Requirements)
+    if ($retired | Where-Object { -not $_.Id }) { throw 'A retired improvement action has no Id. Nothing was written.' }
+    $unknown = @($retired.Id | Where-Object { $_ -cnotin $current.Id })
+    if ($unknown) { throw "The catalogue does not have these retired improvement actions: $($unknown -join ', '). Nothing was written." }
+
+    # The shape Microsoft Graph returns, so the checks and the output below are the same for both sources.
+    $profiles = @(
+        foreach ($entry in $current) { [pscustomobject]@{ id = $entry.Id; service = $entry.Service; controlCategory = $entry.Category; deprecated = $entry.Upstream.Status -eq 'Deprecated' -or $entry.Id -cin $retired.Id } }
+        foreach ($action in $new) { [pscustomobject]@{ id = $action.Id; service = $action.Service; controlCategory = $action.Category; deprecated = $action.Status -eq 'Deprecated' } }
+    )
+} elseif ($SourcePath) {
     $content = Get-Content -LiteralPath $SourcePath -Raw | ConvertFrom-Json
     $profiles = @(if ($content.PSObject.Properties['value']) { $content.value } else { $content })
 } else {

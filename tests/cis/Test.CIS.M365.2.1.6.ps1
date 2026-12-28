@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Ensure Exchange Online Spam Policies are set to notify administrators
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.6, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.6, L1)
 
     .EXAMPLE
     Test-MtCisOutboundSpamFilterPolicy

@@ -34,7 +34,7 @@
         @{ Scope = 'every accepted domain'; Domains = @('contoso.com', 'fabrikam.com'); Groups = @(); Users = @(); Expected = 'Pass' }
         @{ Scope = 'a group'; Domains = @(); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'rule targets groups\.' }
         @{ Scope = 'every accepted domain and a group'; Domains = @('contoso.com', 'fabrikam.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = 'rule targets groups\.' }
-        @{ Scope = 'some accepted domains and a group'; Domains = @('contoso.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = '(?s)covers only the group members in those domains\..*only group members in these domains if the rule matches all conditions\)' }
+        @{ Scope = 'some accepted domains and a group'; Domains = @('contoso.com'); Groups = @('All staff'); Users = @(); Expected = 'Investigate'; Reason = '(?s)covers only the group members in those domains\..*only group members in these domains if the rule matches all conditions\\?\)' }
         @{ Scope = 'some accepted domains'; Domains = @('contoso.com'); Groups = @(); Users = @(); Expected = 'Fail' }
         @{ Scope = 'users'; Domains = @(); Groups = @(); Users = @('adele@contoso.com'); Expected = 'Fail' }
         @{ Scope = 'some accepted domains and users'; Domains = @('contoso.com'); Groups = @(); Users = @('adele@contoso.com'); Expected = 'Fail' }
@@ -142,7 +142,7 @@
             [bool]$Investigate -and
             $Result.StartsWith("Anti-phishing policies 'Executives', 'Staff' meet the other CIS recommendations, but the check can't confirm who their rules cover.") -and
             $Result -match 'MC1546447' -and
-            $Result -match '\| Staff \| Enabled matching rule and scope \| [^\r\n]*\(group membership not evaluated\) \| ❌ Fail \|'
+            $Result -match '\| Staff \| Enabled matching rule and scope \| [^\r\n]*\(group membership not evaluated\\?\) \| ❌ Fail \|'
         }
     }
 }

@@ -117,8 +117,34 @@ Describe 'AD query LDAP transport and range completion' {
             [object]::ReferenceEquals($bag['customblob'][0], $binary) | Should -BeFalse
         }
 
-        It 'deep-copies nested attribute arrays and bytes when copying a query result' {
-            $entry = [pscustomobject]@{ DistinguishedName = $script:ADDn; Attributes = [ordered]@{ photo = ,([byte[]]@(0, 255)) } }
+        It 'clones malformed SID bytes without flattening single-byte or empty values' {
+            $single = [byte[]]@(255)
+            $truncated = [byte[]]@(1, 1, 0, 0, 0, 0, 0, 5)
+            $wrongRevision = [byte[]]@(2, 0, 0, 0, 0, 0, 0, 5)
+            $attribute = [System.DirectoryServices.Protocols.DirectoryAttribute]::new()
+            [void]$attribute.Add($single)
+            $entry = New-ADEntry ([ordered]@{
+                objectSid = $attribute
+                sidHistory = $truncated
+                securityIdentifier = $wrongRevision
+                'mS-DS-CreatorSID' = [byte[]]::new(0)
+            })
+            $fixture = New-ADFixture @((New-ADResponse -Entries @($entry)))
+            $result = $script:MaesterModule.Invoke({ param($c, $b)
+                Invoke-MtLdapSearch -Connection $c -SearchBase $b -Attributes objectSid,sidHistory,securityIdentifier,mS-DS-CreatorSID -PageSize 0 -AsAttributeBag
+            }, $fixture.Connection, $script:ADBase)
+            $expected = @{ objectsid = $single; sidhistory = $truncated; securityidentifier = $wrongRevision; 'ms-ds-creatorsid' = $entry.Attributes['mS-DS-CreatorSID'] }
+            foreach ($name in $expected.Keys) {
+                $values = $result[0].Attributes[$name]
+                $values.Count | Should -Be 1
+                ($values[0] -is [byte[]]) | Should -BeTrue
+                [Convert]::ToHexString($values[0]) | Should -BeExactly ([Convert]::ToHexString($expected[$name]))
+                [object]::ReferenceEquals($values[0], $expected[$name]) | Should -BeFalse
+            }
+        }
+
+        It 'deep-copies nested attribute arrays and single-byte values when copying a query result' {
+            $entry = [pscustomobject]@{ DistinguishedName = $script:ADDn; Attributes = [ordered]@{ photo = ,([byte[]]@(0)) } }
             $copy = $script:MaesterModule.Invoke({ param($value) Copy-MtADQueryResult -Value $value }, $entry)
             ($copy.Attributes['photo'] -is [object[]]) | Should -BeTrue
             ($copy.Attributes['photo'][0] -is [byte[]]) | Should -BeTrue
@@ -174,6 +200,16 @@ Describe 'AD query LDAP transport and range completion' {
                 Invoke-MtLdapSearch -Connection $c -SearchBase $b -Attributes name -PageSize 0 -AsAttributeBag
             }, $fixture.Connection, $script:ADBase) } | Should -Throw
         }
+    }
+
+    It 'rejects fractional request timeouts before sending an LDAP request' {
+        $fixture = New-ADFixture @()
+        foreach ($milliseconds in 500, 1500) {
+            { $script:MaesterModule.Invoke({ param($c, $b, $t)
+                Invoke-MtLdapSearch -Connection $c -SearchBase $b -PageSize 0 -Timeout $t
+            }, $fixture.Connection, $script:ADBase, [timespan]::FromMilliseconds($milliseconds)) } | Should -Throw '*whole seconds*'
+        }
+        $fixture.State.Index | Should -Be 0
     }
 
     Context 'complete-response safeguards' {

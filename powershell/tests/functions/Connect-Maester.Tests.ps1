@@ -32,6 +32,16 @@
             param([string]$Uri, [string]$Method)
             $null = $PSBoundParameters
         }
+        'Connect-MgGraph' = {
+            [CmdletBinding()]
+            param([string[]]$Scopes, [string]$TenantId, [string]$ClientId, [string]$Environment, [switch]$UseDeviceCode, [switch]$NoWelcome)
+            $null = $PSBoundParameters
+        }
+        'Connect-ExchangeOnline' = {
+            [CmdletBinding()]
+            param([string]$ExchangeEnvironmentName, [switch]$ShowBanner, [switch]$Device)
+            $null = $PSBoundParameters
+        }
         'Connect-IPPSSession' = {
             [CmdletBinding()]
             param([string]$ConnectionUri, [string]$AzureADAuthorizationEndpointUri, [string]$UserPrincipalName, [switch]$BypassMailboxAnchoring, [switch]$ShowBanner)
@@ -103,6 +113,27 @@ Describe 'Connect-Maester' {
 
         Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly `
             -ParameterFilter { $IncludePreview }
+    }
+
+    It 'Passes Backup to Get-MtGraphScope and its scopes to Connect-MgGraph' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All', 'Policy.Read.All') }
+
+        Connect-Maester -Backup
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Backup }
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Scopes -join ',') -eq 'Directory.Read.All,Policy.Read.All'
+        }
+    }
+
+    It 'Does not ask for the backup permissions by default' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All') }
+
+        Connect-Maester
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Backup }
     }
 
     It 'Passes an explicit ClientTimeout to Connect-MgGraph' {
@@ -373,6 +404,47 @@ Describe 'Connect-Maester connection summary' {
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
     }
 
+    It 'signs in to Exchange Online, Security & Compliance and Teams itself with -UseRest, after Graph and without the modules' {
+        Mock Connect-MtServiceRest -ModuleName Maester {
+            foreach ($name in $Service) { [pscustomobject]@{ Name = "$name (REST)"; Status = 'Connected'; Details = 'admin@contoso.com' } }
+        }
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance, Teams -UseRest -UseDeviceCode 6>$null
+
+        Should -Invoke Connect-MtServiceRest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Service -join ',') -eq 'ExchangeOnline,SecurityCompliance,Teams' -and $UseDeviceCode
+        }
+        Should -Invoke Connect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        ($script:connectionSummaryRows | Where-Object Service -like '*(REST)').Status | Should -Be @('Connected', 'Connected', 'Connected')
+    }
+
+    It 'forgets an earlier REST connection of a service it connects through the module' {
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens = @{
+                Teams          = [pscustomobject]@{ Service = 'Teams'; TenantId = 'old' }
+                ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' }
+            }
+            $__MtSession.ServiceCache = @{ 'Teams|get-csteamsclientconfiguration|{}' = 1; 'ExchangeOnline|get-organizationconfig|{}' = 2 }
+            $__MtSession.ExoCache = @{ OrganizationConfig = 3 }
+        }
+        Mock Connect-MtServiceRest -ModuleName Maester { throw 'should not be called' }
+
+        Connect-Maester -Service Teams 6>$null
+
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens.ContainsKey('Teams') | Should -BeFalse
+            $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeTrue
+            # Exchange keeps its snapshot; only Teams' cached reads go.
+            @($__MtSession.ServiceCache.Keys) | Should -Be @('ExchangeOnline|get-organizationconfig|{}')
+            $__MtSession.ExoCache.ContainsKey('OrganizationConfig') | Should -BeTrue
+            $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{}
+        }
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+    }
+
     It 'Passes the Teams environment together with -UseDeviceCode' {
         Mock Get-MgContext -ModuleName Maester {
             [pscustomobject]@{
@@ -528,6 +600,18 @@ Describe 'Connect-Maester connection summary' {
         Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 2 -Exactly -ParameterFilter {
             $ConnectionUri -eq 'https://ps.compliance.protection.office365.us/powershell-liveid/' -and
             $AzureADAuthorizationEndpointUri -eq 'https://login.microsoftonline.us/organizations'
+        }
+    }
+
+    It 'Connects to the Bleu cloud with the names and addresses its modules use' {
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance -Environment BleuCloud -ExchangeEnvironmentName O365Bleu 6>$null
+
+        Should -Invoke Connect-MgGraph -ModuleName Maester -ParameterFilter { $Environment -eq 'BleuCloud' }
+        # Connect-ExchangeOnline calls this cloud O365Bleu, without the Cloud that Connect-MgGraph has in BleuCloud.
+        Should -Invoke Connect-ExchangeOnline -ModuleName Maester -ParameterFilter { $ExchangeEnvironmentName -eq 'O365Bleu' }
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -ParameterFilter {
+            $ConnectionUri -eq 'https://ps.compliance.protection.svc.sovcloud.fr/powershell-liveid/' -and
+            $AzureADAuthorizationEndpointUri -eq 'https://login.sovcloud-identity.fr/organizations'
         }
     }
 

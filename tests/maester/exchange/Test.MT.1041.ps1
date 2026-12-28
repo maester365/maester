@@ -27,46 +27,44 @@
         UserImpact = 'Medium',
         ImplementationCost = 'Low',
         Mitre = ('T1137.006', 'T1114.002'),
-        Control = ('nist-800-53-r5:CM-7', 'nist-800-53-r5:CM-11'),
+        Control = ('nist-800-53-r5:CM-7', 'nist-800-53-r5:CM-11', 'secure-score:exo_outlookaddins'),
         Service = 'ExchangeOnline',
         Author = 'weyCC81',
-        Contributor = 'bastienperez'
+        Contributor = ('bastienperez', 'SeerStaffing')
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
     Write-Verbose "Getting Role Assignment Policies..."
-    $roleAssignmentPolicy = Get-MtExo -Request RoleAssignmentPolicy
-    Write-Verbose "Found $($roleAssignmentPolicy.Count) Exchange Role Assignment Policy"
-
     $portalLink_SecureScore = "$($__MtSession.AdminPortalUrl.Security)securescore"
+    $addInRoles = @('My Custom Apps', 'My Marketplace Apps', 'My ReadWriteMailbox Apps')
 
-    $roleAssignmentPolicyDefault = $roleAssignmentPolicy | Where-Object { $_.Identity -eq "Default Role Assignment Policy" }
-    Write-Verbose "Filtered $($roleAssignmentPolicyDefault.Count) Default Web mailbox policy"
-
-    # Get Management Role Assignments
-    $managementRoleAssignments = Get-MtExo -Request ManagementRoleAssignment
-
-    $myCustomApps = $managementRoleAssignments | Where-Object {
-        $_.Role -eq "My Custom Apps" -and $_.RoleAssigneeName -eq $roleAssignmentPolicyDefault.Name
-    }
-    $myMarketplaceApps = $managementRoleAssignments | Where-Object {
-        $_.Role -eq "My Marketplace Apps" -and $_.RoleAssigneeName -eq $roleAssignmentPolicyDefault.Name
-    }
-    $myReadWriteMailboxApps = $managementRoleAssignments | Where-Object {
-        $_.Role -eq "My ReadWriteMailbox Apps" -and $_.RoleAssigneeName -eq $roleAssignmentPolicyDefault.Name
+    # Use the IsDefault flag, not the name: the default policy can be renamed, or another policy can be made the default.
+    $defaultPolicy = @(Get-MtExo -Request RoleAssignmentPolicy) | Where-Object { $_.IsDefault -eq $true } | Select-Object -First 1
+    if ($null -eq $defaultPolicy) {
+        Add-MtTestResultDetail -Result 'The default role assignment policy was not returned, so the Outlook add-in roles could not be checked.'
+        return $false
     }
 
-    $result = [bool]$myCustomApps -or [bool]$myMarketplaceApps -or [bool]$myReadWriteMailboxApps
+    $policyName = Get-MtSafeMarkdown $defaultPolicy.Name
+    $report = foreach ($role in $addInRoles) {
+        [pscustomobject]@{ Role = $role; Assigned = @($defaultPolicy.AssignedRoles) -contains $role }
+    }
+    $testResult = @($report | Where-Object { $_.Assigned }).Count -eq 0
 
-    if ($result -eq $false) {
-        $testResultMarkdown = "Well done. Apps in 'Default Role Assignment Policy' is ``$($result)```n`n"
+    $resultMd = "| Policy | Role | Assigned | Result |`n"
+    $resultMd += "| --- | --- | --- | --- |`n"
+    foreach ($row in $report) {
+        $resultMd += "| $policyName | $($row.Role) | $($row.Assigned) | $(if ($row.Assigned) { '❌ Fail' } else { '✅ Pass' }) |`n"
+    }
+
+    if ($testResult) {
+        $testResultMarkdown = "Well done. The default role assignment policy does not let users install Outlook add-ins.`n`n$resultMd"
     } else {
-        $testResultMarkdown = "Apps in 'Default Role Assignment Policy' should be ``False`` and is ``$($result)`` in [SecureScore]($portalLink_SecureScore)`n`n"
+        $testResultMarkdown = "The default role assignment policy lets users install Outlook add-ins. See [Secure Score]($portalLink_SecureScore).`n`n$resultMd"
     }
 
     Add-MtTestResultDetail -Result $testResultMarkdown
-
-return !$result
+    return $testResult
 }

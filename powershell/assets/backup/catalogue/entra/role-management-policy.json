@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/role-management-policy",
+  "displayName": "Directory role PIM policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/policies/roleManagementPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": [
+      "rules"
+    ],
+    "filter": "scopeId eq '/' and scopeType eq 'DirectoryRole'",
+    "headers": null
+  },
+  "key": "id",
+  "name": "id",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime",
+    "lastModifiedBy"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "RoleManagementPolicy.Read.Directory"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/unifiedrolemanagementpolicy",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/roleManagementPolicies/{id}/rules/{ruleId}"
+    },
+    "notes": "Graph needs the filter scopeId eq '/' and scopeType eq 'DirectoryRole'. The rules (approval, activation, notification, expiration) come in the same read ($expand=rules). Graph creates one policy per role; a restore patches its rules. entra/role-management-policy-assignment says which role each policy is for. Microsoft365DSC has this as AADRoleSetting, a Data resource."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester",
+    "zta"
+  ]
+}

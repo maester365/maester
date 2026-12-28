@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/application-access-policy",
+  "displayName": "Application access policy",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-ApplicationAccessPolicy",
+    "singleton": false,
+    "parameters": null,
+    "ignoreErrors": [
+      "404"
+    ]
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-applicationaccesspolicy",
+    "create": {
+      "command": "New-ApplicationAccessPolicy"
+    },
+    "update": {
+      "command": "Set-ApplicationAccessPolicy"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "EXOApplicationAccessPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

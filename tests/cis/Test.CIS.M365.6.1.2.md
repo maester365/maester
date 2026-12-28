@@ -7,7 +7,7 @@ The test looks at all user mailboxes and lists those that have auditing disabled
 #### Remediation action
 
 1. Connect to Exchange Online with `Connect-ExchangeOnline`.
-2. Run the following script to add the CIS audit actions to every user mailbox while preserving any additional actions already configured. It also enables auditing and sets the audit log age limit to 180 days as shown in the CIS remediation procedure.
+2. Run the following script to add the CIS audit actions to every user mailbox while preserving any additional actions already configured. It also enables auditing.
 
 ```powershell
 $AuditAdmin = @(
@@ -31,7 +31,6 @@ $Mailboxes = Get-EXOMailbox -RecipientTypeDetails UserMailbox -PropertySets Audi
 foreach ($Mailbox in $Mailboxes) {
     Set-Mailbox -Identity $Mailbox.UserPrincipalName `
         -AuditEnabled $true `
-        -AuditLogAgeLimit 180 `
         -AuditAdmin @{ Add = $AuditAdmin } `
         -AuditDelegate @{ Add = $AuditDelegate } `
         -AuditOwner @{ Add = $AuditOwner }
@@ -44,7 +43,7 @@ foreach ($Mailbox in $Mailboxes) {
 
 * [Manage mailbox auditing](https://learn.microsoft.com/purview/audit-mailboxes)
 * [Set-Mailbox](https://learn.microsoft.com/powershell/module/exchange/set-mailbox)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.1.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.1.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

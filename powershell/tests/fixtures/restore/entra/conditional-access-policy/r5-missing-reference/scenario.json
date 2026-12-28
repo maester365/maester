@@ -1,0 +1,18 @@
+{
+  "name": "r5-missing-reference",
+  "eval": "R5",
+  "description": "The excluded group is gone and not in the backup: the policy is blocked, naming the group, and nothing is sent.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/conditional-access-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000c001"
+    }
+  ],
+  "apply": true
+}

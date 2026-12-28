@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy limits the presenter role to organizers and co-organizers.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.6, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.6, L2)
 
     .EXAMPLE
         Test-MtCisTeamsPresenterRole
@@ -35,7 +35,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsPresenterRole: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.DesignatedPresenterRoleMode
     $testResult = $setting -eq 'OrganizerOnlyUserOverride'
 

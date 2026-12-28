@@ -2,7 +2,7 @@ An enabled Conditional Access policy requires a compliant device when users regi
 
 An attacker who has a password and can register their own authentication method controls the account from then on. Limiting registration to managed devices stops that persistence step from an unmanaged machine.
 
-The policy applies to the register security information user action rather than to apps. Users who need to register from a new device can use a temporary access pass from a managed device or the office network.
+The policy applies to the register security information user action rather than to apps. Users who need to register from a new device can do so from a managed device. A temporary access pass does not bypass the device requirement. Guest users usually cannot meet it, so exclude them or trust the device claims of their home tenant through cross-tenant access settings.
 
 User and group exclusions are not evaluated by this test. Application exclusions are also not evaluated when the policy targets all apps; verify exclusions are documented and reviewed annually. A condition that narrows the policy is reported unless the check is about that condition.
 
@@ -20,7 +20,7 @@ User and group exclusions are not evaluated by this test. Application exclusions
 * [Microsoft Entra admin center - Conditional Access policies](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies)
 * [Conditional Access policy to secure security information registration](https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-security-info-registration)
 * [Conditional Access: user actions](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.2.2.10](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.2.2.10](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

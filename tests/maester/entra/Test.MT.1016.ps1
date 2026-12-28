@@ -63,10 +63,13 @@
 
             # Simplified logic for checking MFA requirements
             $RequiresMfa = $policy.grantControls.builtInControls -contains 'mfa' -or $policy.grantControls.authenticationStrength.requirementsSatisfied -contains 'mfa'
-            $AppliesToGuests = $policy.conditions.users.includeUsers -contains "GuestsOrExternalUsers" -or $AllGuestTypesPresent
+            # A policy for selected external tenants leaves the guests of every other tenant without MFA.
+            $SelectedTenantsOnly = $policy.conditions.users.includeGuestsOrExternalUsers.externalTenants.membershipKind -eq 'enumerated'
+            $AppliesToGuests = $policy.conditions.users.includeUsers -contains "GuestsOrExternalUsers" -or ($AllGuestTypesPresent -and -not $SelectedTenantsOnly)
             $AppliesToAllUsers = $policy.conditions.users.includeUsers -contains "All"
             $AppliesToAllApps = $policy.conditions.applications.includeApplications -contains "All"
-            $ExcludesAnyGuests = $null -ne $policy.conditions.users.excludeGuestsOrExternalUsers
+            # Graph returns a guest exclusion in excludeGuestsOrExternalUsers, or as GuestsOrExternalUsers in excludeUsers.
+            $ExcludesAnyGuests = $null -ne $policy.conditions.users.excludeGuestsOrExternalUsers -or $policy.conditions.users.excludeUsers -contains "GuestsOrExternalUsers"
 
             if ($RequiresMfa -and $AppliesToAllApps -and -not $ExcludesAnyGuests -and ($AppliesToGuests -or $AppliesToAllUsers)) {
                 $result = $true

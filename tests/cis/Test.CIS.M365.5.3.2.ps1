@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one access review that targets guest users repeats at least monthly (weekly every 1 to 4 weeks, or monthly every month), runs for no more than 14 days, sends notifications and reminders, requires a justification, applies decisions automatically with a default decision of deny, and never ends.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.3.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.3.2, L1)
 
     .EXAMPLE
         Test-MtCisGuestAccessReviews

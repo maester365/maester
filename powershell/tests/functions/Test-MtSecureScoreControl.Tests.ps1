@@ -109,6 +109,29 @@
             $instance.Tag | Should -Contain 'Apps'
         }
 
+        It 'names the action in Fields as the framework spells it (the profile id), with its points, for the report' {
+            # The snapshot's control name and the profile id differ in case here: the profile join ignores case,
+            # the instance ID keeps the control name, and the report needs the profile id that secure-score.json uses.
+            $script:Snapshot.value[0].controlScores = @(Get-FakeControlScore -Name 'adminMFAV2' -Score 0.15)
+            $script:Profiles = @(Get-FakeControlProfile -Id 'AdminMFAV2' -MaxScore 10 -Service 'AzureAD')
+
+            $instance = @(Get-MtSecureScoreControlInstance)[0]
+
+            $instance.Id | Should -BeExactly 'adminMFAV2'
+            $instance.Fields.SecureScoreAction | Should -BeExactly 'AdminMFAV2'
+            $instance.Fields.SecureScorePoints | Should -BeExactly '0.15 of 10'
+        }
+
+        It 'writes the points the same way in any culture' {
+            $culture = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'de-DE'
+                $instance = @(Get-MtSecureScoreControlInstance) | Where-Object Id -EQ 'AdminMFAV2'
+            } finally { [cultureinfo]::CurrentCulture = $culture }
+
+            $instance.Fields.SecureScorePoints | Should -BeExactly '0.15 of 10'
+        }
+
         It 'places each instance under the product its service is about' {
             $instances = @(Get-MtSecureScoreControlInstance)
 
@@ -200,6 +223,18 @@
             $rows.Id | Should -Contain 'MT.1264.Turn-on-audit'
         }
 
+        It 'writes the action and its points to the Fields of each result row' {
+            # Offline run, as above: the engine turns the instance's Fields into the row's Fields.
+            Mock -ModuleName Maester Get-MtShippedMaesterConfig { [pscustomobject]@{} }
+            $runConfig = [pscustomobject]@{ Environment = [pscustomobject]@{ Services = [pscustomobject]@{ Graph = $true } } }
+            Push-Location $TestDrive
+            try { $rows = @(Invoke-MtTest -Id 'MT.1264' -Config $runConfig 3>$null 6>$null) } finally { Pop-Location }
+
+            $row = $rows | Where-Object Id -EQ 'MT.1264.exo_mailboxaudit'
+            $row.Fields.SecureScoreAction | Should -BeExactly 'exo_mailboxaudit'
+            $row.Fields.SecureScorePoints | Should -BeExactly '0 of 3'
+        }
+
         It 'keeps a scored control that has no profile so the test reports it as an error' {
             $script:Profiles = @($script:Profiles | Where-Object id -NE 'exo_mailboxaudit')
 
@@ -208,6 +243,8 @@
             $instances.Count | Should -Be 3
             $missing = $instances | Where-Object Id -EQ 'exo_mailboxaudit'
             $missing.Data.Profile | Should -BeNullOrEmpty
+            # No profile, no ID the framework knows and no maximum: nothing for the report to match or show.
+            $missing.PSObject.Properties['Fields'] | Should -BeNullOrEmpty
             { Test-MtSecureScoreControl -Instance $missing } | Should -Throw '*no control profile*'
         }
 

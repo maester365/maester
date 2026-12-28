@@ -31,7 +31,7 @@
         Cloud = ('Commercial', 'GCC', 'GCCHigh', 'DoD'),
         Service = 'Graph',
         License = 'AAD_PREMIUM_P2',
-        Permission = ('Graph:Scope:IdentityRiskyUser.Read.All', 'Graph:Scope:RoleManagement.Read.Directory|Graph:Scope:RoleManagement.Read.All'),
+        Permission = ('Graph:Scope:IdentityRiskyUser.Read.All', 'Graph:Scope:RoleManagement.Read.Directory|Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:GroupMember.Read.All|Graph:Scope:Directory.Read.All'),
         Lifecycle = 'Preview',
         Author = 'Dfrank77'
     )]
@@ -59,7 +59,7 @@
                 -Select @('id', 'isDeleted', 'userPrincipalName', 'userDisplayName', 'riskLevel', 'riskState', 'riskDetail', 'riskLastUpdatedDateTime')
         )
     } catch {
-        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+        if ($_.Exception.Message -match '(?i)403|Forbidden|Authorization_RequestDenied') {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return $null
         }
@@ -90,6 +90,9 @@
             $RoleNote = "`n`nNote: PIM-eligible role assignments were not checked because they need " +
                 'Microsoft Entra ID P2 or Governance. Only active role assignments were checked.'
         }
+        if (!$PrivilegedResult.GroupsChecked) {
+            $RoleNote += "`n`nNote: Role-assignable groups could not all be read, so privileged roles held through a group may be missing."
+        }
     } catch {
         Write-Verbose "Could not read directory role assignments: $($_.Exception.Message)"
         $PrivilegedRolesByUser = @{}
@@ -115,9 +118,8 @@
         $Upn = Get-MtSafeMarkdown ([string]$Item.userPrincipalName)
         $State = [string]$Item.riskState
         $Detail = Get-MtSafeMarkdown ([string]$Item.riskDetail)
-        $Updated = if ($Item.riskLastUpdatedDateTime) {
-            ($Item.riskLastUpdatedDateTime -as [datetime]).ToUniversalTime().ToString('yyyy-MM-dd')
-        } else { 'Unknown' }
+        $UpdatedDate = $Item.riskLastUpdatedDateTime -as [datetime]
+        $Updated = if ($UpdatedDate) { $UpdatedDate.ToUniversalTime().ToString('yyyy-MM-dd') } else { 'Unknown' }
         $Roles = if ($PrivilegedRolesByUser.ContainsKey([string]$Item.id)) {
             Get-MtSafeMarkdown ($PrivilegedRolesByUser[[string]$Item.id] -join ', ')
         } else { 'None' }

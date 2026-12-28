@@ -6,14 +6,14 @@ Describe 'Tenant-controlled names in security check reports' {
         $script:captured=$null
         Mock Add-MtTestResultDetail -ModuleName Maester { $script:captured=$Result }
     }
-    It 'preserves literal replacement tokens in a CIS policy name' {
+    It 'preserves literal replacement tokens in a Conditional Access policy name' {
         $script:policy=[pscustomobject]@{
             id='policy';displayName='Policy $& $$';state='enabled'
             conditions=@{users=@{includeUsers=@('All')};applications=@{includeApplications=@('All');excludeApplications=@()};clientAppTypes=@('all');userRiskLevels=@();signInRiskLevels=@()}
             grantControls=@{operator='OR';builtInControls=@('mfa');authenticationStrength=$null;termsOfUse=@();customAuthenticationFactors=@()}
         }
         Mock Get-MtConditionalAccessPolicy -ModuleName Maester {$script:policy}
-        & (Get-Module Maester) { Test-MtCisMfaForEveryUser }|Should -BeTrue
+        & (Get-Module Maester) { Test-MtAsdMfaAllUsers }|Should -BeTrue
         $script:captured|Should -Match ([regex]::Escape('Policy $& $$'))
     }
     It 'keeps a named location containing a pipe inside one cell' {

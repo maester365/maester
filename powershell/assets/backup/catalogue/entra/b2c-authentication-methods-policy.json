@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/b2c-authentication-methods-policy",
+  "displayName": "B2C authentication methods policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/b2cAuthenticationMethodsPolicy",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null,
+    "ignoreErrors": [
+      "403 AADB2C"
+    ]
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/b2cauthenticationmethodspolicy?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/b2cAuthenticationMethodsPolicy"
+    },
+    "notes": "Azure AD B2C only. Graph answers 403 AADB2C in a tenant that is not a B2C tenant, which is read as none configured."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADB2CAuthenticationMethodsPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

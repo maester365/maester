@@ -24,7 +24,7 @@ Set-PnPTenant -LegacyAuthProtocolsEnabled $false
 * [Block legacy authentication](https://learn.microsoft.com/entra/identity/conditional-access/block-legacy-authentication)
 * [Retirement of IDCRL authentication in SharePoint Online (MC1184649)](https://mc.merill.net/message/MC1184649)
 * [Migrating from IDCRL authentication to modern authentication](https://devblogs.microsoft.com/microsoft365dev/migrating-from-idcrl-authentication-to-modern-authentication-in-sharepoint/)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 7.2.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

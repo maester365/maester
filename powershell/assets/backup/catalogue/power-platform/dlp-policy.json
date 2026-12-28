@@ -1,0 +1,59 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "power-platform/dlp-policy",
+  "displayName": "DLP policy",
+  "service": "power-platform",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "powerPlatform",
+    "path": "/providers/Microsoft.BusinessAppPlatform/scopes/admin/apiPolicies",
+    "singleton": false,
+    "query": {
+      "api-version": "2016-11-01"
+    }
+  },
+  "key": "name",
+  "name": "properties.displayName",
+  "children": [
+    {
+      "property": "connectorConfigurations",
+      "path": "/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/policyconnectorconfigurations",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "urlPatterns",
+      "path": "/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/policies/{id}/urlPatterns",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "PPAdminDLPPolicy",
+    "PPDLPPolicyConnectorConfigurations",
+    "PPPowerAppPolicyUrlPatterns"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

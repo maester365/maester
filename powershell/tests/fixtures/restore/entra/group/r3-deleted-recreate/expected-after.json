@@ -1,0 +1,16 @@
+[
+  {
+    "type": "entra/group",
+    "key": "fa4efa4e-eeee-4000-8000-000000000001",
+    "object": {
+      "displayName": "Contoso break-glass exclusions",
+      "members": [
+        "fa4efa4e-0000-4000-8000-00000000a001",
+        "fa4efa4e-0000-4000-8000-00000000a002"
+      ],
+      "owners": [
+        "fa4efa4e-0000-4000-8000-00000000a003"
+      ]
+    }
+  }
+]

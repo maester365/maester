@@ -1,0 +1,15 @@
+{
+  "note": "Backup delta: the owners of a group the delta query did not return.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-00000000a003/owners?$select=id&$top=999",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-00000000a003/owners?$select=id&$top=999"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#directoryObjects(id)",
+      "value": []
+    }
+  }
+}

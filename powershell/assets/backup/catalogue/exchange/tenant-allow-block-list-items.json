@@ -1,0 +1,45 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "exchange/tenant-allow-block-list-items",
+  "displayName": "Tenant allow block list items",
+  "service": "exchange",
+  "tier": "config",
+  "source": {
+    "kind": "cmdlet",
+    "endpoint": "exchange",
+    "command": "Get-TenantAllowBlockListItems",
+    "singleton": false,
+    "parameters": null
+  },
+  "key": "Identity",
+  "name": "Name",
+  "children": [],
+  "volatile": [
+    "WhenChanged",
+    "WhenChangedUTC",
+    "WhenCreated",
+    "WhenCreatedUTC"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/powershell/module/exchange/set-tenantallowblocklistitems",
+    "create": {
+      "command": "New-TenantAllowBlockListItems"
+    },
+    "update": {
+      "command": "Set-TenantAllowBlockListItems"
+    },
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "EXOTenantAllowBlockListItems"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

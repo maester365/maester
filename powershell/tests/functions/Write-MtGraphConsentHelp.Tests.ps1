@@ -47,6 +47,21 @@ Describe 'Write-MtGraphConsentHelp' {
         }
     }
 
+    It 'Includes -Backup in both commands' {
+        InModuleScope Maester {
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.Exception]::new('AADSTS65001: consent required'), 'AuthFailed', 'AuthenticationError', $null)
+            $null = Write-MtGraphConsentHelp -ErrorRecord $errorRecord -Backup
+        }
+
+        Should -Invoke Write-Host -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Object -match [regex]::Escape('Connect-MgGraph -Scopes (Get-MtGraphScope -Backup)')
+        }
+        Should -Invoke Write-Host -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Object -match [regex]::Escape("Connect-Maester -GraphClientId '<application-client-id>' -Backup")
+        }
+    }
+
     It 'Uses Get-MtGraphScope without switches by default' {
         InModuleScope Maester {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
