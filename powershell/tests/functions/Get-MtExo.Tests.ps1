@@ -95,12 +95,17 @@
         @{ Status = 503 }
     ) {
         Mock -ModuleName Maester Test-MtServiceRestUsable { $true }
-        Mock -ModuleName Maester Invoke-MtServiceCommand { throw "REST $Status" }
+        Mock -ModuleName Maester Invoke-MtServiceCommand {
+            $exception = [Exception]::new("REST $Status")
+            $exception | Add-Member -NotePropertyName Response -NotePropertyValue ([pscustomobject]@{ StatusCode = $Status })
+            throw $exception
+        }
         Mock -ModuleName Maester Get-ConnectionInformation {
             [PSCustomObject]@{ IsEopSession = $true; State = 'Connected'; ModuleName = 'tmpEOP_mttest' }
         }
 
-        { Get-MtExo -Request AdminAuditLogConfig } | Should -Throw "*REST $Status*"
+        $caught = { Get-MtExo -Request AdminAuditLogConfig } | Should -Throw "*REST $Status*" -PassThru
+        $caught.Exception.Response.StatusCode | Should -Be $Status
         InModuleScope Maester { $__MtSession.ExoCache.ContainsKey('AdminAuditLogConfig') | Should -BeFalse }
     }
 
