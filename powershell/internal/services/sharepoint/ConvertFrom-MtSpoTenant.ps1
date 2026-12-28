@@ -19,14 +19,17 @@
 
     # The values of the SharePoint enums (Microsoft.Online.SharePoint.TenantManagement and TenantAdministration).
     $sharingCapabilities = @('Disabled', 'ExternalUserSharingOnly', 'ExternalUserAndGuestSharing', 'ExistingExternalUserSharingOnly')
+    $anonymousLinkTypes = @('None', 'View', 'Edit', 'ViewUpload')
     $names = @{
-        SharingCapability            = $sharingCapabilities
-        OneDriveSharingCapability    = $sharingCapabilities
-        DefaultSharingLinkType       = @('None', 'Direct', 'Internal', 'AnonymousAccess')
-        DefaultLinkPermission        = @('None', 'View', 'Edit')
-        FileAnonymousLinkType        = @('None', 'View', 'Edit')
-        FolderAnonymousLinkType      = @('None', 'View', 'Edit')
-        SharingDomainRestrictionMode = @('None', 'AllowList', 'BlockList')
+        SharingCapability              = $sharingCapabilities
+        OneDriveSharingCapability      = $sharingCapabilities
+        DefaultSharingLinkType         = @('None', 'Direct', 'Internal', 'AnonymousAccess')
+        DefaultLinkPermission          = @('None', 'View', 'Edit')
+        FileAnonymousLinkType          = $anonymousLinkTypes
+        FolderAnonymousLinkType        = $anonymousLinkTypes
+        SharingDomainRestrictionMode   = @('None', 'AllowList', 'BlockList')
+        ConditionalAccessPolicy        = @('AllowFullAccess', 'AllowLimitedAccess', 'BlockAccess', 'AuthenticationContext')
+        MarkNewFilesSensitiveByDefault = @('AllowExternalSharing', 'BlockExternalSharing')
     }
     # SharingScope starts at -1 (Uninitialized: the service follows DefaultSharingLinkType).
     $scopes = @{ -1 = 'Uninitialized'; 0 = 'Anyone'; 1 = 'Organization'; 2 = 'SpecificPeople' }
