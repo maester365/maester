@@ -159,8 +159,8 @@ first, for example `maester-config.json, custom/maester-config.json`, `-Config`,
 found.
 
 When the run has native tests, `MaesterConfig.TestSettings` lists one row per test in the run: `Id`, `Title`, the
-effective `Severity`, `DefaultSeverity` (the attribute's, for built-in tests), and any other keys you set for that
-test. This keeps the report's configuration page complete now that the module no longer ships a row per test.
+effective `Severity`, `DefaultSeverity` (the attribute's, for built-in tests), `SeverityFromConfig` (whether your
+configuration set the severity), and any other keys you set for that test. This keeps the report's configuration page complete now that the module no longer ships a row per test.
 
 ### Top-level Result
 

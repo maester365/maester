@@ -36,16 +36,19 @@ AfterAll {
 Describe 'Test-MtExoAppRbacOverlap' {
     BeforeEach {
         $script:Result = $null
+        $script:Investigate = $false
         Mock -ModuleName Maester Add-MtTestResultDetail {
-            param($Result)
+            param($Result, [switch] $Investigate)
             $script:Result = $Result
+            $script:Investigate = $Investigate.IsPresent
         }
         Mock -ModuleName Maester Get-MtLinkServicePrincipal { 'app-link' }
         Mock -ModuleName Maester Get-ApplicationAccessPolicy { @() }
         Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -eq 'servicePrincipals' } {
             [PSCustomObject]@{
-                id       = $script:GraphSpId
-                appRoles = @(
+                id          = $script:GraphSpId
+                displayName = 'Microsoft Graph'
+                appRoles    = @(
                     [PSCustomObject]@{ id = $script:MailReadId; value = 'Mail.Read' }
                     [PSCustomObject]@{ id = $script:MailSendId; value = 'Mail.Send' }
                     [PSCustomObject]@{ id = $script:MailReadWriteId; value = 'Mail.ReadWrite' }
@@ -245,6 +248,70 @@ Describe 'Test-MtExoAppRbacOverlap' {
         Test-MtExoAppRbacOverlap | Should -BeFalse
     }
 
+    It 'Lists a Graph assignment whose role Microsoft Graph does not define instead of dropping it' {
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true; CustomResourceScope = 'Sales mailboxes' }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -eq 'servicePrincipals/app-1/appRoleAssignments' } {
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = $script:MailReadId }
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = 'unknown-role-id' }
+        }
+
+        Test-MtExoAppRbacOverlap | Should -BeFalse
+        $script:Investigate | Should -BeFalse -Because 'a definite failure stays a failure'
+        $script:Result | Should -BeLike '*| app-link | appid-1 | Mail.Read | Mail.Read | Sales mailboxes |*'
+        $script:Result | Should -BeLike '*### App Role Assignments Not Evaluated*'
+        $script:Result | Should -BeLike '*| app-link | Microsoft Graph | unknown-role-id |*'
+    }
+
+    It 'Asks for investigation instead of passing when the only finding is a Graph assignment Microsoft Graph does not define' {
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true; CustomResourceScope = 'Sales mailboxes' }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -eq 'servicePrincipals/app-1/appRoleAssignments' } {
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = 'unknown-role-id' }
+        }
+
+        $returned = Test-MtExoAppRbacOverlap
+        $returned | Should -BeNullOrEmpty -Because 'an Investigate result that returns $true is exported to NUnit/JUnit as a pass'
+        $script:Investigate | Should -BeTrue
+        $script:Result | Should -Not -BeLike '*Well done*'
+        $script:Result | Should -BeLike '*| app-link | Microsoft Graph | unknown-role-id |*'
+    }
+
+    It 'Asks for investigation and keeps the review list when the other overlaps are limited by an Application Access Policy' {
+        Mock -ModuleName Maester Get-ApplicationAccessPolicy {
+            [PSCustomObject]@{ AppId = 'appid-1'; AccessRight = 'RestrictAccess' }
+        }
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true; CustomResourceScope = 'Sales mailboxes' }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -eq 'servicePrincipals/app-1/appRoleAssignments' } {
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = $script:MailReadId }
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = 'unknown-role-id' }
+        }
+
+        $returned = Test-MtExoAppRbacOverlap
+        $returned | Should -BeNullOrEmpty -Because 'an Investigate result that returns $true is exported to NUnit/JUnit as a pass'
+        $script:Investigate | Should -BeTrue
+        $script:Result | Should -BeLike '*Application Access Policy limits that grant*'
+        $script:Result | Should -BeLike '*| app-link | appid-1 | Mail.Read | Mail.Read | Sales mailboxes |*'
+        $script:Result | Should -BeLike '*| app-link | Microsoft Graph | unknown-role-id |*'
+    }
+
+    It 'Does not list an unknown Graph role on an app whose Exchange assignment has no resource scope' {
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -eq 'servicePrincipals/app-1/appRoleAssignments' } {
+            [PSCustomObject]@{ resourceId = $script:GraphSpId; appRoleId = 'unknown-role-id' }
+        }
+
+        Test-MtExoAppRbacOverlap | Should -BeTrue
+        $script:Investigate | Should -BeFalse
+        $script:Result | Should -Not -BeLike '*Not Evaluated*'
+    }
+
     It 'Reads the localized Exchange REST answer for no policies as no policies' {
         Mock -ModuleName Maester Get-ApplicationAccessPolicy {
             $exception = [System.Exception]::new('Der Vorgang konnte nicht ausgeführt werden, weil das Objekt nicht gefunden wurde.')
@@ -275,5 +342,45 @@ Describe 'Test-MtExoAppRbacOverlap' {
         }
 
         { Test-MtExoAppRbacOverlap } | Should -Throw '*Zugriff verweigert*'
+    }
+}
+
+Describe 'MT.1252 native engine results' {
+    BeforeEach {
+        Mock -ModuleName Maester Get-MgContext { $null }
+        Mock -ModuleName Maester Get-MtLinkServicePrincipal { 'app-link' }
+        Mock -ModuleName Maester Get-ApplicationAccessPolicy { @() }
+        Mock -ModuleName Maester Get-ManagementRoleAssignment {
+            [PSCustomObject]@{ App = 'app-1'; Role = 'Application Mail.Read'; Enabled = $true; CustomResourceScope = 'Sales mailboxes' }
+        }
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            if ($RelativeUri -eq 'servicePrincipals' -and $Filter -eq "appId eq '00000003-0000-0000-c000-000000000000'") {
+                [PSCustomObject]@{ id = 'graph-sp-id'; displayName = 'Microsoft Graph'; appRoles = @([PSCustomObject]@{ id = 'mail-read-role'; value = 'Mail.Read' }) }
+            } elseif ($RelativeUri -eq 'servicePrincipals/app-1') {
+                [PSCustomObject]@{ id = 'app-1'; displayName = 'Contoso Mail App'; appId = 'appid-1' }
+            } elseif ($RelativeUri -eq 'servicePrincipals/app-1/appRoleAssignments') {
+                [PSCustomObject]@{ resourceId = 'graph-sp-id'; appRoleId = $script:AppRoleId }
+            } else {
+                throw "Unexpected Graph request: $RelativeUri"
+            }
+        }
+        $script:config = [PSCustomObject]@{
+            Environment = [PSCustomObject]@{
+                Services = [PSCustomObject]@{ Graph = $true; ExchangeOnline = $true }
+                Licenses = @()
+            }
+        }
+    }
+
+    It 'Records <Name> as <Expected> through Invoke-MtTest' -ForEach @(
+        @{ Name = 'a tenant-wide grant of the scoped permission'; AppRoleId = 'mail-read-role'; Expected = 'Failed' }
+        @{ Name = 'a Graph assignment Microsoft Graph does not define'; AppRoleId = 'unknown-role-id'; Expected = 'Investigate' }
+    ) {
+        $script:AppRoleId = $AppRoleId
+
+        $rows = @(Invoke-MtTest -Id 'MT.1252' -Config $script:config)
+        $rows | Should -HaveCount 1
+        $rows[0].Result | Should -Be $Expected
+        $rows[0].ResultDetail.TestResult | Should -Not -BeNullOrEmpty
     }
 }

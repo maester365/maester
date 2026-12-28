@@ -36,7 +36,11 @@
     [OutputType([bool])]
     param (
         # Pass when an enabled Conditional Access baseline policy already requires a compliant device for all users and Office 365 / All apps.
-        [bool] $AcceptCompliantDeviceBaseline = $false
+        [bool] $AcceptCompliantDeviceBaseline = $false,
+
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
     )
 
     $policies = Get-MtConditionalAccessPolicy | Where-Object { $_.state -eq 'enabled' }
@@ -49,6 +53,9 @@ See [Use application enforced restrictions for unmanaged devices - Microsoft Lea
 
     $matchingPolicies = [System.Collections.Generic.List[object]]::new()
     $baselinePolicies = [System.Collections.Generic.List[object]]::new()
+    $emergencyResolved = $false
+    $emergencyUserIds = @()
+    $emergencyGroupIds = @()
     $result = $false
     foreach ($policy in $policies) {
         $includeUsers = @($policy.conditions.users.includeUsers)
@@ -67,20 +74,39 @@ See [Use application enforced restrictions for unmanaged devices - Microsoft Lea
         } else {
             $CurrentResult = $false
 
-            # Detect a baseline policy that already requires a compliant device across all users (no exclusions),
-            # Office 365 / All apps (no SharePoint/Exchange exclusions or app filter), all client app types,
-            # all platforms, all locations, and without risk, device-filter, or authentication-flow scoping.
+            # Detect a baseline policy that already requires a compliant device across all users (allowing only
+            # configured EmergencyAccessAccounts user/group exclusions), Office 365 / All apps (no SharePoint/Exchange
+            # exclusions or app filter), all client app types, all platforms, all locations, and without risk,
+            # device-filter, or authentication-flow scoping.
             $usersCondition = $policy.conditions.users
+            $excludedUsers = if ($usersCondition) { @($usersCondition.excludeUsers | Where-Object { $_ -and $_ -ne 'None' }) } else { @() }
+            $excludedGroups = if ($usersCondition) { @($usersCondition.excludeGroups | Where-Object { $_ }) } else { @() }
+            $excludedRoles = if ($usersCondition) { @($usersCondition.excludeRoles | Where-Object { $_ }) } else { @() }
             $excGuestTypes = if ($usersCondition -and $usersCondition.excludeGuestsOrExternalUsers) { [string]$usersCondition.excludeGuestsOrExternalUsers.guestOrExternalUserTypes } else { '' }
-            $hasUserExclusions = [bool](
+            $hasExcludedGuests = [bool](
                 $usersCondition -and (
-                    @($usersCondition.excludeUsers | Where-Object { $_ -and $_ -ne 'None' }).Count -gt 0 -or
-                    @($usersCondition.excludeGroups | Where-Object { $_ }).Count -gt 0 -or
-                    @($usersCondition.excludeRoles | Where-Object { $_ }).Count -gt 0 -or
                     (-not [string]::IsNullOrWhiteSpace($excGuestTypes) -and $excGuestTypes -ne 'none') -or
                     ($usersCondition.excludeGuestsOrExternalUsers -and $null -ne $usersCondition.excludeGuestsOrExternalUsers.externalTenants)
                 )
             )
+            $hasUserExclusions = $excludedRoles.Count -gt 0 -or $hasExcludedGuests
+            if (-not $hasUserExclusions -and 'All' -in $includeUsers -and ($excludedUsers.Count -gt 0 -or $excludedGroups.Count -gt 0)) {
+                if (-not $emergencyResolved) {
+                    $emergencyResolved = $true
+                    if ($EmergencyAccessAccounts -and $EmergencyAccessAccounts.Count -gt 0) {
+                        try {
+                            $resolvedEmergency = @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts)
+                            $emergencyUserIds = @($resolvedEmergency | Where-Object { $_.Type -eq 'user' -and $_.ObjectId } | ForEach-Object { $_.ObjectId })
+                            $emergencyGroupIds = @($resolvedEmergency | Where-Object { $_.Type -eq 'group' -and $_.ObjectId } | ForEach-Object { $_.ObjectId })
+                        } catch {
+                            Write-Warning "Could not resolve EmergencyAccessAccounts for MT.1019 baseline evaluation: $_"
+                        }
+                    }
+                }
+                $unapprovedUsers = @($excludedUsers | Where-Object { $_ -notin $emergencyUserIds })
+                $unapprovedGroups = @($excludedGroups | Where-Object { $_ -notin $emergencyGroupIds })
+                $hasUserExclusions = ($unapprovedUsers.Count -gt 0 -or $unapprovedGroups.Count -gt 0)
+            }
 
             $requiredOffice365ExcludeIds = @(
                 'Office365'
