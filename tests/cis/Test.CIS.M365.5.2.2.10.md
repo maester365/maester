@@ -1,5 +1,7 @@
 An enabled Conditional Access policy requires a compliant device when users register or change their security information. A hybrid-joined device may optionally be allowed as an alternative.
 
+With **Require one of the selected controls**, an authentication strength, terms of use, or a custom control can satisfy the policy without a managed device.
+
 An attacker who has a password and can register their own authentication method controls the account from then on. Limiting registration to managed devices stops that persistence step from an unmanaged machine.
 
 The policy applies to the register security information user action rather than to apps. Users who need to register from a new device can do so from a managed device. A temporary access pass does not bypass the device requirement. Guest users usually cannot meet it, so exclude them or trust the device claims of their home tenant through cross-tenant access settings.

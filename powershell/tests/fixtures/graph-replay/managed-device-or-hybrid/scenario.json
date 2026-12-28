@@ -1,0 +1,17 @@
+{
+  "name": "managed-device-or-hybrid",
+  "description": "For all resources and security information registration, either grant option requires a managed device.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1014": "Passed",
+    "MT.1188": "Passed",
+    "CIS.M365.5.2.2.9": "Passed",
+    "CIS.M365.5.2.2.10": "Passed"
+  }
+}

@@ -1,6 +1,8 @@
 Every Entra Private Access (and Quick Access) application should be protected by an enabled Conditional Access policy that requires a managed device - either by targeting the application directly or via All cloud apps. This ensures private applications are only reachable from managed endpoints.
 
-A policy satisfies the requirement when it grants **Require device to be marked as compliant** (Intune compliant) or **Require Microsoft Entra hybrid joined device** (`domainJoinedDevice`).
+Under **Grant**, select **Require device to be marked as compliant** (Intune compliant) or **Require Microsoft Entra hybrid joined device** (`domainJoinedDevice`).
+
+With **Require one of the selected controls**, an authentication strength, terms of use, or a custom control can satisfy the policy without a managed device.
 
 This check evaluates application coverage only; it does not evaluate whether the policy applies to every user of the app.
 
