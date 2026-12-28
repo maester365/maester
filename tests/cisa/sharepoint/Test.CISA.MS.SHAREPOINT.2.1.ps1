@@ -28,7 +28,8 @@
         Mitre = ('T1048', 'T1213.002'),
         Control = 'cisa-scuba:MS.SHAREPOINT.2.1',
         Service = 'SharePointOnline',
-        Author = 'Mynster9361'
+        Author = 'Mynster9361',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
