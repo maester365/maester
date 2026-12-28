@@ -288,7 +288,7 @@ See the [installation guide](../installation.md#azure-devops) for the permission
 
 ### Connect to US Government, US DoD, China and Germany and other clouds
 
-`Connect-Maester` also provides options to connect to the US Government, China, Germany and Bleu clouds for Microsoft Graph, Azure and Exchange Online.
+`Connect-Maester` also provides options to connect to the US Government, China and Germany clouds for Microsoft Graph, Azure and Exchange Online, and to the Bleu cloud for Microsoft Graph, Exchange Online and Security & Compliance.
 
 #### US Government
 
