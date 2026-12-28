@@ -1,0 +1,14 @@
+{
+  "name": "pim-context-covered",
+  "description": "An enabled Conditional Access policy covers all eligible users for the authentication context required to activate the role.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.9876": "Passed"
+  }
+}
