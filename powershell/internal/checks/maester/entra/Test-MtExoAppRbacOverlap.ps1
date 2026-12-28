@@ -9,6 +9,9 @@
     application permission in Entra ID, or a broader one that includes it such as Mail.ReadWrite, that grant covers every
     mailbox, so the Exchange scope has no effect.
 
+    Returns $null when nothing else fails and a Microsoft Graph app role assignment could not be evaluated: the result
+    is marked Investigate, and NUnit/JUnit exports ignore it instead of reporting a pass.
+
     .EXAMPLE
     Test-MtExoAppRbacOverlap
 
@@ -37,15 +40,20 @@
 
     $findings = @()
     $restrictedFindings = @()
+    $unresolvedAssignments = @()
     foreach ($appGroup in ($assignments | Group-Object -Property App)) {
         $servicePrincipalId = $appGroup.Name
 
         # The App value on an Exchange assignment is the service principal's object ID in Microsoft Entra ID.
         $servicePrincipal = Invoke-MtGraphRequest -RelativeUri "servicePrincipals/$servicePrincipalId"
-        # The app's Microsoft Graph application permissions, which apply tenant-wide. A role Microsoft Graph does not
-        # define grants nothing this check can compare, so it is left out.
-        $graphGrants = @(Get-MtExoMailboxAppRoleAssignment -ServicePrincipal $servicePrincipal -ApiAppId '00000003-0000-0000-c000-000000000000' |
-            Where-Object { $_.Resolved -and $_.Permission })
+        # The app's Microsoft Graph application permissions, which apply tenant-wide.
+        $graphAssignments = @(Get-MtExoMailboxAppRoleAssignment -ServicePrincipal $servicePrincipal -ApiAppId '00000003-0000-0000-c000-000000000000')
+        $graphGrants = @($graphAssignments | Where-Object { $_.Resolved -and $_.Permission })
+        # A role Microsoft Graph does not define can't be compared with the Exchange permission, so it is reported
+        # instead of being read as no overlap. Only an app with a scoped assignment has a scope it could undo.
+        if (@($appGroup.Group | Where-Object { $_.Scope }).Count -gt 0) {
+            $unresolvedAssignments += @($graphAssignments | Where-Object { -not $_.Resolved })
+        }
 
         foreach ($assignment in $appGroup.Group) {
             # An assignment with no resource scope already covers every mailbox in Exchange, so there is no scope to undo.
@@ -89,8 +97,27 @@
         }
     }
 
+    # Microsoft Graph assignments whose role Microsoft Graph does not define, on apps with a scoped Exchange assignment.
+    $unresolvedResult = ''
+    if ($unresolvedAssignments.Count -gt 0) {
+        $unresolvedResult = "`n`n### App Role Assignments Not Evaluated`n`n"
+        $unresolvedResult += "These Microsoft Graph assignments, on apps with a scoped Exchange RBAC for Applications assignment, name an app role that Microsoft Graph does not define, so this check cannot tell whether they include the scoped permission. Review them before reading this result as a pass.`n`n"
+        $unresolvedResult += "| Application | API | App Role ID |`n"
+        $unresolvedResult += "| --- | --- | --- |`n"
+        foreach ($unresolved in $unresolvedAssignments) {
+            $portalLink = Get-MtLinkServicePrincipal -ServicePrincipal $unresolved.ServicePrincipal -Blade Permissions
+            $unresolvedResult += "| $portalLink | $(Get-MtSafeMarkdown $unresolved.Api) | $(Get-MtSafeMarkdown $unresolved.AppRoleId) |`n"
+        }
+    }
+
     if ($findings.Count -eq 0) {
         $appCount = @($assignments.App | Select-Object -Unique).Count
+        if ($unresolvedAssignments.Count -gt 0) {
+            # An assignment that could not be resolved is not evidence of compliance: no failure, but not a pass either.
+            Add-MtTestResultDetail -Result ("None of the **$appCount** apps with Exchange RBAC for Applications assignments were found to hold an unrestricted tenant-wide grant that undoes the Exchange scope, but some app role assignments could not be evaluated." + $restrictedResult + $unresolvedResult) -Investigate
+            # NUnit/JUnit exports an Investigate result from the return value: $true would be exported as a pass.
+            return $null
+        }
         if ($restrictedFindings.Count -gt 0) {
             # Overlaps exist, but every one is limited by an Application Access Policy, so say so instead of reporting no overlap.
             Add-MtTestResultDetail -Result ("None of the **$appCount** apps with Exchange RBAC for Applications assignments hold an unrestricted tenant-wide grant that undoes the Exchange scope. Some overlaps are limited by an Application Access Policy and need review." + $restrictedResult)
@@ -108,6 +135,6 @@
         $result += "| $portalLink | $($finding.AppId) | $($finding.Permission) | $($finding.GraphGrant) | $($finding.Scope) |`n"
     }
 
-    Add-MtTestResultDetail -Result ($result + $restrictedResult)
+    Add-MtTestResultDetail -Result ($result + $restrictedResult + $unresolvedResult)
     return $false
 }
