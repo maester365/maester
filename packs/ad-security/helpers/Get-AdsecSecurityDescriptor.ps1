@@ -4,7 +4,7 @@
     Reads an object's owner and DACL and returns them as a parsed descriptor with a flat list of ACEs.
 
     .DESCRIPTION
-    Uses System.Security.AccessControl.RawSecurityDescriptor, which works on every platform. Each ACE in
+    Uses System.Security.AccessControl.RawSecurityDescriptor, which needs Windows (it throws PlatformNotSupportedException elsewhere). Each ACE in
     the result has: Sid, AceQualifier (AccessAllowed or AccessDenied), AccessMask, ObjectType and
     InheritedObjectType (GUIDs, empty when absent), IsInherited, InheritOnly and InheritanceFlags.
 

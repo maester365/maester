@@ -51,7 +51,8 @@ function Get-AdsecPrivilegedPrincipal {
       group (Account, Server, Print or Backup Operators), for deciding whether a principal that holds a
       right is trusted. Microsoft recommends keeping the operator groups empty (ADSEC.3007 lists their
       members), so their members are protected as Tier 0 but their own permissions are still reported. The
-      operator groups themselves stay trusted: their default permissions are expected;
+      operator groups themselves stay trusted: their default permissions are expected. The read-only domain
+      controller groups and their members are left out too;
     - NotExpanded: privileged groups whose members could not be read (forest-root groups seen from a
       child domain), so a check can say its view is partial.
 
@@ -134,6 +135,15 @@ function Get-AdsecPrivilegedPrincipal {
             [void]$trusteeSidSet.Remove($member.Sid)
             $operatorOnly.Add($member.Sid)
         }
+    }
+
+    # Read-only domain controllers are protected as Tier 0 but are not trusted to hold rights: an RODC that holds
+    # a right it should not have (such as Get-Changes-All) is reported.
+    $rodcGroups = @('Read-only Domain Controllers', 'Enterprise Read-only Domain Controllers')
+    if ($domainSid) { [void]$trusteeSidSet.Remove("$domainSid-521") }
+    if ($rootSid) { [void]$trusteeSidSet.Remove("$rootSid-498") }
+    foreach ($member in $members.Values) {
+        if (@($member.Via | Where-Object { $_ -notin $rodcGroups }).Count -eq 0) { [void]$trusteeSidSet.Remove($member.Sid) }
     }
 
     foreach ($extra in @(Get-MtSetting -Name 'ADSEC.ExtraTier0Sids' -Default @())) {

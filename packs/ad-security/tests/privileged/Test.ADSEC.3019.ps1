@@ -51,7 +51,7 @@
                 [pscustomobject]@{
                     Name       = "Fine-grained policy $($settings.name)"
                     Length     = [int]$settings.'msDS-MinimumPasswordLength'
-                            Reversible = [string]$settings.'msDS-PasswordReversibleEncryptionEnabled' -eq 'TRUE'
+                    Reversible = [string]$settings.'msDS-PasswordReversibleEncryptionEnabled' -eq 'TRUE'
                 }
             }
         }

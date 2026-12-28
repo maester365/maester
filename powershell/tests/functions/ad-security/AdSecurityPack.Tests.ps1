@@ -68,7 +68,7 @@ BeforeAll {
     }
 }
 
-Describe 'Every check' {
+Describe 'Every check' -Skip:(-not $IsWindows) {
     BeforeEach { Set-TestHealthyDomain }
 
     It '<Name> (<File>) runs against a healthy domain and returns a result' -ForEach $script:CheckFunctions {
@@ -83,7 +83,7 @@ Describe 'Every check' {
     }
 }
 
-Describe 'Checks pass on a healthy domain' {
+Describe 'Checks pass on a healthy domain' -Skip:(-not $IsWindows) {
     BeforeEach { Set-TestHealthyDomain }
 
     It '<_> passes' -ForEach @(
@@ -99,7 +99,7 @@ Describe 'Checks pass on a healthy domain' {
     }
 }
 
-Describe 'Complete-AdsecCheck' {
+Describe 'Complete-AdsecCheck' -Skip:(-not $IsWindows) {
     BeforeEach {
         Mock Add-MtTestResultDetail { }
         Mock Get-MtSetting { $Default }
@@ -122,7 +122,7 @@ Describe 'Complete-AdsecCheck' {
     }
 }
 
-Describe 'Small helpers' {
+Describe 'Small helpers' -Skip:(-not $IsWindows) {
     It 'Format-AdsecList caps the list' {
         Format-AdsecList -Value @('a', 'b', 'c') -Max 2 | Should -Be 'a, b and 1 more'
         Format-AdsecList -Value @('a', $null, '') | Should -Be 'a'
@@ -152,7 +152,7 @@ Describe 'Small helpers' {
     }
 }
 
-Describe 'Targeted failures' {
+Describe 'Targeted failures' -Skip:(-not $IsWindows) {
     BeforeEach { Set-TestHealthyDomain }
 
     It '1004 flags an account without pre-authentication and notes it is Tier 0' {
@@ -501,7 +501,7 @@ Describe 'Server checks with no connection' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Further LDAP checks with no connection' {
+Describe 'Further LDAP checks with no connection' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

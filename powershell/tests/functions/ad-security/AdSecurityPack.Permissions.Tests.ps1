@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'ADSEC.4001 replication rights' {
+Describe 'ADSEC.4001 replication rights' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:GetChanges = [guid]'1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
         $script:GetChangesAll = [guid]'1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
@@ -66,6 +66,14 @@ Describe 'ADSEC.4001 replication rights' {
         Test-MtAdsecUnexpectedReplicationRights | Should -BeTrue
     }
 
+    It 'fails when a read-only domain controller group holds Get-Changes-All' {
+        Add-TestObjectAce -Acl $script:BaseAcl -Sid "$script:DomainSid-521" -ObjectType $script:GetChangesAll
+        Add-TestObjectAce -Acl $script:BaseAcl -Sid "$script:DomainSid-498" -ObjectType $script:GetChangesAll
+        $script:SdBytes = ConvertTo-TestSecurityDescriptorBytes -Acl $script:BaseAcl
+        Test-MtAdsecUnexpectedReplicationRights | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ParameterFilter { $Result -match '2 principal' -and $Result -match "name-of-$script:DomainSid-521" -and $Result -match "name-of-$script:DomainSid-498" }
+    }
+
     It 'passes when the extra principal is excluded' {
         Add-TestObjectAce -Acl $script:BaseAcl -Sid "$script:DomainSid-1102" -ObjectType $script:GetChangesAll
         $script:SdBytes = ConvertTo-TestSecurityDescriptorBytes -Acl $script:BaseAcl
@@ -88,7 +96,7 @@ Describe 'ADSEC.4001 replication rights' {
     }
 }
 
-Describe 'Permissions and ownership: 4002, 4003, 4005, 4006, 4008, 4009, 4011, 4013' {
+Describe 'Permissions and ownership: 4002, 4003, 4005, 4006, 4008, 4009, 4011, 4013' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Helpdesk = "$script:DomainSid-2100"
@@ -242,7 +250,7 @@ Describe 'Permissions and ownership: 4002, 4003, 4005, 4006, 4008, 4009, 4011, 4
     }
 }
 
-Describe 'Permissions and ownership: 4014, 4015, 4016' {
+Describe 'Permissions and ownership: 4014, 4015, 4016' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -317,7 +325,7 @@ Describe 'Permissions and ownership: 4014, 4015, 4016' {
     }
 }
 
-Describe 'Permissions and ownership: 4017, 4018' {
+Describe 'Permissions and ownership: 4017, 4018' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -409,7 +417,7 @@ Describe 'Permissions and ownership: 4017, 4018' {
     }
 }
 
-Describe 'Permissions and ownership: 4011' {
+Describe 'Permissions and ownership: 4011' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -450,7 +458,7 @@ Describe 'Permissions and ownership: 4011' {
     }
 }
 
-Describe 'Permissions and ownership: 4019' {
+Describe 'Permissions and ownership: 4019' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -562,7 +570,7 @@ Describe 'Permissions and ownership: 4019' {
     }
 }
 
-Describe 'Permissions and ownership: 4020, 4021' {
+Describe 'Permissions and ownership: 4020, 4021' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -717,7 +725,7 @@ Describe 'Permissions and ownership: 4020, 4021' {
     }
 }
 
-Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' {
+Describe 'Permissions and ownership: 4022, 4023, 4024, 4025, 4026' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

@@ -279,7 +279,7 @@ Trust Assessment pack's tests are `ZTA.<n>`, and the Active Directory Security p
 | Pack | Code | On by default | What it does |
 | --- | --- | --- | --- |
 | [Zero Trust Assessment](./zero-trust-assessment.md) | `ZTA` | Yes, as a long-running test: name it to run it | Runs Microsoft's Zero Trust Assessment and shows its results in the Maester report. |
-| [Active Directory Security](./ad-security.md) | `ADSEC` | Yes, once `ADSEC.Ldap` is connected | 189 security checks for on-premises Active Directory. |
+| [Active Directory Security](./ad-security.md) | `ADSEC` | Yes, once Active Directory is connected (Windows) | 189 security checks for on-premises Active Directory. Preview. |
 
 ## Writing a pack
 

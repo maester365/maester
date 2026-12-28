@@ -5,33 +5,35 @@ access, permissions and ownership, Active Directory Certificate Services (AD CS)
 and protocol hardening, trusts, change detection and hybrid identity. 189 checks, each with what it found, why it
 matters and how to fix it.
 
-The pack ships with Maester and is on by default. Its ID is `maester.ad-security`, its code `ADSEC`, and its tests
-are `ADSEC.<n>`. It needs no `Install-MtPack`.
+The pack ships with Maester and is on by default. It is in **preview**: checks and their results may still change.
+Its ID is `maester.ad-security`, its code `ADSEC`, and its tests are `ADSEC.<n>`. It needs no `Install-MtPack`.
 
-Full guide, including how the pack connects and how that differs from Maester's built-in Active Directory tests:
+Full guide, including how the pack differs from Maester's built-in Active Directory tests:
 [maester.dev/docs/packs/ad-security](https://maester.dev/docs/packs/ad-security).
 
 ## Quick start
 
 ```powershell
-Connect-Maester -Service ActiveDirectory, ADSEC.Ldap
+Connect-Maester -Service ActiveDirectory
 Invoke-Maester                             # Maester's tests, the built-in AD tests and this pack
 Invoke-Maester -Pack ADSEC -SkipBuiltIn    # this pack only
 ```
 
-The pack reads the directory over its own LDAP connection, `ADSEC.Ldap`, which uses the domain controller and TLS
-mode that Maester's `ActiveDirectory` connection chose. Connect both in one call. If you give Maester a credential,
-give the pack the same one:
+The pack has no connection of its own. It reads the directory over Maester's Active Directory connection, with
+the same domain controller, TLS mode and credential, so you connect once:
 
 ```powershell
-$cred = Get-Credential
-Connect-Maester -Service ActiveDirectory, ADSEC.Ldap -ActiveDirectoryCredential $cred `
-    -ServiceSetting @{ 'ADSEC.Ldap' = @{ Credential = $cred } }
+Connect-Maester -Service ActiveDirectory -ActiveDirectoryCredential (Get-Credential)
 ```
 
-Like the built-in Active Directory tests, the checks run only once `ADSEC.Ldap` is connected; otherwise they are
-not run. To turn the pack off, add `{ "Id": "maester.ad-security", "Enabled": false }` to `Packs` in
-`maester-config.json`.
+The checks run on Windows only, and only once Active Directory is connected; otherwise they are not run.
+
+The credential reaches LDAP only. SYSVOL and the servers (domain controllers, certification authorities and DNS
+servers) are read as the Windows user running Maester. To read them as another account, start PowerShell with
+`runas /netonly /user:DOMAIN\account pwsh`. The server checks need local administrator rights on each server; a
+server that refuses is skipped quickly and the check reports it.
+
+To turn the pack off, add `{ "Id": "maester.ad-security", "Enabled": false }` to `Packs` in `maester-config.json`.
 
 ## How the checks were written
 
@@ -78,7 +80,7 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.1022 | Computer accounts should have a DNS host name that matches their account name | Medium | LDAP |
 | ADSEC.1023 | Tier 0 user accounts should not have an email address | Low | LDAP |
 | ADSEC.1024 | Fine-grained password policies should not be weaker than the domain policy or current guidance | Medium | LDAP |
-| ADSEC.2001 | Accounts with constrained delegation should be reviewed | Low | LDAP |
+| ADSEC.2001 | Accounts with constrained delegation should be reviewed | Info | LDAP |
 | ADSEC.2002 | Accounts should not use constrained delegation with any authentication protocol | Medium | LDAP |
 | ADSEC.2003 | No account should be allowed to delegate to domain controller services | Critical | LDAP |
 | ADSEC.2004 | No account should be allowed to delegate to the krbtgt service | Critical | LDAP |
@@ -90,7 +92,7 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.2010 | Domain controllers should not allow DES or RC4 for Kerberos | Medium | LDAP |
 | ADSEC.2011 | Accounts should not use weak explicit certificate mappings | Medium | LDAP |
 | ADSEC.2012 | Privileged user accounts should be members of Protected Users | Medium | LDAP |
-| ADSEC.2013 | User accounts with service principal names should be reviewed | Low | LDAP |
+| ADSEC.2013 | User accounts with service principal names should be reviewed | Info | LDAP |
 | ADSEC.2014 | No service principal name should be held by more than one account | Medium | LDAP |
 | ADSEC.3001 | Privileged account passwords should expire | High | LDAP |
 | ADSEC.3002 | Privileged account passwords should have been changed recently | High | LDAP |
@@ -116,7 +118,7 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.3022 | Pre-Windows 2000 Compatible Access should contain only Authenticated Users | Low | LDAP |
 | ADSEC.3023 | Read-only domain controller groups and accounts should keep their safe defaults | Medium | LDAP |
 | ADSEC.3024 | Groups should not be nested in a loop | Low | LDAP |
-| ADSEC.3025 | Privileged user accounts should not have a service principal name | High | LDAP |
+| ADSEC.3025 | Privileged user accounts should not have a service principal name | Critical | LDAP |
 | ADSEC.3026 | Privileged user accounts should require a smart card for interactive sign-in | Medium | LDAP |
 | ADSEC.4001 | Only domain controllers and administrators should hold directory replication rights | Critical | LDAP (permissions) |
 | ADSEC.4002 | Only Tier 0 principals should control the AdminSDHolder object | Critical | LDAP (permissions) |
@@ -167,19 +169,19 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.6003 | Group Policy objects should be owned by Tier 0 principals | Medium | LDAP (permissions) |
 | ADSEC.6004 | Only Tier 0 principals should be able to link GPOs to the domain, the Domain Controllers OU or sites | High | LDAP (permissions) |
 | ADSEC.6005 | Group Policy should not grant powerful user rights outside Tier 0 | High | LDAP, SYSVOL |
-| ADSEC.6006 | Scheduled tasks set by Group Policy should be reviewed | Low | LDAP, SYSVOL |
+| ADSEC.6006 | Scheduled tasks set by Group Policy should be reviewed | Info | LDAP, SYSVOL |
 | ADSEC.6007 | Scripts run by Group Policy should be changeable only by Tier 0 principals | High | LDAP, SYSVOL, script shares |
 | ADSEC.6008 | Shortcuts deployed by Group Policy should point to files only Tier 0 principals can change | Medium | LDAP, SYSVOL, target shares |
 | ADSEC.6009 | Group Policy should not turn on LLMNR | Medium | LDAP, SYSVOL |
 | ADSEC.6010 | Group Policy should not store passwords using reversible encryption | Medium | LDAP, SYSVOL |
-| ADSEC.6011 | Executable files created or changed in SYSVOL should be expected | Low | LDAP, SYSVOL |
+| ADSEC.6011 | Executable files created or changed in SYSVOL should be expected | Info | LDAP, SYSVOL |
 | ADSEC.6012 | Group Policy should let only Tier 0 principals sign in to domain controllers | High | LDAP, SYSVOL |
 | ADSEC.6013 | Group Policy should not add everyone to local Administrators or Remote Desktop Users | High | LDAP, SYSVOL |
 | ADSEC.6014 | Only Tier 0 principals should be able to change Group Policy files in SYSVOL | High | LDAP, SYSVOL |
 | ADSEC.6015 | Files and software deployed by Group Policy should come from places only Tier 0 principals can change | High | LDAP, SYSVOL, package shares |
 | ADSEC.6016 | Users' logon scripts should be changeable only by Tier 0 principals | High | LDAP, NETLOGON, script shares |
 | ADSEC.6017 | Group Policy should not weaken authentication and anonymous access settings | Medium | LDAP, SYSVOL |
-| ADSEC.6018 | Group Policy should point computers to WSUS over HTTPS | High | LDAP, SYSVOL |
+| ADSEC.6018 | Group Policy should point computers to WSUS over HTTPS | Medium | LDAP, SYSVOL |
 | ADSEC.6019 | Group Policy should turn on the audit subcategories that domain controllers need | Medium | LDAP, SYSVOL |
 | ADSEC.7001 | The domain and forest functional levels should be Windows Server 2016 or later | Low | LDAP |
 | ADSEC.7002 | Ordinary users should not be able to add computers to the domain | Medium | LDAP |
@@ -188,7 +190,7 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.7005 | UPN and SPN uniqueness checks should be on | Medium | LDAP |
 | ADSEC.7006 | Operator groups should stay protected by AdminSDHolder | Medium | LDAP |
 | ADSEC.7008 | Passwords of smart-card-only accounts should rotate automatically | Low | LDAP |
-| ADSEC.7009 | Every domain controller should have signed in to the domain recently | High | LDAP |
+| ADSEC.7009 | Every domain controller should have signed in to the domain recently | Low | LDAP |
 | ADSEC.7010 | Domain controller account passwords should change regularly | High | LDAP |
 | ADSEC.7011 | Domain controller accounts should be consistent | High | LDAP |
 | ADSEC.7012 | SYSVOL should be replicated by DFS Replication, not FRS | Medium | LDAP |
@@ -199,7 +201,7 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.7017 | Domain controllers should not allow vulnerable Netlogon secure channels (Zerologon) | Critical | LDAP, DC registry |
 | ADSEC.7018 | DNS zones should not be transferable to any server | Medium | LDAP, DNS server |
 | ADSEC.7019 | DNS zones should accept only secure dynamic updates | High | LDAP, DNS server |
-| ADSEC.7020 | LDAP IP deny lists should be reviewed | Low | LDAP |
+| ADSEC.7020 | LDAP IP deny lists should be reviewed | Info | LDAP |
 | ADSEC.7021 | Active Directory should be backed up regularly | High | LDAP (replication metadata) |
 | ADSEC.7022 | The domain password and lockout policy should follow current guidance | Medium | LDAP |
 | ADSEC.7023 | The tombstone and deleted object lifetimes should be at least 180 days | Low | LDAP |
@@ -221,19 +223,19 @@ setting's description says which one. Each check's page links to the guidance it
 | ADSEC.8003 | Outbound forest trusts should not accept SID history | High | LDAP |
 | ADSEC.8004 | Trusts with other organisations should use selective authentication | Low | LDAP |
 | ADSEC.8005 | Trusts should support AES and should not be downlevel | Medium | LDAP |
-| ADSEC.9001 | Privileged group membership changes should be expected | Medium | LDAP (replication metadata) |
-| ADSEC.9002 | Accounts should not be made privileged for only a short time | High | LDAP (replication metadata) |
-| ADSEC.9003 | Privileged accounts created recently should be expected | Low | LDAP |
-| ADSEC.9004 | AdminSDHolder permissions should not have changed recently | High | LDAP (permissions) |
+| ADSEC.9001 | Privileged group membership changes should be expected | Info | LDAP (replication metadata) |
+| ADSEC.9002 | Accounts should not be made privileged for only a short time | Medium | LDAP (replication metadata) |
+| ADSEC.9003 | Privileged accounts created recently should be expected | Info | LDAP |
+| ADSEC.9004 | AdminSDHolder permissions should not have changed recently | Medium | LDAP (permissions) |
 | ADSEC.9005 | Default permissions in the schema should not have changed recently | Medium | LDAP (permissions) |
 | ADSEC.9006 | SID history should not contain privileged SIDs or SIDs of this domain | Critical | LDAP |
 | ADSEC.9007 | SID history should not have changed recently | Medium | LDAP (replication metadata) |
 | ADSEC.9008 | Only real domain controllers should be registered as domain controllers | Critical | LDAP |
-| ADSEC.9009 | Changes to the default domain and domain controller policies should be expected | Low | LDAP (replication metadata) |
+| ADSEC.9009 | Changes to the default domain and domain controller policies should be expected | Info | LDAP (replication metadata) |
 | ADSEC.9010 | Directory console context menus should not run programs | High | LDAP |
 | ADSEC.9011 | Account and group names should not contain hidden characters | Low | LDAP |
-| ADSEC.9012 | No two accounts or groups should have names that look the same | High | LDAP |
-| ADSEC.9013 | Objects created recently should be expected | Low | LDAP |
+| ADSEC.9012 | No two accounts or groups should have names that look the same | Medium | LDAP |
+| ADSEC.9013 | Objects created recently should be expected | Info | LDAP |
 | ADSEC.9014 | Passwords should not be marked as changed without being changed | Medium | LDAP |
 | ADSEC.9015 | No account should have a user principal name equal to another account's name | Medium | LDAP |
 | ADSEC.9016 | There should be no replication conflict objects | Low | LDAP |

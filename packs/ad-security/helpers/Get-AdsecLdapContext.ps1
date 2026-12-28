@@ -18,17 +18,21 @@
     [OutputType([pscustomobject])]
     param()
 
-    $shared = try { New-MtADLdapConnection -ErrorAction Stop } catch { $null }
-    if ($null -eq $shared) {
+    # The pack reads security descriptors and SIDs with Windows-only .NET types, SYSVOL over SMB and servers over CIM.
+    if (-not $IsWindows) { return $null }
+
+    $current = try { New-MtADLdapConnection -MetadataOnly -ErrorAction Stop } catch { $null }
+    if ($null -eq $current) {
         Close-AdsecLdapContext
         return $null
     }
-    if ($script:AdsecContext -and $script:AdsecContext.ConnectionId -eq $shared.ConnectionId) {
-        # Still the same Active Directory connection: keep the context already built, and drop the new connection.
-        $shared.Connection.Dispose()
+    if ($script:AdsecContext -and $script:AdsecContext.ConnectionId -eq $current.ConnectionId) {
+        # Still the same Active Directory connection: keep the context already built.
         return $script:AdsecContext
     }
     Close-AdsecLdapContext
+    $shared = try { New-MtADLdapConnection -ErrorAction Stop } catch { $null }
+    if ($null -eq $shared) { return $null }
 
     $connection = $shared.Connection
     $rootRequest = [System.DirectoryServices.Protocols.SearchRequest]::new('', '(objectClass=*)', [System.DirectoryServices.Protocols.SearchScope]::Base,
@@ -129,7 +133,8 @@ function Get-AdsecSessionCache {
     param()
 
     $context = Get-AdsecLdapContext
-    $key = if ($context) { [string]$context.ConnectionId } else { '' }
+    # A new context (a new Active Directory connection) gets a new ConnectedAt.
+    $key = if ($context) { '{0}|{1:o}' -f $context.ConnectionId, $context.ConnectedAt } else { '' }
     $run = try { (Get-MtSession -Verbose:$false)['MaesterConfig'] } catch { $null }
     if (-not $script:AdsecCache -or $script:AdsecCache.Key -ne $key -or
         ($null -ne $run -and -not [object]::ReferenceEquals($script:AdsecCache.Run, $run))) {

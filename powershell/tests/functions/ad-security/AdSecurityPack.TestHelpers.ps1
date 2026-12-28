@@ -2,14 +2,14 @@
 #   BeforeAll { . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1 }
 #
 # Loads Maester from this repository (for the [MaesterTest] attribute type and the commands the helpers call),
-# then the pack's helpers, connector and checks, so tests can call and mock them directly.
+# then the pack's helpers and checks, so tests can call and mock them directly.
 
 $script:PackRoot = (Resolve-Path "$PSScriptRoot/../../../../packs/ad-security").Path
 $moduleManifest = (Resolve-Path "$PSScriptRoot/../../../Maester.psd1").Path
 $loaded = Get-Module Maester | Where-Object { $_.ModuleBase -eq (Split-Path $moduleManifest -Parent) }
 if (-not $loaded) { Import-Module $moduleManifest -Force -WarningAction SilentlyContinue -ErrorAction Stop }
 
-foreach ($file in Get-ChildItem -Path (Join-Path $script:PackRoot 'helpers'), (Join-Path $script:PackRoot 'connector'), (Join-Path $script:PackRoot 'tests') -Filter '*.ps1' -Recurse) {
+foreach ($file in Get-ChildItem -Path (Join-Path $script:PackRoot 'helpers'), (Join-Path $script:PackRoot 'tests') -Filter '*.ps1' -Recurse) {
     . $file.FullName
 }
 

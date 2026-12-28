@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'Privileged access: 3019' {
+Describe 'Privileged access: 3019' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -85,7 +85,7 @@ Describe 'Privileged access: 3019' {
     }
 }
 
-Describe 'Privileged access: 3020, 3021' {
+Describe 'Privileged access: 3020, 3021' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -172,7 +172,7 @@ Describe 'Privileged access: 3020, 3021' {
     }
 }
 
-Describe 'Privileged access: 3022, 3023, 3017' {
+Describe 'Privileged access: 3022, 3023, 3017' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -308,7 +308,7 @@ Describe 'Privileged access: 3022, 3023, 3017' {
     }
 }
 
-Describe 'Privileged access: 3024, 3025, 3026' {
+Describe 'Privileged access: 3024, 3025, 3026' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

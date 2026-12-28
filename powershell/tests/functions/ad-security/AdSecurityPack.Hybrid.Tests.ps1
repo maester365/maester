@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'Hybrid identity: 9505' {
+Describe 'Hybrid identity: 9505' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -82,7 +82,7 @@ Describe 'Hybrid identity: 9505' {
     }
 }
 
-Describe 'Hybrid identity: 9506' {
+Describe 'Hybrid identity: 9506' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

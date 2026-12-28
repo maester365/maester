@@ -2,8 +2,10 @@
     <#
     .SYNOPSIS
     Returns a CIM session to a server for the checks that read its registry, services or DNS zones: over
-    WinRM first, then DCOM, as the pack's credential (or the current Windows user). Opened once per server
-    and connection, and closed by Disconnect-AdsecLdap. Returns Session (or $null), Protocol and Error.
+    WinRM first, then DCOM, as the Windows user running Maester. Tried once per server and connection (a
+    failure is remembered, so every later check skips that server at once), and closed with the pack's LDAP
+    context. DCOM is not tried when WinRM refused the account, since it would refuse it too. The first failure
+    for a server is written as one warning. Returns Session (or $null), Protocol and Error.
     #>
     [CmdletBinding()]
     param(
@@ -17,7 +19,7 @@
     $key = $ComputerName.ToLowerInvariant()
     if ($sessions -and $sessions.ContainsKey($key)) { return $sessions[$key] }
 
-    $parameters = @{ ComputerName = $ComputerName; OperationTimeoutSec = 30; ErrorAction = 'Stop' }
+    $parameters = @{ ComputerName = $ComputerName; OperationTimeoutSec = 15; ErrorAction = 'Stop' }
     if ($context.PSObject.Properties['RemoteCredential'] -and $context.RemoteCredential) { $parameters['Credential'] = $context.RemoteCredential }
     $result = $null
     try {
@@ -25,12 +27,18 @@
         $result = [pscustomobject]@{ Session = $session; Protocol = 'WinRM'; Error = $null }
     } catch {
         $winRmError = $_.Exception.Message
-        try {
-            $session = New-CimSession @parameters -SessionOption (New-CimSessionOption -Protocol Dcom)
-            $result = [pscustomobject]@{ Session = $session; Protocol = 'DCOM'; Error = $null }
-        } catch {
-            $result = [pscustomobject]@{ Session = $null; Protocol = $null; Error = "WinRM: $winRmError DCOM: $($_.Exception.Message)" }
+        $denied = $winRmError -match 'Access is denied' -or $_.Exception.HResult -eq -2147024891
+        if ($denied) {
+            $result = [pscustomobject]@{ Session = $null; Protocol = $null; Error = "WinRM: $winRmError" }
+        } else {
+            try {
+                $session = New-CimSession @parameters -SessionOption (New-CimSessionOption -Protocol Dcom)
+                $result = [pscustomobject]@{ Session = $session; Protocol = 'DCOM'; Error = $null }
+            } catch {
+                $result = [pscustomobject]@{ Session = $null; Protocol = $null; Error = "WinRM: $winRmError DCOM: $($_.Exception.Message)" }
+            }
         }
+        Write-Warning "ADSEC: could not open a CIM session to $ComputerName as $([Environment]::UserDomainName)\$([Environment]::UserName), so its server checks are skipped. Those checks need local administrator rights on the server. $($result.Error)"
     }
     if ($sessions) { $sessions[$key] = $result }
     return $result
@@ -131,7 +139,9 @@ function Invoke-AdsecRegistryMethod {
         [Parameter(Mandatory)]
         [string] $ComputerName,
 
+        # Read-only StdRegProv methods only: the pack never writes to a server's registry.
         [Parameter(Mandatory)]
+        [ValidateSet('GetDWORDValue', 'GetQWORDValue', 'GetStringValue', 'GetExpandedStringValue', 'GetMultiStringValue', 'GetBinaryValue', 'EnumKey', 'EnumValues', 'CheckAccess')]
         [string] $MethodName,
 
         [Parameter(Mandatory)]

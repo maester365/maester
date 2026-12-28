@@ -54,7 +54,7 @@ Describe 'Get-AdsecSysvolPolicy' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Flag decoders' {
+Describe 'Flag decoders' -Skip:(-not $IsWindows) {
     It 'names userAccountControl flags' {
         $flags = ConvertFrom-AdsecUserAccountControl -Value 0x10220
         $flags | Should -Contain 'PASSWD_NOTREQD'
@@ -90,7 +90,7 @@ Describe 'Flag decoders' {
     }
 }
 
-Describe 'Value converters' {
+Describe 'Value converters' -Skip:(-not $IsWindows) {
     It 'converts FILETIME and treats 0 and max as never' {
         ConvertFrom-AdsecFileTime -Value 133500000000000000 | Should -Be ([datetime]::FromFileTimeUtc(133500000000000000))
         ConvertFrom-AdsecFileTime -Value 0 | Should -BeNullOrEmpty
@@ -139,7 +139,7 @@ Describe 'Value converters' {
     }
 }
 
-Describe 'Security descriptors and ACEs' {
+Describe 'Security descriptors and ACEs' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:GetChangesAll = [guid]'1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
         $script:MemberAttr = [guid]'bf9679c0-0de6-11d0-a285-00aa003049e2'
@@ -224,7 +224,7 @@ Describe 'Security descriptors and ACEs' {
     }
 }
 
-Describe 'Exclusions' {
+Describe 'Exclusions' -Skip:(-not $IsWindows) {
     It 'matches distinguished names, SIDs and names without case' {
         Mock Get-MtSetting { @{ 'ADSEC.1001' = @('CN=Kiosk,OU=Shared,DC=lab,DC=test', 'S-1-5-21-1-2-3-1105') } } -ParameterFilter { $Name -eq 'ADSEC.Exclusions' }
         $exclusions = Get-AdsecExclusion -TestId 'ADSEC.1001'
@@ -247,6 +247,13 @@ Describe 'Result formatting' {
         $md | Should -Match ([regex]::Escape('| x\|y | 1, 2 |'))
     }
 
+    It 'stops a directory value from showing as a link or an image' {
+        Mock Get-MtSetting { 50 } -ParameterFilter { $Name -eq 'ADSEC.MaxRows' }
+        $md = Format-AdsecResult -Summary 'Found.' -Rows @([pscustomobject]@{ A = '![x](https://attacker.example/p.png)' })
+        $md | Should -Not -Match '!\['
+        $md | Should -Match ([regex]::Escape('\!\[x\]'))
+    }
+
     It 'caps the rows and says how many are hidden' {
         Mock Get-MtSetting { 2 } -ParameterFilter { $Name -eq 'ADSEC.MaxRows' }
         $rows = 1..5 | ForEach-Object { [pscustomobject]@{ N = $_ } }
@@ -260,7 +267,7 @@ Describe 'Result formatting' {
     }
 }
 
-Describe 'INI parsing' {
+Describe 'INI parsing' -Skip:(-not $IsWindows) {
     It 'reads a UTF-16 security template' {
         $path = Join-Path $TestDrive 'GptTmpl.inf'
         "[Unicode]`r`nUnicode=yes`r`n[Registry Values]`r`nMACHINE\System\CurrentControlSet\Control\Lsa\NoLMHash=4,0`r`n; comment`r`n[Privilege Rights]`r`nSeDebugPrivilege = *S-1-5-32-544" |
@@ -271,7 +278,7 @@ Describe 'INI parsing' {
     }
 }
 
-Describe 'Get-AdsecPrivilegedPrincipal' {
+Describe 'Get-AdsecPrivilegedPrincipal' -Skip:(-not $IsWindows) {
     BeforeEach {
         # A fresh ConnectedAt per test, so the per-connection cache never carries over.
         $script:Context = New-TestLdapContext
@@ -391,7 +398,7 @@ Describe 'Get-AdsecPrivilegedPrincipal' {
     }
 }
 
-Describe 'Get-AdsecControlRight' {
+Describe 'Get-AdsecControlRight' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Helpdesk = "$script:DomainSid-2100"
@@ -471,7 +478,7 @@ Describe 'Get-AdsecControlRight' {
     }
 }
 
-Describe 'Get-AdsecControlPrincipal' {
+Describe 'Get-AdsecControlPrincipal' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Helpdesk = "$script:DomainSid-2100"
@@ -546,7 +553,7 @@ Describe 'Get-AdsecControlPrincipal' {
     }
 }
 
-Describe 'AD CS template model' {
+Describe 'AD CS template model' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:DomainUsers = "$script:DomainSid-513"
@@ -665,7 +672,7 @@ Describe 'AD CS template model' {
     }
 }
 
-Describe 'Change history helpers' {
+Describe 'Change history helpers' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Now = [datetime]::UtcNow
@@ -778,7 +785,7 @@ Describe 'Change history helpers' {
     }
 }
 
-Describe 'Duration formatting' {
+Describe 'Duration formatting' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Now = [datetime]::UtcNow
@@ -1147,7 +1154,7 @@ Describe 'Remote server helpers' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Session cache' {
+Describe 'Session cache' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -1281,7 +1288,7 @@ Describe 'Get-AdsecCaConfiguration' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Get-AdsecDcGpoOrder' {
+Describe 'Get-AdsecDcGpoOrder' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

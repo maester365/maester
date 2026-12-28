@@ -5,8 +5,9 @@
     number of rows.
 
     .DESCRIPTION
-    Pipe characters and line breaks in values are escaped so they cannot break the table. The row cap
-    comes from the ADSEC.MaxRows setting (default 50).
+    Values come from the directory, so each cell is escaped with Get-MtSafeMarkdown: a name cannot break the
+    table or show as a link, an image or HTML in the report. The row cap comes from the ADSEC.MaxRows setting
+    (default 50).
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -36,7 +37,7 @@
         $cells = foreach ($column in $Columns) {
             $value = $row.$column
             $cell = if ($value -is [array]) { $value -join ', ' } else { [string]$value }
-            $cell -replace '\|', '\|' -replace '\r?\n', ' '
+            Get-MtSafeMarkdown -Text $cell
         }
         [void]$text.AppendLine('| ' + ($cells -join ' | ') + ' |')
     }

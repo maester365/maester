@@ -44,9 +44,10 @@
 
     $domainSid = $context.DomainSid.Value
     $expected = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
-            'S-1-5-9', 'S-1-5-18', 'S-1-5-32-544', "$domainSid-512", "$domainSid-516", "$domainSid-521"))
+            'S-1-5-9', 'S-1-5-18', 'S-1-5-32-544', "$domainSid-512", "$domainSid-516"))
     $rootSid = if ($context.RootDomainSid) { $context.RootDomainSid.Value } else { $null }
-    if ($rootSid) { [void]$expected.Add("$rootSid-519"); [void]$expected.Add("$rootSid-498") }
+    # Read-only domain controllers (-521, -498) are not expected: by default they hold Get-Changes only.
+    if ($rootSid) { [void]$expected.Add("$rootSid-519") }
 
     # Which of the rights each principal holds.
     $held = @{}
@@ -67,7 +68,7 @@
             # Reading secrets needs Get-Changes-All or Get-Changes-In-Filtered-Set; Get-Changes alone does not.
             if (-not ($set.Contains('Get-Changes-All') -or $set.Contains('Get-Changes-In-Filtered-Set'))) { continue }
             if ($expected.Contains($sid)) { continue }
-            if (-not $rootSid -and $sid -match '-(519|498)$') { $unresolvedRoot = $true; continue }
+            if (-not $rootSid -and $sid -match '-519$') { $unresolvedRoot = $true; continue }
             $sid
         })
     # Accounts with a service principal name must not hold these rights: their tickets can be requested and cracked.

@@ -12,7 +12,8 @@ privileged access, permissions and ownership, Active Directory Certificate Servi
 controller and protocol hardening, trusts, change detection and hybrid identity. It has 189 checks. Each result
 says what was found, why it matters and how to fix it, and lists the objects involved.
 
-The pack ships with Maester and is on by default. Its ID is `maester.ad-security` and its code is `ADSEC`. Its tests
+The pack ships with Maester and is on by default. It is in **preview** in Maester 3.1: checks, their severities and
+their results may still change, and we welcome reports of noisy or wrong results. Its ID is `maester.ad-security` and its code is `ADSEC`. Its tests
 are `ADSEC.<n>`, for example `ADSEC.1001`; there is no `MP.` prefix, because the pack is part of Maester. It needs no
 `Install-MtPack`, and `Get-MtPack` lists it.
 
@@ -23,7 +24,7 @@ replace them. Where a built-in test already checks something, the pack leaves it
 ## Run it
 
 ```powershell
-Connect-Maester -Service ActiveDirectory, ADSEC.Ldap
+Connect-Maester -Service ActiveDirectory
 Invoke-Maester                             # Maester's tests, the built-in AD tests and this pack
 Invoke-Maester -Pack ADSEC -SkipBuiltIn    # this pack only
 Invoke-MtTest -Id 'ADSEC.*'                # this pack only, in a session that is already connected
@@ -34,8 +35,9 @@ suites are `ADSEC.Accounts`, `ADSEC.Kerberos`, `ADSEC.PrivilegedAccess`, `ADSEC.
 `ADSEC.CertificateServices`, `ADSEC.GroupPolicy`, `ADSEC.Domain`, `ADSEC.Trusts`, `ADSEC.ChangeDetection` and
 `ADSEC.Hybrid`. Every check is tagged `ADSEC` and the name of its area.
 
-Like the built-in Active Directory tests, the pack's checks run only once `ADSEC.Ldap` is connected. In a run that
-connects only to Microsoft Graph they are marked not run, with the reason, never failed. To leave the pack
+Like the built-in Active Directory tests, the pack's checks run only once Active Directory is connected, and only
+on Windows. In a run that connects only to Microsoft Graph, or on Linux or macOS, they are marked not run, with the
+reason, never failed. To leave the pack
 out even when you connect to Active Directory, turn it off in `maester-config.json`:
 
 ```json
@@ -47,62 +49,53 @@ files are tagged `SYSVOL`. To leave them out, run with `-ExcludeTag Remote` or `
 
 ## Connect
 
-The pack reads Active Directory over its own LDAP connection, the `ADSEC.Ldap` service. Maester's `ActiveDirectory`
-connection belongs to the built-in tests and keeps its credential to itself, so the pack opens a second connection
-to the same domain controller. Connect both services in one call, so the pack can use the domain controller and TLS
-mode that Maester's connection chose:
+The pack has no connection of its own. It reads the directory over Maester's Active Directory connection: the same
+domain controller, authentication mode, TLS mode and credential as the built-in tests, so the two sets of results
+describe the same directory as seen by the same account. Connect once:
 
 ```powershell
-Connect-Maester -Service ActiveDirectory, ADSEC.Ldap
+Connect-Maester -Service ActiveDirectory
+# or, as another account and against a chosen domain controller
+Connect-Maester -Service ActiveDirectory -ActiveDirectoryServer dc01.contoso.com -ActiveDirectoryCredential (Get-Credential)
 ```
-
-By default both connections sign in as the current Windows user. When you give Maester a credential, give the pack
-the same one, or the pack reads the directory as a different account from the built-in tests:
-
-```powershell
-$cred = Get-Credential
-Connect-Maester -Service ActiveDirectory, ADSEC.Ldap `
-    -ActiveDirectoryServer dc01.contoso.com -ActiveDirectoryCredential $cred `
-    -ServiceSetting @{ 'ADSEC.Ldap' = @{ Credential = $cred } }
-```
-
-To read a different domain controller from Maester's, add `Server` to the pack's settings:
-`-ServiceSetting @{ 'ADSEC.Ldap' = @{ Server = 'dc02.contoso.com' } }`. The server can also come from
-`Connections."ADSEC.Ldap".Server` in `maester-config.json` or the `MAESTER_ADSEC_LDAP_SERVER` environment variable.
-A credential is never read from the config file.
-
-`ADSEC.Ldap` is a pack service, so `Connect-Maester -Service All` does not connect it: name it. `Disconnect-Maester`
-disconnects it, and closes any SYSVOL and CIM sessions it opened.
 
 ### How the pack signs in
 
 | What the pack reads | How it connects | Who it signs in as |
 | --- | --- | --- |
-| The directory (LDAP) | The domain controller Maester resolved (or `Server`), with Maester's TLS mode: LDAPS on port 636, or StartTLS on port 389. When Maester's mode is `None`, the pack still signs and seals the session. | The credential, when given; otherwise the current Windows user. Always Negotiate (Kerberos, or NTLM when Kerberos is not available). |
-| Group Policy files (SYSVOL) | `\\<domain controller>\SYSVOL` over SMB. | The current Windows user first. Only if that fails, and a credential was given, an SMB session as that account. The session is closed again if it does not help. |
-| Scripts, shortcut targets and packages on other shares (6007, 6008, 6015, 6016) | The paths Group Policy and user accounts point to, over SMB. | The current Windows user. |
-| CA servers, domain controller registry and services, DNS servers | CIM over WinRM, falling back to DCOM, and the administrative share. One session per server, kept for the run. | The credential, when given; otherwise the current Windows user. |
+| The directory (LDAP) | Maester's Active Directory connection (`New-MtADLdapConnection`): the same domain controller, authentication mode and TLS mode. | The credential given to `Connect-Maester`, when given; otherwise the current Windows user. |
+| Group Policy files (SYSVOL) | `\\<domain controller>\SYSVOL` over SMB. | The Windows user running Maester. |
+| Scripts, shortcut targets and packages on other shares (6007, 6008, 6015, 6016) | The paths Group Policy and user accounts point to, over SMB. | The Windows user running Maester. |
+| CA servers, domain controller registry and services, DNS servers | CIM over WinRM, falling back to DCOM, and the administrative share. One attempt per server per run. | The Windows user running Maester. |
+
+The credential reaches LDAP only. To read SYSVOL and the servers as another account, start PowerShell with
+`runas /netonly /user:CONTOSO\admin pwsh` and connect from there. When SYSVOL cannot be read, the pack says so
+once when it connects.
+
+### Server checks
+
+Some checks read settings that only the server has: Zerologon protection (7017), LDAP signing and channel binding
+(7015, 7016), the Print Spooler and WebClient services (7014, 7032), TLS versions and uptime (7033, 7034), DNS zone
+transfers and updates (7018, 7019) and the CA settings behind ESC6, ESC7, ESC8, ESC11, ESC16 and CVE-2026-54121
+(5012 to 5017). They need local administrator rights on each server.
+
+The pack tries each server once per run. If the server refuses the account, the pack writes one warning, skips that
+server in every later check at once, and the checks report the server as not read (**Investigate**), never as a
+pass. DCOM is not tried after WinRM refused the account. A run as an account without those rights is therefore
+quick, but those checks are not answered: run as a Tier 0 administrator to answer them.
+
+Reaching every domain controller and CA over WinRM and reading their registry looks like lateral movement to
+Microsoft Defender for Identity and other detection tools. Tell your security operations team before the first run,
+or leave the server checks out with `-ExcludeTag Remote`.
 
 ### How this differs from the built-in Active Directory tests
 
 | | Built-in tests (`AD-*`) | This pack (`ADSEC.*`) |
 | --- | --- | --- |
-| Services to connect | `ActiveDirectory` | `ActiveDirectory` and `ADSEC.Ldap` |
-| Choosing the target | `-ActiveDirectoryForest`, `-ActiveDirectoryDomain` or `-ActiveDirectoryServer`, or discovery | The domain controller Maester's connection resolved, or the `Server` setting |
-| Authentication | `-ActiveDirectoryAuthMode`: Negotiate, Kerberos, NTLM or Basic | Negotiate only |
-| TLS | `-ActiveDirectoryTlsMode`: Auto, Ldaps, StartTls, or None for isolated labs | Follows Maester's connection; without TLS, signing and sealing stay on |
-| Certificate validation | `-ActiveDirectorySkipCertificateCheck` | Follows Maester's connection |
-| Credential | `-ActiveDirectoryCredential` | `-ServiceSetting @{ 'ADSEC.Ldap' = @{ Credential = $cred } }`, given separately |
-| SYSVOL | Maester's credential (or the current user) over SMB; `smbclient` on Linux and macOS | Current Windows user, then an SMB session with the pack's credential if needed |
-| Servers | PowerShell remoting (WSMan) with Maester's credential; PSWSMan on Linux and macOS | CIM over WinRM, then DCOM, with the pack's credential |
-| Platforms | Windows, Linux and macOS | Windows. SYSVOL and server checks need Windows; the LDAP checks have not been tested elsewhere |
-
-So that the two sets of results describe the same directory as seen by the same account:
-
-- Connect both services in the same `Connect-Maester` call.
-- Pass the same credential to both, or to neither.
-- Basic authentication and `-ActiveDirectoryForceUnsigned` apply only to the built-in tests. With them, the pack
-  still signs in with Negotiate, and its connection stays signed.
+| Connection | `Connect-Maester -Service ActiveDirectory` | The same connection |
+| SYSVOL | Maester's credential (or the current user) over SMB; `smbclient` on Linux and macOS | The Windows user running Maester |
+| Servers | PowerShell remoting (WSMan) with Maester's credential; PSWSMan on Linux and macOS | CIM over WinRM, then DCOM, as the Windows user running Maester |
+| Platforms | Windows, Linux and macOS | Windows |
 
 ## Permissions
 
@@ -202,8 +195,8 @@ looks for, and the values it accepts, come from published reference documents:
 - Published research on AD CS, *Certified Pre-Owned*, for the ESC names of certificate attack paths
 
 Where the sources set a value, such as a password age or an inactivity limit, the default follows them, and the
-setting says which one (see [Settings](#settings)). A check's severity is never lower than the level the ANSSI
-checklist gives the condition it finds.
+setting says which one (see [Settings](#settings)). Severities follow Maester's
+[attribute rubric](../writing-tests/attribute-rubric.md), the same as the built-in tests.
 
 ## Report an issue
 
