@@ -38,7 +38,6 @@
     $rootRequest = [System.DirectoryServices.Protocols.SearchRequest]::new('', '(objectClass=*)', [System.DirectoryServices.Protocols.SearchScope]::Base,
         [string[]]@('defaultNamingContext', 'rootDomainNamingContext', 'configurationNamingContext', 'schemaNamingContext'))
     $rootEntry = ([System.DirectoryServices.Protocols.SearchResponse]$connection.SendRequest($rootRequest)).Entries[0]
-    $rootValue = { param($name) $attribute = $rootEntry.Attributes[$name]; if ($attribute -and $attribute.Count -gt 0) { [string]$attribute[0] } else { '' } }
 
     $context = [pscustomobject]@{
         Connection                 = $connection
@@ -48,10 +47,10 @@
         Account                    = $shared.Account
         Domain                     = ''
         Forest                     = ''
-        DefaultNamingContext       = & $rootValue 'defaultNamingContext'
-        RootDomainNamingContext    = & $rootValue 'rootDomainNamingContext'
-        ConfigurationNamingContext = & $rootValue 'configurationNamingContext'
-        SchemaNamingContext        = & $rootValue 'schemaNamingContext'
+        DefaultNamingContext       = Get-AdsecEntryValue -Entry $rootEntry -Name 'defaultNamingContext'
+        RootDomainNamingContext    = Get-AdsecEntryValue -Entry $rootEntry -Name 'rootDomainNamingContext'
+        ConfigurationNamingContext = Get-AdsecEntryValue -Entry $rootEntry -Name 'configurationNamingContext'
+        SchemaNamingContext        = Get-AdsecEntryValue -Entry $rootEntry -Name 'schemaNamingContext'
         DomainSid                  = $null
         RootDomainSid              = $null
         SysvolDrive                = $null
