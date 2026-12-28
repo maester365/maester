@@ -7,12 +7,15 @@
         Id           = 'ADSEC.3025',
         Title        = 'Privileged user accounts should not have a service principal name',
         Product      = 'ad',
-        Feature      = 'privileged-accounts',
+        Feature      = 'service-principal-names',
         Area         = 'privileged-access',
         ResourceType = 'User',
-        Severity     = 'High',
+        Severity     = 'Critical',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

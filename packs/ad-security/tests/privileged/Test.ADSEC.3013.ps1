@@ -8,11 +8,14 @@
         Title        = 'Pre-Windows 2000 Compatible Access should not include Everyone or Anonymous',
         Product      = 'ad',
         Feature      = 'groups',
-        Area         = 'hardening',
+        Area         = 'access-control',
         ResourceType = 'Group',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1087.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

@@ -9,10 +9,13 @@
         Product      = 'ad',
         Feature      = 'permissions',
         Area         = 'privileged-access',
-        ResourceType = 'Domain',
+        ResourceType = 'Permission',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1098', 'T1207'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:nTSecurityDescriptor:ReadControl'),
         Tag          = ('ADSEC', 'Permissions')
     )]

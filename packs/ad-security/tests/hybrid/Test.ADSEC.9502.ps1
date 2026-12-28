@@ -7,12 +7,16 @@
         Id           = 'ADSEC.9502',
         Title        = 'The seamless SSO account should use AES only',
         Product      = 'ad',
-        Feature      = 'hybrid',
+        RelatedProduct = ('entra'),
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'Computer',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Hybrid')
     )]

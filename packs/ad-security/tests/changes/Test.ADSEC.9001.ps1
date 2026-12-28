@@ -7,12 +7,13 @@
         Id           = 'ADSEC.9001',
         Title        = 'Privileged group membership changes should be expected',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'groups',
         Area         = 'privileged-access',
         ResourceType = 'Group',
-        Severity     = 'Medium',
+        Severity     = 'Info',
         Mitre        = ('T1098'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

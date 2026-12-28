@@ -8,11 +8,14 @@
         Title        = 'Computers should run a supported version of Windows',
         Product      = 'ad',
         Feature      = 'computers',
-        Area         = 'hardening',
+        Area         = 'devices',
         ResourceType = 'Computer',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'High',
         Mitre        = ('T1210'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

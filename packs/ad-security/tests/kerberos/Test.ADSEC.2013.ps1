@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2013',
         Title        = 'User accounts with service principal names should be reviewed',
         Product      = 'ad',
-        Feature      = 'kerberos',
+        Feature      = 'service-principal-names',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

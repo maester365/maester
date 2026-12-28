@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2009',
         Title        = 'User accounts with service principal names should support AES',
         Product      = 'ad',
-        Feature      = 'kerberos',
+        Feature      = 'service-principal-names',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

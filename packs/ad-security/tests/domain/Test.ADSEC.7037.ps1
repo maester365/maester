@@ -8,11 +8,14 @@
         Title        = 'Domain controllers should audit NTLM authentication so that NTLM can be restricted',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'authentication',
+        Area         = 'logging-and-detection',
         ResourceType = 'DomainController',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1550.002', 'T1557'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:Registry:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

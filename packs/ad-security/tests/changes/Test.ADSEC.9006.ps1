@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9006',
         Title        = 'SID history should not contain privileged SIDs or SIDs of this domain',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'account-security',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'Critical',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1134.005'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

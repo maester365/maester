@@ -8,11 +8,14 @@
         Title        = 'Trust passwords should change regularly',
         Product      = 'ad',
         Feature      = 'trusts',
-        Area         = 'hardening',
+        Area         = 'external-access',
         ResourceType = 'Trust',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1199'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Trusts')
     )]

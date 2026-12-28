@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2008',
         Title        = 'Privileged accounts should not be delegable',
         Product      = 'ad',
-        Feature      = 'delegation',
+        Feature      = 'account-security',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

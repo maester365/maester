@@ -7,11 +7,14 @@
         Id           = 'ADSEC.7001',
         Title        = 'The domain and forest functional levels should be Windows Server 2016 or later',
         Product      = 'ad',
-        Feature      = 'domain',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Feature      = 'domain-and-forest',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Low',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'High',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

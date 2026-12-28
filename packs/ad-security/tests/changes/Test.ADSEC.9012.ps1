@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9012',
         Title        = 'No two accounts or groups should have names that look the same',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'users',
         Area         = 'privileged-access',
         ResourceType = 'User',
-        Severity     = 'High',
+        Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1036'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

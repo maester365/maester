@@ -8,10 +8,13 @@
         Title        = 'SYSVOL should be replicated by DFS Replication, not FRS',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Medium',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

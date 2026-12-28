@@ -8,11 +8,14 @@
         Title        = 'Domain controllers should be restarted and updated regularly',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'DomainController',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1210'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:Cim:Win32_OperatingSystem:Read', 'ActiveDirectory:Remote:Cim:Win32_QuickFixEngineering:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

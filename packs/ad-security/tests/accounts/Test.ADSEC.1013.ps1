@@ -7,12 +7,15 @@
         Id           = 'ADSEC.1013',
         Title        = 'Smart card accounts should have their hidden password rotated',
         Product      = 'ad',
-        Feature      = 'users',
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1550.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

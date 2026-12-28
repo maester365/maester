@@ -7,12 +7,15 @@
         Id           = 'ADSEC.1020',
         Title        = 'User accounts that are not used should be disabled',
         Product      = 'ad',
-        Feature      = 'user-accounts',
-        Area         = 'hardening',
+        Feature      = 'users',
+        Area         = 'identity-lifecycle',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1078.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

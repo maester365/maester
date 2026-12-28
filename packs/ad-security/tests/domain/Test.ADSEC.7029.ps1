@@ -7,11 +7,14 @@
         Id           = 'ADSEC.7029',
         Title        = 'Well-known containers should point to objects that exist',
         Product      = 'ad',
-        Feature      = 'domain',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Feature      = 'directory-configuration',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Low',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

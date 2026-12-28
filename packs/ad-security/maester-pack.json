@@ -3,7 +3,7 @@
   "Id": "maester.ad-security",
   "Guid": "a3dc1e04-1c7e-461e-829e-4d5b92fc30dc",
   "Name": "Active Directory Security",
-  "Description": "Security checks for on-premises Active Directory: accounts, Kerberos and delegation, privileged access, permissions, AD CS, Group Policy, domain controller hardening and trusts.",
+  "Description": "Security checks for on-premises Active Directory: accounts, Kerberos and delegation, privileged access, permissions, AD CS, Group Policy, domain controller hardening and trusts. Preview.",
   "Version": "0.1.0",
   "Publisher": "maester365",
   "License": "MIT",
@@ -27,21 +27,9 @@
   "Helpers": [
     "helpers"
   ],
-  "Connectors": [
-    {
-      "Service": "ADSEC.Ldap",
-      "DisplayName": "Active Directory (AD Security pack)",
-      "File": "connector/Connect-AdsecLdap.ps1",
-      "Connect": "Connect-AdsecLdap",
-      "Test": "Test-AdsecLdap",
-      "Disconnect": "Disconnect-AdsecLdap",
-      "OptIn": true
-    }
-  ],
   "Uses": {
     "Services": [
-      "ActiveDirectory",
-      "ADSEC.Ldap"
+      "ActiveDirectory"
     ],
     "GraphScopes": [],
     "TenantWrites": [],

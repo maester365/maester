@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2007',
         Title        = 'Domain controllers should not allow resource-based constrained delegation',
         Product      = 'ad',
-        Feature      = 'delegation',
+        Feature      = 'domain-controllers',
         Area         = 'privileged-access',
-        ResourceType = 'Computer',
+        ResourceType = 'DomainController',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

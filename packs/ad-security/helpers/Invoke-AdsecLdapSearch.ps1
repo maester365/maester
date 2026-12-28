@@ -35,7 +35,7 @@
     )
 
     $context = Get-AdsecLdapContext
-    if ($null -eq $context) { throw 'The pack is not connected to Active Directory: Connect-Maester -Service ActiveDirectory, ADSEC.Ldap.' }
+    if ($null -eq $context) { throw 'Active Directory is not connected. Run Connect-Maester -Service ActiveDirectory first.' }
 
     $binaryAttributes = @(
         'objectsid', 'objectguid', 'ntsecuritydescriptor', 'sidhistory', 'msds-allowedtoactonbehalfofotheridentity',

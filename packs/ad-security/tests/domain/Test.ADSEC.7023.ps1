@@ -7,11 +7,14 @@
         Id           = 'ADSEC.7023',
         Title        = 'The tombstone and deleted object lifetimes should be at least 180 days',
         Product      = 'ad',
-        Feature      = 'domain',
-        Area         = 'hardening',
-        ResourceType = 'Forest',
+        Feature      = 'directory-configuration',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Low',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

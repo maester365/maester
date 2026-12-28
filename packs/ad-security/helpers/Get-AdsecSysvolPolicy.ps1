@@ -7,7 +7,7 @@
     .DESCRIPTION
     GPOs come from LDAP (groupPolicyContainer objects); their files are read over SMB. Each GPO's folder is
     tried first on the connected domain controller (so files and directory data come from the same DC,
-    over the session Connect-AdsecLdap opened), then at gPCFileSysPath as stored, which names the domain.
+    as the Windows user running Maester), then at gPCFileSysPath as stored, which names the domain.
 
     Each result has DisplayName, DistinguishedName, Guid, FileSysPath (the folder that could be read, or
     the first one tried), Readable, and ReadError (why it could not be read). SMB reading is only tried on

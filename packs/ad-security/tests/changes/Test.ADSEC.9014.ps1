@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9014',
         Title        = 'Passwords should not be marked as changed without being changed',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1098'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

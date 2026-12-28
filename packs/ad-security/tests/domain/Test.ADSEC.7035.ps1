@@ -7,11 +7,14 @@
         Id           = 'ADSEC.7035',
         Title        = 'The domain should have relative identifiers left to issue',
         Product      = 'ad',
-        Feature      = 'domain',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Feature      = 'domain-and-forest',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Low',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

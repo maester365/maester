@@ -9,10 +9,13 @@
         Product      = 'ad',
         Feature      = 'password-policy',
         Area         = 'authentication',
-        ResourceType = 'Domain',
+        ResourceType = 'Policy',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1110'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:msDS-PasswordSettings:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

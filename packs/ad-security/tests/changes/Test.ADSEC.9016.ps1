@@ -7,11 +7,14 @@
         Id           = 'ADSEC.9016',
         Title        = 'There should be no replication conflict objects',
         Product      = 'ad',
-        Feature      = 'change-detection',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Feature      = 'replication',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Low',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Changes')
     )]

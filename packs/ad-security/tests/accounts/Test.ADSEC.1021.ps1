@@ -7,12 +7,15 @@
         Id           = 'ADSEC.1021',
         Title        = 'Accounts should not keep SID history',
         Product      = 'ad',
-        Feature      = 'user-accounts',
-        Area         = 'hardening',
+        Feature      = 'users',
+        Area         = 'identity-lifecycle',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1134.005'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

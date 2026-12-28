@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9002',
         Title        = 'Accounts should not be made privileged for only a short time',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'groups',
         Area         = 'privileged-access',
         ResourceType = 'Group',
-        Severity     = 'High',
+        Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1098'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

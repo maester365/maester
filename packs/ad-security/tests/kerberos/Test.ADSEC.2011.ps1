@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2011',
         Title        = 'Accounts should not use weak explicit certificate mappings',
         Product      = 'ad',
-        Feature      = 'certificates',
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1649'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

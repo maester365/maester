@@ -11,8 +11,11 @@
         Area         = 'privileged-access',
         ResourceType = 'GroupPolicy',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1484.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:nTSecurityDescriptor:ReadControl'),
         Tag          = ('ADSEC', 'GroupPolicy')
     )]

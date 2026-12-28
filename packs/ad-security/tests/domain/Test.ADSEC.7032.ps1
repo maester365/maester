@@ -8,11 +8,14 @@
         Title        = 'Domain controllers should not run the WebClient service',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'DomainController',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1187'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:Cim:Win32_Service:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

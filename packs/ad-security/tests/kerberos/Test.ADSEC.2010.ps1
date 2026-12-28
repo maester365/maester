@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2010',
         Title        = 'Domain controllers should not allow DES or RC4 for Kerberos',
         Product      = 'ad',
-        Feature      = 'kerberos',
-        Area         = 'hardening',
+        Feature      = 'domain-controllers',
+        Area         = 'authentication',
         ResourceType = 'Computer',
         Severity     = 'Medium',
+        UserImpact   = 'Medium',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

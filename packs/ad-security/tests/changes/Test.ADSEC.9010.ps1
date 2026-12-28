@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9010',
         Title        = 'Directory console context menus should not run programs',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'directory-configuration',
         Area         = 'privileged-access',
-        ResourceType = 'Forest',
+        ResourceType = 'Tenant',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1546'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:configuration:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

@@ -8,10 +8,13 @@
         Title        = 'Permissions should not name accounts that no longer exist',
         Product      = 'ad',
         Feature      = 'permissions',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Area         = 'access-control',
+        ResourceType = 'Permission',
         Severity     = 'Low',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:nTSecurityDescriptor:ReadControl'),
         Tag          = ('ADSEC', 'Permissions')
     )]

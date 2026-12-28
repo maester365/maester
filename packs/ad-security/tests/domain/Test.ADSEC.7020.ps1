@@ -8,11 +8,12 @@
         Title        = 'LDAP IP deny lists should be reviewed',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
-        ResourceType = 'Forest',
-        Severity     = 'Low',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
+        Severity     = 'Info',
         Mitre        = ('T1685'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:queryPolicy:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

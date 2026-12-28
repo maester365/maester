@@ -7,12 +7,13 @@
         Id           = 'ADSEC.9003',
         Title        = 'Privileged accounts created recently should be expected',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'users',
         Area         = 'privileged-access',
         ResourceType = 'User',
-        Severity     = 'Low',
+        Severity     = 'Info',
         Mitre        = ('T1136.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

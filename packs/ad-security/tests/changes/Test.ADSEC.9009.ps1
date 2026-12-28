@@ -7,12 +7,13 @@
         Id           = 'ADSEC.9009',
         Title        = 'Changes to the default domain and domain controller policies should be expected',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'group-policy',
         Area         = 'privileged-access',
         ResourceType = 'GroupPolicy',
-        Severity     = 'Low',
+        Severity     = 'Info',
         Mitre        = ('T1484.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

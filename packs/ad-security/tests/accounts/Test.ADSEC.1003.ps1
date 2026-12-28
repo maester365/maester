@@ -7,12 +7,15 @@
         Id           = 'ADSEC.1003',
         Title        = 'Accounts should not use DES encryption for Kerberos',
         Product      = 'ad',
-        Feature      = 'kerberos',
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

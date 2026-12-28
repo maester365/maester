@@ -7,12 +7,15 @@
         Id           = 'ADSEC.2014',
         Title        = 'No service principal name should be held by more than one account',
         Product      = 'ad',
-        Feature      = 'kerberos',
-        Area         = 'hardening',
+        Feature      = 'service-principal-names',
+        Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

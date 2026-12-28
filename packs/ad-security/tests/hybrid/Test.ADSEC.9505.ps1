@@ -7,12 +7,16 @@
         Id           = 'ADSEC.9505',
         Title        = 'The Microsoft Entra Kerberos server key should be rotated regularly',
         Product      = 'ad',
-        Feature      = 'hybrid',
+        RelatedProduct = ('entra'),
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1558.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Hybrid')
     )]

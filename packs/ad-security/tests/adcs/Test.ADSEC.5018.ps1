@@ -8,11 +8,14 @@
         Title        = 'CAs should audit every category of Certificate Services events',
         Product      = 'ad',
         Feature      = 'certificate-services',
-        Area         = 'hardening',
+        Area         = 'logging-and-detection',
         ResourceType = 'CertificateAuthority',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1649', 'T1685.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:pKIEnrollmentService:ReadProperty', 'ActiveDirectory:Remote:Registry:Read'),
         Tag          = ('ADSEC', 'CertificateServices', 'Remote')
     )]

@@ -7,12 +7,15 @@
         Id           = 'ADSEC.7006',
         Title        = 'Operator groups should stay protected by AdminSDHolder',
         Product      = 'ad',
-        Feature      = 'domain',
+        Feature      = 'directory-configuration',
         Area         = 'privileged-access',
-        ResourceType = 'Forest',
+        ResourceType = 'Tenant',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1098'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

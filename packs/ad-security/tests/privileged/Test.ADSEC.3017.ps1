@@ -9,10 +9,13 @@
         Product      = 'ad',
         Feature      = 'domain-controllers',
         Area         = 'privileged-access',
-        ResourceType = 'Computer',
+        ResourceType = 'DomainController',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1003.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

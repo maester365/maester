@@ -8,11 +8,14 @@
         Title        = 'Group Policy should not turn on LLMNR',
         Product      = 'ad',
         Feature      = 'group-policy',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'GroupPolicy',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1557.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:groupPolicyContainer:ReadProperty', 'ActiveDirectory:File:SYSVOL:Read'),
         Tag          = ('ADSEC', 'GroupPolicy', 'SYSVOL')
     )]

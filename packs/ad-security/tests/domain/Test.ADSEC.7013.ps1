@@ -8,11 +8,14 @@
         Title        = 'The legacy LAPS password attribute should be confidential',
         Product      = 'ad',
         Feature      = 'schema',
-        Area         = 'hardening',
-        ResourceType = 'Forest',
+        Area         = 'access-control',
+        ResourceType = 'Tenant',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1552'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

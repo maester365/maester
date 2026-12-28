@@ -7,12 +7,13 @@
         Id           = 'ADSEC.2001',
         Title        = 'Accounts with constrained delegation should be reviewed',
         Product      = 'ad',
-        Feature      = 'delegation',
+        Feature      = 'account-security',
         Area         = 'privileged-access',
         ResourceType = 'User',
-        Severity     = 'Low',
+        Severity     = 'Info',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Kerberos')
     )]

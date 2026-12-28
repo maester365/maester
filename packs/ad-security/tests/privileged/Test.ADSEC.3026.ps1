@@ -7,12 +7,15 @@
         Id           = 'ADSEC.3026',
         Title        = 'Privileged user accounts should require a smart card for interactive sign-in',
         Product      = 'ad',
-        Feature      = 'privileged-accounts',
+        Feature      = 'account-security',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'High',
         Mitre        = ('T1078.002', 'T1110'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

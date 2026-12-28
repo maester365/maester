@@ -7,12 +7,15 @@
         Id           = 'ADSEC.1016',
         Title        = 'Group managed service accounts should rotate their password',
         Product      = 'ad',
-        Feature      = 'service-accounts',
+        Feature      = 'account-security',
         Area         = 'authentication',
-        ResourceType = 'ServiceAccount',
+        ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1078.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

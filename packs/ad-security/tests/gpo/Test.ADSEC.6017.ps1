@@ -8,11 +8,14 @@
         Title        = 'Group Policy should not weaken authentication and anonymous access settings',
         Product      = 'ad',
         Feature      = 'group-policy',
-        Area         = 'hardening',
+        Area         = 'authentication',
         ResourceType = 'GroupPolicy',
         Severity     = 'Medium',
+        UserImpact   = 'Medium',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1557', 'T1078.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:groupPolicyContainer:ReadProperty', 'ActiveDirectory:File:SYSVOL:Read'),
         Tag          = ('ADSEC', 'GroupPolicy', 'SYSVOL')
     )]

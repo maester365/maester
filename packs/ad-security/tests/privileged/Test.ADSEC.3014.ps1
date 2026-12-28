@@ -8,11 +8,14 @@
         Title        = 'Distributed COM Users and Performance Log Users should be empty',
         Product      = 'ad',
         Feature      = 'groups',
-        Area         = 'hardening',
+        Area         = 'access-control',
         ResourceType = 'Group',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1021.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

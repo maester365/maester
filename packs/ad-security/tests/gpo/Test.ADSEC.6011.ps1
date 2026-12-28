@@ -8,11 +8,12 @@
         Title        = 'Executable files created or changed in SYSVOL should be expected',
         Product      = 'ad',
         Feature      = 'group-policy',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'GroupPolicy',
-        Severity     = 'Low',
+        Severity     = 'Info',
         Mitre        = ('T1484.001', 'T1037.003'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:groupPolicyContainer:ReadProperty', 'ActiveDirectory:File:SYSVOL:Read'),
         Tag          = ('ADSEC', 'GroupPolicy', 'SYSVOL')
     )]

@@ -9,10 +9,13 @@
         Product      = 'ad',
         Feature      = 'certificate-services',
         Area         = 'privileged-access',
-        ResourceType = 'CertificateTemplate',
+        ResourceType = 'CertificateAuthority',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1649', 'T1222.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:nTSecurityDescriptor:ReadControl'),
         Tag          = ('ADSEC', 'ADCS')
     )]

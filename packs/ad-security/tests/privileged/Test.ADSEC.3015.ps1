@@ -8,11 +8,14 @@
         Title        = 'Cert Publishers should contain only certification authority computers',
         Product      = 'ad',
         Feature      = 'groups',
-        Area         = 'certificates',
+        Area         = 'privileged-access',
         ResourceType = 'Group',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1649'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

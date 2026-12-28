@@ -8,11 +8,14 @@
         Title        = 'Group Policy should turn on the audit subcategories that domain controllers need',
         Product      = 'ad',
         Feature      = 'group-policy',
-        Area         = 'hardening',
+        Area         = 'logging-and-detection',
         ResourceType = 'GroupPolicy',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1685.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:groupPolicyContainer:ReadProperty', 'ActiveDirectory:File:SYSVOL:Read'),
         Tag          = ('ADSEC', 'GroupPolicy', 'SYSVOL')
     )]

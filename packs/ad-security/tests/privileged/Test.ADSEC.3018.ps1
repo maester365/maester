@@ -7,12 +7,15 @@
         Id           = 'ADSEC.3018',
         Title        = 'Privileged accounts should not use roaming profiles',
         Product      = 'ad',
-        Feature      = 'privileged-accounts',
+        Feature      = 'account-security',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1547'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

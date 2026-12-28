@@ -11,8 +11,11 @@
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1078.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

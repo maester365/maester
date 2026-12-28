@@ -8,11 +8,14 @@
         Title        = 'Domain controller accounts should be consistent',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
-        ResourceType = 'Computer',
+        Area         = 'infrastructure',
+        ResourceType = 'DomainController',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1207'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

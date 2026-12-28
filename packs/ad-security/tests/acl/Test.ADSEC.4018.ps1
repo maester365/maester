@@ -8,11 +8,14 @@
         Title        = 'Organizational units should be protected from accidental deletion',
         Product      = 'ad',
         Feature      = 'permissions',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'OrganizationalUnit',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1485'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:nTSecurityDescriptor:ReadControl'),
         Tag          = ('ADSEC', 'Permissions')
     )]

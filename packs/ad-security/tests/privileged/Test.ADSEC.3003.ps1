@@ -7,12 +7,15 @@
         Id           = 'ADSEC.3003',
         Title        = 'Privileged accounts should be removed or disabled when not used',
         Product      = 'ad',
-        Feature      = 'privileged-accounts',
+        Feature      = 'account-security',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1078.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Privileged')
     )]

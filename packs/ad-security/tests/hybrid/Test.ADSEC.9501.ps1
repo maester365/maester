@@ -7,12 +7,16 @@
         Id           = 'ADSEC.9501',
         Title        = 'The seamless SSO account key should be rolled over regularly',
         Product      = 'ad',
-        Feature      = 'hybrid',
+        RelatedProduct = ('entra'),
+        Feature      = 'account-security',
         Area         = 'authentication',
         ResourceType = 'Computer',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1558.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Hybrid')
     )]

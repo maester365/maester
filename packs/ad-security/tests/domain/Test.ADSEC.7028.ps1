@@ -8,10 +8,13 @@
         Title        = 'The domain should have at least two writable domain controllers',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
-        ResourceType = 'Domain',
+        Area         = 'infrastructure',
+        ResourceType = 'DomainController',
         Severity     = 'Medium',
-        Service      = 'ADSEC.Ldap',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

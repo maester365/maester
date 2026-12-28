@@ -7,12 +7,15 @@
         Id           = 'ADSEC.7008',
         Title        = 'Passwords of smart-card-only accounts should rotate automatically',
         Product      = 'ad',
-        Feature      = 'domain',
+        Feature      = 'account-security',
         Area         = 'authentication',
-        ResourceType = 'Domain',
+        ResourceType = 'Tenant',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1550.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

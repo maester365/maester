@@ -8,10 +8,13 @@
         Title        = 'Every domain controller should have signed in to the domain recently',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
-        ResourceType = 'Computer',
-        Severity     = 'High',
-        Service      = 'ADSEC.Ldap',
+        Area         = 'infrastructure',
+        ResourceType = 'DomainController',
+        Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

@@ -8,11 +8,14 @@
         Title        = 'The schema should not contain the Java classes or classes that give everyone control of new objects',
         Product      = 'ad',
         Feature      = 'schema',
-        Area         = 'hardening',
-        ResourceType = 'Forest',
+        Area         = 'infrastructure',
+        ResourceType = 'Tenant',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1222.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

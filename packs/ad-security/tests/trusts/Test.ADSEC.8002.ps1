@@ -8,11 +8,14 @@
         Title        = 'Forest trusts should not allow TGT delegation',
         Product      = 'ad',
         Feature      = 'trusts',
-        Area         = 'hardening',
+        Area         = 'external-access',
         ResourceType = 'Trust',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Trusts')
     )]

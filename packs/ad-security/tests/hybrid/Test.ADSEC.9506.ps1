@@ -7,12 +7,16 @@
         Id           = 'ADSEC.9506',
         Title        = 'Privileged accounts should not be synchronised to Microsoft Entra ID',
         Product      = 'ad',
-        Feature      = 'hybrid',
+        RelatedProduct = ('entra'),
+        Feature      = 'users',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1078.004'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Hybrid')
     )]

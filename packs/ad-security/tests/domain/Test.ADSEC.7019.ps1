@@ -8,11 +8,14 @@
         Title        = 'DNS zones should accept only secure dynamic updates',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'DomainController',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1557'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:DnsServer:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

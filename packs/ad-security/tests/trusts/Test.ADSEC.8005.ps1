@@ -11,8 +11,11 @@
         Area         = 'authentication',
         ResourceType = 'Trust',
         Severity     = 'Medium',
+        UserImpact   = 'Medium',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1558'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Trusts')
     )]

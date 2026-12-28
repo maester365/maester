@@ -8,11 +8,14 @@
         Title        = 'Shortcuts deployed by Group Policy should point to files only Tier 0 principals can change',
         Product      = 'ad',
         Feature      = 'group-policy',
-        Area         = 'hardening',
+        Area         = 'access-control',
         ResourceType = 'GroupPolicy',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1547.009', 'T1484.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:groupPolicyContainer:ReadProperty', 'ActiveDirectory:File:SYSVOL:Read'),
         Tag          = ('ADSEC', 'GroupPolicy', 'SYSVOL')
     )]

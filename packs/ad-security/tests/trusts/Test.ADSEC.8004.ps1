@@ -8,11 +8,14 @@
         Title        = 'Trusts with other organisations should use selective authentication',
         Product      = 'ad',
         Feature      = 'trusts',
-        Area         = 'hardening',
+        Area         = 'external-access',
         ResourceType = 'Trust',
         Severity     = 'Low',
+        UserImpact   = 'Medium',
+        ImplementationCost = 'Low',
         Mitre        = ('T1199'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Trusts')
     )]

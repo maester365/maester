@@ -8,11 +8,12 @@
         Title        = 'Scheduled tasks set by Group Policy should be reviewed',
         Product      = 'ad',
         Feature      = 'group-policy',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'GroupPolicy',
-        Severity     = 'Low',
+        Severity     = 'Info',
         Mitre        = ('T1053.005', 'T1484.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:groupPolicyContainer:ReadProperty', 'ActiveDirectory:File:SYSVOL:Read'),
         Tag          = ('ADSEC', 'GroupPolicy', 'SYSVOL')
     )]

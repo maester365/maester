@@ -9,10 +9,13 @@
         Product      = 'ad',
         Feature      = 'domain-controllers',
         Area         = 'authentication',
-        ResourceType = 'Computer',
+        ResourceType = 'DomainController',
         Severity     = 'High',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1078.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Domain')
     )]

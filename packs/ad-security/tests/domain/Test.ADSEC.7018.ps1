@@ -8,11 +8,14 @@
         Title        = 'DNS zones should not be transferable to any server',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'DomainController',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1590.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:DnsServer:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

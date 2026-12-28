@@ -11,8 +11,11 @@
         Area         = 'authentication',
         ResourceType = 'DomainController',
         Severity     = 'Critical',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1210'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:Registry:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

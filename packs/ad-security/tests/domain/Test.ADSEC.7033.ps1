@@ -8,11 +8,14 @@
         Title        = 'Domain controllers should not accept SSL 3.0, TLS 1.0 or TLS 1.1',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
+        Area         = 'infrastructure',
         ResourceType = 'DomainController',
         Severity     = 'Medium',
+        UserImpact   = 'Medium',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1557', 'T1040'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:Registry:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

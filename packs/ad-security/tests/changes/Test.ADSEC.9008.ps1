@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9008',
         Title        = 'Only real domain controllers should be registered as domain controllers',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'domain-controllers',
         Area         = 'privileged-access',
-        ResourceType = 'Computer',
+        ResourceType = 'DomainController',
         Severity     = 'Critical',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1207'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

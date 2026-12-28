@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9011',
         Title        = 'Account and group names should not contain hidden characters',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'users',
         Area         = 'privileged-access',
         ResourceType = 'User',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1036'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

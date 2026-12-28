@@ -11,8 +11,11 @@
         Area         = 'privileged-access',
         ResourceType = 'CertificateAuthority',
         Severity     = 'Critical',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Low',
         Mitre        = ('T1649'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:pKIEnrollmentService:ReadProperty', 'ActiveDirectory:Remote:Registry:Read'),
         Tag          = ('ADSEC', 'CertificateServices', 'Remote')
     )]

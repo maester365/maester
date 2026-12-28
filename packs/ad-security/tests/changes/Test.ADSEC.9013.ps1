@@ -7,12 +7,13 @@
         Id           = 'ADSEC.9013',
         Title        = 'Objects created recently should be expected',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'domain-and-forest',
         Area         = 'privileged-access',
-        ResourceType = 'Domain',
-        Severity     = 'Low',
+        ResourceType = 'Tenant',
+        Severity     = 'Info',
         Mitre        = ('T1136.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

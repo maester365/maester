@@ -7,12 +7,15 @@
         Id           = 'ADSEC.1017',
         Title        = 'Group managed service accounts should be in use',
         Product      = 'ad',
-        Feature      = 'service-accounts',
+        Feature      = 'account-security',
         Area         = 'authentication',
-        ResourceType = 'ServiceAccount',
+        ResourceType = 'User',
         Severity     = 'Low',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1078.002'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Accounts')
     )]

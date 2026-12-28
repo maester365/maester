@@ -9,10 +9,13 @@
         Product      = 'ad',
         Feature      = 'permissions',
         Area         = 'privileged-access',
-        ResourceType = 'Domain',
+        ResourceType = 'Permission',
         Severity     = 'Critical',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1003.006'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:domainDNS:ReadControl'),
         Tag          = ('ADSEC', 'Permissions', 'DCSync')
     )]

@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9005',
         Title        = 'Default permissions in the schema should not have changed recently',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'schema',
         Area         = 'privileged-access',
-        ResourceType = 'Forest',
+        ResourceType = 'Permission',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1222.001'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'ChangeDetection')
     )]

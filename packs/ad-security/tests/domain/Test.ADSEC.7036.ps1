@@ -8,11 +8,14 @@
         Title        = 'Domain controllers should protect LSASS and refuse weak authentication in their effective settings',
         Product      = 'ad',
         Feature      = 'domain-controllers',
-        Area         = 'hardening',
+        Area         = 'authentication',
         ResourceType = 'DomainController',
         Severity     = 'High',
+        UserImpact   = 'Medium',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1003.001', 'T1547.005', 'T1557'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:computer:ReadProperty', 'ActiveDirectory:Remote:Registry:Read'),
         Tag          = ('ADSEC', 'Domain', 'Remote')
     )]

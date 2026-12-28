@@ -7,12 +7,15 @@
         Id           = 'ADSEC.9015',
         Title        = 'No account should have a user principal name equal to another account''s name',
         Product      = 'ad',
-        Feature      = 'change-detection',
+        Feature      = 'users',
         Area         = 'authentication',
         ResourceType = 'User',
         Severity     = 'Medium',
+        UserImpact   = 'Low',
+        ImplementationCost = 'Medium',
         Mitre        = ('T1078.002', 'T1649'),
-        Service      = 'ADSEC.Ldap',
+        Service      = 'ActiveDirectory',
+        Platform     = ('Windows'),
         Permission   = ('ActiveDirectory:Ldap:user:ReadProperty'),
         Tag          = ('ADSEC', 'Changes')
     )]
