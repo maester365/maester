@@ -24,16 +24,16 @@
     domains, false when validation is disabled or incomplete, and nothing when the tenant has no federated domains.
 
     .LINK
-    https://maester.dev/docs/tests/MT.1302
+    https://maester.dev/docs/tests/MT.1316
     #>
     [MaesterTest(
-        Id = 'MT.1302',
+        Id = 'MT.1316',
         Title = 'Federated token validation policy blocks cross-domain token assertion.',
         Product = 'entra',
         Feature = 'hybrid-identity',
         Area = 'authentication',
         ResourceType = 'Tenant',
-        Severity = 'High',
+        Severity = 'Medium',
         UserImpact = 'Low',
         ImplementationCost = 'Low',
         Mitre = 'T1606.002',
@@ -132,7 +132,7 @@
             $uncoveredFederated = $federatedRootDomains
             $uncoveredManaged = $managedRootDomains
             $detailReason = if ($rootDomainsMode) {
-                "Federated token validation returned an unrecognized `rootDomains` value (`$rootDomainsMode`)."
+                "Federated token validation returned an unrecognized ``rootDomains`` value (``$rootDomainsMode``)."
             } else {
                 'Federated token validation policy does not configure `validatingDomains.rootDomains`.'
             }

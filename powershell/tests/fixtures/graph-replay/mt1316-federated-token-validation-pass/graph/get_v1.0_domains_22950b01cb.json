@@ -1,5 +1,5 @@
 {
-  "note": "MT.1302: tenant has one managed root domain and two verified federated root domains.",
+  "note": "MT.1316: tenant has one managed root domain and two verified federated root domains.",
   "request": {
     "method": "GET",
     "uri": "v1.0/domains",

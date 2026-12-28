@@ -1,4 +1,4 @@
-﻿Describe 'Test-MtFederatedTokenValidationPolicy (MT.1302)' {
+﻿Describe 'Test-MtFederatedTokenValidationPolicy (MT.1316)' {
     BeforeAll {
         Import-Module "$PSScriptRoot\..\..\Maester.psd1" -Force
         . "$PSScriptRoot\..\helpers\Use-MtModuleFunction.ps1"
@@ -143,5 +143,25 @@
         }.GetNewClosure()
 
         Test-MtFederatedTokenValidationPolicy | Should -BeFalse
+    }
+
+    It 'Fails and interpolates unrecognized rootDomains values without escaping errors' {
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'domains' } {
+            @(
+                [pscustomobject]@{ id = 'contoso.onmicrosoft.com'; authenticationType = 'Managed'; isVerified = $true; isRoot = $true }
+                [pscustomobject]@{ id = 'contoso.com'; authenticationType = 'Federated'; isVerified = $true; isRoot = $true }
+            )
+        }
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'policies/federatedTokenValidationPolicy' } {
+            [pscustomobject]@{
+                validatingDomains = [pscustomobject]@{
+                    rootDomains = 'unknownFutureValue'
+                }
+            }
+        }
+
+        Test-MtFederatedTokenValidationPolicy | Should -BeFalse
+        $script:capturedResult.Result | Should -Match 'unrecognized `rootDomains` value \(`unknownFutureValue`\)'
+        $script:capturedResult.Result | Should -Not -Match "`r"
     }
 }

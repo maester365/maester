@@ -1,5 +1,5 @@
 {
-  "note": "MT.1302: federatedTokenValidationPolicy enforces validation for all root domains.",
+  "note": "MT.1316: federatedTokenValidationPolicy disables cross-domain validation.",
   "request": {
     "method": "GET",
     "uri": "beta/policies/federatedtokenvalidationpolicy",
@@ -11,7 +11,7 @@
       "id": "00000000-0000-0000-0000-000000000000",
       "validatingDomains": {
         "@odata.type": "#microsoft.graph.allDomains",
-        "rootDomains": "all"
+        "rootDomains": "none"
       }
     }
   }

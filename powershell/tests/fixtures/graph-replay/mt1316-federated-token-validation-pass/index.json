@@ -1,5 +1,5 @@
 {
-  "scenario": "mt1302-federated-token-validation-pass",
+  "scenario": "mt1316-federated-token-validation-pass",
   "fixtures": [
     {
       "key": "GET beta/policies/federatedtokenvalidationpolicy",
