@@ -1,0 +1,146 @@
+﻿Describe 'CISA application credential restrictions' {
+    BeforeAll {
+        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force
+        $script:fixtures = (Resolve-Path "$PSScriptRoot/../fixtures/graph-replay").Path
+
+        function New-CredentialScope {
+            [pscustomobject]@{
+                passwordCredentials = @(
+                    [pscustomobject]@{ restrictionType = 'passwordAddition'; state = 'enabled'; restrictForAppsCreatedAfterDateTime = $null }
+                    [pscustomobject]@{ restrictionType = 'passwordLifetime'; state = 'enabled'; maxLifetime = 'P181D' }
+                )
+                keyCredentials      = @(
+                    [pscustomobject]@{ restrictionType = 'asymmetricKeyLifetime'; state = 'enabled'; maxLifetime = 'P366D' }
+                )
+            }
+        }
+
+        function Get-GraphFailure ([int]$Status) {
+            $response = [Net.Http.HttpResponseMessage]::new([Net.HttpStatusCode]$Status)
+            [Microsoft.PowerShell.Commands.HttpResponseException]::new("Graph returned HTTP $Status.", $response)
+        }
+
+        # Replay provides the context. Mock the transport to check the enum header that fixtures do not store.
+        Mock Invoke-MtGraphTransport -ModuleName Maester -MockWith { [pscustomobject]@{ value = @() } }
+        Mock Invoke-MtGraphTransport -ModuleName Maester -ParameterFilter { "$Uri" -like '*beta/policies/defaultAppManagementPolicy' } -MockWith {
+            if ($script:defaultError) { throw (Get-GraphFailure $script:defaultError) }
+            if ($Headers['Prefer'] -ne 'include-unknown-enum-members') { throw 'Missing enum header for the default policy.' }
+            $script:policy
+        }
+        Mock Invoke-MtGraphTransport -ModuleName Maester -ParameterFilter { "$Uri" -like '*beta/policies/appManagementPolicies' } -MockWith {
+            if ($script:listError) { throw (Get-GraphFailure $script:listError) }
+            if ($Headers['Prefer'] -ne 'include-unknown-enum-members') { throw 'Missing enum header for custom policies.' }
+            [pscustomobject]@{ value = $script:custom }
+        }
+        Mock Invoke-MtGraphTransport -ModuleName Maester -ParameterFilter { "$Uri" -like '*beta/policies/appManagementPolicies/*/appliesTo*' } -MockWith {
+            if ($script:assignmentError) { throw (Get-GraphFailure $script:assignmentError) }
+            [pscustomobject]@{ value = $script:assigned }
+        }
+    }
+
+    BeforeEach {
+        $script:policy = [pscustomobject]@{
+            isEnabled                    = $true
+            applicationRestrictions      = New-CredentialScope
+            servicePrincipalRestrictions = New-CredentialScope
+        }
+        $script:custom = @()
+        $script:assigned = @()
+        $script:defaultError = $script:listError = $script:assignmentError = 0
+        $null = Enable-MtGraphFixture -Path $script:fixtures -Mode Replay -Scenario well-configured
+    }
+
+    AfterEach { Disable-MtGraphFixture }
+
+    It '5.<Check> returns <Expected> for <Case>' -ForEach @(
+        @{ Check = 5; Case = 'both scopes with a null date'; Expected = 'Passed' }
+        @{ Check = 5; Case = 'a disabled default policy'; Disabled = $true; Expected = 'Failed' }
+        @{ Check = 5; Case = 'a missing restriction on service principals'; Missing = $true; Expected = 'Failed' }
+        @{ Check = 5; Case = 'report mode'; State = 'audit'; Expected = 'Failed' }
+        @{ Check = 5; Case = 'a future state'; State = 'unknownFutureValue'; Expected = 'Error' }
+        @{ Check = 5; Case = 'older applications excluded'; Date = '2024-01-01T00:00:00Z'; Expected = 'Failed' }
+        @{ Check = 5; Case = 'an unreadable date'; Date = 'not-a-date'; Expected = 'Error' }
+        @{ Check = 5; Case = 'an unreadable state and a proven gap'; State = 'unknownFutureValue'; Missing = $true; Expected = 'Failed' }
+        @{ Check = 6; Case = 'a full password block and no lifetime restriction'; Block = $true; Missing = $true; Expected = 'Passed' }
+        @{ Check = 6; Case = '181 days without a start date'; Expected = 'Passed' }
+        @{ Check = 6; Case = '182 days for applications'; Lifetime = 'P182D'; Expected = 'Failed' }
+        @{ Check = 6; Case = 'no lifetime limit for service principals'; Missing = $true; Expected = 'Failed' }
+        @{ Check = 7; Case = '366 days without a start date'; Expected = 'Passed' }
+        @{ Check = 7; Case = '367 days for applications'; Lifetime = 'P367D'; Expected = 'Failed' }
+        @{ Check = 7; Case = 'a malformed lifetime'; Lifetime = 'not-a-duration'; Expected = 'Error' }
+        @{ Check = 7; Case = 'no certificate limit for service principals'; Missing = $true; Expected = 'Failed' }
+        @{ Check = 7; Case = 'disabled certificate enforcement'; State = 'disabled'; Expected = 'Failed' }
+        @{ Check = 5; Case = 'an unauthorized default read'; DefaultStatus = 401; Expected = 'Skipped' }
+        @{ Check = 6; Case = 'a forbidden custom policy list'; ListStatus = 403; Expected = 'Skipped' }
+        @{ Check = 7; Case = 'a service failure'; DefaultStatus = 503; Expected = 'Error' }
+    ) {
+        $script:defaultError = $DefaultStatus
+        $script:listError = $ListStatus
+        $apps = $script:policy.applicationRestrictions
+        $principals = $script:policy.servicePrincipalRestrictions
+        if ($Disabled) { $script:policy.isEnabled = $false }
+        if ($State) {
+            if ($Check -eq 5) { $apps.passwordCredentials[0].state = $State }
+            else { $apps.keyCredentials[0].state = $State }
+        }
+        if ($Date) { $apps.passwordCredentials[0].restrictForAppsCreatedAfterDateTime = $Date }
+        if ($Check -eq 6 -and -not $Block) { $apps.passwordCredentials[0].state = 'disabled' }
+        if ($Lifetime) {
+            if ($Check -eq 6) { $apps.passwordCredentials[1].maxLifetime = $Lifetime }
+            else { $apps.keyCredentials[0].maxLifetime = $Lifetime }
+        }
+        if ($Missing) {
+            switch ($Check) {
+                5 { $principals.passwordCredentials = @($principals.passwordCredentials[1]) }
+                6 { $principals.passwordCredentials = @($principals.passwordCredentials[0]) }
+                7 { $principals.keyCredentials = @() }
+            }
+        }
+
+        $row = Invoke-MtTest -Id "CISA.MS.AAD.5.$Check" -Config @{} -WarningAction SilentlyContinue
+        $row.Result | Should -Be $Expected
+    }
+
+    It '5.<Check> returns <Expected> for <Case>' -ForEach @(
+        @{ Check = 5; Case = 'an assigned password exception'; Expected = 'Failed' }
+        @{ Check = 5; Case = 'an unassigned password exception'; Unassigned = $true; Expected = 'Passed' }
+        @{ Check = 5; Case = 'a disabled policy'; Disabled = $true; Expected = 'Passed' }
+        @{ Check = 5; Case = 'a custom date cutoff'; Cutoff = $true; Expected = 'Failed' }
+        @{ Check = 6; Case = 'an assigned exception to both password rules'; Expected = 'Failed' }
+        @{ Check = 6; Case = 'an assigned exception to addition with lifetime enforced'; KeepLifetime = $true; Expected = 'Passed' }
+        @{ Check = 6; Case = 'a longer custom password lifetime'; Lifetime = 'P182D'; Expected = 'Failed' }
+        @{ Check = 7; Case = 'a longer custom certificate lifetime'; Lifetime = 'P367D'; Expected = 'Failed' }
+        @{ Check = 7; Case = 'a custom report-only certificate rule'; Expected = 'Failed' }
+        @{ Check = 7; Case = 'a forbidden assignment read'; Status = 403; Expected = 'Skipped' }
+        @{ Check = 7; Case = 'an unavailable assignment read'; Status = 503; Expected = 'Error' }
+        @{ Check = 7; Case = 'a known gap despite an unreadable assignment'; Status = 403; Gap = $true; Expected = 'Failed' }
+    ) {
+        $restrictions = New-CredentialScope
+        $script:custom = @([pscustomobject]@{
+            id           = 'fa4efa4e-0000-4000-8000-000000005501'
+            displayName  = 'Pilot apps'
+            isEnabled    = -not $Disabled
+            restrictions = $restrictions
+        })
+        if ($Cutoff) { $restrictions.passwordCredentials[0].restrictForAppsCreatedAfterDateTime = '2025-01-01T00:00:00Z' }
+        else { $restrictions.passwordCredentials[0].state = 'disabled' }
+        if ($Lifetime) {
+            if ($Check -eq 6) { $restrictions.passwordCredentials[1].maxLifetime = $Lifetime }
+            else { $restrictions.keyCredentials[0].maxLifetime = $Lifetime }
+        } elseif ($Check -eq 6 -and -not $KeepLifetime) {
+            $restrictions.passwordCredentials[1].state = 'disabled'
+        } elseif ($Check -eq 7) {
+            $restrictions.keyCredentials[0].state = 'audit'
+        }
+        if ($Gap) { $script:policy.applicationRestrictions.keyCredentials = @() }
+        if (-not $Unassigned) { $script:assigned = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000005502' }) }
+        $script:assignmentError = $Status
+
+        $row = Invoke-MtTest -Id "CISA.MS.AAD.5.$Check" -Config @{} -WarningAction SilentlyContinue
+        $row.Result | Should -Be $Expected
+        if ($Expected -eq 'Failed' -and -not $Gap) { $row.ResultDetail.TestResult | Should -Match 'Pilot apps' }
+        if ($Disabled) {
+            Should -Invoke Invoke-MtGraphTransport -ModuleName Maester -Exactly 0 -ParameterFilter { "$Uri" -like '*/appliesTo*' }
+        }
+    }
+}
