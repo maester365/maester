@@ -1,0 +1,46 @@
+{
+  "note": "CIS.M365.5.1.5.7 fails: a service principal holds Global Administrator with no end time.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=assignmentType eq 'Assigned'&expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleassignmentscheduleinstances?$filter=assignmentType eq 'Assigned'&expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "assignmentType": "Assigned",
+          "directoryScopeId": "/",
+          "endDateTime": null,
+          "id": "assignment-1",
+          "memberType": "Direct",
+          "principal": {
+            "@odata.type": "#microsoft.graph.user",
+            "accountEnabled": true,
+            "displayName": "admin-1",
+            "id": "fa4efa4e-0000-4000-8000-000000000101",
+            "userPrincipalName": "admin1@contoso.onmicrosoft.com"
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000000101",
+          "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10"
+        },
+        {
+          "assignmentType": "Assigned",
+          "directoryScopeId": "/",
+          "endDateTime": null,
+          "id": "assignment-fa4efa4e-0000-4000-8000-000000000501",
+          "memberType": "Direct",
+          "principal": {
+            "@odata.type": "#microsoft.graph.servicePrincipal",
+            "appId": "fa4efa4e-0000-4000-8000-000000000502",
+            "displayName": "automation-app",
+            "id": "fa4efa4e-0000-4000-8000-000000000501"
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000000501",
+          "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10"
+        }
+      ]
+    }
+  }
+}

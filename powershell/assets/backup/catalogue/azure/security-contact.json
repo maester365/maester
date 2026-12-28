@@ -1,0 +1,37 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/security-contact",
+  "displayName": "Defender for Cloud security contact",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Security/securityContacts",
+    "singleton": false,
+    "query": {
+      "api-version": "2023-12-01-preview"
+    },
+    "scope": [
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Who Defender for Cloud emails about alerts and attack paths in each subscription."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

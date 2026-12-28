@@ -10,6 +10,10 @@
     admin REST API with no PowerShell module (Invoke-MtServiceCommand). Otherwise, or when the REST call fails
     and the module is connected, it runs through the ExchangeOnlineManagement module.
 
+    AdminAuditLogConfig requires Exchange Online. Without REST or a connected Exchange Online module
+    exporting Get-AdminAuditLogConfig, it throws MtExoAuditCommandUnavailable. If REST failed and no such
+    module can answer, it throws the original REST error.
+
     .PARAMETER Request
     Provide the name of the EXO Cmdlet without the Get- prepended (e.g. Get-AcceptedDomain = -Request AcceptedDomain)
 
@@ -164,18 +168,24 @@
 
     if ($null -eq $__MtSession.ExoCache.$Request) {
         Write-Verbose "$request not in cache, requesting."
+        $auditRequest = $Request -eq 'AdminAuditLogConfig'
+        $auditRestError = $null
         $restCommand = $restCommands[$Request]
         if ($restCommand) {
             $restService = if ($restCommand.Service) { $restCommand.Service } else { 'ExchangeOnline' }
-            if (Test-MtServiceRestUsable -Service $restService -ModuleCommand (($commands.$Request -split '\s', 2)[0])) {
-                $restParameters = if ($restCommand.Parameters) { $restCommand.Parameters } else { @{} }
-                try {
+            $moduleCommand = ($commands.$Request -split '\s', 2)[0]
+            try {
+                if (Test-MtServiceRestUsable -Service $restService -ModuleCommand $moduleCommand -DeferModuleFallback:$auditRequest) {
+                    $restParameters = if ($restCommand.Parameters) { $restCommand.Parameters } else { @{} }
                     $response = Invoke-MtServiceCommand -Service $restService -Command $restCommand.Command -Parameters $restParameters
                     $__MtSession.ExoCache.$Request = $response
                     return $response
-                } catch {
+                }
+            } catch {
+                if ($auditRequest) {
+                    $auditRestError = $_
+                } else {
                     # The module, when it is connected, can still answer: the REST API is not documented and can change.
-                    $moduleCommand = ($commands.$Request -split '\s', 2)[0]
                     if (-not (Get-Command -Name $moduleCommand -ListImported -ErrorAction SilentlyContinue)) { throw }
                     Write-Warning "$($restCommand.Command) failed over REST, so Maester read it through the Exchange Online module. $($_.Exception.Message)"
                 }
@@ -198,26 +208,50 @@
             $exoModuleName = Split-Path -Path $exoModule -Leaf
             $commands.$Request = "$exoModuleName\Get-User -IsVIP -ResultSize 'Unlimited'"
         }
-        elseif ($Request -eq "AdminAuditLogConfig") {
+        elseif ($auditRequest) {
             # Connect-IPPSSession also exports Get-AdminAuditLogConfig, and its copy reports
-            # UnifiedAuditLogIngestionEnabled as False (#1802). Use an Exchange Online module that exports it.
-            $exoModule = Get-MtExo -Request ConnectionInformation |
-                Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |
-                Where-Object {
-                    $candidateModuleName = Split-Path -Path $_.ModuleName -Leaf
-                    $candidateModule = Get-Module -Name $candidateModuleName
-                    $candidateModule -and $candidateModule.ExportedCommands.ContainsKey('Get-AdminAuditLogConfig')
-                } |
-                Select-Object -First 1 -ExpandProperty ModuleName
-            if ($exoModule) {
-                $exoModuleName = Split-Path -Path $exoModule -Leaf
-                $commands.$Request = "$exoModuleName\Get-AdminAuditLogConfig"
+            # UnifiedAuditLogIngestionEnabled as False (#1802). Never run the unqualified command.
+            $auditCommand = $null
+            $incomplete = $false
+            if (Get-Command -Name Get-ConnectionInformation -ListImported -ErrorAction SilentlyContinue) {
+                try {
+                    $connections = Get-MtExo -Request ConnectionInformation
+                } catch {
+                    if ($auditRestError) { throw $auditRestError }
+                    throw
+                }
+                foreach ($connection in $connections) {
+                    if ($connection.State -ne 'Connected' -or $connection.IsEopSession -eq $true) { continue }
+                    if ($connection.IsEopSession -isnot [bool] -or -not $connection.ModuleName) {
+                        $incomplete = $true
+                        continue
+                    }
+                    $moduleName = Split-Path -Path $connection.ModuleName -Leaf
+                    $module = Get-Module -Name $moduleName
+                    if ($module -and $module.ExportedCommands.ContainsKey('Get-AdminAuditLogConfig')) {
+                        $auditCommand = $module.ExportedCommands['Get-AdminAuditLogConfig']
+                        break
+                    }
+                }
+            }
+            if (-not $auditCommand) {
+                if ($auditRestError) { throw $auditRestError }
+                if ($incomplete) { throw 'Incomplete connection information for Get-AdminAuditLogConfig.' }
+                $exception = [System.InvalidOperationException]::new('No connected Exchange Online module exports Get-AdminAuditLogConfig.')
+                throw [System.Management.Automation.ErrorRecord]::new($exception, 'MtExoAuditCommandUnavailable', 'ResourceUnavailable', $Request)
             }
         }
         $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
         $answered = $false
         try {
-            $response = Invoke-Expression $commands.$Request -ErrorAction Stop
+            if ($auditRequest) {
+                $response = & $auditCommand -ErrorAction Stop
+                if ($auditRestError) {
+                    Write-Warning "Maester read Get-AdminAuditLogConfig through the Exchange Online module after REST failed. $($auditRestError.Exception.Message)"
+                }
+            } else {
+                $response = Invoke-Expression $commands.$Request -ErrorAction Stop
+            }
             $answered = $true
         } finally {
             if ($requestClock) { Send-MtRunRequestEvent -Service Exchange -Method PS -Path (($commands.$Request -split '\s', 2)[0] -replace '^.*\\') -Failed:(-not $answered) -Clock $requestClock }

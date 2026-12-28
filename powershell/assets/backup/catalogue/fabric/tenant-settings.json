@@ -22,13 +22,14 @@
     "docs": null,
     "create": null,
     "update": null,
-    "notes": "The response lists the settings under tenantSettings, not value."
+    "notes": "Every Fabric tenant setting with the security groups it applies to and excludes. Needs the Fabric administrator role (Global Reader cannot read the Fabric admin API)."
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "FabricAdminTenantSettings"
   ],
   "learnedFrom": [
-    "m365dsc"
+    "m365dsc",
+    "maester"
   ]
 }

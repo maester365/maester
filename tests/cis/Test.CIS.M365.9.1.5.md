@@ -14,7 +14,7 @@ These visuals execute scripts when reports render. Turning off the tenant settin
 #### Related links
 
 * [R and Python visuals admin settings](https://learn.microsoft.com/fabric/admin/service-admin-portal-r-python-visuals)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

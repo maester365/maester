@@ -1,0 +1,39 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/policy-set-definition",
+  "displayName": "Custom initiative definition",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/policySetDefinitions",
+    "singleton": false,
+    "query": {
+      "$filter": "policyType eq 'Custom'",
+      "api-version": "2023-04-01"
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "properties.displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Custom initiatives (policy set definitions) only."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

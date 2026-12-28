@@ -54,9 +54,39 @@ Today `Backup-MtTenant` reads the types that come from Microsoft Graph:
 - **Microsoft 365 admin settings** read through Graph (Forms, To Do, people settings, report settings and others), the
   SharePoint tenant settings Graph exposes, Places and Exchange role definitions
 
-The Exchange Online, Purview (Security & Compliance), Teams and most SharePoint types are already in the catalogue,
-but they are not read yet. They need Maester's REST transport, which reads these services without loading their
-PowerShell modules. They will be switched on when it ships.
+It also reads the settings of three services through their admin APIs, the REST APIs their PowerShell modules use,
+without loading the modules. Connect them with `Connect-Maester -UseRest` (or give Maester a token with
+[`Set-MtServiceToken`](../commands/Set-MtServiceToken)), and each run backs them up too:
+
+- **Exchange Online**: accepted and remote domains, connectors, transport rules and config, anti-spam, anti-phishing,
+  anti-malware, Safe Links and Safe Attachments policies and rules, quarantine policies, DKIM, sharing and OWA
+  policies, role groups and assignment policies, the organization config and more
+- **Purview** (Security & Compliance): sensitivity labels and label policies, DLP policies and rules, sensitive
+  information types and keyword dictionaries, retention policies, rules and labels, the file plan, adaptive scopes,
+  alert policies and role groups
+- **Teams**: meeting, messaging, calling, app, channel, events and voice policies, external access, federation, guest,
+  client and meeting configuration, emergency calling and dial plans, and more
+
+A run with no token for one of these services backs up everything else and lists that service's types as skipped.
+
+With `Connect-Maester -Service Azure`, it also reads the governance settings of Azure, Microsoft Fabric and the Power
+Platform, through Azure Resource Manager, the Fabric admin API and the Power Platform admin API:
+
+- **Azure**: the management group tree, subscriptions and the subscription policy, role assignments and custom role
+  definitions, PIM role assignment and eligibility schedules, Azure Policy assignments, custom definitions and
+  initiatives and exemptions, Defender for Cloud plans and security contacts, activity log diagnostic settings and
+  resource locks. Each is read at every management group and subscription the connection can see. Resources
+  themselves (virtual machines, storage accounts, their ARM templates) are not backed up.
+- **Microsoft Fabric**: every tenant setting with the groups it applies to, the overrides of those settings on
+  capacities, domains and workspaces, domains and their role assignments, tags and external data shares.
+- **Power Platform**: the tenant settings, environments with their governance settings, data policies (DLP) with
+  their connector configurations and URL patterns, and tenant isolation.
+- **Diagnostic settings** of Entra ID, Intune and custom security attributes, which say where their logs are sent.
+
+These need a role beyond Global Reader: see [Azure, Fabric and Power Platform](#azure-fabric-power-platform).
+The SharePoint types read with PnP.PowerShell, a few Exchange and Purview cmdlets that need a parameter to list
+anything or a role beyond a reader's, and the Teams settings the configuration API does not serve (auto attendants,
+call queues) are in the catalogue but not read yet.
 
 The large directory data sets (users, groups and their members, service principals, app registrations, devices and
 consent grants) are read only when you ask for them: see [Large data sets](#large-data-sets).
@@ -72,6 +102,8 @@ Get-MtBackupCatalogue | Where-Object enabled | Select-Object type, displayName
 ```powershell
 Install-Module Maester -AllowPrerelease -Force
 Connect-Maester
+# Optional: add the Exchange Online, Purview and Teams settings
+Connect-Maester -Service ExchangeOnline, SecurityCompliance, Teams -UseRest
 
 # Take a snapshot
 Backup-MtTenant -Path ./maester-backup
@@ -472,6 +504,35 @@ $snapshot.Gaps | Format-Table type, key, reason, detail
 Add the permissions for the gaps you care about to your Maester app, run again, and they fill in. A licence gap does
 not make a snapshot `partial`; a missing permission or a failed read does.
 
+### Exchange Online, Purview and Teams {#exchange-purview-teams}
+
+These services are read with their admin roles, not Graph permissions. A user who signs in with
+`Connect-Maester -UseRest` needs a role that can read each service's configuration: **Global Reader** covers all three.
+An app needs the **Exchange.ManageAsApp** application permission of Office 365 Exchange Online with an Exchange role
+(View-Only Organization Management, or Global Reader in Entra ID) for Exchange Online and Security & Compliance, and
+the Teams Administrator or Global Reader role for Teams. A cmdlet the role cannot run is a `forbidden` gap for its type.
+
+The reads run in the background while the Graph types are read, four at a time per service, so they add little to a
+whole backup. On their own, Exchange Online and Teams take about 20 seconds in a small tenant; Security & Compliance
+answers slowly and takes about two minutes.
+
+### Azure, Fabric and Power Platform {#azure-fabric-power-platform}
+
+These are read with the Azure connection `Connect-Maester -Service Azure` makes, and the Fabric and Power Platform
+tokens it gets with it. Global Reader cannot read the Fabric or Power Platform admin APIs, so a user or app needs:
+
+- **Azure**: the **Reader** role at the tenant root management group, so every management group and subscription is
+  read. Reader on some subscriptions backs up those. A connection that cannot list the management groups still reads
+  the subscriptions it sees.
+- **Microsoft Fabric**: the **Fabric Administrator** role. An app needs the Fabric tenant setting that lets service
+  principals use the read-only admin APIs, with the app in its security group. External data shares are read only where
+  the **External data sharing** tenant setting allows the caller; elsewhere that one type is a gap.
+- **Power Platform**: the **Power Platform Administrator** role. An app must be registered as a Power Platform
+  management app (`New-PowerAppManagementApp`).
+
+A service the connection cannot read is a `forbidden` gap for each of its types, and the run backs up everything else.
+With no Azure connection the types are skipped, as for a service with no token.
+
 ## Run it on a schedule
 
 A backup is most useful when it runs every day without anyone thinking about it. If you already
@@ -514,14 +575,22 @@ while the first holds the lock.
 
 ## Status
 
-Maester Backup is in **preview**. Phase 1 covers backup and compare for the Graph-based types. Feedback is very
+Maester Backup is in **preview**. Phase 1 covers backup and compare for the Graph-based types and the Exchange
+Online, Purview and Teams settings. Feedback is very
 welcome on [GitHub](https://github.com/maester365/maester/issues) or [Discord](https://discord.maester.dev).
+
+## Who changed what between runs
+
+Snapshots show how the tenant looked at each run. To see every change in between, and who made it, save the Entra and
+Intune audit history of the key configuration types with the backup: `Backup-MtTenant -AuditHistory`. See
+[Audit history](./audit-history.md).
 
 ## What's next
 
 These are planned. They are not in Maester yet:
 
-- **Exchange Online, Purview, Teams and SharePoint**, through the REST transport.
+- **SharePoint**, through the REST transport, and the Exchange Online and Purview cmdlets that need a parameter to
+  list anything.
 - **Faster directory backups**: the app role assignments of service principals still take one read each, and batches
   are sent one after another; the group PIM schedules need the PIM-enabled groups first.
 - **Restore recipes for more types**: Conditional Access policies, named locations, groups and the authorization

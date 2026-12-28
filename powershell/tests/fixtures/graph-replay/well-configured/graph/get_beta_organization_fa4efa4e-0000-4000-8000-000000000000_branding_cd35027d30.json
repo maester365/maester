@@ -1,0 +1,16 @@
+{
+  "note": "CIS.M365.5.1.2.5 passes: the option to stay signed in is hidden.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/organization/fa4efa4e-0000-4000-8000-000000000000/branding",
+    "key": "GET beta/organization/fa4efa4e-0000-4000-8000-000000000000/branding"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "0",
+      "isKeepMeSignedInDisabled": true,
+      "signInPageText": null
+    }
+  }
+}

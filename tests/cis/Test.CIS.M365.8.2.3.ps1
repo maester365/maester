@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     External Teams users cannot initiate conversations
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.2.3)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.2.3, L1)
 
     .EXAMPLE
     Test-MtCisCommunicateInitiateExternalTeamsUsers

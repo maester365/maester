@@ -1,0 +1,39 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/policy-assignment",
+  "displayName": "Policy assignment",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/policyAssignments",
+    "singleton": false,
+    "query": {
+      "$filter": "atExactScope()",
+      "api-version": "2023-04-01"
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "properties.displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Azure Policy and initiative assignments made at each management group and subscription, with their parameters, exclusions and enforcement mode."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

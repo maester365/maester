@@ -830,6 +830,43 @@ $row.Result   # Passed, Failed, Skipped, ...
 The built-in check functions are no longer exported in 3.0, and they no longer contain their own connection
 checks, so calling one directly is not supported.
 
+### Reading Active Directory data
+
+For a new Active Directory LDAP read in a test or custom collector, first check
+whether an existing test or collector already provides the needed data. If not, use the exported
+`New-MtADQuery`, `Invoke-MtADQuery` and `ConvertTo-MtLdapFilterValue` commands; see
+[Modular Active Directory queries](../advanced/ad-query-collection.md) for the
+result contract, caching and migration details. Declare
+`Service = 'ActiveDirectory'` in the test and connect with
+`Connect-Maester -Service ActiveDirectory` outside it. The engine handles connection
+gating and errors. Do not add connection checks, blanket catches, or cache
+clear/refresh/bypass logic to the test; a query failure is an error, not an empty
+compliant result.
+
+Pass explicit attributes and escape interpolated assertion values (not distinguished
+names) before building a filter:
+
+```powershell
+$value = ConvertTo-MtLdapFilterValue -Value $SamAccountName
+$entries = @(Invoke-MtADQuery -Filter "(sAMAccountName=$value)" -Attributes name,sAMAccountName)
+$names = @($entries | ForEach-Object {
+    if (-not $_.Attributes.Contains('name') -or $_.Attributes['name'].Count -eq 0) {
+        throw 'The required name attribute was not returned.'
+    }
+    $_.Attributes['name'][0]
+})
+```
+
+Entries have a `DistinguishedName` and an `Attributes` dictionary whose values are
+arrays. A missing attribute can mean it is unset or unreadable; it is not proof that
+a required condition is satisfied. Zero matches leave `$names` empty; decide what
+that means for the requirement rather than treating an empty result as a pass.
+Do not use direct LDAP connections, directory
+searchers, private transport helpers or `Get-AD*` for new LDAP retrieval.
+Existing collectors remain unchanged, and non-LDAP requirements should use the
+appropriate existing service helper. For details and migration limits, see the full
+[AD query guide](../advanced/ad-query-collection.md).
+
 ## A suite manifest for your folder
 
 A `suite.json` in a test folder sets what is true for every test in it (and its subfolders, unless a nearer

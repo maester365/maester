@@ -301,3 +301,20 @@ Describe 'The request events of a run' {
         $seen[0].ok | Should -BeFalse
     }
 }
+
+Describe 'The log events of a run' {
+    It 'Sends only the warnings written before it started, so a script block that warns cannot keep it going' {
+        $count = InModuleScope Maester {
+            $records = [System.Collections.ArrayList]::new()
+            $null = $records.Add([System.Management.Automation.WarningRecord]::new('first'))
+            $list = @{ Level = 'warning'; Records = $records; Read = 0 }
+            $sent = [System.Collections.Generic.List[object]]::new()
+            # The script block adds a warning for every log event, as a callback that warns would.
+            $handler = { param($e) $sent.Add($e); $null = $records.Add([System.Management.Automation.WarningRecord]::new('again')) }.GetNewClosure()
+            $__MtSession.RunEvents = @{ Script = $handler; Sequence = 0; Sending = $false; Failure = $null; Error = $null; TestId = $null; Messages = @($list) }
+            try { Send-MtRunMessageEvent } finally { $__MtSession.RunEvents = $null }
+            $sent.Count
+        }
+        $count | Should -Be 1
+    }
+}

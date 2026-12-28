@@ -9,8 +9,8 @@
     made for each object), the property that identifies an object, the properties left out of change detection
     (volatile) or replaced before they are written (redact), the read permissions it needs and hints for a restore.
 
-    Backup-MtTenant reads the entries that are enabled. Entries for Exchange Online, Security & Compliance, Teams
-    and SharePoint are listed but not enabled yet.
+    Backup-MtTenant reads the entries that are enabled. Exchange Online, Security & Compliance and Teams entries are
+    read over REST when the session has a token for the service; SharePoint entries are listed but not enabled yet.
 
     The catalogue is a folder of JSON files in the module, assets/backup/catalogue/<service>/<name>.json.
 

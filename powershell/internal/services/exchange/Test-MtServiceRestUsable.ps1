@@ -17,13 +17,16 @@
 
         # The module cmdlet that can answer instead.
         [Parameter(Mandatory)]
-        [string] $ModuleCommand
+        [string] $ModuleCommand,
+
+        # A caller that must verify which module exports the command handles the fallback itself.
+        [switch] $DeferModuleFallback
     )
 
     try {
         return [bool](Get-MtServiceConnection -Service $Service)
     } catch {
-        if (-not (Get-Command -Name $ModuleCommand -ListImported -ErrorAction SilentlyContinue)) { throw }
+        if ($DeferModuleFallback -or -not (Get-Command -Name $ModuleCommand -ListImported -ErrorAction SilentlyContinue)) { throw }
         Write-Warning "$($_.Exception.Message) Maester read $ModuleCommand through the module."
         return $false
     }

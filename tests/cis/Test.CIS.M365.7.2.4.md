@@ -1,26 +1,38 @@
-OneDrive is the personal file storage of each user. When sharing from OneDrive is open, users can give files to anyone, including people outside the organization, and the owner of the file may not notice. Sensitive personal and work files then leave the tenant through links that are hard to track.
+7.2.4 (L2) Ensure that SharePoint guest users cannot share items they don't own
 
-Turning off sharing from OneDrive means users can share their OneDrive files only inside the organization. Files that must reach external people can be moved to a SharePoint site where sharing is governed by the tenant policy.
+SharePoint gives users the ability to share files, folders, and site collections. Internal users can share with external collaborators, and with the right permissions could share to other external parties.
 
-#### Remediation action
+## Rationale
 
-1. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
-2. Go to **Policies** > **Sharing**.
-3. Under **External sharing**, set the **OneDrive** level to **Only people in your organization**.
-4. Select **Save**.
+Sharing and collaboration are key; however, file, folder, or site collection owners should have the authority over what external users get shared with to prevent unauthorized disclosures of information.
 
-To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run the following command:
+## Impact
+
+The impact associated with this change is highly dependent upon current practices. If users do not regularly share with external parties, then minimal impact is likely. However, if users do regularly share with guests/externally, minimum impacts could occur as those external users will be unable to 're-share' content.
+
+## Remediation
+
+1. Navigate to [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+2. Click to expand **Policies** > **Sharing**.
+3. Scroll to and expand **More external sharing settings.**, uncheck **Allow guests to share items they don't own.**
+4. Click **Save**.
+
+### PowerShell
+
+1. Connect to SharePoint Online using `Connect-SPOService`
+2. Run the following command:
 
 ```powershell
-Set-PnPTenant -OneDriveSharingCapability Disabled
+Set-SPOTenant -PreventExternalUsersFromResharing $True
 ```
 
-#### Related links
+>Default Value: Checked (False)
 
-* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
-* [Turn external sharing on or off](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off)
-* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 7.2.4](https://www.cisecurity.org/benchmark/microsoft_365)
+## Related Links
+
+* [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off#change-the-organization-level-external-sharing-setting)
+* [Overview of external sharing in SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/external-sharing-overview)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.4](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

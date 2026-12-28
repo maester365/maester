@@ -797,7 +797,11 @@
             if ($OnEvent) {
                 # Collected before the dashboard was up: already shown, so not for Stop-MtConsoleOutput.
                 Send-MtRunMessageEvent
-                foreach ($list in $__MtSession.RunEvents.Messages) { $list.Records.Clear(); $list.Read = 0 }
+                # Only what was sent goes: a warning the script block wrote meanwhile is sent with the next event.
+                foreach ($list in $__MtSession.RunEvents.Messages) {
+                    for ($i = 0; $i -lt $list.Read; $i++) { $list.Records.RemoveAt(0) }
+                    $list.Read = 0
+                }
             }
             $collectDashboardMessages = $true
             $collectingDefaults = Get-MtDashboardMessageDefault -Default $defaultParameterValues

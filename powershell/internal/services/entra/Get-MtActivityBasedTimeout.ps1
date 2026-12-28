@@ -6,7 +6,8 @@
     .DESCRIPTION
         The idle session timeout in the Microsoft 365 admin center (Settings > Org settings > Security & privacy >
         Idle session timeout) is stored as an activity-based timeout policy in Microsoft Entra ID. Its definition is a
-        JSON string whose WebSessionIdleTimeout value is a time span, such as 03:00:00.
+        JSON string whose WebSessionIdleTimeout value is a time span, such as 03:00:00. Only the policy marked
+        isOrganizationDefault applies. Its default entry sets the timeout for Microsoft 365 web apps.
 
         Returns an object with Timeout (a [timespan], or $null when no policy sets a timeout) and PolicyName (the
         display name of the policy that was read, or $null when there is none).
@@ -20,21 +21,24 @@
     [OutputType([pscustomobject])]
     param ()
 
-    $policies = @(Invoke-MtGraphRequest -RelativeUri 'policies/activityBasedTimeoutPolicies' | Where-Object { $_ })
+    $policy = Invoke-MtGraphRequest -RelativeUri 'policies/activityBasedTimeoutPolicies' |
+        Where-Object { $_.isOrganizationDefault -eq $true } |
+        Select-Object -First 1
 
     $timeout = $null
-    $policyName = $null
-    if ($policies.Count -gt 0) {
-        $policyName = $policies[0].displayName
-        $definition = @($policies[0].definition)[0] | ConvertFrom-Json
-        $value = $definition.ActivityBasedTimeoutPolicy.ApplicationPolicies[0].WebSessionIdleTimeout
-        if ($value) {
-            $timeout = [timespan]::Parse($value)
+    foreach ($json in $policy.definition) {
+        $definition = $json | ConvertFrom-Json
+        $default = $definition.ActivityBasedTimeoutPolicy.ApplicationPolicies |
+            Where-Object { $_.ApplicationId -eq 'default' } |
+            Select-Object -First 1
+        if ($default.WebSessionIdleTimeout) {
+            $timeout = [timespan]::Parse($default.WebSessionIdleTimeout)
+            break
         }
     }
 
     [pscustomobject]@{
         Timeout    = $timeout
-        PolicyName = $policyName
+        PolicyName = $policy.displayName
     }
 }

@@ -4,8 +4,8 @@
         Checks that a Conditional Access policy blocks the device code authentication flow for all users.
 
     .DESCRIPTION
-        Checks that at least one enabled Conditional Access policy blocks the device code flow for all users and all cloud apps. Attackers use device code phishing to obtain tokens without ever seeing the password or the MFA prompt.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.12, L1)
+        Checks that at least one enabled Conditional Access policy blocks the device code flow for all users and all resources. Excluded applications are allowed when documented (CIS v8), so they are listed and the result asks for investigation. Attackers use device code phishing to obtain tokens without ever seeing the password or the MFA prompt.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.12, L1)
 
     .EXAMPLE
         Test-MtCisBlockDeviceCodeFlow
@@ -56,25 +56,33 @@
         $details = @($problems) + @($grantProblems)
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Failed = $failedText; Pass = $failed.Count -eq 0 }
+        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; ExcludedApplications = @(Get-MtCisConditionalAccessExcludedApplication -Policy $policy); UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
-    $testResult = @($report | Where-Object { $_.Pass }).Count -gt 0
+    $passing = @($report | Where-Object { $_.Pass })
+    $testResult = $passing.Count -gt 0
+    # CIS v8 allows documented resource exclusions here. Maester cannot see whether they are documented, so a pass
+    # that relies on a policy with excluded applications needs review.
+    $investigate = $testResult -and @($passing | Where-Object { $_.ExcludedApplications.Count -eq 0 }).Count -eq 0
     $passText = 'An enabled Conditional Access policy blocks the device code flow for all users.'
     $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that targets the device code flow was found.' } else { 'No enabled Conditional Access policy blocks the device code flow for all users.' }
 
-    $resultMd = "| Policy | State | Failed checks | Result |`n"
-    $resultMd += "| --- | --- | --- | --- |`n"
+    $resultMd = "| Policy | State | Excluded applications | Excluded users and groups | Failed checks | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $excludedApplications = if ($row.ExcludedApplications.Count -gt 0) { $row.ExcludedApplications -join ', ' } else { 'None' }
+        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.ExcludedApplications.Count -gt 0) { '🔍 Investigate' } else { '✅ Pass' }
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $excludedApplications | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
-    if ($testResult) {
+    if ($investigate) {
+        $testResultMarkdown = "$passText However, it excludes applications. CIS allows documented exclusions, and expects Device Registration Service (01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9) to be excluded where devices such as Teams Rooms register through device code flow. Confirm each exclusion is documented and reviewed.`n`n%TestResult%"
+    } elseif ($testResult) {
         $testResultMarkdown = "Well done. $passText`n`n%TestResult%"
     } else {
         $testResultMarkdown = "$failText`n`n%TestResult%"
     }
     $testResultMarkdown = $testResultMarkdown.Replace('%TestResult%', $resultMd)
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:$investigate
     return $testResult
 }

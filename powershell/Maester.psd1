@@ -61,6 +61,7 @@
         'Add-MtMaesterAppFederatedCredential',
         'Add-MtReportAttachment',
         'Add-MtTestResultDetail',
+        'Backup-MtAuditHistory',
         'Backup-MtTenant',
         'Clear-MtADCache',
         'Clear-MtConnectionState',
@@ -82,6 +83,7 @@
         'Disable-MtGraphFixture',
         'Disconnect-Maester',
         'Disconnect-MtGitHub',
+        'Disconnect-MtGraph',
         'Enable-MtGraphFixture',
         'Export-MtRestoreDiagnostic',
         'Get-MailAuthenticationRecord',
@@ -92,6 +94,7 @@
         'Get-MtAuthenticationMethodPolicyConfig',
         'Get-MtAzureManagementGroup',
         'Get-MtBackup',
+        'Get-MtBackupAuditHistory',
         'Get-MtBackupCatalogue',
         'Get-MtBackupObject',
         'Get-MtConditionalAccessPolicy',
@@ -136,6 +139,7 @@
         'Invoke-MtServiceCommand',
         'Invoke-MtTest',
         'Merge-MtMaesterResult',
+        'New-MtADLdapConnection',
         'New-MtADQuery',
         'New-MtGraphFixture',
         'New-MtMaesterApp',
@@ -172,7 +176,7 @@
     AliasesToExport      = @(
         'Invoke-MtMaester',
         'Connect-MtGraph', 'Connect-MtMaester',
-        'Disconnect-MtGraph', 'Disconnect-MtMaester',
+        'Disconnect-MtMaester',
         'Get-MtMaesterConfigGlobalSetting'
     )
 

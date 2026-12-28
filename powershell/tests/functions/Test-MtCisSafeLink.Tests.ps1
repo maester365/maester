@@ -1,80 +1,117 @@
-﻿BeforeAll {
-    Import-Module $PSScriptRoot/../../Maester.psd1 -Force
-}
+﻿Describe 'Test-MtCisSafeLink (CIS M365 v8.0.0 2.1.1)' {
+    BeforeAll {
+        Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
+        . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+        Use-MtModuleFunction -Name Test-MtCisSafeLink
 
-Describe 'Test-MtCisSafeLink' -Tag 'Unit' {
+        function New-SafeLinksPolicy {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only builds test data.')]
+            param([string] $Name, [hashtable] $Override = @{})
+            $policy = [ordered]@{
+                Name                     = $Name
+                Identity                 = $Name
+                EnableSafeLinksForEmail  = $true
+                EnableSafeLinksForTeams  = $true
+                EnableSafeLinksForOffice = $true
+                TrackClicks              = $true
+                AllowClickThrough        = $false
+                ScanUrls                 = $true
+                EnableForInternalSenders = $true
+                DeliverMessageAfterScan  = $true
+                DisableUrlRewrite        = $false
+            }
+            foreach ($k in $Override.Keys) { $policy[$k] = $Override[$k] }
+            [pscustomobject]$policy
+        }
+    }
+
     BeforeEach {
+        $script:presetRules = @()
+        $script:customRules = @()
+        $script:policies = @()
+        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ATPProtectionPolicyRule' } { $script:presetRules }
+        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'SafeLinksRule' } { $script:customRules }
+        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'SafeLinksPolicy' } { $script:policies }
+        $script:acceptedDomains = @(
+            [pscustomobject]@{ Name = 'contoso.com'; DomainName = 'contoso.com'; IsCoExistenceDomain = $false }
+            [pscustomobject]@{ Name = 'contoso.onmicrosoft.com'; DomainName = 'contoso.onmicrosoft.com'; IsCoExistenceDomain = $false }
+            [pscustomobject]@{ Name = 'contoso.mail.onmicrosoft.com'; DomainName = 'contoso.mail.onmicrosoft.com'; IsCoExistenceDomain = $true }
+        )
+        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'AcceptedDomain' } { $script:acceptedDomains }
         Mock -ModuleName Maester Add-MtTestResultDetail { }
-        $script:goodPolicy = [ordered]@{
-            EnableSafeLinksForEmail  = $true
-            EnableSafeLinksForTeams  = $true
-            EnableSafeLinksForOffice = $true
-            TrackClicks              = $true
-            AllowClickThrough        = $false
-            ScanUrls                 = $true
-            EnableForInternalSenders = $true
-            DeliverMessageAfterScan  = $true
-            DisableUrlRewrite        = $false
-        }
+    }
+
+    It 'passes a turned-on Strict preset for all recipients' {
+        $script:presetRules = @([pscustomobject]@{ Identity = 'Strict Preset Security Policy'; State = 'Enabled' })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate }
+    }
+
+    It 'fails a turned-off preset and no custom policy' {
+        $script:presetRules = @([pscustomobject]@{ Identity = 'Standard Preset Security Policy'; State = 'Disabled' })
+        Test-MtCisSafeLink | Should -BeFalse
+    }
+
+    It 'fails when only Built-in protection exists' {
+        Test-MtCisSafeLink | Should -BeFalse
+    }
+
+    It 'passes a compliant lower-priority custom policy when the priority 0 policy is weak' {
         $script:policies = @(
-            [pscustomobject]($script:goodPolicy + @{ Name = 'Standard Preset Security Policy'; RecommendedPolicyType = 'Standard' })
-            [pscustomobject]($script:goodPolicy + @{ Name = 'Strict Preset Security Policy'; RecommendedPolicyType = 'Strict' })
+            New-SafeLinksPolicy -Name 'Weak' -Override @{ AllowClickThrough = $true }
+            New-SafeLinksPolicy -Name 'Good'
         )
-        $script:presetRules = @(
-            [pscustomobject]@{ Identity = 'Standard Preset Security Policy'; State = 'Enabled' }
-            [pscustomobject]@{ Identity = 'Strict Preset Security Policy'; State = 'Disabled' }
+        $script:customRules = @(
+            [pscustomobject]@{ Name = 'Weak rule'; SafeLinksPolicy = 'Weak'; State = 'Enabled'; Priority = 0 }
+            [pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 1 }
         )
+        Test-MtCisSafeLink | Should -BeTrue
     }
 
-    It 'passes when protection comes from an enabled Standard preset policy and no custom rule exists' {
-        $policies = $script:policies
-        $presetRules = $script:presetRules
-        Mock -ModuleName Maester Get-MtExo {
-            param($Request)
-            switch ($Request) {
-                'SafeLinksPolicy' { $policies }
-                'ATPProtectionPolicyRule' { $presetRules }
-                'SafeLinksRule' { @() }
-            }
-        }.GetNewClosure()
-
-        InModuleScope Maester {
-            Test-MtCisSafeLink | Should -BeTrue
-        }
+    It 'asks for investigation when the compliant custom policy is scoped to a group' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; SentToMemberOf = @('pilot@contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
     }
 
-    It 'fails when the enabled preset policy has a setting that does not match CIS' {
-        $policies = @(
-            [pscustomobject]($script:goodPolicy + @{ Name = 'Standard Preset Security Policy'; RecommendedPolicyType = 'Standard' } | ForEach-Object { $_['AllowClickThrough'] = $true; $_ })
-        )
-        $presetRules = $script:presetRules
-        Mock -ModuleName Maester Get-MtExo {
-            param($Request)
-            switch ($Request) {
-                'SafeLinksPolicy' { $policies }
-                'ATPProtectionPolicyRule' { $presetRules }
-                'SafeLinksRule' { @() }
-            }
-        }.GetNewClosure()
-
-        InModuleScope Maester {
-            Test-MtCisSafeLink | Should -BeFalse
-        }
+    It 'asks for investigation when a preset applies to all recipients except a group' {
+        $script:presetRules = @([pscustomobject]@{ Identity = 'Standard Preset Security Policy'; State = 'Enabled'; ExceptIfSentToMemberOf = @('vip@contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*Limited by ExceptIfSentToMemberOf*' }
     }
 
-    It 'falls back to the priority 0 custom rule when no preset rule is enabled' {
-        $custom = [pscustomobject]($script:goodPolicy + @{ Name = 'Custom'; RecommendedPolicyType = 'Custom' })
-        Mock -ModuleName Maester Get-MtExo {
-            param($Request)
-            switch ($Request) {
-                'SafeLinksPolicy' { $custom }
-                'ATPProtectionPolicyRule' { @([pscustomobject]@{ Identity = 'Standard Preset Security Policy'; State = 'Disabled' }) }
-                'SafeLinksRule' { [pscustomobject]@{ Name = 'Custom'; Priority = '0'; State = 'Enabled'; SafeLinksPolicy = 'Custom' } }
-            }
-        }.GetNewClosure()
+    It 'passes without investigation when the custom rule names every accepted domain' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com', 'contoso.onmicrosoft.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*All recipients \(every accepted domain\)*' }
+    }
 
-        InModuleScope Maester {
-            Test-MtCisSafeLink | Should -BeTrue
-        }
+    It 'asks for investigation when the custom rule leaves out an accepted domain' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*Limited by RecipientDomainIs*' }
+    }
+
+    It 'asks for investigation when a rule that names every accepted domain also has an exception' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com', 'contoso.onmicrosoft.com'); ExceptIfSentTo = @('ceo@contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
+    }
+
+    It 'fails a custom policy that rewrites no URLs' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'NoRewrite' -Override @{ DisableUrlRewrite = $true })
+        $script:customRules = @([pscustomobject]@{ Name = 'Rule'; SafeLinksPolicy = 'NoRewrite'; State = 'Enabled'; Priority = 0 })
+        Test-MtCisSafeLink | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*DisableUrlRewrite*' }
+    }
+
+    It 'fails a compliant custom policy whose rule is turned off' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Disabled'; Priority = 0 })
+        Test-MtCisSafeLink | Should -BeFalse
     }
 }

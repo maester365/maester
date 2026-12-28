@@ -23,7 +23,7 @@
         $snapshot = @($snapshotResponse.value) | Select-Object -First 1
         $profiles = @(Invoke-MtGraphRequest -RelativeUri 'security/secureScoreControlProfiles')
     } catch {
-        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+        if ($_.Exception.Message -match '(?i)403|Forbidden|Authorization_RequestDenied') {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return
         }

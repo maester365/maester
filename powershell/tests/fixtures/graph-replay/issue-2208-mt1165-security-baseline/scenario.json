@@ -1,0 +1,14 @@
+{
+  "name": "issue-2208-mt1165-security-baseline",
+  "description": "Issue 2208: the assigned Defender Antivirus policy leaves Network Protection unconfigured and an assigned Windows security baseline sets it to block mode. MT.1165 must pass; it used to fail because security baselines were not read.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1165": "Passed"
+  }
+}

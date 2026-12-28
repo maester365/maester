@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy limits the presenter role to organizers and co-organizers.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.6, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.6, L2)
 
     .EXAMPLE
         Test-MtCisTeamsPresenterRole
