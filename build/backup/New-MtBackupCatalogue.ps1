@@ -24,8 +24,9 @@
 
     Resources that read the same endpoint (for example the 45 Intune resources that are subtypes of
     /deviceManagement/deviceConfigurations) become one entry, because Maester Backup stores the API's own object. A
-    resource that reads several endpoints becomes several entries. Graph entries are enabled; cmdlet and REST entries
-    are catalogued with enabled false until the shared REST transport can run them. Directory-tier entries (users,
+    resource that reads several endpoints becomes several entries. Graph entries are enabled; a cmdlet entry is enabled when
+    EnabledCmdletTypes in the overrides file names it (it was read over REST on a tenant), and REST entries are
+    catalogued with enabled false until the shared REST transport can run them. Directory-tier entries (users,
     groups, service principals and the other large data sets, from the Extras of the overrides file) are enabled too,
     each with the category Backup-MtTenant -Type accepts for it (Users, Groups...), and Backup-MtTenant reads them
     only when a run asks for them: -All, or -Type with their category or type.
@@ -319,6 +320,8 @@ function New-Child {
 
 $entries = [System.Collections.Generic.List[object]]::new()
 $unnamed = [System.Collections.Generic.List[string]]::new()
+# The cmdlet entries Backup-MtTenant reads over REST: the ones checked against a tenant (EnabledCmdletTypes).
+$enabledCmdletTypes = [System.Collections.Generic.HashSet[string]]::new([string[]]@($overrides.EnabledCmdletTypes | Where-Object { $_ }), [System.StringComparer]::Ordinal)
 foreach ($groupKey in $groups.Keys) {
     $members = $groups[$groupKey]
     $primary = @($members | Where-Object { -not $_.Contains('MergeInto') })[0]
@@ -398,6 +401,9 @@ foreach ($groupKey in $groups.Keys) {
             $obvious = if ($primary.Endpoint -eq 'sharepoint') { 'Identity', 'Name', 'Title', 'Key' } else { 'Identity', 'Name' }
             $resourceKey = @($resourcesInGroup | ForEach-Object { $_.Keys | Select-Object -First 1 } | Where-Object { $_ -in $obvious })[0]
             $defaultKey = if ($resourceKey) { $resourceKey } else { 'Identity' }
+            # Opt-in, like a Graph source: the errors of the cmdlet that mean nothing is configured.
+            $values = if ($type.Contains('IgnoreErrors')) { @($type.IgnoreErrors) } elseif ($primary.Contains('IgnoreErrors')) { @($primary.IgnoreErrors) } else { @() }
+            if ($values) { $source.ignoreErrors = [string[]] $values }
             $defaultName = if ($primary.Endpoint -eq 'teams') { 'Identity' } elseif ($defaultKey -eq 'Identity') { 'Name' } else { $defaultKey }
         }
         'rest' {
@@ -514,7 +520,7 @@ foreach ($groupKey in $groups.Keys) {
         references  = @($references)
         permissions = $permissions
         restore     = $restore
-        enabled     = if ($type.Contains('Enabled')) { [bool]$type.Enabled } else { $primary.Kind -eq 'graph' }
+        enabled     = if ($type.Contains('Enabled')) { [bool]$type.Enabled } elseif ($primary.Kind -eq 'cmdlet') { $enabledCmdletTypes.Contains("$service/$name") } else { $primary.Kind -eq 'graph' }
         m365dsc     = @(@($resourcesInGroup.Name) + @($m365DscData) | Where-Object { $_ } | Sort-Object -Unique -Culture 'en-US')
         learnedFrom = @($learnedFrom)
     }
@@ -535,6 +541,8 @@ if ($unnamed) { throw "These endpoints are read by several resources. Give each 
 $duplicates = @($entries | Group-Object { $_.type } | Where-Object Count -GT 1 | ForEach-Object Name)
 if ($duplicates) { throw "These types repeat: $($duplicates -join ', '). Give the groups different Names in the overrides file. Nothing was written." }
 $unusedTypes = @($overrides.Types.Keys | Where-Object { -not $groups.Contains($_) })
+$unknownCmdletTypes = @($enabledCmdletTypes | Where-Object { $_ -cnotin @($entries | Where-Object { $_.source.kind -eq 'cmdlet' } | ForEach-Object { $_.type }) })
+if ($unknownCmdletTypes) { throw "EnabledCmdletTypes names types that are not cmdlet entries: $($unknownCmdletTypes -join ', '). Nothing was written." }
 if ($unusedTypes) { throw "The overrides describe types no source reads: $($unusedTypes -join ', '). Nothing was written." }
 
 #endregion

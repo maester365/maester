@@ -2,18 +2,7 @@ import { useState, useMemo, useEffect, useRef, type KeyboardEvent as ReactKeyboa
 import { Card } from "@/components/ui/report"
 import { Download, FileJson, Settings2, AlertTriangle, AlertCircle, Info, CircleAlert, ShieldAlert, ChevronDown, Check, Plus, Trash2, User, Users, Mail, Hash } from "lucide-react"
 import { useTenant } from "@/context/TenantContext"
-
-interface EmergencyAccessAccount {
-  Type: "User" | "Group"
-  Id?: string
-  UserPrincipalName?: string
-}
-
-interface TestSetting {
-  Id: string
-  Severity: string
-  Title: string
-}
+import { buildExportConfig, type EmergencyAccessAccount, type ExportMode, type TestSetting } from "@/lib/exportConfig"
 
 
 
@@ -264,6 +253,9 @@ export default function ConfigPage() {
     () => originalConfig?.TestSettings ? [...originalConfig.TestSettings.map((t: any) => ({ ...t }))] : []
   )
 
+  // Export only settings that differ from defaults by default; allow switching to full export
+  const [exportMode, setExportMode] = useState<ExportMode>("diff")
+
   // Reset state when tenant changes to prevent data leak between tenants
   useEffect(() => {
     setEditedEmergencyAccounts(
@@ -370,24 +362,19 @@ export default function ConfigPage() {
     )
   }
 
-  const handleExport = () => {
-    // Clean up emergency accounts - remove empty entries and undefined fields
-    const cleanedAccounts = editedEmergencyAccounts
-      .filter(account => account.Id || account.UserPrincipalName) // Remove entries without any identifier
-      .map(account => {
-        const cleaned: EmergencyAccessAccount = { Type: account.Type }
-        if (account.Id) cleaned.Id = account.Id
-        if (account.UserPrincipalName) cleaned.UserPrincipalName = account.UserPrincipalName
-        return cleaned
-      })
+  const diffExportConfig = useMemo(
+    () => buildExportConfig(originalConfig, editedEmergencyAccounts, editedTestSettings, "diff"),
+    [originalConfig, editedEmergencyAccounts, editedTestSettings]
+  )
 
-    const exportConfig = {
-      GlobalSettings: {
-        ...originalConfig?.GlobalSettings,
-        EmergencyAccessAccounts: cleanedAccounts
-      },
-      TestSettings: editedTestSettings
-    }
+  const hasOverridesToExport = Object.keys(diffExportConfig).length > 0
+  const canExport = exportMode === "full" || hasChanges || hasOverridesToExport
+
+  const handleExport = () => {
+    const exportConfig =
+      exportMode === "diff"
+        ? diffExportConfig
+        : buildExportConfig(originalConfig, editedEmergencyAccounts, editedTestSettings, "full")
 
     const blob = new Blob([JSON.stringify(exportConfig, null, 2)], { type: "application/json" })
     const url = URL.createObjectURL(blob)
@@ -612,11 +599,47 @@ export default function ConfigPage() {
         className="fixed bottom-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-6 py-4 shadow-lg z-50 transition-all duration-200"
         style={{ left: '16rem' }}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {hasChanges ? "You have unsaved changes to the configuration." : "Edit settings above to make changes."}
+            {hasChanges
+              ? "You have unsaved changes to the configuration."
+              : hasOverridesToExport
+                ? "Custom settings detected. Ready to export."
+                : "Edit settings above to make changes."}
           </p>
           <div className="flex items-center gap-3">
+            <div
+              role="group"
+              aria-label="Export scope"
+              className="inline-flex rounded-md border border-gray-300 dark:border-gray-600 overflow-hidden text-xs font-medium"
+            >
+              <button
+                type="button"
+                aria-pressed={exportMode === "diff"}
+                onClick={() => setExportMode("diff")}
+                className={`px-3 py-2 transition-colors ${
+                  exportMode === "diff"
+                    ? "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                    : "bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                }`}
+                title="Export only settings that differ from defaults"
+              >
+                Changes only
+              </button>
+              <button
+                type="button"
+                aria-pressed={exportMode === "full"}
+                onClick={() => setExportMode("full")}
+                className={`px-3 py-2 border-l border-gray-300 dark:border-gray-600 transition-colors ${
+                  exportMode === "full"
+                    ? "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                    : "bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                }`}
+                title="Export all GlobalSettings and every TestSettings entry"
+              >
+                Full config
+              </button>
+            </div>
             <button
               onClick={handleReset}
               disabled={!hasChanges}
@@ -626,7 +649,7 @@ export default function ConfigPage() {
             </button>
             <button
               onClick={handleExport}
-              disabled={!hasChanges}
+              disabled={!canExport}
               className="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-orange-500"
             >
               <Download className="h-4 w-4" />

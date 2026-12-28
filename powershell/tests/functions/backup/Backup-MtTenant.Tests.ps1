@@ -105,6 +105,40 @@ Describe 'Backup-MtTenant' {
         Should -Invoke -ModuleName Maester Enter-MtBackupStoreLock -Times 1 -Exactly -ParameterFilter { $TenantId -eq 'fa4efa4e-0000-4000-8000-000000000000' }
     }
 
+    It 'gives each backup event to -OnEvent, ending with backup.finished, and leaves no run events behind' {
+        $events = [System.Collections.Generic.List[object]]::new()
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -ConsoleView None -OnEvent { param($e) $events.Add($e) }.GetNewClosure()
+
+        $summary.Status | Should -Be 'complete'
+        $types = @($events | Where-Object { $_.type -like 'backup.*' } | ForEach-Object type)
+        $types[0] | Should -Be 'backup.started'
+        $types[-1] | Should -Be 'backup.finished'
+        @($types | Where-Object { $_ -eq 'backup.type.started' }).Count | Should -Be 4
+        @($types | Where-Object { $_ -eq 'backup.type.finished' }).Count | Should -Be 4
+        $finished = $events | Where-Object type -EQ 'backup.finished'
+        $finished.completed | Should -BeTrue
+        $finished.objects | Should -Be 6
+        $finished.snapshotId | Should -Be $summary.SnapshotId
+        @($events.seq) | Should -Be (1..$events.Count)
+        & (Get-Module Maester) { $null -eq $__MtSession.RunEvents } | Should -BeTrue
+    }
+
+    It 'sends backup.finished with completed false when the backup fails, and warns once when -OnEvent throws' {
+        $script:Responses['beta|deviceManagement/deviceConfigurations'] = New-TestGraphError -Status 500 -Code 'x' -Message 'y'
+        Mock -ModuleName Maester Write-MtBackupManifest { throw 'disk full' }
+        $events = [System.Collections.Generic.List[object]]::new()
+        { Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -ConsoleView None -OnEvent { param($e) $events.Add($e) }.GetNewClosure() } | Should -Throw '*disk full*'
+        ($events | Where-Object type -EQ 'backup.finished').completed | Should -BeFalse
+        & (Get-Module Maester) { $null -eq $__MtSession.RunEvents } | Should -BeTrue
+
+        Mock -ModuleName Maester Write-MtBackupManifest { '/store/snapshots/x.json' }
+        $warnings = @()
+        $summary = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath -ConsoleView None -OnEvent { throw 'broken' } -WarningVariable warnings -WarningAction SilentlyContinue
+        $summary | Should -Not -BeNullOrEmpty
+        @($warnings | Where-Object { "$_" -like '*-OnEvent script block failed*' }).Count | Should -Be 1
+        & (Get-Module Maester) { $null -eq $__MtSession.RunEvents } | Should -BeTrue
+    }
+
     It 'writes a manifest in the contract''s shape, with types and objects sorted' {
         $null = Backup-MtTenant -Path $TestDrive -CataloguePath $script:CataloguePath
         $m = $script:Manifest
