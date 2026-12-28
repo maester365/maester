@@ -626,6 +626,8 @@
     if ($AuditHistory) {
         # A failed read of the audit logs never fails the snapshot: each source's status is in the summary.
         $auditEnded = $false
+        # The dashboard is still on screen: its warnings are saved and shown when it closes, as during the snapshot.
+        if ($view.OwnsRenderer -and $view.Mode -eq 'Dashboard') { $PSDefaultParameterValues = Get-MtDashboardMessageDefault -Default $defaultParameterValues }
         try {
             $auditSummary = Backup-MtAuditHistory -Path $root -KeyObject $AuditKeyObject -Confirm:$false -WhatIf:$false
             $auditEnded = $true
@@ -633,6 +635,7 @@
             Write-Warning "The audit history was not saved: $($_.Exception.Message)"
             $auditEnded = $true
         } finally {
+            $PSDefaultParameterValues = $defaultParameterValues
             # Stopped while the audit logs were read: gives the console back and ends the run events, as above.
             if (-not $auditEnded) {
                 try { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) } finally { . $stopEvents }
