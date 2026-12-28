@@ -91,6 +91,7 @@
     )
 
     $root = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    Write-Verbose "Saving audit history to the backup store at $root."
     $sourceParameters = @{}
     if ($SourcePath) { $sourceParameters.Path = $SourcePath }
     $sources = (Get-MtBackupAuditSource @sourceParameters).sources

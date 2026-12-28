@@ -14,7 +14,7 @@
     Returns a list with one id.
     #>
     [CmdletBinding()]
-    [OutputType([object])]
+    [OutputType([object], [object[]], [bool], [string])]
     param(
         # The text the audit event gives.
         [Parameter()]

@@ -65,6 +65,7 @@
         [string] $SourcePath
     )
 
+    Write-Verbose 'Reading audit history from the backup store.'
     if ($ListTypes) {
         $sourceParameters = @{}
         if ($SourcePath) { $sourceParameters.Path = $SourcePath }
