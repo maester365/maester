@@ -1,0 +1,14 @@
+{
+  "note": "No security baselines.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/templates?$filter=isof('microsoft.graph.securityBaselineTemplate')",
+    "key": "GET beta/devicemanagement/templates?$filter=isof('microsoft.graph.securityBaselineTemplate')"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

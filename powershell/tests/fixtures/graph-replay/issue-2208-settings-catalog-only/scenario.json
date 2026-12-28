@@ -1,0 +1,15 @@
+{
+  "name": "issue-2208-settings-catalog-only",
+  "description": "Issue 2208: no Defender Antivirus policy or security baseline; an assigned settings catalog policy sets only Disable local admin merge (a device_vendor_msft_defender_configuration_ setting). MT.1166 must pass. MT.1159 (quick scan time, optional) must pass because the policy is counted and leaves the optional setting unset.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1159": "Passed",
+    "MT.1166": "Passed"
+  }
+}

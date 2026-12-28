@@ -119,6 +119,47 @@
         }
     }
 
+    Context 'Imported results' {
+        BeforeAll {
+            $singleTenant | ConvertTo-Json -Depth 20 | Set-Content "$TestDrive/one.json"
+            $secondTenant = Get-Content "$TestDrive/one.json" -Raw | ConvertFrom-Json
+            $secondTenant.TenantId = 'another-tenant'
+            $secondTenant | ConvertTo-Json -Depth 20 | Set-Content "$TestDrive/two.json"
+            '{}' | Set-Content "$TestDrive/invalid.json"
+        }
+
+        It 'embeds the same result from the import pipeline and the parameter' {
+            $imported = Import-MtMaesterResult -Path "$TestDrive/one.json"
+            $expected = Get-ReportDataText (Get-MtHtmlReport -MaesterResults $imported[0])
+            $html = Import-MtMaesterResult -Path "$TestDrive/one.json" | Get-MtHtmlReport
+
+            (Get-ReportDataText $html) -ceq $expected | Should -BeTrue
+            (Get-ReportDataText (Get-MtHtmlReport -MaesterResults $imported)) -ceq $expected | Should -BeTrue
+        }
+
+        It 'keeps one merged result with both tenants' {
+            $html = Import-MtMaesterResult -Path "$TestDrive/one.json", "$TestDrive/two.json" |
+                Merge-MtMaesterResult | Get-MtHtmlReport
+
+            (Get-ReportDataText $html | ConvertFrom-Json).Tenants.Count | Should -Be 2
+        }
+
+        It 'rejects <Case> before creating a report or sending a notification' -ForEach @(
+            @{ Case = 'multiple results'; Files = @('one.json', 'two.json'); Message = '*Merge-MtMaesterResult*' }
+            @{ Case = 'no valid results'; Files = @('invalid.json'); Message = '*No valid Maester results*' }
+        ) {
+            Mock Test-MtContext -ModuleName Maester { $true }
+            Mock Invoke-MgGraphRequest -ModuleName Maester {}
+            $paths = $Files | ForEach-Object { Join-Path $TestDrive $_ }
+            $imported = Import-MtMaesterResult -Path $paths -WarningAction SilentlyContinue
+
+            { Import-MtMaesterResult -Path $paths -WarningAction SilentlyContinue | Get-MtHtmlReport } | Should -Throw $Message
+            { Send-MtMail -MaesterResults $imported -Recipient 'test@example.com' -CreateBodyOnly } | Should -Throw $Message
+            { Send-MtTeamsMessage -MaesterResults $imported -TeamId 'team' -TeamChannelId 'channel' } | Should -Throw $Message
+            Should -Invoke Invoke-MgGraphRequest -ModuleName Maester -Times 0 -Exactly
+        }
+    }
+
     Context 'Single-tenant report' {
         BeforeEach {
             if (-not $templateAvailable) {
