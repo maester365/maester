@@ -349,10 +349,19 @@ Describe 'CISA DMARC policy checks with DNS mocked' {
             Test-MtCisaDmarcReport | Should -BeTrue
         }
 
+        It 'accepts <Case> without requiring the CISA mailbox' -ForEach @(
+            @{ Case = 'two agency addresses'; Rua = 'mailto:a@agency.gov,mailto:b@agency.gov' }
+            @{ Case = 'one agency address'; Rua = 'mailto:a@agency.gov' }
+        ) {
+            $script:dnsAnswers['_dmarc.agency.gov'] = "v=DMARC1; p=reject; rua=$Rua; ruf=mailto:ops@agency.gov"
+            Test-MtCisaDmarcReport | Should -BeTrue
+            $script:testResultMarkdown | Should -Match '^Well done\.'
+            $script:testResultMarkdown | Should -Not -Match 'CISA|dmarc\.cyber\.dhs\.gov'
+        }
+
         It 'fails with <Case>' -ForEach @(
             @{ Case = 'no agency aggregate address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov; ruf=mailto:ops@agency.gov' }
             @{ Case = 'two copies of the CISA address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:REPORTS@dmarc.cyber.dhs.gov!12m; ruf=mailto:ops@agency.gov' }
-            @{ Case = 'no CISA aggregate address'; Tags = 'rua=mailto:a@agency.gov,mailto:b@agency.gov; ruf=mailto:ops@agency.gov' }
             @{ Case = 'no failure address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:a@agency.gov' }
             @{ Case = 'a different tag containing ruf'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:a@agency.gov; x-ruf=mailto:b@agency.gov' }
             @{ Case = 'a malformed mail address'; Tags = 'rua=mailto:reports@dmarc.cyber.dhs.gov,mailto:a@agency.gov; ruf=mailto:@agency.gov' }

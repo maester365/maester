@@ -4,7 +4,7 @@
     Checks the DMARC aggregate and failure report contacts for accepted domains.
 
     .DESCRIPTION
-    The applicable DMARC record must list CISA and a separate contact in rua, plus a contact in ruf.
+    The applicable DMARC record needs an aggregate contact other than the CISA mailbox in rua and a failure contact in ruf.
     The contact can be an external reporting service. Only the coexistence domain is excluded.
 
     .PARAMETER AllDomains
@@ -105,7 +105,6 @@
                 }
             }
 
-            if ($cisa -notin $contacts.rua) { $details.Add("Missing $cisa in rua.") }
             if (-not ($contacts.rua | Where-Object { $_ -ne $cisa })) { $details.Add('Missing agency contact in rua.') }
             if (-not $contacts.ruf) { $details.Add('Missing failure report contact in ruf.') }
             if ($details.Count -eq 0) { $status = '✅ Pass' }
@@ -132,6 +131,6 @@
         Add-MtTestResultDetail -SkippedBecause NotSupported -Result $result
         return $null
     }
-    Add-MtTestResultDetail -Result "Well done. Each applicable domain lists CISA and another contact for aggregate DMARC reports, plus a contact for failure reports.`n`n$result"
+    Add-MtTestResultDetail -Result "Well done. Each applicable domain lists an agency contact for aggregate DMARC reports and a contact for failure reports.`n`n$result"
     return $true
 }
