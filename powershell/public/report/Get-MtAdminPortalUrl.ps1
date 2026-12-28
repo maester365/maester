@@ -5,6 +5,7 @@
 
     .DESCRIPTION
         This function returns the URL for the specific Microsoft admin portal based on the environment.
+        Maester doesn't know the portal URLs of BleuCloud yet, so it returns none for that environment.
 
     .EXAMPLE
         Get-MtAdminPortalUrl -Environment 'USGov' -Portal 'Azure'
@@ -21,7 +22,7 @@
     param(
         # The environment to use. If not specified, will use Global as default.
         [Parameter(Mandatory = $false)]
-        [ValidateSet('Global', 'USGov', 'USGovDoD', 'China')]
+        [ValidateSet('BleuCloud', 'Global', 'USGov', 'USGovDoD', 'China')]
         [string] $Environment = 'Global',
 
         # The portal to use. If not specified, returns all the portals.
@@ -33,6 +34,10 @@
     Write-Verbose -Message "Getting admin portal URL for environment: $Environment"
 
     switch ($environment) {
+        'BleuCloud' {
+            # Don't fall back to the global portals: they can't open a Bleu tenant.
+            $adminPortalUrl = @{}
+        }
         'China' {
             $adminPortalUrl = @{
                 Azure    = 'https://portal.azure.cn/'
