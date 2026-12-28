@@ -138,7 +138,9 @@
 
             $row = Invoke-SentinelCheck -Id 'MT.1297'
             $row.Result | Should -Be 'Passed'
-            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly -ParameterFilter {
+                $Path -like '*alertRules*' -or "$Uri" -eq 'https://management.azure.com/page2'
+            }
         }
 
         It 'fails when enabled analytics rules cover fewer than MinimumMitreTactics' {

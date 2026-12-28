@@ -49,6 +49,9 @@ Describe 'Issue 2963 - Entra diagnostic settings' {
         $script:invalidJson = $false
         $script:settingsStatus = 200
         Mock Invoke-AzRest -ModuleName Maester {
+            if ($Path -like 'subscriptions*') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+            }
             if ($Path -like '*/diagnosticSettingsCategories?api-version=*') {
                 return [pscustomobject]@{ StatusCode = $script:categoryStatus; Content = ($script:catalog | ConvertTo-Json -Depth 6) }
             }
@@ -158,7 +161,9 @@ Describe 'Issue 2963 - Entra diagnostic settings' {
     It 'shares the session cache between CISA.MS.AAD.4.1 and DISA.V-270227' {
         (Invoke-LogCheck 'CISA.MS.AAD.4.1').Result | Should -Be 'Passed'
         (Invoke-LogCheck 'DISA.V-270227').Result | Should -Be 'Passed'
-        Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly
+        Should -Invoke Invoke-AzRest -ModuleName Maester -Times 2 -Exactly -ParameterFilter {
+            $Path -like '*/diagnosticSettings*'
+        }
     }
 }
 
@@ -177,7 +182,9 @@ Describe 'Test-MtIntuneDiagnosticSettings (MT.1100)' {
 
         (Invoke-LogCheck 'MT.1100').Result | Should -Be 'Passed'
         (Invoke-LogCheck 'DISA.V-267334').Result | Should -Be 'Passed'
-        Should -Invoke Invoke-AzRest -ModuleName Maester -Times 1 -Exactly
+        Should -Invoke Invoke-AzRest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Path -like '*microsoft.intune/diagnosticSettings*'
+        }
     }
 
     It 'fails when no Intune diagnostic setting enables AuditLogs' {

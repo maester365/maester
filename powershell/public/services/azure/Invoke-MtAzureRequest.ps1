@@ -274,7 +274,7 @@
         -not ($parsed -is [pscustomobject] -and $parsed.PSObject.Properties['error'] -and $parsed.error)
     if ($normalizedMethod -eq 'GET') {
         if (-not $DisableCache -and $paginationComplete -and $isSuccessBody -and $__MtSession) {
-            if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
+            if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal) }
             # Store an immutable JSON snapshot so caller mutations cannot corrupt subsequent cache hits.
             $__MtSession.AzureCache[$cacheKey] = if ($null -eq $parsed) {
                 $null

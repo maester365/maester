@@ -24,6 +24,7 @@
     https://maester.dev/docs/commands/Invoke-MtAzureResourceGraphRequest
     #>
     [CmdletBinding()]
+    [OutputType([object[]])]
     param(
         # The Resource Graph query to execute using KQL (Kusto Query Language)
         [Parameter(Mandatory = $true)]
@@ -132,7 +133,7 @@
     # Convert the Generic List to a PowerShell array and cache an immutable JSON snapshot unless bypassed
     $output = $allResults.ToArray()
     if (-not $DisableCache -and $__MtSession) {
-        if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
+        if ($null -eq $__MtSession.AzureCache) { $__MtSession.AzureCache = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal) }
         $__MtSession.AzureCache[$cacheKey] = if ($output.Count -eq 0) {
             '[]'
         } else {

@@ -38,12 +38,14 @@
     )
 
     # Files allowed to call Invoke-AzRestMethod / Invoke-AzRest directly: the Azure transport helpers (which own the
-    # session cache) and the connection probe. Every check and other helper must go through Invoke-MtAzureRequest or
-    # Invoke-MtAzureResourceGraphRequest.
+    # session cache), the connection probe, and the backup REST transport (which returns raw single-page JSON, retries
+    # 429/503 with Retry-After, and preserves raw 401/403 error bodies for backup gap reporting). Every check and other
+    # helper must go through Invoke-MtAzureRequest or Invoke-MtAzureResourceGraphRequest.
     $script:AllowedAzRestFiles = @(
         'powershell/public/services/azure/Invoke-MtAzureRequest.ps1'
         'powershell/public/services/azure/Invoke-MtAzureResourceGraphRequest.ps1'
         'powershell/public/connect/Test-MtConnection.ps1'
+        'powershell/internal/backup/Invoke-MtBackupRestRequest.ps1'
     )
 
     $searchRoots = @('tests', 'packs', 'powershell/public', 'powershell/internal') |
