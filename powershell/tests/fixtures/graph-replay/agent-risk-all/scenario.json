@@ -1,0 +1,15 @@
+{
+  "name": "agent-risk-all",
+  "description": "An enabled policy blocks high-risk agent identities for all resources.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CISA.MS.AAD.9.1": "Passed",
+    "MT.1181": "Passed"
+  }
+}

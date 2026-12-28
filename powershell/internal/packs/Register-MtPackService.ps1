@@ -130,7 +130,7 @@ function Invoke-MtPackConnector {
             $command = Get-Command -Name $__name -CommandType Function -ErrorAction Stop
             $bound = @{}
             foreach ($k in $__setting.Keys) { if ($command.Parameters.ContainsKey($k)) { $bound[$k] = $__setting[$k] } }
-            if ($__function -in 'Connect', 'Test', 'Renew') {
+            if ($__function -in 'Connect', 'Test', 'Renew', 'Disconnect') {
                 # Stop inside the pack's module and catch errors even if the connector specifies -ErrorAction Continue.
                 $ErrorActionPreference = 'Stop'
                 & $command @bound 2>&1 | ForEach-Object {

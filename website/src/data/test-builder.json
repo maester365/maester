@@ -8367,6 +8367,16 @@
           ]
         },
         {
+          "id": "MS.AAD.3.9",
+          "tests": [
+            "CISA.MS.AAD.3.9"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:CM-7"
+          ]
+        },
+        {
           "id": "MS.AAD.4.1",
           "tests": [
             "CISA.MS.AAD.4.1"
@@ -8414,6 +8424,38 @@
             "CISA.MS.AAD.5.4"
           ],
           "criticality": "SHALL"
+        },
+        {
+          "id": "MS.AAD.5.5",
+          "tests": [
+            "CISA.MS.AAD.5.5"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:IA-5"
+          ]
+        },
+        {
+          "id": "MS.AAD.5.6",
+          "tests": [
+            "CISA.MS.AAD.5.6"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:IA-5",
+            "nist-800-53-r5:SC-12"
+          ]
+        },
+        {
+          "id": "MS.AAD.5.7",
+          "tests": [
+            "CISA.MS.AAD.5.7"
+          ],
+          "criticality": "SHOULD",
+          "related": [
+            "nist-800-53-r5:SC-12",
+            "nist-800-53-r5:IA-5"
+          ]
         },
         {
           "id": "MS.AAD.6.1",
@@ -8543,6 +8585,18 @@
           "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:AC-3"
+          ]
+        },
+        {
+          "id": "MS.AAD.9.1",
+          "tests": [
+            "CISA.MS.AAD.9.1"
+          ],
+          "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:AC-3",
+            "nist-800-53-r5:AC-6",
+            "nist-800-53-r5:CM-7(4)"
           ]
         },
         {
@@ -21125,7 +21179,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 17
+      "tests": 18
     },
     {
       "name": "EvaluationPeriodDays",
