@@ -116,7 +116,11 @@
     $tenantId = $tenantId.ToLowerInvariant()
 
     # A singleton (a tenant setting such as security defaults) has the key '' in the store, whatever id the audit log gives it.
-    $singletons = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-MtBackupCatalogue | Where-Object { $_.source.singleton } | ForEach-Object { [string]$_.type }), [System.StringComparer]::Ordinal)
+    $catalogue = @(Get-MtBackupCatalogue)
+    $singletons = [System.Collections.Generic.HashSet[string]]::new([string[]]@($catalogue | Where-Object { $_.source.singleton } | ForEach-Object { [string]$_.type }), [System.StringComparer]::Ordinal)
+    # The properties a backup redacts, by type: the audit history redacts their old and new values too.
+    $redacted = @{}
+    foreach ($entry in $catalogue) { $redacted[[string]$entry.type] = [string[]]@($entry.redact | Where-Object { $_ }) }
     $invariant = [cultureinfo]::InvariantCulture
     $startedAt = [datetime]::UtcNow
     $overlap = [timespan]::FromMinutes(15)
@@ -202,6 +206,7 @@
                 # objectId: the id the audit log names; key: the object's key in the store.
                 $change.Insert(7, 'objectId', $change.key)
                 if ($singletons.Contains([string]$change.type)) { $change.key = '' }
+                Protect-MtBackupAuditChange -Change $change -PropertyName $redacted[[string]$change.type]
             }
             $written = 0
             if ($changes.Count -gt 0) { $written = Write-MtBackupAuditChange -Root $root -TenantId $tenantId -Change $changes.ToArray() -Confirm:$false }

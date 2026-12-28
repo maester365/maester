@@ -286,6 +286,28 @@ Describe 'Backup-MtAuditHistory' {
         ([datetime]::UtcNow - $since).TotalDays | Should -BeGreaterThan 700
     }
 
+    It 'redacts the values of properties a backup redacts' {
+        $script:IntuneEvents = @([pscustomobject]@{
+                id = 'fa4efa4e-0000-4000-8000-0000000f0005'; activityDateTime = '2026-06-05T08:00:00Z'; activity = 'Patch DeviceConfiguration'
+                activityType = 'Patch DeviceConfiguration'; activityOperationType = 'Patch'; activityResult = 'Success'
+                actor = [pscustomobject]@{ userPrincipalName = 'admin@contoso.com'; userId = 'fa4efa4e-0000-4000-8000-000000000a01' }
+                resources = @([pscustomobject]@{
+                        resourceId = 'fa4efa4e-0000-4000-8000-00000000c004'; displayName = 'Wi-Fi'; auditResourceType = 'DeviceConfiguration'
+                        modifiedProperties = @(
+                            [pscustomobject]@{ displayName = 'PreSharedKey'; oldValue = 'old-secret'; newValue = 'new-secret' }
+                            [pscustomobject]@{ displayName = 'Ssid'; oldValue = 'Office'; newValue = 'Office-2' }
+                        )
+                    })
+            })
+        Backup-MtAuditHistory -Path $script:Store -Source intune -Confirm:$false | Out-Null
+        $change = Get-MtBackupAuditHistory -Path $script:Store -Type intune/device-configuration
+        ($change.properties | Where-Object path -EQ '$.preSharedKey').new | Should -Be '[redacted]'
+        ($change.properties | Where-Object path -EQ '$.preSharedKey').old | Should -Be '[redacted]'
+        ($change.properties | Where-Object path -EQ '$.ssid').new | Should -Be 'Office-2'
+        $text = Get-Content (Join-Path $script:Store "audit/$script:TenantId/2026-06.jsonl") -Raw
+        $text | Should -Not -BeLike '*secret*'
+    }
+
     It 'records a source it may not read and reads it from the start next time' {
         $body = @{ error = @{ code = 'Authorization_RequestDenied'; message = 'Insufficient privileges.' } } | ConvertTo-Json -Compress
         $script:IntuneError = & (Get-Module Maester) { param($b) New-MtGraphFixtureError -Status 403 -Body $b -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/auditEvents' } $body
@@ -335,6 +357,7 @@ Describe 'Get-MtBackupAuditHistory' {
         $types | Should -Contain 'entra/named-location-policy'
         $types | Should -Contain 'intune/device-compliance-policy'
         $types | Should -Contain 'intune/configuration-policy'
+        Get-MtBackupAuditHistory -ListTypes | Should -Contain 'entra/user'
     }
 
     It 'maps only types the backup catalogue knows' {

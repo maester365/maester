@@ -61,6 +61,9 @@ versions in the snapshots. A change has:
 The audit log's own copy of an object can leave out properties that are not set, so compare only the properties
 that both the audit copy and the backed-up object hold.
 
+Values of the properties a backup redacts for the type, such as passwords and pre-shared keys, are saved as
+`[redacted]`, the same as in the snapshots.
+
 ## When it runs {#runs}
 
 The first run reads each audit log as far back as it is kept. Each later run reads from where the last one ended,

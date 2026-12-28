@@ -72,6 +72,8 @@
         $sources = (Get-MtBackupAuditSource @sourceParameters).sources
         $names = @($sources.entra.services | ForEach-Object { $_.rules } | ForEach-Object { [string]$_.type })
         $names += @($sources.intune.resources.PSObject.Properties | ForEach-Object { [string]$_.Value.type })
+        # The types of key objects (users, groups, apps), whose changes are kept only for the objects -KeyObject names.
+        $names += @($sources.entra.keyObjectTypes.PSObject.Properties | ForEach-Object { [string]$_.Value })
         return $names | Sort-Object -Unique
     }
 
