@@ -6,6 +6,8 @@ The test looks for one enabled Conditional Access policy that blocks device code
 
 As in CISA.MS.AAD.3.1, the only exceptions Maester accepts are resolved users and groups in `GlobalSettings.EmergencyAccessAccounts` in `maester-config.json`. The table shows policies that otherwise match and lists any unapproved exclusions. A role exclusion, including a synchronization role, a guest exclusion, an excluded application or an application filter prevents that policy from qualifying.
 
+An assignment to all users and resources can still apply to only some sign-ins. Maester also checks for limits on locations, platforms, devices, client types, and risk levels. ScubaGear 2.0.0 does not check these additional conditions for this rule.
+
 CIS.M365.5.2.2.12 allows review of documented application exclusions. For example, Teams Rooms devices that register through device code flow can require an exclusion for the Device Registration Service. That policy does not meet this check. Review the impact on device registration before changing it.
 
 #### Remediation action

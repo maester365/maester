@@ -62,6 +62,13 @@
         if ($apps.excludeApplications) { $gaps.Add("Applications: $($apps.excludeApplications -join ', ')") }
         if ($apps.applicationFilter) { $gaps.Add("Application filter: $($apps.applicationFilter.rule)") }
 
+        # An all-users, all-resources assignment can still be limited to certain sign-ins.
+        if (-not $gaps.Count) {
+            foreach ($problem in (Get-MtCisConditionalAccessScopeProblem -Policy $policy -TargetedCondition AuthenticationFlows)) {
+                $gaps.Add($problem)
+            }
+        }
+
         if ($users.excludeUsers -or $users.excludeGroups) {
             if (-not $resolved) {
                 try {
@@ -86,7 +93,7 @@
 
     if (-not $passed -and $undecided) { throw $resolutionError }
     $message = if ($passed) {
-        'Well done. At least one enabled policy blocks device code flow for all users and resources except any declared emergency access accounts or groups.'
+        'Well done. At least one enabled policy blocks device code flow for all users and resources with no unapproved exclusions in the settings checked.'
     } else {
         'No enabled policy blocks device code flow across the required scope.'
     }

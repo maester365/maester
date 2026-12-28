@@ -37,6 +37,8 @@ Describe 'Device code flow policies' {
         @{ Case = 'methods-as-array'; Cisa = 'Passed'; Cis = 'Passed' }
         @{ Case = 'one-user'; Cisa = 'Failed'; Cis = 'Failed' }
         @{ Case = 'one-application'; Cisa = 'Failed'; Cis = 'Failed' }
+        @{ Case = 'excluded-location'; Cisa = 'Failed'; Cis = 'Failed' }
+        @{ Case = 'device-filter'; Cisa = 'Failed'; Cis = 'Failed' }
         @{ Case = 'no-block'; Cisa = 'Failed'; Cis = 'Failed' }
     ) {
         $copy = Join-Path $TestDrive $Case
@@ -73,6 +75,8 @@ Describe 'Device code flow policies' {
             'methods-as-array' { $conditions.authenticationFlows.transferMethods = @('authenticationTransfer', 'deviceCodeFlow') }
             'one-user' { $conditions.users.includeUsers = @($userId) }
             'one-application' { $conditions.applications.includeApplications = @($appId) }
+            'excluded-location' { $conditions.locations = @{ includeLocations = @('All'); excludeLocations = @('AllTrusted') } }
+            'device-filter' { $conditions.devices = @{ deviceFilter = @{ mode = 'exclude'; rule = 'device.isCompliant -eq True' } } }
             'no-block' { $policy.grantControls.builtInControls = @('mfa') }
         }
         if ($Status) {
@@ -104,6 +108,8 @@ Describe 'Device code flow policies' {
         ($rows | Where-Object Id -eq 'CIS.M365.5.2.2.12').Result | Should -Be $Cis
         $row = $rows | Where-Object Id -eq 'CISA.MS.AAD.3.9'
         $row.Result | Should -Be $Cisa
+        if ($Case -eq 'excluded-location') { $row.ResultDetail.TestResult | Should -Match 'locations are limited' }
+        if ($Case -eq 'device-filter') { $row.ResultDetail.TestResult | Should -Match 'device filter' }
         if ($Case -in 'user', 'group', 'only-user-declared') {
             $row.ResultDetail.TestResult | Should -Match 'Block device code'
             $row.ResultDetail.TestResult | Should -Match $(if ($Group) { $groupId } else { $userId })
