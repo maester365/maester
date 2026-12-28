@@ -228,7 +228,7 @@ Describe 'Get-MtBackupAzureScope' {
 
 Describe 'Invoke-MtBackupRestRequest' {
     BeforeEach {
-        $script:Token = ConvertTo-SecureString 'fake-token' -AsPlainText -Force
+        $script:Token = [securestring]::new(); 'fake-token'.ToCharArray() | ForEach-Object { $script:Token.AppendChar($_) }
         Mock -ModuleName Maester Get-MtBackupRestConnection {
             [pscustomobject]@{ Endpoint = $Endpoint; Name = 'Microsoft Fabric'; Connected = $true; Reason = $null; BaseUri = 'https://api.fabric.example'; Token = $script:Token }
         }
