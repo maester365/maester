@@ -474,7 +474,7 @@ benchmark requirement, and when reviewing one:
    rule that must be Block. Use the web tools; cite the page.
 3. **Decide:**
    - Same check: write a **shim**, a test with its own `Id`, `Title`, `Control`, `Author` and `.md` whose body is
-     `return <the other test's function>` (`return Test-MtCisMfaForEveryUser`).
+     `return <the other test's function>` (`return Test-MtCisSmartLockoutThreshold -MaximumLockoutThreshold $MaximumLockoutThreshold`).
    - Same check, different value that the other test takes as a parameter: a shim with its own parameter whose
      default is the benchmark's value, passed on (`return Test-MtCisSmartLockoutThreshold -MaximumLockoutThreshold $MaximumLockoutThreshold`).
    - Something no test checks, or a rule no parameter covers: a check of its own. Read data through

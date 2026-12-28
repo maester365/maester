@@ -1,0 +1,59 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "graph/services-hub-space",
+  "displayName": "Services hub space",
+  "service": "graph",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "servicesHub",
+    "path": "/spaces",
+    "singleton": false,
+    "query": null
+  },
+  "key": "spaceId",
+  "name": "name",
+  "children": [
+    {
+      "property": "groups",
+      "path": "/spaces/{id}/groups",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "users",
+      "path": "/spaces/{id}/users",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "GroupMember.Read.All",
+    "User.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "SHSpaceGroup",
+    "SHSpaceUser"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

@@ -21,7 +21,7 @@
     param()
 
     $state = $__MtSession.GraphFixture
-    if (-not $state -or $state.Mode -ne 'Replay') { return $null }
+    if (-not $state -or $state.Mode -notin 'Replay', 'Emulate') { return $null }
     if ($state.Context) { return $state.Context }
 
     $recorded = $state.Scenario.context

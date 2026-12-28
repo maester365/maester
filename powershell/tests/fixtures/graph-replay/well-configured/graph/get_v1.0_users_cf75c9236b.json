@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users?$filter=accountEnabled eq true&$select=id,userPrincipalName,displayName,userType,accountEnabled,createdDateTime,signInActivity",
+    "key": "GET v1.0/users?$filter=accountEnabled eq true&$select=id,userPrincipalName,displayName,userType,accountEnabled,createdDateTime,signInActivity"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "accountEnabled": true,
+          "createdDateTime": "2020-01-01T00:00:00Z",
+          "displayName": "Account 1",
+          "id": "fa4efa4e-0000-4000-8000-000000270201",
+          "signInActivity": {
+            "lastSignInDateTime": "2099-01-01T00:00:00Z"
+          },
+          "userPrincipalName": "user1@contoso.onmicrosoft.com",
+          "userType": "Member"
+        }
+      ]
+    }
+  }
+}

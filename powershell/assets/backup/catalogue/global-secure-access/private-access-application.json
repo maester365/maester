@@ -1,0 +1,89 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "global-secure-access/private-access-application",
+  "displayName": "Private Access and Quick Access application",
+  "service": "global-secure-access",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/applications",
+    "singleton": false,
+    "select": [
+      "id",
+      "appId",
+      "displayName",
+      "tags"
+    ],
+    "expand": null,
+    "filter": "tags/any(t:t eq 'NetworkAccessQuickAccessApplication') or tags/any(t:t eq 'PrivateAccessNonWebApplication')",
+    "headers": {
+      "ConsistencyLevel": "eventual"
+    }
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "onPremisesPublishing",
+      "path": "/applications/{id}/onPremisesPublishing",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "applicationSegments",
+      "path": "/applications/{id}/onPremisesPublishing/segmentsConfiguration/microsoft.graph.ipSegmentConfiguration/applicationSegments",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
+      "property": "connectorGroup",
+      "path": "/applications/{id}/connectorGroup",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": true,
+      "ids": false,
+      "ignoreErrors": [
+        "Request_ResourceNotFound",
+        "ResourceNotFound"
+      ]
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [
+    "verifiedCustomDomainKeyCredential",
+    "verifiedCustomDomainPasswordCredential"
+  ],
+  "references": [],
+  "permissions": [
+    "Application.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/onpremisespublishing?view=graph-rest-beta",
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/applications/{id}/onPremisesPublishing"
+    },
+    "notes": "Only the app registrations Global Secure Access made for Quick Access and Private Access apps (by tag), with their segments and connector group. A restore patches onPremisesPublishing and adds segments with POST .../applicationSegments."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "maester",
+    "zta"
+  ]
+}

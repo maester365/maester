@@ -105,6 +105,27 @@ Describe 'Connect-Maester' {
             -ParameterFilter { $IncludePreview }
     }
 
+    It 'Passes Backup to Get-MtGraphScope and its scopes to Connect-MgGraph' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All', 'Policy.Read.All') }
+
+        Connect-Maester -Backup
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Backup }
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Scopes -join ',') -eq 'Directory.Read.All,Policy.Read.All'
+        }
+    }
+
+    It 'Does not ask for the backup permissions by default' {
+        Mock Connect-MgGraph -ModuleName Maester {}
+        Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All') }
+
+        Connect-Maester
+
+        Should -Invoke Get-MtGraphScope -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Backup }
+    }
+
     It 'Passes an explicit ClientTimeout to Connect-MgGraph' {
         Mock Connect-MgGraph -ModuleName Maester {}
 
@@ -370,6 +391,47 @@ Describe 'Connect-Maester connection summary' {
         $exchange.Status | Should -Be 'Failed'
         $exchange.Details | Should -Be 'macOS 27.0.1'
         Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+    }
+
+    It 'signs in to Exchange Online, Security & Compliance and Teams itself with -UseRest, after Graph and without the modules' {
+        Mock Connect-MtServiceRest -ModuleName Maester {
+            foreach ($name in $Service) { [pscustomobject]@{ Name = "$name (REST)"; Status = 'Connected'; Details = 'admin@contoso.com' } }
+        }
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance, Teams -UseRest -UseDeviceCode 6>$null
+
+        Should -Invoke Connect-MtServiceRest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Service -join ',') -eq 'ExchangeOnline,SecurityCompliance,Teams' -and $UseDeviceCode
+        }
+        Should -Invoke Connect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        Should -Invoke Connect-MgGraph -ModuleName Maester -Times 1 -Exactly
+        ($script:connectionSummaryRows | Where-Object Service -like '*(REST)').Status | Should -Be @('Connected', 'Connected', 'Connected')
+    }
+
+    It 'forgets an earlier REST connection of a service it connects through the module' {
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens = @{
+                Teams          = [pscustomobject]@{ Service = 'Teams'; TenantId = 'old' }
+                ExchangeOnline = [pscustomobject]@{ Service = 'ExchangeOnline'; TenantId = 'old' }
+            }
+            $__MtSession.ServiceCache = @{ 'Teams|get-csteamsclientconfiguration|{}' = 1; 'ExchangeOnline|get-organizationconfig|{}' = 2 }
+            $__MtSession.ExoCache = @{ OrganizationConfig = 3 }
+        }
+        Mock Connect-MtServiceRest -ModuleName Maester { throw 'should not be called' }
+
+        Connect-Maester -Service Teams 6>$null
+
+        InModuleScope Maester {
+            $__MtSession.ServiceTokens.ContainsKey('Teams') | Should -BeFalse
+            $__MtSession.ServiceTokens.ContainsKey('ExchangeOnline') | Should -BeTrue
+            # Exchange keeps its snapshot; only Teams' cached reads go.
+            @($__MtSession.ServiceCache.Keys) | Should -Be @('ExchangeOnline|get-organizationconfig|{}')
+            $__MtSession.ExoCache.ContainsKey('OrganizationConfig') | Should -BeTrue
+            $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{}
+        }
         Should -Invoke Connect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
     }
 

@@ -1,0 +1,38 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/entitlementmanagement/roleassignments?$expand=principal",
+    "key": "GET v1.0/rolemanagement/entitlementmanagement/roleassignments?$expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "appScopeId": "/AccessPackageCatalog/fa4efa4e-0000-4000-8000-000000001314",
+          "principal": {
+            "@odata.type": "#microsoft.graph.group",
+            "id": "fa4efa4e-0000-4000-8000-000000001312"
+          },
+          "roleDefinitionId": "ae79f266-94d4-4dab-b730-feca7e132178"
+        },
+        {
+          "appScopeId": "/AccessPackageCatalog/fa4efa4e-0000-4000-8000-000000001314",
+          "principal": {
+            "@odata.type": "#microsoft.graph.group",
+            "id": "fa4efa4e-0000-4000-8000-000000001312"
+          },
+          "roleDefinitionId": "7f480852-ebdc-47d4-87de-0d8498384a83"
+        },
+        {
+          "appScopeId": "/AccessPackageCatalog/fa4efa4e-0000-4000-8000-000000001314",
+          "principal": {
+            "@odata.type": "#microsoft.graph.group",
+            "id": "fa4efa4e-0000-4000-8000-000000001312"
+          },
+          "roleDefinitionId": "e2182095-804a-4656-ae11-64734e9b7ae5"
+        }
+      ]
+    }
+  }
+}

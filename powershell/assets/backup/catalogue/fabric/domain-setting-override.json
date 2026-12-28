@@ -1,0 +1,32 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "fabric/domain-setting-override",
+  "displayName": "Domain tenant setting override",
+  "service": "fabric",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "fabric",
+    "path": "/v1/admin/domains/delegatedTenantSettingOverrides",
+    "singleton": false,
+    "query": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "The tenant settings a domain admin overrode, per domain (id)."
+  },
+  "enabled": true,
+  "m365dsc": [],
+  "learnedFrom": [
+    "learn"
+  ]
+}

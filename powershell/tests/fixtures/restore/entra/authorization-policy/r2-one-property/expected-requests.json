@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/authorizationPolicy/authorizationPolicy",
+    "status": 204,
+    "body": {
+      "allowInvitesFrom": "adminsAndGuestInviters"
+    }
+  }
+]

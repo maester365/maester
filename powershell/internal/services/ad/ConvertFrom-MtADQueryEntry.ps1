@@ -48,14 +48,18 @@
             if ($raw -is [byte[]]) {
                 if ($baseName -in 'objectguid', 'invocationid', 'msds-optionalfeatureguid' -and $raw.Length -eq 16) {
                     $value = [guid]::new($raw)
-                } elseif ($baseName -in 'objectsid', 'sidhistory', 'securityidentifier', 'ms-ds-creatorsid') {
-                    # All these attributes carry SID bytes. Reuse the base SID converter without
-                    # depending on newer legacy collectors recognizing each attribute alias.
+                } elseif ($baseName -in 'objectsid', 'sidhistory', 'securityidentifier', 'ms-ds-creatorsid' -and
+                    $raw.Length -ge 8 -and $raw[0] -eq 1 -and $raw[1] -le 15 -and $raw.Length -eq (8 + 4 * $raw[1])) {
+                    # The legacy converter can format partial SIDs. Check the complete binary layout first.
                     $sid = ConvertFrom-MtLdapValue -Value $raw -AttributeName 'objectSid'
-                    if ($sid -is [byte[]]) { $value = $raw.Clone() }
-                    else { $value = [string]$sid.Value }
+                    if ($null -ne $sid -and $sid.PSObject.Properties['Value'] -and
+                        $sid.Value -is [string] -and $sid.Value.Length -gt 0) {
+                        $value = $sid.Value
+                    } else {
+                        $value = $raw.Clone()
+                    }
                 } else {
-                    # Unknown binary and security descriptors are never guessed to be UTF-8 strings.
+                    # Preserve malformed SIDs, security descriptors and unknown binary, even single-byte values.
                     $value = $raw.Clone()
                 }
             } elseif ($raw -is [string]) {

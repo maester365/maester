@@ -311,6 +311,7 @@ button.mt-req:hover { background: var(--mt-canvas); }
 .mt-links > * { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--mt-line-2); font-size: 13px; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; }
 .mt-links > * > span:last-child { font-family: var(--mt-mono); color: var(--mt-ink-3); font-size: 12px; }
 .mt-callout { border: 1px solid var(--mt-line); background: var(--mt-canvas); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.55; display: flex; gap: 10px; align-items: flex-start; }
+.mt-callout > :is(span, div) { min-width: 0; overflow-wrap: anywhere; }
 .mt-callout.warn { border-color: var(--mt-warn-bg); background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
 .mt-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 22px; margin: 0; }
 .mt-kv div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--mt-line-2); font-size: 13px; }

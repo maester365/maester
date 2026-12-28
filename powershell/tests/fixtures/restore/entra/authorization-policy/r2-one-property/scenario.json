@@ -1,0 +1,18 @@
+{
+  "name": "r2-one-property",
+  "eval": "R2",
+  "description": "Guest invitations were opened to everyone: one PATCH holding only allowInvitesFrom.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/authorization-policy",
+      "key": ""
+    }
+  ],
+  "apply": true
+}

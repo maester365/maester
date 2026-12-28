@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Global meeting policy does not let anonymous users take part in meeting chat.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.5, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.5, L2)
 
     .EXAMPLE
         Test-MtCisTeamsMeetingChatAnonymous
@@ -35,7 +35,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsMeetingChatAnonymous: Checking the Global meeting policy'
-    $meetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global
+    $meetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global
     $setting = $meetingPolicy.MeetingChatEnabledType
     $testResult = $setting -in @('EnabledExceptAnonymous', 'EnabledInMeetingOnlyForAllExceptAnonymous', 'Disabled')
 

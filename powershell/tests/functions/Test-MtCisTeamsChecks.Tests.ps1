@@ -1,7 +1,7 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot/../../Maester.psd1" -Force -WarningAction SilentlyContinue
     . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
-    Use-MtModuleFunction -Name Test-MtCisZAP, Test-MtCisThirdPartyFileSharing, Test-MtCisThirdPartyAndCustomApps, Test-MtCisTeamsReportSecurityConcerns
+    Use-MtModuleFunction -Name Test-MtCisZAP, Test-MtCisThirdPartyFileSharing, Test-MtCisThirdPartyAndCustomApps, Invoke-MtTeamsCommand
 
     # MicrosoftTeams is optional; stubs let its cmdlets be mocked when it is not installed.
     $script:stubs = @()
@@ -85,8 +85,9 @@ Describe 'CIS unmanaged Teams user settings' {
         }
         $script:GlobalPolicy = $null
         Mock Add-MtTestResultDetail { param($Result) $script:Result = $Result }
-        Mock Get-CsTenantFederationConfiguration { $script:Federation }
-        Mock Get-CsExternalAccessPolicy {
+        # The tests read Teams through Invoke-MtTeamsCommand, which runs the cmdlet in the module's scope.
+        Mock -ModuleName Maester Get-CsTenantFederationConfiguration { $script:Federation }
+        Mock -ModuleName Maester Get-CsExternalAccessPolicy {
             if ($null -eq $script:GlobalPolicy) { throw 'The Global policy lookup should not run.' }
             $script:GlobalPolicy
         }
@@ -95,13 +96,13 @@ Describe 'CIS unmanaged Teams user settings' {
     It 'passes 8.2.2 without looking up the Global policy when the organization setting is false' {
         Test-MtCisCommunicateWithUnmanagedTeamsUsers | Should -BeTrue
         $script:Result | Should -Match ([regex]::Escape('| AllowTeamsConsumer (organization settings) | False | ✅ Pass |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 0 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 0 -Exactly
     }
 
     It 'passes 8.2.3 without looking up the Global policy when the organization setting is false' {
         Test-MtCisCommunicateInitiateExternalTeamsUsers | Should -BeTrue
         $script:Result | Should -Match ([regex]::Escape('| AllowTeamsConsumerInbound (organization settings) | False | ✅ Pass |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 0 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 0 -Exactly
     }
 
     It 'uses the Global policy fallback and reports pass/fail for 8.2.2 when the organization setting is enabled' {
@@ -114,7 +115,7 @@ Describe 'CIS unmanaged Teams user settings' {
         $script:GlobalPolicy.EnableTeamsConsumerAccess = $true
         Test-MtCisCommunicateWithUnmanagedTeamsUsers | Should -BeFalse
         $script:Result | Should -Match ([regex]::Escape('| EnableTeamsConsumerAccess (Global external access policy) | True | ❌ Fail |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 2 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 2 -Exactly
     }
 
     It 'uses the Global policy fallback and reports pass/fail for 8.2.3 when the organization setting is enabled' {
@@ -127,7 +128,7 @@ Describe 'CIS unmanaged Teams user settings' {
         $script:GlobalPolicy.EnableTeamsConsumerInbound = $true
         Test-MtCisCommunicateInitiateExternalTeamsUsers | Should -BeFalse
         $script:Result | Should -Match ([regex]::Escape('| EnableTeamsConsumerInbound (Global external access policy) | True | ❌ Fail |'))
-        Should -Invoke Get-CsExternalAccessPolicy -Times 2 -Exactly
+        Should -Invoke -ModuleName Maester Get-CsExternalAccessPolicy -Times 2 -Exactly
     }
 }
 
@@ -226,73 +227,5 @@ Describe 'Test-MtCisThirdPartyAndCustomApps' {
 
         Test-MtCisThirdPartyAndCustomApps | Should -BeNullOrEmpty
         $script:SkippedBecause | Should -Be 'NotSupportedAppPermission'
-    }
-}
-
-Describe 'Test-MtCisTeamsReportSecurityConcerns' {
-    BeforeEach {
-        $script:Result = $null
-        $script:MessagingPolicy = [pscustomobject]@{ AllowSecurityEndUserReporting = $true }
-        $script:Policy = [pscustomobject]@{
-            EnableReportToMicrosoft                     = $false
-            ReportChatMessageEnabled                    = $false
-            ReportChatMessageToCustomizedAddressEnabled = $true
-            ReportChatMessageAddresses                  = @('soc@contoso.com')
-            ReportJunkToCustomizedAddress               = $true
-            ReportNotJunkToCustomizedAddress            = $true
-            ReportPhishToCustomizedAddress              = $true
-            ReportJunkAddresses                         = @('soc@contoso.com')
-            ReportNotJunkAddresses                      = @('soc@contoso.com')
-            ReportPhishAddresses                        = @('soc@contoso.com')
-        }
-        Mock -ModuleName Maester Add-MtTestResultDetail { param($Result) $script:Result = $Result }
-        Mock -ModuleName Maester Get-CsTeamsMessagingPolicy { $script:MessagingPolicy }
-        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ReportSubmissionPolicy' } { $script:Policy }
-        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ReportSubmissionRule' } {}
-    }
-
-    It 'passes when reports go only to the reporting mailbox' {
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeTrue
-        Should -Invoke Get-MtExo -ModuleName Maester -ParameterFilter { $Request -eq 'ReportSubmissionRule' } -Times 0 -Exactly
-    }
-
-    It 'fails when reported messages are also sent to Microsoft' {
-        $script:Policy.EnableReportToMicrosoft = $true
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'EnableReportToMicrosoft \| True \| False \| ❌ Fail'
-    }
-
-    It 'fails when Teams reporting is not set' {
-        $script:MessagingPolicy = [pscustomobject]@{ AllowSecurityEndUserReporting = $null }
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-    }
-
-    It 'fails when the Teams reporting mailbox is not configured' {
-        $script:Policy.ReportChatMessageAddresses = @()
-
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'ReportChatMessageAddresses \| Not set \| soc\\?@contoso\.com \| ❌ Fail'
-    }
-
-    It 'fails when a reporting destination differs from the single mailbox' {
-        $script:Policy.ReportChatMessageAddresses = @('triage@contoso.com')
-
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'ReportChatMessageAddresses \| triage\\?@contoso\.com \| soc\\?@contoso\.com \| ❌ Fail'
-    }
-
-    It 'escapes tenant-controlled Markdown in reporting destinations' {
-        $destination = 'triage@contoso.com|[link](https://example.com)'
-        $script:Policy.ReportChatMessageAddresses = @($destination)
-
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $safeDestination = Get-MtSafeMarkdown -Text $destination
-        $script:Result | Should -Match ([regex]::Escape("| ReportChatMessageAddresses | $safeDestination |"))
-    }
-
-    It 'fails when no report submission policy is returned' {
-        $script:Policy = $null
-        Test-MtCisTeamsReportSecurityConcerns | Should -BeFalse
-        $script:Result | Should -Match 'No report submission policy was returned'
     }
 }

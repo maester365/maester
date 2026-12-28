@@ -1,0 +1,32 @@
+{
+  "note": "Backup delta, full read: the users with their managers.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users?$expand=manager($select=id)&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled&$top=999",
+    "key": "GET v1.0/users?$expand=manager($select=id)&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled&$top=999"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(id,userPrincipalName,displayName,onPremisesSyncEnabled,manager(id))",
+      "value": [
+        {
+          "displayName": "Adele",
+          "id": "fa4efa4e-0000-4000-8000-000000000c01",
+          "manager": {
+            "@odata.type": "#microsoft.graph.user",
+            "id": "fa4efa4e-0000-4000-8000-000000000c02"
+          },
+          "onPremisesSyncEnabled": null,
+          "userPrincipalName": "adele@contoso.example"
+        },
+        {
+          "displayName": "Megan",
+          "id": "fa4efa4e-0000-4000-8000-000000000c02",
+          "onPremisesSyncEnabled": null,
+          "userPrincipalName": "megan@contoso.example"
+        }
+      ]
+    }
+  }
+}

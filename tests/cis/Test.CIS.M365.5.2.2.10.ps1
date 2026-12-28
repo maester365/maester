@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy applies to all users for the register security information user action and requires a compliant device. A hybrid joined device may optionally be allowed as an alternative with the OR operator.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.10, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.10, L1)
 
     .EXAMPLE
         Test-MtCisManagedDeviceForSecurityInfo
@@ -47,7 +47,8 @@
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
             'Register security information' = @($policy.conditions.applications.includeUserActions) -contains 'urn:user:registersecurityinfo'
-            'Compliant device required' = $grants -contains 'compliantDevice' -and $otherGrants.Count -eq 0
+            'Compliant device required' = $grants -contains 'compliantDevice' -and $otherGrants.Count -eq 0 -and
+                -not (Test-MtCaAdditionalOrGrant -GrantControls $policy.grantControls)
             'Operator is OR' = $policy.grantControls.operator -eq 'OR'
             'Enabled' = $policy.state -eq 'enabled'
         }

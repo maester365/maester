@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure/role-assignment-schedule",
+  "displayName": "Role assignment schedule",
+  "service": "azure",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureResourceManager",
+    "path": "/{scope}/providers/Microsoft.Authorization/roleAssignmentSchedules",
+    "singleton": false,
+    "query": {
+      "$filter": "atScope()",
+      "api-version": "2020-10-01"
+    },
+    "scope": [
+      "managementGroup",
+      "subscription"
+    ]
+  },
+  "key": "id",
+  "name": "properties.expandedProperties.roleDefinition.displayName",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "Active PIM assignments of Azure roles at each management group and subscription the connection sees."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AzureRoleAssignmentScheduleRequest"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}

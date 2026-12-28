@@ -1,0 +1,89 @@
+{
+  "note": "Managed device: or-strength.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ],
+              "includeUserActions": []
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "users": {
+              "excludeGroups": [],
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "All resources",
+          "grantControls": {
+            "authenticationStrength": {
+              "displayName": "Example authentication strength",
+              "id": "fa4efa4e-0000-4000-8000-000000101401"
+            },
+            "builtInControls": [
+              "compliantDevice"
+            ],
+            "customAuthenticationFactors": [],
+            "operator": "OR",
+            "termsOfUse": []
+          },
+          "id": "fa4efa4e-0000-4000-8000-000000101411",
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [],
+              "includeUserActions": [
+                "urn:user:registersecurityinfo"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "users": {
+              "excludeGroups": [],
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Register security information",
+          "grantControls": {
+            "authenticationStrength": {
+              "displayName": "Example authentication strength",
+              "id": "fa4efa4e-0000-4000-8000-000000101401"
+            },
+            "builtInControls": [
+              "compliantDevice"
+            ],
+            "customAuthenticationFactors": [],
+            "operator": "OR",
+            "termsOfUse": []
+          },
+          "id": "fa4efa4e-0000-4000-8000-000000101412",
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}

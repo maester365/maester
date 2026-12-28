@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the smart lockout duration in Microsoft Entra password protection is at least the minimum number of seconds, so that a locked-out account stays locked long enough to slow down guessing attacks. When the duration is not stored, Microsoft Entra uses its default of 60 seconds.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.9, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.9, L1)
 
     .EXAMPLE
         Test-MtCisSmartLockoutDuration

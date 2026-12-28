@@ -247,6 +247,14 @@ Connect-Maester -Service Graph, CNT.GoogleWorkspace -ServiceSetting @{ 'CNT.Goog
 Test-MtConnection -Service CNT.GoogleWorkspace
 ```
 
+In builds with the [fix for #2889](https://github.com/maester365/maester/issues/2889), reconnecting clears
+the previous state for that pack service. If the attempt fails, Maester discards any state saved during the
+attempt. Check the settings and run `Connect-Maester` again.
+
+On earlier builds, including Maester 3.0.0, a failed reconnect can leave the previous account active.
+Before switching accounts, clear the service's state with `Clear-MtConnectionState -Service CNT.GoogleWorkspace`.
+This leaves other services connected.
+
 A connector's settings come from `-ServiceSetting`, then from environment variables named
 `MAESTER_<SERVICE>_<SETTING>` (for example `MAESTER_CNT_GOOGLEWORKSPACE_DOMAIN`), then from the config:
 

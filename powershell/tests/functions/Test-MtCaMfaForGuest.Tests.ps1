@@ -200,5 +200,36 @@
       Test-MtCaMfaForGuest | Should -BeFalse
     }
 
+    It 'MFA for All users that excludes GuestsOrExternalUsers in excludeUsers should fail' {
+      $policy = Get-AllUserMfaPolicyNoExcludeGuest
+      $policy.conditions.users | Add-Member -NotePropertyName excludeUsers -NotePropertyValue @('GuestsOrExternalUsers')
+
+      Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+
+      Test-MtCaMfaForGuest | Should -BeFalse
+    }
+
+    It 'MFA for All users that excludes only an emergency access account should pass' {
+      $policy = Get-AllUserMfaPolicyNoExcludeGuest
+      $policy.conditions.users | Add-Member -NotePropertyName excludeUsers -NotePropertyValue @('513f3db2-044c-41be-af14-431bf88a2b3e')
+
+      Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+
+      Test-MtCaMfaForGuest | Should -BeTrue
+    }
+
+    It 'MFA for Guests from selected external tenants only should fail' {
+      $policy = Get-GuestMfaPolicyNoExcludeGuest
+      $policy.conditions.users.includeGuestsOrExternalUsers.externalTenants = [pscustomobject]@{
+        '@odata.type'  = '#microsoft.graph.conditionalAccessEnumeratedExternalTenants'
+        membershipKind = 'enumerated'
+        members        = @('fa4efa4e-0000-4000-8000-0000000c0200')
+      }
+
+      Mock -ModuleName Maester Get-MtConditionalAccessPolicy { return $policy }
+
+      Test-MtCaMfaForGuest | Should -BeFalse
+    }
+
   }
 }

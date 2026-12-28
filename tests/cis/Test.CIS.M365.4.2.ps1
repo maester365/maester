@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the default Microsoft Intune device platform restriction either blocks the platform or blocks personally owned devices for Windows, iOS/iPadOS, macOS, Android Enterprise and Android device administrator.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (4.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (4.2, L1)
 
     .EXAMPLE
         Test-MtCisPersonalDeviceEnrollmentBlocked

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Devices without a compliance policy assigned should be marked "not compliant".
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (4.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (4.1, L1)
 
         The benchmark's audit reads deviceManagement/settings and verifies that secureByDefault is True.
         MT.1054 checks the same setting, so this test runs that check (Test-MtDeviceComplianceSettings).
