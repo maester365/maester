@@ -55,8 +55,12 @@
                 $result.Reason = "the $($result.Name) connection has no API address. Connect with Connect-Maester -Service Azure."
                 break
             }
+            # Connect-Maester keeps the token as a SecureString.
             $token = $connection.AccessToken
-            if ($token -isnot [securestring]) { $token = ConvertTo-SecureString -String ([string]$token) -AsPlainText -Force }
+            if ($token -isnot [securestring]) {
+                $result.Reason = "the $($result.Name) connection's token is not a SecureString. Connect with Connect-Maester -Service Azure."
+                break
+            }
             $result.BaseUri = $address.TrimEnd('/')
             $result.Token = $token
             $result.Connected = $true
