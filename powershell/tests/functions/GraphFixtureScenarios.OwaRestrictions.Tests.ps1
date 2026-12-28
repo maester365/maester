@@ -13,6 +13,16 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
         Pop-Location
     }
 
+    It 'documents the check with a description, an example and its test page' {
+        $path = Join-Path $PSScriptRoot '../../../tests/maester/exchange/Test.MT.9875.ps1'
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
+        $function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+        $help = $function.GetHelpContent()
+        $help.Description | Should -Not -BeNullOrEmpty
+        $help.Examples -join ' ' | Should -Match '\bMT\.9875\b'
+        $help.Links -join ' ' | Should -Match 'https://maester\.dev/docs/tests/MT\.9875\b'
+    }
+
     It '<Case> returns <Expected>' -ForEach @(
         @{ Case = 'office365-read-only'; Expected = 'Passed' }
         @{ Case = 'office365-off'; Setting = 'Off'; Expected = 'Failed' }
@@ -40,7 +50,7 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
         @{ Case = 'either-device'; Grant = 'compliantDevice', 'domainJoinedDevice'; Expected = 'Passed' }
         @{ Case = 'and-mfa'; Grant = 'compliantDevice', 'mfa'; Expected = 'Passed' }
         @{ Case = 'or-mfa'; Grant = 'compliantDevice', 'mfa'; Expected = 'Failed' }
-        @{ Case = 'scoped-grant'; Grant = 'compliantDevice'; Expected = 'Failed' }
+        @{ Case = 'scoped-grant'; Grant = 'compliantDevice'; Expected = 'Investigate' }
         @{ Case = 'custom-off'; Custom = 'Off'; Expected = 'Investigate' }
         @{ Case = 'custom-strict'; Custom = 'ReadOnlyPlusAttachmentsBlocked'; Expected = 'Passed' }
         @{ Case = 'custom-unknown'; Custom = 'FutureValue'; Expected = 'Investigate' }
@@ -57,10 +67,20 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
         @{ Case = 'grant-and-session'; Grant = 'compliantDevice'; Setting = 'Off'; Expected = 'Passed' }
         @{ Case = 'or-strength'; Grant = 'compliantDevice'; Expected = 'Failed' }
         @{ Case = 'grant-platform'; Grant = 'domainJoinedDevice'; Expected = 'Failed' }
-        @{ Case = 'grant-excluded-guest'; Grant = 'domainJoinedDevice'; Expected = 'Failed' }
+        @{ Case = 'grant-excluded-guest'; Grant = 'domainJoinedDevice'; Expected = 'Investigate' }
         @{ Case = 'exchange-server-error'; Expected = 'Error' }
         @{ Case = 'unrelated-app-exclusion'; Expected = 'Passed' }
-        @{ Case = 'plans-denied'; Expected = 'Investigate' }
+        @{ Case = 'plans-denied'; Expected = 'Passed' }
+        @{ Case = 'grant-plans-denied'; Grant = 'compliantDevice'; Setting = 'Off'; Expected = 'Passed' }
+        @{ Case = 'off-plans-denied'; Setting = 'Off'; Expected = 'Investigate' }
+        @{ Case = 'grant-no-default'; Grant = 'compliantDevice'; Expected = 'Passed' }
+        @{ Case = 'empty-exchange'; Expected = 'Investigate' }
+        @{ Case = 'pilot-off'; Setting = 'Off'; Custom = 'ReadOnly'; Expected = 'Investigate' }
+        @{ Case = 'all-off'; Setting = 'Off'; Custom = 'ReadOnly'; Expected = 'Failed' }
+        @{ Case = 'narrow-and-full-off'; Setting = 'Off'; Custom = 'ReadOnlyPlusAttachmentsBlocked'; Expected = 'Failed' }
+        @{ Case = 'excluded-grant-off'; Setting = 'Off'; Expected = 'Investigate' }
+        @{ Case = 'grant-with-two-limits'; Grant = 'compliantDevice'; Expected = 'Failed' }
+        @{ Case = 'excluded-grant-strict'; Expected = 'Passed' }
     ) {
         $fixture = @{ Path = $TestDrive; Scenario = $Case }
         Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $Case) -Recurse
@@ -93,12 +113,12 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
             'exchange-excluded' { $apps.excludeApplications = @($exchange) }
             'suite-excluded' { $apps.includeApplications = @('All'); $apps.excludeApplications = @('Office365') }
             'no-browser' { $conditions.clientAppTypes = @('mobileAppsAndDesktopClients') }
-            { $_ -in 'one-group', 'one-group-off' } { $conditions.users = @{ includeUsers = @(); includeGroups = @($id) } }
+            { $_ -in 'one-group', 'one-group-off', 'pilot-off' } { $conditions.users = @{ includeUsers = @(); includeGroups = @($id) } }
             { $_ -in 'excluded-user', 'scoped-grant' } { $conditions.users.excludeUsers = @($id) }
             'excluded-location' { $conditions.locations = @{ includeLocations = @('All'); excludeLocations = @('AllTrusted') } }
             'device-filter' { $conditions.devices = @{ deviceFilter = @{ mode = 'include'; rule = 'device.operatingSystem -eq "Windows"' } } }
             'risk' { $conditions.signInRiskLevels = @('high') }
-            'narrow-and-full' {
+            { $_ -in 'narrow-and-full', 'narrow-and-full-off' } {
                 $full = $policy | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
                 $full.id = $id
                 $full.displayName = 'All users'
@@ -111,20 +131,34 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
             'registration-only' { $apps.includeApplications = @(); $apps.includeUserActions = @('urn:user:registersecurityinfo') }
             'grant-and-session' { $policy.sessionControls = @{ applicationEnforcedRestrictions = @{ isEnabled = $true } } }
             'or-strength' { $policy.grantControls.authenticationStrength = @{ id = $id } }
+            { $_ -in 'excluded-grant-off', 'excluded-grant-strict' } {
+                $body.value += @{
+                    id = $id; displayName = 'Managed devices'; state = 'enabled'
+                    conditions = @{
+                        users = @{ includeUsers = @('All'); excludeUsers = @('fa4efa4e-0000-4000-8000-000000987503') }
+                        applications = $apps; clientAppTypes = @('all')
+                    }
+                    grantControls = @{ operator = 'OR'; builtInControls = @('compliantDevice') }
+                }
+            }
+            'grant-with-two-limits' {
+                $conditions.users.excludeUsers = @($id)
+                $conditions.platforms = @{ includePlatforms = @('windows') }
+            }
             'grant-platform' { $conditions.platforms = @{ includePlatforms = @('windows') } }
             'grant-excluded-guest' { $conditions.users.excludeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'b2bCollaborationGuest' } }
             'unrelated-app-exclusion' { $apps.excludeApplications = @($id) }
             'and-mfa' { $policy.grantControls.operator = 'AND' }
         }
         $null = New-MtGraphFixture @fixture -Uri 'beta/identity/conditionalAccess/policies' -Response $body
-        if ($Case -in 'graph-denied', 'plans-denied') {
-            $endpoint = if ($Case -eq 'plans-denied') { 'plans' } else { 'policies' }
+        if ($Case -eq 'graph-denied' -or $Case -like '*plans-denied') {
+            $endpoint = if ($Case -like '*plans-denied') { 'plans' } else { 'policies' }
             $null = New-MtGraphFixture @fixture -Uri "beta/identity/conditionalAccess/$endpoint" -StatusCode 403 -Response @{
                 error = @{ code = 'Authorization_RequestDenied'; message = 'Access denied.' }
             }
         }
 
-        $default = @{ Name = 'Renamed default'; IsDefault = $Case -ne 'no-default'; ConditionalAccessPolicy = 'ReadOnly' }
+        $default = @{ Name = 'Renamed default'; IsDefault = $Case -notlike '*no-default'; ConditionalAccessPolicy = 'ReadOnly' }
         if ($Setting) { $default.ConditionalAccessPolicy = $Setting }
         if ($Case -eq 'missing-value') { $default.Remove('ConditionalAccessPolicy') }
         $script:owaPolicies = @(
@@ -137,6 +171,7 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
             if ($Request -ne 'OwaMailboxPolicy') { throw "Unexpected Exchange request $Request" }
             if ($Case -eq 'exchange-server-error') { throw 'Exchange service unavailable (503)' }
             if ($Case -eq 'exchange-denied') { throw [System.UnauthorizedAccessException]::new('Access denied') }
+            if ($Case -eq 'empty-exchange') { return @() }
             $script:owaPolicies
         }
 
@@ -154,7 +189,12 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
         if ($Case -in 'one-group', 'one-group-off', 'excluded-user', 'excluded-location', 'device-filter', 'risk', 'narrow-and-full', 'scoped-grant') {
             $row.ResultDetail.TestResult | Should -Match 'limited scope'
         }
-        if ($Case -eq 'custom-off') {
+        if ($Case -like '*plans-denied') { $row.ResultDetail.TestResult | Should -Match 'plans could not be read' }
+        if ($Case -eq 'grant-no-default') { $row.ResultDetail.TestResult | Should -Match 'default' }
+        if ($Case -in 'excluded-grant-off', 'scoped-grant', 'grant-excluded-guest') {
+            $row.ResultDetail.TestResult | Should -Match 'user exclusions'
+        }
+        if ($Case -in 'custom-off', 'pilot-off') {
             $row.ResultDetail.TestResult | Should -Match 'Pilot'
             $row.ResultDetail.TestResult | Should -Not -Match '\[Pilot\]\(https://example.com\)'
             $row.ResultDetail.TestResult | Should -Match 'assign|mailbox'

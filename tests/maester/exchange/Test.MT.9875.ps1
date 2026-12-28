@@ -2,6 +2,17 @@
     <#
     .SYNOPSIS
     Checks whether Outlook on the web limits attachments when Conditional Access enforces app restrictions.
+
+    .DESCRIPTION
+    Compares enabled Conditional Access policies for Exchange browser sessions with Outlook on the web
+    mailbox policies. A device requirement that blocks unmanaged devices for everyone also satisfies the check.
+    The check reports scope limits without reading individual mailbox assignments.
+
+    .EXAMPLE
+    Invoke-MtTest -Id MT.9875
+
+    .LINK
+    https://maester.dev/docs/tests/MT.9875
     #>
     [MaesterTest(
         Id = 'MT.9875',
@@ -40,6 +51,8 @@
     $targets = 'All', 'Office365', '00000002-0000-0ff1-ce00-000000000000'
     $deviceControls = 'compliantDevice', 'domainJoinedDevice'
     $devicePolicy = $null
+    $deviceWithExclusions = $null
+    $targetsAllUsers = $false
     $sessions = @()
     $uncertain = @()
     $notes = @()
@@ -95,7 +108,11 @@
         }
         if ($limits.Count) { $notes += "$name has limited scope ($($limits -join ', '))." }
         if ($requiresDevice -and -not $limits.Count) { $devicePolicy = $name }
-        if ($session) { $sessions += $name }
+        if ($requiresDevice -and $limits.Count -eq 1 -and $limits[0] -eq 'user exclusions') { $deviceWithExclusions = $name }
+        if ($session) {
+            $sessions += $name
+            if ('All' -in $users.includeUsers) { $targetsAllUsers = $true }
+        }
     }
 
     $defaults = @($mailboxPolicies | Where-Object { $_.IsDefault -eq $true })
@@ -103,13 +120,20 @@
     $unknown = @($mailboxPolicies | Where-Object { [string]$_.ConditionalAccessPolicy -notin ($strict + 'Off') })
     $customOff = @($mailboxPolicies | Where-Object { $_.IsDefault -eq $false -and $_.ConditionalAccessPolicy -eq 'Off' })
     if ($mailboxPolicies.Count -gt 1) { $notes += 'This check does not read individual mailbox assignments.' }
+    $plansUnreadable = [bool](Get-MtSession).CaPlanReadWarning
+    if ($plansUnreadable) { $uncertain += 'Conditional Access policy plans could not be read.' }
     $detail = ($notes + $uncertain) -join ' '
     if ($detail) { $detail = " $detail" }
-    if ((Get-MtSession).CaPlanReadWarning) {
-        Add-MtTestResultDetail -Investigate -Result "Conditional Access policy plans could not be read. Review the effective policies.$detail"
-        return $null
+
+    # A missing plan can add protection, but cannot undo a device requirement already in force.
+    $missingDefault = $defaults.Count -ne 1 -or ($mailboxPolicies | Where-Object { $_.IsDefault -isnot [bool] })
+    if ($devicePolicy -and $mailboxPolicies) {
+        if ($missingDefault) { $detail += ' Exchange did not identify a single default mailbox policy.' }
+        elseif ($unknown.Count) { $detail += ' Exchange returned an unrecognized mailbox policy setting.' }
+        Add-MtTestResultDetail -Result "Well done. $devicePolicy requires a compliant or hybrid joined device for all users accessing Exchange in a browser. Unmanaged devices cannot reach Outlook on the web.$detail"
+        return $true
     }
-    if ($defaults.Count -ne 1 -or ($mailboxPolicies | Where-Object { $_.IsDefault -isnot [bool] })) {
+    if ($missingDefault) {
         Add-MtTestResultDetail -Investigate -Result "Exchange did not identify a single default Outlook on the web mailbox policy.$detail"
         return $null
     }
@@ -120,11 +144,11 @@
     }
 
     $setting = [string]$defaults[0].ConditionalAccessPolicy
-    if ($devicePolicy) {
-        Add-MtTestResultDetail -Result "Well done. $devicePolicy requires a compliant or hybrid joined device for all users accessing Exchange in a browser. Unmanaged devices cannot reach Outlook on the web.$detail"
-        return $true
-    }
     if (-not $sessions.Count) {
+        if ($deviceWithExclusions -and $setting -ne 'Off') {
+            Add-MtTestResultDetail -Investigate -Result "The default policy uses $setting. Check whether users excluded from $deviceWithExclusions can access Outlook on the web from unmanaged devices.$detail"
+            return $null
+        }
         if ($uncertain.Count) {
             Add-MtTestResultDetail -Investigate -Result "The default Outlook on the web policy uses $setting.$detail"
             return $null
@@ -139,6 +163,16 @@
 
     $scope = "App restrictions apply to Exchange browser sessions targeted by $($sessions -join ', ')."
     if ($setting -eq 'Off') {
+        $customStrict = @($mailboxPolicies | Where-Object { $_.IsDefault -eq $false -and $_.ConditionalAccessPolicy -in $strict })
+        if (-not $targetsAllUsers -and $customStrict.Count) {
+            $names = ($customStrict | ForEach-Object { Get-MtSafeMarkdown ($_.Name ?? 'unnamed policy') }) -join ', '
+            Add-MtTestResultDetail -Investigate -Result "$scope The default policy is set to Off. Check whether the targeted users have a restrictive custom mailbox policy ($names).$detail"
+            return $null
+        }
+        if ($deviceWithExclusions -or $plansUnreadable) {
+            Add-MtTestResultDetail -Investigate -Result "$scope The default policy is set to Off. Check whether a device requirement blocks unmanaged access for all targeted users.$detail"
+            return $null
+        }
         Add-MtTestResultDetail -Result "$scope The default Outlook on the web policy has ConditionalAccessPolicy set to Off, so it does not restrict attachment downloads.$detail"
         return $false
     }
