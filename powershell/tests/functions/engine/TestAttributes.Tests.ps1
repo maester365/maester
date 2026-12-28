@@ -945,8 +945,16 @@ Describe 'Rows, Taxonomy and warnings of a run' {
     It 'Selects built-in tests with the typed selectors without a warning about tags' {
         $r = Get-Run 'TypedBuiltIn'
         $selected = @($r.Tests | Where-Object { $_.ReasonCode -ne 'NotSelected' })
-        $selected.Count | Should -Be 30
-        @($selected | Where-Object { $_.Suite -ne 'CISA' -or $_.Product -ne 'entra' }) | Should -HaveCount 0
+        $expected = @(InModuleScope Maester {
+            Get-MtTestCatalog | Where-Object {
+                $_.Suite -eq 'CISA' -and ($_.Product -eq 'entra' -or $_.RelatedProduct -contains 'entra')
+            } | ForEach-Object Id | Sort-Object
+        })
+        $expected | Should -Not -BeNullOrEmpty
+        @($selected.Id | Sort-Object) | Should -Be $expected
+        @($selected | Where-Object {
+            $_.Suite -ne 'CISA' -or ($_.Product -ne 'entra' -and $_.RelatedProduct -notcontains 'entra')
+        }) | Should -HaveCount 0
         @(Get-RunWarning 'TypedBuiltIn' | Where-Object { $_ -like '*Maester 2.x tag*' }) | Should -HaveCount 0
         @($r.Taxonomy.Products.Key) | Should -Contain 'entra'
     }
