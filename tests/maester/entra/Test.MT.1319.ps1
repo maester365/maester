@@ -9,13 +9,13 @@
     and notes when PIM falls back to multifactor authentication because no policy targets the context.
 
     .EXAMPLE
-    Invoke-MtTest -Id MT.9876
+    Invoke-MtTest -Id MT.1319
 
     .LINK
-    https://maester.dev/docs/tests/MT.9876
+    https://maester.dev/docs/tests/MT.1319
     #>
     [MaesterTest(
-        Id                 = 'MT.9876',
+        Id                 = 'MT.1319',
         Title              = 'Authentication contexts required to activate PIM roles should be enforced by Conditional Access.',
         Product            = 'entra',
         Feature            = 'privileged-identity-management',
@@ -171,11 +171,11 @@
                 } catch { $uncertain = $true }
             }
             $users = @($people | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' -and $_.id } | Sort-Object id -Unique)
-            if (!$users.Count -and !$uncertain) {
-                $notes.Add('No user is currently eligible.')
-            } elseif ($roleOnly.Count -eq $enabled.Count -and !$plansUnknown) {
+            if ($roleOnly.Count -eq $enabled.Count -and !$plansUnknown) {
                 $failed = $true
                 $notes.Add('Only roles are targeted. The user does not yet hold the role being activated.')
+            } elseif (!$users.Count -and !$uncertain) {
+                $notes.Add('No user is currently eligible.')
             }
             foreach ($person in $users) {
                 $outcomes = foreach ($policy in $enabled) { & $coverage $policy $person.id }

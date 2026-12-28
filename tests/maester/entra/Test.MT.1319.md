@@ -2,7 +2,7 @@
 
 The order of configuration matters. If no policy targets the context, PIM requires multifactor authentication (MFA) as a fallback. This test passes with a reminder to finish configuring the policy. A disabled or report-only policy can remove that fallback without enforcing the intended control. An eligible user excluded from the policy also loses the fallback. Other sign-in requirements can still apply.
 
-Maester checks each context against standalone policies and policy plan rules. Several enabled policies can cover different eligible users. A policy that targets only the role being activated misses the user at activation time. The table shows the configured controls, which can include a compliant device or an authentication strength. A passing result does not guarantee MFA or a new prompt at each activation.
+Maester checks each context against standalone policies and policy plan rules. Several enabled policies can cover different eligible users. A user does not yet hold the role being activated. If all enabled policies for the context target only roles, MT.1319 fails even when no user is currently eligible. The table shows the configured controls, which can include a compliant device or an authentication strength. A passing result does not guarantee MFA or a new prompt at each activation.
 
 The test reports uncovered users, up to ten per role. It notes exclusions for resolved emergency access accounts and groups configured in `EmergencyAccessAccounts`. A condition such as location, platform, device or risk can limit when a policy applies. Review these cases and incomplete reads unless another policy proves coverage. The test checks Microsoft Entra directory roles only. PIM for Groups and Azure resource roles are outside its scope.
 

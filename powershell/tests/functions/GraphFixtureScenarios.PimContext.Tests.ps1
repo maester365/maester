@@ -15,13 +15,13 @@ Describe 'PIM activation authentication contexts' {
     }
 
     It 'documents the check with a description, an example and its test page' {
-        $path = Join-Path $PSScriptRoot '../../../tests/maester/entra/Test.MT.9876.ps1'
+        $path = Join-Path $PSScriptRoot '../../../tests/maester/entra/Test.MT.1319.ps1'
         $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
         $function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
         $help = $function.GetHelpContent()
         $help.Description | Should -Not -BeNullOrEmpty
-        $help.Examples -join ' ' | Should -Match '\bMT\.9876\b'
-        $help.Links -join ' ' | Should -Match 'https://maester\.dev/docs/tests/MT\.9876\b'
+        $help.Examples -join ' ' | Should -Match '\bMT\.1319\b'
+        $help.Links -join ' ' | Should -Match 'https://maester\.dev/docs/tests/MT\.1319\b'
     }
 
     It 'replays <Scenario> as <Expected>' -ForEach @(
@@ -29,7 +29,7 @@ Describe 'PIM activation authentication contexts' {
         @{ Scenario = 'pim-context-report-only'; Expected = 'Failed'; State = 'report' }
     ) {
         $null = Enable-MtGraphFixture -Path $script:fixtures -Mode Replay -Scenario $Scenario
-        $result = Invoke-MtTest -Id MT.9876 -Config @{} -WarningAction SilentlyContinue
+        $result = Invoke-MtTest -Id MT.1319 -Config @{} -WarningAction SilentlyContinue
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $result.Result | Should -Be $Expected
         foreach ($text in 'Example Administrator', 'c1', 'Protect role activation', $State, 'mfa') {
@@ -54,7 +54,7 @@ Describe 'PIM activation authentication contexts' {
         @{ Case = 'group-gap-then-denial'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'group-denial-then-gap'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'no-eligible-users'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
-        @{ Case = 'role-only-no-eligible-users'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
+        @{ Case = 'role-only-no-eligible-users'; Expected = 'Failed'; Detail = 'Only roles are targeted\.' }
         @{ Case = 'empty-eligible-group'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
         @{ Case = 'unreadable-eligible-group'; Expected = 'Investigate' }
         @{ Case = 'report-only-no-eligible-users'; Expected = 'Failed'; Detail = 'report' }
@@ -269,14 +269,14 @@ Describe 'PIM activation authentication contexts' {
         }
         $null = Enable-MtGraphFixture @fixture -Mode Replay
         $config = @{ GlobalSettings = @{ EmergencyAccessAccounts = $accounts } }
-        $result = Invoke-MtTest -Id MT.9876 -Config $config -WarningAction SilentlyContinue
+        $result = Invoke-MtTest -Id MT.1319 -Config $config -WarningAction SilentlyContinue
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $result.Result | Should -Be $Expected
         if ($Reason) { $result.ReasonCode | Should -Be $Reason }
         $message = $result.ResultDetail.TestResult
         if ($Detail) { $message | Should -Match $Detail }
         if ($Case -eq 'terms-of-use') { $message | Should -Not -Match $policy.grantControls.termsOfUse[0] }
-        if ($Case -in 'unreadable-eligibility', 'unreadable-eligible-group') {
+        if ($Case -in 'unreadable-eligibility', 'unreadable-eligible-group', 'role-only-no-eligible-users') {
             $message | Should -Not -Match 'No user is currently eligible\.'
         }
         if ($Case -eq 'escaped-names') {
