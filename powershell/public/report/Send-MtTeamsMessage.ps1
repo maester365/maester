@@ -36,6 +36,7 @@
     [CmdletBinding()]
     param(
         # The Maester test results returned from `Invoke-Pester -PassThru | ConvertTo-MtMaesterResult`
+        # Import-MtMaesterResult must return one result. Combine multiple results with Merge-MtMaesterResult first.
         [Parameter(Mandatory = $true, Position = 0)]
         [psobject] $MaesterResults,
 
@@ -73,6 +74,8 @@
         To do:
         - Add a switch to send the card to a user instead of a channel
     #>
+    $MaesterResults = Resolve-MtReportResult -Result $MaesterResults
+
     if (!$TeamChannelWebhookUri) {
         if (!(Test-MtContext -SendTeamsMessage)) { return }
     } else {
