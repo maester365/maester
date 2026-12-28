@@ -1,0 +1,23 @@
+{
+  "note": "One Private Access application.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/serviceprincipals?$count=true&$filter=tags/any(t:t eq 'IsAccessibleViaZTNAClient') or tags/any(t:t eq 'NetworkAccessQuickAccessApplication')&$select=id,appId,displayName,tags",
+    "key": "GET beta/serviceprincipals?$count=true&$filter=tags/any(t:t eq 'IsAccessibleViaZTNAClient') or tags/any(t:t eq 'NetworkAccessQuickAccessApplication')&$select=id,appId,displayName,tags"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "appId": "fa4efa4e-0000-4000-8000-000000118802",
+          "displayName": "Private access test",
+          "id": "fa4efa4e-0000-4000-8000-000000118801",
+          "tags": [
+            "IsAccessibleViaZTNAClient"
+          ]
+        }
+      ]
+    }
+  }
+}

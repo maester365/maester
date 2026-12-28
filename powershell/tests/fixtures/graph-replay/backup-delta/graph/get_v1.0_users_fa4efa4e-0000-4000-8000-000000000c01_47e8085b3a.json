@@ -1,0 +1,18 @@
+{
+  "note": "Backup delta, incremental read: a changed user read again by its id, with no manager now.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000c01?$expand=manager($select=id)&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000c01?$expand=manager($select=id)&$select=id,userPrincipalName,displayName,onPremisesSyncEnabled"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(id,userPrincipalName,displayName,onPremisesSyncEnabled,manager(id))/$entity",
+      "displayName": "Adele",
+      "id": "fa4efa4e-0000-4000-8000-000000000c01",
+      "onPremisesSyncEnabled": null,
+      "userPrincipalName": "adele@contoso.example"
+    }
+  }
+}

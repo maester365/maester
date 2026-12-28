@@ -1,30 +1,46 @@
-The SharePoint allow list or block list decides which external domains can receive shared content. Without a domain list, a user can share SharePoint files and sites with any external domain, including domains that the organization does not trust or that an attacker controls, which makes it an easy route for sending data out of the tenant.
+7.2.6 (L1) Ensure link sharing is restricted in SharePoint and OneDrive
 
-Limiting external sharing to an allow list of approved domains keeps shared content with partners you have agreed to work with. Sharing with other domains is blocked until the domain is added to the list. The domain list applies to sharing with named guests, not to Anyone links, so turn off Anyone links as well (CIS 7.2.3) if content must stay with approved partners. Agree the list of partner domains with the teams that share content before you turn the restriction on.
+This setting sets the default link type that a user will see when sharing content in OneDrive or SharePoint. It does not restrict or exclude any other options. The recommended state is **Specific people (only the people the user specifies) or Only people in your organization** (more restrictive).
 
-When using Entra B2B integration, review any custom SharePoint and OneDrive domain restrictions and decide whether to move them to the Microsoft Entra B2B Allow/Deny list. This test checks the SharePoint restriction only; it does not verify the Entra list, which can also affect Teams and Microsoft 365 Groups.
+## Rationale
 
-#### Remediation action
+By defaulting to specific people, the user will first need to consider whether or not the content being shared should be accessible by the entire organization versus select individuals. This aids in reinforcing the concept of least privilege.
 
-1. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
-2. Go to **Policies** > **Sharing**.
-3. Expand **More external sharing settings**.
-4. Select **Limit external sharing by domain**, then select **Allow only specific domains**.
-5. Add the approved domains and select **Save**.
+## Impact
 
-To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run the following, replacing the example domains with your approved domains:
+Changing the default sharing link type influences the user experience when sharing files and folders in SharePoint and OneDrive. The configured default option will appear pre-selected in the sharing dialog, guiding users toward the organization's preferred sharing method.
+
+**October 2026 service change:** Microsoft is retiring SharePoint one-time passcode (OTP) authentication for commercial tenants. As retirement reaches a tenant, external users without a matching Microsoft Entra B2B guest account can lose access to previously shared **Specific people** links. Changing the default link type affects new links; it does not repair access to existing links. To restore access, create a matching guest account or share or reshare at least one item or site with that person. Microsoft Entra B2B email OTP remains supported.
+
+## Remediation
+
+1. Navigate to [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+2. Click to expand **Policies** > **Sharing**.
+3. Scroll to **File and folder links.**
+4. Set **Choose the type of link that's selected by default when users share files and folders in SharePoint and OneDrive to Specific people (only the people the user specifies) or Only people in your organization.**
+
+### PowerShell
+
+1. Connect to SharePoint Online using `Connect-SPOService`
+2. Run the following command:
 
 ```powershell
-Set-PnPTenant -SharingDomainRestrictionMode AllowList -SharingAllowedDomainList 'partner.example.com contoso.example.org'
+Set-SPOTenant -DefaultSharingLinkType Direct
 ```
 
-#### Related links
+1. Or, to set a more restrictive state:
 
-* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
-* [Restrict sharing of SharePoint and OneDrive content by domain](https://learn.microsoft.com/sharepoint/restricted-domains-sharing)
-* [Microsoft Entra B2B integration for SharePoint and OneDrive](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
-* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 7.2.6](https://www.cisecurity.org/benchmark/microsoft_365)
+```powershell
+Set-SPOTenant -DefaultSharingLinkType Internal
+```
+
+>Default Value: Only people in your organization (Internal)
+
+## Related Links
+
+* [Set-SPOTenant](https://learn.microsoft.com/powershell/module/microsoft.online.sharepoint.powershell/set-spotenant?view=sharepoint-ps)
+* [Microsoft Entra B2B integration and SharePoint OTP retirement](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.6](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

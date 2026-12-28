@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the Exchange Online organisation configuration and passes when RejectDirectSend is true, so that unauthenticated messages to your own domain over the MX endpoint that claim to come from internal senders are rejected.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.5.5, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.5.5, L2)
 
     .EXAMPLE
         Test-MtCisDirectSendRejected

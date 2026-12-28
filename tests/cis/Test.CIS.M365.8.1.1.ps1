@@ -6,7 +6,7 @@
     .DESCRIPTION
     Checks that the third-party cloud storage services in the Global Teams client configuration are turned off,
     except those the organization has approved.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.1.1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.1.1, L2)
 
     .EXAMPLE
     Test-MtCisThirdPartyFileSharing
@@ -47,7 +47,7 @@
 
     Write-Verbose 'Test-MtCisThirdPartyFileSharing: Checking that only approved third-party cloud storage services are turned on in Teams'
 
-    $clientConfig = Get-CsTeamsClientConfiguration -Identity Global
+    $clientConfig = Invoke-MtTeamsCommand -Command Get-CsTeamsClientConfiguration -Identity Global
     if ($null -eq $clientConfig) {
         Add-MtTestResultDetail -Result 'The Global Teams client configuration was not returned, so the third-party cloud storage settings could not be confirmed.'
         return $false

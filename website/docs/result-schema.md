@@ -92,7 +92,7 @@ gives the names, so a report can show them without the Maester module:
 
 ```json
 "Frameworks": [
-  { "Key": "cis-m365", "Name": "CIS Microsoft 365 Foundations Benchmark", "Version": "7.0.0",
+  { "Key": "cis-m365", "Name": "CIS Microsoft 365 Foundations Benchmark", "Version": "8.0.0",
     "Url": "https://www.cisecurity.org/benchmark/microsoft_365", "Complete": true,
     "Requirements": [{ "Id": "1.1.1", "Level": "L1", "Profile": ["E3 Level 1"] }] }
 ]
@@ -159,8 +159,8 @@ first, for example `maester-config.json, custom/maester-config.json`, `-Config`,
 found.
 
 When the run has native tests, `MaesterConfig.TestSettings` lists one row per test in the run: `Id`, `Title`, the
-effective `Severity`, `DefaultSeverity` (the attribute's, for built-in tests), and any other keys you set for that
-test. This keeps the report's configuration page complete now that the module no longer ships a row per test.
+effective `Severity`, `DefaultSeverity` (the attribute's, for built-in tests), `SeverityFromConfig` (whether your
+configuration set the severity), and any other keys you set for that test. This keeps the report's configuration page complete now that the module no longer ships a row per test.
 
 ### Top-level Result
 
@@ -249,7 +249,7 @@ about each requirement (see
 first `Control` value of the test that names a requirement in a framework file, with what the file says about it:
 
 ```json
-"Benchmark": { "Framework": "cis-m365", "Version": "7.0.0", "Requirement": "1.1.1",
+"Benchmark": { "Framework": "cis-m365", "Version": "8.0.0", "Requirement": "1.1.1",
                "Level": "L1", "Profile": ["E3 Level 1"] }
 ```
 

@@ -1,31 +1,39 @@
-Guests who sign in with a one-time verification code prove access by reading an email sent to their address. If the verification is not repeated for a long time, a guest whose mailbox or account has been compromised keeps access to shared SharePoint content without a new check.
+7.2.10 (L1) Ensure the SharePoint default sharing link permission is set
 
-Requiring guests to verify again every 15 days or less limits how long a stale or compromised guest account keeps working. Guests sign in again with a new code each time, which is a small extra step for them.
+This setting configures the permission that is selected by default for sharing link from a SharePoint site.
 
-#### Remediation action
+The recommended state is **View**.
 
-1. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
-2. Go to **Policies** > **Sharing**.
-3. Expand **More external sharing settings**.
-4. Select **People who use a verification code must reauthenticate after this many days** and enter **15** or fewer.
-5. Select **Save**.
+## Rationale
 
-In commercial tenants, Microsoft Entra B2B integration is enabled by default for new external sharing, and Entra guest settings take precedence over these SharePoint values for new guests. Microsoft began retiring SharePoint OTP for commercial tenants in October 2026; Microsoft Entra B2B email OTP remains supported. This test still audits the SharePoint values specified by CIS 7.2.10 and does not check the Entra B2B authentication or reauthentication policy. See CIS 5.2.3.7 for the recommended Email OTP configuration.
+Setting the view permission as the default ensures that users must deliberately select the edit permission when sharing a link. This approach reduces the risk of unintentionally granting edit privileges to a resource that only requires read access, supporting the principle of least privilege.
 
-To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run:
+## Impact
+
+Not applicable.
+
+## Remediation
+
+1. Navigate to [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+2. Click to expand **Policies** > **Sharing**.
+3. Scroll to **File and folder links.**
+4. Ensure **Choose the permission that's selected by default for sharing links** is set to **View**.
+
+### PowerShell
+
+1. Connect to SharePoint Online using `Connect-SPOService`
+2. Run the following command:
 
 ```powershell
-Set-PnPTenant -EmailAttestationRequired $true -EmailAttestationReAuthDays 15
+Set-SPOTenant -DefaultLinkPermission View
 ```
 
-#### Related links
+>Default Value: DefaultLinkPermission : Edit
 
-* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
-* [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off)
-* [Email one-time passcode authentication for B2B guest users](https://learn.microsoft.com/entra/external-id/one-time-passcode)
-* [Microsoft Entra B2B integration and SharePoint OTP retirement](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
-* [Set-PnPTenant](https://pnp.github.io/powershell/cmdlets/Set-PnPTenant.html)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 7.2.10](https://www.cisecurity.org/benchmark/microsoft_365)
+## Related Links
+
+* [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off#file-and-folder-links)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.10](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

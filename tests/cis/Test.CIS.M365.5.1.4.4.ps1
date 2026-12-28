@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the device registration policy and passes when the users who become local administrators on a device they join to Microsoft Entra ID are limited to selected users or groups, or to none.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.4.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.4.4, L1)
 
     .EXAMPLE
         Test-MtCisLocalAdminAssignmentLimited

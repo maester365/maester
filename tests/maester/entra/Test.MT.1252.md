@@ -4,6 +4,8 @@ Permissions granted in Exchange Online and in Microsoft Entra ID add together. I
 
 This test fails when an app holds a permission through a scoped Exchange RBAC for Applications assignment and the same or a broader permission through a tenant-wide Microsoft Graph grant.
 
+A Microsoft Graph app role assignment on an app with a scoped Exchange assignment, whose role Microsoft Graph does not define, is listed under **App Role Assignments Not Evaluated**. When nothing else fails, the result is marked for investigation instead of passing, and `Test-MtExoAppRbacOverlap` returns `$null`, so NUnit/JUnit exports ignore it instead of reporting a pass.
+
 If an Application Access Policy with `RestrictAccess` limits the app's Entra grant, and the policy supports that permission, the Entra grant no longer covers every mailbox. Those apps are listed for review instead of failed. The remediation below applies to failed apps.
 
 #### Remediation action

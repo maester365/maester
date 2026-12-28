@@ -1,0 +1,18 @@
+[
+  {
+    "type": "entra/authorization-policy",
+    "key": "",
+    "object": {
+      "id": "authorizationPolicy",
+      "displayName": "Authorization Policy",
+      "allowInvitesFrom": "adminsAndGuestInviters",
+      "allowedToSignUpEmailBasedSubscriptions": false,
+      "blockMsolPowerShell": true,
+      "defaultUserRolePermissions": {
+        "allowedToCreateApps": false,
+        "allowedToCreateSecurityGroups": false,
+        "allowedToReadOtherUsers": true
+      }
+    }
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "objects": [
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a001",
+        "displayName": "Break Glass One",
+        "userPrincipalName": "break.glass.one@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Break Glass Two",
+        "userPrincipalName": "break.glass.two@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a003",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a003",
+        "displayName": "Identity Admin",
+        "userPrincipalName": "identity.admin@contoso.example"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "method": "POST",
+      "path": "^/groups$",
+      "status": 400,
+      "times": 0,
+      "body": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "Another object with the same value for property mailNickname already exists."
+        }
+      }
+    }
+  ]
+}

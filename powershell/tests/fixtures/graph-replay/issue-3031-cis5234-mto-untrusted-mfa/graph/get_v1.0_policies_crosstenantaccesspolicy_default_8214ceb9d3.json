@@ -1,0 +1,16 @@
+{
+  "note": "Default cross-tenant access policy.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/crosstenantaccesspolicy/default",
+    "key": "GET v1.0/policies/crosstenantaccesspolicy/default"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "inboundTrust": {
+        "isMfaAccepted": true
+      }
+    }
+  }
+}

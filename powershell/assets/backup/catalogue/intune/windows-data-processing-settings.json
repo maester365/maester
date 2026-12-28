@@ -1,0 +1,48 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "intune/windows-data-processing-settings",
+  "displayName": "Windows data processing settings",
+  "service": "intune",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/deviceManagement/dataProcessorServiceForWindowsFeaturesOnboarding",
+    "singleton": true,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "DeviceManagementConfiguration.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": {
+      "method": "PATCH",
+      "path": "/deviceManagement/dataProcessorServiceForWindowsFeaturesOnboarding"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "IntuneWindowsDataProcessingSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp",
+    "maester"
+  ]
+}

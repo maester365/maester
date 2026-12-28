@@ -1,0 +1,62 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "global-secure-access/filtering-policy",
+  "displayName": "Filtering policy",
+  "service": "global-secure-access",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/networkAccess/filteringPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "name",
+  "children": [
+    {
+      "property": "policyRules",
+      "path": "/networkAccess/filteringPolicies/{id}/policyRules",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "NetworkAccess.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/networkAccess/filteringPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/networkAccess/filteringPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADFilteringPolicy",
+    "AADFilteringPolicyRule"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

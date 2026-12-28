@@ -27,6 +27,19 @@
 
     Get all users with a display name of "John Doe" and return the first 10 results.
 
+    .Example
+    $link = $null
+    $groups = Invoke-MtGraphRequest -RelativeUri 'groups/delta' -Select 'displayName', 'members' -OutputType Json -DeltaLink ([ref] $link)
+
+    Reads every group with its members (members@delta) through a delta query, following every page, and keeps the
+    delta link of the last page in $link, to read only what changed later.
+
+    .Example
+    Invoke-MtGraphRequest -RelativeUri "identity/conditionalAccess/policies" -OutputType Json
+
+    Returns the JSON text of each Conditional Access policy exactly as Microsoft Graph sent it, so a date such as
+    "2026-01-01T00:00:00.1200000Z" keeps its trailing zeros.
+
     .LINK
     https://maester.dev/docs/commands/Invoke-MtGraphRequest
     #>
@@ -80,11 +93,21 @@
         [Parameter(Mandatory = $false)]
         [switch] $DisableCache,
         # The shape of the response. Keep the default (PSObject) unless your code cannot work without another type.
-        # Responses are cached per output type, so a request for Hashtable or PSCustomObject misses the response
-        # that other checks already cached as PSObject and makes its own call to Microsoft Graph.
+        # Responses are cached per output type, so a request for Hashtable, PSCustomObject or Json misses the
+        # response that other checks already cached as PSObject and makes its own call to Microsoft Graph.
+        # Json returns each object as the JSON text Graph sent, one string per item of a collection (after paging,
+        # with -DisablePaging the items of the first page) or the whole object for a single object, even one with a
+        # "value" property of its own. Nothing in it is parsed, so dates and text that looks like a date keep their
+        # exact form. Items carry no @odata.context of their own.
         [Parameter(Mandatory = $false)]
-        [ValidateSet('PSObject', 'PSCustomObject', 'Hashtable')]
-        [string] $OutputType = 'PSObject'
+        [ValidateSet('PSObject', 'PSCustomObject', 'Hashtable', 'Json')]
+        [string] $OutputType = 'PSObject',
+        # A reference to a variable that receives the @odata.deltaLink of the last page of a delta query (such as
+        # groups/delta), or $null when the response has none. Pass it as -DeltaLink ([ref] $link). Paging is followed
+        # as for any request, and the response is cached like any other: a delta link names its own state token, so
+        # reading it again in the session is answered from the cache with the same changes and the same delta link.
+        [Parameter(Mandatory = $false)]
+        [ref] $DeltaLink
     )
 
     begin {
@@ -123,6 +146,9 @@
         }
         # Exposed for callers that read the session value; no longer used to route requests.
         $__MtSession.GraphBaseUri = $GraphBaseUri
+
+        # No delta link until a response gives one, so a caller never reads one left from an earlier call.
+        if ($DeltaLink) { $DeltaLink.Value = $null }
 
         # Responses are cached in the shape they were requested in, so a Hashtable response is never served to a
         # caller that asked for PSObject, or the other way round. The suffix starts with "_[" so the affected-object
@@ -197,21 +223,31 @@
         }
 
         function Format-Result ($results, $RawOutput) {
+            if ($OutputType -eq 'Json') {
+                # ConvertFrom-MtGraphJsonResponse gave a collection as an object whose value holds the text of each
+                # item, and a single object as its text. The items are written as they are, with no @odata.context.
+                if ($results -is [string]) { Write-Output $results }
+                elseif ($null -ne $results) { foreach ($item in @($results.value)) { Write-Output $item } }
+                return
+            }
             # Check if 'value' property exists (not just truthy) to handle empty arrays
             $hasValueProperty = $null -ne $results -and $results.PSObject.Properties.Match('value').Count -gt 0
             if (!$RawOutput -and $hasValueProperty) {
                 $dataContextName = '@odata.context'
                 foreach ($result in $results.value) {
+                    $outputResult = $result
                     if ($result -is [hashtable]) {
                         if (!$result.ContainsKey($dataContextName)) {
-                            $result.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
+                            $outputResult = $result.Clone()
+                            $outputResult.Add($dataContextName, ('{0}/$entity' -f $results.'@odata.context'))
                         }
                     } else {
-                        if (![bool]$results.PSObject.Properties[$dataContextName]) {
-                            $result | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
+                        if (!$result.PSObject.Properties[$dataContextName]) {
+                            $outputResult = $result.PSObject.Copy()
+                            $outputResult | Add-Member -MemberType NoteProperty -Name $dataContextName -Value ('{0}/$entity' -f $results.'@odata.context')
                         }
                     }
-                    Write-Output $result
+                    Write-Output $outputResult
                 }
             } else { Write-Output $results }
         }
@@ -225,7 +261,10 @@
                 # The "skipToken" are in rare cases not unique, so when it is processed, we can end up in a caching loop. By updating the cache with the original uri with the final result, we workaround this issue and have a faster cache.
                 $resultList = New-Object -TypeName System.Collections.ArrayList
                 $resultList.AddRange(@($results.value))
+                # A Maester Backup run shows how far the read of a large list has got (Update-MtBackupView).
+                $pageCount = if ($script:__MtBackupView) { Get-ObjectProperty $results '@odata.count' } else { $null }
                 do {
+                    if ($script:__MtBackupView -and -not ($__MtSession.RunEvents -and $__MtSession.RunEvents.Sending)) { Update-MtBackupView -Read $resultList.Count -ReadTotal $pageCount }
                     $results = Invoke-MtGraphRequestCache -Method $($Method) -Uri $results.'@odata.nextLink' -Headers $requestHeaders -OutputType $OutputType -DisableCache # Do not use cache as "skipTokens" is not always unique in large datasets and we may end with a loop
                     $resultList.AddRange(@($results.value))
                 } while (Get-ObjectProperty $results '@odata.nextLink')
@@ -234,6 +273,11 @@
                 if (!$DisableCache -and $CacheKey) {
                     $__MtSession.GraphCache[$CacheKey] = $results
                 }
+            }
+            # The last page of a delta query carries the link to read the next changes from.
+            if ($DeltaLink) {
+                $link = if ($results -and $results -isnot [string]) { Get-ObjectProperty $results '@odata.deltaLink' }
+                $DeltaLink.Value = if ($link) { [string]$link } else { $null }
             }
             Format-Result $results $DisablePaging
         }
@@ -260,7 +304,12 @@
                         $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
                     }
                 }
-            } elseif ($QueryParameters) { [hashtable] $finalQueryParameters = $QueryParameters }
+            } elseif ($QueryParameters) {
+                [hashtable] $finalQueryParameters = @{}
+                foreach ($ParameterName in $QueryParameters.Keys) {
+                    $finalQueryParameters[$ParameterName] = $QueryParameters[$ParameterName]
+                }
+            }
             else { [hashtable] $finalQueryParameters = @{ } }
             if ($Select) { $finalQueryParameters['$select'] = $Select -join ',' }
             if ($Filter) { $finalQueryParameters['$filter'] = $Filter }

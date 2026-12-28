@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/entitlement-management-access-package",
+  "displayName": "Entitlement management access package",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/entitlementManagement/accessPackages",
+    "singleton": false,
+    "select": null,
+    "expand": [
+      "accessPackageResourceRoleScopes($expand=accessPackageResourceRole,accessPackageResourceScope)"
+    ],
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "EntitlementManagement.Read.All"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/accesspackage?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/entitlementManagement/accessPackages"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/entitlementManagement/accessPackages/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADEntitlementManagementAccessPackage"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "entraexporter",
+    "maester"
+  ]
+}

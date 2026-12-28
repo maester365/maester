@@ -217,7 +217,14 @@
         Write-Verbose ( $ConditionalAccessWhatIfBodyParameter | ConvertTo-Json -Depth 99 -Compress )
 
         try {
-            $ConditionalAccessWhatIfResult = Invoke-MtGraphTransport -Method POST -Uri '/beta/identity/conditionalAccess/evaluate' -OutputType PSObject -Body ( $ConditionalAccessWhatIfBodyParameter | ConvertTo-Json -Depth 99 -Compress ) | Select-Object -ExpandProperty value
+            $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
+            $answered = $false
+            try {
+                $ConditionalAccessWhatIfResult = Invoke-MtGraphTransport -Method POST -Uri '/beta/identity/conditionalAccess/evaluate' -OutputType PSObject -Body ( $ConditionalAccessWhatIfBodyParameter | ConvertTo-Json -Depth 99 -Compress ) | Select-Object -ExpandProperty value
+                $answered = $true
+            } finally {
+                if ($requestClock) { Send-MtRunRequestEvent -Service Graph -Method POST -Path '/beta/identity/conditionalAccess/evaluate' -Status $(if ($answered) { 200 }) -Failed:(-not $answered) -Clock $requestClock }
+            }
             # Filter out policies that do not apply
             if (!$AllResults) {
                 $ConditionalAccessWhatIfResult = $ConditionalAccessWhatIfResult | Where-Object { $_.policyApplies -eq $true }

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the default Outlook on the web mailbox policy does not let all users create shared Bookings mailboxes, or that Microsoft Bookings is disabled for the whole organisation.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (1.3.9, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.3.9, L1)
 
     .EXAMPLE
         Test-MtCisSharedBookingsRestricted

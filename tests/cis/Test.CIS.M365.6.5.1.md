@@ -23,7 +23,7 @@ To enable modern authentication with PowerShell:
 * [Microsoft 365 admin center - Modern authentication](https://admin.microsoft.com/#/Settings/Services/:/Settings/L1/ModernAuthentication)
 * [Enable or disable modern authentication for Outlook in Exchange Online](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/enable-or-disable-modern-authentication-in-exchange-online)
 * [Set-OrganizationConfig](https://learn.microsoft.com/powershell/module/exchange/set-organizationconfig)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 6.5.1](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 6.5.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

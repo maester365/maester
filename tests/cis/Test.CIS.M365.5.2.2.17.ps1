@@ -4,8 +4,8 @@
         Checks that a Conditional Access policy blocks the authentication transfer flow for all users.
 
     .DESCRIPTION
-        Checks that at least one enabled Conditional Access policy blocks authentication transfer for all users and all cloud apps. Authentication transfer lets a session on one device be handed to another, for example by QR code, without a new sign-in.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.17, L1)
+        Checks that at least one enabled Conditional Access policy blocks authentication transfer for all users and all resources, with no application excluded. Authentication transfer lets a session on one device be handed to another, for example by QR code, without a new sign-in.
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.17, L1)
 
     .EXAMPLE
         Test-MtCisBlockAuthenticationTransfer
@@ -43,7 +43,7 @@
 
     $report = foreach ($policy in $candidates) {
         $methods = @((@($policy.conditions.authenticationFlows.transferMethods) -join ',') -split ',' | ForEach-Object { $_.Trim() })
-        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition AuthenticationFlows)
+        $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition AuthenticationFlows -ApplicationExclusion Fail)
         $grantProblems = @(Get-MtCisConditionalAccessGrantProblem -Policy $policy)
         $checks = [ordered]@{
             'Scope covers the required users and apps' = $problems.Count -eq 0
@@ -56,16 +56,16 @@
         $details = @($problems) + @($grantProblems)
         $failedText = $failed -join ', '
         if ($details.Count -gt 0) { $failedText += " ($($details -join '; '))" }
-        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; Failed = $failedText; Pass = $failed.Count -eq 0 }
+        [pscustomobject]@{ Name = $policy.displayName; State = $policy.state; UserExclusions = (Get-MtCisConditionalAccessUserExclusion -Policy $policy); Failed = $failedText; Pass = $failed.Count -eq 0 }
     }
     $testResult = @($report | Where-Object { $_.Pass }).Count -gt 0
     $passText = 'An enabled Conditional Access policy blocks authentication transfer for all users.'
     $failText = if ($candidates.Count -eq 0) { 'No Conditional Access policy that targets authentication transfer was found.' } else { 'No enabled Conditional Access policy blocks authentication transfer for all users.' }
 
-    $resultMd = "| Policy | State | Failed checks | Result |`n"
-    $resultMd += "| --- | --- | --- | --- |`n"
+    $resultMd = "| Policy | State | Excluded users and groups | Failed checks | Result |`n"
+    $resultMd += "| --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $resultMd += "| $(Get-MtSafeMarkdown $row.Name) | $($row.State) | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
     }
 
     if ($testResult) {

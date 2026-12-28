@@ -1,0 +1,49 @@
+{
+  "note": "Backup delta, full read: the first page of /groups/delta with members and owners inline (Device admins has no owners, so owners@delta is left out).",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/delta?$select=id,displayName,securityEnabled,onPremisesSyncEnabled,members,owners",
+    "key": "GET v1.0/groups/delta?$select=id,displayName,securityEnabled,onPremisesSyncEnabled,members,owners"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups",
+      "@odata.nextLink": "https://graph.microsoft.com/v1.0/groups/delta?$skiptoken=fa4efa4e-groups-page-2",
+      "value": [
+        {
+          "displayName": "All staff",
+          "id": "fa4efa4e-0000-4000-8000-00000000a001",
+          "members@delta": [
+            {
+              "@odata.type": "#microsoft.graph.user",
+              "id": "fa4efa4e-0000-4000-8000-000000000c03"
+            },
+            {
+              "@odata.type": "#microsoft.graph.user",
+              "id": "fa4efa4e-0000-4000-8000-000000000c01"
+            }
+          ],
+          "owners@delta": [
+            {
+              "@odata.type": "#microsoft.graph.user",
+              "id": "fa4efa4e-0000-4000-8000-000000000c01"
+            }
+          ],
+          "securityEnabled": true
+        },
+        {
+          "displayName": "Device admins",
+          "id": "fa4efa4e-0000-4000-8000-00000000a002",
+          "members@delta": [
+            {
+              "@odata.type": "#microsoft.graph.servicePrincipal",
+              "id": "fa4efa4e-0000-4000-8000-000000000e01"
+            }
+          ],
+          "securityEnabled": true
+        }
+      ]
+    }
+  }
+}

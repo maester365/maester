@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Sending domains must publish an SPF record that ends with -all or ~all, directly or through a redirect. Domains listed in the ParkedDomains parameter must publish v=spf1 -all, which denies all senders. Every other domain gets the sending-domain audit. Domains in the onmicrosoft.com namespace are excluded because Microsoft manages their SPF.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.8, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.8, L1)
 
     .EXAMPLE
         Test-MtCisSpfRecordsPublished

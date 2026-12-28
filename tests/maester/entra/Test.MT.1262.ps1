@@ -31,7 +31,7 @@
         Cloud = ('Commercial', 'GCC', 'GCCHigh', 'DoD'),
         Service = 'Graph',
         License = 'AAD_WRKLDID_P1',
-        Permission = ('Graph:Scope:IdentityRiskyServicePrincipal.Read.All', 'Graph:Scope:RoleManagement.Read.Directory|Graph:Scope:RoleManagement.Read.All'),
+        Permission = ('Graph:Scope:IdentityRiskyServicePrincipal.Read.All', 'Graph:Scope:RoleManagement.Read.Directory|Graph:Scope:RoleManagement.Read.All', 'Graph:Scope:GroupMember.Read.All|Graph:Scope:Directory.Read.All', 'Graph:Scope:Application.Read.All|Graph:Scope:Directory.Read.All'),
         Lifecycle = 'Preview',
         Author = 'Dfrank77'
     )]
@@ -41,7 +41,7 @@
 
     # Active, unremediated risk states, same as MT.1260. 'confirmedCompromised' is still unremediated:
     # confirming a service principal compromised does not clear the risk, and the confirmCompromised
-    # API (the documented way to simulate risk for testing) lands service principals in this state.
+    # API lands service principals in this state.
     $UnremediatedStates = @('atRisk', 'confirmedCompromised')
 
     Write-Verbose 'Reading high-risk service principals from Entra ID Protection.'
@@ -54,7 +54,7 @@
                 -Select @('id', 'appId', 'displayName', 'servicePrincipalType', 'riskLevel', 'riskState', 'riskDetail', 'riskLastUpdatedDateTime')
         )
     } catch {
-        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+        if ($_.Exception.Message -match '(?i)403|Forbidden|Authorization_RequestDenied') {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return $null
         }
@@ -82,37 +82,14 @@
     $PrivilegedRolesBySp = @{}
     $RoleNote = ''
     try {
-        $RoleDefinitions = @(
-            Invoke-MtGraphRequest -ApiVersion 'v1.0' `
-                -RelativeUri 'roleManagement/directory/roleDefinitions' `
-                -Select @('id', 'displayName')
-        )
-        $RoleDefLookup = @{}
-        foreach ($Def in $RoleDefinitions) { $RoleDefLookup[[string]$Def.id] = $Def }
-
-        # Same properties as MT.1209, MT.1210 and MT.1260 so the active assignments come from the Graph cache.
-        $RoleAssignmentResult = Get-MtDirectoryRoleAssignment -Select @('id', 'principalId', 'roleDefinitionId', 'directoryScopeId')
-        if (!$RoleAssignmentResult.EligibleChecked) {
+        $PrivilegedResult = Get-MtPrincipalPrivilegedRole -PrincipalId @($Unremediated | ForEach-Object { [string]$_.id }) -ServicePrincipal
+        $PrivilegedRolesBySp = $PrivilegedResult.RolesByPrincipal
+        if (!$PrivilegedResult.EligibleChecked) {
             $RoleNote = "`n`nNote: PIM-eligible role assignments were not checked because they need " +
                 'Microsoft Entra ID P2 or Governance. Only active role assignments were checked.'
         }
-
-        $UnremediatedIds = @{}
-        foreach ($Item in $Unremediated) { $UnremediatedIds[[string]$Item.id] = $true }
-
-        foreach ($Assignment in @($RoleAssignmentResult.Assignments)) {
-            $PrincipalId = [string]$Assignment.principalId
-            if (!$UnremediatedIds.ContainsKey($PrincipalId)) { continue }
-            $RoleDef = $RoleDefLookup[[string]$Assignment.roleDefinitionId]
-            if ($null -eq $RoleDef) { continue }
-            $RoleInfo = Get-MtRoleInfo -RoleName ([string]$RoleDef.displayName -replace '\s', '')
-            if ($null -eq $RoleInfo -or !$RoleInfo.IsPrivileged) { continue }
-            $RoleName = [string]$RoleDef.displayName
-            if ($Assignment.AssignmentType -eq 'Eligible') { $RoleName += ' (eligible)' }
-            if (!$PrivilegedRolesBySp.ContainsKey($PrincipalId)) {
-                $PrivilegedRolesBySp[$PrincipalId] = [System.Collections.Generic.List[string]]::new()
-            }
-            $PrivilegedRolesBySp[$PrincipalId].Add($RoleName)
+        if (!$PrivilegedResult.GroupsChecked) {
+            $RoleNote += "`n`nNote: Role-assignable groups or the service principals' group memberships could not all be read, so privileged roles held through a group may be missing."
         }
     } catch {
         Write-Verbose "Could not read directory role assignments: $($_.Exception.Message)"
@@ -139,9 +116,8 @@
         $Type = Get-MtSafeMarkdown ([string]$Item.servicePrincipalType)
         $State = [string]$Item.riskState
         $Detail = Get-MtSafeMarkdown ([string]$Item.riskDetail)
-        $Updated = if ($Item.riskLastUpdatedDateTime) {
-            ($Item.riskLastUpdatedDateTime -as [datetime]).ToUniversalTime().ToString('yyyy-MM-dd')
-        } else { 'Unknown' }
+        $UpdatedDate = $Item.riskLastUpdatedDateTime -as [datetime]
+        $Updated = if ($UpdatedDate) { $UpdatedDate.ToUniversalTime().ToString('yyyy-MM-dd') } else { 'Unknown' }
         $Roles = if ($PrivilegedRolesBySp.ContainsKey([string]$Item.id)) {
             Get-MtSafeMarkdown ($PrivilegedRolesBySp[[string]$Item.id] -join ', ')
         } else { 'None' }

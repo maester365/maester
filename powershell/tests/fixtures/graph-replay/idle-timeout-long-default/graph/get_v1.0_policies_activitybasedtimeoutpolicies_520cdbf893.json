@@ -1,0 +1,22 @@
+{
+  "note": "The default is 12 hours. An application-specific 15-minute timeout appears first.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/activitybasedtimeoutpolicies",
+    "key": "GET v1.0/policies/activitybasedtimeoutpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "definition": [
+            "{\"ActivityBasedTimeoutPolicy\":{\"Version\":1,\"ApplicationPolicies\":[{\"ApplicationId\":\"fa4efa4e-0000-4000-8000-000000000132\",\"WebSessionIdleTimeout\":\"00:15:00\"},{\"ApplicationId\":\"default\",\"WebSessionIdleTimeout\":\"12:00:00\"}]}}"
+          ],
+          "displayName": "Active policy",
+          "isOrganizationDefault": true
+        }
+      ]
+    }
+  }
+}

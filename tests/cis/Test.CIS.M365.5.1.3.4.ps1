@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the Group.Unified directory setting and passes when it exists and group creation by users is turned off, so that Microsoft 365 groups, and the Teams and SharePoint sites behind them, are created in a controlled way.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.1.3.4, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.3.4, L2)
 
     .EXAMPLE
         Test-MtCisUserCannotCreateM365Group

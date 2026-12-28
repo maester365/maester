@@ -56,12 +56,72 @@
         (Get-MtExo -Request AdminAuditLogConfig).UnifiedAuditLogIngestionEnabled | Should -BeTrue
     }
 
-    It 'Falls back to the unqualified command when no Exchange Online session is connected' {
+    It 'never uses the Security & Compliance audit command without a connected Exchange Online export' {
         Mock -ModuleName Maester Get-ConnectionInformation {
             [PSCustomObject]@{ Name = 'ExchangeOnline_2'; IsEopSession = $true; State = 'Connected'; ModuleName = 'tmpEOP_mttest' }
         }
 
-        (Get-MtExo -Request AdminAuditLogConfig).UnifiedAuditLogIngestionEnabled | Should -BeFalse
+        { Get-MtExo -Request AdminAuditLogConfig } | Should -Throw -ErrorId 'MtExoAuditCommandUnavailable'
+        InModuleScope Maester { $__MtSession.ExoCache.ContainsKey('AdminAuditLogConfig') | Should -BeFalse }
+    }
+
+    It 'skips all three checks when Exchange Online omits the audit command and Security & Compliance exports it' {
+        Mock -ModuleName Maester Get-MgContext {}
+        Mock -ModuleName Maester Test-MtConnection { $Service -contains 'ExchangeOnline' }
+        Mock -ModuleName Maester Get-ConnectionInformation {
+            [PSCustomObject]@{ IsEopSession = $false; State = 'Connected'; ModuleName = 'tmpEXO_restricted_mttest' }
+            [PSCustomObject]@{ IsEopSession = $true; State = 'Connected'; ModuleName = 'tmpEOP_mttest' }
+        }
+
+        $rows = @(Invoke-MtTest -Id 'CIS.M365.3.1.1', 'CISA.MS.SECURITYSUITE.5.1', 'MT.1172' -Config @{})
+        $rows.Count | Should -Be 3
+        foreach ($row in $rows) {
+            $row.Result | Should -Be 'Skipped' -Because $row.Id
+            $row.ResultDetail.TestSkipped | Should -Be 'NotSupported'
+            $row.ResultDetail.TestResult | Should -Match 'Get-AdminAuditLogConfig'
+        }
+    }
+
+    It 'rejects incomplete connection information instead of trusting an unverified audit command' {
+        Mock -ModuleName Maester Get-ConnectionInformation {
+            [PSCustomObject]@{ State = 'Connected'; ModuleName = 'tmpEXO_mttest' }
+        }
+
+        { Get-MtExo -Request AdminAuditLogConfig } | Should -Throw '*connection information*'
+    }
+
+    It 'keeps the REST <Status> error when only Security & Compliance exports the audit command' -ForEach @(
+        @{ Status = 403 }
+        @{ Status = 503 }
+    ) {
+        Mock -ModuleName Maester Test-MtServiceRestUsable { $true }
+        Mock -ModuleName Maester Invoke-MtServiceCommand {
+            $exception = [Exception]::new("REST $Status")
+            $exception | Add-Member -NotePropertyName Response -NotePropertyValue ([pscustomobject]@{ StatusCode = $Status })
+            throw $exception
+        }
+        Mock -ModuleName Maester Get-ConnectionInformation {
+            [PSCustomObject]@{ IsEopSession = $true; State = 'Connected'; ModuleName = 'tmpEOP_mttest' }
+        }
+
+        $caught = { Get-MtExo -Request AdminAuditLogConfig } | Should -Throw "*REST $Status*" -PassThru
+        $caught.Exception.Response.StatusCode | Should -Be $Status
+        InModuleScope Maester { $__MtSession.ExoCache.ContainsKey('AdminAuditLogConfig') | Should -BeFalse }
+    }
+
+    It 'reads and caches the qualified Exchange Online command after a REST failure' {
+        Mock -ModuleName Maester Test-MtServiceRestUsable { $true }
+        Mock -ModuleName Maester Invoke-MtServiceCommand { throw 'REST 503' }
+        Mock -ModuleName Maester Get-ConnectionInformation {
+            [PSCustomObject]@{ IsEopSession = $true; State = 'Connected'; ModuleName = 'tmpEOP_mttest' }
+            [PSCustomObject]@{ IsEopSession = $false; State = 'Connected'; ModuleName = 'tmpEXO_mttest' }
+        }
+
+        $config = Get-MtExo -Request AdminAuditLogConfig -WarningVariable warned -WarningAction SilentlyContinue
+        $config.UnifiedAuditLogIngestionEnabled | Should -BeTrue
+        "$warned" | Should -Match 'REST 503'
+        (Get-MtExo -Request AdminAuditLogConfig).UnifiedAuditLogIngestionEnabled | Should -BeTrue
+        Should -Invoke -ModuleName Maester Invoke-MtServiceCommand -Times 1 -Exactly
     }
 
     It 'Finds a connected Exchange Online module that exports Get-User with IsVIP' {

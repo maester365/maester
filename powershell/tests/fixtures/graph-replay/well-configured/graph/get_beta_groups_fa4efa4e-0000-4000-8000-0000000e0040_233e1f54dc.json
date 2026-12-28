@@ -1,0 +1,21 @@
+{
+  "note": "MT.1109 needs the paged members request when the expanded user has no visible account status.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName",
+    "key": "GET beta/groups/fa4efa4e-0000-4000-8000-0000000e0040?$expand=members($select=id,accountEnabled)&$select=id,displayName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Finance approvers",
+      "id": "fa4efa4e-0000-4000-8000-0000000e0040",
+      "members": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "id": "fa4efa4e-0000-4000-8000-0000000e0072"
+        }
+      ]
+    }
+  }
+}

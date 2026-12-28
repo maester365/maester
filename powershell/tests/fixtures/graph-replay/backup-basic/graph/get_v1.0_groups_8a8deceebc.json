@@ -1,0 +1,23 @@
+{
+  "note": "Backup, directory tier, -CloudUsersAndGroupsOnly: Graph leaves out Device admins, a group synced from on-premises AD.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups?$count=true&$filter=onPremisesSyncEnabled ne true&$select=id,displayName,securityEnabled,renewedDateTime&$top=999",
+    "key": "GET v1.0/groups?$count=true&$filter=onPremisesSyncEnabled ne true&$select=id,displayName,securityEnabled,renewedDateTime&$top=999"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups(id,displayName,securityEnabled,renewedDateTime)",
+      "@odata.count": 1,
+      "value": [
+        {
+          "displayName": "All staff",
+          "id": "fa4efa4e-0000-4000-8000-00000000a001",
+          "renewedDateTime": "2026-01-01T00:00:00Z",
+          "securityEnabled": true
+        }
+      ]
+    }
+  }
+}
