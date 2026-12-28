@@ -5,8 +5,9 @@
 
     .DESCRIPTION
     Audit events give every value as text. Entra writes JSON text ("[\"x\"]", "\"Enabled\"", "{...}"); Intune writes
-    plain text, and <null> for no value. Text that parses as JSON is that JSON (an object, a list, a string, a number,
-    a boolean); <null> and empty text are $null; other text stays text.
+    plain text, and <null> for no value. JSON objects, lists and strings are that value; true and false (and Intune's
+    True and False) are booleans; null, <null> and empty text are $null. Numbers and other text stay text, because an
+    Intune id such as a scope tag "0" is text in the backed-up object. Strings that look like dates stay text.
 
     .EXAMPLE
     ConvertFrom-MtBackupAuditValue -Value '["fa4efa4e-0000-4000-8000-000000000001"]'
@@ -31,10 +32,8 @@
     if ($text -eq 'false') { return $false }
     if ($text -ceq 'null') { return $null }
     if ($text[0] -in '{', '[', '"') {
-        $fromJson = @{ Depth = 100; NoEnumerate = $true; ErrorAction = 'Stop' }
-        if ((Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $fromJson.DateKind = 'String' }
         try {
-            return , (ConvertFrom-Json -InputObject $text @fromJson)
+            return , (ConvertFrom-MtBackupAuditJsonText -Json $text)
         } catch {
             return $Value
         }

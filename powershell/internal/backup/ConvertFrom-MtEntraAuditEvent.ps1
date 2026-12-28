@@ -47,20 +47,25 @@
     $activity = [string]$AuditEvent.activityDisplayName
     $typeName = $null; $kind = $null; $body = $null; $target = $null
 
-    $service = @($Source.services | Where-Object { [string]$_.loggedByService -eq [string]$AuditEvent.loggedByService })[0]
-    if ($service) {
-        $rule = @($service.rules | Where-Object { $activity.IndexOf([string]$_.activity, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 })[0]
-        if ($rule) {
-            $typeName = [string]$rule.type; $kind = [string]$rule.kind; $body = [string]$rule.body
-            $target = @($targets | Where-Object { [string]$_.type -eq 'Policy' })[0]
-            if (-not $target) { $target = $targets[0] }
-        }
-    }
-    if (-not $typeName -and $KeyObject.Count -gt 0) {
+    # A key object read names the object it follows: that target wins over a policy the same event names, so the event
+    # stays in the key object's history.
+    if ($KeyObject.Count -gt 0) {
         $target = @($targets | Where-Object { $KeyObject -contains [string]$_.id })[0]
         if ($target) {
             $typeName = [string]$Source.keyObjectTypes.([string]$target.type)
             $kind = 'properties'
+        }
+    }
+    if (-not $typeName) {
+        $target = $null
+        $service = @($Source.services | Where-Object { [string]$_.loggedByService -eq [string]$AuditEvent.loggedByService })[0]
+        if ($service) {
+            $rule = @($service.rules | Where-Object { $activity.IndexOf([string]$_.activity, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 })[0]
+            if ($rule) {
+                $typeName = [string]$rule.type; $kind = [string]$rule.kind; $body = [string]$rule.body
+                $target = @($targets | Where-Object { [string]$_.type -eq 'Policy' })[0]
+                if (-not $target) { $target = $targets[0] }
+            }
         }
     }
     if (-not $typeName -or -not $target) { return $null }
