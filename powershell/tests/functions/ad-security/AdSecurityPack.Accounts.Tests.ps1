@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'ADSEC.1001 password not required' {
+Describe 'ADSEC.1001 password not required' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:GetChanges = [guid]'1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
         $script:GetChangesAll = [guid]'1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
@@ -54,7 +54,7 @@ Describe 'ADSEC.1001 password not required' {
     }
 }
 
-Describe 'Accounts and passwords: 1017, 1018, 1019' {
+Describe 'Accounts and passwords: 1017, 1018, 1019' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -179,7 +179,7 @@ Describe 'Accounts and passwords: 1017, 1018, 1019' {
     }
 }
 
-Describe 'Accounts and passwords: 1020, 1021' {
+Describe 'Accounts and passwords: 1020, 1021' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -277,7 +277,7 @@ Describe 'Accounts and passwords: 1020, 1021' {
     }
 }
 
-Describe 'Accounts and passwords: 1022, 1023' {
+Describe 'Accounts and passwords: 1022, 1023' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -339,7 +339,7 @@ Describe 'Accounts and passwords: 1022, 1023' {
     }
 }
 
-Describe 'Accounts and passwords: 1002, 1012' {
+Describe 'Accounts and passwords: 1002, 1012' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -382,7 +382,7 @@ Describe 'Accounts and passwords: 1002, 1012' {
     }
 }
 
-Describe 'Accounts and passwords: 1024' {
+Describe 'Accounts and passwords: 1024' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

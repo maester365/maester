@@ -169,7 +169,7 @@ Describe 'Domain controllers and protocols: 7014, 7015, 7016, 7017' -Skip:(-not 
     }
 }
 
-Describe 'Domain controllers and protocols: 7020' {
+Describe 'Domain controllers and protocols: 7020' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -213,7 +213,7 @@ Describe 'Domain controllers and protocols: 7020' {
     }
 }
 
-Describe 'Domain controllers and protocols: 7021, 7022, 7023' {
+Describe 'Domain controllers and protocols: 7021, 7022, 7023' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -358,7 +358,7 @@ Describe 'Domain controllers and protocols: 7021, 7022, 7023' {
     }
 }
 
-Describe 'Domain controllers and protocols: 7024, 7025, 7027, 7028, 7029, 7030, 7031' {
+Describe 'Domain controllers and protocols: 7024, 7025, 7027, 7028, 7029, 7030, 7031' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -538,7 +538,7 @@ Describe 'Domain controllers and protocols: 7024, 7025, 7027, 7028, 7029, 7030, 
     }
 }
 
-Describe 'Domain controllers and protocols: 7032, 7033, 7034' {
+Describe 'Domain controllers and protocols: 7032, 7033, 7034' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -622,7 +622,7 @@ Describe 'Domain controllers and protocols: 7032, 7033, 7034' {
     }
 }
 
-Describe 'Domain controllers and protocols: 7035' {
+Describe 'Domain controllers and protocols: 7035' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -690,7 +690,7 @@ Describe 'Domain controllers and protocols: 7035' {
     }
 }
 
-Describe 'Domain controllers and protocols: 7023' {
+Describe 'Domain controllers and protocols: 7023' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

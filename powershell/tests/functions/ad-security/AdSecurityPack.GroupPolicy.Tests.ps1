@@ -65,7 +65,7 @@ Describe 'ADSEC.6001 GPO allows LM hashes' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Group Policy: 6002, 6004' {
+Describe 'Group Policy: 6002, 6004' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Helpdesk = "$script:DomainSid-2100"

@@ -54,6 +54,16 @@ Describe 'Get-AdsecSysvolPolicy' -Skip:(-not $IsWindows) {
     }
 }
 
+Describe 'Connect-AdsecLdap on Linux and macOS' -Skip:$IsWindows {
+    It 'says that the pack needs Windows, before it connects or keeps any state' {
+        Mock Get-MtADDomainState { }
+        Mock Set-MtConnectionState { }
+        { Connect-AdsecLdap -Server $script:TestDc01Fqdn } | Should -Throw '*needs Windows*'
+        Should -Invoke Get-MtADDomainState -Times 0 -Exactly
+        Should -Invoke Set-MtConnectionState -Times 0 -Exactly
+    }
+}
+
 Describe 'Flag decoders' {
     It 'names userAccountControl flags' {
         $flags = ConvertFrom-AdsecUserAccountControl -Value 0x10220
@@ -105,7 +115,7 @@ Describe 'Value converters' {
         ConvertFrom-AdsecGeneralizedTime -Value 'garbage' | Should -BeNullOrEmpty
     }
 
-    It 'converts SID and GUID bytes' {
+    It 'converts SID and GUID bytes' -Skip:(-not $IsWindows) {
         $sid = "$script:DomainSid-1105"
         (ConvertTo-AdsecSid -Value (ConvertTo-TestSidBytes -Sid $sid)).Value | Should -Be $sid
         $guid = [guid]::NewGuid()
@@ -139,7 +149,7 @@ Describe 'Value converters' {
     }
 }
 
-Describe 'Security descriptors and ACEs' {
+Describe 'Security descriptors and ACEs' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:GetChangesAll = [guid]'1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
         $script:MemberAttr = [guid]'bf9679c0-0de6-11d0-a285-00aa003049e2'
@@ -271,7 +281,7 @@ Describe 'INI parsing' {
     }
 }
 
-Describe 'Get-AdsecPrivilegedPrincipal' {
+Describe 'Get-AdsecPrivilegedPrincipal' -Skip:(-not $IsWindows) {
     BeforeEach {
         # A fresh ConnectedAt per test, so the per-connection cache never carries over.
         $script:Context = New-TestLdapContext
@@ -391,7 +401,7 @@ Describe 'Get-AdsecPrivilegedPrincipal' {
     }
 }
 
-Describe 'Get-AdsecControlRight' {
+Describe 'Get-AdsecControlRight' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Helpdesk = "$script:DomainSid-2100"
@@ -471,7 +481,7 @@ Describe 'Get-AdsecControlRight' {
     }
 }
 
-Describe 'Get-AdsecControlPrincipal' {
+Describe 'Get-AdsecControlPrincipal' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Helpdesk = "$script:DomainSid-2100"
@@ -546,7 +556,7 @@ Describe 'Get-AdsecControlPrincipal' {
     }
 }
 
-Describe 'AD CS template model' {
+Describe 'AD CS template model' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:DomainUsers = "$script:DomainSid-513"
@@ -728,7 +738,7 @@ Describe 'Change history helpers' {
         Get-AdsecAttributeMetadata -DistinguishedName 'CN=x' | Should -BeNullOrEmpty
     }
 
-    It 'reads a deleted member from Deleted Objects: name, SID and deletion time' {
+    It 'reads a deleted member from Deleted Objects: name, SID and deletion time' -Skip:(-not $IsWindows) {
         Mock Get-AdsecSessionCache { $script:TestCache }
         $script:TestCache = @{}
         Mock Invoke-AdsecLdapSearch -ParameterFilter { $IncludeDeleted } {
@@ -1281,7 +1291,7 @@ Describe 'Get-AdsecCaConfiguration' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Get-AdsecDcGpoOrder' {
+Describe 'Get-AdsecDcGpoOrder' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

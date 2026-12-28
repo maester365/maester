@@ -71,7 +71,7 @@ BeforeAll {
 Describe 'Every check' {
     BeforeEach { Set-TestHealthyDomain }
 
-    It '<Name> (<File>) runs against a healthy domain and returns a result' -ForEach $script:CheckFunctions {
+    It '<Name> (<File>) runs against a healthy domain and returns a result' -Skip:(-not $IsWindows) -ForEach $script:CheckFunctions {
         $result = & $Name
         $result | Should -BeIn @($true, $false, $null)
     }
@@ -83,7 +83,7 @@ Describe 'Every check' {
     }
 }
 
-Describe 'Checks pass on a healthy domain' {
+Describe 'Checks pass on a healthy domain' -Skip:(-not $IsWindows) {
     BeforeEach { Set-TestHealthyDomain }
 
     It '<_> passes' -ForEach @(
@@ -139,7 +139,7 @@ Describe 'Small helpers' {
         Get-AdsecDnBinaryDn -Value 'CN=bob,DC=lab,DC=test' | Should -Be 'CN=bob,DC=lab,DC=test'
     }
 
-    It 'Get-AdsecDnLabel resolves foreign security principals and unescapes names' {
+    It 'Get-AdsecDnLabel resolves foreign security principals and unescapes names' -Skip:(-not $IsWindows) {
         Mock Resolve-AdsecSid { 'Everyone' }
         Get-AdsecDnLabel -DistinguishedName 'CN=S-1-1-0,CN=ForeignSecurityPrincipals,DC=lab,DC=test' | Should -Be 'Everyone'
         Get-AdsecDnLabel -DistinguishedName 'CN=Smith\, John,OU=People,DC=lab,DC=test' | Should -Be 'Smith, John'
@@ -152,7 +152,7 @@ Describe 'Small helpers' {
     }
 }
 
-Describe 'Targeted failures' {
+Describe 'Targeted failures' -Skip:(-not $IsWindows) {
     BeforeEach { Set-TestHealthyDomain }
 
     It '1004 flags an account without pre-authentication and notes it is Tier 0' {

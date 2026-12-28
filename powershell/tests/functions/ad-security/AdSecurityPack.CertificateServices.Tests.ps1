@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'AD CS: 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5010, 5011' {
+Describe 'AD CS: 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5010, 5011' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:DomainUsers = "$script:DomainSid-513"
@@ -348,7 +348,7 @@ Describe 'AD CS: 5017, 5012, 5013, 5014, 5015, 5016' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'AD CS: 5011' {
+Describe 'AD CS: 5011' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

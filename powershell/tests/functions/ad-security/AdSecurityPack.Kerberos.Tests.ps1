@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'Kerberos and delegation: 2013' {
+Describe 'Kerberos and delegation: 2013' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -44,7 +44,7 @@ Describe 'Kerberos and delegation: 2013' {
     }
 }
 
-Describe 'Kerberos and delegation: 2014' {
+Describe 'Kerberos and delegation: 2014' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -109,7 +109,7 @@ Describe 'Kerberos and delegation: 2014' {
     }
 }
 
-Describe 'Kerberos and delegation: 2001' {
+Describe 'Kerberos and delegation: 2001' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

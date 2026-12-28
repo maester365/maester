@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'Trusts: 8004' {
+Describe 'Trusts: 8004' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -68,7 +68,7 @@ Describe 'Trusts: 8004' {
     }
 }
 
-Describe 'Trusts: 8005' {
+Describe 'Trusts: 8005' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

@@ -74,6 +74,9 @@ A credential is never read from the config file.
 `ADSEC.Ldap` is a pack service, so `Connect-Maester -Service All` does not connect it: name it. `Disconnect-Maester`
 disconnects it, and closes any SYSVOL and CIM sessions it opened.
 
+The pack needs Windows, because .NET reads SIDs and access control lists only there. On Linux and macOS,
+`ADSEC.Ldap` reports this instead of connecting, and the pack's checks are not run.
+
 ### How the pack signs in
 
 | What the pack reads | How it connects | Who it signs in as |
@@ -95,7 +98,7 @@ disconnects it, and closes any SYSVOL and CIM sessions it opened.
 | Credential | `-ActiveDirectoryCredential` | `-ServiceSetting @{ 'ADSEC.Ldap' = @{ Credential = $cred } }`, given separately |
 | SYSVOL | Maester's credential (or the current user) over SMB; `smbclient` on Linux and macOS | Current Windows user, then an SMB session with the pack's credential if needed |
 | Servers | PowerShell remoting (WSMan) with Maester's credential; PSWSMan on Linux and macOS | CIM over WinRM, then DCOM, with the pack's credential |
-| Platforms | Windows, Linux and macOS | Windows. SYSVOL and server checks need Windows; the LDAP checks have not been tested elsewhere |
+| Platforms | Windows, Linux and macOS | Windows only. On Linux and macOS `ADSEC.Ldap` does not connect, so the checks are not run |
 
 So that the two sets of results describe the same directory as seen by the same account:
 

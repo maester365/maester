@@ -20,8 +20,8 @@ Invoke-Maester -Pack ADSEC -SkipBuiltIn    # this pack only
 ```
 
 The pack reads the directory over its own LDAP connection, `ADSEC.Ldap`, which uses the domain controller and TLS
-mode that Maester's `ActiveDirectory` connection chose. Connect both in one call. If you give Maester a credential,
-give the pack the same one:
+mode that Maester's `ActiveDirectory` connection chose. It needs Windows. Connect both in one call. If you
+give Maester a credential, give the pack the same one:
 
 ```powershell
 $cred = Get-Credential

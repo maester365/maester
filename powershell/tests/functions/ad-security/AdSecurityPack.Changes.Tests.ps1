@@ -2,7 +2,7 @@
     . $PSScriptRoot/AdSecurityPack.TestHelpers.ps1
 }
 
-Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' {
+Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:Da = "$script:DomainSid-512"
         $script:Now = [datetime]::UtcNow
@@ -216,7 +216,7 @@ Describe 'Change detection: 9001, 9002, 9004, 9005, 9006, 9008, 9010, 9011' {
     }
 }
 
-Describe 'Change detection: 9013, 9014' {
+Describe 'Change detection: 9013, 9014' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -293,7 +293,7 @@ Describe 'Change detection: 9013, 9014' {
     }
 }
 
-Describe 'Change detection: 9015, 9016' {
+Describe 'Change detection: 9015, 9016' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -359,7 +359,7 @@ Describe 'Change detection: 9015, 9016' {
     }
 }
 
-Describe 'Change detection: 9011, 9014' {
+Describe 'Change detection: 9011, 9014' -Skip:(-not $IsWindows) {
     BeforeAll {
         function New-TestModel {
             $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

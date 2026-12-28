@@ -16,8 +16,8 @@
         Connect-Maester -Service ActiveDirectory, ADSEC.Ldap -ActiveDirectoryCredential $cred `
             -ServiceSetting @{ 'ADSEC.Ldap' = @{ Credential = $cred } }
 
-    With a credential, an authenticated SMB session to the server's SYSVOL share is opened too, for the
-    checks that read Group Policy files (Windows only).
+    Needs Windows. With a credential, an authenticated SMB session to the server's SYSVOL share is opened
+    too, for the checks that read Group Policy files.
 
     Settings can also come from Connections."ADSEC.Ldap" in maester-config.json (not the credential) or
     from MAESTER_ADSEC_LDAP_SERVER.
@@ -30,6 +30,11 @@
         # The domain controller to connect to. The one Maester's Active Directory connection uses when not given.
         [string] $Server
     )
+
+    # The checks read SIDs and access control lists with .NET types that exist on Windows only.
+    if (-not $IsWindows) {
+        throw 'The Active Directory Security pack needs Windows: .NET reads SIDs and access control lists only there. Run Maester on a Windows computer to use ADSEC.Ldap.'
+    }
 
     $state = Get-MtADDomainState -Categories @('Domain')
     $evidence = if ($state) { $state.ProtocolEvidence } else { $null }
@@ -128,9 +133,7 @@
     # and it is closed again if it does not help.
     $sysvolRoot = "\\$Server\SYSVOL"
     $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-    if (-not $IsWindows) {
-        $context.SysvolStatus = 'not opened: SYSVOL is read over SMB, which needs Windows.'
-    } elseif (Test-AdsecFolder -Path $sysvolRoot) {
+    if (Test-AdsecFolder -Path $sysvolRoot) {
         $context.SysvolStatus = "$sysvolRoot is read as the current Windows user ($currentUser)."
     } elseif (-not $Credential) {
         $context.SysvolStatus = "$sysvolRoot could not be read as the current Windows user ($currentUser), and no credential was given."
@@ -154,7 +157,7 @@
             $context.SysvolStatus = "$sysvolRoot could not be read as $currentUser, and a session as $($smbCredential.UserName) failed: $($_.Exception.Message)"
         }
     }
-    if ($IsWindows -and -not $context.SysvolStatus.Contains(' is read as') -and -not $context.SysvolDrive) {
+    if (-not $context.SysvolStatus.Contains(' is read as') -and -not $context.SysvolDrive) {
         Write-Warning "ADSEC: $($context.SysvolStatus) The Group Policy file checks will report Investigate."
     }
     Set-MtConnectionState -Value $context -Account $context.Account -Tenant $context.Domain
