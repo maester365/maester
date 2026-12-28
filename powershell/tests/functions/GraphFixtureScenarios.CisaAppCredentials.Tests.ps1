@@ -33,7 +33,7 @@
             [pscustomobject]@{ value = $script:custom }
         }
         Mock Invoke-MtGraphTransport -ModuleName Maester -ParameterFilter { "$Uri" -like '*beta/policies/appManagementPolicies/*/appliesTo*' } -MockWith {
-            if ($script:assignmentError) { throw (Get-GraphFailure $script:assignmentError) }
+            if ($script:assignmentError -and "$Uri" -like '*5501/appliesTo*') { throw (Get-GraphFailure $script:assignmentError) }
             [pscustomobject]@{ value = $script:assigned }
         }
     }
@@ -71,7 +71,13 @@
         @{ Check = 7; Case = 'no certificate limit for service principals'; Missing = $true; Expected = 'Failed' }
         @{ Check = 7; Case = 'disabled certificate enforcement'; State = 'disabled'; Expected = 'Failed' }
         @{ Check = 5; Case = 'an unauthorized default read'; DefaultStatus = 401; Expected = 'Skipped' }
-        @{ Check = 6; Case = 'a forbidden custom policy list'; ListStatus = 403; Expected = 'Skipped' }
+        @{ Check = 5; Case = 'a valid default and a forbidden custom policy list'; ListStatus = 403; Expected = 'Skipped' }
+        @{ Check = 6; Case = 'a valid default and a forbidden custom policy list'; ListStatus = 403; Expected = 'Skipped' }
+        @{ Check = 6; Case = 'a default password block and a forbidden custom policy list'; Block = $true; ListStatus = 403; Expected = 'Skipped' }
+        @{ Check = 7; Case = 'a valid default and a forbidden custom policy list'; ListStatus = 403; Expected = 'Skipped' }
+        @{ Check = 5; Case = 'a default gap before a forbidden list'; Missing = $true; ListStatus = 403; Expected = 'Failed' }
+        @{ Check = 6; Case = 'a default gap before a forbidden list'; Missing = $true; ListStatus = 403; Expected = 'Failed' }
+        @{ Check = 7; Case = 'a default gap before a forbidden list'; Missing = $true; ListStatus = 403; Expected = 'Failed' }
         @{ Check = 7; Case = 'a service failure'; DefaultStatus = 503; Expected = 'Error' }
     ) {
         $script:defaultError = $DefaultStatus
@@ -98,6 +104,12 @@
         }
 
         $row = Invoke-MtTest -Id "CISA.MS.AAD.5.$Check" -Config @{} -WarningAction SilentlyContinue
+        if ($ListStatus -and $Missing) {
+            Should -Invoke Invoke-MtGraphTransport -ModuleName Maester -Exactly 0 -ParameterFilter { "$Uri" -like '*/policies/appManagementPolicies' }
+        }
+        if ($ListStatus -and -not $Missing) {
+            $row.ResultDetail.TestResult | Should -Match 'denied access'
+        }
         $row.Result | Should -Be $Expected
     }
 
@@ -111,6 +123,7 @@
         @{ Check = 6; Case = 'a longer custom password lifetime'; Lifetime = 'P182D'; Expected = 'Failed' }
         @{ Check = 7; Case = 'a longer custom certificate lifetime'; Lifetime = 'P367D'; Expected = 'Failed' }
         @{ Check = 7; Case = 'a custom report-only certificate rule'; Expected = 'Failed' }
+        @{ Check = 6; Case = 'a proven lifetime despite an unreadable password exception'; Status = 403; KeepLifetime = $true; Expected = 'Passed' }
         @{ Check = 7; Case = 'a forbidden assignment read'; Status = 403; Expected = 'Skipped' }
         @{ Check = 7; Case = 'an unavailable assignment read'; Status = 503; Expected = 'Error' }
         @{ Check = 7; Case = 'a known gap despite an unreadable assignment'; Status = 403; Gap = $true; Expected = 'Failed' }
@@ -132,13 +145,25 @@
         } elseif ($Check -eq 7) {
             $restrictions.keyCredentials[0].state = 'audit'
         }
-        if ($Gap) { $script:policy.applicationRestrictions.keyCredentials = @() }
+        if ($Gap) {
+            $script:custom += [pscustomobject]@{
+                id           = 'fa4efa4e-0000-4000-8000-000000005503'
+                displayName  = 'Assigned exception'
+                isEnabled    = $true
+                restrictions = $restrictions
+            }
+        }
         if (-not $Unassigned) { $script:assigned = @([pscustomobject]@{ id = 'fa4efa4e-0000-4000-8000-000000005502' }) }
         $script:assignmentError = $Status
 
         $row = Invoke-MtTest -Id "CISA.MS.AAD.5.$Check" -Config @{} -WarningAction SilentlyContinue
         $row.Result | Should -Be $Expected
         if ($Expected -eq 'Failed' -and -not $Gap) { $row.ResultDetail.TestResult | Should -Match 'Pilot apps' }
+        if ($Gap) {
+            $row.ResultDetail.TestResult | Should -Match 'Assigned exception'
+            $row.ResultDetail.TestResult | Should -Match 'could not be verified'
+        }
+        if ($KeepLifetime -and $Status) { $row.ResultDetail.TestResult | Should -Match 'password addition was incomplete' }
         if ($Disabled) {
             Should -Invoke Invoke-MtGraphTransport -ModuleName Maester -Exactly 0 -ParameterFilter { "$Uri" -like '*/appliesTo*' }
         }

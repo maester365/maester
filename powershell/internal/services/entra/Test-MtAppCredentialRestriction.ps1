@@ -80,7 +80,9 @@
             $unreadable.AddRange($errors)
         } else {
             $setting = if ($type -eq 'passwordAddition') { 'block password addition' } else { "enforce $type with a maximum of $MaxDays days" }
-            Add-MtTestResultDetail -Result "Well done. The effective policies $setting for applications and service principals."
+            $message = "Well done. The effective policies $setting for applications and service principals."
+            if ($unreadable.Count) { $message += ' The separate check for a block on password addition was incomplete.' }
+            Add-MtTestResultDetail -Result $message
             return $true
         }
     }
