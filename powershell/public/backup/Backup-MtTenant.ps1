@@ -107,6 +107,13 @@
     only their changes.
 
     .EXAMPLE
+    Backup-MtTenant -OnEvent { param($e) if ($e.type -eq 'backup.type.finished') { Write-Host "$($e.backupType): $($e.objects)" } }
+
+    Gives each event of the backup to the script block as it happens (backup.started, backup.type.started,
+    backup.type.progress, backup.type.finished, backup.finished, and the requests and warnings), as
+    Invoke-Maester -OnEvent does for a run. Use it to show the backup's progress in your own app.
+
+    .EXAMPLE
     $snapshot = Backup-MtTenant
     $snapshot.Gaps | Format-Table type, key, reason, detail
 
@@ -150,6 +157,14 @@
         # groups are read incrementally otherwise: only what changed since the last snapshot that read them).
         [Parameter()]
         [switch] $Full,
+
+        # A script block that gets each event of the backup as it happens: backup.started, backup.type.started,
+        # backup.type.progress, backup.type.finished and backup.finished, with the requests and warnings, in the format
+        # of Invoke-Maester -OnEvent (https://maester.dev/docs/configuration/run-events#backup). It runs on the thread of
+        # the backup, which waits for it, and it cannot break the backup: when it throws, the backup goes on without
+        # events and warns once at the end. Inside Invoke-Maester -Backup the events go to the run's own -OnEvent.
+        [Parameter()]
+        [scriptblock] $OnEvent,
 
         # The folder of the catalogue. Defaults to the catalogue that ships with the module; used by Maester's tests.
         [Parameter(DontShow)]
@@ -356,6 +371,25 @@
     $mtDashboardWarnings = [System.Collections.ArrayList]::new()
     $mtDashboardErrors = [System.Collections.ArrayList]::new()
     $defaultParameterValues = $PSDefaultParameterValues
+    # -OnEvent: the run events of this backup, unless it runs inside an Invoke-Maester run that has its own.
+    $ownEvents = $false
+    if ($OnEvent -and -not $__MtSession.RunEvents) {
+        $__MtSession.RunEvents = @{
+            Script = $OnEvent; Sequence = 0; Sending = $false; Failure = $null; Error = $null; TestId = $null; TestsStarted = $false
+            Clock = [System.Diagnostics.Stopwatch]::StartNew()
+            Messages = @(@{ Level = 'warning'; Records = $mtDashboardWarnings; Read = 0 }, @{ Level = 'error'; Records = $mtDashboardErrors; Read = 0 })
+        }
+        $ownEvents = $true
+    }
+    # Ends this backup's run events after backup.finished, and says once if the script block failed.
+    $stopEvents = {
+        if (-not $ownEvents) { return }
+        $state = $__MtSession.RunEvents
+        $__MtSession.RunEvents = $null
+        $ownEvents = $false
+        if ($state -and $state.Failure) { Write-Warning "The -OnEvent script block failed, so it got no more events of this backup. $($state.Failure)" }
+        elseif ($state -and $state.Error) { Write-Warning "The -OnEvent script block reported an error. The first one: $($state.Error)" }
+    }
     try {
         $invariant = [cultureinfo]::InvariantCulture
         # The id names the second the run starts in, so it is chosen inside the lock: a run that finished in this
@@ -568,7 +602,9 @@
         Stop-MtBackupServiceRead -Handle $serviceReads
         if ($lock) { $lock.Dispose() }
         # A run that failed or was stopped gives the console back, without a summary.
-        if (-not $completed) { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) }
+        if (-not $completed) {
+            try { Stop-MtBackupView -Message (@($mtDashboardWarnings) + @($mtDashboardErrors)) } finally { . $stopEvents }
+        }
     }
 
     $snapshotSummary = [pscustomobject]@{
@@ -598,6 +634,10 @@
         # One row per type read: its status, how it was read, its objects, new files, changes and gaps.
         TypeResults             = [object[]]$typeResults.ToArray()
     }
-    Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+    try {
+        Stop-MtBackupView -Snapshot $snapshotSummary -Message (@($mtDashboardWarnings) + @($mtDashboardErrors))
+    } finally {
+        . $stopEvents
+    }
     $snapshotSummary
 }
