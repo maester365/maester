@@ -90,6 +90,8 @@
 
     $fromText = if ($PSBoundParameters.ContainsKey('From')) { $From.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [cultureinfo]::InvariantCulture) } else { $null }
     $toText = if ($PSBoundParameters.ContainsKey('To')) { $To.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [cultureinfo]::InvariantCulture) } else { $null }
+    $fromUtc = if ($fromText) { $From.ToUniversalTime() } else { $null }
+    $toUtc = if ($toText) { $To.ToUniversalTime() } else { $null }
     $months = @([System.IO.Directory]::GetFiles($folder, '*.jsonl') | Where-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) -match '^\d{4}-\d{2}$' } | Sort-Object)
     $changes = foreach ($file in $months) {
         $month = [System.IO.Path]::GetFileNameWithoutExtension($file)
@@ -101,8 +103,12 @@
             if ($change.at -is [datetime]) { $at = $change.at.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [cultureinfo]::InvariantCulture); $change.at = $at }
             if ($Type -and $Type -notcontains [string]$change.type) { continue }
             if ($PSBoundParameters.ContainsKey('Key') -and [string]$change.key -ne $Key) { continue }
-            if ($fromText -and [string]::CompareOrdinal($at, $fromText) -lt 0) { continue }
-            if ($toText -and [string]::CompareOrdinal($at, $toText) -ge 0) { continue }
+            if ($fromText -or $toText) {
+                # Compared as UTC times, so a bound finer than a millisecond keeps its precision.
+                $atTime = [datetime]::Parse($at, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal)
+                if ($fromText -and $atTime -lt $fromUtc) { continue }
+                if ($toText -and $atTime -ge $toUtc) { continue }
+            }
             $change
         }
     }

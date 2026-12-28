@@ -296,6 +296,7 @@ Describe 'Backup-MtAuditHistory' {
                         modifiedProperties = @(
                             [pscustomobject]@{ displayName = 'PreSharedKey'; oldValue = 'old-secret'; newValue = 'new-secret' }
                             [pscustomobject]@{ displayName = 'Ssid'; oldValue = 'Office'; newValue = 'Office-2' }
+                            [pscustomobject]@{ displayName = 'ProxySettings'; oldValue = ''; newValue = '{"server":"proxy.contoso.com","password":"nested-secret"}' }
                         )
                     })
             })
@@ -304,6 +305,11 @@ Describe 'Backup-MtAuditHistory' {
         ($change.properties | Where-Object path -EQ '$.preSharedKey').new | Should -Be '[redacted]'
         ($change.properties | Where-Object path -EQ '$.preSharedKey').old | Should -Be '[redacted]'
         ($change.properties | Where-Object path -EQ '$.ssid').new | Should -Be 'Office-2'
+        ($change.properties | Where-Object path -EQ '$.proxySettings').new.server | Should -Be 'proxy.contoso.com'
+        ($change.properties | Where-Object path -EQ '$.proxySettings').new.password | Should -Be '[redacted]'
+        $from = [datetime]::new(2026, 6, 5, 8, 0, 0, [System.DateTimeKind]::Utc).AddTicks(1)
+        Get-MtBackupAuditHistory -Path $script:Store -Type intune/device-configuration -From $from | Should -BeNullOrEmpty
+        Get-MtBackupAuditHistory -Path $script:Store -Type intune/device-configuration -To $from | Should -Not -BeNullOrEmpty
         $text = Get-Content (Join-Path $script:Store "audit/$script:TenantId/2026-06.jsonl") -Raw
         $text | Should -Not -BeLike '*secret*'
     }

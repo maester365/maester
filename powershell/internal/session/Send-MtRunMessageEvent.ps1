@@ -19,7 +19,9 @@
     $state.Messages = $null
     try {
         foreach ($list in $lists) {
-            while ($list.Read -lt $list.Records.Count) {
+            # Only the records there now: a callback that warns on each log event would otherwise never let this end.
+            $count = $list.Records.Count
+            while ($list.Read -lt $count) {
                 $record = $list.Records[$list.Read]
                 $list.Read++
                 $text = if ($record -is [System.Management.Automation.ErrorRecord]) { [string]$record.Exception.Message } else { [string]$record.Message }
