@@ -12,6 +12,8 @@
     The steps are used only when the kind and the fingerprint match and the run started less than 24 hours ago. In
     every other case the file is started again, empty, and Reason says why.
 
+    A file that is not a checkpoint is left as it is, and the command fails.
+
     The file stays open, and locked for every other process, until Close-MtCheckpoint.
 
     .EXAMPLE
@@ -63,6 +65,8 @@
             $complete = $true
             $reader = [System.IO.StreamReader]::new($stream, $utf8, $false, 65536, $true)
             try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            # Only a file that Maester wrote is ever emptied: a mistyped path must not cost the user another file.
+            if (-not $text.StartsWith('{"v":', [System.StringComparison]::Ordinal)) { throw 'The file exists and is not a checkpoint. Choose another path.' }
             $lines = $text.Split("`n")
             # The text after the last line feed is empty, or a line that was being written when the process stopped.
             if ($lines[-1]) { $complete = $false }

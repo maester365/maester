@@ -30,6 +30,7 @@ The file is deleted when the run is complete, so the same command then starts a 
 
 - Tests that ended in an error or were skipped.
 - Tests with a request that got no answer or was refused, for example because the connection dropped or a role expired.
+- GitHub and Active Directory tests, when you are connected to another organization or domain.
 - Custom tests whose file or parameters changed, and [Pester-format tests](../writing-tests/pester-format-tests.md).
 
 A [test family](../writing-tests/index.mdx) works out its tests again, and then keeps those that are finished.

@@ -227,6 +227,12 @@ Describe 'Open-MtCheckpoint' {
         $fourth.Reason | Should -Match '24 hours'
     }
 
+    It 'Leaves a file that is not a checkpoint alone' {
+        Set-Content $file 'My notes'
+        { & $open $file } | Should -Throw '*not a checkpoint*'
+        Get-Content $file | Should -Be 'My notes'
+    }
+
     It 'Refuses a file that another run has open' {
         $second = & $open $file
         { & $open $file } | Should -Throw
