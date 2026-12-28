@@ -15,6 +15,22 @@ Describe 'Invoke-MtTest with the previous ID of a renamed test' {
         $errors | Should -HaveCount 0
         $rows | Should -HaveCount 1
         $rows[0].Id | Should -Be 'CISA.MS.SECURITYSUITE.1.3'
+        # Selected and gated by its service, not left out of the plan as not selected.
+        $rows[0].Result | Should -Be 'Skipped'
+        $rows[0].ResultDetail.SkippedReason | Should -Not -Match 'not selected'
+    }
+
+    It 'runs the renamed test beside a current ID in the same call' {
+        $rows = @(Invoke-MtTest -Id 'MT.1005', 'CISA.MS.EXO.10.2' -Config $script:config -ErrorVariable errors -ErrorAction SilentlyContinue)
+        $errors | Should -HaveCount 0
+        $renamed = @($rows | Where-Object Id -EQ 'CISA.MS.SECURITYSUITE.1.3')
+        $renamed | Should -HaveCount 1
+        $renamed[0].Result | Should -Be 'Skipped'
+        $renamed[0].ResultDetail.SkippedReason | Should -Not -Match 'not selected'
+    }
+
+    It 'returns nothing for a retired test' {
+        InModuleScope Maester { Resolve-MtLegacyTestId -Id 'MT.1185' } | Should -BeNullOrEmpty
     }
 
     It 'follows a known prefix rename' {

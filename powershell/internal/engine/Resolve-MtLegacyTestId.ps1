@@ -23,7 +23,7 @@
     if (-not $script:__MtLegacyTestIdMap) {
         $map = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($entry in @((Get-MtLegacyIdTable).Entries)) {
-            if ($entry.Rule -in 'manual', 'prefix' -and $entry.LegacyId -and $entry.CurrentId) {
+            if ($entry.Rule -in 'manual', 'prefix' -and $entry.LegacyId -and $entry.CurrentId -and $entry.CurrentId -ne 'retired') {
                 $map[[string]$entry.LegacyId] = [string]$entry.CurrentId
             }
         }

@@ -120,14 +120,18 @@
             # A built-in test that was renamed still runs by its previous ID, so a pack or custom test written
             # against an older Maester keeps working (Maester.LegacyIds.json).
             $stillUnknown = [System.Collections.Generic.List[string]]::new()
+            $resolvedIds = [System.Collections.Generic.List[string]]::new()
             foreach ($i in $unknown) {
                 $currentId = Resolve-MtLegacyTestId -Id $i
                 $current = if ($currentId) { @($pool | Where-Object { $_.Id -eq $currentId }) } else { @() }
                 if ($current.Count -eq 0) { $stillUnknown.Add($i); continue }
                 Write-Verbose "Invoke-MtTest: $i is now $currentId; running $currentId."
                 foreach ($t in $current) { if ($selected -notcontains $t) { $selected += $t } }
+                $resolvedIds.Add($currentId)
             }
             $unknown = $stillUnknown.ToArray()
+            # The plan selects by these IDs below, so the current IDs join the requested ones.
+            if ($resolvedIds.Count -gt 0) { $Id = @($Id) + $resolvedIds.ToArray() }
         }
         if ($unknown.Count -gt 0) {
             Write-Error "No native test matches: $($unknown -join ', '). Use Get-MtTest to list the tests."
