@@ -642,6 +642,17 @@ Describe 'Connect-Maester connection summary' {
         Should -Invoke Connect-IPPSSession -ModuleName Maester -Times 1 -Exactly
     }
 
+    It 'Still connects the other services when Exchange Online is connected over REST and the module is missing' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Get-ConnectionInformation -ModuleName Maester { throw [System.Management.Automation.CommandNotFoundException]::new('Get-ConnectionInformation') }
+        Mock Connect-IPPSSession -ModuleName Maester { throw [System.Management.Automation.CommandNotFoundException]::new('Connect-IPPSSession') }
+
+        Connect-Maester -Service SecurityCompliance, Graph 6>$null
+
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Status | Should -Be 'Not installed'
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Graph').Status | Should -Be 'Connected'
+    }
+
     It 'Shows the user of the newest session of each kind in the summary' {
         Mock Get-ConnectionInformation -ModuleName Maester {
             foreach ($user in 'old@fabrikam.com', 'new@contoso.com') {

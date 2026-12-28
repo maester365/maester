@@ -656,9 +656,15 @@
                }
                # Sign in as the user of the newest Exchange Online session: without a UPN, the Windows sign-in
                # broker (WAM) can time out. App-only sessions report a placeholder, OAuthUser@<organization>. #875
-               $exchangeUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
-                  Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |
-                  Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
+               $exchangeUpn = $null
+               try {
+                  $exchangeUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
+                     Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |
+                     Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
+               } catch [Management.Automation.CommandNotFoundException] {
+                  # Exchange Online can be connected over REST (-UseRest) without the module. The sign-in below reports it.
+                  Write-Verbose 'Get-ConnectionInformation is not available, so there is no Exchange Online UPN to sign in with.'
+               }
                $signInAttempts = @(
                   if ($exchangeUpn -and $exchangeUpn -notlike 'OAuthUser@*') { @{ UserPrincipalName = $exchangeUpn } }
                   @{}
