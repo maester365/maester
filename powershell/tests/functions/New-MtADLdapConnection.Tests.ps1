@@ -44,7 +44,8 @@ Describe 'New-MtADLdapConnection' {
                 TlsMode                    = 'Ldaps'
                 AuthenticationMode         = 'Kerberos'
             }
-            $password = ConvertTo-SecureString 'not-a-real-password' -AsPlainText -Force
+            $password = [securestring]::new()
+            foreach ($character in 'not-a-real-password'.ToCharArray()) { $password.AppendChar($character) }
             $__MtSession.ADCredential = [pscredential]::new('CONTOSO\reader', $password)
             Mock Test-MtConnection { $true }
             Mock New-MtAdProtocolConnection { 'bound-connection' }
@@ -72,6 +73,15 @@ Describe 'New-MtADLdapConnection' {
             Should -Invoke New-MtAdProtocolConnection -Times 0
             $result.Connection | Should -BeNullOrEmpty
             $result.ConnectionId | Should -Be (New-MtADLdapConnection).ConnectionId
+        }
+    }
+
+    It 'reports the server a plaintext connection binds to' {
+        InModuleScope Maester {
+            Mock Test-MtConnection { $true }
+            $__MtSession.ADConnection = [ordered]@{ ProtocolValidated = $true; ResolvedServer = 'dc01.contoso.com'; RequestedServer = 'dc02.contoso.com'
+                TlsMode = 'None'; AllowPlaintextPassword = $true; AuthenticationMode = 'Basic' }
+            (New-MtADLdapConnection -MetadataOnly).Server | Should -Be 'dc02.contoso.com'
         }
     }
 

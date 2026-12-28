@@ -10,7 +10,7 @@ https://graph.microsoft.com/beta/policies/authorizationPolicy
 
 #### Remediation action
 
-Microsoft Graph PowerShell: ```Update-MgPolicyAuthorizationPolicy -BodyParameter @{ AllowedToSignUpEmailBasedSubscriptions = $false }```
+Microsoft Graph PowerShell: ```Update-MgPolicyAuthorizationPolicy -AllowedToSignupEmailBasedSubscriptions $false```
 
 #### Related links
 

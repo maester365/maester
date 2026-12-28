@@ -7,7 +7,7 @@
     -Tag, -TestId and the typed selectors (-Product, -Feature, -Area, -Severity, -Suite) replace the config
     lists, and so does -Pack; -ExcludeTag, -ExcludeTestId and -ExcludeProduct add to them; the include switches are true
     when either source sets them. A product named by an alias, such as Entra ID, becomes its key, in -Product and
-    -ExcludeProduct alike.
+    -ExcludeProduct alike. Exact retired AD schema IDs resolve to their registered replacements.
 
     .EXAMPLE
     Resolve-MtSelection -RunConfig $config -BoundParameters $PSBoundParameters
@@ -54,8 +54,8 @@
     [pscustomobject]@{
         Tag                = @(if ($Tag) { $Tag } else { $s.Tag })
         ExcludeTag         = @(@($s.ExcludeTag) + @($ExcludeTag) | Where-Object { $_ } | Select-Object -Unique)
-        TestId             = @(if ($TestId) { $TestId } else { $s.TestId })
-        ExcludeTestId      = @(@($s.ExcludeTestId) + @($ExcludeTestId) | Where-Object { $_ } | Select-Object -Unique)
+        TestId             = @(Resolve-MtLegacyADSchemaSelectionId -Pattern @(if ($TestId) { $TestId } else { $s.TestId }))
+        ExcludeTestId      = @(Resolve-MtLegacyADSchemaSelectionId -Pattern (@($s.ExcludeTestId) + @($ExcludeTestId)))
         Product            = [string[]]@($products)
         ExcludeProduct     = [string[]]@($excludeProducts | Select-Object -Unique)
         Feature            = [string[]]@(& $selector $Feature 'Feature')
