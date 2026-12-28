@@ -1,0 +1,31 @@
+{
+  "note": "MT.1317: defaultAppManagementPolicy enforces multitenant app creation restriction.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/policies/defaultappmanagementpolicy",
+    "key": "GET beta/policies/defaultappmanagementpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#policies/defaultAppManagementPolicy/$entity",
+      "applicationRestrictions": {
+        "audiences": {
+          "azureAdMultipleOrgs": {
+            "excludeActors": null,
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z",
+            "state": "enabled"
+          },
+          "personalMicrosoftAccount": {
+            "excludeActors": null,
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z",
+            "state": "enabled"
+          }
+        }
+      },
+      "displayName": "Default app management tenant policy",
+      "id": "fa4efa4e-0000-4000-8000-000000001317",
+      "isEnabled": true
+    }
+  }
+}

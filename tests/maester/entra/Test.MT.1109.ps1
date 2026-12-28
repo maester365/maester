@@ -44,7 +44,7 @@
         Service = 'Graph',
         License = ('AAD_PREMIUM_P2', 'Entra_Identity_Governance'),
         Author = 'nicowyss',
-        Contributor = 'JeanPhilippeGeorge'
+        Contributor = ('JeanPhilippeGeorge', 'julien-ly')
     )]
     [CmdletBinding()]
     [OutputType([bool])]

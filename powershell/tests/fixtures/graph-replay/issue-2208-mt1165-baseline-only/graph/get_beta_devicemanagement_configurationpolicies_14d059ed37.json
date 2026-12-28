@@ -1,0 +1,39 @@
+{
+  "note": "An assigned Windows security baseline and a firewall policy; no Defender Antivirus policy.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/configurationpolicies",
+    "key": "GET beta/devicemanagement/configurationpolicies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0110",
+          "name": "Security Baseline for Windows 10 and later",
+          "platforms": "windows10",
+          "technologies": "mdm",
+          "templateReference": {
+            "templateDisplayName": "Security Baseline for Windows 10 and later",
+            "templateDisplayVersion": "Version 24H2",
+            "templateFamily": "baseline",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0210_1"
+          }
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-0000000d0120",
+          "name": "Windows Firewall",
+          "platforms": "windows10",
+          "technologies": "mdm,microsoftSense",
+          "templateReference": {
+            "templateDisplayName": "Windows Firewall",
+            "templateDisplayVersion": "Version 1",
+            "templateFamily": "endpointSecurityFirewall",
+            "templateId": "fa4efa4e-0000-4000-8000-0000000d0220_1"
+          }
+        }
+      ]
+    }
+  }
+}

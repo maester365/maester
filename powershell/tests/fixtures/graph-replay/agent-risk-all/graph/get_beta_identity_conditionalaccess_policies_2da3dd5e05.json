@@ -1,0 +1,49 @@
+{
+  "note": "An enabled policy blocks high-risk agent identities for all resources.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000009101",
+          "displayName": "Block risky agents",
+          "state": "enabled",
+          "conditions": {
+            "clientApplications": {
+              "includeAgentIdServicePrincipals": [
+                "All"
+              ],
+              "excludeAgentIdServicePrincipals": [],
+              "agentIdServicePrincipalFilter": null
+            },
+            "applications": {
+              "includeApplications": [
+                "All"
+              ],
+              "excludeApplications": [],
+              "applicationFilter": null
+            },
+            "agentIdRiskLevels": [
+              "medium",
+              "high"
+            ],
+            "clientAppTypes": [
+              "all"
+            ]
+          },
+          "grantControls": {
+            "operator": "OR",
+            "builtInControls": [
+              "block"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -33,6 +33,13 @@
         $sessionCopy[$key] = $__MtSession[$key]
     }
 
+    # Show REST sessions alongside module connections without scheduling a module disconnect for them.
+    foreach ($name in $__MtSession.ServiceTokens.psbase.Keys | Sort-Object) {
+        if ($name -notin $sessionCopy.Connections) {
+            $sessionCopy.Connections += $name
+        }
+    }
+
     if ($null -ne $sessionCopy['ADCredential']) {
         $sessionCopy['ADCredential'] = '<redacted>'
     }

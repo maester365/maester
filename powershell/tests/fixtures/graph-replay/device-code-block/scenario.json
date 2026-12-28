@@ -1,0 +1,14 @@
+{
+  "name": "device-code-block",
+  "description": "A policy blocks the device code flow for every user and resource.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CISA.MS.AAD.3.9": "Passed"
+  }
+}

@@ -26,6 +26,11 @@
         although a device that receives both has an Intune conflict. With Get-MdePolicyConfiguration
         -PolicyFiltering All or IncludeUnassigned, unassigned policies count as if they were assigned.
 
+        Security baselines and settings catalog policies (SupplementalPolicies) are evaluated only when they
+        set the setting, and are listed with "(security baseline)" or "(settings catalog)" after their name.
+        TotalCount in the result is the number of policies evaluated: every Antivirus policy plus the
+        supplemental policies that set the setting.
+
         A Graph error while reading a policy's settings is not caught: the check ends as Error
         rather than treating the policy as unconfigured.
 
@@ -107,55 +112,76 @@
     $nonCompliantPolicies = @()
     $notConfiguredPolicies = @()
 
-    if ($PolicyConfiguration.ConfigurationPolicies.Count -gt 0) {
-        foreach ($policy in $PolicyConfiguration.ConfigurationPolicies) {
-            # A failed read must not be mistaken for an unconfigured setting: under EffectivePolicy an
-            # unconfigured policy is neutral, so the check could pass on data it never saw. Let the error
-            # reach the engine, which reports the check as Error with the Graph message.
-            $settingsParams = @{
-                RelativeUri = "deviceManagement/configurationPolicies/$($policy.id)/settings"
-                ApiVersion  = 'beta'
-                ErrorAction = 'Stop'
+    # Antivirus policies are always evaluated. Supplemental policies (security baselines and settings catalog,
+    # from Get-MdePolicyConfiguration) count only when they set this setting: most of them are about something
+    # else, so leaving it out says nothing about Defender.
+    $policiesToCheck = @(
+        foreach ($policy in @($PolicyConfiguration.ConfigurationPolicies)) { if ($policy) { @{ Policy = $policy; Supplemental = $false } } }
+        foreach ($policy in @($PolicyConfiguration.SupplementalPolicies)) { if ($policy) { @{ Policy = $policy; Supplemental = $true } } }
+    )
+    $evaluatedCount = 0
+    $supplementalCount = 0
+
+    foreach ($entry in $policiesToCheck) {
+        $policy = $entry.Policy
+        # A failed read must not be mistaken for an unconfigured setting: under EffectivePolicy an
+        # unconfigured policy is neutral, so the check could pass on data it never saw. Let the error
+        # reach the engine, which reports the check as Error with the Graph message.
+        $settingsParams = @{
+            RelativeUri = "deviceManagement/configurationPolicies/$($policy.id)/settings"
+            ApiVersion  = 'beta'
+            ErrorAction = 'Stop'
+        }
+        $policySettings = Invoke-MtGraphRequest @settingsParams
+
+        $specificSetting = $policySettings | Where-Object {
+            $_.settingInstance.settingDefinitionId -eq $SettingId
+        }
+
+        if ($entry.Supplemental) {
+            # A setting a check does not require (NotRequired, Manual) is compliant when a policy leaves it out,
+            # as it is for Antivirus policies; otherwise a supplemental policy without the setting is ignored.
+            if (-not $specificSetting -and $ComplianceCheck -notin 'NotRequired', 'Manual') { continue }
+            $supplementalCount++
+            $kind = if ($policy.templateReference.templateFamily -eq 'baseline') { 'security baseline' } else { 'settings catalog' }
+            $policyName = "$($policy.name) ($kind)"
+        } else {
+            $policyName = $policy.name
+        }
+        $evaluatedCount++
+
+        if ($specificSetting) {
+            $settingValue = Get-MdeSettingValue -Setting $specificSetting -ComplianceCheck $ComplianceCheck
+
+            $complianceParams = @{
+                Value           = $settingValue
+                ComplianceCheck = $ComplianceCheck
             }
-            $policySettings = Invoke-MtGraphRequest @settingsParams
+            if ($PSBoundParameters.ContainsKey('ExpectedValue')) { $complianceParams.ExpectedValue = $ExpectedValue }
+            if ($PSBoundParameters.ContainsKey('RangeMin')) { $complianceParams.RangeMin = $RangeMin }
+            if ($PSBoundParameters.ContainsKey('RangeMax')) { $complianceParams.RangeMax = $RangeMax }
+            if ($PSBoundParameters.ContainsKey('ValidValues')) { $complianceParams.ValidValues = $ValidValues }
+            if ($PSBoundParameters.ContainsKey('ValidLevels')) { $complianceParams.ValidLevels = $ValidLevels }
+            if ($PSBoundParameters.ContainsKey('MinimumValue')) { $complianceParams.MinimumValue = $MinimumValue }
 
-            $specificSetting = $policySettings | Where-Object {
-                $_.settingInstance.settingDefinitionId -eq $SettingId
+            $complianceResult = Test-MdeSettingCompliance @complianceParams
+
+            # The policy sets this setting, so it is never neutral: a value that cannot be read or
+            # evaluated counts against it. Manual checks keep their NotConfigured result.
+            if ($complianceResult -eq 'NotConfigured' -and $ComplianceCheck -ne 'Manual') {
+                $complianceResult = 'NonCompliant'
             }
 
-            if ($specificSetting) {
-                $settingValue = Get-MdeSettingValue -Setting $specificSetting -ComplianceCheck $ComplianceCheck
-
-                $complianceParams = @{
-                    Value           = $settingValue
-                    ComplianceCheck = $ComplianceCheck
-                }
-                if ($PSBoundParameters.ContainsKey('ExpectedValue')) { $complianceParams.ExpectedValue = $ExpectedValue }
-                if ($PSBoundParameters.ContainsKey('RangeMin')) { $complianceParams.RangeMin = $RangeMin }
-                if ($PSBoundParameters.ContainsKey('RangeMax')) { $complianceParams.RangeMax = $RangeMax }
-                if ($PSBoundParameters.ContainsKey('ValidValues')) { $complianceParams.ValidValues = $ValidValues }
-                if ($PSBoundParameters.ContainsKey('ValidLevels')) { $complianceParams.ValidLevels = $ValidLevels }
-                if ($PSBoundParameters.ContainsKey('MinimumValue')) { $complianceParams.MinimumValue = $MinimumValue }
-
-                $complianceResult = Test-MdeSettingCompliance @complianceParams
-
-                # The policy sets this setting, so it is never neutral: a value that cannot be read or
-                # evaluated counts against it. Manual checks keep their NotConfigured result.
-                if ($complianceResult -eq 'NotConfigured' -and $ComplianceCheck -ne 'Manual') {
-                    $complianceResult = 'NonCompliant'
-                }
-
-                switch ($complianceResult) {
-                    "Compliant" { $compliantPolicies += $policy.name }
-                    "NonCompliant" { $nonCompliantPolicies += $policy.name }
-                    "NotConfigured" { $notConfiguredPolicies += $policy.name }
-                }
-            } elseif ($ComplianceCheck -in "NotRequired", "Manual") {
-                # Setting not present in policy - treat as compliant for non-required/manual checks
-                $compliantPolicies += $policy.name
-            } else {
-                $notConfiguredPolicies += $policy.name
+            switch ($complianceResult) {
+                "Compliant" { $compliantPolicies += $policyName }
+                "NonCompliant" { $nonCompliantPolicies += $policyName }
+                "NotConfigured" { $notConfiguredPolicies += $policyName }
             }
+        } elseif ($ComplianceCheck -in "NotRequired", "Manual") {
+            # Setting not present in policy - treat as compliant for non-required/manual checks
+            $compliantPolicies += $policyName
+        } else {
+            $notConfiguredPolicies += $policyName
         }
     }
 
@@ -171,7 +197,7 @@
         }
         "AllPolicies" {
             # Every policy must be compliant
-            $isCompliant = ($compliantPolicies.Count -gt 0) -and ($compliantPolicies.Count -eq $PolicyConfiguration.TotalCount)
+            $isCompliant = ($compliantPolicies.Count -gt 0) -and ($compliantPolicies.Count -eq $evaluatedCount)
         }
         default {
             # "EffectivePolicy" (default): the combined configuration must be compliant. At least one
@@ -191,7 +217,9 @@
         IsCompliant           = $isCompliant
         ComplianceLogic       = $ComplianceLogic
         ComplianceCheck       = $ComplianceCheck
-        TotalCount            = $PolicyConfiguration.TotalCount
+        TotalCount            = $evaluatedCount
+        SupplementalCount     = $supplementalCount
+        AntivirusCount        = @($PolicyConfiguration.ConfigurationPolicies | Where-Object { $_ }).Count
         PolicyFiltering       = $PolicyConfiguration.PolicyFiltering
     }
 }

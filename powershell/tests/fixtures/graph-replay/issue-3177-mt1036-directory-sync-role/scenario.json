@@ -1,0 +1,14 @@
+{
+  "name": "issue-3177-mt1036-directory-sync-role",
+  "description": "Issue 3177: the MFA policy excludes only the Directory Synchronization Accounts role, which needs no fallback, so MT.1036 passes.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1036": "Passed"
+  }
+}

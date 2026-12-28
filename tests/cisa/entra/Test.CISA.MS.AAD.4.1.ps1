@@ -32,7 +32,8 @@
         Control = 'cisa-scuba:MS.AAD.4.1',
         Service = ('Graph', 'Azure'),
         License = 'AAD_PREMIUM',
-        Author = 'soulemike'
+        Author = 'soulemike',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]

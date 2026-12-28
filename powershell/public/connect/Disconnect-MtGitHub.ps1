@@ -27,6 +27,7 @@
     $hadState = ($null -ne $__MtSession.GitHubConnection) -or ($null -ne $__MtSession.GitHubAuthHeader)
 
     $__MtSession.GitHubConnection = $null
+    $__MtSession.Connections = @($__MtSession.Connections -ne 'GitHub')
     $__MtSession.GitHubAuthHeader = $null
     $__MtSession.GitHubCache = @{}
     $__MtSession.GitHubRateLimits = $null

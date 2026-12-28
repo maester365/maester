@@ -358,7 +358,11 @@ Describe 'Connect-Maester connection summary' {
     }
 
     It 'Reports every service tried by -Service All without extra warnings or host messages (#2302)' {
+        InModuleScope Maester { $__MtSession.Connections = @() }
         $otherOutput = Connect-Maester -Service All -WarningVariable connectWarnings 6>&1 3>$null
+        InModuleScope Maester {
+            $__MtSession.Connections | Should -Be @('Azure', 'ExchangeOnline', 'SecurityCompliance', 'Graph', 'Teams')
+        }
 
         $connectWarnings | Should -BeNullOrEmpty
         $otherOutput | Should -BeNullOrEmpty

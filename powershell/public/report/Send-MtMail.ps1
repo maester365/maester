@@ -29,6 +29,7 @@
     [CmdletBinding()]
     param(
         # The Maester test results returned from `Invoke-Pester -PassThru | ConvertTo-MtMaesterResult`
+        # Import-MtMaesterResult must return one result. Combine multiple results with Merge-MtMaesterResult first.
         [Parameter(Mandatory = $true, Position = 0)]
         [psobject] $MaesterResults,
 
@@ -66,6 +67,8 @@
         - Copy the source (<html>..</html>) and paste it into the /powershell/assets/EmailTemplate.html file in the assets folder
         - Search for cid:image in the html and update the -replace commands in the script below.
     #>
+    $MaesterResults = Resolve-MtReportResult -Result $MaesterResults
+
     if (! ($CreateBodyOnly)) {
         if (!(Test-MtContext -SendMail)) { return }
         if ($context.AuthType -ne 'Delegated' -and -not $PSBoundParameters.ContainsKey('UserId')) {

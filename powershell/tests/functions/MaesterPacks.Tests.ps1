@@ -864,6 +864,7 @@ Describe 'Running a pack' {
     It 'displays native stderr during <Stage> without failing the connection (#2889)' -ForEach @(
         @{ Stage = 'Connect'; Anchor = 'Set-MtConnectionState -Value' }
         @{ Stage = 'Test'; Anchor = '[bool](Get-MtConnectionState)' }
+        @{ Stage = 'Disconnect'; Anchor = 'Clear-MtConnectionState' }
     ) {
         $pack = Copy-SamplePack -Destination (Join-Path $script:root 'stderr') -Edit {
             param($p)
@@ -878,11 +879,44 @@ $null = & (Join-Path $PSHOME 'pwsh') -NoProfile -NonInteractive -Command '[Conso
         $null = Invoke-MtTest -Path $pack 6>$null
         $output = Connect-Maester -Service CNT.Sample -ServiceSetting @{ Tenant = 'contoso' } 6>&1
         (Get-MtSession).ConnectionSummary.Status | Should -Be 'Connected'
+        (Get-MtConnectionState -Service CNT.Sample).Tenant | Should -Be 'contoso'
+        Test-MtConnection -Service CNT.Sample 6>$null | Should -BeTrue
+        if ($Stage -eq 'Disconnect') {
+            $output = Disconnect-Maester 3>&1 6>&1
+            $output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | Should -BeNullOrEmpty
+            InModuleScope Maester {
+                $__MtSession.PackConnections.Count | Should -Be 0
+                $__MtSession.Connections | Should -Not -Contain 'CNT.Sample'
+            }
+        }
         $messages = $output | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object MessageData
         $messages | Should -Contain 'Sample progress'
         $messages | Should -Contain 'Sample sign-in prompt'
-        (Get-MtConnectionState -Service CNT.Sample).Tenant | Should -Be 'contoso'
-        Test-MtConnection -Service CNT.Sample 6>$null | Should -BeTrue
+    }
+
+    It 'warns without disclosing a connector error and clears the pack state' {
+        $pack = Copy-SamplePack -Destination (Join-Path $script:root 'disconnect') -Edit {
+            param($p)
+            $file = Join-Path $p 'connector/Connect-CntSample.ps1'
+            $source = Get-Content -LiteralPath $file -Raw
+            $source.Replace('Clear-MtConnectionState', 'Write-Error "private detail" -ErrorAction Continue') | Set-Content -LiteralPath $file
+        }
+        $null = Invoke-MtTest -Path $pack 6>$null
+        Connect-Maester -Service CNT.Sample 6>$null
+        (Get-MtSession).ConnectionSummary.Status | Should -Be 'Connected'
+        try {
+            $output = Disconnect-Maester -Verbose *>&1
+            ($output -join ' ') | Should -Not -Match 'private detail'
+            $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            $warnings | Should -HaveCount 1
+            $warnings[0].Message | Should -Match 'CNT\.Sample'
+            InModuleScope Maester {
+                $__MtSession.PackConnections.Count | Should -Be 0
+                $__MtSession.Connections | Should -Contain 'CNT.Sample'
+            }
+        } finally {
+            InModuleScope Maester { $__MtSession.Connections = @($__MtSession.Connections -ne 'CNT.Sample') }
+        }
     }
 
     It 'discards partial state and protects diagnostics when <Failure> (#2889)' -ForEach @(
