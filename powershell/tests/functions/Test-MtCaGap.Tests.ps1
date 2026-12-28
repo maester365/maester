@@ -259,6 +259,24 @@
             $script:TestResult | Should -Match "Role: $script:ReportsReaderRole[^\n]*\n\s+> Excluded in policy 'All users MFA'"
             $script:TestResult | Should -Not -Match "Excluded in policy 'Compliant device'"
         }
+
+        It 'shows the role name from its role definition' {
+            # Conditional Access stores a role's template ID. The role definition is found by that ID even when the role
+            # isn't activated in the tenant.
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                if ($RelativeUri -eq 'roleManagement/directory/roleDefinitions' -and $UniqueId -eq '4a5d8f65-41da-4de4-8968-e035b65339cf') {
+                    return [pscustomobject]@{ displayName = 'Reports Reader' }
+                }
+                throw 'Not found'
+            }
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles $script:ReportsReaderRole -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Role: Reports Reader$'
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'roleManagement/directory/roleDefinitions' -and $UniqueId -eq '4a5d8f65-41da-4de4-8968-e035b65339cf' }
+        }
     }
 
     It 'reports user and agent gaps together' {

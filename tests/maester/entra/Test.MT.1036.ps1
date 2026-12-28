@@ -285,7 +285,7 @@ function Test-MtCaGap {
             $testResult += "The following role objects did not have a fallback:`n`n"
             foreach ($Object in $differencesRoles) {
                 try {
-                    $DisplayName = (Invoke-MtGraphRequest -RelativeUri 'directoryRoles' -ApiVersion v1.0 -UniqueId $Object -ErrorAction Stop).displayName
+                    $DisplayName = (Invoke-MtGraphRequest -RelativeUri 'roleManagement/directory/roleDefinitions' -ApiVersion v1.0 -UniqueId $Object -ErrorAction Stop).displayName
                 } catch {
                     $DisplayName = "${Object} (Unable to resolve GUID)"
                 }
