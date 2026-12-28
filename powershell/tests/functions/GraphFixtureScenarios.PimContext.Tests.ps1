@@ -77,6 +77,7 @@ Describe 'PIM activation authentication contexts' {
         @{ Case = 'location'; Expected = 'Investigate' }
         @{ Case = 'device'; Expected = 'Investigate' }
         @{ Case = 'risk'; Expected = 'Investigate' }
+        @{ Case = 'standalone-session'; Expected = 'Passed' }
         @{ Case = 'plan'; Expected = 'Passed'; Detail = 'Plan rule' }
         @{ Case = 'plan-exclusion'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'covered-plans-403'; Expected = 'Passed' }
@@ -243,6 +244,9 @@ Describe 'PIM activation authentication contexts' {
             $policies.value += $second
             if ($Case -eq 'two-policies-reversed') { [array]::Reverse($policies.value) }
         }
+        if ($Case -in 'standalone-session', 'plan') {
+            $policy.sessionControls = @{ signInFrequency = @{ isEnabled = $true; value = 1; type = 'hours' } }
+        }
         if ($Case -in 'plan', 'plan-exclusion') {
             $planId = 'fa4efa4e-0000-4000-8000-000000009807'
             $policies.value = @()
@@ -253,6 +257,7 @@ Describe 'PIM activation authentication contexts' {
                 conditions = @{ applications = $conditions.applications; clientAppTypes = @('all') }
                 controls = @{ grantControls = $policy.grantControls }
             }
+            if ($Case -eq 'plan') { $rule.controls.sessionControls = $policy.sessionControls }
             $null = New-MtGraphFixture @fixture -Uri "beta/identity/conditionalAccess/plans/$planId/rules" -Response @{ value = @($rule) }
         }
         if ($Case -in 'gap-and-unreadable-role', 'unreadable-role-and-gap') {
@@ -283,6 +288,10 @@ Describe 'PIM activation authentication contexts' {
         if ($Reason) { $result.ReasonCode | Should -Be $Reason }
         $message = $result.ResultDetail.TestResult
         if ($Detail) { $message | Should -Match $Detail }
+        if ($Case -in 'standalone-session', 'plan') {
+            $message | Should -Match 'signInFrequency'
+            $message | Should -Not -Match 'Values'
+        }
         if ($Case -like 'role-only-plans-403-*') {
             $message | Should -Match 'Policy plans could not be verified\.'
             $message | Should -Not -Match 'No user is currently eligible\.'

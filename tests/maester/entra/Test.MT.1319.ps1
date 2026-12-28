@@ -21,7 +21,7 @@
         Feature            = 'privileged-identity-management',
         Area               = 'privileged-access',
         ResourceType       = 'DirectoryRole',
-        Severity           = 'High',
+        Severity           = 'Medium',
         UserImpact         = 'Low',
         ImplementationCost = 'Low',
         Mitre              = 'T1078.004',
@@ -126,7 +126,8 @@
             $controls = @($grant.builtInControls) + @($grant.authenticationStrength.displayName) + @($grant.customAuthenticationFactors)
             if ($grant.termsOfUse) { $controls += 'terms of use' }
             if ($policy.sessionControls) {
-                $controls += @($policy.sessionControls.PSObject.Properties | Where-Object { $_.Value.isEnabled } | ForEach-Object Name)
+                # Plan rules keep these controls in a hashtable.
+                $controls += @(([pscustomobject]$policy.sessionControls).PSObject.Properties | Where-Object { $_.Value.isEnabled } | ForEach-Object Name)
             }
             $label = ($controls | Where-Object { $_ }) -join ', '
             if (!$label) { $label = 'No controls listed' }
