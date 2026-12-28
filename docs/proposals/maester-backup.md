@@ -11,8 +11,10 @@ Phase 1 ships: the catalogue for every Microsoft365DSC configuration resource, a
 the Graph entries, the local folder store, and `Backup-MtTenant`, `Get-MtBackup`, `Compare-MtBackup`. The directory
 tier (section 5) adds the large data sets (users, groups and their members, service principals, apps, devices and
 consent grants), read only when a run asks for them: `-All`, or `-Type` with their category (`Users`, `Groups`...).
-Exchange Online, Security & Compliance, Teams and SharePoint entries are catalogued but not run: they
-wait for the shared REST transport (no PowerShell module host), built separately.
+Exchange Online, Security & Compliance and Teams entries are read over the shared REST transport (no PowerShell
+module host): `Invoke-MtServiceCommand -Raw`, in the background while the Graph types are read
+(`Start-MtBackupServiceRead`). Only the entries `EnabledCmdletTypes` in the overrides names are enabled. SharePoint
+entries are catalogued but not run yet.
 
 ## 1. Catalogue
 
@@ -89,7 +91,8 @@ Rules:
 - Relationships are stored once, on the owning side (a group's `members`, never a user's `memberOf`).
   Relationship children use `"ids": true`.
 - Only API shapes (URLs, cmdlet names, permissions) are taken from other projects, never code.
-- `enabled` is `false` for every `cmdlet` and `rest` entry in phase 1. A `directory`-tier entry may be enabled; it
+- `enabled` is `false` for every `rest` and SharePoint `cmdlet` entry, and for the Exchange Online, Security &
+  Compliance and Teams `cmdlet` entries that were not read on a tenant. A `directory`-tier entry may be enabled; it
   is read only when the run asks for it, with -All or -Type (section 5), and has a `category`. The group PIM schedules stay disabled: Graph
   needs a groupId filter and answers 400 for a group that is not onboarded to PIM.
 - No entry reads the reverse side of a relationship (memberOf, transitiveMemberOf, ownedObjects, registeredDevices,

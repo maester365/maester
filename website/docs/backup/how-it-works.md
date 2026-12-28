@@ -247,8 +247,9 @@ name the snapshots.
 - **Secrets Graph never returns**, such as client secret values, certificate private keys and most passwords. A
   backup can't hold what the API does not give out, so a restore of such an object will need the secret again.
 - **Redacted values**, as described above.
-- **Types that are catalogued but not enabled yet**: Exchange Online, Purview, Teams and most SharePoint settings, which
-  wait for Maester's REST transport, and a few Graph types that need a value from another read first (see each
+- **Types that are catalogued but not enabled yet**: most SharePoint settings, which wait for Maester's REST
+  transport; the Exchange Online and Purview cmdlets that need a parameter or a role beyond a reader's, or that hold one
+  object per mailbox or user; the Teams settings the configuration API does not serve; and a few Graph types that need a value from another read first (see each
   entry's `restore.notes`).
 
 ```powershell
