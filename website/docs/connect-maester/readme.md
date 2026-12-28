@@ -316,7 +316,12 @@ Connect-Maester -Environment Germany
 
 #### Bleu (France)
 
-Bleu needs your own app registration for Microsoft Graph, and version 2.36.1 or later of `Microsoft.Graph.Authentication`. See [Connect to a sovereign cloud with a custom application](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#connect-to-a-sovereign-cloud-with-a-custom-application).
+Bleu needs your own app registration for Microsoft Graph and these module versions:
+
+- `Microsoft.Graph.Authentication` 2.36.1 or later
+- `ExchangeOnlineManagement` 3.11.1 or later, for Exchange Online and Security & Compliance
+
+`Connect-Maester` tells you when one of them is too old. Update it with `Install-Module <name> -Scope CurrentUser -Force`, then restart PowerShell. See [Connect to a sovereign cloud with a custom application](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#connect-to-a-sovereign-cloud-with-a-custom-application).
 
 ```powershell
 Connect-Maester -Service Graph,ExchangeOnline,SecurityCompliance -Environment BleuCloud -ExchangeEnvironmentName O365Bleu -TenantId <tenant-id> -GraphClientId <client-id>

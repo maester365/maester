@@ -639,6 +639,28 @@ Describe 'Connect-Maester connection summary' {
         }
     }
 
+    It 'Reports an outdated module for Bleu instead of trying to sign in' {
+        Mock Assert-MtModuleVersion -ModuleName Maester { throw "$Cloud needs $Command $MinimumVersion" }
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance -Environment BleuCloud -ExchangeEnvironmentName O365Bleu 6>$null
+
+        foreach ($connect in 'Connect-MgGraph', 'Connect-ExchangeOnline', 'Connect-IPPSSession') {
+            Should -Invoke $connect -ModuleName Maester -Times 0 -Exactly
+        }
+        $script:connectionSummaryRows.Status | Should -Be @('Failed', 'Failed', 'Failed')
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Microsoft Graph').Details | Should -Be 'Bleu needs Connect-MgGraph 2.36.1'
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Exchange Online').Details | Should -Be 'Bleu needs Connect-ExchangeOnline 3.11.1'
+        ($script:connectionSummaryRows | Where-Object Service -eq 'Security & Compliance').Details | Should -Be 'Bleu needs Connect-IPPSSession 3.11.1'
+    }
+
+    It 'Does not check module versions for the other clouds' {
+        Mock Assert-MtModuleVersion -ModuleName Maester {}
+
+        Connect-Maester -Service Graph, ExchangeOnline, SecurityCompliance -Environment USGov -ExchangeEnvironmentName O365USGovGCCHigh 6>$null
+
+        Should -Invoke Assert-MtModuleVersion -ModuleName Maester -Times 0 -Exactly
+    }
+
     It 'Reports the first sign-in error when Security & Compliance cannot connect with a UPN of <Upn> (#875)' -ForEach @(
         @{ Upn = 'admin@contoso.com'; Expected = 'Sign-in with the UPN failed.' }
         @{ Upn = 'OAuthUser@contoso.onmicrosoft.com'; Expected = 'Operation did not start in the allotted time.' }

@@ -577,6 +577,7 @@
                Add-ConnectionResult -Name 'Exchange Online' -Status 'Skipped' -Details 'Device code sign-in needs PowerShell 7 for Exchange Online'
             } else {
                try {
+                  if ($ExchangeEnvironmentName -eq 'O365Bleu') { Assert-MtModuleVersion -Command Connect-ExchangeOnline -Module ExchangeOnlineManagement -MinimumVersion 3.11.1 -Cloud Bleu }
                   if ( $UseDeviceCode ) {
                      Connect-ExchangeOnline -ShowBanner:$false -Device:$UseDeviceCode -ExchangeEnvironmentName $ExchangeEnvironmentName -ErrorAction Stop
                   } else {
@@ -681,6 +682,7 @@
                $securityComplianceError = $null
                foreach ($signIn in $signInAttempts) {
                   try {
+                     if ($ExchangeEnvironmentName -eq 'O365Bleu') { Assert-MtModuleVersion -Command Connect-IPPSSession -Module ExchangeOnlineManagement -MinimumVersion 3.11.1 -Cloud Bleu }
                      Write-Verbose "Signing in to Security & Compliance $(if ($signIn.Count) { 'with the Exchange Online UPN' } else { 'without a UPN' })"
                      Connect-IPPSSession @securityComplianceParams @signIn
                      $securityComplianceConnected = $true
@@ -733,6 +735,7 @@
          if ($Service -contains 'Graph' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Graph'
             try {
+               if ($Environment -eq 'BleuCloud') { Assert-MtModuleVersion -Command Connect-MgGraph -Module Microsoft.Graph.Authentication -MinimumVersion 2.36.1 -Cloud Bleu }
 
                $scopes = Get-MtGraphScope -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage `
                   -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
