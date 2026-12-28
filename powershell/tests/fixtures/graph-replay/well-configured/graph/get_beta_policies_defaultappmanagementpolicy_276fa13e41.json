@@ -1,5 +1,5 @@
 {
-  "note": "MT.1313 passes: wildcards and http (except public client loopback) are blocked and enforced.",
+  "note": "MT.1313 blocks wildcards and HTTP except public client loopback. CISA.MS.AAD.5.5-5.7 block passwords and limit certificate lifetimes for both object types.",
   "request": {
     "method": "GET",
     "uri": "beta/policies/defaultappmanagementpolicy",
@@ -23,7 +23,14 @@
             "excludeActors": null
           }
         ],
-        "keyCredentials": [],
+        "keyCredentials": [
+          {
+            "restrictionType": "asymmetricKeyLifetime",
+            "state": "enabled",
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z",
+            "maxLifetime": "P366D"
+          }
+        ],
         "redirectUris": {
           "uriWithWildcard": {
             "state": "enabled",
@@ -77,8 +84,21 @@
         }
       },
       "servicePrincipalRestrictions": {
-        "passwordCredentials": [],
-        "keyCredentials": []
+        "passwordCredentials": [
+          {
+            "restrictionType": "passwordAddition",
+            "state": "enabled",
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z"
+          }
+        ],
+        "keyCredentials": [
+          {
+            "restrictionType": "asymmetricKeyLifetime",
+            "state": "enabled",
+            "restrictForAppsCreatedAfterDateTime": "0001-01-01T00:00:00Z",
+            "maxLifetime": "P366D"
+          }
+        ]
       }
     }
   }
