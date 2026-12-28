@@ -1,7 +1,7 @@
 ﻿function Test-MtAndroidAppProtectionDeviceThreatLevel {
     <#
     .SYNOPSIS
-    Ensure at least one assigned Android app protection policy acts on the device threat level.
+    Ensure every assigned Android app protection policy acts on the device threat level.
 
     .DESCRIPTION
     Device compliance policies can refuse a rooted Android phone, but they only evaluate a device the
@@ -17,14 +17,16 @@
     A level of high accepts every threat the partner reports, so it is treated here as configured but
     not protective.
 
-    This test passes if at least one Android app protection policy that is assigned to a group sets
+    This test passes if every Android app protection policy that is assigned to a group sets
     the maximum allowed device threat level to secured, low or medium and blocks or wipes when it is
     exceeded.
+
+    The result is Investigate when some assigned policies meet the requirement and others do not.
 
     .EXAMPLE
     Test-MtAndroidAppProtectionDeviceThreatLevel
 
-    Returns true if at least one assigned Android app protection policy blocks or wipes on a device threat signal.
+    Returns true if every assigned Android app protection policy blocks or wipes on a device threat signal.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtAndroidAppProtectionDeviceThreatLevel
@@ -90,7 +92,8 @@
     $gaps = @($policies | Where-Object { $_.IsAssigned -and -not ($_.MaximumDeviceThreatLevel -in @('secured', 'low', 'medium') -and $_.ThreatRemediationAction -in @('block', 'wipe')) })
     # Pass only when every assigned policy meets the requirement. One strict policy on a pilot group
     # must not pass a tenant whose other assigned policies leave users unprotected, and where both reach
-    # a user Intune leaves the stricter policy in conflict. Some assigned but not all is Investigate.
+    # a user the policy deployed first takes precedence, so the weaker one can be the one that applies.
+    # Some assigned but not all is Investigate.
     $testResult = $compliant.Count -gt 0 -and $gaps.Count -eq 0
     $needsInvestigation = $compliant.Count -gt 0 -and $gaps.Count -gt 0
 
@@ -108,7 +111,7 @@
         $testResultMarkdown += "`nWell done. Every assigned Android app protection policy blocks or wipes organization data on a device threat signal."
     } elseif ($needsInvestigation) {
         $testResultMarkdown += "`n`n> **Note:** $($gaps.Count) of the assigned policy/policies do not meet this requirement. "
-        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, Intune leaves the stricter policy in conflict. "
+        $testResultMarkdown += "Users whose apps are covered only by those policies are not protected by it, and where a user receives both an assigned policy that meets it and one that does not, the policy deployed first takes precedence, so the weaker one can be the one that applies. "
         $testResultMarkdown += "Which users are protected depends on which policy reaches them, so this needs review."
     } else {
         $unassigned = @($policies | Where-Object { ($_.MaximumDeviceThreatLevel -in @('secured', 'low', 'medium') -and $_.ThreatRemediationAction -in @('block', 'wipe')) -and -not $_.IsAssigned })
