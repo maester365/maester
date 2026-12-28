@@ -35,33 +35,8 @@
     [OutputType([bool])]
     param ()
 
-    $policies =  Get-MtConditionalAccessPolicy | Where-Object { $_.state -eq 'enabled'}
-
-    $policiesResult = New-Object System.Collections.ArrayList
-    $result = $false
-
-    foreach ($policy in $policies) {
-        # Count a policy only when it covers all agent identities and all resources, as the remediation asks:
-        # an exclusion or a filter leaves some agents or resources unprotected.
-        $agents = $policy.conditions.clientApplications
-        $resources = $policy.conditions.applications
-        if (
-            $policy.conditions.agentIdRiskLevels -match 'high' -and
-            $policy.grantControls.builtInControls -match 'block' -and
-            'All' -in @($agents.includeAgentIdServicePrincipals) -and
-            @($agents.excludeAgentIdServicePrincipals | Where-Object { $_ }).Count -eq 0 -and
-            -not $agents.agentIdServicePrincipalFilter -and
-            'All' -in @($resources.includeApplications) -and
-            @($resources.excludeApplications | Where-Object { $_ }).Count -eq 0 -and
-            -not $resources.applicationFilter
-        ) {
-            $result = $true
-            $policiesResult.Add($policy) | Out-Null
-        } else {
-            $CurrentResult = $false
-        }
-        Write-Verbose "$($policy.displayName) - $CurrentResult"
-    }
+    $policiesResult = @(Get-MtAgentRiskBlockPolicy | Where-Object { -not $_.Limits.Count } | ForEach-Object { $_.Policy })
+    $result = $policiesResult.Count -gt 0
 
     if ( $result ) {
         $testResult = "Well done! The following Conditional Access policies sufficiently block high-risk agent identities:`n`n%TestResult%"
