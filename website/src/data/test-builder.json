@@ -21128,6 +21128,11 @@
       "tests": 17
     },
     {
+      "name": "EnforceBaseline",
+      "type": "bool",
+      "tests": 2
+    },
+    {
       "name": "EvaluationPeriodDays",
       "type": "int",
       "tests": 1
@@ -21411,6 +21416,11 @@
       "name": "RequiredLogCategories",
       "type": "string[]",
       "tests": 2
+    },
+    {
+      "name": "RequireDnsHostName",
+      "type": "switch",
+      "tests": 1
     },
     {
       "name": "RequiredPolicyTypes",
