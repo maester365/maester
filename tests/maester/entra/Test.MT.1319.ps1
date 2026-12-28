@@ -171,8 +171,9 @@
                 } catch { $uncertain = $true }
             }
             $users = @($people | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' -and $_.id } | Sort-Object id -Unique)
-            if ($roleOnly.Count -eq $enabled.Count -and !$plansUnknown) {
-                $failed = $true
+            if ($roleOnly.Count -eq $enabled.Count) {
+                # A plan that could not be read may still cover the users.
+                if ($plansUnknown) { $uncertain = $true } else { $failed = $true }
                 $notes.Add('Only roles are targeted. The user does not yet hold the role being activated.')
             } elseif (!$users.Count -and !$uncertain) {
                 $notes.Add('No user is currently eligible.')

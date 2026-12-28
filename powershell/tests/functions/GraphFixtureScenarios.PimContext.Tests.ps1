@@ -55,6 +55,8 @@ Describe 'PIM activation authentication contexts' {
         @{ Case = 'group-denial-then-gap'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Case = 'no-eligible-users'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
         @{ Case = 'role-only-no-eligible-users'; Expected = 'Failed'; Detail = 'Only roles are targeted\.' }
+        @{ Case = 'role-only-plans-403-no-eligible-users'; Expected = 'Investigate'; Detail = 'Only roles are targeted\.' }
+        @{ Case = 'role-only-plans-403-eligible-user'; Expected = 'Investigate'; Detail = 'Only roles are targeted\.' }
         @{ Case = 'empty-eligible-group'; Expected = 'Passed'; Detail = 'No user is currently eligible\.' }
         @{ Case = 'unreadable-eligible-group'; Expected = 'Investigate' }
         @{ Case = 'report-only-no-eligible-users'; Expected = 'Failed'; Detail = 'report' }
@@ -157,6 +159,12 @@ Describe 'PIM activation authentication contexts' {
                 $members.value = @()
                 $users.includeUsers = @()
                 $users.includeRoles = @($roleId)
+            }
+            { $_ -in 'role-only-plans-403-no-eligible-users', 'role-only-plans-403-eligible-user' } {
+                if ($Case -eq 'role-only-plans-403-no-eligible-users') { $members.value = @() }
+                $users.includeUsers = @()
+                $users.includeRoles = @($roleId)
+                $calls.plans.response.status = 403
             }
             'report-only-no-eligible-users' {
                 $members.value = @()
@@ -275,6 +283,10 @@ Describe 'PIM activation authentication contexts' {
         if ($Reason) { $result.ReasonCode | Should -Be $Reason }
         $message = $result.ResultDetail.TestResult
         if ($Detail) { $message | Should -Match $Detail }
+        if ($Case -like 'role-only-plans-403-*') {
+            $message | Should -Match 'Policy plans could not be verified\.'
+            $message | Should -Not -Match 'No user is currently eligible\.'
+        }
         if ($Case -eq 'terms-of-use') { $message | Should -Not -Match $policy.grantControls.termsOfUse[0] }
         if ($Case -in 'unreadable-eligibility', 'unreadable-eligible-group', 'role-only-no-eligible-users') {
             $message | Should -Not -Match 'No user is currently eligible\.'
