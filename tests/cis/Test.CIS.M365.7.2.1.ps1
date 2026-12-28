@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that legacy authentication protocols are disabled for SharePoint Online.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (7.2.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (7.2.1, L1)
 
     .EXAMPLE
         Test-MtCisSpoModernAuthentication

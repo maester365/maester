@@ -93,6 +93,16 @@
    Connects to Microsoft Graph with the additional scopes required by preview tests.
 
 .EXAMPLE
+   Connect-Maester -Backup
+
+   Connects to Microsoft Graph with the Maester scopes and the read permissions that Maester Backup (Backup-MtTenant) needs to read every enabled Microsoft Graph type of the backup catalogue. Only read permissions are requested.
+
+.EXAMPLE
+   Connect-Maester -Restore
+
+   Connects to Microsoft Graph with the Maester scopes and the write permissions that a Maester Backup restore (Invoke-MtRestore) needs. Sign in as an admin: some restores, such as bringing back a deleted Conditional Access policy with its id, work only for a signed-in admin.
+
+.EXAMPLE
    Connect-Maester -Environment USGov -AzureEnvironment AzureUSGovernment -ExchangeEnvironmentName O365USGovGCCHigh
 
    Connects to US Government environments for Microsoft Graph, Azure, and Exchange Online.
@@ -132,6 +142,21 @@
 
    Connects to Microsoft Graph and to the service of an installed Maester Pack, through the pack's connector. Get-MtConnector lists the services of the installed packs.
 
+.EXAMPLE
+   Connect-Maester -Service Graph,ExchangeOnline,SecurityCompliance,Teams -UseRest
+
+   Preview. Connects to Microsoft Graph, then signs in to Exchange Online, Security & Compliance and Teams with Maester's own sign-in, so the tests read them over REST without the ExchangeOnlineManagement and MicrosoftTeams modules.
+
+.EXAMPLE
+   Connect-Maester -Service ExchangeOnline,Teams -UseRest -TenantId $tenantId -RestClientId $appId -RestCertificate $certificate -RestOrganization contoso.onmicrosoft.com
+
+   Preview. Signs in as an app with a certificate, for automation. The app needs the Exchange.ManageAsApp permission and an Exchange role for Exchange Online, and a Teams role for Teams.
+
+.EXAMPLE
+   Connect-Maester -Service Graph,SharePointOnline -UseRest
+
+   Preview. Reads the SharePoint Online tenant settings over the SharePoint admin REST API instead of PnP.PowerShell. The admin host is named after the tenant's initial domain; pass -SharePointAdminUrl when it is not. An app needs the SharePoint Sites.FullControl.All application permission.
+
 .LINK
    https://maester.dev/docs/commands/Connect-Maester
 #>
@@ -151,9 +176,37 @@
       # If specified, the cmdlet will include scopes required by preview tests.
       [switch] $IncludePreview,
 
+      # If specified, the cmdlet will include the read permissions that Maester Backup (Backup-MtTenant) needs to read the enabled Microsoft Graph types of the backup catalogue. Only read permissions are requested.
+      [switch] $Backup,
+
+      # If specified, the cmdlet will include the permissions that a Maester Backup restore (New-MtRestorePlan, Invoke-MtRestore) needs, which include write permissions. Use it only for the session that restores.
+      [switch] $Restore,
+
       # If specified, the cmdlet will use the device code flow to authenticate to Graph and Azure.
       # This will open a browser window to prompt for authentication and is useful for non-interactive sessions and on Windows when SSO is not desired.
       [switch] $UseDeviceCode,
+
+      # Preview. Reads Exchange Online, Security & Compliance, Teams and SharePoint Online over REST, without their
+      # PowerShell modules: Maester signs in itself, in the browser or with -UseDeviceCode, with the modules' public
+      # client IDs (for SharePoint Online, -SharePointClientId when given, else the SharePoint Online Management Shell's).
+      # For app-only sign-in pass -RestClientId, -TenantId and -RestCertificate or -RestCertificateThumbprint.
+      [switch] $UseRest,
+
+      # With -UseRest: the client ID of the app that signs in with a certificate.
+      [string] $RestClientId,
+
+      # With -UseRest: the app's certificate, with its private key.
+      [System.Security.Cryptography.X509Certificates.X509Certificate2] $RestCertificate,
+
+      # With -UseRest: the thumbprint of the app's certificate in the CurrentUser or LocalMachine My store.
+      [ValidatePattern('^[0-9A-Fa-f]{40}$')]
+      [string] $RestCertificateThumbprint,
+
+      # With -UseRest: the tenant's initial domain, such as contoso.onmicrosoft.com. Read from Microsoft Graph when not given.
+      [string] $RestOrganization,
+
+      # With -UseRest: the Security & Compliance host, when the tenant does not answer on the default one.
+      [uri] $RestComplianceEndpointUri,
 
       # The environment to connect to. Default is Global. Supported values include China, Germany, Global, USGov, USGovDoD.
       [ValidateSet('China', 'Germany', 'Global', 'USGov', 'USGovDoD')]
@@ -179,6 +232,7 @@
       # Settings for the connectors of Maester Packs, by service: @{ 'CNT.GoogleWorkspace' = @{ Domain = 'contoso.com' } }.
       # With one pack service in -Service, the settings can be given directly: @{ Domain = 'contoso.com' }. They win over
       # Connections.<Service> in maester-config.json and over MAESTER_<SERVICE>_<SETTING> environment variables.
+      # Reconnecting clears the previous state for that pack service. If the attempt fails, check the settings and reconnect.
       [hashtable]$ServiceSetting = @{},
 
       # The Tenant ID to connect to, if not specified the sign-in user's default tenant is used.
@@ -280,7 +334,8 @@
 
    # Use an explicit module processing order so Microsoft Graph always connects before PnP.PowerShell.
    # This avoids relying on Get-ModuleImportOrder, which may reorder modules by bundled DLL version.
-   $OrderedImport = @('Az.Accounts', 'ExchangeOnlineManagement', 'Microsoft.Graph.Authentication', 'MicrosoftTeams', 'PnP.PowerShell')
+   # MaesterRest (Connect-Maester -UseRest) runs after Graph, which tells it the tenant's initial domain.
+   $OrderedImport = @('Az.Accounts', 'ExchangeOnlineManagement', 'Microsoft.Graph.Authentication', 'MaesterRest', 'MicrosoftTeams', 'PnP.PowerShell')
    switch ($OrderedImport) {
 
       'Az.Accounts' {
@@ -507,6 +562,8 @@
       }
 
       'ExchangeOnlineManagement' {
+         # With -UseRest, Exchange Online and Security & Compliance are signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          $exchangeModuleInstalled = $true
          if ($Service -contains 'ExchangeOnline' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Exchange Online'
@@ -655,7 +712,7 @@
             try {
 
                $scopes = Get-MtGraphScope -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage `
-                  -Privileged:$Privileged -IncludePreview:$IncludePreview
+                  -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
 
                $connectParams = @{
                   Scopes        = $scopes
@@ -684,7 +741,7 @@
                   if ($graphConnectError) {
                      $null = Write-MtGraphConsentHelp -ErrorRecord $graphConnectError -GraphClientId $GraphClientId `
                         -TenantId $TenantId -Environment $Environment `
-                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview
+                        -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore
                   }
                }
 
@@ -712,7 +769,73 @@
          }
       }
 
+      'MaesterRest' {
+         $restServices = @('ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline' | Where-Object { $Service -contains $_ -or $Service -contains 'All' })
+         if ($restServices.Count -eq 0) { continue }
+         # Forget the earlier REST connection of each service first, so a failed sign-in (or a missing
+         # certificate) never leaves another tenant's token answering reads. Without -UseRest the service
+         # connects through its module, which reads only while no REST token is kept.
+         # Only the reads of a service whose token goes are dropped; other services keep their snapshot.
+         foreach ($name in $restServices) {
+            if (-not $__MtSession.ServiceTokens -or -not $__MtSession.ServiceTokens.ContainsKey($name)) { continue }
+            $null = $__MtSession.ServiceTokens.Remove($name)
+            if ($__MtSession.ServiceCache) {
+               foreach ($key in @($__MtSession.ServiceCache.Keys | Where-Object { "$_".StartsWith("$name|") })) { $__MtSession.ServiceCache.Remove($key) }
+            }
+            switch ($name) {
+               'SharePointOnline' { $__MtSession.SpoCache = @{} }
+               'Teams' { $__MtSession.TeamsCache = @{} }
+               default { $__MtSession.ExoCache = @{} }
+            }
+         }
+         if (-not $UseRest) { continue }
+         $restParams = @{ UseDeviceCode = $UseDeviceCode }
+         if ($SharePointAdminUrl) { $restParams['SharePointAdminUrl'] = $SharePointAdminUrl }
+         if ($SharePointClientId) { $restParams['SharePointClientId'] = $SharePointClientId }
+         if ($TenantId) { $restParams['TenantId'] = $TenantId }
+         if ($RestOrganization) { $restParams['Organization'] = $RestOrganization }
+         if ($RestComplianceEndpointUri) { $restParams['ComplianceEndpointUri'] = $RestComplianceEndpointUri }
+         $restCertificate = $RestCertificate
+         if (-not $restCertificate -and $RestCertificateThumbprint) {
+            $restCertificate = @('Cert:\CurrentUser\My', 'Cert:\LocalMachine\My' | ForEach-Object {
+                  Get-Item -LiteralPath "$_\$RestCertificateThumbprint" -ErrorAction SilentlyContinue
+               }) | Select-Object -First 1
+            if (-not $restCertificate) {
+               foreach ($name in $restServices) { Add-ConnectionResult -Name $name -Status 'Failed' -Details "No certificate with thumbprint $RestCertificateThumbprint in the CurrentUser or LocalMachine My store" }
+               continue
+            }
+         }
+         if ($restCertificate) {
+            $restParams['Certificate'] = $restCertificate
+            $restParams['ClientId'] = $RestClientId
+         }
+         # Teams follows -TeamsEnvironmentName when it is given, as the module path does; otherwise Exchange's cloud.
+         $restTeamsEnvironment = if ($TeamsEnvironmentName) {
+            @{ TeamsGCCH = 'O365USGovGCCHigh'; TeamsDOD = 'O365USGovDoD'; TeamsChina = 'O365China' }[$TeamsEnvironmentName]
+         }
+         if (-not $restTeamsEnvironment) { $restTeamsEnvironment = $ExchangeEnvironmentName }
+         $restGroups = if ($restTeamsEnvironment -eq $ExchangeEnvironmentName) {
+            , @{ Service = $restServices; Environment = $ExchangeEnvironmentName }
+         } else {
+            @(
+               @{ Service = @($restServices | Where-Object { $_ -ne 'Teams' }); Environment = $ExchangeEnvironmentName }
+               @{ Service = @($restServices | Where-Object { $_ -eq 'Teams' }); Environment = $restTeamsEnvironment }
+            ) | Where-Object { $_.Service.Count -gt 0 }
+         }
+         foreach ($group in $restGroups) {
+            try {
+               foreach ($result in (Connect-MtServiceRest @restParams -Service $group.Service -Environment $group.Environment)) {
+                  Add-ConnectionResult -Name $result.Name -Status $result.Status -Details $result.Details
+               }
+            } catch {
+               foreach ($name in $group.Service) { Add-ConnectionResult -Name $name -Status 'Failed' -Details (Get-ErrorSummary $_) }
+            }
+         }
+      }
+
       'MicrosoftTeams' {
+         # With -UseRest, Teams is signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          if ($Service -contains 'Teams' -or $Service -contains 'All') {
             $teamsEnvironment = if ($TeamsEnvironmentName) { $TeamsEnvironmentName } else {
                @{ O365USGovGCCHigh = 'TeamsGCCH'; O365USGovDoD = 'TeamsDOD'; O365China = 'TeamsChina' }[$ExchangeEnvironmentName]
@@ -770,7 +893,9 @@
       }
 
       'PnP.PowerShell' {
-         # SharePoint Online via PnP — must run AFTER Graph to avoid Microsoft.Graph.Core DLL conflict
+         # SharePoint Online via PnP — must run AFTER Graph to avoid Microsoft.Graph.Core DLL conflict.
+         # With -UseRest, SharePoint Online is signed in to in the MaesterRest step instead.
+         if ($UseRest) { continue }
          if ($Service -contains 'SharePointOnline' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to SharePoint Online via PnP'
 
@@ -820,6 +945,8 @@
                      }
                   }
                   Connect-PnPOnline @pnpParams -ErrorAction Stop
+                  # Settings read through an earlier PnP connection may be another tenant's.
+                  $__MtSession.SpoCache = @{}
                   Add-ConnectionResult -Name 'SharePoint Online' -Status 'Connected' -Details $spoAdminUrl
                } catch {
                   Write-Verbose "Failed to connect to SharePoint Online: $($_.Exception.Message)"
@@ -983,24 +1110,35 @@
 
     # Maester Pack connectors (Maester Packs design, section 6.2), after Maester's own services so a connector can use them.
     if ($packServices.Count -gt 0) {
-       $packConfig = Resolve-MtRunConfig -Path (Get-Location).Path -WarningAction SilentlyContinue
+       $packConfig = $null
        foreach ($packService in $packServices) {
           $entry = (Get-MtServiceRegistry).Services[$packService]
           $displayName = ConvertTo-MtPackSafeText $entry.DisplayName
+          # Settings can fail to bind before the connector runs. Never fall back to the previous account.
+          $__MtSession.PackConnections.Remove($packService)
+          $connected = $false
+          $failure = 'Could not load the pack settings. Check -ServiceSetting and the Maester config.'
           try {
+             $packConfig ??= Resolve-MtRunConfig -Path (Get-Location).Path -WarningAction SilentlyContinue
              $explicit = if ($ServiceSetting.ContainsKey($packService)) { $ServiceSetting[$packService] } elseif ($packServices.Count -eq 1 -and -not ($ServiceSetting.Values | Where-Object { $_ -is [System.Collections.IDictionary] })) { $ServiceSetting } else { @{} }
              $settings = Get-MtPackConnectorSetting -Service $packService -RunConfig $packConfig -Explicit $explicit
+             $failure = 'The pack connector could not connect. Check the connection settings and try again.'
              Write-Verbose "Connecting to $displayName through the pack $($entry.Pack.Id)"
              $null = Invoke-MtPackConnector -Service $packService -Function Connect -Setting $settings
              if (Test-MtPackConnection -Service $packService) {
                 $state = $__MtSession.PackConnections[$packService]
                 Add-ConnectionResult -Name $displayName -Status 'Connected' -Details $(if ($state) { @($state.Account, $state.Tenant | Where-Object { $_ }) -join ', ' } else { '' })
+                $connected = $true
              } else {
-                Add-ConnectionResult -Name $displayName -Status 'Failed' -Details "The connector of $($entry.Pack.Id) did not connect"
+                Add-ConnectionResult -Name $displayName -Status 'Failed' -Details $failure
              }
           } catch {
-             Write-Verbose "Failed to connect to ${displayName}: $($_.Exception.Message)"
-             Add-ConnectionResult -Name $displayName -Status 'Failed' -Details (Get-ErrorSummary $_)
+             # Binding and connector exceptions can contain credentials, even on their first line.
+             Write-Verbose "Failed to connect to ${displayName}: $failure"
+             Add-ConnectionResult -Name $displayName -Status 'Failed' -Details $failure
+          } finally {
+             # Connect or Renew may have saved state before the failure.
+             if (-not $connected) { $__MtSession.PackConnections.Remove($packService) }
           }
        }
     }

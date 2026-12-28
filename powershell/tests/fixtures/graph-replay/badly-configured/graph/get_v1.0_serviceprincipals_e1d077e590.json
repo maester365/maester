@@ -1,0 +1,35 @@
+{
+  "note": "CIS.M365.5.1.5.8 fails: a client secret was added to the Microsoft Graph service principal.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals?$count=true&$filter=appOwnerOrganizationId eq f8cdef31-a31e-4b4a-93e4-5f571e91255a&$select=id,appId,displayName,passwordCredentials,keyCredentials",
+    "key": "GET v1.0/serviceprincipals?$count=true&$filter=appOwnerOrganizationId eq f8cdef31-a31e-4b4a-93e4-5f571e91255a&$select=id,appId,displayName,passwordCredentials,keyCredentials"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "appId": "00000003-0000-0000-c000-000000000000",
+          "displayName": "Microsoft Graph",
+          "id": "fa4efa4e-0000-4000-8000-000000000601",
+          "keyCredentials": [],
+          "passwordCredentials": [
+            {
+              "displayName": "secret",
+              "endDateTime": "2027-06-30T00:00:00Z",
+              "keyId": "fa4efa4e-0000-4000-8000-000000000611"
+            }
+          ]
+        },
+        {
+          "appId": "00000003-0000-0ff1-ce00-000000000000",
+          "displayName": "Office 365 SharePoint Online",
+          "id": "fa4efa4e-0000-4000-8000-000000000602",
+          "keyCredentials": [],
+          "passwordCredentials": []
+        }
+      ]
+    }
+  }
+}

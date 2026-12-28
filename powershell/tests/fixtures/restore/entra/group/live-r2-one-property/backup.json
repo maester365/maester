@@ -1,0 +1,44 @@
+[
+  {
+    "type": "entra/group",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "displayName": "Contoso restore eval group",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "mail": null,
+      "mailEnabled": false,
+      "mailNickname": "contosorestoreevalgroup",
+      "securityEnabled": true,
+      "groupTypes": [],
+      "membershipRule": null,
+      "membershipRuleProcessingState": null,
+      "visibility": null,
+      "isAssignableToRole": null,
+      "classification": null,
+      "proxyAddresses": [],
+      "preferredDataLocation": null,
+      "preferredLanguage": null,
+      "theme": null,
+      "resourceBehaviorOptions": [],
+      "resourceProvisioningOptions": [],
+      "securityIdentifier": "S-1-12-1-1000-1000-1000-1",
+      "uniqueName": null,
+      "createdDateTime": "2026-12-27T09:29:10Z",
+      "expirationDateTime": null,
+      "renewedDateTime": "2026-12-27T09:29:10Z",
+      "onPremisesSyncEnabled": null,
+      "onPremisesSecurityIdentifier": null,
+      "onPremisesSamAccountName": null,
+      "onPremisesDomainName": null,
+      "onPremisesNetBiosName": null,
+      "assignedLicenses": [],
+      "onPremisesProvisioningErrors": [],
+      "serviceProvisioningErrors": [],
+      "members": [
+        "fa4efa4e-0000-4000-8000-000000000102"
+      ],
+      "owners": []
+    }
+  }
+]

@@ -1,0 +1,81 @@
+{
+  "$comment": "What Backup-MtAuditHistory reads from the tenant's audit logs, and how each audit event maps to a backup catalogue type. Only these sources and types are read; every other audit event is dropped. kind: full = the event holds the whole object before and after, properties = each changed property with old and new values, whoOnly = who and when, without values.",
+  "sources": {
+    "entra": {
+      "path": "auditLogs/directoryAudits",
+      "apiVersion": "v1.0",
+      "retentionDays": 30,
+      "services": [
+        {
+          "loggedByService": "Conditional Access",
+          "rules": [
+            { "activity": "conditional access policy plan", "type": "entra/conditional-access-plan", "kind": "properties" },
+            { "activity": "conditional access policy", "type": "entra/conditional-access-policy", "kind": "full", "body": "ConditionalAccessPolicy" },
+            { "activity": "named location", "type": "entra/named-location-policy", "kind": "full", "body": "NamedLocation" },
+            { "activity": "AuthenticationContextClassReference", "type": "entra/authentication-context-class-reference", "kind": "properties" },
+            { "activity": "security defaults", "type": "entra/security-defaults", "kind": "properties" },
+            { "activity": "continuous access evaluation", "type": "entra/conditional-access-settings", "kind": "properties" }
+          ]
+        },
+        {
+          "loggedByService": "Authentication Methods",
+          "rules": [
+            { "activity": "Authentication Methods Policy", "type": "entra/authentication-method-policy", "kind": "properties" },
+            { "activity": "Authentication Strength Policy", "type": "entra/authentication-strength-policy", "kind": "properties" },
+            { "activity": "MFA Service Policy", "type": "entra/mfa-service-policy", "kind": "properties" }
+          ]
+        },
+        {
+          "loggedByService": "PIM",
+          "rules": [
+            { "activity": "role setting", "type": "entra/role-management-policy", "kind": "properties" }
+          ]
+        }
+      ],
+      "keyObjectTypes": {
+        "User": "entra/user",
+        "Group": "entra/group",
+        "ServicePrincipal": "entra/service-principal",
+        "Application": "entra/application",
+        "Device": "entra/device"
+      }
+    },
+    "intune": {
+      "path": "deviceManagement/auditEvents",
+      "apiVersion": "v1.0",
+      "retentionDays": 730,
+      "skipOperations": [ "Get", "Search" ],
+      "resources": {
+        "DeviceCompliancePolicy": { "type": "intune/device-compliance-policy", "kind": "properties" },
+        "DeviceConfiguration": { "type": "intune/device-configuration", "kind": "properties" },
+        "GroupPolicyConfiguration": { "type": "intune/device-configuration-administrative-template-policy-windows10", "kind": "properties" },
+        "DeviceManagementConfigurationPolicy": { "type": "intune/configuration-policy", "kind": "whoOnly" },
+        "DeviceManagementIntent": { "type": "intune/endpoint-security-intent", "kind": "whoOnly" },
+        "DeviceEnrollmentConfiguration": { "type": "intune/device-enrollment-configuration", "kind": "properties" },
+        "DeviceManagementSettings": { "type": "intune/device-management-settings", "kind": "properties" },
+        "DeviceAndAppManagementAssignmentFilter": { "type": "intune/device-and-app-management-assignment-filter", "kind": "properties" },
+        "RoleScopeTag": { "type": "intune/role-scope-tag", "kind": "properties" },
+        "RoleDefinition": { "type": "intune/role-definition", "kind": "properties" },
+        "DeviceAndAppManagementRoleAssignment": { "type": "intune/role-assignment", "kind": "properties" },
+        "OperationApprovalPolicy": { "type": "intune/multi-admin-approval-policy", "kind": "properties" },
+        "WindowsAutopilotDeploymentProfile": { "type": "intune/windows-autopilot-deployment-profile", "kind": "properties" },
+        "WindowsFeatureUpdateProfile": { "type": "intune/windows-update-for-business-feature-update-profile-windows10", "kind": "properties" },
+        "WindowsQualityUpdateProfile": { "type": "intune/windows-update-for-business-quality-update-profile-windows10", "kind": "properties" },
+        "WindowsDriverUpdateProfile": { "type": "intune/windows-update-for-business-driver-update-profile-windows10", "kind": "properties" },
+        "DeviceHealthScript": { "type": "intune/device-health-script", "kind": "whoOnly" },
+        "DeviceManagementScript": { "type": "intune/device-configuration-platform-script-windows", "kind": "whoOnly" },
+        "DeviceShellScript": { "type": "intune/device-configuration-platform-script-macos", "kind": "whoOnly" },
+        "DeviceComplianceScript": { "type": "intune/device-compliance-script", "kind": "whoOnly" },
+        "ManagedDeviceCleanupRule": { "type": "intune/device-cleanup-rule", "kind": "properties" },
+        "MobileThreatDefenseConnector": { "type": "intune/mobile-threat-defense-connector", "kind": "properties" },
+        "TermsAndConditions": { "type": "intune/terms-and-conditions", "kind": "properties" },
+        "NotificationMessageTemplate": { "type": "intune/device-compliance-notification-message-template", "kind": "properties" },
+        "DeviceCategory": { "type": "intune/device-category", "kind": "properties" },
+        "IosManagedAppProtection": { "type": "intune/app-protection-policy-ios", "kind": "properties" },
+        "AndroidManagedAppProtection": { "type": "intune/app-protection-policy-android", "kind": "properties" },
+        "WindowsManagedAppProtection": { "type": "intune/app-protection-policy-windows10", "kind": "properties" },
+        "TargetedManagedAppConfiguration": { "type": "intune/app-configuration-policy", "kind": "properties" }
+      }
+    }
+  }
+}

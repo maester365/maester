@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/b2b-management-policy",
+  "displayName": "B2B management policy",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/policies/b2bManagementPolicies",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "Policy.Read.B2BManagementPolicy"
+  ],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/b2bmanagementpolicy?view=graph-rest-beta",
+    "create": {
+      "method": "POST",
+      "path": "/policies/b2bManagementPolicies"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/policies/b2bManagementPolicies/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADB2BManagementPolicy"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "cipp"
+  ]
+}

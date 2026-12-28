@@ -1,0 +1,17 @@
+{
+  "name": "idle-timeout-active-default",
+  "description": "The active policy sets a 15-minute default. An inactive 12-hour policy appears first.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CIS.M365.1.3.2": "Passed",
+    "DISA.V-273867": "Passed",
+    "DISA.V-267303": "Passed",
+    "DISA.V-270200": "Passed"
+  }
+}

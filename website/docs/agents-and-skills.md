@@ -31,6 +31,7 @@ any agent can follow them directly.
 
 | Skill | For | What it covers |
 | --- | --- | --- |
+| [`maester-restore-recipe`](https://github.com/maester365/maester/blob/main/.github/skills/maester-restore-recipe/SKILL.md) | Maester users and contributors, and their AI agents | Drafts a restore recipe, tests it live in a test tenant with Invoke-MtRestoreEval, and prepares the pull request with its mock data. |
 | [`maester-test-expert`](https://github.com/maester365/maester/blob/main/.github/skills/maester-test-expert/SKILL.md) | Contributors writing or reviewing checks | The full guide to writing a check: layout, templates, attributes, rubric, validation and remediation. |
 | [`maester-triage`](https://github.com/maester365/maester/blob/main/.github/skills/maester-triage/SKILL.md) | Maintainers and reviewers | The label rubric for PRs, issues and discussions, and the steps for applying it. |
 
@@ -42,7 +43,9 @@ Each agent and skill has one source file, which GitHub Copilot reads:
 - a skill is `.github/skills/<name>/SKILL.md`
 
 Everything else is generated from those files by `build/github/Update-AgentFiles.ps1`: the Claude Code copies under
-`.claude/agents/` and `.claude/skills/`, and this page. Never edit the generated files.
+`.claude/agents/` and `.claude/skills/`, the copies of skills that ship in the module under
+`powershell/assets/skills/` (a skill whose `metadata` sets `ship-in-module: "true"`; users install them with
+`Install-MtAgentSkill`), and this page. Never edit the generated files.
 
 To add or change one:
 

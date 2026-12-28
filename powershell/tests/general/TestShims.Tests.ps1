@@ -45,7 +45,7 @@ BeforeAll {
 
 Describe 'Built-in tests that call another suite''s test' {
     It 'Finds the shims' {
-        @($script:shims.Test.Id) | Should -Contain 'ASD.ISM-1504'
+        @($script:shims.Test.Id) | Should -Contain 'ASD.ISM-1403'
     }
 
     It 'Calls a function that exists' {

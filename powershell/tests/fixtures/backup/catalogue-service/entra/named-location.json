@@ -1,0 +1,32 @@
+{
+  "type": "entra/named-location",
+  "displayName": "Named location",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "v1.0",
+    "path": "/identity/conditionalAccess/namedLocations",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [],
+  "volatile": ["modifiedDateTime"],
+  "redact": [],
+  "references": [],
+  "permissions": ["Policy.Read.All"],
+  "restore": {
+    "docs": "https://learn.microsoft.com/graph/api/resources/namedlocation",
+    "create": { "method": "POST", "path": "/identity/conditionalAccess/namedLocations" },
+    "update": { "method": "PATCH", "path": "/identity/conditionalAccess/namedLocations/{id}" },
+    "notes": "Send the @odata.type of the location (ipNamedLocation or countryNamedLocation) when creating it."
+  },
+  "enabled": true,
+  "m365dsc": ["AADNamedLocationPolicy"],
+  "learnedFrom": ["m365dsc"]
+}

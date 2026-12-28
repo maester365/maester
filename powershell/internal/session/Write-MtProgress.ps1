@@ -27,11 +27,36 @@
         [switch]$Completed
     )
 
+    # While a test runs, the status is that test, which has events of its own.
+    if ($__MtSession.RunEvents -and -not $Completed -and -not $__MtSession.RunEvents.TestId) {
+        Write-MtRunLogEvent $(if ($Status) { "${Activity}: $(([string]$Status).Trim())" } else { $Activity })
+    }
+
     # An interactive Invoke-Maester run shows progress with its console renderer instead of Write-Progress
     # (see Maester.Engine.MtConsoleRenderer for why).
     if ($script:__MtConsoleRenderer) {
         $text = if ($Completed) { $null } elseif ($Status) { ([string]$Status).TrimEnd('.', ' ') } else { $Activity }
         $script:__MtConsoleRenderer.ShowStatus($text)
+        return
+    }
+
+    # Azure Automation runbooks do not display Write-Progress or Write-Host in the job Output pane.
+    # Emit top-level phase progress through Write-MtConsoleLine, skipping per-test and instance-source
+    # calls while native engine items run so their captured Stream 1 output is never polluted.
+    if ($__MtSession -and $__MtSession.Console -and $__MtSession.Console.PSObject.Properties['AzureAutomation'] -and $__MtSession.Console.AzureAutomation) {
+        $inNativeItem = [bool]$script:__MtInTestRun
+        if (-not $inNativeItem) {
+            $mtSessionType = 'Maester.Engine.MtSession' -as [type]
+            if ($mtSessionType -and $mtSessionType::GetCurrentTest()) { $inNativeItem = $true }
+        }
+        if (-not $Completed -and -not $inNativeItem) {
+            $statusText = if ($Status) {
+                $raw = if ($Status -is [string]) { $Status } else { Out-String -InputObject $Status }
+                $raw.Trim()
+            } else { '' }
+            $line = if ($statusText) { "${Activity}: $statusText" } else { $Activity }
+            Write-MtConsoleLine $line
+        }
         return
     }
 

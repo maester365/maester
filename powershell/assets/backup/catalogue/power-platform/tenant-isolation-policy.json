@@ -1,0 +1,40 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "power-platform/tenant-isolation-policy",
+  "displayName": "Tenant isolation policy",
+  "service": "power-platform",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "powerPlatform",
+    "path": "/providers/PowerPlatform.Governance/v1/tenants/{tenantId}/tenantIsolationPolicy",
+    "singleton": true,
+    "query": {
+      "api-version": "2020-06-01"
+    },
+    "ignoreErrors": [
+      "404"
+    ]
+  },
+  "key": "",
+  "name": "",
+  "children": [],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": "The cross-tenant isolation switch and its inbound and outbound allow list. A tenant that never set it answers 404, stored as not configured."
+  },
+  "enabled": true,
+  "m365dsc": [
+    "PPTenantIsolationSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}

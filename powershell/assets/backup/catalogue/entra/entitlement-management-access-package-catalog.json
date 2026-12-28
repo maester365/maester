@@ -1,0 +1,62 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "entra/entitlement-management-access-package-catalog",
+  "displayName": "Entitlement management access package catalog",
+  "service": "entra",
+  "tier": "config",
+  "source": {
+    "kind": "graph",
+    "apiVersion": "beta",
+    "path": "/identityGovernance/entitlementManagement/accessPackageCatalogs",
+    "singleton": false,
+    "select": null,
+    "expand": null,
+    "filter": null,
+    "headers": null
+  },
+  "key": "id",
+  "name": "displayName",
+  "children": [
+    {
+      "property": "accessPackageResources",
+      "path": "/identityGovernance/entitlementManagement/accessPackageCatalogs/{id}/accessPackageResources",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
+  "volatile": [
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "modifiedDateTime"
+  ],
+  "redact": [],
+  "references": [],
+  "permissions": [
+    "EntitlementManagement.Read.All"
+  ],
+  "restore": {
+    "docs": null,
+    "create": {
+      "method": "POST",
+      "path": "/identityGovernance/entitlementManagement/accessPackageCatalogs"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/identityGovernance/entitlementManagement/accessPackageCatalogs/{id}"
+    },
+    "notes": ""
+  },
+  "enabled": true,
+  "m365dsc": [
+    "AADEntitlementManagementAccessPackageCatalog",
+    "AADEntitlementManagementAccessPackageCatalogResource"
+  ],
+  "learnedFrom": [
+    "m365dsc",
+    "maester"
+  ]
+}

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one policy that publishes sensitivity labels to users exists, so that users can classify and protect their documents and email.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (3.3.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (3.3.1, L1)
 
     .EXAMPLE
         Test-MtCisSensitivityLabelPoliciesPublished

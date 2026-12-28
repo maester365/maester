@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     The common attachment types filter should be comprehensive
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.11, L2)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.11, L2)
 
     .EXAMPLE
     Test-MtCisAttachmentFilterComprehensive
@@ -49,7 +49,7 @@
         'hlp', 'hta', 'htc', 'htm', 'html', 'hwpx', 'ics', 'img',
         'inf', 'ins', 'iqy', 'iso', 'isp', 'jar', 'jnlp', 'js', 'jse', 'kext',
         'ksh', 'lha', 'lib', 'library', 'library-ms', 'lnk', 'lzh', 'macho', 'mam', 'mda',
-        'mdb', 'mde', 'mdt', 'mdw', 'mdz', 'mht', 'mhtml', 'mof', 'msc', 'msi',
+        'mdb', 'mde', 'mdt', 'mdw', 'mdz', 'mht', 'mhtml', 'mobileconfig', 'mof', 'msc', 'msi',
         'msix', 'msp', 'msrcincident', 'mst', 'ocx', 'odt', 'ops', 'oxps', 'pcd',
         'pif', 'plg', 'pot', 'potm', 'ppa', 'ppam', 'ppkg', 'pps', 'ppsm', 'ppt',
         'pptm', 'prf', 'prg', 'ps1', 'ps11', 'ps11xml', 'ps1xml', 'ps2',
@@ -68,7 +68,20 @@
     $rules = @(Get-MtExo -Request MalwareFilterRule)
     $comprehensivePolicies = @($policies | Where-Object { @($_.FileTypes).Count -gt 120 })
     if ($comprehensivePolicies.Count -eq 0) {
-        Add-MtTestResultDetail -Result 'No malware filter policy with more than 120 file types was returned; compliance could not be established.'
+        # CIS evaluates only comprehensive policies (more than 120 file types) and fails when there is none.
+        $resultMd = if ($policies.Count -eq 0) {
+            'No anti-malware policy was returned, so there is no comprehensive policy (more than 120 blocked file types).'
+        } else {
+            $table = "None of the $($policies.Count) anti-malware policies blocks more than 120 file types, which is what CIS calls a comprehensive policy. Add the CIS list of file types to a policy that applies to all recipients.`n`n"
+            $table += "| Policy | Blocked file types | Common attachments filter |`n"
+            $table += "| --- | ---: | --- |`n"
+            foreach ($policy in $policies) {
+                $policyName = if ($policy.Identity) { $policy.Identity } else { $policy.Name }
+                $table += "| $(Get-MtSafeMarkdown ([string]$policyName)) | $(@($policy.FileTypes).Count) | $(if ($policy.EnableFileFilter -eq $true) { 'On' } else { 'Off' }) |`n"
+            }
+            $table
+        }
+        Add-MtTestResultDetail -Result $resultMd
         return $false
     }
 

@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/roledefinitions/fa4efa4e-0000-4000-8000-000000110301/roleassignments",
+    "key": "GET beta/devicemanagement/roledefinitions/fa4efa4e-0000-4000-8000-000000110301/roleassignments"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000110302"
+        }
+      ]
+    }
+  }
+}

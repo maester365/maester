@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks the Exchange Online organisation configuration and passes when OAuth2 client profile (modern authentication) is enabled, which allows clients to use MFA and Conditional Access.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (6.5.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (6.5.1, L1)
 
     .EXAMPLE
         Test-MtCisExchangeModernAuthentication

@@ -6,9 +6,9 @@
     .DESCRIPTION
         Every Entra Private Access (and Quick Access) application should be protected by an enabled
         Conditional Access policy that requires a managed device - either by targeting the
-        application directly or via All cloud apps. A policy satisfies the requirement when it grants
+        application directly or via All cloud apps. A policy must require
         'compliantDevice' (Intune compliant) or 'domainJoinedDevice' (Microsoft Entra hybrid joined),
-        ensuring private apps are only reachable from managed endpoints.
+        with no alternative that allows an unmanaged device.
 
         Note: this check evaluates application coverage only. It does not evaluate whether the policy
         applies to every user of the app (a policy could be scoped to a subset of users).
@@ -58,7 +58,9 @@
     $compliancePolicies = Get-MtConditionalAccessPolicy | Where-Object {
         $controls = @($_.grantControls.builtInControls)
         $hasManagedDevice  = @($controls | Where-Object { $_ -in $managedDeviceControls }).Count -gt 0
-        $onlyManagedDevice = ($controls.Count -gt 0) -and (@($controls | Where-Object { $_ -notin $managedDeviceControls }).Count -eq 0)
+        $onlyManagedDevice = ($controls.Count -gt 0) -and
+            (@($controls | Where-Object { $_ -notin $managedDeviceControls }).Count -eq 0) -and
+            -not (Test-MtCaAdditionalOrGrant -GrantControls $_.grantControls)
         $_.state -eq 'enabled' -and $hasManagedDevice -and (
             ($_.grantControls.operator -eq 'AND') -or $onlyManagedDevice
         )

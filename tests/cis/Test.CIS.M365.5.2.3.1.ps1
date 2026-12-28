@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that the Microsoft Authenticator method is enabled for all users and that it displays the application name and the sign-in location in notifications, which helps users reject push requests they did not start (MFA fatigue).
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.3.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.3.1, L1)
 
     .EXAMPLE
         Test-MtCisAuthenticatorFatigueProtection

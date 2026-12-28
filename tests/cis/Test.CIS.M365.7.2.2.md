@@ -1,36 +1,29 @@
-7.2.2 (L1) Ensure SharePoint and OneDrive integration with Azure AD B2B is enabled
+External content sharing in SharePoint Online decides who outside the organization can receive files and sites. If sharing is open to anyone, a link can be forwarded to people who are not known to the tenant, and content can leave the organization without an account check.
 
-Entra ID B2B provides authentication and management of guests. Authentication happens via one-time passcode when they don't already have a work or school account or a Microsoft account. Integration with SharePoint and OneDrive allows for more granular control of how guest user accounts are managed in the organization's AAD, unifying a similar guest experience already deployed in other Microsoft 365 services such as Teams.
+Restricting sharing to new and existing guests, existing guests only, or turning external sharing off, means that only people who sign in with a guest account in your directory can receive shared content. Anyone links stop working, and users keep working with their guests.
 
-**Current service behavior:** Microsoft enabled Entra B2B integration for new external sharing in commercial tenants between May and July 2026. In these tenants, `EnableAzureADB2BIntegration` no longer controls the integration, and the integration cannot be disabled. This test checks that property for CIS compliance, so a `False` value may not reflect actual B2B behavior in an affected commercial tenant. The property remains relevant only where Microsoft says it still controls integration.
+In commercial tenants, Microsoft Entra B2B integration is already enabled for new external sharing and cannot be disabled. This changes how external users are invited, not the SharePoint sharing level checked here. This test does not verify the guest's authentication method or whether a matching guest account exists.
 
->Note: Global Reader role currently can't access SharePoint using PowerShell.
+#### Remediation action
 
-## Rationale
+1. Sign in to the [SharePoint admin center](https://admin.microsoft.com/sharepoint).
+2. Go to **Policies** > **Sharing**.
+3. Under **External sharing**, move the slider to **New and existing guests** or **Existing guests**, or to **Only people in your organization** to turn external sharing off.
+4. Select **Save**.
 
-External users assigned guest accounts will be subject to Entra ID access policies, such as multi-factor authentication. This provides a way to manage guest identities and control access to SharePoint and OneDrive resources. Without this integration, files can be shared without account registration, making it more challenging to audit and manage who has access to the organization's data.
-
-## Impact
-
-B2B collaboration is used with other Entra services so should not be new or unusual. Microsoft also has made the experience seamless when turning on integration on SharePoint sites that already have active files shared with guest users. The referenced Microsoft article on the subject has more details on this.
-
-## Remediation
-
-1. Connect to SharePoint Online using `Connect-SPOService`
-2. In tenants where this property still controls integration, run:
+To apply the setting with PowerShell, connect with `Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive` and run:
 
 ```powershell
-Set-SPOTenant -EnableAzureADB2BIntegration $true
+Set-PnPTenant -SharingCapability ExternalUserSharingOnly
 ```
 
->Default Value: False. In commercial tenants where Microsoft enabled the integration, this property no longer determines the behavior for new external sharing.
+#### Related links
 
-## Related Links
-
-* [Enabling the integration](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration#enabling-the-integration)
-* [What is Microsoft Entra B2B collaboration?](https://learn.microsoft.com/entra/external-id/what-is-b2b)
-* [Set-SPOTenant](https://learn.microsoft.com/powershell/module/microsoft.online.sharepoint.powershell/set-spotenant?view=sharepoint-ps)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 466](https://www.cisecurity.org/benchmark/microsoft_365)
+* [SharePoint admin center](https://admin.microsoft.com/sharepoint)
+* [Turn external sharing on or off](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off)
+* [External sharing overview](https://learn.microsoft.com/sharepoint/external-sharing-overview)
+* [Microsoft Entra B2B integration for SharePoint and OneDrive](https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -1,0 +1,129 @@
+﻿function New-MtRestorePlan {
+    <#
+    .SYNOPSIS
+    Plans the restore of configuration objects from a Maester Backup snapshot, without changing the tenant.
+
+    .DESCRIPTION
+    New-MtRestorePlan compares the objects you name, as they are in a backup snapshot, with the tenant, and works out
+    what a restore would do for each: nothing (it already matches), update the properties that differ, bring a
+    deleted object back from the recycle bin with its id, or recreate it with a new id. It also follows what each object
+    depends on, such as the named locations and groups a Conditional Access policy names, and puts those first.
+
+    Nothing is written to the tenant. The plan is saved in the backup store (restores/<planId>/plan.json) and its steps
+    are returned, so you can review them and then run the plan with Invoke-MtRestore -PlanId, on this machine or on
+    any other that opens the same store.
+
+    A dependency that was deleted is restored only when you add -IncludeDependencies; otherwise its step, and the steps
+    that need it, are blocked. To point references at an object that already exists instead, use -Map.
+
+    Only types with a restore recipe can be restored: entra/conditional-access-policy, entra/named-location-policy,
+    entra/authorization-policy and entra/group to start with. A type without one shows a blocked step that says so.
+
+    Sign in with Connect-Maester -Restore. Planning only reads the tenant.
+
+    .EXAMPLE
+    New-MtRestorePlan -Type 'entra/conditional-access-policy' -Key 'fa4efa4e-0000-4000-8000-00000000c001'
+
+    Plans the restore of one Conditional Access policy from the latest snapshot of the connected tenant.
+
+    .EXAMPLE
+    Get-MtBackupObject -Type 'entra/conditional-access-policy' -Name 'Block legacy*' | New-MtRestorePlan -IncludeDependencies
+
+    Plans the restore of the matching policies and recreates any named location or group they need that was deleted.
+
+    .EXAMPLE
+    New-MtRestorePlan -Type 'entra/conditional-access-policy' -Key 'fa4efa4e-0000-4000-8000-00000000c001' -Map @{ 'fa4efa4e-0000-4000-8000-00000000b001' = 'fa4efa4e-0000-4000-8000-00000000b002' } | Invoke-MtRestore
+
+    Restores a policy, pointing it at another named location than the deleted one it named, and runs the plan.
+
+    .LINK
+    https://maester.dev/docs/commands/New-MtRestorePlan
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([pscustomobject])]
+    param(
+        # The folder of the backup store. Defaults to ./maester-backup.
+        [Parameter()]
+        [string] $Path = './maester-backup',
+
+        # The catalogue type of the objects to restore, such as entra/conditional-access-policy.
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
+        [string] $Type,
+
+        # The keys (ids) of the objects in the backup. Leave out for a type with one object per tenant (entra/authorization-policy).
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [AllowEmptyString()]
+        [AllowEmptyCollection()]
+        [string[]] $Key = @(''),
+
+        # The snapshot to restore from. Defaults to the latest snapshot of the connected tenant.
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string] $SnapshotId,
+
+        # Recreate deleted objects that the objects being restored depend on (they get new ids).
+        [Parameter()]
+        [switch] $IncludeDependencies,
+
+        # Point references to a key in the backup at an object that exists in the tenant: @{ '<key in the backup>' = '<id in the tenant>' }.
+        [Parameter()]
+        [hashtable] $Map
+    )
+
+    begin {
+        $root = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) {
+            throw "There is no backup store in '$root'. Run Backup-MtTenant -Path '$Path' to create one."
+        }
+        $context = Get-MgContext
+        if (-not $context) { throw 'Connect to the tenant first: Connect-Maester -Restore.' }
+        $store = Get-MtBackupStore -Path $root
+        $targets = [System.Collections.Generic.List[object]]::new()
+        $snapshot = $null
+    }
+
+    process {
+        $id = $SnapshotId
+        if (-not $id) {
+            $id = @(Get-MtBackupSnapshot -Store $store -TenantId ([string]$context.TenantId)) | Select-Object -Last 1
+            if (-not $id) { throw "The backup store in '$root' has no snapshot of tenant $($context.TenantId)." }
+        }
+        if ($snapshot -and $snapshot -ne $id) { throw 'All the objects of one plan must come from the same snapshot.' }
+        $snapshot = $id
+        foreach ($k in @($Key)) { $targets.Add([Maester.Engine.Backup.Restore.MtRestoreTarget]::new($Type, [string]$k)) }
+    }
+
+    end {
+        if ($targets.Count -eq 0) { return }
+        if (-not ([string]$snapshot).EndsWith("_$($context.TenantId)", [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Snapshot $snapshot is not of the connected tenant $($context.TenantId). Restoring into another tenant is not supported yet."
+        }
+        $recipes = Get-MtRestoreRecipe
+        $live = Get-MtRestoreLiveSource -Recipes $recipes
+        $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snapshot, $recipes, $live.LiveSource)
+        $planner.IncludeDependencies = $IncludeDependencies.IsPresent
+        $planner.AppOnly = (Test-MtGraphAppOnlyContext -Context $context)
+        $planner.MaesterVersion = [string]$ExecutionContext.SessionState.Module.Version
+        if ($Map) { foreach ($k in $Map.Keys) { $planner.Map[[string]$k] = [string]$Map[$k] } }
+        foreach ($pair in [Maester.Engine.Backup.Restore.MtRestoreJournal]::ReadLineage($store, [string]$context.TenantId).GetEnumerator()) {
+            $planner.Lineage[$pair.Key] = $pair.Value
+        }
+
+        $plan = $planner.Plan([Maester.Engine.Backup.Restore.MtRestoreTarget[]]$targets.ToArray())
+        # Saving the plan writes to the store only; the tenant is never changed here.
+        if ($PSCmdlet.ShouldProcess($root, "Save restore plan $($plan.PlanId)")) {
+            $null = [Maester.Engine.Backup.Restore.MtRestoreJournal]::SavePlan($store, $plan)
+            Write-Verbose "Saved restore plan $($plan.PlanId) in '$root'."
+        }
+
+        $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' }).Count
+        $blocked = @($plan.Steps | Where-Object Action -EQ 'blocked').Count
+        $message = "Restore plan $($plan.PlanId): $writes step(s) write to the tenant, $blocked blocked."
+        if ($writes) { $message += " Review the steps, then run: Invoke-MtRestore -PlanId $($plan.PlanId)" }
+        if (@($plan.Steps | Where-Object { $_.Action -eq 'blocked' -and $_.Reason -match '^There is no restore recipe' }).Count) {
+            $message += ' Some types have no restore recipe yet. Start one with New-MtRestoreRecipe, or install the maester-restore-recipe skill (Install-MtAgentSkill) and ask your AI agent to write and test it; see https://maester.dev/docs/backup/restore#adding-a-restore-recipe.'
+        }
+        Write-Information $message -InformationAction Continue
+
+        ConvertTo-MtRestorePlanRow -Plan $plan
+    }
+}

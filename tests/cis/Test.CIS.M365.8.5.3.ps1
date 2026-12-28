@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Only people in my org can bypass the lobby
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.5.3, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.5.3, L1)
 
     .EXAMPLE
     Test-MtCisTeamsLobbyBypass
@@ -36,7 +36,7 @@
     param()
 
     Write-Verbose 'Test-MtCisTeamsLobbyBypass: Testing if only people in my org can bypass the lobby'
-    $TeamsMeetingPolicy = Get-CsTeamsMeetingPolicy -Identity Global | Select-Object -ExpandProperty AutoAdmittedUsers
+    $TeamsMeetingPolicy = Invoke-MtTeamsCommand -Command Get-CsTeamsMeetingPolicy -Identity Global | Select-Object -ExpandProperty AutoAdmittedUsers
     if ($TeamsMeetingPolicy -eq 'InvitedUsers' -or $TeamsMeetingPolicy -eq 'EveryoneInCompanyExcludingGuests' -or $TeamsMeetingPolicy -eq 'OrganizerOnly') {
         Add-MtTestResultDetail -Result 'Well done. Only people in your org can bypass the lobby.'
         return $true

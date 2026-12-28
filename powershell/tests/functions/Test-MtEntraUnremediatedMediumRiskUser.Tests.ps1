@@ -214,6 +214,28 @@
         { Test-MtEntraUnremediatedMediumRiskUser } | Should -Throw '*Service unavailable*'
     }
 
+    It 'lets a failure that only mentions authorization throw, because it is not a 403' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Authorization service unavailable' }
+
+        { Test-MtEntraUnremediatedMediumRiskUser } | Should -Throw '*Authorization service unavailable*'
+        $script:SkippedBecause | Should -BeNullOrEmpty
+    }
+
+    It 'shows Unknown for a risk date that does not parse' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            return @(
+                [pscustomobject]@{
+                    id = 'user-1'; userPrincipalName = 'alice@contoso.com'; userDisplayName = 'Alice'
+                    riskLevel = 'medium'; riskState = 'atRisk'; riskDetail = 'none'
+                    riskLastUpdatedDateTime = 'not a date'
+                }
+            )
+        } -ParameterFilter { $RelativeUri -eq 'identityProtection/riskyUsers' }
+
+        Test-MtEntraUnremediatedMediumRiskUser | Should -BeFalse
+        $script:TestResult | Should -Match '\| atRisk \| none \| Unknown \| None \|'
+    }
+
     Context 'Privileged users at risk' {
         BeforeEach {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
@@ -297,6 +319,23 @@
 
             Test-MtEntraUnremediatedMediumRiskUser | Should -BeFalse
             $script:TestResult | Should -Match 'PIM-eligible role assignments were not checked'
+        }
+
+        It 'keeps the direct role and adds a note when role-assignable groups cannot be read' {
+            Mock -ModuleName Maester Get-MtDirectoryRoleAssignment {
+                return [pscustomobject]@{
+                    Assignments     = @(
+                        [pscustomobject]@{ principalId = 'user-2'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' },
+                        [pscustomobject]@{ principalId = 'group-1'; roleDefinitionId = 'role-ga'; AssignmentType = 'Active' }
+                    )
+                    EligibleChecked = $true
+                }
+            }
+            Mock -ModuleName Maester Invoke-MtGraphRequest { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'groups' }
+
+            Test-MtEntraUnremediatedMediumRiskUser | Should -BeFalse
+            $script:TestResult | Should -Match '1 of them hold a privileged directory role'
+            $script:TestResult | Should -Match 'roles held through a group may be missing'
         }
 
         It 'still reports the users when role assignments cannot be read' {

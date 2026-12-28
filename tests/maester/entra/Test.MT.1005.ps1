@@ -33,7 +33,7 @@
         Service = 'Graph',
         License = 'AAD_PREMIUM',
         Author = 'f-bader',
-        Contributor = ('merill', 'thomas-s-schmidt', 'SamErde', 'bubbletroubles')
+        Contributor = ('merill', 'thomas-s-schmidt', 'SamErde', 'bubbletroubles', 'Dfrank77')
     )]
     [CmdletBinding()]
     [OutputType([bool])]

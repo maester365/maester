@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalogue.schema.json",
+  "type": "azure-devops/security-namespace",
+  "displayName": "Security namespace",
+  "service": "azure-devops",
+  "tier": "config",
+  "source": {
+    "kind": "rest",
+    "endpoint": "azureDevOps",
+    "path": "/{organization}/_apis/securitynamespaces",
+    "singleton": false,
+    "query": {
+      "api-version": "7.1-preview.1"
+    }
+  },
+  "key": "namespaceId",
+  "name": "name",
+  "children": [
+    {
+      "property": "accessControlLists",
+      "path": "/{organization}/_apis/accesscontrollists/{id}",
+      "apiVersion": null,
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": [],
+      "query": {
+        "api-version": "7.2-preview.1"
+      }
+    }
+  ],
+  "volatile": [],
+  "redact": [],
+  "references": [],
+  "permissions": [],
+  "restore": {
+    "docs": null,
+    "create": null,
+    "update": null,
+    "notes": ""
+  },
+  "enabled": false,
+  "m365dsc": [
+    "ADOPermissionGroupSettings"
+  ],
+  "learnedFrom": [
+    "m365dsc"
+  ]
+}
