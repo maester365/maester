@@ -7,12 +7,15 @@ agent users, locations and platforms across all enabled policies. An object coun
 enabled policy includes it by its ID (or, for platforms and special values such as `GuestsOrExternalUsers`, by the same
 value): an include of `All` does not count.
 
-Two kinds of exclusion need no fallback and are skipped:
+Three kinds of exclusion need no fallback and are skipped:
 
 * An exclusion from a policy that blocks access. It is how a block policy allows the excluded objects, for example
   a policy that blocks Linux and macOS except for an allowed group.
 * The emergency access accounts and groups configured in the `EmergencyAccessAccounts` setting, which are meant to be
   excluded from Conditional Access.
+* The Directory Synchronization Accounts role, which Microsoft's
+  [Conditional Access steps](https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-mfa-strength#create-a-conditional-access-policy)
+  say to exclude when you use Microsoft Entra Connect or Microsoft Entra Connect Cloud Sync.
 
 #### Remediation action
 

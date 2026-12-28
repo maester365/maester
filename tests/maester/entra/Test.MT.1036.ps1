@@ -80,6 +80,8 @@ function Test-MtCaGap {
     An exclusion from a policy that blocks access needs no fallback: it is how such a policy allows the excluded
     objects, so it is not a gap. The configured emergency access accounts and groups are skipped, because they are
     meant to be excluded without a fallback.
+    The Directory Synchronization Accounts role is skipped too, because Microsoft says to exclude it when Microsoft
+    Entra Connect or Microsoft Entra Connect Cloud Sync is in use.
 
     .Example
     Test-MtCaGap
@@ -177,11 +179,9 @@ function Test-MtCaGap {
 
         $_.Conditions.Users.ExcludeUsers | ForEach-Object { $excludedUsers.Add($_) | Out-Null }
         $_.Conditions.Users.ExcludeGroups | ForEach-Object { $excludedGroups.Add($_) | Out-Null }
-        if ($_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32') {
-            # Role: 'Directory Synchronization Accounts' excluded
-            # Policy: 'Multifactor authentication for Microsoft partners and vendors'
-            $_.Conditions.Users.ExcludeRoles | ForEach-Object { $excludedRoles.Add($_) | Out-Null }
-        }
+        # Role: 'Directory Synchronization Accounts' excluded
+        # Policy: 'Multifactor authentication for Microsoft partners and vendors'
+        $_.Conditions.Users.ExcludeRoles | Where-Object { $_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32' } | ForEach-Object { $excludedRoles.Add($_) | Out-Null }
         $_.Conditions.Applications.ExcludeApplications | ForEach-Object { $excludedApplications.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.ExcludeServicePrincipals | ForEach-Object { $excludedServicePrincipals.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.ExcludeAgentIdServicePrincipals | ForEach-Object { $excludedAgentIdentities.Add($_) | Out-Null }
@@ -290,7 +290,7 @@ function Test-MtCaGap {
                     $DisplayName = "${Object} (Unable to resolve GUID)"
                 }
                 $testResult += "`n    Role: ${DisplayName}`n"
-                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $_
+                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
             }
         }
         # Add application objects to results

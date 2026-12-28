@@ -21,6 +21,7 @@
                 [string[]]$IncludeAgentUsers,
                 [string[]]$ExcludeAgentUsers,
                 [string[]]$ExcludeGroups = @(),
+                [string[]]$ExcludeRoles = @(),
                 [string[]]$BuiltInControls = @()
             )
             $clientApplications = $null
@@ -52,7 +53,7 @@
                         includeGroups = @()
                         excludeGroups = @($ExcludeGroups)
                         includeRoles  = @()
-                        excludeRoles  = @()
+                        excludeRoles  = @($ExcludeRoles)
                     }
                     applications       = [pscustomobject]@{ includeApplications = @('All'); excludeApplications = @() }
                     clientApplications = $clientApplications
@@ -221,6 +222,42 @@
             Test-MtCaGap -EmergencyAccessAccounts @(@{ UserPrincipalName = 'gone@contoso.com' }) | Should -BeFalse
             $script:TestResult | Should -Match '(?m)^    User: breakglass1$'
             $script:TestResult | Should -Match 'could not be resolved'
+        }
+    }
+
+    Context 'Issue 3177' {
+        BeforeAll {
+            $script:DirectorySyncRole = 'd29b2b05-8046-44ba-8758-1e26182fcf32'
+            $script:ReportsReaderRole = '4a5d8f65-41da-4de4-8968-e035b65339cf'
+        }
+
+        It 'does not need a fallback for the Directory Synchronization Accounts role' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles $script:DirectorySyncRole -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'still needs a fallback for another role excluded by the same policy' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles $script:DirectorySyncRole, $script:ReportsReaderRole -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match "(?m)^    Role: $script:ReportsReaderRole"
+            $script:TestResult | Should -Not -Match $script:DirectorySyncRole
+        }
+
+        It 'names only the policies that exclude the role' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeRoles $script:ReportsReaderRole -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Compliant device' -IncludeUsers 'All' -BuiltInControls 'compliantDevice'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match "Role: $script:ReportsReaderRole[^\n]*\n\s+> Excluded in policy 'All users MFA'"
+            $script:TestResult | Should -Not -Match "Excluded in policy 'Compliant device'"
         }
     }
 
