@@ -62,25 +62,28 @@ namespace Maester.Engine.Backup.Share
         /// <summary>Properties only a mailbox or another recipient has: beside one of them, "Name" and "Identity" are an account's name too.</summary>
         private static readonly string[] RecipientProperties = ["Alias", "RecipientType", "RecipientTypeDetails", "PrimarySmtpAddress", "WindowsLiveID"];
 
-        private static readonly Regex AddressPattern = new Regex(@"[\p{L}\p{N}._%+'#&!~$-]+(?:@|%40)(?!odata\.)[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        /// <summary>A text that takes longer than this stops the locking, so nothing is shared half replaced.</summary>
+        private static readonly TimeSpan Slowest = TimeSpan.FromSeconds(10);
 
-        private static readonly Regex DomainAccountPattern = new Regex(@"(?<![\p{L}\p{N}\\/%$.:_-])(?!HK(?:LM|CU|CR|U|CC|EY_[A-Z_]+)\\)(?<domain>[\p{L}\p{N}.-]+\\)(?<account>[\p{L}\p{N}._-]+)(?![\\\p{L}\p{N}])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex AddressPattern = new Regex(@"[\p{L}\p{N}._%+'#&!~$-]+(?:@|%40)(?!odata\.)[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}", RegexOptions.CultureInvariant | RegexOptions.Compiled, Slowest);
+
+        private static readonly Regex DomainAccountPattern = new Regex(@"(?<![\p{L}\p{N}\\/%$.:_-])(?!HK(?:LM|CU|CR|U|CC|EY_[A-Z_]+)\\)(?<domain>[\p{L}\p{N}.-]+\\)(?<account>[\p{L}\p{N}._-]+)(?![\\\p{L}\p{N}])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled, Slowest);
 
         /// <summary>The owner's part of a OneDrive address: their sign-in name with everything but letters and digits as <c>_</c>.</summary>
-        private static readonly Regex OneDrivePattern = new Regex(@"(?<=/personal/)[^/?#\s""'<>,;]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex OneDrivePattern = new Regex(@"(?<=/personal/)[^/?#\s""'<>,;]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled, Slowest);
 
         /// <summary>A mailbox folder (<c>account:\Calendar</c>), or the last part of an Exchange or directory name (<c>cn=account</c>).</summary>
-        private static readonly Regex MailboxPattern = new Regex(@"^(?<account>[\p{L}\p{N}._-]+)(?=:\\)|(?<=\bcn=)(?<prefix>(?:[0-9a-f]{32}-)?)(?<account>[^,/=]+)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex MailboxPattern = new Regex(@"^(?<account>[\p{L}\p{N}._-]+)(?=:\\)|(?<=\bcn=)(?<prefix>(?:[0-9a-f]{32}-)?)(?<account>[^,/=]+)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled, Slowest);
 
-        private static readonly Regex PhoneProperty = new Regex(@"(?:^|[a-z])(?:phones?|(?:tele)?phone_?numbers?|telephones?|fax(?:es)?|fax_?numbers?|mobile_?numbers?|mobile|pagers?|dial_?out_?numbers?|line_?uris?)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex PhoneProperty = new Regex(@"(?:^|[a-z])(?:phones?|(?:tele)?phone_?numbers?|telephones?|fax(?:es)?|fax_?numbers?|mobile_?numbers?|mobile|pagers?|dial_?out_?numbers?|line_?uris?)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled, Slowest);
 
         /// <summary>A phone number written with its country, in any text. "UTC+10" and what base64 holds are none.</summary>
-        private static readonly Regex PhonePattern = new Regex(@"(?<![\p{L}\p{N}+])\+[1-9](?:[ .()-]{0,2}[0-9]){7,14}(?![\p{L}\p{N}+])", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex PhonePattern = new Regex(@"(?<![\p{L}\p{N}+])\+[1-9](?:[ .()-]{0,2}[0-9]){7,14}(?![\p{L}\p{N}+])", RegexOptions.CultureInvariant | RegexOptions.Compiled, Slowest);
 
         /// <summary>A name in a script that writes without spaces, so that it can stand anywhere in a text. The name itself may have one.</summary>
-        private static readonly Regex Unspaced = new Regex(@"^[\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}\p{IsCJKCompatibilityIdeographs}\u3005-\u3007\p{IsHiragana}\p{IsKatakana}\p{IsHangulSyllables}]+(?:\s+[\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}\p{IsCJKCompatibilityIdeographs}\u3005-\u3007\p{IsHiragana}\p{IsKatakana}\p{IsHangulSyllables}]+)*$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex Unspaced = new Regex(@"^[\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}\p{IsCJKCompatibilityIdeographs}\u3005-\u3007\p{IsHiragana}\p{IsKatakana}\p{IsHangulSyllables}]+(?:\s+[\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}\p{IsCJKCompatibilityIdeographs}\u3005-\u3007\p{IsHiragana}\p{IsKatakana}\p{IsHangulSyllables}]+)*$", RegexOptions.CultureInvariant | RegexOptions.Compiled, Slowest);
 
-        private static readonly Regex WordPattern = new Regex(@"[\p{L}\p{N}]+", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex WordPattern = new Regex(@"[\p{L}\p{N}]+", RegexOptions.CultureInvariant | RegexOptions.Compiled, Slowest);
 
         private readonly Dictionary<string, string> people = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> devices = new(StringComparer.OrdinalIgnoreCase);
@@ -288,6 +291,8 @@ namespace Maester.Engine.Backup.Share
                     break;
                 case JsonArray array:
                     foreach (var item in array) Learn(item, property);
+                    break;
+                default:
                     break;
             }
         }
