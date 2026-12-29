@@ -36,9 +36,10 @@
     if ($snapshot.Status -notin 'complete', 'partial') { throw "The backup '$SnapshotId' can't be locked: its status is $($snapshot.Status)." }
 
     [pscustomobject]@{
-        Store      = $store
-        SnapshotId = $snapshot.SnapshotId
-        StartedAt  = [System.DateTimeOffset]::new([datetime]::SpecifyKind($snapshot.Timestamp, 'Utc'))
-        HasUsers   = [Maester.Engine.Backup.Share.MtBackupShare]::HasUsers($store, $snapshot.SnapshotId)
+        Store       = $store
+        SnapshotId  = $snapshot.SnapshotId
+        StartedAt   = [System.DateTimeOffset]::new([datetime]::SpecifyKind($snapshot.Timestamp, 'Utc'))
+        # 'users' and 'devices', whichever this backup didn't read in full: their names can't be recognised.
+        NotAllKnown = [Maester.Engine.Backup.Share.MtBackupShare]::NotAllKnown($store, $snapshot.SnapshotId)
     }
 }

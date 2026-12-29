@@ -54,7 +54,9 @@ namespace Maester.Engine.Backup.Share
                 foreach (var type in Objects(ReadManifest(store, snapshot.SnapshotId)["types"]))
                 {
                     string status = Text(type, "status");
-                    if (IsUsable(status)) read.Add(Text(type, "type"));
+                    // Read without the users synced from on-premises: as good as skipped when another snapshot has them all.
+                    if (Text(type, "scope") == "cloudOnly") skipped.Add(Text(type, "type"));
+                    else if (IsUsable(status)) read.Add(Text(type, "type"));
                     else if (status == "skipped") skipped.Add(Text(type, "type"));
                 }
                 usable.Add((snapshot.SnapshotId, skipped));
@@ -64,13 +66,19 @@ namespace Maester.Engine.Backup.Share
         }
 
         /// <summary>
-        /// True when the snapshot read the tenant's users. Without them, a person's full name in a policy's name or
-        /// description is not known to be one, and is not replaced.
+        /// Whom the snapshot doesn't know all of: <c>users</c>, <c>devices</c>, both or neither. People and devices are found
+        /// by the names the snapshot has of them, so one it doesn't know stays readable in the other objects.
         /// </summary>
-        public static bool HasUsers(MtBackupStore store, string snapshotId)
+        public static string[] NotAllKnown(MtBackupStore store, string snapshotId)
         {
             if (store == null) throw new ArgumentNullException(nameof(store));
-            return Objects(ReadManifest(store, snapshotId)["types"]).Any(type => Text(type, "type") == MtPeopleRedactor.User && IsUsable(Text(type, "status")));
+            var types = Objects(ReadManifest(store, snapshotId)["types"]).ToList();
+            bool AllKnown(string name) => types.Any(type => Text(type, "type") == name && Text(type, "status") == "complete" && Text(type, "scope") != "cloudOnly"
+                && Objects(type["objects"]).All(entry => ReadObject(store, Text(entry, "sha256")) != null));
+            var missing = new List<string>();
+            if (!AllKnown(MtPeopleRedactor.User)) missing.Add("users");
+            if (!AllKnown(MtPeopleRedactor.Device)) missing.Add("devices");
+            return missing.ToArray();
         }
 
         /// <summary>The snapshot as the JSON of a share's <c>configuration</c>.</summary>

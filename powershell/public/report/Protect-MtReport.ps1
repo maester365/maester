@@ -101,6 +101,8 @@
     )
 
     process {
+        # Nothing may be locked after a step that failed.
+        $ErrorActionPreference = 'Stop'
         $code = ConvertFrom-MtShareCode -ShareCode $ShareCode
 
         if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
@@ -121,8 +123,8 @@
         $backup = $null
         if ($BackupPath) {
             $backup = Get-MtShareBackup -Path $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BackupPath) -TenantId $source.TenantId -SnapshotId $SnapshotId
-            if ($UsersAndDevices -ne 'Include' -and -not $backup.HasUsers) {
-                Write-Warning ("The backup of $($backup.StartedAt.LocalDateTime.ToString('d MMMM yyyy')) didn't read the tenant's users, so people's names in the names and descriptions of policies are not recognised and stay readable. " +
+            if ($UsersAndDevices -ne 'Include' -and $backup.NotAllKnown) {
+                Write-Warning ("The backup of $($backup.StartedAt.LocalDateTime.ToString('d MMMM yyyy')) didn't read all of the tenant's $($backup.NotAllKnown -join ' and '). The names of those it doesn't have are not recognised in policies and other objects, and stay readable. " +
                     'To replace them too, take a backup with Backup-MtTenant -All and lock that one.')
             }
         }

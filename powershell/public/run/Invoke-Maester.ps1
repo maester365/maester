@@ -445,7 +445,7 @@
         # Exclude (default): leave them out.
         # Redact: include them, with their names and contact details replaced.
         # Include: include the backup as it is, with everyone's names and contact details.
-        # The backup has users and devices only with -BackupAll. Without them, a person's name in the name or description of
+        # The backup has users and devices only with -BackupAll. Without them, the name of a person or device in the name or description of
         # a policy is not recognised, and stays readable in the locked file.
         [ValidateSet('Exclude', 'Redact', 'Include')]
         [string] $ShareUsersAndDevices = 'Exclude',

@@ -52,7 +52,7 @@
 
     # A backup of a made-up tenant. $Setting is the JSON of its one Conditional Access policy.
     function New-MtTestBackup {
-        param([string] $Path, [string] $Setting = '{"displayName":"Block legacy sign-in, except Ada Byron"}', [datetime] $At = '2026-12-20T03:00:00Z', [string[]] $Skip = @(), [string] $Status = 'complete')
+        param([string] $Path, [string] $Setting = '{"displayName":"Block legacy sign-in, except Ada Byron"}', [datetime] $At = '2026-12-20T03:00:00Z', [string[]] $Skip = @(), [string] $Status = 'complete', [switch] $CloudOnly)
         $tenant = 'fa4efa4e-0000-4000-8000-000000000001'
         $id = { param($n) "fa4efa4e-0000-4000-8000-0000000000$n" }
         $store = [Maester.Engine.Backup.MtBackupStore]::Open($Path)
@@ -73,7 +73,9 @@
                     $ref = $store.WriteObject($type, 'v1.0', "/$type", $o[0], $o[1], $o[2], [string[]]@())
                     @{ key = $o[0]; name = $o[1]; sha256 = $ref.Sha256; contentHash = $ref.ContentHash }
                 })
-            @{ type = $type; status = 'complete'; count = $objects.Count; objects = $objects }
+            $record = @{ type = $type; status = 'complete'; count = $objects.Count; objects = $objects }
+            if ($CloudOnly -and $type -eq 'entra/user') { $record.scope = 'cloudOnly' }
+            $record
         }
         $snapshotId = [Maester.Engine.Backup.MtBackupStore]::NewSnapshotId($At.ToUniversalTime(), $tenant)
         $manifest = @{
@@ -92,6 +94,14 @@
             [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text))).ToLowerInvariant() | Should -BeExactly $entry.sha256
             ($text | ConvertFrom-Json -DateKind String).object
         }
+    }
+}
+
+Describe 'Get-MtShareKeyNumber' {
+    It 'Gives the number Maester Pro gives' {
+        # Maester Pro's tests hold the same key and number.
+        [byte[]] $key = @([byte]4) + @(1..64)
+        InModuleScope Maester -Parameters @{ key = $key } { param($key) Get-MtShareKeyNumber -PublicKey $key } | Should -BeExactly '4016 6078 5833'
     }
 }
 
@@ -225,6 +235,8 @@ Describe 'Protect-MtReport' {
             @{ Setting = '{"Alias":"adab","Name":"adab","Identity":"adab:\\Calendar"}'; Shared = '{"Alias":"user-1","Name":"user-1","Identity":"user-1:\\Calendar"}' }
             @{ Setting = '{"PhoneNumber":"tel:+61400000111"}'; Shared = '{"PhoneNumber":"Redacted phone number"}' }
             @{ Setting = '{"to":["https://contoso-my.sharepoint.com/personal/ada_b_contoso_example/Documents"]}'; Shared = '{"to":["https://contoso-my.sharepoint.com/personal/user-1/Documents"]}' }
+            @{ Setting = '{"NotificationDialOutNumber":"0061400000111"}'; Shared = '{"NotificationDialOutNumber":"Redacted phone number"}' }
+            @{ Setting = '{"description":"Call +61 400 000 111, or tel:+14255550100. Quiet at UTC+10 2026-12-20"}'; Shared = '{"description":"Call Redacted phone number, or tel:Redacted phone number. Quiet at UTC+10 2026-12-20"}' }
             @{ Setting = '{"FirstName":"Zed","LastName":"Quill"}'; Shared = '{"FirstName":"Person 1","LastName":"Person 2"}' }
             @{ Setting = '{"displayName":"Exclude [EXT] Grace Hopper on ADAS-LAPTOP"}'; Shared = '{"displayName":"Exclude User 2 on Device 1"}' }
             @{ Setting = '{"mobileOsMinimumVersion":"10.0.15063.0","name":"adab"}'; Shared = '{"mobileOsMinimumVersion":"10.0.15063.0","name":"adab"}' }
@@ -252,7 +264,16 @@ Describe 'Protect-MtReport' {
             $null = New-MtTestBackup -Path $store -Skip 'entra/user', 'entra/device'
             $result = Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -Confirm:$false -WarningVariable warnings -WarningAction SilentlyContinue
             $result.UsersAndDevices | Should -BeExactly 'Exclude'
-            ($warnings | Out-String) | Should -BeLike "*didn't read the tenant's users*"
+            ($warnings | Out-String) | Should -BeLike "*didn't read all of the tenant's users and devices*"
+        }
+
+        It 'Does not count users read without the synced ones as all users' {
+            $whole = New-MtTestBackup -Path $store -At '2026-12-20T03:00:00Z'
+            $null = New-MtTestBackup -Path $store -At '2026-12-21T03:00:00Z' -CloudOnly
+            (Get-Shared -Extra @{ WarningAction = 'Stop' }).manifest.snapshotId | Should -BeExactly $whole
+            Get-ChildItem (Join-Path $store 'snapshots') -Filter '20261220*' | Remove-Item
+            $null = Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -Confirm:$false -WarningVariable warnings -WarningAction SilentlyContinue
+            ($warnings | Out-String) | Should -BeLike "*didn't read all of the tenant's users. *"
         }
 
         It 'Notes an object file it could not read as a gap' {

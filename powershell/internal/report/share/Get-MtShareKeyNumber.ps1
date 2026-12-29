@@ -11,9 +11,10 @@
         [byte[]] $PublicKey
     )
 
-    # Maester Pro hashes the same text, so changing it changes every number.
-    [byte[]] $data = [System.Text.Encoding]::ASCII.GetBytes('maester-desktop share safety v1 ') + $PublicKey
-    [byte[]] $start = [System.Security.Cryptography.SHA256]::HashData($data)[0..7]
+    # Slow on purpose: twelve digits are few enough to search for another key with the same number, unless each try costs
+    # a million hashes. Maester Pro works the number out in the same way, so changing it here means changing it there.
+    [byte[]] $salt = [System.Text.Encoding]::ASCII.GetBytes('maester-desktop share safety v2')
+    [byte[]] $start = [System.Security.Cryptography.Rfc2898DeriveBytes]::Pbkdf2($PublicKey, $salt, 1000000, [System.Security.Cryptography.HashAlgorithmName]::SHA256, 8)
     [array]::Reverse($start)
     $value = [System.BitConverter]::ToUInt64($start, 0) % [uint64]1000000000000
     $digits = $value.ToString('D12', [cultureinfo]::InvariantCulture)

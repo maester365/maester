@@ -38,6 +38,7 @@
         [string] $Configuration
     )
 
+    $ErrorActionPreference = 'Stop'
     $fileId = [System.Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(16)).ToLowerInvariant()
     $created = $CreatedAt.ToString('o', [cultureinfo]::InvariantCulture)
     $expires = $ExpiresAt.ToString('o', [cultureinfo]::InvariantCulture)

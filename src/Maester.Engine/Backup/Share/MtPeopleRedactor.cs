@@ -24,7 +24,7 @@ namespace Maester.Engine.Backup.Share
     internal sealed class MtPeopleRedactor
     {
         internal const string User = "entra/user";
-        private const string Device = "entra/device";
+        internal const string Device = "entra/device";
         private const string CorporateDevice = "intune/corporate-device-identifier";
         private const string Domain = "@redacted.invalid";
         private const string Phone = "Redacted phone number";
@@ -72,7 +72,10 @@ namespace Maester.Engine.Backup.Share
         /// <summary>A mailbox folder (<c>account:\Calendar</c>), or the last part of an Exchange or directory name (<c>cn=account</c>).</summary>
         private static readonly Regex MailboxPattern = new Regex(@"^(?<account>[\p{L}\p{N}._-]+)(?=:\\)|(?<=\bcn=)(?<prefix>(?:[0-9a-f]{32}-)?)(?<account>[^,/=]+)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private static readonly Regex PhoneProperty = new Regex(@"(?:^|[a-z])(?:phones?|(?:tele)?phone_?numbers?|telephones?|fax(?:es)?|fax_?numbers?|mobile_?numbers?|mobile|pagers?)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex PhoneProperty = new Regex(@"(?:^|[a-z])(?:phones?|(?:tele)?phone_?numbers?|telephones?|fax(?:es)?|fax_?numbers?|mobile_?numbers?|mobile|pagers?|dial_?out_?numbers?|line_?uris?)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>A phone number written with its country, in any text. "UTC+10" and what base64 holds are none.</summary>
+        private static readonly Regex PhonePattern = new Regex(@"(?<![\p{L}\p{N}+/=])\+[1-9](?:[ .()-]{0,2}[0-9]){7,14}(?![\p{L}\p{N}+/=])", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex WordPattern = new Regex(@"[\p{L}\p{N}]+", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
@@ -215,6 +218,7 @@ namespace Maester.Engine.Backup.Share
                     text = MailboxPattern.Replace(text, match => match.Groups["prefix"].Value + Account(match.Groups["account"].Value));
                 }
             }
+            if (text.Contains('+', StringComparison.Ordinal)) text = PhonePattern.Replace(text, Phone);
             return names.Count == 0 ? text : Names(text);
         }
 
