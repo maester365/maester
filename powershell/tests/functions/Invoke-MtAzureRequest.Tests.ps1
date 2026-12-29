@@ -91,6 +91,7 @@ Describe 'MT.1056 root role assignments' -Tag 'Unit' {
         }
 
         Test-MtUserAccessAdmin | Should -BeFalse
+        Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 1 -Exactly
         Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             @($ObjectId).Count -eq 1 -and $ObjectId[0] -eq 'admin'
         }
