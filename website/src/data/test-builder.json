@@ -21468,6 +21468,11 @@
       "tests": 1
     },
     {
+      "name": "RequireComplexity",
+      "type": "switch",
+      "tests": 1
+    },
+    {
       "name": "RequireDisabled",
       "type": "switch",
       "tests": 1
