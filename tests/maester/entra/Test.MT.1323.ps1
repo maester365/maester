@@ -61,16 +61,15 @@
         if ($grant.customAuthenticationFactors) { $controls += 'custom control' }
         $name = Get-MtSafeMarkdown $policy.displayName
         $requires = if ($controls) { Get-MtSafeMarkdown ($controls -join " $($grant.operator) ") } else { 'session controls only' }
+        $unread = $false
         if ($null -ne $filter) {
             $matchesDevice = Get-MtUnregisteredDeviceFilterResult -Rule $filter.rule
             $rule = if ([string]::IsNullOrWhiteSpace($filter.rule)) { '(empty rule)' } else { Get-MtSafeMarkdown $filter.rule }
             $description = "**$name** ($requires), filter $rule"
             if ($null -eq $matchesDevice -or $filter.mode -notin 'include', 'exclude') {
                 $details.Add("$description. Maester could not evaluate this filter.")
-                $review = $true
-                continue
-            }
-            if ($filter.mode -eq 'exclude' -and $matchesDevice) {
+                $review = $unread = $true
+            } elseif ($filter.mode -eq 'exclude' -and $matchesDevice) {
                 if ($controls) {
                     $gaps.Add(@{ Conditions = $c; Description = $description })
                 } else {
@@ -78,8 +77,9 @@
                     $review = $true
                 }
                 continue
+            } elseif ($filter.mode -eq 'include' -and !$matchesDevice) {
+                continue
             }
-            if ($filter.mode -eq 'include' -and !$matchesDevice) { continue }
         }
 
         # A weaker alternative in an OR grant, or a risk, flow or application filter, can leave devices unprotected.
@@ -87,7 +87,7 @@
         if (!$protects -or ($grant.operator -ne 'AND' -and $protects.Count -ne $controls.Count)) { continue }
         if ($c.signInRiskLevels -or $c.userRiskLevels -or $c.insiderRiskLevels -or
             $c.authenticationFlows.transferMethods -or $c.applications.applicationFilter) { continue }
-        $fallbacks.Add(@{ Conditions = $c; Description = "**$name** ($requires)" })
+        $fallbacks.Add(@{ Conditions = $c; Description = "**$name** ($requires)"; Unread = $unread })
     }
 
     # Exclusions that don't count: the two synchronization roles, as in MT.1036 and the CIS checks, and emergency access.
@@ -162,6 +162,10 @@
             }
             foreach ($target in 'includeUserActions', 'includeAuthenticationContextClassReferences') {
                 if ($source.applications.$target | Where-Object { $_ -notin $other.applications.$target }) { continue candidate }
+            }
+            if ($fallback.Unread) {
+                if (!$partial) { $partial = "$($fallback.Description) may still apply, depending on its filter." }
+                continue
             }
             if ($extra.Count) {
                 $partial = "$($fallback.Description) also applies, but leaves out $($extra -join ', ')."

@@ -39,6 +39,7 @@
             if ($name -in 'physicalIds', 'systemLabels' -and $op -notin 'contains', 'notContains') { return $null }
             if ($name -in 'deviceId', 'mdmAppId' -and $op -notin 'eq', 'ne', 'in', 'notIn') { return $null }
             if (($op -in 'in', 'notIn') -ne $literal.StartsWith('[')) { return $null }
+            # Microsoft documents every property as null for an unregistered device, but sign-in logs show isCompliant as False.
             if ($name -eq 'isCompliant') {
                 if ($op -notin 'eq', 'ne' -or $literal -notin 'true', 'false', '"true"', '"false"', 'null') { return $null }
                 $equal = $literal -in 'false', '"false"'

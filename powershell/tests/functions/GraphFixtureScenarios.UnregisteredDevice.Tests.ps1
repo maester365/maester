@@ -66,7 +66,8 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
         @{ Case = 'unknown-rule'; Expected = 'Investigate'; Detail = '-matches' }
         @{ Case = 'empty-rule'; Expected = 'Investigate'; Detail = 'could not evaluate' }
         @{ Case = 'exact-wins'; Expected = 'Passed'; Detail = 'Exact' }
-        @{ Case = 'mixed'; Expected = 'Failed' }
+        @{ Case = 'unreadable-fallback'; Expected = 'Investigate'; Detail = 'may still apply, depending on its filter' }
+        @{ Case = 'unreadable-other-users'; Expected = 'Failed'; Detail = 'could not evaluate' }
         @{ Case = 'escaped'; Expected = 'Failed' }
         @{ Case = 'plan-source'; Expected = 'Failed'; Detail = 'Plan rule' }
         @{ Case = 'plan-fallback'; Expected = 'Passed'; Detail = 'Plan rule' }
@@ -243,7 +244,10 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
                 $users.excludeGroups = @($group)
                 $policies.value += $exact
             }
-            'mixed' { $scope.devices = @{ deviceFilter = @{ mode = 'exclude'; rule = '(' } } }
+            { $_ -like 'unreadable-*' } {
+                $scope.devices = @{ deviceFilter = @{ mode = 'exclude'; rule = '(' } }
+                if ($Case -eq 'unreadable-other-users') { $users.includeUsers = @($other) }
+            }
             'escaped' {
                 $source.displayName = '[A] | *B*'
                 $filter.rule = 'device.displayName -ne "X|Y"'
