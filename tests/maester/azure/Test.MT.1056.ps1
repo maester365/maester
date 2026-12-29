@@ -4,7 +4,7 @@
     Checks if any Global Admins have User Access Control permissions at the Root Scope
 
     .DESCRIPTION
-    Ensure that no one has permanent access to all subscriptions through the Root Scope.
+    Ensure that no User Access Administrator is assigned at the Root Scope.
 
     .EXAMPLE
     Test-MtUserAccessAdmin
@@ -16,7 +16,7 @@
     #>
     [MaesterTest(
         Id = 'MT.1056',
-        Title = 'Ensure that no person has permanent access to all Azure subscriptions at the root scope',
+        Title = 'Ensure that no User Access Administrator is assigned at the root scope',
         Product = 'azure',
         RelatedProduct = 'entra',
         Feature = 'access-management',
