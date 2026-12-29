@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleeligibilityscheduleinstances?$filter=roleDefinitionId eq 'fa4efa4e-0000-4000-8000-000000009801'&expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleeligibilityscheduleinstances?$filter=roleDefinitionId eq 'fa4efa4e-0000-4000-8000-000000009801'&expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "directoryScopeId": "/",
+          "principal": {
+            "@odata.type": "#microsoft.graph.user",
+            "displayName": "Alex Example",
+            "id": "fa4efa4e-0000-4000-8000-000000009802",
+            "userPrincipalName": "alex@contoso.onmicrosoft.com"
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000009802",
+          "roleDefinitionId": "fa4efa4e-0000-4000-8000-000000009801"
+        }
+      ]
+    }
+  }
+}
