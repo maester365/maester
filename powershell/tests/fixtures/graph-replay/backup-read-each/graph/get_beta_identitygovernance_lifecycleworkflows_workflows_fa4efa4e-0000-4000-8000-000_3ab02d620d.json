@@ -1,0 +1,67 @@
+{
+  "note": "Backup readEach: the workflow read by id, with its tasks and executionConditions.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-00000000a001",
+    "key": "GET beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-00000000a001"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/lifecycleWorkflows/workflows/$entity",
+      "category": "joiner",
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "deletedDateTime": null,
+      "description": "Onboard new hires on their first day",
+      "displayName": "Onboard new hire",
+      "executionConditions": {
+        "@odata.type": "#microsoft.graph.identityGovernance.triggerAndScopeBasedConditions",
+        "scope": {
+          "@odata.type": "#microsoft.graph.identityGovernance.ruleBasedSubjectSet",
+          "rule": "(department eq 'Marketing')"
+        },
+        "trigger": {
+          "@odata.type": "#microsoft.graph.identityGovernance.timeBasedAttributeTrigger",
+          "offsetInDays": 0,
+          "timeBasedAttribute": "employeeHireDate"
+        }
+      },
+      "id": "fa4efa4e-0000-4000-8000-00000000a001",
+      "isEnabled": true,
+      "isSchedulingEnabled": true,
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+      "nextScheduleRunDateTime": "2026-06-03T09:00:00Z",
+      "tasks": [
+        {
+          "arguments": [],
+          "category": "joiner,leaver",
+          "continueOnError": false,
+          "description": "Enable user account in the directory",
+          "displayName": "Enable User Account",
+          "executionSequence": 1,
+          "id": "fa4efa4e-0000-4000-8000-00000000b001",
+          "isEnabled": true,
+          "taskDefinitionId": "fa4efa4e-0000-4000-8000-00000000d001"
+        },
+        {
+          "arguments": [
+            {
+              "name": "groupID",
+              "value": "fa4efa4e-0000-4000-8000-00000000c001"
+            }
+          ],
+          "category": "joiner,leaver",
+          "continueOnError": false,
+          "description": "Add user to selected groups",
+          "displayName": "Add User To Groups",
+          "executionSequence": 2,
+          "id": "fa4efa4e-0000-4000-8000-00000000b002",
+          "isEnabled": true,
+          "taskDefinitionId": "fa4efa4e-0000-4000-8000-00000000d002"
+        }
+      ],
+      "tasks@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/lifecycleWorkflows/workflows('fa4efa4e-0000-4000-8000-00000000a001')/tasks",
+      "version": 2
+    }
+  }
+}

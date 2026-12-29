@@ -1,0 +1,12 @@
+{
+  "name": "backup-read-each",
+  "description": "Read-MtBackupType reads the lifecycle workflow catalogue entry, whose source sets readEach: the list leaves out tasks and executionConditions, so each workflow is read again by id. One workflow's read returns both, one answers 404 (deleted after the list was read) and one answers 403 with an id that holds 404 in its message (a gap, not a deletion). Not a test scenario: it has no expectations; Backup-MtTenant.Replay.Tests.ps1 runs it.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {}
+}

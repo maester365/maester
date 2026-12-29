@@ -26,7 +26,7 @@
 
     A source with readEach is an API whose list leaves out part of each object (a lifecycle workflow's tasks and
     executionConditions): each object the list returns is read again as path/{key}, with the source's $select and
-    $expand (batched like a child), and stored as that read returns it. An object that is no longer there (404) was
+    $expand (batched like a child), and stored as that read returns it. An object whose read answers HTTP 404 was
     deleted since the list was read and is left out; any other failure keeps the object as the list returned it, with
     a gap for it, and the type is partial.
 
@@ -370,7 +370,7 @@
     if ($source.readEach -eq $true -and -not $source.singleton -and $sourceKeys.Count -eq 0 -and $objects.Count -gt 0) {
         $eachRead = [pscustomobject]@{
             property = 'object'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
-            select = $source.select; expand = $source.expand; single = $true; ids = $false; ignoreErrors = @('404')
+            select = $source.select; expand = $source.expand; single = $true; ids = $false; ignoreErrors = @()
         }
         Update-MtBackupView -Phase children -Detail "$($objects.Count) object$(if ($objects.Count -ne 1) { 's' }) in full"
         $eachValues = Read-MtBackupGraphChild -Child $eachRead -ParentKey ([string[]]@($objects.Key)) -DefaultApiVersion $apiVersion
@@ -378,6 +378,9 @@
         $objects.Clear()
         foreach ($object in $listed) {
             $eachValue = $eachValues[$object.Key]
+            # Not found (the HTTP status, never text in the message, which can hold an id with 404 in it): deleted since
+            # the list was read.
+            if ($eachValue.Error -and [string]$eachValue.Error.Status -eq '404') { continue }
             if ($eachValue.Error) {
                 # Kept as the list returned it, with a gap that says what is missing, as for a failed child read.
                 $result.Status = 'partial'
@@ -385,8 +388,8 @@
                 $objects.Add($object)
                 continue
             }
-            # Not found: deleted since the list was read.
-            if ($null -eq $eachValue.Value) { continue }
+            # An empty answer: kept as the list returned it.
+            if ($null -eq $eachValue.Value) { $objects.Add($object); continue }
             $name = & $readText $eachValue.Value $nameProperty
             if ($null -eq $name) { $name = $object.Key }
             $objects.Add([pscustomobject]@{ Key = $object.Key; Name = $name; Value = $eachValue.Value })
