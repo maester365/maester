@@ -424,6 +424,17 @@
             Test-MtCaGap | Should -BeTrue
         }
 
+        It 'does not count an include from a policy that excludes GuestsOrExternalUsers' {
+            # The older excludeUsers value excludes every guest type, so the policy's own guest include is overridden.
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'Guests MFA' -IncludeUsers 'GuestsOrExternalUsers' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'B2B guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -ExcludeUsers 'GuestsOrExternalUsers' -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Guest or external user type: b2bCollaborationGuest \(all external tenants\)$'
+        }
+
         It 'counts an include of GuestsOrExternalUsers as every type for all external tenants' {
             Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
                 Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest', 'serviceProvider') -BuiltInControls 'mfa'

@@ -203,7 +203,13 @@ function Test-MtCaGap {
             $includedGuestValues += @($allGuestTypes | ForEach-Object { "$_ (all external tenants)" })
         }
         $excludedGuestValues = @(& $getGuestTypeValues $_.Conditions.Users.ExcludeGuestsOrExternalUsers)
-        $guestTypeScopes.Add([PSCustomObject]@{ Included = $includedGuestValues; Excluded = $excludedGuestValues }) | Out-Null
+        # The older excludeUsers value GuestsOrExternalUsers excludes every type for all external tenants, so this
+        # policy's own guest includes don't count.
+        $policyExcludedGuestValues = $excludedGuestValues
+        if (@($_.Conditions.Users.ExcludeUsers) -contains 'GuestsOrExternalUsers') {
+            $policyExcludedGuestValues += @($allGuestTypes | ForEach-Object { "$_ (all external tenants)" })
+        }
+        $guestTypeScopes.Add([PSCustomObject]@{ Included = $includedGuestValues; Excluded = $policyExcludedGuestValues }) | Out-Null
         $_.Conditions.Applications.IncludeApplications | ForEach-Object { $includedApplications.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.IncludeServicePrincipals | ForEach-Object { $includedServicePrincipals.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.IncludeAgentIdServicePrincipals | ForEach-Object { $includedAgentIdentities.Add($_) | Out-Null }
