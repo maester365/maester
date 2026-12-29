@@ -394,7 +394,15 @@
                     $jsonRequests = New-Object psobject -Property @{ requests = $pendingRequests } | ConvertTo-Json -Depth 5
                     Write-Debug $jsonRequests
 
-                    $resultsBatch = Invoke-MtGraphRequestCache -Method POST -Uri (Resolve-TransportUri $uriQueryEndpoint.Uri) -CacheKey $uriQueryEndpoint.Uri.AbsoluteUri -Body $jsonRequests -OutputType $OutputType -DisableCache:$DisableCache
+                    try {
+                        $resultsBatch = Invoke-MtGraphRequestCache -Method POST -Uri (Resolve-TransportUri $uriQueryEndpoint.Uri) -CacheKey $uriQueryEndpoint.Uri.AbsoluteUri -Body $jsonRequests -OutputType $OutputType -DisableCache:$DisableCache
+                    } catch {
+                        # For the checkpoint of a run: none of these got an answer, and another batch that does must not hide that.
+                        if ($__MtSession.RunEvents -and $null -ne $__MtSession.RunEvents.FailedRequests) {
+                            foreach ($slot in $batchSlots) { if ($slot.State -eq 'Pending') { $null = $__MtSession.RunEvents.FailedRequests.Add($slot.Request) } }
+                        }
+                        throw
+                    }
 
                     $retryIds = @()
                     $retryAfter = 0

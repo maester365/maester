@@ -204,6 +204,52 @@ Describe 'Invoke-Maester -CheckpointPath' {
         $left | Should -Be 2, 2, 1
     }
 
+    It 'Keeps the requests of a batch that got no answer until each of them is answered' {
+        $left = & (Get-Module Maester) {
+            Mock Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-0000000000aa'; Environment = 'Global' } }
+            Mock Invoke-MtGraphTransport {
+                if ($script:batchFails) { throw 'The connection was closed.' }
+                [pscustomobject]@{ responses = @(foreach ($id in 0, 1) { [pscustomobject]@{ id = "$id"; status = 200; headers = $null; body = [pscustomobject]@{ id = "u$id" } } }) }
+            }
+            $before = $__MtSession.RunEvents
+            try {
+                $__MtSession.RunEvents = @{ FailedRequests = [System.Collections.Generic.HashSet[string]]::new(); OnEvent = { } }
+                $script:batchFails = $true
+                try { $null = Invoke-MtGraphRequest -RelativeUri 'users/a', 'users/b' -DisableCache -ErrorAction Stop } catch { $_.Exception.Message }
+                $script:batchFails = $false
+                foreach ($kind in 'groups', 'users') {
+                    $null = Invoke-MtGraphRequest -RelativeUri "$kind/a", "$kind/b" -DisableCache
+                    $__MtSession.RunEvents.FailedRequests.Count
+                }
+            } finally { $__MtSession.RunEvents = $before }
+        }
+        $left[0] | Should -Match 'The connection was closed'
+        $left[1..2] | Should -Be 2, 0
+    }
+
+    It 'Puts back one attachment when two saved tests replaced each other''s' {
+        $names = & (Get-Module Maester) {
+            $before = $__MtSession.ReportAttachments
+            try {
+                $__MtSession.ReportAttachments = $null
+                foreach ($id in 'one', 'two') {
+                    Restore-MtRunCheckpointFact -Fact @() -Attachment ([pscustomobject]@{ Id = $id; Name = 'Notes'; TestId = 'CONTOSO.9' }), ([pscustomobject]@{ Id = "other $id"; Name = 'Notes'; TestId = $id })
+                }
+                $__MtSession.ReportAttachments.Id
+            } finally { $__MtSession.ReportAttachments = $before }
+        }
+        $names | Should -Be 'other one', 'two', 'other two'
+    }
+
+    It 'Gives an instance the same hash whatever the order of its keys, and not of its lists' {
+        $row = [pscustomobject]@{ Test = [pscustomobject]@{ BuiltIn = $true; Service = @() }; EffectiveParameters = @(); TimeoutSeconds = 0 }
+        $hash = { param($data) & (Get-Module Maester) { param($r, $d) Get-MtTestCheckpointHash -PlanRow $r -Instance ([pscustomobject]@{ Id = 'i1'; Data = $d }) -FileHash @{} -Connection @{} } $row $data }
+        $one = & $hash ([ordered]@{ name = 'x'; list = 1, 2; inner = [ordered]@{ a = $true; b = $null } })
+        & $hash ([ordered]@{ inner = [ordered]@{ b = $null; a = $true }; list = 1, 2; name = 'x' }) | Should -Be $one
+        & $hash ([ordered]@{ name = 'x'; list = 2, 1; inner = [ordered]@{ a = $true; b = $null } }) | Should -Not -Be $one
+        & $hash ([ordered]@{ name = 'x'; list = 1, 2; inner = [ordered]@{ a = $null; b = $true } }) | Should -Not -Be $one
+    }
+
     It 'Runs a test again when its service is connected with cmdlets that do not say as whom' -ForEach @(
         @{ Service = 'Teams'; ModuleName = 'MicrosoftTeams' }
         @{ Service = 'SharePointOnline'; ModuleName = 'PnP.PowerShell' }

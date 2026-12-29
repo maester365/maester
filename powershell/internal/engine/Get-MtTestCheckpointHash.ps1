@@ -50,6 +50,8 @@
             parameters = @($PlanRow.EffectiveParameters); timeout = $PlanRow.TimeoutSeconds; file = $file
             package = $(if ($test.PSObject.Properties['Package']) { $test.Package }); instance = $Instance; target = $target
         })
+    $json = [System.Text.Json.JsonDocument]::Parse($text)
+    try { $text = ConvertTo-MtSortedJson -Element $json.RootElement } finally { $json.Dispose() }
     # Below that depth, two different values can read the same.
     if ($cut) { $text += [guid]::NewGuid() }
     [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($text))).ToLowerInvariant()

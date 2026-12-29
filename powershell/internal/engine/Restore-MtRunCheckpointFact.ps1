@@ -4,7 +4,8 @@
     Internal: Puts back the facts of affected objects and the attachments that a saved test recorded.
 
     .DESCRIPTION
-    Two tests can record the same fact, and the later one replaces it, as Add-MtAffectedObjectFact does. The report
+    Two tests can record the same fact or attachment, and the later one replaces it, as Add-MtAffectedObjectFact and
+    Add-MtReportAttachment do. The report
     lists attachments in the order they were added. So this is
     called at the place the saved test has in the run, not when its result is read (Invoke-MtNativePlan).
 
@@ -31,6 +32,7 @@
     foreach ($item in $Attachment) {
         if (-not $item) { continue }
         if (-not $__MtSession.ReportAttachments) { $__MtSession.ReportAttachments = [System.Collections.Generic.List[object]]::new() }
+        foreach ($earlier in @($__MtSession.ReportAttachments | Where-Object { $_.Name -eq $item.Name -and $_.TestId -eq $item.TestId })) { $null = $__MtSession.ReportAttachments.Remove($earlier) }
         $__MtSession.ReportAttachments.Add($item)
     }
 
