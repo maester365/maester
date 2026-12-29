@@ -50,8 +50,9 @@
         return $null
     }
 
+    # An empty or absent value means there are no assignments; drop the $null that Get-ObjectProperty emits for it.
     $userAccessAdmins = @(
-        Get-ObjectProperty $userAccessResult 'value' | Where-Object {
+        Get-ObjectProperty $userAccessResult 'value' | Where-Object { $null -ne $_ } | Where-Object {
             $roleDefinitionId = [string]$_.properties.roleDefinitionId
             if ([string]::IsNullOrWhiteSpace($roleDefinitionId)) {
                 throw 'An Azure root role assignment has no role definition ID.'
