@@ -252,7 +252,11 @@
             if ($pageBody -and $pageBody.PSObject.Properties['error'] -and $pageBody.error) {
                 throw "Azure Resource Manager pagination request for '$RelativeUri' failed ($($pageBody.error.code): $($pageBody.error.message))."
             }
-            if ($pageBody -and $pageBody.PSObject.Properties['value'] -and $null -ne $pageBody.value) {
+            # A page with no list is not the end of the list: without this, a partial list would be cached as complete.
+            if (-not $pageBody -or -not $pageBody.PSObject.Properties['value'] -or $pageBody.value -isnot [System.Collections.IList]) {
+                throw "Azure Resource Manager pagination request for '$RelativeUri' returned a page without a value list."
+            }
+            if ($null -ne $pageBody.value) {
                 foreach ($item in @($pageBody.value)) {
                     if ($null -ne $item) { $allValues.Add($item) }
                 }
@@ -289,7 +293,7 @@
         $getPrefix = "${cacheNamespace}GET|"
         foreach ($existingKey in @($__MtSession.AzureCache.Keys)) {
             if ($existingKey.StartsWith($getPrefix, [System.StringComparison]::Ordinal)) {
-                $__MtSession.AzureCache.Remove($existingKey)
+                $null = $__MtSession.AzureCache.Remove($existingKey)
             }
         }
     }

@@ -269,6 +269,30 @@ Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
             Should -Invoke Invoke-AzRest -ModuleName Maester -Times 4 -Exactly
         }
 
+        It 'returns only the response of a write that clears cached entries' {
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } } -ParameterFilter { $Method -eq 'GET' }
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 201; Content = '{"id":"new-app"}' } } -ParameterFilter { $Method -eq 'POST' }
+
+            $null = Invoke-MtAzureRequest -RelativeUri 'applications' -Graph
+            $result = @(Invoke-MtAzureRequest -RelativeUri 'applications' -Method POST -Payload '{}' -Graph)
+
+            $result.Count | Should -Be 1
+            $result[0].id | Should -Be 'new-app'
+        }
+
+        It 'throws and does not cache when a later page is <Label>' -ForEach @(
+            @{ Label = 'an empty object'; Body = '{}' }
+            @{ Label = 'blank'; Body = '' }
+        ) {
+            $page = $Body
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"id":"a"}],"nextLink":"https://management.azure.com/page2"}' } } -ParameterFilter { $Path }
+            Mock -ModuleName Maester Invoke-AzRest { [pscustomobject]@{ StatusCode = 200; Content = $page } }.GetNewClosure() -ParameterFilter { $Uri }
+
+            { Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' } | Should -Throw '*without a value list*'
+            { Invoke-MtAzureRequest -RelativeUri 'providers/Microsoft.Authorization/roleAssignments' } | Should -Throw '*without a value list*'
+            Should -Invoke Invoke-AzRest -ModuleName Maester -Times 4 -Exactly
+        }
+
         It 'rejects non-HTTPS or cross-host nextLink values' {
             Mock -ModuleName Maester Get-AzContext { [pscustomobject]@{ Environment = [pscustomobject]@{ ResourceManagerUrl = 'https://management.azure.com/' } } }
 
