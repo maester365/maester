@@ -68,7 +68,7 @@ numbers and device names become `User 12` or `Device 3`, the same in every objec
 
 - **Object IDs**, so that you can look up whom the consultant asks about.
 - **Group and app names, and group email addresses.**
-- **A name that isn't a user's full name**, such as a first name alone in a policy's description.
+- **A name that isn't a user's full name**, such as a first name alone in a policy's description, and a name of a single word.
 - **Names of users and devices that the backup doesn't have.** Maester finds names by the users and devices in the backup. A backup
   of the configuration only, or of cloud users only, doesn't have them all, and Maester warns you. Use `-BackupAll`, or
   `Backup-MtTenant -All`, to have them found.

@@ -2,7 +2,7 @@
     if (-not (Get-Module Maester)) { Import-Module "$PSScriptRoot/../../Maester.psd1" -Force }
 
     # A share code as Maester Pro makes one, with the private key that opens what is locked to it.
-    function New-MtTestShareCode([string] $Name = 'Sam Lee', [string] $Email = 'sam@consulting.example') {
+    function Initialize-MtTestShareCode([string] $Name = 'Sam Lee', [string] $Email = 'sam@consulting.example') {
         $key = [System.Security.Cryptography.ECDiffieHellman]::Create([System.Security.Cryptography.ECCurve+NamedCurves]::nistP256)
         $point = $key.ExportParameters($false).Q
         [byte[]] $public = @([byte]4) + $point.X + $point.Y
@@ -12,7 +12,7 @@
         [pscustomobject]@{ Key = $key; Public = $public; RequestId = $requestId; Code = "MSHARE1-$body" }
     }
 
-    function New-MtTestReport([string] $Path, [hashtable] $Data) {
+    function Initialize-MtTestReport([string] $Path, [hashtable] $Data) {
         $bytes = [Text.Encoding]::UTF8.GetBytes(($Data | ConvertTo-Json -Compress -Depth 5))
         $buffer = [IO.MemoryStream]::new()
         $gzip = [IO.Compression.GZipStream]::new($buffer, [IO.Compression.CompressionLevel]::Optimal, $true)
@@ -51,7 +51,7 @@
     }
 
     # A backup of a made-up tenant. $Setting is the JSON of its one Conditional Access policy.
-    function New-MtTestBackup {
+    function Initialize-MtTestBackup {
         param([string] $Path, [string] $Setting = '{"displayName":"Block legacy sign-in, except Ada Byron"}', [datetime] $At = '2026-12-20T03:00:00Z', [string[]] $Skip = @(), [string] $Status = 'complete', [switch] $CloudOnly)
         $tenant = 'fa4efa4e-0000-4000-8000-000000000001'
         $id = { param($n) "fa4efa4e-0000-4000-8000-0000000000$n" }
@@ -61,6 +61,8 @@
                 @((& $id 'a1'), 'Ada Byron', '{"id":"fa4efa4e-0000-4000-8000-0000000000a1","displayName":"Ada Byron","mailNickname":"adab","userPrincipalName":"ada.b@contoso.example","jobTitle":"Head of Ledgers","accountEnabled":true}'),
                 @((& $id 'a2'), 'Grace', '{"id":"fa4efa4e-0000-4000-8000-0000000000a2","displayName":"[EXT] Grace Hopper"}'),
                 @((& $id 'a3'), 'Sandy', '{"id":"fa4efa4e-0000-4000-8000-0000000000a3","displayName":"Sandy"}'),
+                @((& $id 'a5'), 'Yamada', '{"id":"fa4efa4e-0000-4000-8000-0000000000a5","displayName":"佐々木太郎"}'),
+                @((& $id 'a6'), 'Li Na', '{"id":"fa4efa4e-0000-4000-8000-0000000000a6","displayName":"山田　太郎"}'),
                 @((& $id 'a4'), 'Payroll Desk', '{"id":"fa4efa4e-0000-4000-8000-0000000000a4","displayName":"Payroll Desk","accountEnabled":false,"assignedLicenses":[]}'))
             'entra/device'                    = @(, @((& $id 'd1'), 'ADAS-LAPTOP', '{"id":"fa4efa4e-0000-4000-8000-0000000000d1","displayName":"ADAS-LAPTOP","operatingSystem":"Windows","serialNumber":"5CG1234XYZ"}'))
             'entra/group'                     = @(, @((& $id 'c1'), 'Finance', '{"displayName":"Finance","mail":"finance@contoso.example","members":["fa4efa4e-0000-4000-8000-0000000000a1"]}'))
@@ -107,11 +109,11 @@ Describe 'Get-MtShareKeyNumber' {
 
 Describe 'Protect-MtReport' {
     BeforeEach {
-        $code = New-MtTestShareCode
+        $code = Initialize-MtTestShareCode
         $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
         $null = New-Item -ItemType Directory -Path $folder
         $report = Join-Path $folder 'TestResults.html'
-        New-MtTestReport -Path $report -Data @{ TenantId = 'fa4efa4e-0000-4000-8000-000000000001'; TenantName = 'Contoso'; ExecutedAt = '2027-01-05T09:15:00'; Tests = @(@{ Id = 'MT.1001' }) }
+        Initialize-MtTestReport -Path $report -Data @{ TenantId = 'fa4efa4e-0000-4000-8000-000000000001'; TenantName = 'Contoso'; ExecutedAt = '2027-01-05T09:15:00'; Tests = @(@{ Id = 'MT.1001' }) }
     }
 
     It 'Locks a report that the code opens, unchanged' {
@@ -138,7 +140,7 @@ Describe 'Protect-MtReport' {
 
     It 'Makes a file that another code cannot open' {
         $result = Protect-MtReport -Path $report -ShareCode $code.Code -Confirm:$false
-        { Open-MtTestShare -File ([IO.File]::ReadAllBytes($result.Path)) -Code (New-MtTestShareCode) } | Should -Throw
+        { Open-MtTestShare -File ([IO.File]::ReadAllBytes($result.Path)) -Code (Initialize-MtTestShareCode) } | Should -Throw
     }
 
     It 'Accepts a code that a chat broke over several lines' {
@@ -171,7 +173,7 @@ Describe 'Protect-MtReport' {
         $page = Join-Path $folder 'page.html'
         Set-Content -Path $page -Value '<html><body>Hello</body></html>'
         { Protect-MtReport -Path $page -ShareCode $code.Code -Confirm:$false } | Should -Throw "This isn't an HTML report made by Maester*"
-        New-MtTestReport -Path $page -Data @{ Tenants = @(@{ TenantName = 'A' }, @{ TenantName = 'B' }) }
+        Initialize-MtTestReport -Path $page -Data @{ Tenants = @(@{ TenantName = 'A' }, @{ TenantName = 'B' }) }
         { Protect-MtReport -Path $page -ShareCode $code.Code -Confirm:$false } | Should -Throw '*more than one tenant*'
     }
 
@@ -191,7 +193,7 @@ Describe 'Protect-MtReport' {
         }
 
         It 'Leaves users and devices out unless asked, and people out of everything else' {
-            $snapshotId = New-MtTestBackup -Path $store
+            $snapshotId = Initialize-MtTestBackup -Path $store
             $shared = Get-Shared
             $shared.choice | Should -BeExactly 'withoutPeople'
             $shared.manifest.snapshotId | Should -BeExactly $snapshotId
@@ -210,7 +212,7 @@ Describe 'Protect-MtReport' {
         }
 
         It 'Redacts users and devices, and keeps their settings' {
-            $null = New-MtTestBackup -Path $store
+            $null = Initialize-MtTestBackup -Path $store
             $shared = Get-Shared @{ UsersAndDevices = 'Redact' }
             $shared.choice | Should -BeExactly 'redacted'
             $user = @(Get-MtTestSharedObject $shared 'entra/user')[0]
@@ -223,7 +225,7 @@ Describe 'Protect-MtReport' {
         }
 
         It 'Includes the backup as it is when asked' {
-            $null = New-MtTestBackup -Path $store
+            $null = Initialize-MtTestBackup -Path $store
             $shared = Get-Shared @{ UsersAndDevices = 'Include' }
             $shared.choice | Should -BeExactly 'everything'
             @(Get-MtTestSharedObject $shared 'entra/user')[0].jobTitle | Should -BeExactly 'Head of Ledgers'
@@ -241,35 +243,38 @@ Describe 'Protect-MtReport' {
             @{ Setting = '{"displayName":"Exclude [EXT] Grace Hopper on ADAS-LAPTOP"}'; Shared = '{"displayName":"Exclude User 2 on Device 1"}' }
             @{ Setting = '{"mobileOsMinimumVersion":"10.0.15063.0","name":"adab"}'; Shared = '{"mobileOsMinimumVersion":"10.0.15063.0","name":"adab"}' }
             @{ Setting = '{"key":"HKLM\\adab","file":"C:\\adab\\x","who":"CONTOSO\\adab"}'; Shared = '{"key":"HKLM\\adab","file":"C:\\adab\\x","who":"CONTOSO\\user-1"}' }
+            @{ Setting = '{"displayName":"除外佐々木太郎用と山田　太郎用"}'; Shared = '{"displayName":"除外User 4用とUser 5用"}' }
+            @{ Setting = '{"createdBy":{"user":{"@odata.type":"#microsoft.graph.identity","id":"x","displayName":"Zed"},"application":{"@odata.type":"#microsoft.graph.identity","id":"y","displayName":"Portal"}}}'
+                Shared = '{"createdBy":{"user":{"@odata.type":"#microsoft.graph.identity","id":"x","displayName":"User 7","userPrincipalName":"user-7@redacted.invalid"},"application":{"@odata.type":"#microsoft.graph.identity","id":"y","displayName":"Portal"}}}' }
             @{ Setting = '{"grant@odata.type":"#x"}'; Shared = '{"grant@odata.type":"#x"}' }
             @{ Setting = '{"value":"YWRhLmJAY29udG9zby5leGFtcGxl","icon":"iVBORw0KGgo="}'; Shared = '{"value":"dXNlci0xQHJlZGFjdGVkLmludmFsaWQ=","icon":"iVBORw0KGgo="}' }
             @{ Setting = '{"utf16":"//4jACAAQQBkAGEAIABCAHkAcgBvAG4A"}'; Shared = '{"utf16":"//4jACAAVQBzAGUAcgAgADEA"}' }
             @{ Setting = '{"Members":["Sandy","All"],"displayName":"Sandy beach"}'; Shared = '{"Members":["User 3","All"],"displayName":"Sandy beach"}' }
             @{ Setting = '{"displayName":"Payroll Desk runner"}'; Shared = '{"displayName":"Payroll Desk runner"}' }
         ) {
-            $null = New-MtTestBackup -Path $store -Setting $Setting
+            $null = Initialize-MtTestBackup -Path $store -Setting $Setting
             $object = Get-MtTestSharedObject (Get-Shared) 'entra/conditional-access-policy'
             [Maester.Engine.Backup.MtBackupJson]::Canonicalize(($object | ConvertTo-Json -Depth 10)) | Should -BeExactly ([Maester.Engine.Backup.MtBackupJson]::Canonicalize($Shared))
         }
 
         It 'Uses the latest whole backup, or the one named' {
-            $whole = New-MtTestBackup -Path $store -At '2026-12-20T03:00:00Z'
-            $limited = New-MtTestBackup -Path $store -At '2026-12-21T03:00:00Z' -Skip 'entra/user', 'entra/device'
-            $null = New-MtTestBackup -Path $store -At '2026-12-22T03:00:00Z' -Status 'failed'
+            $whole = Initialize-MtTestBackup -Path $store -At '2026-12-20T03:00:00Z'
+            $limited = Initialize-MtTestBackup -Path $store -At '2026-12-21T03:00:00Z' -Skip 'entra/user', 'entra/device'
+            $null = Initialize-MtTestBackup -Path $store -At '2026-12-22T03:00:00Z' -Status 'failed'
             (Get-Shared).manifest.snapshotId | Should -BeExactly $whole
             (Get-Shared @{ SnapshotId = $limited; WarningAction = 'SilentlyContinue' }).manifest.snapshotId | Should -BeExactly $limited
         }
 
         It 'Warns that names in policies stay when the backup has no users' {
-            $null = New-MtTestBackup -Path $store -Skip 'entra/user', 'entra/device'
+            $null = Initialize-MtTestBackup -Path $store -Skip 'entra/user', 'entra/device'
             $result = Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -Confirm:$false -WarningVariable warnings -WarningAction SilentlyContinue
             $result.UsersAndDevices | Should -BeExactly 'Exclude'
             ($warnings | Out-String) | Should -BeLike "*didn't read all of the tenant's users and devices*"
         }
 
         It 'Does not count users read without the synced ones as all users' {
-            $whole = New-MtTestBackup -Path $store -At '2026-12-20T03:00:00Z'
-            $null = New-MtTestBackup -Path $store -At '2026-12-21T03:00:00Z' -CloudOnly
+            $whole = Initialize-MtTestBackup -Path $store -At '2026-12-20T03:00:00Z'
+            $null = Initialize-MtTestBackup -Path $store -At '2026-12-21T03:00:00Z' -CloudOnly
             (Get-Shared -Extra @{ WarningAction = 'Stop' }).manifest.snapshotId | Should -BeExactly $whole
             Get-ChildItem (Join-Path $store 'snapshots') -Filter '20261220*' | Remove-Item
             $null = Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -Confirm:$false -WarningVariable warnings -WarningAction SilentlyContinue
@@ -277,7 +282,7 @@ Describe 'Protect-MtReport' {
         }
 
         It 'Notes an object file it could not read as a gap' {
-            $null = New-MtTestBackup -Path $store
+            $null = Initialize-MtTestBackup -Path $store
             Get-ChildItem (Join-Path $store 'objects') -Recurse -File | Where-Object { (Get-Content $_ -Raw) -match 'Block legacy' } | Set-Content -Value 'broken'
             (Get-Shared).manifest.gaps[-1].reason | Should -BeExactly 'unreadable'
         }
@@ -290,8 +295,8 @@ Describe 'Protect-MtReport' {
         }
 
         It 'Refuses a backup of another tenant' {
-            $snapshotId = New-MtTestBackup -Path $store
-            New-MtTestReport -Path $report -Data @{ TenantId = 'fa4efa4e-0000-4000-8000-000000000002'; TenantName = 'Fabrikam' }
+            $snapshotId = Initialize-MtTestBackup -Path $store
+            Initialize-MtTestReport -Path $report -Data @{ TenantId = 'fa4efa4e-0000-4000-8000-000000000002'; TenantName = 'Fabrikam' }
             { Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -Confirm:$false } | Should -Throw "*no finished backup of the report's tenant*"
             { Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -SnapshotId $snapshotId -Confirm:$false } | Should -Throw "*has no backup*of the report's tenant*"
             Get-ChildItem $folder -Filter '*.maestershare' | Should -BeNullOrEmpty

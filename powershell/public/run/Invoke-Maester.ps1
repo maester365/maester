@@ -435,6 +435,7 @@
         # -Backup, the backup of this run goes into the same .maestershare file. The file is written next to the HTML
         # report, and only the consultant's Maester Pro opens it. The code is checked before the tests start, and its
         # safety number is shown: read it to the consultant to check that nobody swapped the code. Nothing is sent.
+        [ValidateNotNullOrEmpty()]
         [string] $ShareCode,
 
         # With -ShareCode, how many days the consultant can open the file, from 1 to 90.
@@ -1230,8 +1231,8 @@
             foreach ($param in $PSBoundParameters.GetEnumerator()) {
                 $paramName = $param.Key
                 $paramValue = $param.Value
-                # The script block says nothing about what ran.
-                if ($paramName -in 'OnEvent', 'CheckpointPath') { continue }
+                # The script block says nothing about what ran, and a share code holds the consultant's name and email.
+                if ($paramName -in 'OnEvent', 'CheckpointPath', 'ShareCode') { continue }
                 if ($paramValue -is [switch]) {
                     if ($paramValue.IsPresent) {
                         $invokeMaesterCommand += " -$paramName"

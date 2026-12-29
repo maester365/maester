@@ -75,7 +75,10 @@ namespace Maester.Engine.Backup.Share
         private static readonly Regex PhoneProperty = new Regex(@"(?:^|[a-z])(?:phones?|(?:tele)?phone_?numbers?|telephones?|fax(?:es)?|fax_?numbers?|mobile_?numbers?|mobile|pagers?|dial_?out_?numbers?|line_?uris?)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>A phone number written with its country, in any text. "UTC+10" and what base64 holds are none.</summary>
-        private static readonly Regex PhonePattern = new Regex(@"(?<![\p{L}\p{N}+/=])\+[1-9](?:[ .()-]{0,2}[0-9]){7,14}(?![\p{L}\p{N}+/=])", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex PhonePattern = new Regex(@"(?<![\p{L}\p{N}+])\+[1-9](?:[ .()-]{0,2}[0-9]){7,14}(?![\p{L}\p{N}+])", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        /// <summary>A name in a script that writes without spaces, so that it can stand anywhere in a text. The name itself may have one.</summary>
+        private static readonly Regex Unspaced = new Regex(@"^[\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}\p{IsCJKCompatibilityIdeographs}\u3005-\u3007\p{IsHiragana}\p{IsKatakana}\p{IsHangulSyllables}]+(?:\s+[\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}\p{IsCJKCompatibilityIdeographs}\u3005-\u3007\p{IsHiragana}\p{IsKatakana}\p{IsHangulSyllables}]+)*$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex WordPattern = new Regex(@"[\p{L}\p{N}]+", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
@@ -94,6 +97,7 @@ namespace Maester.Engine.Backup.Share
         /// <summary>Full names to look for inside a text, by their first word; the longest first.</summary>
         private readonly Dictionary<string, List<(string Name, int Offset, string Label)>> names = new(StringComparer.OrdinalIgnoreCase);
         private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+        private readonly List<(string Name, string Label)> unspaced = [];
         private int unknownAddresses;
 
         private MtPeopleRedactor()
@@ -136,6 +140,8 @@ namespace Maester.Engine.Backup.Share
             bool Thing(string name) => redactor.shared.Contains(name) && redactor.things.Contains(name) && !redactor.personal.Contains(name);
             foreach (var list in redactor.names.Values) list.RemoveAll(known => Thing(known.Name));
             foreach (var name in redactor.singles.Keys.Where(Thing).ToList()) redactor.singles.Remove(name);
+            redactor.unspaced.RemoveAll(known => Thing(known.Name));
+            redactor.unspaced.Sort((a, b) => b.Name.Length.CompareTo(a.Name.Length));
             foreach (var list in redactor.names.Values) list.Sort((a, b) => b.Name.Length.CompareTo(a.Name.Length));
             return redactor;
         }
@@ -219,6 +225,7 @@ namespace Maester.Engine.Backup.Share
                 }
             }
             if (text.Contains('+', StringComparison.Ordinal)) text = PhonePattern.Replace(text, Phone);
+            foreach (var (name, label) in unspaced) text = text.Replace(name, label, StringComparison.Ordinal);
             return names.Count == 0 ? text : Names(text);
         }
 
@@ -286,13 +293,20 @@ namespace Maester.Engine.Backup.Share
         }
 
         /// <summary>
-        /// Only a name that stands out is looked for in other texts: one with a space, or a device's with a digit or a hyphen. A user called
+        /// Only a name that stands out is looked for in other texts: one with a space, one of three or more Chinese, Japanese or Korean
+        /// characters, or a device's with a digit or a hyphen. A user called
         /// "Admin" or "All" must not change a setting of that value.
         /// </summary>
         private void AddName(string name, string label)
         {
             name = name?.Trim();
-            if (name is not { Length: >= 5 } || !(name.Contains(' ', StringComparison.Ordinal) || (label.StartsWith("Device", StringComparison.Ordinal) && name.Length >= 6 && name.Any(c => char.IsAsciiDigit(c) || c == '-')))) return;
+            if (name is not { Length: >= 3 }) return;
+            if (Unspaced.IsMatch(name))
+            {
+                if (!unspaced.Any(known => known.Name == name)) unspaced.Add((name, label));
+                return;
+            }
+            if (!(name.Any(char.IsWhiteSpace) || (label.StartsWith("Device", StringComparison.Ordinal) && name.Length >= 6 && name.Any(c => char.IsAsciiDigit(c) || c == '-')))) return;
             var first = WordPattern.Match(name);
             if (!first.Success) return;
             if (!names.TryGetValue(first.Value, out var list)) names[first.Value] = list = [];
@@ -437,10 +451,11 @@ namespace Maester.Engine.Backup.Share
         private static string Label(Dictionary<string, string> labels, string id, string kind) =>
             labels.TryGetValue(id, out var label) ? label : labels[id] = $"{kind} {labels.Count + 1}";
 
+        /// <summary>A user, or an identity of whatever kind that says who the "user" of something is (<c>createdBy.user</c>).</summary>
         private static bool IsPerson(JsonObject o, string property) =>
-            Value(o, "@odata.type") is { } type ? type.EndsWith("microsoft.graph.user", StringComparison.OrdinalIgnoreCase) || type.EndsWith("microsoft.graph.userIdentity", StringComparison.OrdinalIgnoreCase)
-            : Value(o, "userPrincipalName")?.Contains('@', StringComparison.Ordinal) == true
-              || (string.Equals(property, "user", StringComparison.OrdinalIgnoreCase) && Value(o, "displayName") is not null);
+            (string.Equals(property, "user", StringComparison.OrdinalIgnoreCase) && Value(o, "displayName") is not null)
+            || (Value(o, "@odata.type") is { } type ? type.EndsWith("microsoft.graph.user", StringComparison.OrdinalIgnoreCase) || type.EndsWith("microsoft.graph.userIdentity", StringComparison.OrdinalIgnoreCase)
+                : Value(o, "userPrincipalName")?.Contains('@', StringComparison.Ordinal) == true);
 
         private static bool IsDevice(JsonObject o, string property) =>
             Value(o, "@odata.type") is { } type ? type.EndsWith("microsoft.graph.device", StringComparison.OrdinalIgnoreCase)

@@ -114,6 +114,9 @@ Describe 'Invoke-Maester -ShareCode' {
             $UsersAndDevices -eq 'Exclude' -and $ExpiresInDays -eq 14
         }
         $result.LockedReport.Path | Should -Be 'x.maestershare'
+        # The code holds the consultant's name and email, which the ordinary report must not show.
+        $result.InvokeCommand | Should -BeLike '*-ShareExpiresInDays*'
+        $result.InvokeCommand | Should -Not -BeLike '*MSHARE1*'
     }
 
     It 'passes on what to do with users and devices' {
@@ -147,6 +150,7 @@ Describe 'Invoke-Maester -ShareCode' {
 
     It 'stops before the tests when the code is wrong or there is no HTML report to lock' {
         { Invoke-BackupRun -Extra @{ Backup = $true; ShareCode = 'MSHARE1-abc' } } | Should -Throw "That isn't a share code*"
+        { Invoke-BackupRun -Extra @{ ShareCode = '' } } | Should -Throw '*ShareCode*'
         { Invoke-Maester -Path $script:Folder -SkipBuiltIn -OutputJsonFile (Join-Path $TestDrive 'x.json') -ShareCode $script:ShareCode } | Should -Throw '*locks the HTML report*'
         Should -Invoke -ModuleName Maester Backup-MtTenant -Times 0 -Exactly
     }

@@ -69,20 +69,20 @@
         throw 'This report is too big to lock as a file.'
     }
 
-    $sender = $null
+    $oneOff = $null
     $recipient = $null
     [byte[]] $secret = @()
     [byte[]] $key = @()
     try {
-        $sender = [System.Security.Cryptography.ECDiffieHellman]::Create([System.Security.Cryptography.ECCurve+NamedCurves]::nistP256)
-        $point = $sender.ExportParameters($false).Q
-        [byte[]] $senderPublic = @([byte]4) + $point.X + $point.Y
+        $oneOff = [System.Security.Cryptography.ECDiffieHellman]::Create([System.Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+        $point = $oneOff.ExportParameters($false).Q
+        [byte[]] $oneOffPublic = @([byte]4) + $point.X + $point.Y
         $recipient = Import-MtSharePublicKey -PublicKey $Code.PublicKey
 
         $header = $utf8.GetBytes((ConvertTo-Json -Compress -InputObject ([ordered]@{
                         requestId = $Code.RequestId
                         fileId    = $fileId
-                        senderKey = [System.Convert]::ToBase64String($senderPublic)
+                        senderKey = [System.Convert]::ToBase64String($oneOffPublic)
                         createdAt = $created
                         expiresAt = $expires
                     })))
@@ -90,8 +90,8 @@
         if ([System.BitConverter]::IsLittleEndian) { [array]::Reverse($length) }
         [byte[]] $prefix = [System.Text.Encoding]::ASCII.GetBytes('MSHR') + [byte]1 + $length + $header
 
-        $secret = $sender.DeriveRawSecretAgreement($recipient.PublicKey)
-        [byte[]] $salt = [System.Security.Cryptography.SHA256]::HashData([byte[]]($senderPublic + $Code.PublicKey))
+        $secret = $oneOff.DeriveRawSecretAgreement($recipient.PublicKey)
+        [byte[]] $salt = [System.Security.Cryptography.SHA256]::HashData([byte[]]($oneOffPublic + $Code.PublicKey))
         $info = $utf8.GetBytes("maester-desktop share v1 $($Code.RequestId)")
         $key = [System.Security.Cryptography.HKDF]::DeriveKey([System.Security.Cryptography.HashAlgorithmName]::SHA256, $secret, 32, $salt, $info)
 
@@ -103,7 +103,7 @@
     } finally {
         [array]::Clear($secret, 0, $secret.Length)
         [array]::Clear($key, 0, $key.Length)
-        if ($sender) { $sender.Dispose() }
+        if ($oneOff) { $oneOff.Dispose() }
         if ($recipient) { $recipient.Dispose() }
     }
 
@@ -111,6 +111,6 @@
     foreach ($part in $prefix, $nonce, $encrypted, $tag) { $file.Write($part, 0, $part.Length) }
     [pscustomobject]@{
         Content     = $file.ToArray()
-        CheckNumber = Get-MtShareKeyNumber -PublicKey $senderPublic
+        CheckNumber = Get-MtShareKeyNumber -PublicKey $oneOffPublic
     }
 }
