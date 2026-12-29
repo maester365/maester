@@ -22,6 +22,8 @@
                 [string[]]$ExcludeAgentUsers,
                 [string[]]$ExcludeGroups = @(),
                 [string[]]$ExcludeRoles = @(),
+                [object]$IncludeGuests,
+                [object]$ExcludeGuests,
                 [string[]]$BuiltInControls = @()
             )
             $clientApplications = $null
@@ -54,6 +56,8 @@
                         excludeGroups = @($ExcludeGroups)
                         includeRoles  = @()
                         excludeRoles  = @($ExcludeRoles)
+                        includeGuestsOrExternalUsers = $IncludeGuests
+                        excludeGuestsOrExternalUsers = $ExcludeGuests
                     }
                     applications       = [pscustomobject]@{ includeApplications = @('All'); excludeApplications = @() }
                     clientApplications = $clientApplications
@@ -62,6 +66,20 @@
                     platforms          = $null
                 }
             }
+        }
+
+        # Builds a guest or external user condition the way Graph beta returns it: all external tenants, or the listed ones.
+        function Get-TestGuestCondition {
+            param(
+                [string[]]$Types,
+                [string[]]$Tenants
+            )
+            $externalTenants = if ($Tenants) {
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.conditionalAccessEnumeratedExternalTenants'; membershipKind = 'enumerated'; members = @($Tenants) }
+            } else {
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.conditionalAccessAllExternalTenants'; membershipKind = 'all' }
+            }
+            [pscustomobject]@{ guestOrExternalUserTypes = $Types -join ','; externalTenants = $externalTenants }
         }
     }
 
@@ -276,6 +294,152 @@
             Test-MtCaGap | Should -BeFalse
             $script:TestResult | Should -Match '(?m)^    Role: Reports Reader$'
             Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'roleManagement/directory/roleDefinitions' -and $UniqueId -eq '4a5d8f65-41da-4de4-8968-e035b65339cf' }
+        }
+    }
+
+    Context 'Guest and external user types' {
+        BeforeAll {
+            $script:TenantA = 'aaaaaaaa-0000-4000-8000-00000000000a'
+            $script:TenantB = 'bbbbbbbb-0000-4000-8000-00000000000b'
+        }
+
+        It 'reports an excluded type that no other policy includes' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match 'The following guest or external user types did not have a fallback'
+            $script:TestResult | Should -Match '(?m)^    Guest or external user type: b2bCollaborationGuest \(all external tenants\)$'
+            $script:TestResult | Should -Match "Excluded in policy 'All users MFA'"
+        }
+
+        It 'passes when another enabled policy includes the same type for all external tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest', 'b2bDirectConnectUser') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'does not count an include for listed tenants as a fallback for all external tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Partner guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match 'Guest or external user type: b2bCollaborationGuest \(all external tenants\)'
+        }
+
+        It 'counts an include for all external tenants as a fallback for listed tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'reports only the listed tenants and types that no other policy includes' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest', 'b2bCollaborationMember' -Tenants $script:TenantA, $script:TenantB) -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Partner guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest', 'b2bCollaborationMember' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match "Guest or external user type: b2bCollaborationGuest \(tenant $script:TenantB\)"
+            $script:TestResult | Should -Match "Guest or external user type: b2bCollaborationMember \(tenant $script:TenantB\)"
+            $script:TestResult | Should -Not -Match "tenant $script:TenantA"
+        }
+
+        It 'reads a condition without external tenants as all external tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'internalGuest' }) -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Guest or external user type: internalGuest \(all external tenants\)$'
+        }
+
+        It 'does not count an include from the policy that also excludes the same type' {
+            # A policy's exclusion overrides its own include.
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'Guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'internalGuest', 'b2bCollaborationGuest', 'b2bCollaborationMember', 'b2bDirectConnectUser', 'otherExternalUser', 'serviceProvider') -ExcludeGuests (Get-TestGuestCondition -Types 'serviceProvider') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Guest or external user type: serviceProvider \(all external tenants\)$'
+        }
+
+        It 'does not count an include for all external tenants from the policy that excludes one of them' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'Guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match "Guest or external user type: b2bCollaborationGuest \(tenant $script:TenantA\)"
+        }
+
+        It 'does not count an include for one tenant from a policy that excludes all external tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Partner guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match "Guest or external user type: b2bCollaborationGuest \(tenant $script:TenantA\)"
+        }
+
+        It 'does not count an include for all external tenants from a policy that excludes one of them as a fallback for all of them' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Block guests except partner' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'block'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Guest or external user type: b2bCollaborationGuest \(all external tenants\)$'
+        }
+
+        It 'reports both the all-tenants exclusion and the tenant a policy leaves out' {
+            # The partner tenant is checked first for the all-tenants exclusion, then for its own exclusion.
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Guests MFA except partner' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeFalse
+            $script:TestResult | Should -Match '(?m)^    Guest or external user type: b2bCollaborationGuest \(all external tenants\)$'
+            $script:TestResult | Should -Match "(?m)^    Guest or external user type: b2bCollaborationGuest \(tenant $script:TenantA\)$"
+        }
+
+        It 'counts policies that together cover all external tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Guests MFA except partner' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Partner guests MFA' -IncludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest' -Tenants $script:TenantA) -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'counts an include of GuestsOrExternalUsers as every type for all external tenants' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'All users MFA' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest', 'serviceProvider') -BuiltInControls 'mfa'
+                Get-TestPolicy -Name 'Guests MFA' -IncludeUsers 'GuestsOrExternalUsers' -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
+        }
+
+        It 'does not need a fallback for a type excluded from a block policy or from a policy that is not enabled' {
+            Mock -ModuleName Maester Get-MtConditionalAccessPolicy {
+                Get-TestPolicy -Name 'Block legacy platforms' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'b2bCollaborationGuest') -BuiltInControls 'block'
+                Get-TestPolicy -Name 'Report-only MFA' -State 'enabledForReportingButNotEnforced' -IncludeUsers 'All' -ExcludeGuests (Get-TestGuestCondition -Types 'serviceProvider') -BuiltInControls 'mfa'
+            }
+
+            Test-MtCaGap | Should -BeTrue
         }
     }
 

@@ -1,0 +1,14 @@
+{
+  "note": "No Conditional Access plans.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/plans",
+    "key": "GET beta/identity/conditionalaccess/plans"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}
