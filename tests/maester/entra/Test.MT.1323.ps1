@@ -31,7 +31,7 @@
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        # Object IDs of emergency access accounts and groups.
+        # Emergency access accounts and groups. Excluding them from the other policy is expected.
         [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
         [object[]] $EmergencyAccessAccounts = @()
     )
@@ -47,7 +47,7 @@
     $fallbacks = [System.Collections.Generic.List[object]]::new()
     $gaps = [System.Collections.Generic.List[object]]::new()
     $details = [System.Collections.Generic.List[string]]::new()
-    $failed = $review = $false
+    $failed = $review = $accountsUnread = $false
     foreach ($policy in $policies) {
         if ($policy.state -notin 'enabled', 'disabled', 'enabledForReportingButNotEnforced') { throw 'Invalid Conditional Access policy state.' }
         $c = $policy.conditions
@@ -66,7 +66,7 @@
             $rule = if ([string]::IsNullOrWhiteSpace($filter.rule)) { '(empty rule)' } else { Get-MtSafeMarkdown $filter.rule }
             $description = "**$name** ($requires), filter $rule"
             if ($null -eq $matchesDevice -or $filter.mode -notin 'include', 'exclude') {
-                $details.Add("$description — check the filter. Maester could not evaluate it.")
+                $details.Add("$description. Maester could not evaluate this filter.")
                 $review = $true
                 continue
             }
@@ -74,7 +74,7 @@
                 if ($controls) {
                     $gaps.Add(@{ Conditions = $c; Description = $description })
                 } else {
-                    $details.Add("$description — review the session controls that unregistered devices skip.")
+                    $details.Add("$description. Unregistered devices skip these session controls.")
                     $review = $true
                 }
                 continue
@@ -82,20 +82,24 @@
             if ($filter.mode -eq 'include' -and !$matchesDevice) { continue }
         }
 
-        # A weaker alternative in an OR grant or another sign-in condition can leave devices unprotected.
+        # A weaker alternative in an OR grant, or a risk, flow or application filter, can leave devices unprotected.
         $protects = @($controls | Where-Object { $_ -in 'block', 'mfa', 'authentication strength', 'compliantDevice', 'domainJoinedDevice' })
         if (!$protects -or ($grant.operator -ne 'AND' -and $protects.Count -ne $controls.Count)) { continue }
-        if (($c.clientAppTypes -and 'all' -notin $c.clientAppTypes) -or $c.signInRiskLevels -or $c.userRiskLevels -or
-            ($c.platforms.includePlatforms -and 'all' -notin $c.platforms.includePlatforms) -or $c.platforms.excludePlatforms -or
-            ($c.locations.includeLocations -and 'all' -notin $c.locations.includeLocations) -or $c.locations.excludeLocations -or
-            $c.authenticationFlows.transferMethods -or $c.insiderRiskLevels -or $c.applications.applicationFilter) { continue }
+        if ($c.signInRiskLevels -or $c.userRiskLevels -or $c.insiderRiskLevels -or
+            $c.authenticationFlows.transferMethods -or $c.applications.applicationFilter) { continue }
         $fallbacks.Add(@{ Conditions = $c; Description = "**$name** ($requires)" })
     }
 
-    $emergency = @{
-        Users = @($EmergencyAccessAccounts | Where-Object { !$_.Type -or $_.Type -eq 'User' } | ForEach-Object { $_.Id })
-        Groups = @($EmergencyAccessAccounts | Where-Object Type -eq 'Group' | ForEach-Object { $_.Id })
+    # Exclusions that don't count: the two synchronization roles, as in MT.1036 and the CIS checks, and emergency access.
+    $expected = @('d29b2b05-8046-44ba-8758-1e26182fcf32', 'a92aed5d-d78a-4d16-b381-09adb37eb3b0')
+    if ($gaps.Count -and ($EmergencyAccessAccounts | Where-Object { $_ })) {
+        try {
+            $expected += @(Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts | ForEach-Object { $_.ObjectId })
+        } catch {
+            $accountsUnread = $true
+        }
     }
+    $modern = 'browser', 'mobileAppsAndDesktopClients'
     # Each selected guest type applies to the same set of external tenants.
     $coversGuests = {
         param($scope, $target)
@@ -124,6 +128,7 @@
             if ($excludedGuests -and !(& $coversGuests $source.users.excludeGuestsOrExternalUsers $excludedGuests)) {
                 $extra.Add("guests $(Get-MtSafeMarkdown $excludedGuests.guestOrExternalUserTypes)")
             }
+            if ($source.applications.applicationFilter -and 'All' -notin $other.applications.includeApplications) { continue }
             $excludedApps = @($other.applications.excludeApplications)
             if ('Office365' -in $excludedApps) { $excludedApps += $officeApps }
             if ($apps -and !($apps | Where-Object { $_ -notin $excludedApps })) { continue }
@@ -137,30 +142,48 @@
                     if ('All' -notin $to.$all -and $id -notin $to."include$kind") { continue candidate }
                 }
                 foreach ($id in $to."exclude$kind") {
-                    if ($id -notin $from."exclude$kind" -and $id -notin $emergency[$kind]) { $extra.Add("$kind $(Get-MtSafeMarkdown $id)") }
+                    if ($id -notin $from."exclude$kind" -and $id -notin $expected) { $extra.Add("$($kind.ToLower()) $(Get-MtSafeMarkdown $id)") }
+                }
+            }
+            # A client, platform or location condition matters only when it leaves out something the first policy covers.
+            if ($other.clientAppTypes -and 'all' -notin $other.clientAppTypes) {
+                $clients = if (!$source.clientAppTypes -or 'all' -in $source.clientAppTypes) { $modern + 'exchangeActiveSync' + 'other' } else { $source.clientAppTypes }
+                $missing = @($clients | Where-Object { $_ -notin $other.clientAppTypes })
+                if ($missing.Count -eq $clients.Count -or ($missing | Where-Object { $_ -in $modern })) { continue }
+                if ($missing) { $extra.Add("clients $($missing -join ', ')") }
+            }
+            foreach ($kind in 'Platforms', 'Locations') {
+                $from, $to = $source.$kind, $other.$kind
+                $only = @($to."include$kind" | Where-Object { $_ })
+                if ($only -and 'all' -notin $only -and (!$from."include$kind" -or ($from."include$kind" | Where-Object { $_ -notin $only }))) { continue candidate }
+                foreach ($id in $to."exclude$kind") {
+                    if ($id -and $id -notin $from."exclude$kind") { $extra.Add("$($kind.ToLower()) $(Get-MtSafeMarkdown $id)") }
                 }
             }
             foreach ($target in 'includeUserActions', 'includeAuthenticationContextClassReferences') {
                 if ($source.applications.$target | Where-Object { $_ -notin $other.applications.$target }) { continue candidate }
             }
             if ($extra.Count) {
-                $partial = "$($fallback.Description) also excludes $($extra -join ', ')."
+                $partial = "$($fallback.Description) also applies, but leaves out $($extra -join ', ')."
                 continue
             }
             $cover = $fallback.Description
             break
         }
         if ($cover) {
-            $details.Add("$($gap.Description) — $cover still applies to unregistered devices.")
+            $details.Add("$($gap.Description). $cover still applies to unregistered devices.")
         } elseif ($partial) {
-            $details.Add("$($gap.Description) — $partial")
+            $details.Add("$($gap.Description). $partial")
             $review = $true
         } else {
-            $details.Add("$($gap.Description) — no other policy covers the same users and resources on unregistered devices.")
+            $details.Add("$($gap.Description). No other policy covers the same users and resources on unregistered devices.")
             $failed = $true
         }
     }
 
+    if ($accountsUnread -and ($failed -or $review)) {
+        $details.Add('The configured emergency access accounts could not be read, so their exclusions are counted too.')
+    }
     $list = if ($details.Count) { "`n`n- " + ($details -join "`n- ") }
     if ((Get-MtSession).CaPlanReadWarning) {
         Add-MtTestResultDetail -Result ("Policy plans could not be verified. Only standalone policies are shown." + $list) -Investigate
@@ -174,6 +197,6 @@
         Add-MtTestResultDetail -Result ("Review these device filters and policy exclusions." + $list) -Investigate
         return $null
     }
-    Add-MtTestResultDetail -Result ("Well done. No device exclusion leaves an uncovered grant requirement for unregistered devices." + $list)
+    Add-MtTestResultDetail -Result ("Well done. No device filter leaves unregistered devices without a requirement." + $list)
     return $true
 }

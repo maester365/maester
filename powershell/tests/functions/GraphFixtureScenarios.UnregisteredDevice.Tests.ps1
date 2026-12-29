@@ -27,6 +27,9 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
         @{ Case = 'persistent-include'; Expected = 'Passed' }
         @{ Case = 'emergency-user'; Expected = 'Passed' }
         @{ Case = 'emergency-group'; Expected = 'Passed' }
+        @{ Case = 'emergency-upn'; Expected = 'Passed' }
+        @{ Case = 'emergency-unreadable'; Expected = 'Investigate'; Detail = 'could not be read' }
+        @{ Case = 'synchronization-role'; Expected = 'Passed' }
         @{ Case = 'same-exclusion'; Expected = 'Passed' }
         @{ Case = 'shared-target'; Expected = 'Passed' }
         @{ Case = 'excluded-target'; Expected = 'Failed' }
@@ -50,7 +53,14 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
         @{ Case = 'or-terms'; Expected = 'Failed' }
         @{ Case = 'and-terms'; Expected = 'Passed' }
         @{ Case = 'client-restriction'; Expected = 'Failed' }
-        @{ Case = 'location-restriction'; Expected = 'Failed' }
+        @{ Case = 'same-clients'; Expected = 'Passed' }
+        @{ Case = 'modern-clients'; Expected = 'Investigate'; Detail = 'clients exchangeActiveSync, other' }
+        @{ Case = 'legacy-clients-only'; Expected = 'Failed' }
+        @{ Case = 'same-platform'; Expected = 'Passed' }
+        @{ Case = 'one-location'; Expected = 'Failed' }
+        @{ Case = 'trusted-locations'; Expected = 'Investigate'; Detail = 'locations AllTrusted' }
+        @{ Case = 'same-locations'; Expected = 'Passed' }
+        @{ Case = 'application-filter'; Expected = 'Failed' }
         @{ Case = 'risk-restriction'; Expected = 'Failed' }
         @{ Case = 'flow-restriction'; Expected = 'Failed' }
         @{ Case = 'unknown-rule'; Expected = 'Investigate'; Detail = '-matches' }
@@ -166,6 +176,11 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
             }
             'emergency-user' { $users.excludeUsers = @($other); $accounts = @(@{ Id = $other; Type = 'User' }) }
             'emergency-group' { $users.excludeGroups = @($group); $accounts = @(@{ Id = $group; Type = 'Group' }) }
+            { $_ -in 'emergency-upn', 'emergency-unreadable' } {
+                $users.excludeUsers = @($other)
+                $accounts = @(@{ UserPrincipalName = 'emergency@contoso.com'; Type = 'User' })
+            }
+            'synchronization-role' { $users.excludeRoles = @('d29b2b05-8046-44ba-8758-1e26182fcf32') }
             'same-exclusion' { $users.excludeGroups = $source.conditions.users.excludeGroups = @($group) }
             'shared-target' { $scope.applications.includeApplications = $source.conditions.applications.includeApplications = @($other) }
             'excluded-target' { $source.conditions.applications.includeApplications = $scope.applications.excludeApplications = @($other) }
@@ -198,7 +213,25 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
                 if ($Case -eq 'and-terms') { $mfa.grantControls.operator = 'AND' }
             }
             'client-restriction' { $scope.clientAppTypes = @('browser') }
-            'location-restriction' { $scope.locations = @{ includeLocations = @('All'); excludeLocations = @($other) } }
+            { $_ -in 'same-clients', 'modern-clients', 'legacy-clients-only' } {
+                $scope.clientAppTypes = @('browser', 'mobileAppsAndDesktopClients')
+                if ($Case -eq 'same-clients') { $source.conditions.clientAppTypes = $scope.clientAppTypes }
+                if ($Case -eq 'legacy-clients-only') { $source.conditions.clientAppTypes = @('exchangeActiveSync', 'other') }
+            }
+            'same-platform' {
+                $source.conditions.platforms = @{ includePlatforms = @('windows') }
+                $scope.platforms = @{ includePlatforms = @('windows', 'macOS') }
+            }
+            'one-location' { $scope.locations = @{ includeLocations = @($other); excludeLocations = @() } }
+            { $_ -in 'trusted-locations', 'same-locations' } {
+                $scope.locations = @{ includeLocations = @('All'); excludeLocations = @('AllTrusted') }
+                if ($Case -eq 'same-locations') { $source.conditions.locations = $scope.locations }
+            }
+            'application-filter' {
+                $source.conditions.applications.includeApplications = @()
+                $source.conditions.applications.applicationFilter = @{ mode = 'include'; rule = 'CustomSecurityAttribute.Apps_Tier -eq "High"' }
+                $scope.applications.includeApplications = @('Office365')
+            }
             'risk-restriction' { $scope.signInRiskLevels = @('high') }
             'flow-restriction' { $scope.authenticationFlows = @{ transferMethods = 'deviceCodeFlow' } }
             'unknown-rule' { $filter.rule = 'device.displayName -matches "LAB"' }
@@ -232,6 +265,11 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
             }
             'plans-unavailable' { $null = New-MtGraphFixture @fixture -Uri 'beta/identity/conditionalAccess/plans' @denied }
         }
+        $select = '?$select=id,displayName'
+        if ($Case -eq 'emergency-user') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/$other$select" -Response @{ id = $other; displayName = 'Emergency user' } }
+        if ($Case -eq 'emergency-group') { $null = New-MtGraphFixture @fixture -Uri "v1.0/groups/$group$select" -Response @{ id = $group; displayName = 'Emergency group' } }
+        if ($Case -eq 'emergency-upn') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/emergency@contoso.com$select" -Response @{ id = $other; displayName = 'Emergency user' } }
+        if ($Case -eq 'emergency-unreadable') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/emergency@contoso.com$select" @denied }
         if ($Case -eq 'policies-denied') {
             $null = New-MtGraphFixture @fixture -Uri $data.request.uri @denied
         } elseif ($Case -eq 'policies-error') {
