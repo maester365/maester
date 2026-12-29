@@ -1,16 +1,17 @@
 ﻿function Restore-MtRunCheckpointFact {
     <#
     .SYNOPSIS
-    Internal: Puts back the facts of affected objects that a saved test recorded.
+    Internal: Puts back the facts of affected objects and the attachments that a saved test recorded.
 
     .DESCRIPTION
-    Two tests can record the same fact, and the later one replaces it, as Add-MtAffectedObjectFact does. So this is
+    Two tests can record the same fact, and the later one replaces it, as Add-MtAffectedObjectFact does. The report
+    lists attachments in the order they were added. So this is
     called at the place the saved test has in the run, not when its result is read (Invoke-MtNativePlan).
 
     .EXAMPLE
-    Restore-MtRunCheckpointFact -Fact $item.Facts
+    Restore-MtRunCheckpointFact -Fact $item.Facts -Attachment $item.Attachments
 
-    Adds the facts to the report.
+    Adds the facts and the attachments to the report.
     #>
     [CmdletBinding()]
     param(
@@ -18,8 +19,20 @@
         [Parameter(Mandatory)]
         [AllowNull()]
         [AllowEmptyCollection()]
-        [object[]] $Fact
+        [object[]] $Fact,
+
+        # The attachments, from Save-MtRunCheckpointRow.
+        [Parameter()]
+        [AllowNull()]
+        [AllowEmptyCollection()]
+        [object[]] $Attachment
     )
+
+    foreach ($item in $Attachment) {
+        if (-not $item) { continue }
+        if (-not $__MtSession.ReportAttachments) { $__MtSession.ReportAttachments = [System.Collections.Generic.List[object]]::new() }
+        $__MtSession.ReportAttachments.Add($item)
+    }
 
     foreach ($item in $Fact) {
         if (-not $item) { continue }

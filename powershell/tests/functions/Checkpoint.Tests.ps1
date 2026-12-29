@@ -166,9 +166,9 @@ Describe 'Invoke-Maester -CheckpointPath' {
         }
     }
 
-    It 'Keeps the fact of the later test when the earlier one runs again, and one attachment of each name' {
+    It 'Keeps the fact of the later test when the earlier one runs again, and the attachments in order with one of each name' {
         $fact = 'Add-MtAffectedObjectFact -Type User -Id "fa4efa4e-0000-4000-8000-000000000c01" -Source "Contoso" -Fact @{ Name = "State"; Value = "VALUE" }; Add-MtTestResultDetail -Result "See [user](https://entra.microsoft.com/#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/fa4efa4e-0000-4000-8000-000000000c01)"; $false'
-        New-CheckpointTest -Folder $folder -Id 'CONTOSO.1' -Body ('& (Get-Module Maester) { Send-MtRunRequestEvent -Service Graph -Path "/v1.0/users" -Status 403 -Failed }; ' + $fact.Replace('VALUE', 'earlier'))
+        New-CheckpointTest -Folder $folder -Id 'CONTOSO.1' -Body ('& (Get-Module Maester) { Send-MtRunRequestEvent -Service Graph -Path "/v1.0/users" -Status 403 -Failed }; Add-MtReportAttachment -Name "First" -Content "<!DOCTYPE html><html><body>x</body></html>"; ' + $fact.Replace('VALUE', 'earlier'))
         New-CheckpointTest -Folder $folder -Id 'CONTOSO.2' -Body ('1..2 | ForEach-Object { Add-MtReportAttachment -Name "Notes" -Content "<!DOCTYPE html><html><body>$_</body></html>" }; ' + $fact.Replace('VALUE', 'later'))
         $whole = Invoke-CheckpointRun -Folder $folder
         $null = Invoke-CheckpointRun -Folder $folder -StopAfter 'CONTOSO.4'
@@ -177,7 +177,56 @@ Describe 'Invoke-Maester -CheckpointPath' {
         $run.Ran | Should -Not -Contain 'CONTOSO.2'
         $whole.Results.AffectedObjects.Facts.Value | Should -Be 'later'
         $run.Results.AffectedObjects.Facts.Value | Should -Be 'later'
-        @($run.Results.Attachments) | Should -HaveCount 1
+        $run.Results.Attachments.Name | Should -Be 'First', 'Notes'
+    }
+
+    It 'Tells the versions of Graph apart, and a request in a batch from one of its own' {
+        $path = 'users/fa4efa4e-0000-4000-8000-000000000001'
+        $left = & (Get-Module Maester) {
+            param($path)
+            $batch = { param($status) [pscustomobject]@{ responses = @(foreach ($id in 0, 1) { [pscustomobject]@{ id = "$id"; status = $status; headers = $null; body = [pscustomobject]@{ id = "u$id" } } }) } }
+            Mock Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-0000000000aa'; Environment = 'Global' } }
+            Mock Invoke-MtGraphTransport { if ("$Uri" -like '*batch') { & $batch $script:batchStatus } else { [pscustomobject]@{ id = 'one' } } }
+            $before = $__MtSession.RunEvents
+            try {
+                $__MtSession.RunEvents = @{ FailedRequests = [System.Collections.Generic.HashSet[string]]::new(); OnEvent = { } }
+                $count = { $__MtSession.RunEvents.FailedRequests.Count }
+                $script:batchStatus = 403
+                try { $null = Invoke-MtGraphRequest -RelativeUri $path, "$path/manager" -ApiVersion v1.0 -DisableCache -ErrorAction Stop } catch { Write-Verbose 'Refused, as it should be.' }
+                & $count
+                $script:batchStatus = 200
+                $null = Invoke-MtGraphRequest -RelativeUri $path, "$path/manager" -ApiVersion beta -DisableCache
+                & $count
+                $null = Invoke-MtGraphRequest -RelativeUri $path -ApiVersion v1.0 -DisableCache
+                & $count
+            } finally { $__MtSession.RunEvents = $before }
+        } $path
+        $left | Should -Be 2, 2, 1
+    }
+
+    It 'Runs a test again when its service is connected with cmdlets that do not say as whom' -ForEach @(
+        @{ Service = 'Teams'; ModuleName = 'MicrosoftTeams' }
+        @{ Service = 'SharePointOnline'; ModuleName = 'PnP.PowerShell' }
+    ) {
+        $imported = New-Module -Name $ModuleName -ScriptBlock { } | Import-Module -PassThru -Global
+        try {
+            $lines = foreach ($i in 1, 2) { & (Get-Module Maester) { param($s) Get-MtCheckpointConnection -Service $s } $Service }
+            $lines | Should -HaveCount 2
+            $lines[0] | Should -Not -Be $lines[1]
+        } finally { $imported | Remove-Module -Force }
+        & (Get-Module Maester) { param($s) Get-MtCheckpointConnection -Service $s } $Service | Should -BeNullOrEmpty
+    }
+
+    It 'Tells apart instances that differ in deeply nested data, and does not use a result when it cannot tell' {
+        $hash = { param($depth, $leaf)
+            $data = $leaf
+            foreach ($i in 1..$depth) { $data = @{ next = $data } }
+            $row = [pscustomobject]@{ Test = [pscustomobject]@{ BuiltIn = $true; Service = @() }; EffectiveParameters = @(); TimeoutSeconds = 0 }
+            & (Get-Module Maester) { param($r, $d) Get-MtTestCheckpointHash -PlanRow $r -Instance ([pscustomobject]@{ Id = 'i1'; Data = $d }) -FileHash @{} -Connection @{} } $row $data
+        }
+        (& $hash 6 'old') | Should -Be (& $hash 6 'old')
+        (& $hash 6 'old') | Should -Not -Be (& $hash 6 'new')
+        (& $hash 30 'old') | Should -Not -Be (& $hash 30 'old')
     }
 
     It 'Saves and continues without -OnEvent' {

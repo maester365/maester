@@ -34,7 +34,7 @@
     $savedIds = [System.Collections.Generic.List[string]]::new()
     $fileHashes = @{}
     $connections = @{}
-    # The facts of saved tests, put back at the place each test has in the run.
+    # The facts and attachments of saved tests, put back at the place each test has in the run.
     $pendingFacts = [System.Collections.Generic.Queue[object]]::new()
     $started = @{ Count = 0 }
 
@@ -160,7 +160,7 @@
         $starting = {
             param($item)
             if ($Checkpoint) {
-                while ($pendingFacts.Count -and $pendingFacts.Peek().Before -le $started.Count) { Restore-MtRunCheckpointFact -Fact $pendingFacts.Dequeue().Facts }
+                while ($pendingFacts.Count -and $pendingFacts.Peek().Before -le $started.Count) { $next = $pendingFacts.Dequeue(); Restore-MtRunCheckpointFact -Fact $next.Facts -Attachment $next.Attachments }
                 $started.Count++
                 # What the last test, or an instance source, recorded is not this test's.
                 $Checkpoint.Facts.Clear()
@@ -299,7 +299,7 @@
         }
     }
     # The saved tests that come after the last test that ran.
-    while ($pendingFacts.Count) { Restore-MtRunCheckpointFact -Fact $pendingFacts.Dequeue().Facts }
+    while ($pendingFacts.Count) { $next = $pendingFacts.Dequeue(); Restore-MtRunCheckpointFact -Fact $next.Facts -Attachment $next.Attachments }
     if ($null -ne $ResultList) {
         foreach ($row in $rows) { $ResultList.Add($row) }
         return

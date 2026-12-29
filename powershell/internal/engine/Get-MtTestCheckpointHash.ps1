@@ -7,7 +7,8 @@
     Covers the parameters and the timeout of the test, the content of its file when it does not ship with Maester
     (the version of Maester is part of the checkpoint's fingerprint), the pack it comes from, and the family instance. It
     is also tied to what the session is connected to for the services the test reads, and as whom
-    (Get-MtCheckpointConnection).
+    (Get-MtCheckpointConnection). A test whose parameters or instance are nested too deep to compare gets a hash that
+    no other run gives, so it runs again.
 
     .EXAMPLE
     Get-MtTestCheckpointHash -PlanRow $row -FileHash @{} -Connection @{}
@@ -45,9 +46,11 @@
             if (-not $Connection.ContainsKey($service)) { $Connection[$service] = [string[]]@(Get-MtCheckpointConnection -Service $service) }
             $Connection[$service]
         })
-    $text = ConvertTo-Json -Depth 5 -Compress -WarningAction SilentlyContinue -InputObject ([ordered]@{
+    $text = ConvertTo-Json -Depth 12 -Compress -WarningAction SilentlyContinue -WarningVariable cut -InputObject ([ordered]@{
             parameters = @($PlanRow.EffectiveParameters); timeout = $PlanRow.TimeoutSeconds; file = $file
             package = $(if ($test.PSObject.Properties['Package']) { $test.Package }); instance = $Instance; target = $target
         })
+    # Below that depth, two different values can read the same.
+    if ($cut) { $text += [guid]::NewGuid() }
     [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($text))).ToLowerInvariant()
 }

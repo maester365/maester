@@ -327,7 +327,7 @@
                 if (!$DisableBatching -and ($RelativeUri.Count -gt 1 -or $UniqueId.Count -gt 1)) {
                     $batchUrl = $uriQueryEndpointFinal.Uri.AbsoluteUri -replace ('^{0}' -f [regex]::Escape($VersionedBaseUri)), ''
                     # Kept beside the request rather than on it, so the key never reaches the batch body.
-                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; State = 'Pending'; Status = 0; Body = $null; Error = $null }
+                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; Request = "$Method $(Resolve-TransportUri $uriQueryEndpointFinal.Uri)"; State = 'Pending'; Status = 0; Body = $null; Error = $null }
                     if ($UseBatchCache) {
                         if ((Get-MtGraphNotFoundCache).ContainsKey($requestCacheKey)) {
                             Write-Verbose ("Using graph cache (not found): $requestCacheKey")
@@ -470,10 +470,10 @@
                         $slot.State = 'Failed'
                     }
                     # For the checkpoint of a run, as Send-MtRunRequestEvent does for a request of its own: the batch
-                    # itself was answered. A 400 and a 404 are answers.
+                    # itself was answered. A 400 and a 404 are answers. Request reads as it does for a request of its own.
                     if ($__MtSession.RunEvents -and $null -ne $__MtSession.RunEvents.FailedRequests) {
-                        if ($slot.State -eq 'Failed' -and $slot.Status -ne 400) { $null = $__MtSession.RunEvents.FailedRequests.Add("$Method $($slot.Url)") }
-                        else { $null = $__MtSession.RunEvents.FailedRequests.Remove("$Method $($slot.Url)") }
+                        if ($slot.State -eq 'Failed' -and $slot.Status -ne 400) { $null = $__MtSession.RunEvents.FailedRequests.Add($slot.Request) }
+                        else { $null = $__MtSession.RunEvents.FailedRequests.Remove($slot.Request) }
                     }
                 }
                 . $writeResolvedSlots

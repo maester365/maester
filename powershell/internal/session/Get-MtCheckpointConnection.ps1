@@ -6,7 +6,9 @@
     .DESCRIPTION
     The Microsoft Graph connection is part of every checkpoint's fingerprint (Get-MtCheckpointFingerprint). The other
     services have connections of their own, which can change while that one stays the same. Each line names the target
-    and the account or app: never a token or another credential. A service with no connection gives nothing.
+    and the account or app: never a token or another credential. A service with no connection gives nothing. The
+    MicrosoftTeams and PnP.PowerShell modules do not say which account they are connected with, so with one of them
+    imported each call gives another line, and a saved step of that service is not used.
 
     .EXAMPLE
     Get-MtCheckpointConnection -Service GitHub
@@ -68,6 +70,8 @@
                     $connection = $__MtSession.ServiceTokens[$name]
                     "$name $($connection.Organization) $(& $tokenIdentity $connection.AccessToken)"
                 }
+                $module = @{ Teams = 'MicrosoftTeams'; SharePointOnline = 'PnP.PowerShell' }[$name]
+                if ($module -and (Test-MtModuleImported $module)) { "$name $([guid]::NewGuid())" }
                 if ($name -in 'ExchangeOnline', 'SecurityCompliance') {
                     try {
                         if (Get-Command -Name Get-ConnectionInformation -ListImported -ErrorAction Ignore) {
