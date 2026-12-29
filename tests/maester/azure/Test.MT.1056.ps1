@@ -45,7 +45,15 @@
         return $null
     }
 
-    $userAccessAdmins = Get-ObjectProperty $userAccessResult 'value'
+    $userAccessAdmins = @(
+        Get-ObjectProperty $userAccessResult 'value' | Where-Object {
+            $roleDefinitionId = [string]$_.properties.roleDefinitionId
+            if ([string]::IsNullOrWhiteSpace($roleDefinitionId)) {
+                throw 'An Azure root role assignment has no role definition ID.'
+            }
+            $roleDefinitionId -match '(^|/)18d7d88d-d35e-4fb5-a5c3-7773c20a72d9$'
+        }
+    )
 
     # Get the count of role assignments
     $roleAssignmentCount = $userAccessAdmins | Measure-Object | Select-Object -ExpandProperty Count
@@ -54,8 +62,7 @@
 
     if ($testResult) {
         $testResultMarkdown = "Well done. Your tenant has no User Access Administrators."
-    }
-    else {
+    } else {
         $testResultMarkdown = "Your tenant has $roleAssignmentCount resource(s) with access to manage access to all Azure subscriptions and management groups in this tenant.`n`n"
 
         $testResultMarkdown += Get-MtDirectoryObjects $userAccessAdmins.properties.principalId -AsMarkdown

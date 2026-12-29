@@ -22,6 +22,62 @@ AfterAll {
     }
 }
 
+Describe 'MT.1056 root role assignments' -Tag 'Unit' {
+    BeforeAll {
+        . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
+        Use-MtModuleFunction -Name Test-MtUserAccessAdmin
+    }
+
+    BeforeEach {
+        Mock -ModuleName Maester Add-MtTestResultDetail {}
+        Mock -ModuleName Maester Get-MtDirectoryObjects { 'Matching principal' }
+    }
+
+    It 'passes when root scope has only a Reader assignment' {
+        Mock -ModuleName Maester Invoke-MtAzureRequest {
+            [pscustomobject]@{
+                value = @([pscustomobject]@{ properties = [pscustomobject]@{
+                            principalId = 'reader'
+                            roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7'
+                        } })
+            }
+        }
+
+        Test-MtUserAccessAdmin | Should -BeTrue
+        Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 0 -Exactly
+    }
+
+    It 'reports only User Access Administrator principals from mixed assignments' {
+        Mock -ModuleName Maester Invoke-MtAzureRequest {
+            [pscustomobject]@{
+                value = @(
+                    [pscustomobject]@{ properties = [pscustomobject]@{
+                            principalId = 'reader'
+                            roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7'
+                        } }
+                    [pscustomobject]@{ properties = [pscustomobject]@{
+                            principalId = 'admin'
+                            roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/18D7D88D-D35E-4FB5-A5C3-7773C20A72D9'
+                        } }
+                )
+            }
+        }
+
+        Test-MtUserAccessAdmin | Should -BeFalse
+        Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            @($ObjectId).Count -eq 1 -and $ObjectId[0] -eq 'admin'
+        }
+    }
+
+    It 'does not pass when an assignment lacks its role definition ID' {
+        Mock -ModuleName Maester Invoke-MtAzureRequest {
+            [pscustomobject]@{ value = @([pscustomobject]@{ properties = [pscustomobject]@{ principalId = 'unknown' } }) }
+        }
+
+        { Test-MtUserAccessAdmin } | Should -Throw '*no role definition ID*'
+    }
+}
+
 Describe 'Invoke-MtAzureRequest' -Tag 'Unit' {
     BeforeEach {
         Clear-MtGraphCache
