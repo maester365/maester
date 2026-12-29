@@ -1,9 +1,9 @@
 ﻿BeforeAll {
     Import-Module "$PSScriptRoot\..\..\Maester.psd1" -Force
     $script:stubs = @()
-    foreach ($command in 'Get-AzContext', 'Invoke-AzRestMethod') {
+    foreach ($command in 'Get-AzContext', 'Invoke-AzRest') {
         if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
-            $null = New-Item "function:global:$command" -Value { param($Method, $Path) }
+            $null = New-Item "function:global:$command" -Value { param($Method, $Path, $Uri) }
             $script:stubs += $command
         }
     }
@@ -283,14 +283,11 @@ Describe 'Tier 0 group protection' {
         }
     }
 
-    It 'Checks root PIM approver groups from the next ARM page without treating users as groups' {
+    It 'Checks root PIM approver groups without treating users as groups' {
         InModuleScope Maester {
             Mock Get-MtTenantContext { @{ TenantId = 'tenant'; Services = @{ Azure = $true } } }
             Mock Invoke-MtAzureRequest { @{ value = @() } }
             Mock Invoke-MtAzureRequest {
-                @{ value = @(); nextLink = 'https://management.azure.com/next?token=page2' }
-            } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
-            Mock Invoke-AzRestMethod {
                 $stage = @{ primaryApprovers = @(@{ userType = 'User'; id = 'user' }, @{ userType = 'Group'; id = 'reviewers' }) }
                 $rule = @{ id = 'Approval_EndUser_Assignment'; setting = @{ isApprovalRequired = $true; approvalStages = @($stage) } }
                 $properties = @{
@@ -298,8 +295,8 @@ Describe 'Tier 0 group protection' {
                     roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9'
                     effectiveRules   = @($rule)
                 }
-                @{ StatusCode = 200; Content = @{ value = @(@{ properties = $properties }) } | ConvertTo-Json -Depth 12 }
-            }
+                @{ value = @(@{ properties = $properties }) }
+            } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
             Mock Invoke-MtGraphRequest {
                 @{ roleDefinitionId = 'unrelated' }
             } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
@@ -309,7 +306,6 @@ Describe 'Tier 0 group protection' {
             } -ParameterFilter { $RelativeUri -eq 'groups' }
 
             Test-MtTier0PimGroup | Should -BeFalse
-            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Path -eq '/next?token=page2' }
             Should -Invoke Add-MtTestResultDetail -ParameterFilter {
                 $Result -match 'Azure root User Access Administrator' -and $Result -match 'does not support an RMAU'
             }
@@ -396,7 +392,6 @@ Describe 'Tier 0 group protection' {
                     }
                 }
             } -ParameterFilter { $RelativeUri -like '*/roleManagementPolicyAssignments' }
-            Mock Invoke-AzRestMethod { @{ StatusCode = 403; Content = '{}' } }
             Mock Invoke-MtGraphRequest { @{ roleDefinitionId = 'unrelated' } } -ParameterFilter {
                 $RelativeUri -eq 'policies/roleManagementPolicyAssignments'
             }

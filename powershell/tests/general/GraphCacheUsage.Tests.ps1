@@ -7,6 +7,8 @@
     $script:AllowedFiles = @(
         'powershell/public/services/graph/Invoke-MtGraphRequest.ps1'
         'powershell/internal/services/graph/Invoke-MtGraphRequestCache.ps1'
+        'powershell/public/services/azure/Invoke-MtAzureRequest.ps1'
+        'powershell/public/services/azure/Invoke-MtAzureResourceGraphRequest.ps1'
         'powershell/internal/services/entra/Get-MtDirectoryRoleAssignment.ps1'
         'powershell/public/services/entra/Get-MtConditionalAccessPolicy.ps1'
         'powershell/public/services/entra/Get-MtConditionalAccessPolicyPlan.ps1'
@@ -35,6 +37,17 @@
         'powershell/public/services/graph/Invoke-MtGraphRequest.ps1'
     )
 
+    # Files allowed to call Invoke-AzRestMethod / Invoke-AzRest directly: the Azure transport helpers (which own the
+    # session cache), the connection probe, and the backup REST transport (which returns raw single-page JSON, retries
+    # 429/503 with Retry-After, and preserves raw 401/403 error bodies for backup gap reporting). Every check and other
+    # helper must go through Invoke-MtAzureRequest or Invoke-MtAzureResourceGraphRequest.
+    $script:AllowedAzRestFiles = @(
+        'powershell/public/services/azure/Invoke-MtAzureRequest.ps1'
+        'powershell/public/services/azure/Invoke-MtAzureResourceGraphRequest.ps1'
+        'powershell/public/connect/Test-MtConnection.ps1'
+        'powershell/internal/backup/Invoke-MtBackupRestRequest.ps1'
+    )
+
     $searchRoots = @('tests', 'packs', 'powershell/public', 'powershell/internal') |
         ForEach-Object { Join-Path $repoRoot $_ } |
         Where-Object { Test-Path $_ }
@@ -46,6 +59,7 @@
             RelativePath = $relativePath
             Allowed      = $relativePath -in $script:AllowedFiles
             AllowBare    = $relativePath -in $script:AllowedBareSwitchFiles
+            AllowAzRest  = $relativePath -in $script:AllowedAzRestFiles
             IsCheck      = $relativePath -like 'tests/*' -or $relativePath -like 'packs/*'
         }
     }
@@ -101,11 +115,19 @@ BeforeAll {
                         $node.Member.Extent.Text -in 'Clear', 'Remove' -and (& $isSessionCache $node.Expression))
                 }, $true) | ForEach-Object { $_.Extent.StartLineNumber })
 
+        $directAzRestCalls = @($ast.FindAll({
+                    if ($args[0] -isnot [System.Management.Automation.Language.CommandAst]) { return $false }
+                    $cmdName = $args[0].GetCommandName()
+                    if (-not $cmdName) { return $false }
+                    ($cmdName -split '\\')[-1] -in 'Invoke-AzRestMethod', 'Invoke-AzRest'
+                }, $true) | ForEach-Object { $_.Extent.StartLineNumber })
+
         [pscustomobject]@{
             Switches           = $switches
             ClearCommands      = $clearCommands
             ForcedSwitches     = $forcedSwitches
             SessionCacheWrites = $sessionCacheWrites
+            DirectAzRestCalls  = $directAzRestCalls
         }
     }
 }
@@ -131,5 +153,13 @@ Describe 'Cache usage in Maester runs' {
         $usage = Get-CacheBypass -Path $Path
         $usage.SessionCacheWrites | Should -BeNullOrEmpty -Because (
             "a check must not clear or edit `$__MtSession caches (line(s) $($usage.SessionCacheWrites -join ', ')).")
+    }
+
+    It '<RelativePath> reads Azure through Invoke-MtAzureRequest rather than Invoke-AzRestMethod' -ForEach ($script:ScriptFiles | Where-Object { -not $_.AllowAzRest }) {
+        $usage = Get-CacheBypass -Path $Path
+        $usage.DirectAzRestCalls | Should -BeNullOrEmpty -Because (
+            "checks and helpers must read Azure through Invoke-MtAzureRequest (or Invoke-MtAzureResourceGraphRequest) " +
+            "so requests go through the session cache. Replace the direct Invoke-AzRestMethod/Invoke-AzRest call on " +
+            "line(s) $($usage.DirectAzRestCalls -join ', ').")
     }
 }
