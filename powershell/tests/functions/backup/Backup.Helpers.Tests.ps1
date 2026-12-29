@@ -394,6 +394,22 @@ Describe 'Read-MtBackupType' {
             }
         }
 
+        It 'keeps a workflow as the list returned it, with a gap, when its read by id returns nothing' {
+            InModuleScope Maester -Parameters @{ Entry = $script:EachEntry; List = $script:EachList } {
+                param($Entry, $List)
+                Mock Invoke-MtGraphRequest {
+                    if ($RelativeUri.Count -gt 1) { return }
+                    if ($RelativeUri[0] -eq 'identityGovernance/lifecycleWorkflows/workflows') { return $List }
+                }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'partial'
+                $read.Objects.Count | Should -Be 3
+                $read.Gaps.Count | Should -Be 3
+                $read.Gaps[0].reason | Should -Be 'failed'
+                $read.Gaps[0].detail | Should -Match 'no object'
+            }
+        }
+
         It 'reads only the list when the source does not set readEach' {
             $entry = $script:EachEntry | ConvertTo-Json -Depth 5 | ConvertFrom-Json
             $entry.source.PSObject.Properties.Remove('readEach')

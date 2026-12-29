@@ -381,15 +381,15 @@
             # Not found (the HTTP status, never text in the message, which can hold an id with 404 in it): deleted since
             # the list was read.
             if ($eachValue.Error -and [string]$eachValue.Error.Status -eq '404') { continue }
-            if ($eachValue.Error) {
+            if ($eachValue.Error -or $null -eq $eachValue.Value) {
                 # Kept as the list returned it, with a gap that says what is missing, as for a failed child read.
                 $result.Status = 'partial'
-                $gaps.Add([ordered]@{ type = $type; key = $object.Key; reason = $eachValue.Error.Reason; detail = "The object was read only from the list, which leaves out part of it: $($eachValue.Error.Detail)" })
+                $reason = if ($eachValue.Error) { $eachValue.Error.Reason } else { 'failed' }
+                $why = if ($eachValue.Error) { $eachValue.Error.Detail } else { 'Graph returned no object.' }
+                $gaps.Add([ordered]@{ type = $type; key = $object.Key; reason = $reason; detail = "The object was read only from the list, which leaves out part of it: $why" })
                 $objects.Add($object)
                 continue
             }
-            # An empty answer: kept as the list returned it.
-            if ($null -eq $eachValue.Value) { $objects.Add($object); continue }
             $name = & $readText $eachValue.Value $nameProperty
             if ($null -eq $name) { $name = $object.Key }
             $objects.Add([pscustomobject]@{ Key = $object.Key; Name = $name; Value = $eachValue.Value })
