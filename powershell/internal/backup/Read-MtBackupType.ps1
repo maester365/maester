@@ -24,6 +24,12 @@
     out; any other failure is a gap for that key and the type is partial, or, when every key failed for the same
     reason, the type gets that status and one gap.
 
+    A source with readEach is an API whose list leaves out part of each object (a lifecycle workflow's tasks and
+    executionConditions): each object the list returns is read again as path/{key}, with the source's $select and
+    $expand (batched like a child), and stored as that read returns it. An object whose read answers HTTP 404 was
+    deleted since the list was read and is left out; any other failure keeps the object as the list returned it, with
+    a gap for it, and the type is partial.
+
     With -CloudOnly, an entry whose source has cloudOnly leaves out the objects synced from on-premises Active
     Directory (Backup-MtTenant -CloudUsersAndGroupsOnly): with cloudOnly.filter Graph leaves them out (the filter is
     added to the source's own, and sent as an advanced query with $count=true), so their children are never read;
@@ -358,6 +364,37 @@
     }
 
     if ($cloudOnlyProperty) { Write-Verbose "Backup: $type left out $leftOut object(s) synced from on-premises Active Directory ($cloudOnlyProperty is true)." }
+
+    # source.readEach: the list leaves out part of each object (a lifecycle workflow's tasks and executionConditions), so
+    # each object is read again as path/{key}, with the source's $select and $expand, and stored as that read returns it.
+    if ($source.readEach -eq $true -and -not $source.singleton -and $sourceKeys.Count -eq 0 -and $objects.Count -gt 0) {
+        $eachRead = [pscustomobject]@{
+            property = 'object'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
+            select = $source.select; expand = $source.expand; single = $true; ids = $false; ignoreErrors = @()
+        }
+        Update-MtBackupView -Phase children -Detail "$($objects.Count) object$(if ($objects.Count -ne 1) { 's' }) in full"
+        $eachValues = Read-MtBackupGraphChild -Child $eachRead -ParentKey ([string[]]@($objects.Key)) -DefaultApiVersion $apiVersion
+        $listed = @($objects)
+        $objects.Clear()
+        foreach ($object in $listed) {
+            $eachValue = $eachValues[$object.Key]
+            # Not found (the HTTP status, never text in the message, which can hold an id with 404 in it): deleted since
+            # the list was read.
+            if ($eachValue.Error -and [string]$eachValue.Error.Status -eq '404') { continue }
+            if ($eachValue.Error -or $null -eq $eachValue.Value) {
+                # Kept as the list returned it, with a gap that says what is missing, as for a failed child read.
+                $result.Status = 'partial'
+                $reason = if ($eachValue.Error) { $eachValue.Error.Reason } else { 'failed' }
+                $why = if ($eachValue.Error) { $eachValue.Error.Detail } else { 'Graph returned no object.' }
+                $gaps.Add([ordered]@{ type = $type; key = $object.Key; reason = $reason; detail = "The object was read only from the list, which leaves out part of it: $why" })
+                $objects.Add($object)
+                continue
+            }
+            $name = & $readText $eachValue.Value $nameProperty
+            if ($null -eq $name) { $name = $object.Key }
+            $objects.Add([pscustomobject]@{ Key = $object.Key; Name = $name; Value = $eachValue.Value })
+        }
+    }
 
     foreach ($child in @($Entry.children | Where-Object { $_ })) {
         $property = [string]$child.property

@@ -133,3 +133,50 @@ Describe 'Backup-MtTenant -All in Graph replay (backup-basic)' {
         $admins.owners.Count | Should -Be 0
     }
 }
+
+Describe 'Read-MtBackupType with readEach in Graph replay (backup-read-each)' {
+    BeforeAll {
+        Clear-MtGraphCache
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-read-each'
+        # The shipped catalogue entry, so the test follows what Backup-MtTenant reads.
+        $entryPath = (Resolve-Path "$PSScriptRoot/../../../assets/backup/catalogue/entra/identity-governance-lifecycle-workflow.json").Path
+        $entry = Get-Content -LiteralPath $entryPath -Raw | ConvertFrom-Json
+        $script:Read = InModuleScope Maester -Parameters @{ Entry = $entry } { param($Entry) Read-MtBackupType -Entry $Entry }
+        $script:Status = Get-MtGraphFixtureStatus
+    }
+
+    AfterAll {
+        $null = Disable-MtGraphFixture
+    }
+
+    It 'answers every request from the fixture set' {
+        $missing = @($script:Status.Missing | ForEach-Object { "$($_.Key) ($($_.File))" }) -join '; '
+        $script:Status.MissingCount | Should -Be 0 -Because "every request needs a fixture in backup-read-each. Missing: $missing"
+    }
+
+    It 'stores the tasks and executionConditions that only the read by id returns' {
+        $onboard = $script:Read.Objects | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-00000000a001'
+        $onboard | Should -Not -BeNullOrEmpty
+        $value = $onboard.Value.ToJsonString() | ConvertFrom-Json -AsHashtable
+        $value.ContainsKey('@odata.context') | Should -BeFalse
+        $value.executionConditions.trigger.timeBasedAttribute | Should -Be 'employeeHireDate'
+        $value.executionConditions.scope.rule | Should -Be "(department eq 'Marketing')"
+        @($value.tasks).Count | Should -Be 2
+        $value.tasks[1].arguments[0].value | Should -Be 'fa4efa4e-0000-4000-8000-00000000c001'
+    }
+
+    It 'leaves out the workflow whose read answers 404, with no gap' {
+        @($script:Read.Objects.Key) | Should -Not -Contain 'fa4efa4e-0000-4000-8000-00000000a002'
+        @($script:Read.Gaps.key) | Should -Not -Contain 'fa4efa4e-0000-4000-8000-00000000a002'
+    }
+
+    It 'keeps a refused workflow as the list returned it, with a gap, though its message holds 404' {
+        $script:Read.Status | Should -Be 'partial'
+        $refused = $script:Read.Objects | Where-Object Key -EQ 'fa4efa4e-0000-4000-8000-000000000404'
+        $refused | Should -Not -BeNullOrEmpty
+        $refused.Value.ContainsKey('tasks') | Should -BeFalse
+        @($script:Read.Gaps).Count | Should -Be 1
+        $script:Read.Gaps[0].key | Should -Be 'fa4efa4e-0000-4000-8000-000000000404'
+        $script:Read.Gaps[0].reason | Should -Be 'forbidden'
+    }
+}
