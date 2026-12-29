@@ -45,6 +45,17 @@ Describe 'Skipped reason metadata' {
         $reason | Should -Not -Match 'Test-MtCisaDmarcAggregateCisa'
     }
 
+    It 'Names the DMARC check that is running in the .gov skip reason: <_>' -ForEach 'CISA.MS.EXO.4.3', 'CISA.MS.EXO.4.4' {
+        $config = [pscustomobject]@{ Environment = [pscustomobject]@{ Enforce = [pscustomobject]@{ Service = $false; License = $false } } }
+        Mock Get-MtExo -ModuleName Maester { [pscustomobject]@{ DomainName = 'contoso.com'; IsCoexistenceDomain = $false } }
+
+        $row = @(Invoke-MtTest -Id $_ -Config $config)[0]
+
+        $row.Result | Should -Be 'Skipped'
+        $row.ResultDetail.SkippedReason | Should -Match ([regex]::Escape("`"Id`": `"$_`""))
+        $row.ResultDetail.SkippedReason | Should -Match ([regex]::Escape("/docs/tests/$_)"))
+    }
+
     It 'Returns the combined Entra licensing guidance text' {
         $reason = InModuleScope Maester {
             Get-MtSkippedReason -SkippedBecause 'NotLicensedEntraIDP2OrGovernance'

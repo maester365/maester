@@ -54,8 +54,11 @@
 
     $records = [System.Collections.Generic.List[object]]::new()
 
-    if ($__MtSession.GraphCache) {
-        foreach ($key in $__MtSession.GraphCache.Keys) {
+    # A continued run (Invoke-Maester -CheckpointPath) also has the addresses its saved tests read before it stopped.
+    $continued = $__MtSession.ContinuedCacheKey
+    if ($__MtSession.GraphCache -or $continued) {
+        foreach ($key in @($__MtSession.GraphCache.Keys) + @($continued.Graph)) {
+            if (-not $key) { continue }
             # POST cache keys append "_<json body>" (or a bare "_" when the body is empty). A plain
             # underscore is part of the path: guest UPNs look like john_contoso.com#EXT#@tenant.
             $uri = ($key -split '_(?=[\{\[]|$)', 2)[0]
@@ -162,8 +165,9 @@
         }
     }
 
-    if ($__MtSession.GitHubCache) {
-        foreach ($key in $__MtSession.GitHubCache.Keys) {
+    if ($__MtSession.GitHubCache -or $continued) {
+        foreach ($key in @($__MtSession.GitHubCache.Keys) + @($continued.GitHub)) {
+            if (-not $key) { continue }
             # Recognize only the REST namespaces; GraphQL keys contain opaque request data.
             # Pagination options belong to the cache key, never to the resource URI.
             if ($key -match '^Metadata\|GET\|\d{4}-\d{2}-\d{2}\|(?<uri>[^|]+)\|Paginate=(?:True|False)(?:\|MaxPages=[1-9][0-9]*)?$' -or

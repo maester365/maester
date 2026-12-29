@@ -11,9 +11,9 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "dompurify": "^3.5.1",
-    "lucide-react": "^1.94.0",
-    "marked": "^18.4.1",
+    "dompurify": "^3.5.2",
+    "lucide-react": "^1.96.0",
+    "marked": "^18.4.4",
     "preact": "^11.3.0",
     "react": "npm:@preact/compat@^18.3.2",
     "react-dom": "npm:@preact/compat@^18.3.2",
@@ -27,7 +27,7 @@
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "~4.3.3",
     "typescript": "^7.1.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4"
   },
   "engines": {

@@ -63,7 +63,8 @@ The types, in the order they come in a run:
 
 In `plan`, `tests` lists the tests that will run, each with `id`, `title`, `product`, `area`, `severity`,
 `userImpact`, `implementationCost` and `mitre` (the attack techniques). `decided` lists the tests that already have a result and will not start, for
-example because their service is not connected, with `result`, `reasonCode` and `reason`. Tests that your
+example because their service is not connected, with `result`, `reasonCode` and `reason`. `saved` is `true` for a
+test that keeps the result it got before the run was stopped ([Continue a stopped run](./continue-a-run.md)). Tests that your
 selection leaves out are in neither.
 
 A test family, such as the results of a pack, works out its tests before the plan is known. Its `output` and
@@ -105,7 +106,7 @@ Backup-MtTenant -OnEvent {
 
 | Type | Sent | Fields |
 | --- | --- | --- |
-| `backup.started` | Once, when the store is locked and the snapshot id is chosen | `snapshotId`, `tenantId`, `path` (the store), `selection` (what was selected, such as `Config, Users`), `read` (`incremental` when users and groups are read for their changes where an earlier snapshot can be continued, `full` with `-Full` or when no selected type can be), `types` (how many types will be read) |
+| `backup.started` | Once, when the store is locked and the snapshot id is chosen | `snapshotId`, `tenantId`, `path` (the store), `selection` (what was selected, such as `Config, Users`), `read` (`incremental` when users and groups are read for their changes where an earlier snapshot can be continued, `full` with `-Full` or when no selected type can be), `types` (how many types the snapshot will have), `saved` (how many of them are kept from a backup that was [stopped and continued](./continue-a-run.md); each still sends its `backup.type.started` and `backup.type.finished`) |
 | `backup.type.started` | When a type starts | `backupType` (such as `entra/user`), `service`, `name` (its display name), `index` (from 1), `types`, `read` (`full` or `incremental`), `from` (the snapshot an incremental read continues from) |
 | `backup.type.progress` | At most once a second while a type is read and written, and when its step changes | `backupType`, `phase` (`count`, `delta`, `changes`, `list`, `children`, `reread` or `write`), `fetched` (objects read so far from the pages of a list), `done` (objects written), `total`, `totalKind`, `name` (the object written last), and the changes so far: `added`, `changed`, `unchanged` |
 | `backup.type.finished` | When a type is done | `backupType`, `status` (`complete`, `partial`, `failed`, `forbidden` or `notLicensed`), `read`, `objects`, `newFiles`, `compared`, `added`, `changed`, `removed`, `unchanged`, `gaps`, `seconds` |

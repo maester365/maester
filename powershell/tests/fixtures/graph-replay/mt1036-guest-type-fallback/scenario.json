@@ -1,0 +1,14 @@
+{
+  "name": "mt1036-guest-type-fallback",
+  "description": "The MFA policy excludes B2B collaboration guests from all external tenants, and a second MFA policy includes the same type for all external tenants, so MT.1036 passes.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1036": "Passed"
+  }
+}

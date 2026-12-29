@@ -379,6 +379,10 @@ foreach ($groupKey in $groups.Keys) {
                 $values = if ($type.Contains($pair[0])) { @($type[$pair[0]]) } elseif ($primary.Contains($pair[0])) { @($primary[$pair[0]]) } else { @() }
                 if ($values) { $source[$pair[1]] = [string[]] $values }
             }
+            # Opt-in too: readEach, for an API whose list leaves out part of each object (a lifecycle workflow's tasks and
+            # executionConditions): each object the list returns is read again as path/{key}.
+            $readEach = if ($type.Contains('ReadEach')) { $type.ReadEach } elseif ($primary.Contains('ReadEach')) { $primary.ReadEach } else { $null }
+            if ($readEach) { $source.readEach = $true }
             # Opt-in too: the page size of a large list ($top), for the directory tier.
             $top = if ($type.Contains('Top')) { $type.Top } elseif ($primary.Contains('Top')) { $primary.Top } else { $null }
             if ($top) { $source.top = [int]$top }

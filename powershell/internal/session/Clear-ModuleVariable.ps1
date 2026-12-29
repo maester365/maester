@@ -29,6 +29,7 @@
     $__MtSession.DefenderHuntingTables = $null
     $__MtSession.IncludeAffectedObjects = $false
     $__MtSession.AffectedObjectFacts = $null
+    $__MtSession.AzureCache = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
     $__MtSession.AzureDevOpsConnectionCache = $null
     # Invoke-Maester resets the per-run cache but preserves the existing GitHub session.
     # Disconnect-MtGitHub, including through Disconnect-Maester, owns clearing GitHubConnection and GitHubAuthHeader.
@@ -43,6 +44,8 @@
     $__MtSession.Console = $null
     $__MtSession.ConsoleOutputStream = $null
     $__MtSession.ReportAttachments = $null
+    $__MtSession.RunCheckpoint = $null
+    $__MtSession.ContinuedCacheKey = $null
     $__MtSession.CaPlanReadWarning = $null
     # Connections survive run resets. Connect-Maester adds services and the disconnect commands remove them.
 }

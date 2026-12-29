@@ -14,7 +14,10 @@
         [Parameter()] [AllowEmptyCollection()] [object[]] $WorkItem = @(),
 
         # The result rows that were made without running a test (skipped, not selected or not valid).
-        [Parameter()] [AllowEmptyCollection()] [object[]] $Row = @()
+        [Parameter()] [AllowEmptyCollection()] [object[]] $Row = @(),
+
+        # The IDs of the rows that come from the checkpoint of the run (Invoke-Maester -CheckpointPath).
+        [Parameter()] [AllowEmptyCollection()] [string[]] $SavedId = @()
     )
 
     $tests = foreach ($item in $WorkItem) {
@@ -38,11 +41,13 @@
         }
     }
     # The tests that the selection leaves out (NotRun) are not part of the run: a view would only have to drop them.
+    $savedIds = [System.Collections.Generic.HashSet[string]]::new($SavedId, [System.StringComparer]::OrdinalIgnoreCase)
     $decided = foreach ($r in $Row) {
         if ($r.Result -eq 'NotRun') { continue }
         [pscustomobject][ordered]@{
             id = [string]$r.Id; title = [string]$r.Title; product = [string]$r.Product; area = [string]$r.Area; severity = [string]$r.Severity
             result = [string]$r.Result; reasonCode = [string]$r.ReasonCode; reason = [string]$r.ReasonDetail
+            saved = $savedIds.Contains([string]$r.Id)
         }
     }
     Send-MtRunEvent 'plan' ([ordered]@{ total = @($tests).Count; tests = [object[]]@($tests); decided = [object[]]@($decided) })

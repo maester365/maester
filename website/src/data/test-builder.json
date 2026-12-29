@@ -14,7 +14,8 @@
     "ASD.",
     "DISA.",
     "MP.",
-    "ZTA."
+    "ZTA.",
+    "ADSEC."
   ],
   "properties": {
     "Id": {
@@ -8662,6 +8663,16 @@
             "CISA.MS.EXO.4.3"
           ],
           "criticality": "SHALL",
+          "related": [
+            "nist-800-53-r5:SI-4(5)"
+          ]
+        },
+        {
+          "id": "MS.EXO.4.4",
+          "tests": [
+            "CISA.MS.EXO.4.4"
+          ],
+          "criticality": "SHOULD",
           "related": [
             "nist-800-53-r5:SI-4(5)"
           ]
@@ -21134,7 +21145,7 @@
     {
       "name": "AllDomains",
       "type": "switch",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "AllowedForwardingDomains",
@@ -21179,7 +21190,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 18
+      "tests": 19
     },
     {
       "name": "EvaluationPeriodDays",
@@ -21454,6 +21465,11 @@
     {
       "name": "RecentModificationDays",
       "type": "int",
+      "tests": 1
+    },
+    {
+      "name": "RequireComplexity",
+      "type": "switch",
       "tests": 1
     },
     {

@@ -1,0 +1,17 @@
+{
+  "note": "Backup readEach: a refused read, whose message holds an id with 404 in it; it must be a gap, not a deletion.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-000000000404",
+    "key": "GET beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-000000000404"
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "accessDenied",
+        "message": "Access to workflow fa4efa4e-0000-4000-8000-000000000404 is denied."
+      }
+    }
+  }
+}
