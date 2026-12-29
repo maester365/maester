@@ -382,6 +382,10 @@
             . $writeResolvedSlots
 
             $uriQueryEndpoint = New-Object System.UriBuilder -ArgumentList ([IO.Path]::Combine($GraphBaseUri.AbsoluteUri, $ApiVersion, '$batch'))
+            # For the checkpoint of a run: a request counts as failed until it is answered, however the batch ends.
+            $failedRequests = $null
+            if ($__MtSession.RunEvents) { $failedRequests = $__MtSession.RunEvents.FailedRequests }
+            if ($null -ne $failedRequests) { foreach ($slot in $batchSlots) { if ($slot.State -eq 'Pending') { $null = $failedRequests.Add($slot.Request) } } }
             for ($iRequest = 0; $iRequest -lt $listRequests.Count; $iRequest += $BatchSize) {
                 $indexEnd = [System.Math]::Min($iRequest + $BatchSize - 1, $listRequests.Count - 1)
                 $sentRequests = @($listRequests[$iRequest..$indexEnd])
@@ -397,10 +401,8 @@
                     try {
                         $resultsBatch = Invoke-MtGraphRequestCache -Method POST -Uri (Resolve-TransportUri $uriQueryEndpoint.Uri) -CacheKey $uriQueryEndpoint.Uri.AbsoluteUri -Body $jsonRequests -OutputType $OutputType -DisableCache:$DisableCache
                     } catch {
-                        # For the checkpoint of a run: none of these got an answer, and another batch that does must not hide that.
-                        if ($__MtSession.RunEvents -and $null -ne $__MtSession.RunEvents.FailedRequests) {
-                            foreach ($slot in $batchSlots) { if ($slot.State -eq 'Pending') { $null = $__MtSession.RunEvents.FailedRequests.Add($slot.Request) } }
-                        }
+                        # The requests in it are recorded one by one, so an answer to each of them is enough.
+                        if ($null -ne $failedRequests) { $null = $failedRequests.Remove("POST $(Resolve-TransportUri $uriQueryEndpoint.Uri)") }
                         throw
                     }
 
@@ -477,12 +479,9 @@
                         $slot.Error = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestNotAnswered', [System.Management.Automation.ErrorCategory]::InvalidResult, $slot.Url)
                         $slot.State = 'Failed'
                     }
-                    # For the checkpoint of a run, as Send-MtRunRequestEvent does for a request of its own: the batch
-                    # itself was answered. A 400 and a 404 are answers. Request reads as it does for a request of its own.
-                    if ($__MtSession.RunEvents -and $null -ne $__MtSession.RunEvents.FailedRequests) {
-                        if ($slot.State -eq 'Failed' -and $slot.Status -ne 400) { $null = $__MtSession.RunEvents.FailedRequests.Add($slot.Request) }
-                        else { $null = $__MtSession.RunEvents.FailedRequests.Remove($slot.Request) }
-                    }
+                    # As Send-MtRunRequestEvent does for a request of its own, and Request reads the same as there: a 400
+                    # and a 404 are answers.
+                    if ($null -ne $failedRequests -and ($slot.State -ne 'Failed' -or $slot.Status -eq 400)) { $null = $failedRequests.Remove($slot.Request) }
                 }
                 . $writeResolvedSlots
             }

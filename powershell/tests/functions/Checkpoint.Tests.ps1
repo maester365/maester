@@ -227,6 +227,33 @@ Describe 'Invoke-Maester -CheckpointPath' {
         $left[1..2] | Should -Be 2, 0
     }
 
+    It 'Clears a failed batch when its requests are answered one by one, and keeps those of a later part that was never sent' {
+        $left = & (Get-Module Maester) {
+            Mock Get-MgContext { [pscustomobject]@{ TenantId = 'fa4efa4e-0000-4000-8000-0000000000aa'; Environment = 'Global' } }
+            Mock Invoke-MtGraphTransport {
+                if ("$Uri" -notlike '*batch') { return [pscustomobject]@{ id = 'one' } }
+                if ($script:batchFails) { throw 'The connection was closed.' }
+                [pscustomobject]@{ responses = @(foreach ($request in ($Body | ConvertFrom-Json).requests) { [pscustomobject]@{ id = $request.id; status = $(if ($request.id -eq '0') { 403 } else { 200 }); headers = $null; body = [pscustomobject]@{ id = "u$($request.id)" } } }) }
+            }
+            $before = $__MtSession.RunEvents
+            try {
+                $__MtSession.RunEvents = @{ FailedRequests = [System.Collections.Generic.HashSet[string]]::new(); OnEvent = { } }
+                $failed = $__MtSession.RunEvents.FailedRequests
+                $script:batchFails = $true
+                try { $null = Invoke-MtGraphRequest -RelativeUri 'users/a', 'users/b' -DisableCache -ErrorAction Stop } catch { Write-Verbose 'Failed, as it should.' }
+                foreach ($user in 'a', 'b') { $null = Invoke-MtGraphRequest -RelativeUri "users/$user" -DisableCache }
+                $failed.Count
+
+                # 25 requests go in two parts. The first request is refused, so the second part is never sent.
+                $script:batchFails = $false
+                try { $null = Invoke-MtGraphRequest -RelativeUri @(1..25 | ForEach-Object { "users/u$_" }) -DisableCache -ErrorAction Stop } catch { Write-Verbose 'Refused, as it should be.' }
+                $null = Invoke-MtGraphRequest -RelativeUri 'users/u1' -DisableCache
+                $failed.Count
+            } finally { $__MtSession.RunEvents = $before }
+        }
+        $left | Should -Be 0, 5
+    }
+
     It 'Puts back one attachment when two saved tests replaced each other''s' {
         $names = & (Get-Module Maester) {
             $before = $__MtSession.ReportAttachments
