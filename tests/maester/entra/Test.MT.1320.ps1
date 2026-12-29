@@ -50,9 +50,12 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Maximum number of user accounts allowed to share the same MFA phone number before the number is flagged.
+        [ValidateRange(1, 100)]
+        [int] $MaxAccountsPerPhone = 3
+    )
 
-    $maxAccountsPerPhone = 3
     $phoneMethodTypes = @('mobilePhone', 'alternateMobilePhone', 'officePhone')
 
     Write-Verbose 'Reading authentication method registration details to identify users with phone MFA methods.'
@@ -139,7 +142,7 @@
     $findings = [System.Collections.Generic.List[object]]::new()
     foreach ($entry in $accountsByPhone.GetEnumerator()) {
         $userMap = $entry.Value
-        if ($userMap.Count -gt $maxAccountsPerPhone) {
+        if ($userMap.Count -gt $MaxAccountsPerPhone) {
             $accounts = @($userMap.Values | Sort-Object -Property userPrincipalName, id)
             $findings.Add([pscustomobject]@{
                     NormalizedPhone = $entry.Key
@@ -151,7 +154,7 @@
     }
 
     if ($findings.Count -eq 0) {
-        $summary = "Well done. Checked $($usersWithPhone.Count) user account(s) with registered phone authentication methods; no MFA phone number is shared across more than $maxAccountsPerPhone accounts."
+        $summary = "Well done. Checked $($usersWithPhone.Count) user account(s) with registered phone authentication methods; no MFA phone number is shared across more than $MaxAccountsPerPhone accounts."
         Add-MtTestResultDetail -Result $summary
         return $true
     }
@@ -163,7 +166,7 @@
         $null
     }
 
-    $resultMarkdown = "Found $($orderedFindings.Count) MFA phone number(s) registered on more than $maxAccountsPerPhone user accounts.`n`n"
+    $resultMarkdown = "Found $($orderedFindings.Count) MFA phone number(s) registered on more than $MaxAccountsPerPhone user accounts.`n`n"
     $resultMarkdown += "| Phone number | Accounts | Users |`n"
     $resultMarkdown += "| --- | --- | --- |`n"
 

@@ -121,4 +121,24 @@
         $script:capturedResult.Result | Should -Match 'u1\\?@contoso\.com'
         $script:capturedResult.Result | Should -Match 'u4\\?@contoso\.com'
     }
+
+    It 'Honors a custom MaxAccountsPerPhone threshold parameter' {
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'reports/authenticationMethods/userRegistrationDetails' } {
+            @(
+                [pscustomobject]@{ id = 'u1'; userPrincipalName = 'u1@contoso.com'; userDisplayName = 'User 1'; methodsRegistered = @('mobilePhone') }
+                [pscustomobject]@{ id = 'u2'; userPrincipalName = 'u2@contoso.com'; userDisplayName = 'User 2'; methodsRegistered = @('mobilePhone') }
+                [pscustomobject]@{ id = 'u3'; userPrincipalName = 'u3@contoso.com'; userDisplayName = 'User 3'; methodsRegistered = @('mobilePhone') }
+            )
+        }
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -is [array] -and $RelativeUri[0] -like 'users/*/authentication/phoneMethods' } {
+            @(
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u1')/authentication/phoneMethods/`$entity"; id = 'm1'; phoneNumber = '+1 555-010-1234'; phoneType = 'mobile' }
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u2')/authentication/phoneMethods/`$entity"; id = 'm2'; phoneNumber = '+1 555-010-1234'; phoneType = 'mobile' }
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u3')/authentication/phoneMethods/`$entity"; id = 'm3'; phoneNumber = '+1 555-010-1234'; phoneType = 'mobile' }
+            )
+        }
+
+        Test-MtSharedMfaPhoneNumber -MaxAccountsPerPhone 2 | Should -BeFalse
+        $script:capturedResult.Result | Should -Match 'more than 2 user accounts'
+    }
 }
