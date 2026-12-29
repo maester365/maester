@@ -8,11 +8,12 @@
     BeforeEach {
         $script:capturedResult = $null
         Mock Add-MtTestResultDetail -ModuleName Maester {
-            param($Result, $SkippedBecause, $SkippedCustomReason)
+            param($Result, $SkippedBecause, $SkippedCustomReason, [switch]$Investigate)
             $script:capturedResult = [pscustomobject]@{
                 Result              = $Result
                 SkippedBecause      = $SkippedBecause
                 SkippedCustomReason = $SkippedCustomReason
+                Investigate         = $Investigate.IsPresent
             }
         }
     }
@@ -28,8 +29,8 @@
 
         $result = Test-MtFederatedTokenValidationPolicy
         $result | Should -BeNullOrEmpty
-        $script:capturedResult.SkippedBecause | Should -Be 'Custom'
-        $script:capturedResult.SkippedCustomReason | Should -Match 'no verified federated domains'
+        $script:capturedResult.SkippedBecause | Should -Be 'NotApplicable'
+        $script:capturedResult.Result | Should -Match 'no verified federated domains'
     }
 
     It 'Passes when validatingDomains.rootDomains is all' {
@@ -50,6 +51,9 @@
 
         Test-MtFederatedTokenValidationPolicy | Should -BeTrue
         $script:capturedResult.Result | Should -Match 'Well done'
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $RelativeUri -eq 'policies/federatedTokenValidationPolicy' -and ($null -eq $ApiVersion -or $ApiVersion -eq 'v1.0')
+        }
     }
 
     It 'Passes when allManagedAndEnumeratedFederated covers all verified federated root domains (including subdomains)' {
@@ -163,5 +167,39 @@
         Test-MtFederatedTokenValidationPolicy | Should -BeFalse
         $script:capturedResult.Result | Should -Match 'unrecognized `rootDomains` value \(`unknownFutureValue`\)'
         $script:capturedResult.Result | Should -Not -Match "`r"
+    }
+
+    It 'Returns Investigate when Graph returns HTTP 404 (no explicit policy configured)' {
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'domains' } {
+            @(
+                [pscustomobject]@{ id = 'contoso.onmicrosoft.com'; authenticationType = 'Managed'; isVerified = $true; isRoot = $true }
+                [pscustomobject]@{ id = 'contoso.com'; authenticationType = 'Federated'; isVerified = $true; isRoot = $true }
+            )
+        }
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'policies/federatedTokenValidationPolicy' } {
+            $ex = [System.Net.Http.HttpRequestException]::new('Response status code does not indicate success: 404 (Not Found).', $null, [System.Net.HttpStatusCode]::NotFound)
+            throw $ex
+        }
+
+        $result = Test-MtFederatedTokenValidationPolicy
+        $result | Should -BeNullOrEmpty
+        $script:capturedResult.Investigate | Should -BeTrue
+        $script:capturedResult.Result | Should -Match 'HTTP 404'
+        $script:capturedResult.Result | Should -Match 'contoso\.com'
+    }
+
+    It 'Rethrows non-404 Graph errors' {
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'domains' } {
+            @(
+                [pscustomobject]@{ id = 'contoso.onmicrosoft.com'; authenticationType = 'Managed'; isVerified = $true; isRoot = $true }
+                [pscustomobject]@{ id = 'contoso.com'; authenticationType = 'Federated'; isVerified = $true; isRoot = $true }
+            )
+        }
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'policies/federatedTokenValidationPolicy' } {
+            $ex = [System.Net.Http.HttpRequestException]::new('Response status code does not indicate success: 500 (Internal Server Error).', $null, [System.Net.HttpStatusCode]::InternalServerError)
+            throw $ex
+        }
+
+        { Test-MtFederatedTokenValidationPolicy } | Should -Throw '*500*'
     }
 }

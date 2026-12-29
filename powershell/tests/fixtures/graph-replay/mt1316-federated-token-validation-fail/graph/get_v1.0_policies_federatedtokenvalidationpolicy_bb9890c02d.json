@@ -2,8 +2,8 @@
   "note": "MT.1316: federatedTokenValidationPolicy disables cross-domain validation.",
   "request": {
     "method": "GET",
-    "uri": "beta/policies/federatedtokenvalidationpolicy",
-    "key": "GET beta/policies/federatedtokenvalidationpolicy"
+    "uri": "v1.0/policies/federatedtokenvalidationpolicy",
+    "key": "GET v1.0/policies/federatedtokenvalidationpolicy"
   },
   "response": {
     "status": 200,

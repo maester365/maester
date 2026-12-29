@@ -6,13 +6,14 @@
     .DESCRIPTION
     When a Microsoft Entra ID tenant has federated domains, a compromised federated identity provider (IdP) can
     attempt to assert tokens for managed accounts or for accounts in another federated domain of the same tenant
-    unless the federated token validation policy (`GET beta/policies/federatedTokenValidationPolicy`) enforces
+    unless the federated token validation policy (`GET v1.0/policies/federatedTokenValidationPolicy`) enforces
     root-domain validation.
 
-    The check is skipped when the tenant has no verified federated domains. When federated domains exist, it passes
-    when `validatingDomains.rootDomains` is set to `all`, when it is `allManagedAndEnumeratedFederated` covering
-    every verified federated root domain, or when it is `enumerated` covering every verified managed and federated
-    root domain in the tenant.
+    The check is skipped as `NotApplicable` when the tenant has no verified federated domains. When federated domains
+    exist, it passes when `validatingDomains.rootDomains` is set to `all`, when it is `allManagedAndEnumeratedFederated`
+    covering every verified federated root domain, or when it is `enumerated` covering every verified managed and
+    federated root domain in the tenant. If Microsoft Graph returns HTTP 404 (no explicit policy configured), the
+    check returns `Investigate`.
 
     Learn more:
     https://learn.microsoft.com/graph/api/resources/federatedtokenvalidationpolicy
@@ -51,7 +52,7 @@
     $federatedDomains = @($verifiedDomains | Where-Object { $_.authenticationType -eq 'Federated' })
 
     if ($federatedDomains.Count -eq 0) {
-        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'This tenant has no verified federated domains, so federated token validation policy does not apply.'
+        Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'This tenant has no verified federated domains, so federated token validation policy does not apply.'
         return $null
     }
 
@@ -75,8 +76,22 @@
     }
     $managedRootDomains = @($verifiedRootDomains | Where-Object { $_.authenticationType -ne 'Federated' } | ForEach-Object { [string]$_.id } | Sort-Object -Unique)
 
-    Write-Verbose 'Reading policies/federatedTokenValidationPolicy from Microsoft Graph beta.'
-    $policy = Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'policies/federatedTokenValidationPolicy'
+    Write-Verbose 'Reading policies/federatedTokenValidationPolicy from Microsoft Graph v1.0.'
+    try {
+        $policy = Invoke-MtGraphRequest -RelativeUri 'policies/federatedTokenValidationPolicy' -ErrorAction Stop
+    } catch {
+        if (Test-MtGraphNotFoundError -ErrorRecord $_) {
+            $displayFederated = ($federatedRootDomains | ForEach-Object { Get-MtSafeMarkdown $_ }) -join ', '
+            $resultMarkdown = "Microsoft Graph returned HTTP 404 (Not Found) for ``policies/federatedTokenValidationPolicy``, indicating that no explicit federated token validation policy is configured in this tenant. Because Microsoft has tightened the default behavior, verify your tenant's effective federated token validation settings and configure an explicit policy if needed.`n`n"
+            $resultMarkdown += "| Setting | Value |`n"
+            $resultMarkdown += "| --- | --- |`n"
+            $resultMarkdown += "| validatingDomains.rootDomains | ``Not configured (HTTP 404)`` |`n"
+            $resultMarkdown += "| Verified federated root domains | $displayFederated |"
+            Add-MtTestResultDetail -Result $resultMarkdown -Investigate
+            return $null
+        }
+        throw
+    }
 
     $validatingDomains = if ($policy) { $policy.validatingDomains } else { $null }
     $rootDomainsMode = if ($validatingDomains -and $validatingDomains.rootDomains) { [string]$validatingDomains.rootDomains } else { '' }

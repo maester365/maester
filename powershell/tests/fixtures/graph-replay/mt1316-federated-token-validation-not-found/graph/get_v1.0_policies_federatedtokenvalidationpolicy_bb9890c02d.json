@@ -1,0 +1,17 @@
+{
+  "note": "MT.1316: Graph returns 404 when no explicit federatedTokenValidationPolicy is configured.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/federatedtokenvalidationpolicy",
+    "key": "GET v1.0/policies/federatedtokenvalidationpolicy"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "Request_ResourceNotFound",
+        "message": "Resource 'federatedTokenValidationPolicy' does not exist or one of its queried reference-property objects are not present."
+      }
+    }
+  }
+}
