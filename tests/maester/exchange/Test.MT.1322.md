@@ -13,7 +13,7 @@ The check compares enabled Conditional Access policies for Exchange browser sess
    Get-OwaMailboxPolicy | Format-Table Name, IsDefault, ConditionalAccessPolicy
    ```
 
-3. Confirm which mailboxes use each policy and plan a pilot. To limit downloads on the default policy, run the following command after confirming the intended default. Keep `ReadOnlyPlusAttachmentsBlocked` if it is already set. A change to a mailbox policy can affect users covered by existing Conditional Access policies immediately.
+3. Confirm which mailboxes use each policy and plan a pilot. To limit downloads on the default policy, run the following command after confirming the intended default. Keep `ReadOnlyPlusAttachmentsBlocked` if it is already set. The change also affects users already covered by Conditional Access policies, and it can take up to 60 minutes. Until then, downloads can still work.
 
    ```powershell
    $default = @(Get-OwaMailboxPolicy | Where-Object IsDefault)
@@ -23,7 +23,7 @@ The check compares enabled Conditional Access policies for Exchange browser sess
    }
    ```
 
-4. Review the report-only results, then turn the Conditional Access policy **On** for the pilot. Report-only mode does not enforce restrictions. Test an attachment on a managed and an unmanaged device before expanding the rollout. Review any custom policies used by those users before changing them.
+4. Review the report-only results, then turn the Conditional Access policy **On** for the pilot. Report-only mode does not enforce restrictions. Wait an hour after changing the mailbox policy, then sign in again to test. Test an attachment on a managed and an unmanaged device before expanding the rollout. Review any custom policies used by those users before changing them.
 
 #### Related links
 

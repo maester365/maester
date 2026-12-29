@@ -9,13 +9,13 @@
     The check reports scope limits without reading individual mailbox assignments.
 
     .EXAMPLE
-    Invoke-MtTest -Id MT.9875
+    Invoke-MtTest -Id MT.1322
 
     .LINK
-    https://maester.dev/docs/tests/MT.9875
+    https://maester.dev/docs/tests/MT.1322
     #>
     [MaesterTest(
-        Id = 'MT.9875',
+        Id = 'MT.1322',
         Title = 'Outlook on the web should limit attachments on unmanaged devices when Conditional Access enforces app restrictions.',
         Product = 'exchange',
         RelatedProduct = 'entra',

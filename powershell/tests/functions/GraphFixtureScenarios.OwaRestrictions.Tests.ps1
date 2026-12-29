@@ -5,7 +5,7 @@ BeforeAll {
     $script:Config = [pscustomobject]@{ Environment = [pscustomobject]@{ Services = [pscustomobject]@{ ExchangeOnline = $true } } }
 }
 
-Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
+Describe 'MT.1322 Outlook on the web restrictions on unmanaged devices' {
     BeforeEach { Push-Location $TestDrive }
     AfterEach {
         $null = Disable-MtGraphFixture
@@ -14,13 +14,13 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
     }
 
     It 'documents the check with a description, an example and its test page' {
-        $path = Join-Path $PSScriptRoot '../../../tests/maester/exchange/Test.MT.9875.ps1'
+        $path = Join-Path $PSScriptRoot '../../../tests/maester/exchange/Test.MT.1322.ps1'
         $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
         $function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
         $help = $function.GetHelpContent()
         $help.Description | Should -Not -BeNullOrEmpty
-        $help.Examples -join ' ' | Should -Match '\bMT\.9875\b'
-        $help.Links -join ' ' | Should -Match 'https://maester\.dev/docs/tests/MT\.9875\b'
+        $help.Examples -join ' ' | Should -Match '\bMT\.1322\b'
+        $help.Links -join ' ' | Should -Match 'https://maester\.dev/docs/tests/MT\.1322\b'
     }
 
     It '<Case> returns <Expected>' -ForEach @(
@@ -85,14 +85,14 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
         $fixture = @{ Path = $TestDrive; Scenario = $Case }
         Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive $Case) -Recurse
         $exchange = '00000002-0000-0ff1-ce00-000000000000'
-        $id = 'fa4efa4e-0000-4000-8000-000000987501'
+        $id = 'fa4efa4e-0000-4000-8000-000000132201'
         $conditions = @{
             users = @{ includeUsers = @('All'); excludeUsers = @(); excludeGroups = @(); excludeRoles = @() }
             applications = @{ includeApplications = @('Office365'); excludeApplications = @() }
             clientAppTypes = @('all')
         }
         $policy = @{
-            id = 'fa4efa4e-0000-4000-8000-000000987502'; displayName = 'Restrict downloads'; state = 'enabled'
+            id = 'fa4efa4e-0000-4000-8000-000000132202'; displayName = 'Restrict downloads'; state = 'enabled'
             conditions = $conditions
             sessionControls = @{ applicationEnforcedRestrictions = @{ isEnabled = $true } }
         }
@@ -122,7 +122,7 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
                 $full = $policy | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
                 $full.id = $id
                 $full.displayName = 'All users'
-                $conditions.users.excludeGroups = @('fa4efa4e-0000-4000-8000-000000987503')
+                $conditions.users.excludeGroups = @('fa4efa4e-0000-4000-8000-000000132203')
                 $body.value += $full
             }
             'application-filter' { $apps.applicationFilter = @{ mode = 'exclude'; rule = 'CustomSecurityAttribute.Test -eq "Pilot"' } }
@@ -135,7 +135,7 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
                 $body.value += @{
                     id = $id; displayName = 'Managed devices'; state = 'enabled'
                     conditions = @{
-                        users = @{ includeUsers = @('All'); excludeUsers = @('fa4efa4e-0000-4000-8000-000000987503') }
+                        users = @{ includeUsers = @('All'); excludeUsers = @('fa4efa4e-0000-4000-8000-000000132203') }
                         applications = $apps; clientAppTypes = @('all')
                     }
                     grantControls = @{ operator = 'OR'; builtInControls = @('compliantDevice') }
@@ -176,7 +176,7 @@ Describe 'MT.9875 Outlook on the web restrictions on unmanaged devices' {
         }
 
         $null = Enable-MtGraphFixture @fixture -Mode Replay
-        $row = Invoke-MtTest -Id MT.9875 -Config $script:Config -WarningAction SilentlyContinue
+        $row = Invoke-MtTest -Id MT.1322 -Config $script:Config -WarningAction SilentlyContinue
         $row.Result | Should -Be $Expected -Because $Case
         if ($Expected -eq 'Passed') { $row.ResultDetail.TestResult.TrimStart() | Should -Match '^Well done\.' }
         if ($Case -eq 'office365-off') {
