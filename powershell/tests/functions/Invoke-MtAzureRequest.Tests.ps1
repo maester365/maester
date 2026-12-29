@@ -63,15 +63,20 @@ Describe 'MT.1056 root role assignments' -Tag 'Unit' {
         Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 0 -Exactly
     }
 
-    It 'passes and records a result when the response <Label>' -ForEach @(
-        @{ Label = 'has an empty assignment list'; Response = [pscustomobject]@{ value = @() } }
+    It 'passes and records a result when the assignment list is empty' {
+        Mock -ModuleName Maester Invoke-MtAzureRequest { [pscustomobject]@{ value = @() } }
+
+        Test-MtUserAccessAdmin | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like 'Well done.*' }
+    }
+
+    It 'does not pass when the response <Label>' -ForEach @(
         @{ Label = 'has a null assignment list'; Response = [pscustomobject]@{ value = $null } }
         @{ Label = 'has no value property'; Response = [pscustomobject]@{} }
     ) {
         Mock -ModuleName Maester Invoke-MtAzureRequest { $Response }
 
-        Test-MtUserAccessAdmin | Should -BeTrue
-        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like 'Well done.*' }
+        { Test-MtUserAccessAdmin } | Should -Throw '*no list of role assignments*'
     }
 
     It 'reports only User Access Administrator principals from mixed assignments' {

@@ -50,9 +50,13 @@
         return $null
     }
 
-    # An empty or absent value means there are no assignments; drop the $null that Get-ObjectProperty emits for it.
+    # An empty list means no assignments. No list at all means we don't know.
+    if ($userAccessResult.value -isnot [System.Collections.IList]) {
+        throw 'Azure returned no list of role assignments at the root scope.'
+    }
+
     $userAccessAdmins = @(
-        Get-ObjectProperty $userAccessResult 'value' | Where-Object { $null -ne $_ } | Where-Object {
+        $userAccessResult.value | Where-Object {
             $roleDefinitionId = [string]$_.properties.roleDefinitionId
             if ([string]::IsNullOrWhiteSpace($roleDefinitionId)) {
                 throw 'An Azure root role assignment has no role definition ID.'
