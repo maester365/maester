@@ -319,6 +319,12 @@
             Filter = "scopeId eq '/' and scopeType eq 'DirectoryRole'"
             Notes = 'Graph needs the filter scopeId eq ''/'' and scopeType eq ''DirectoryRole'' (400 without it).'
         }
+        'graph:identitygovernance/lifecycleworkflows/workflows' = @{
+            # The list leaves out each workflow's tasks and executionConditions; reading a workflow by id returns both.
+            ReadEach = $true
+            Volatile = @('nextScheduleRunDateTime')
+            Notes = 'PATCH changes only displayName, description, isEnabled and isSchedulingEnabled. A change to tasks or executionConditions needs a new version of the workflow: POST /identityGovernance/lifecycleWorkflows/workflows/{id}/createNewVersion with the whole workflow. A deleted workflow can be restored from /identityGovernance/lifecycleWorkflows/deletedItems/workflows/{id}/restore within 30 days.'
+        }
         'graph:directory/administrativeunits' = @{
             EntraExporter = $true
             Children = @(

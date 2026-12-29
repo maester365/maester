@@ -24,6 +24,12 @@
     out; any other failure is a gap for that key and the type is partial, or, when every key failed for the same
     reason, the type gets that status and one gap.
 
+    A source with readEach is an API whose list leaves out part of each object (a lifecycle workflow's tasks and
+    executionConditions): each object the list returns is read again as path/{key}, with the source's $select and
+    $expand (batched like a child), and stored as that read returns it. An object that is no longer there (404) was
+    deleted since the list was read and is left out; any other failure keeps the object as the list returned it, with
+    a gap for it, and the type is partial.
+
     With -CloudOnly, an entry whose source has cloudOnly leaves out the objects synced from on-premises Active
     Directory (Backup-MtTenant -CloudUsersAndGroupsOnly): with cloudOnly.filter Graph leaves them out (the filter is
     added to the source's own, and sent as an advanced query with $count=true), so their children are never read;
@@ -358,6 +364,34 @@
     }
 
     if ($cloudOnlyProperty) { Write-Verbose "Backup: $type left out $leftOut object(s) synced from on-premises Active Directory ($cloudOnlyProperty is true)." }
+
+    # source.readEach: the list leaves out part of each object (a lifecycle workflow's tasks and executionConditions), so
+    # each object is read again as path/{key}, with the source's $select and $expand, and stored as that read returns it.
+    if ($source.readEach -eq $true -and -not $source.singleton -and $sourceKeys.Count -eq 0 -and $objects.Count -gt 0) {
+        $eachRead = [pscustomobject]@{
+            property = 'object'; path = "$(([string]$source.path).TrimEnd('/'))/{id}"; apiVersion = $apiVersion
+            select = $source.select; expand = $source.expand; single = $true; ids = $false; ignoreErrors = @('404')
+        }
+        Update-MtBackupView -Phase children -Detail "$($objects.Count) object$(if ($objects.Count -ne 1) { 's' }) in full"
+        $eachValues = Read-MtBackupGraphChild -Child $eachRead -ParentKey ([string[]]@($objects.Key)) -DefaultApiVersion $apiVersion
+        $listed = @($objects)
+        $objects.Clear()
+        foreach ($object in $listed) {
+            $eachValue = $eachValues[$object.Key]
+            if ($eachValue.Error) {
+                # Kept as the list returned it, with a gap that says what is missing, as for a failed child read.
+                $result.Status = 'partial'
+                $gaps.Add([ordered]@{ type = $type; key = $object.Key; reason = $eachValue.Error.Reason; detail = "The object was read only from the list, which leaves out part of it: $($eachValue.Error.Detail)" })
+                $objects.Add($object)
+                continue
+            }
+            # Not found: deleted since the list was read.
+            if ($null -eq $eachValue.Value) { continue }
+            $name = & $readText $eachValue.Value $nameProperty
+            if ($null -eq $name) { $name = $object.Key }
+            $objects.Add([pscustomobject]@{ Key = $object.Key; Name = $name; Value = $eachValue.Value })
+        }
+    }
 
     foreach ($child in @($Entry.children | Where-Object { $_ })) {
         $property = [string]$child.property
