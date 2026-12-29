@@ -319,13 +319,19 @@ Describe 'Disconnect-Maester - service disconnects' {
         # The Exchange Online and Teams modules are optional; stand in for their commands when they are not installed.
         $script:createdStubs = @()
         $stubBodies = @{
+            'Connect-MicrosoftTeams' = {
+                [CmdletBinding()]
+                param([string]$TeamsEnvironmentName, [switch]$UseDeviceAuthentication)
+                $null = $PSBoundParameters
+            }
             'Disconnect-ExchangeOnline' = {
                 [CmdletBinding()]
                 param([switch]$Confirm)
                 $null = $PSBoundParameters
             }
         }
-        foreach ($cmd in 'Disconnect-ExchangeOnline', 'Disconnect-MicrosoftTeams', 'Disconnect-AzAccount', 'Disconnect-PnPOnline') {
+        foreach ($cmd in 'Disconnect-ExchangeOnline', 'Disconnect-MicrosoftTeams', 'Disconnect-AzAccount', 'Disconnect-PnPOnline',
+            'Connect-MicrosoftTeams', 'Connect-ExchangeOnline', 'Get-ConnectionInformation') {
             if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
                 $stubBody = if ($stubBodies.ContainsKey($cmd)) { $stubBodies[$cmd] } else { { } }
                 New-Item -Path "function:global:$cmd" -Value $stubBody | Out-Null
@@ -360,6 +366,221 @@ Describe 'Disconnect-Maester - service disconnects' {
             $__MtSession.SpoCache = @{}
             $__MtSession.TeamsCache = @{}
             $__MtSession.ConnectionSummary = @()
+        }
+    }
+
+    It 'forgets only GitHub when it is disconnected separately' {
+        InModuleScope Maester { $__MtSession.Connections = @('GitHub', 'Graph') }
+        Disconnect-MtGitHub
+        InModuleScope Maester { $__MtSession.Connections | Should -Be @('Graph') }
+    }
+
+    Context 'Repeated connections in one session' {
+        BeforeEach {
+            InModuleScope Maester { $__MtSession.Connections = @() }
+            Mock Write-MtConnectionSummary -ModuleName Maester {}
+            Mock Get-MtGraphScope -ModuleName Maester { @('Directory.Read.All') }
+            Mock Connect-MgGraph -ModuleName Maester {}
+            Mock Get-MgContext -ModuleName Maester { [pscustomobject]@{ AuthType = 'AppOnly' } }
+            Mock Connect-MicrosoftTeams -ModuleName Maester {}
+            Mock Connect-ExchangeOnline -ModuleName Maester {}
+            Mock Get-ConnectionInformation -ModuleName Maester {}
+            Mock Connect-MtServiceRest -ModuleName Maester {
+                InModuleScope Maester -Parameters @{ Names = $Service } {
+                    param($Names)
+                    foreach ($name in $Names) {
+                        $__MtSession.ServiceTokens[$name] = @{ Service = $name }
+                        [pscustomobject]@{ Name = "$name (REST)"; Status = 'Connected'; Details = '' }
+                    }
+                }
+            }
+        }
+
+        AfterEach {
+            InModuleScope Maester {
+                $__MtSession.ServiceTokens = @{}
+                $__MtSession.PackConnections = @{}
+            }
+        }
+
+        It 'lists a REST-only Teams connection and forgets it without a module disconnect' {
+            Connect-Maester -Service Teams -UseRest
+            (Get-MtSession).Connections | Should -Be @('Teams')
+
+            Disconnect-Maester -WarningAction Stop
+            (Get-MtSession).Connections | Should -BeNullOrEmpty
+            InModuleScope Maester { $__MtSession.ServiceTokens.Count | Should -Be 0 }
+            Should -Invoke Disconnect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        }
+
+        It 'clears REST sessions and cached reads without calling Exchange or PnP' {
+            Connect-Maester -Service ExchangeOnline, SecurityCompliance, SharePointOnline -UseRest
+            InModuleScope Maester { $__MtSession.SpoCache = @{ SpoTenant = 'cached' } }
+            @((Get-MtSession).Connections | Sort-Object) | Should -Be @('ExchangeOnline', 'SecurityCompliance', 'SharePointOnline')
+
+            Disconnect-Maester -WarningAction Stop
+            (Get-MtSession).Connections | Should -BeNullOrEmpty
+            InModuleScope Maester { $__MtSession.SpoCache.Count | Should -Be 0 }
+            Should -Invoke Disconnect-ExchangeOnline -ModuleName Maester -Times 0 -Exactly
+            Should -Invoke Disconnect-PnPOnline -ModuleName Maester -Times 0 -Exactly
+        }
+
+        It 'lists Teams once and closes both connections when REST is added to a module session' {
+            Connect-Maester -Service Teams
+            Connect-Maester -Service Teams -UseRest
+            (Get-MtSession).Connections | Should -Be @('Teams')
+
+            Disconnect-Maester -WarningAction Stop
+            Disconnect-Maester -WarningAction Stop
+            (Get-MtSession).Connections | Should -BeNullOrEmpty
+            InModuleScope Maester { $__MtSession.ServiceTokens.Count | Should -Be 0 }
+            Should -Invoke Disconnect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+        }
+
+        It 'clears the previous REST connection when a new sign-in fails' {
+            Connect-Maester -Service Teams -UseRest
+            (Get-MtSession).Connections | Should -Be @('Teams')
+            Mock Connect-MtServiceRest -ModuleName Maester { throw 'Sign-in failed' }
+            Connect-Maester -Service Teams -UseRest
+            (Get-MtSession).Connections | Should -BeNullOrEmpty
+            Disconnect-Maester -WarningAction Stop
+            Should -Invoke Disconnect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        }
+
+        It 'clears the Exchange cache and summary before a pack warning stops the command' {
+            InModuleScope Maester {
+                $__MtSession.Connections = @('Example.One')
+                $__MtSession.ConnectionSummary = @([pscustomobject]@{ Service = 'Example.One' })
+                $__MtSession.ExoCache = @{ OrganizationConfig = 'cached' }
+                $__MtSession.PackConnections = @{ 'Example.One' = @{ Value = 'cached' } }
+            }
+            Mock Get-MtServiceRegistry -ModuleName Maester { @{ Services = @{ 'Example.One' = @{ Pack = @{} } } } }
+            Mock Invoke-MtPackConnector -ModuleName Maester { throw 'private detail' }
+
+            { Disconnect-Maester -WarningAction Stop } | Should -Throw '*Example.One*'
+            InModuleScope Maester {
+                $__MtSession.PackConnections.Count | Should -Be 0
+                $__MtSession.ExoCache.Count | Should -Be 0
+                $__MtSession.ConnectionSummary | Should -BeNullOrEmpty
+                $__MtSession.Connections | Should -Be @('Example.One')
+            }
+        }
+
+        It 'disconnects Graph once after <Case> and leaves Teams for the general disconnect' -ForEach @(
+            @{ Case = 'one call'; Together = $true }
+            @{ Case = 'separate calls'; Together = $false }
+        ) {
+            if ($Together) {
+                Connect-Maester -Service Graph, Teams
+            } else {
+                Connect-Maester -Service Graph
+                Connect-Maester -Service Teams
+            }
+
+            Disconnect-MtGraph
+            Should -Invoke Disconnect-MgGraph -ModuleName Maester -Times 1 -Exactly
+            Should -Invoke Disconnect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+            InModuleScope Maester { $__MtSession.Connections | Should -Be @('Teams') }
+
+            Disconnect-Maester
+            Should -Invoke Disconnect-MgGraph -ModuleName Maester -Times 1 -Exactly
+            Should -Invoke Disconnect-MicrosoftTeams -ModuleName Maester -Times 1 -Exactly
+        }
+
+        It 'keeps earlier services across a cache reset but summarizes only the latest call' {
+            Connect-Maester -Service Graph, ExchangeOnline
+            InModuleScope Maester { Clear-ModuleVariable }
+            Connect-Maester -Service Teams
+            Connect-Maester -Service teams
+            InModuleScope Maester {
+                $__MtSession.ConnectionSummary.Service | Should -Be 'Microsoft Teams'
+                $__MtSession.Connections | Should -HaveCount 3
+            }
+
+            Disconnect-Maester
+            Disconnect-Maester
+            foreach ($cmd in 'Disconnect-MgGraph', 'Disconnect-ExchangeOnline', 'Disconnect-MicrosoftTeams') {
+                Should -Invoke $cmd -ModuleName Maester -Times 1 -Exactly
+            }
+        }
+
+        It 'does not disconnect a service whose first connection failed' {
+            Mock Connect-MicrosoftTeams -ModuleName Maester { throw 'Sign-in failed' }
+            Connect-Maester -Service Teams
+            Disconnect-Maester
+            Should -Invoke Disconnect-MicrosoftTeams -ModuleName Maester -Times 0 -Exactly
+        }
+
+        It 'retries only the failed disconnects and closes shared providers once' {
+            InModuleScope Maester {
+                $__MtSession.Connections = @('Graph', 'Azure', 'Dataverse', 'ExchangeOnline', 'SecurityCompliance', 'Teams', 'SharePointOnline')
+            }
+            Mock Disconnect-MgGraph -ModuleName Maester { throw 'Busy' }
+            Mock Disconnect-ExchangeOnline -ModuleName Maester { throw 'Busy' }
+            Disconnect-Maester -WarningAction SilentlyContinue
+            InModuleScope Maester {
+                $__MtSession.Connections | Should -Be @('Graph', 'ExchangeOnline', 'SecurityCompliance')
+            }
+
+            Mock Disconnect-MgGraph -ModuleName Maester {}
+            Mock Disconnect-ExchangeOnline -ModuleName Maester {}
+            Disconnect-Maester
+            InModuleScope Maester { $__MtSession.Connections | Should -BeNullOrEmpty }
+            foreach ($cmd in 'Disconnect-AzAccount', 'Disconnect-PnPOnline', 'Disconnect-MicrosoftTeams') {
+                Should -Invoke $cmd -ModuleName Maester -Times 1 -Exactly
+            }
+            foreach ($cmd in 'Disconnect-MgGraph', 'Disconnect-ExchangeOnline') {
+                Should -Invoke $cmd -ModuleName Maester -Times 2 -Exactly
+            }
+        }
+
+        It 'clears pack state and retries only the service name when a disconnect fails' {
+            InModuleScope Maester {
+                $__MtSession.Connections = @('Example.One', 'Example.Two')
+                $__MtSession.PackConnections = @{ 'Example.One' = @{ Value = @{ Token = 'sample' } } }
+            }
+            Mock Get-MtServiceRegistry -ModuleName Maester {
+                @{ Services = @{ 'Example.One' = @{ Pack = @{} }; 'Example.Two' = @{ Pack = @{} } } }
+            }
+            Mock Invoke-MtPackConnector -ModuleName Maester { if ($Service -eq 'Example.One') { throw 'private detail' } }
+            try {
+                Disconnect-Maester -WarningVariable disconnectWarnings -WarningAction SilentlyContinue
+                InModuleScope Maester {
+                    $__MtSession.PackConnections.Count | Should -Be 0
+                    $__MtSession.Connections | Should -Be @('Example.One')
+                }
+                "$disconnectWarnings" | Should -Match 'Example\.One'
+                "$disconnectWarnings" | Should -Not -Match 'private detail'
+                Mock Invoke-MtPackConnector -ModuleName Maester {}
+                Disconnect-Maester
+                InModuleScope Maester {
+                    $__MtSession.PackConnections.Count | Should -Be 0
+                    $__MtSession.Connections | Should -BeNullOrEmpty
+                }
+                Should -Invoke Invoke-MtPackConnector -ModuleName Maester -Times 2 -Exactly -ParameterFilter { $Service -eq 'Example.One' }
+                Should -Invoke Invoke-MtPackConnector -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Service -eq 'Example.Two' }
+            } finally {
+                InModuleScope Maester { $__MtSession.PackConnections = @{} }
+            }
+        }
+
+        It 'forgets unregistered pack services with and without stored state' {
+            Mock Get-MtServiceRegistry -ModuleName Maester { @{ Services = @{} } }
+            Mock Invoke-MtPackConnector -ModuleName Maester { throw 'No installed pack' }
+            InModuleScope Maester {
+                $__MtSession.Connections = @('Example.Gone', 'Example.Retry')
+                $__MtSession.PackConnections = @{ 'Example.Gone' = @{ Value = @{ Token = 'sample' } } }
+            }
+            try {
+                Disconnect-Maester
+                InModuleScope Maester {
+                    $__MtSession.PackConnections.Count | Should -Be 0
+                    $__MtSession.Connections | Should -BeNullOrEmpty
+                }
+                Should -Invoke Invoke-MtPackConnector -ModuleName Maester -Times 0 -Exactly
+            } finally {
+                InModuleScope Maester { $__MtSession.PackConnections = @{} }
+            }
         }
     }
 
@@ -413,9 +634,9 @@ Describe 'Disconnect-Maester - service disconnects' {
 
     It 'Keeps the other sessions, caches and summary under <Call> with <Services>' -ForEach @(
         @{ Call = { Disconnect-MtGraph }; Services = @('Graph', 'Azure', 'ExchangeOnline', 'SharePointOnline', 'Teams') }
-        @{ Call = { Maester\Disconnect-MtGraph }; Services = @('All') }
+        @{ Call = { Maester\Disconnect-MtGraph }; Services = @('Graph', 'Teams') }
         @{ Call = { Disconnect-MtGraph }; Services = @('Graph') }
-        @{ Call = { & 'Disconnect-MtGraph' }; Services = @('All') }
+        @{ Call = { & 'Disconnect-MtGraph' }; Services = @('Graph', 'ExchangeOnline') }
     ) {
         InModuleScope Maester -Parameters @{ Services = $Services } {
             param($Services)
@@ -449,13 +670,14 @@ Describe 'Disconnect-Maester - service disconnects' {
         @{ Command = 'Disconnect-MtMaester' }
     ) {
         InModuleScope Maester {
-            $__MtSession.Connections = @('All')
+            $__MtSession.Connections = @('Graph', 'Azure', 'ExchangeOnline', 'SharePointOnline', 'Teams')
             $__MtSession.ConnectionSummary = @([pscustomobject]@{ Service = 'Exchange Online' })
             $__MtSession.ExoCache = @{ ConnectionInformation = 'cached' }
         }
 
         Disconnect-MtGraph
         & $Command
+        Should -Invoke Disconnect-MgGraph -ModuleName Maester -Times 1 -Exactly
 
         foreach ($other in 'Disconnect-AzAccount', 'Disconnect-ExchangeOnline', 'Disconnect-PnPOnline', 'Disconnect-MicrosoftTeams') {
             Should -Invoke $other -ModuleName Maester -Times 1 -Exactly

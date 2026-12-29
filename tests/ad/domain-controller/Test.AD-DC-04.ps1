@@ -31,7 +31,8 @@
         Control = 'nist-800-53-r5:SC-8',
         Service = 'ActiveDirectory',
         Permission = ('ActiveDirectory:Remoting:Microsoft.PowerShell', 'ActiveDirectory:Cim:root\Microsoft\Windows\SMB:MSFT_SmbServerConfiguration:Read'),
-        Author = 'soulemike'
+        Author = 'soulemike',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]

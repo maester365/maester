@@ -316,4 +316,111 @@ Describe 'Read-MtBackupType' {
             }
         }
     }
+
+    Context 'a source with readEach (the list leaves out part of each object)' {
+        BeforeAll {
+            $script:EachEntry = [pscustomobject]@{
+                type = 'entra/identity-governance-lifecycle-workflow'; displayName = 'Identity governance lifecycle workflow'; key = 'id'; name = 'displayName'; children = @()
+                source = [pscustomobject]@{
+                    kind = 'graph'; apiVersion = 'beta'; path = '/identityGovernance/lifecycleWorkflows/workflows'; singleton = $false
+                    select = $null; expand = $null; filter = $null; headers = $null; readEach = $true
+                }
+            }
+            # The list: no tasks and no executionConditions, as Graph returns it.
+            $script:EachList = @(
+                '{"id":"fa4efa4e-0000-4000-8000-00000000a001","displayName":"Onboard new hire","category":"joiner","isEnabled":true,"version":2}'
+                '{"id":"fa4efa4e-0000-4000-8000-00000000a002","displayName":"Offboard leaver","category":"leaver","isEnabled":true,"version":1}'
+                '{"id":"fa4efa4e-0000-4000-8000-00000000a003","displayName":"Deleted since the list","category":"mover","isEnabled":false,"version":1}'
+            )
+            function script:New-EachTestError {
+                param([int] $Status, [string] $Code)
+                $body = @{ error = @{ code = $Code; message = 'x' } } | ConvertTo-Json -Compress
+                & (Get-Module Maester) { param($s, $b) New-MtGraphFixtureError -Status $s -Body $b -Method GET -Uri 'https://graph.microsoft.com/beta/x' } $Status $body
+            }
+        }
+
+        It 'reads each workflow again by id and stores its tasks and executionConditions' {
+            $notFound = New-EachTestError -Status 404 -Code 'NotFound'
+            InModuleScope Maester -Parameters @{ Entry = $script:EachEntry; List = $script:EachList; NotFound = $notFound } {
+                param($Entry, $List, $NotFound)
+                $script:EachCalls = [System.Collections.Generic.List[string]]::new()
+                Mock Invoke-MtGraphRequest {
+                    foreach ($uri in $RelativeUri) { $script:EachCalls.Add($uri) }
+                    if ($RelativeUri.Count -gt 1) { return }
+                    switch ($RelativeUri[0]) {
+                        'identityGovernance/lifecycleWorkflows/workflows' { $List }
+                        'identityGovernance/lifecycleWorkflows/workflows/fa4efa4e-0000-4000-8000-00000000a001' {
+                            '{"@odata.context":"ctx","id":"fa4efa4e-0000-4000-8000-00000000a001","displayName":"Onboard new hire (renamed)","category":"joiner","isEnabled":true,"version":2,"executionConditions":{"@odata.type":"#microsoft.graph.identityGovernance.triggerAndScopeBasedConditions","scope":{"@odata.type":"#microsoft.graph.identityGovernance.ruleBasedSubjectSet","rule":"(department eq ''Marketing'')"},"trigger":{"@odata.type":"#microsoft.graph.identityGovernance.timeBasedAttributeTrigger","timeBasedAttribute":"employeeHireDate","offsetInDays":0}},"tasks@odata.context":"ctx","tasks":[{"id":"fa4efa4e-0000-4000-8000-00000000b001","displayName":"Enable User Account","executionSequence":1,"taskDefinitionId":"6fc52c9d-398b-4305-9763-15f42c1676fc","arguments":[]}]}'
+                        }
+                        'identityGovernance/lifecycleWorkflows/workflows/fa4efa4e-0000-4000-8000-00000000a002' {
+                            '{"id":"fa4efa4e-0000-4000-8000-00000000a002","displayName":"Offboard leaver","category":"leaver","isEnabled":true,"version":1,"executionConditions":{"@odata.type":"#microsoft.graph.identityGovernance.onDemandExecutionOnly"},"tasks":[]}'
+                        }
+                        default { throw $NotFound }
+                    }
+                }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'complete'
+                $read.Gaps.Count | Should -Be 0
+                # The workflow deleted between the list and its read by id is left out.
+                @($read.Objects.Key) | Should -Be @('fa4efa4e-0000-4000-8000-00000000a001', 'fa4efa4e-0000-4000-8000-00000000a002')
+                $first = $read.Objects[0]
+                $first.Name | Should -Be 'Onboard new hire (renamed)'
+                $first.Value.ContainsKey('@odata.context') | Should -BeFalse
+                $first.Value['executionConditions']['trigger']['timeBasedAttribute'].GetValue[string]() | Should -Be 'employeeHireDate'
+                $first.Value['tasks'].Count | Should -Be 1
+                $first.Value['tasks'][0]['displayName'].GetValue[string]() | Should -Be 'Enable User Account'
+                $read.Objects[1].Value['tasks'].Count | Should -Be 0
+                $script:EachCalls | Should -Contain 'identityGovernance/lifecycleWorkflows/workflows/fa4efa4e-0000-4000-8000-00000000a002'
+            }
+        }
+
+        It 'keeps a workflow as the list returned it, with a gap, when its read by id fails' {
+            $forbidden = New-EachTestError -Status 403 -Code 'accessDenied'
+            InModuleScope Maester -Parameters @{ Entry = $script:EachEntry; List = $script:EachList; Forbidden = $forbidden } {
+                param($Entry, $List, $Forbidden)
+                Mock Invoke-MtGraphRequest {
+                    if ($RelativeUri.Count -gt 1) { return }
+                    if ($RelativeUri[0] -eq 'identityGovernance/lifecycleWorkflows/workflows') { return $List }
+                    if ($RelativeUri[0] -like '*a001') { return '{"id":"fa4efa4e-0000-4000-8000-00000000a001","displayName":"Onboard new hire","tasks":[]}' }
+                    throw $Forbidden
+                }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'partial'
+                @($read.Objects.Key) | Should -Be @('fa4efa4e-0000-4000-8000-00000000a001', 'fa4efa4e-0000-4000-8000-00000000a002', 'fa4efa4e-0000-4000-8000-00000000a003')
+                $read.Objects[1].Value.ContainsKey('tasks') | Should -BeFalse
+                @($read.Gaps.key) | Should -Be @('fa4efa4e-0000-4000-8000-00000000a002', 'fa4efa4e-0000-4000-8000-00000000a003')
+                $read.Gaps[0].reason | Should -Be 'forbidden'
+                $read.Gaps[0].detail | Should -Match 'only from the list'
+            }
+        }
+
+        It 'keeps a workflow as the list returned it, with a gap, when its read by id returns nothing' {
+            InModuleScope Maester -Parameters @{ Entry = $script:EachEntry; List = $script:EachList } {
+                param($Entry, $List)
+                Mock Invoke-MtGraphRequest {
+                    if ($RelativeUri.Count -gt 1) { return }
+                    if ($RelativeUri[0] -eq 'identityGovernance/lifecycleWorkflows/workflows') { return $List }
+                }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Status | Should -Be 'partial'
+                $read.Objects.Count | Should -Be 3
+                $read.Gaps.Count | Should -Be 3
+                $read.Gaps[0].reason | Should -Be 'failed'
+                $read.Gaps[0].detail | Should -Match 'no object'
+            }
+        }
+
+        It 'reads only the list when the source does not set readEach' {
+            $entry = $script:EachEntry | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+            $entry.source.PSObject.Properties.Remove('readEach')
+            InModuleScope Maester -Parameters @{ Entry = $entry; List = $script:EachList } {
+                param($Entry, $List)
+                $script:ListCalls = [System.Collections.Generic.List[string]]::new()
+                Mock Invoke-MtGraphRequest { foreach ($uri in $RelativeUri) { $script:ListCalls.Add($uri) }; $List }
+                $read = Read-MtBackupType -Entry $Entry
+                $read.Objects.Count | Should -Be 3
+                @($script:ListCalls) | Should -Be @('identityGovernance/lifecycleWorkflows/workflows')
+            }
+        }
+    }
 }

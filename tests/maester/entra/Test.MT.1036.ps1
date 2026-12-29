@@ -80,6 +80,8 @@ function Test-MtCaGap {
     An exclusion from a policy that blocks access needs no fallback: it is how such a policy allows the excluded
     objects, so it is not a gap. The configured emergency access accounts and groups are skipped, because they are
     meant to be excluded without a fallback.
+    The Directory Synchronization Accounts role is skipped too, because Microsoft says to exclude it when Microsoft
+    Entra Connect or Microsoft Entra Connect Cloud Sync is in use.
 
     .Example
     Test-MtCaGap
@@ -130,6 +132,12 @@ function Test-MtCaGap {
     [System.Collections.ArrayList]$excludedRoles = @()
     [System.Collections.ArrayList]$includedRoles = @()
     [System.Collections.ArrayList]$differencesRoles = @()
+    # Variables related to guest and external user types: one value per type and external tenant scope
+    [System.Collections.ArrayList]$excludedGuestTypes = @()
+    [System.Collections.ArrayList]$differencesGuestTypes = @()
+    # Each policy's included and excluded guest types. A policy's exclusion overrides its own include, so only an
+    # include from a policy that does not also exclude the same type and tenants is a fallback.
+    [System.Collections.ArrayList]$guestTypeScopes = @()
     # Variables related to Applications
     [System.Collections.ArrayList]$excludedApplications = @()
     [System.Collections.ArrayList]$includedApplications = @()
@@ -157,6 +165,28 @@ function Test-MtCaGap {
     # Mapping array
     [System.Collections.ArrayList]$mappingArray = @()
 
+    # A guest or external user condition as one value per type and tenant scope, such as
+    # 'b2bCollaborationGuest (all external tenants)'. Its tenants apply to every type it lists. A condition without
+    # externalTenants covers all external tenants, as MT.1016 reads it.
+    $getGuestTypeValues = {
+        param ($Condition)
+        $types = @(([string]$Condition.GuestOrExternalUserTypes) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'none' })
+        if ($types.Count -eq 0) { return }
+        $kind = [string]$Condition.ExternalTenants.MembershipKind
+        $members = @($Condition.ExternalTenants.Members | Where-Object { $_ })
+        $scopes = if ($kind -eq 'enumerated' -and $members.Count -gt 0) {
+            @($members | ForEach-Object { "tenant $_" })
+        } elseif (-not $kind -or $kind -eq 'all') {
+            @('all external tenants')
+        } else {
+            @("$kind external tenants")
+        }
+        foreach ($type in $types) {
+            foreach ($scope in $scopes) { "$type ($scope)" }
+        }
+    }
+    $allGuestTypes = @('internalGuest', 'b2bCollaborationGuest', 'b2bCollaborationMember', 'b2bDirectConnectUser', 'otherExternalUser', 'serviceProvider')
+
     # Get all the objects for all policies
     $policies | ForEach-Object {
         # A block policy's exclusions are the objects it allows, not gaps (issue 3024). Its includes still count
@@ -167,6 +197,19 @@ function Test-MtCaGap {
         $_.Conditions.Users.IncludeUsers | ForEach-Object { $includedUsers.Add($_) | Out-Null }
         $_.Conditions.Users.IncludeGroups | ForEach-Object { $includedGroups.Add($_) | Out-Null }
         $_.Conditions.Users.IncludeRoles | ForEach-Object { $includedRoles.Add($_) | Out-Null }
+        $includedGuestValues = @(& $getGuestTypeValues $_.Conditions.Users.IncludeGuestsOrExternalUsers)
+        # The older includeUsers value GuestsOrExternalUsers includes every type for all external tenants.
+        if (@($_.Conditions.Users.IncludeUsers) -contains 'GuestsOrExternalUsers') {
+            $includedGuestValues += @($allGuestTypes | ForEach-Object { "$_ (all external tenants)" })
+        }
+        $excludedGuestValues = @(& $getGuestTypeValues $_.Conditions.Users.ExcludeGuestsOrExternalUsers)
+        # The older excludeUsers value GuestsOrExternalUsers excludes every type for all external tenants, so this
+        # policy's own guest includes don't count.
+        $policyExcludedGuestValues = $excludedGuestValues
+        if (@($_.Conditions.Users.ExcludeUsers) -contains 'GuestsOrExternalUsers') {
+            $policyExcludedGuestValues += @($allGuestTypes | ForEach-Object { "$_ (all external tenants)" })
+        }
+        $guestTypeScopes.Add([PSCustomObject]@{ Included = $includedGuestValues; Excluded = $policyExcludedGuestValues }) | Out-Null
         $_.Conditions.Applications.IncludeApplications | ForEach-Object { $includedApplications.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.IncludeServicePrincipals | ForEach-Object { $includedServicePrincipals.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.IncludeAgentIdServicePrincipals | ForEach-Object { $includedAgentIdentities.Add($_) | Out-Null }
@@ -177,11 +220,10 @@ function Test-MtCaGap {
 
         $_.Conditions.Users.ExcludeUsers | ForEach-Object { $excludedUsers.Add($_) | Out-Null }
         $_.Conditions.Users.ExcludeGroups | ForEach-Object { $excludedGroups.Add($_) | Out-Null }
-        if ($_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32') {
-            # Role: 'Directory Synchronization Accounts' excluded
-            # Policy: 'Multifactor authentication for Microsoft partners and vendors'
-            $_.Conditions.Users.ExcludeRoles | ForEach-Object { $excludedRoles.Add($_) | Out-Null }
-        }
+        # Role: 'Directory Synchronization Accounts' excluded
+        # Policy: 'Multifactor authentication for Microsoft partners and vendors'
+        $_.Conditions.Users.ExcludeRoles | Where-Object { $_ -ne 'd29b2b05-8046-44ba-8758-1e26182fcf32' } | ForEach-Object { $excludedRoles.Add($_) | Out-Null }
+        $excludedGuestValues | ForEach-Object { $excludedGuestTypes.Add($_) | Out-Null }
         $_.Conditions.Applications.ExcludeApplications | ForEach-Object { $excludedApplications.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.ExcludeServicePrincipals | ForEach-Object { $excludedServicePrincipals.Add($_) | Out-Null }
         $_.Conditions.ClientApplications.ExcludeAgentIdServicePrincipals | ForEach-Object { $excludedAgentIdentities.Add($_) | Out-Null }
@@ -198,7 +240,8 @@ function Test-MtCaGap {
             $_.Conditions.ClientApplications.ExcludeAgentIdServicePrincipals + `
             $_.Conditions.Agents.ExcludeAgentUsers + `
             $_.Conditions.Locations.ExcludeLocations + `
-            $_.Conditions.Platforms.ExcludePlatforms
+            $_.Conditions.Platforms.ExcludePlatforms + `
+            $excludedGuestValues
         # Create the mapping
         $mapping = [PSCustomObject]@{
             PolicyName      = $_.DisplayName
@@ -214,6 +257,31 @@ function Test-MtCaGap {
     [System.Collections.ArrayList]$differencesUsers = @(Get-ObjectDifference -excludedObjects $excludedUsers -includedObjects $includedUsers)
     [System.Collections.ArrayList]$differencesGroups = @(Get-ObjectDifference -excludedObjects $excludedGroups -includedObjects $includedGroups)
     [System.Collections.ArrayList]$differencesRoles = @(Get-ObjectDifference -excludedObjects $excludedRoles -includedObjects $includedRoles)
+    # Whether an enabled policy covers a guest or external user type: it includes the same type, for the same tenant or
+    # for all external tenants, and does not exclude it as well. A type excluded for all external tenants is also
+    # covered by a policy that includes it for all of them and excludes some tenants, when each of those tenants is
+    # covered by another policy.
+    # Each value is worked out once, so many policies and tenants stay quick.
+    $guestTypeCoverage = @{}
+    $isGuestTypeCovered = {
+        param ($Value)
+        if ($guestTypeCoverage.ContainsKey($Value)) { return $guestTypeCoverage[$Value] }
+        $allTenants = $Value -replace ' \(tenant [^)]+\)$', ' (all external tenants)'
+        $covered = $false
+        foreach ($scope in $guestTypeScopes) {
+            if ($scope.Excluded -contains $Value -or $scope.Excluded -contains $allTenants) { continue }
+            if ($scope.Included -notcontains $Value -and $scope.Included -notcontains $allTenants) { continue }
+            # The tenants this policy leaves out of the same type
+            $leftOut = $scope.Excluded.Where({ ($_ -replace ' \(tenant [^)]+\)$', ' (all external tenants)') -eq $allTenants })
+            if ($Value -ne $allTenants -or $leftOut.Where({ -not (& $isGuestTypeCovered $_) }).Count -eq 0) {
+                $covered = $true
+                break
+            }
+        }
+        $guestTypeCoverage[$Value] = $covered
+        return $covered
+    }
+    [System.Collections.ArrayList]$differencesGuestTypes = @($excludedGuestTypes | Select-Object -Unique | Where-Object { -not (& $isGuestTypeCovered $_) })
     [System.Collections.ArrayList]$differencesApplications = @(Get-ObjectDifference -excludedObjects $excludedApplications -includedObjects $includedApplications)
     [System.Collections.ArrayList]$differencesServicePrincipals = @(Get-ObjectDifference -excludedObjects $excludedServicePrincipals -includedObjects $includedServicePrincipals)
     [System.Collections.ArrayList]$differencesAgentIdentities = @(Get-ObjectDifference -excludedObjects $excludedAgentIdentities -includedObjects $includedAgentIdentities)
@@ -242,6 +310,7 @@ function Test-MtCaGap {
         $differencesUsers.Count -eq 0 `
             -and $differencesGroups.Count -eq 0 `
             -and $differencesRoles.Count -eq 0 `
+            -and $differencesGuestTypes.Count -eq 0 `
             -and $differencesApplications.Count -eq 0 `
             -and $differencesServicePrincipals.Count -eq 0 `
             -and $differencesAgentIdentities.Count -eq 0 `
@@ -285,12 +354,20 @@ function Test-MtCaGap {
             $testResult += "The following role objects did not have a fallback:`n`n"
             foreach ($Object in $differencesRoles) {
                 try {
-                    $DisplayName = (Invoke-MtGraphRequest -RelativeUri 'directoryRoles' -ApiVersion v1.0 -UniqueId $Object -ErrorAction Stop).displayName
+                    $DisplayName = (Invoke-MtGraphRequest -RelativeUri 'roleManagement/directory/roleDefinitions' -ApiVersion v1.0 -UniqueId $Object -ErrorAction Stop).displayName
                 } catch {
                     $DisplayName = "${Object} (Unable to resolve GUID)"
                 }
                 $testResult += "`n    Role: ${DisplayName}`n"
-                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $_
+                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
+            }
+        }
+        # Add guest and external user types to results
+        if ($differencesGuestTypes.Count -ne 0) {
+            $testResult += "The following guest or external user types did not have a fallback:`n`n"
+            foreach ($Object in $differencesGuestTypes) {
+                $testResult += "`n    Guest or external user type: ${Object}`n"
+                $testResult += Get-RelatedPolicy -Arr $mappingArray -ObjName $Object
             }
         }
         # Add application objects to results

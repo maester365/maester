@@ -53,6 +53,10 @@
         [AllowEmptyCollection()]
         [object[]] $Type,
 
+        # How many of them are kept from a backup that was stopped (Backup-MtTenant -CheckpointPath).
+        [Parameter()]
+        [int] $SavedType,
+
         # The id of the snapshot the run writes.
         [Parameter()]
         [string] $SnapshotId,
@@ -122,7 +126,7 @@
 
     if ($__MtSession.RunEvents) {
         Send-MtRunEvent 'backup.started' ([ordered]@{
-                snapshotId = $SnapshotId; tenantId = $TenantId; path = $Path; selection = $Selection; read = $state.Read; types = $state.TypesTotal
+                snapshotId = $SnapshotId; tenantId = $TenantId; path = $Path; selection = $Selection; read = $state.Read; types = $state.TypesTotal; saved = $SavedType
             })
     }
     if ($View -eq 'None') { return $state }

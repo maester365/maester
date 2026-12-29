@@ -1,0 +1,15 @@
+{
+  "name": "agent-risk-excluded",
+  "description": "The blocking policy excludes one agent identity.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "CISA.MS.AAD.9.1": "Failed",
+    "MT.1181": "Failed"
+  }
+}

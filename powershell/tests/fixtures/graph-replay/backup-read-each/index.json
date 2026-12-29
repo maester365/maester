@@ -1,0 +1,25 @@
+{
+  "scenario": "backup-read-each",
+  "fixtures": [
+    {
+      "key": "GET beta/identitygovernance/lifecycleworkflows/workflows",
+      "file": "graph/get_beta_identitygovernance_lifecycleworkflows_workflows_a95fe10f43.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-000000000404",
+      "file": "graph/get_beta_identitygovernance_lifecycleworkflows_workflows_fa4efa4e-0000-4000-8000-000_156bcb8bbe.json",
+      "status": 403
+    },
+    {
+      "key": "GET beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-00000000a001",
+      "file": "graph/get_beta_identitygovernance_lifecycleworkflows_workflows_fa4efa4e-0000-4000-8000-000_3ab02d620d.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/identitygovernance/lifecycleworkflows/workflows/fa4efa4e-0000-4000-8000-00000000a002",
+      "file": "graph/get_beta_identitygovernance_lifecycleworkflows_workflows_fa4efa4e-0000-4000-8000-000_343ce17e2a.json",
+      "status": 404
+    }
+  ]
+}

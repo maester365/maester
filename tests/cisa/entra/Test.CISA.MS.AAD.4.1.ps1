@@ -32,7 +32,8 @@
         Control = 'cisa-scuba:MS.AAD.4.1',
         Service = ('Graph', 'Azure'),
         License = 'AAD_PREMIUM',
-        Author = 'soulemike'
+        Author = 'soulemike',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
@@ -61,16 +62,11 @@
 
     $responses = @{}
     foreach ($resource in 'diagnosticSettingsCategories', 'diagnosticSettings') {
-        $response = Invoke-AzRestMethod -Method GET -Path "/providers/microsoft.aadiam/${resource}?api-version=2017-04-01-preview" -ErrorAction Stop
-        if ($response.StatusCode -in 401, 403) {
+        $body = Invoke-MtAzureRequest -RelativeUri "/providers/microsoft.aadiam/$resource" -ApiVersion '2017-04-01-preview' -ErrorAction Stop
+        if ($null -eq $body) {
             Add-MtTestResultDetail -SkippedBecause NotAuthorized
             return $null
         }
-        if ($response.StatusCode -ne 200) {
-            throw "Could not read $resource (HTTP $($response.StatusCode))."
-        }
-
-        $body = ConvertFrom-Json -InputObject $response.Content -NoEnumerate -ErrorAction Stop
         if ($body -is [array] -or $body.value -isnot [array] -or $body.nextLink) {
             throw "Incomplete or invalid response for $resource."
         }

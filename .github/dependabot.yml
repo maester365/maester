@@ -44,8 +44,10 @@ updates:
       # Starlight declares the Astro version it supports as a peer: update the two together, by hand.
       - dependency-name: "astro"
         update-types: ["version-update:semver-major"]
-      # The HyperFrames player publishes several times a day. Update it on purpose, after testing the explainers.
+      # HyperFrames publishes several times a day. Update it on purpose, after testing the explainers.
       - dependency-name: "@hyperframes/player"
+      # 0.10.73 and 0.10.81 also bring in css-what 6.2.2, which has open security advisories.
+      - dependency-name: "@hyperframes/core"
     groups:
       astro:
         patterns:

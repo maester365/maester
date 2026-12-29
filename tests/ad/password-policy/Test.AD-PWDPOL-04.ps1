@@ -4,15 +4,27 @@
     Checks that password complexity is enabled in the default domain password policy.
 
     .DESCRIPTION
-    This test retrieves the password complexity setting from the default domain password policy.
-    Password complexity requires that passwords contain characters from three of the following
-    categories: uppercase letters, lowercase letters, numbers, and special characters. This
-    requirement helps prevent the use of common, easily guessable passwords.
+    Reads the "Password must meet complexity requirements" setting of the default domain password policy
+    (bit 1 of pwdProperties on the domain object).
+
+    NIST SP 800-63B-4 and the Australian ISM (ISM-2080) advise against composition rules such as this one, and
+    recommend long passwords checked against a list of banned passwords instead. So by default the test passes
+    when complexity is enabled and asks for a review (Investigate) when it is disabled, rather than failing.
+    Organisations whose policy or a control mapping still requires complexity can set RequireComplexity to fail
+    the test when it is disabled.
+
+    .PARAMETER RequireComplexity
+    Fail the test when complexity is disabled, instead of asking for a review.
 
     .EXAMPLE
     Test-MtAdPasswordComplexityRequired
 
-    Returns $true if password complexity is enabled, $false if it is disabled.
+    Returns $true if password complexity is enabled. When it is disabled, the result is Investigate.
+
+    .EXAMPLE
+    Test-MtAdPasswordComplexityRequired -RequireComplexity
+
+    Returns $false if password complexity is disabled.
 
     .LINK
     https://maester.dev/docs/commands/Test-MtAdPasswordComplexityRequired
@@ -34,7 +46,10 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Fail the test when complexity is disabled, instead of asking for a review.
+        [switch] $RequireComplexity
+    )
 
     Write-Verbose "Starting Test-MtAdPasswordComplexityRequired"
 
@@ -55,27 +70,29 @@
     }
     $complexityEnabled = ($passwordPolicy.PwdProperties -band 1) -ne 0
 
-    # Test passes when password complexity is enabled
-    $testResult = $complexityEnabled
+    $complexityStatus = if ($complexityEnabled) { 'Enabled' } else { 'Disabled' }
 
-    # Generate markdown results
-    $complexityStatus = if ($complexityEnabled) { "Enabled" } else { "Disabled" }
+    $result = "| Metric | Value |`n"
+    $result += "| --- | --- |`n"
+    $result += "| Password Complexity | $complexityStatus |`n"
+    $result += "| Fails when disabled (RequireComplexity) | $(if ($RequireComplexity) { 'Yes' } else { 'No' }) |`n"
 
-    $result = "| Metric | Value |" + "`n"
-    $result += "| --- | --- |" + "`n"
-    $result += "| Password Complexity | $complexityStatus |" + "`n"
-    $result += "| Recommended Setting | Enabled |" + "`n"
-
-    $recommendation = if ($complexityEnabled) {
-        "✅ Password complexity is enabled. This helps prevent the use of common, easily guessable passwords."
+    if ($complexityEnabled) {
+        $recommendation = '✅ Password complexity is enabled. Current guidance (NIST SP 800-63B-4, ISM-2080) favours long passwords checked against a banned-password list over composition rules, so also check the minimum length (AD-PWDPOL-03) and your fine-grained password policies (AD-FGPP-*).'
+    } elseif ($RequireComplexity) {
+        $recommendation = '❌ Password complexity is disabled, and this test is set to require it (RequireComplexity). Enable **Password must meet complexity requirements** in the Default Domain Policy.'
     } else {
-        "⚠️ Password complexity is disabled. This allows users to create simple passwords that are vulnerable to brute-force and dictionary attacks. Enable complexity requirements."
+        $recommendation = '🔍 Password complexity is disabled. This follows current guidance (NIST SP 800-63B-4, ISM-2080) only if passwords are long and checked against a banned-password list. Confirm the minimum length (AD-PWDPOL-03), your fine-grained password policies (AD-FGPP-*) and how weak passwords are blocked, or enable complexity if a policy or control mapping still requires it.'
     }
 
-    $testResultMarkdown = "$recommendation`n`n%TestResult%"
-    $testResultMarkdown = $testResultMarkdown -replace "%TestResult%", $result
+    $testResultMarkdown = "$recommendation`n`n$result"
+
+    if (-not $complexityEnabled -and -not $RequireComplexity) {
+        Add-MtTestResultDetail -Result $testResultMarkdown -Investigate
+        return $null
+    }
 
     Add-MtTestResultDetail -Result $testResultMarkdown
 
-    return $testResult
+    return $complexityEnabled
 }

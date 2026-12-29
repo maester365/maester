@@ -22,7 +22,8 @@
         ImplementationCost = 'Medium',
         Mitre = 'None',
         Service = 'Graph',
-        Author = 'agnivesh'
+        Author = 'agnivesh',
+        Contributor = 'julien-ly'
     )]
     [CmdletBinding()]
     [OutputType([bool])]

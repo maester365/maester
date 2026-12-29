@@ -1,0 +1,14 @@
+{
+  "name": "pim-context-report-only",
+  "description": "The only Conditional Access policy targeting the authentication context required to activate the role is in report-only mode.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1319": "Failed"
+  }
+}

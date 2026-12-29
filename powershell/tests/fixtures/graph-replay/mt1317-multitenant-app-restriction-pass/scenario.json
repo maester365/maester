@@ -1,0 +1,14 @@
+{
+  "name": "mt1317-multitenant-app-restriction-pass",
+  "description": "MT.1317 passes: defaultAppManagementPolicy is enabled and azureAdMultipleOrgs restriction is enforced.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1317": "Passed"
+  }
+}

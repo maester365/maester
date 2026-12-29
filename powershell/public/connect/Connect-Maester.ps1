@@ -308,7 +308,14 @@
    }
    $packServices = @($requestedServices.Pack)
    $Service = @($requestedServices.BuiltIn)
-   $__MtSession.Connections = @($Service) + @($packServices)
+   # Keep successful connections across calls, independent of the summary for this call.
+   # All runs the individual connection paths. REST tokens are cleared separately.
+   function Add-ConnectedService ([string] $ServiceName) {
+      if ($ServiceName -notin $__MtSession.Connections) {
+         $__MtSession.Connections += $ServiceName
+      }
+   }
+
    $__MtSession.ConnectionSummary = @()
 
    # Record the outcome of each service so a single summary table can be shown at the end.
@@ -380,6 +387,7 @@
                if ($existingContext.Tenant.Id) {
                   $azureDetails += " (Tenant ID: $($existingContext.Tenant.Id))"
                }
+               Add-ConnectedService 'Azure'
                Add-ConnectionResult -Name 'Azure' -Status 'Connected' -Details $azureDetails
             } catch [Management.Automation.CommandNotFoundException] {
                Write-Verbose 'The Azure PowerShell module is not installed. For more information see https://learn.microsoft.com/powershell/azure/install-azure-powershell'
@@ -550,6 +558,7 @@
                         $__MtSession.DataverseApiBase = $apiBase
                         $__MtSession.DataverseResourceUrl = $resourceUrl
                         $__MtSession.DataverseEnvironmentId = $environmentId
+                        Add-ConnectedService 'Dataverse'
                         Add-ConnectionResult -Name 'Dataverse' -Status 'Connected' -Details $environmentId
                      } catch {
                         Write-Verbose "Failed to obtain Dataverse access token for '$resourceUrl'. Ensure the account has permissions to access the Copilot Studio environment via the Dataverse API. Error: $($_.Exception.Message)"
@@ -580,6 +589,7 @@
                   $exchangeUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
                      Where-Object { $_.IsEopSession -ne $true -and $_.State -eq 'Connected' } |
                      Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
+                  Add-ConnectedService 'ExchangeOnline'
                   Add-ConnectionResult -Name 'Exchange Online' -Status 'Connected' -Details $exchangeUpn
                } catch [Management.Automation.CommandNotFoundException] {
                   Write-Verbose 'The Exchange Online module is not installed. For more information see https://learn.microsoft.com/powershell/exchange/exchange-online-powershell-v2'
@@ -689,6 +699,7 @@
                   $securityComplianceUpn = Get-ConnectionInformation -ErrorAction SilentlyContinue |
                      Where-Object { $_.IsEopSession -eq $true -and $_.State -eq 'Connected' } |
                      Select-Object -ExpandProperty UserPrincipalName -Last 1 -ErrorAction SilentlyContinue
+                  Add-ConnectedService 'SecurityCompliance'
                   Add-ConnectionResult -Name 'Security & Compliance' -Status 'Connected' -Details $securityComplianceUpn
                } elseif ($securityComplianceError.Exception -is [Management.Automation.CommandNotFoundException]) {
                   Write-Verbose 'The Exchange Online module is not installed. For more information see https://learn.microsoft.com/powershell/exchange/exchange-online-powershell-v2'
@@ -765,6 +776,7 @@
                   Add-ConnectionResult -Name 'Microsoft Graph' -Status 'Failed' -Details $graphFailure
                } else {
                   $graphAccount = if ($graphContext.Account) { $graphContext.Account } else { $graphContext.AppName }
+                  Add-ConnectedService 'Graph'
                   Add-ConnectionResult -Name 'Microsoft Graph' -Status 'Connected' -Details $graphAccount
                }
 
@@ -871,6 +883,7 @@
                }
                $teamsConnection = Connect-MicrosoftTeams @teamsParams
                $teamsAccount = if ($teamsConnection.Account.Id) { $teamsConnection.Account.Id } elseif ($teamsConnection.Account) { "$($teamsConnection.Account)" }
+               Add-ConnectedService 'Teams'
                Add-ConnectionResult -Name 'Microsoft Teams' -Status 'Connected' -Details $teamsAccount
 
                try {
@@ -961,6 +974,7 @@
                   Connect-PnPOnline @pnpParams -ErrorAction Stop
                   # Settings read through an earlier PnP connection may be another tenant's.
                   $__MtSession.SpoCache = @{}
+                  Add-ConnectedService 'SharePointOnline'
                   Add-ConnectionResult -Name 'SharePoint Online' -Status 'Connected' -Details $spoAdminUrl
                } catch {
                   Write-Verbose "Failed to connect to SharePoint Online: $($_.Exception.Message)"
@@ -982,6 +996,7 @@
          Connect-MtGitHub @connectGitHubParams
          $gitHubConnection = $__MtSession.GitHubConnection
          if ($gitHubConnection.Connected) {
+            Add-ConnectedService 'GitHub'
             Add-ConnectionResult -Name 'GitHub' -Status 'Connected' -Details $gitHubConnection.Organization
          } else {
             $gitHubFailure = if ($gitHubConnection.FailureReason) { "$($gitHubConnection.FailureReason), see the message above" } else { 'See the message above' }
@@ -1022,6 +1037,7 @@
             $existingOrganization = if (Test-MtConnection -Service AzureDevOps) { $__MtSession.AzureDevOpsConnectionCache['Organization'] }
             if ($existingOrganization) {
                Write-Warning "No Azure DevOps organization specified. Using the existing ADOPS session to '$existingOrganization'. Provide -AzureDevOpsOrganization or set AzureDevOpsOrganization in maester-config.json to connect to a different organization."
+               Add-ConnectedService 'AzureDevOps'
                Add-ConnectionResult -Name 'Azure DevOps' -Status 'Connected' -Details "$existingOrganization (existing ADOPS session; no organization specified)"
             } else {
                $azureDevOpsProblem = @{
@@ -1060,6 +1076,7 @@
             # Test-MtConnection caches its Azure DevOps probe, so let it check the new connection.
             $__MtSession.AzureDevOpsConnectionCache = $null
             $adoIdentity = if ($adoConnection -is [System.Collections.IDictionary]) { $adoConnection['Identity'] }
+            Add-ConnectedService 'AzureDevOps'
             Add-ConnectionResult -Name 'Azure DevOps' -Status 'Connected' -Details (@($organization, $adoIdentity | Where-Object { $_ }) -join ', ')
          }
       } catch {
@@ -1115,6 +1132,7 @@
                 $adDetails += ', plaintext password'
              }
           }
+          Add-ConnectedService 'ActiveDirectory'
           Add-ConnectionResult -Name 'Active Directory' -Status 'Connected' -Details $adDetails
        } catch {
           Write-Verbose "Failed to connect to Active Directory: $($_.Exception.Message)"
@@ -1141,6 +1159,7 @@
              $null = Invoke-MtPackConnector -Service $packService -Function Connect -Setting $settings
              if (Test-MtPackConnection -Service $packService) {
                 $state = $__MtSession.PackConnections[$packService]
+                Add-ConnectedService $packService
                 Add-ConnectionResult -Name $displayName -Status 'Connected' -Details $(if ($state) { @($state.Account, $state.Tenant | Where-Object { $_ }) -join ', ' } else { '' })
                 $connected = $true
              } else {

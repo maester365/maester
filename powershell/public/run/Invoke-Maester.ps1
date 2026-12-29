@@ -424,7 +424,14 @@
         # groups with their members and owners, service principals, app registrations, devices and delegated permission
         # grants), as Backup-MtTenant -All does. Off by default. To pick some of them, or to leave out the users and
         # groups synced from on-premises AD, run Backup-MtTenant with -Type and -CloudUsersAndGroupsOnly instead.
-        [switch] $BackupAll
+        [switch] $BackupAll,
+
+        # Save the result of each test in this file as it finishes, and continue from the file when it exists: the tests
+        # that have a saved result are not run again. Use the same path to continue a run that was stopped. The file is
+        # deleted when the run is complete. It is used only by a run with the same Maester version, config, tenant and
+        # account, for 24 hours after the run started, and not with -RedactUserIdentity.
+        # See https://maester.dev/docs/configuration/continue-a-run
+        [string] $CheckpointPath
     )
 
     end {
@@ -540,6 +547,17 @@
             $collectDashboardMessages = $true
             $collectingDefaults = Get-MtDashboardMessageDefault -Default $PSDefaultParameterValues
             $PSDefaultParameterValues = $collectingDefaults
+        }
+
+        # -CheckpointPath watches the requests of each test through the run events, with or without a listener.
+        $useCheckpoint = $CheckpointPath -and -not $DryRun
+        if ($useCheckpoint -and $RedactUserIdentity -ne 'None') {
+            # The names to redact are read from the session cache, which does not have what the saved tests read.
+            Write-Warning '-CheckpointPath is not used with -RedactUserIdentity: this run starts from its first test and cannot be continued.'
+            $useCheckpoint = $false
+        }
+        if ($useCheckpoint -and -not $OnEvent) {
+            $__MtSession.RunEvents = @{ Script = {}; Sequence = 0; Sending = $false; Failure = $null; Error = $null; TestId = $null; TestsStarted = $false; Clock = [System.Diagnostics.Stopwatch]::StartNew(); Messages = @() }
         }
 
         # Graph record and replay (Enable-MtGraphFixture, or MAESTER_GRAPH_FIXTURE_MODE): a new list of missing fixtures.
@@ -1087,6 +1105,7 @@
         # Capture is for this run's tests only; later ad-hoc Add-MtTestResultDetail calls must not collect.
         $__MtSession.IncludeAffectedObjects = $collectAffectedObjects
         $nativeRows = @()
+        $checkpoint = $null
         $nativeTimer = [System.Diagnostics.Stopwatch]::StartNew()
         $pesterResults = $null
         if ($telemetryRun) { $telemetryRun.Stage = 'Tests' }
@@ -1095,14 +1114,26 @@
             if ($nativePlan.Count -gt 0) {
                 Set-MtConsolePhase 'Run tests'
                 Write-MtProgress -Activity 'Running tests' -Status "$(@($nativePlan | Where-Object Disposition -EQ 'Run').Count) native test(s)" -Force
+                if ($useCheckpoint) {
+                    $checkpointFile = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CheckpointPath)
+                    try {
+                        $fingerprint = Get-MtCheckpointFingerprint -Value ([ordered]@{ globalSettings = $runConfig.GlobalSettings; testSettings = @($runConfig.TestSettings) })
+                        $checkpoint = Open-MtCheckpoint -Path $checkpointFile -Kind run -Fingerprint $fingerprint
+                        $__MtSession.RunCheckpoint = $checkpoint
+                        $__MtSession.ContinuedCacheKey = @{ Graph = [System.Collections.Generic.HashSet[string]]::new(); GitHub = [System.Collections.Generic.HashSet[string]]::new() }
+                        if ($checkpoint.Reason) { Write-Warning "The run starts from its first test: '$checkpointFile' cannot be continued because $($checkpoint.Reason)." }
+                    } catch {
+                        Write-Warning "The run cannot save its progress in '$checkpointFile': $($_.Exception.Message)"
+                    }
+                }
                 # Not while the tests run: what a test writes is kept with its result.
                 if ($collectDashboardMessages) { $PSDefaultParameterValues = $defaultParameterValues }
                 if ($__MtSession.ConsoleOutputStream -eq 'Output') {
                     $nativeRowList = [System.Collections.Generic.List[object]]::new()
-                    Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity -ResultList $nativeRowList
+                    Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity -ResultList $nativeRowList -Checkpoint $checkpoint
                     $nativeRows = $nativeRowList.ToArray()
                 } else {
-                    $nativeRows = @(Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity)
+                    $nativeRows = @(Invoke-MtNativePlan -Plan $nativePlan -RunConfig $runConfig -Selection $selection -Verbosity $Verbosity -Checkpoint $checkpoint)
                 }
                 if ($collectDashboardMessages) { $PSDefaultParameterValues = $collectingDefaults }
             }
@@ -1167,7 +1198,7 @@
                 $paramName = $param.Key
                 $paramValue = $param.Value
                 # The script block says nothing about what ran.
-                if ($paramName -eq 'OnEvent') { continue }
+                if ($paramName -in 'OnEvent', 'CheckpointPath') { continue }
                 if ($paramValue -is [switch]) {
                     if ($paramValue.IsPresent) {
                         $invokeMaesterCommand += " -$paramName"
@@ -1178,6 +1209,12 @@
             }
 
             $maesterResults = ConvertTo-MtMaesterResult -PesterResults $PesterResults -OutputFiles $out -InvokeMaesterCommand $invokeMaesterCommand -PesterConfiguration $pesterConfig -SkipVersionCheck:$SkipVersionCheck -IncludeAffectedObjects:$collectAffectedObjects -RunContext $runContext -NativeRows $nativeRows -NativeDuration $nativeTimer.Elapsed -IncludePrevious
+            # A run that was stopped and continued has results from more than one time. Other results do not have this field.
+            if ($checkpoint -and $checkpoint.Continued) {
+                $maesterResults | Add-Member -MemberType NoteProperty -Name 'Continued' -Value ([pscustomobject][ordered]@{
+                        StartedAt = $checkpoint.StartedAt.ToString('yyyy-MM-ddTHH:mm:ssZ', [cultureinfo]::InvariantCulture); ContinuedAt = [string[]]$checkpoint.ContinuedAt
+                    })
+            }
 
             # 'AllOutputs' redacts every generated output, 'HtmlOnly' leaves the machine readable
             # exports intact so findings can still be traced back to the real objects.
@@ -1309,6 +1346,11 @@
                 }
             }
 
+            # The reports are written: there is nothing left to continue. A mail or a message that fails is not a reason to.
+            Close-MtCheckpoint -Checkpoint $checkpoint -Remove
+            $checkpoint = $null
+            $__MtSession.RunCheckpoint = $null
+
             if ($MailRecipient -and -not $DryRun) {
                 Write-MtProgress -Activity 'Sending mail'
                 Send-MtMail -MaesterResults $maesterResults -Recipient $MailRecipient -TestResultsUri $MailTestResultsUri -UserId $MailUserId
@@ -1407,7 +1449,13 @@
         if ($OnEvent) {
             # A run that got to its end already sent its last event: this is for one that did not.
             Stop-MtRunEvent -MaesterResults $maesterResults
+        } else {
+            $__MtSession.RunEvents = $null
         }
+        # A run that did not get to its end keeps its checkpoint, to continue from.
+        Close-MtCheckpoint -Checkpoint $checkpoint
+        $__MtSession.RunCheckpoint = $null
+        $__MtSession.ContinuedCacheKey = $null
         Restore-MtConsoleEncoding
         # The console mode is this run's: a later Invoke-MtTest works out its own.
         $__MtSession.Console = $null

@@ -1,0 +1,49 @@
+{
+  "note": "Backup readEach: the list of lifecycle workflows, which leaves out tasks and executionConditions.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identitygovernance/lifecycleworkflows/workflows",
+    "key": "GET beta/identitygovernance/lifecycleworkflows/workflows"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/beta/$metadata#identityGovernance/lifecycleWorkflows/workflows",
+      "value": [
+        {
+          "category": "joiner",
+          "createdDateTime": "2026-06-01T12:00:00Z",
+          "description": "Onboard new hires on their first day",
+          "displayName": "Onboard new hire",
+          "id": "fa4efa4e-0000-4000-8000-00000000a001",
+          "isEnabled": true,
+          "isSchedulingEnabled": true,
+          "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+          "version": 2
+        },
+        {
+          "category": "leaver",
+          "createdDateTime": "2026-06-01T12:00:00Z",
+          "description": "Deleted after the list was read",
+          "displayName": "Offboard leaver",
+          "id": "fa4efa4e-0000-4000-8000-00000000a002",
+          "isEnabled": true,
+          "isSchedulingEnabled": false,
+          "lastModifiedDateTime": "2026-06-01T12:00:00Z",
+          "version": 1
+        },
+        {
+          "category": "mover",
+          "createdDateTime": "2026-06-01T12:00:00Z",
+          "description": "Its read by id is refused",
+          "displayName": "Move department",
+          "id": "fa4efa4e-0000-4000-8000-000000000404",
+          "isEnabled": false,
+          "isSchedulingEnabled": false,
+          "lastModifiedDateTime": "2026-06-01T12:00:00Z",
+          "version": 1
+        }
+      ]
+    }
+  }
+}

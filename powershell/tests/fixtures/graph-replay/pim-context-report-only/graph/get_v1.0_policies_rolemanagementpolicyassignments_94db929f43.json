@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/rolemanagementpolicyassignments?$expand=policy($expand=rules)&$filter=scopeId eq '/' and scopeType eq 'DirectoryRole'",
+    "key": "GET v1.0/policies/rolemanagementpolicyassignments?$expand=policy($expand=rules)&$filter=scopeId eq '/' and scopeType eq 'DirectoryRole'"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "policy": {
+            "rules": [
+              {
+                "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                "claimValue": "c1",
+                "id": "AuthenticationContext_EndUser_Assignment",
+                "isEnabled": true
+              }
+            ]
+          },
+          "roleDefinitionId": "fa4efa4e-0000-4000-8000-000000009801",
+          "scopeId": "/",
+          "scopeType": "DirectoryRole"
+        }
+      ]
+    }
+  }
+}

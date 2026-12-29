@@ -1,0 +1,97 @@
+{
+  "note": "An MFA policy for all users that excludes B2B collaboration guests from all external tenants, and an MFA policy that includes them.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeGuestsOrExternalUsers": {
+                "externalTenants": {
+                  "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+                  "membershipKind": "all"
+                },
+                "guestOrExternalUserTypes": "b2bCollaborationGuest"
+              },
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeGuestsOrExternalUsers": null,
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Require MFA for all users",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0104",
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeGuestsOrExternalUsers": null,
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeGuestsOrExternalUsers": {
+                "externalTenants": {
+                  "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+                  "membershipKind": "all"
+                },
+                "guestOrExternalUserTypes": "b2bCollaborationGuest"
+              },
+              "includeRoles": [],
+              "includeUsers": []
+            }
+          },
+          "displayName": "Require MFA for B2B collaboration guests",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0105",
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}
