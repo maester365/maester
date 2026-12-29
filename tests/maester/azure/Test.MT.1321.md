@@ -1,6 +1,6 @@
 Ensure that privileged Azure roles are not assigned at the root scope.
 
-Assignments at the root scope (`/`) apply to every management group and subscription in the tenant. This check looks for the Contributor, Owner, Reservations Administrator, Role Based Access Control Administrator and User Access Administrator roles. These roles grant broad resource management or access management rights.
+Assignments at the root scope (`/`) apply to every management group and subscription in the tenant. This check looks for the Contributor, Owner, Role Based Access Control Administrator and User Access Administrator roles. These roles grant broad resource management or access management rights.
 
 The check evaluates active role assignments. It does not evaluate eligible assignments in Privileged Identity Management.
 
