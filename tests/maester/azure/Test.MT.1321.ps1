@@ -51,12 +51,12 @@
         throw 'Azure returned no list of role assignments at the root scope.'
     }
 
-    $privilegedRoleDefinitionIds = @(
-        'b24988ac-6180-42a0-ab88-20f7382dd24c' # Contributor
-        '8e3af657-a8ff-443c-a75c-2fe8c4bcb635' # Owner
-        'f58310d9-a9f6-439a-9e8d-f62e7b41a168' # Role Based Access Control Administrator
-        '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9' # User Access Administrator
-    )
+    $privilegedRoles = @{
+        'b24988ac-6180-42a0-ab88-20f7382dd24c' = 'Contributor'
+        '8e3af657-a8ff-443c-a75c-2fe8c4bcb635' = 'Owner'
+        'f58310d9-a9f6-439a-9e8d-f62e7b41a168' = 'Role Based Access Control Administrator'
+        '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9' = 'User Access Administrator'
+    }
 
     $privilegedAssignments = @(
         $result.value | Where-Object {
@@ -64,7 +64,7 @@
             if ([string]::IsNullOrWhiteSpace($roleDefinitionId)) {
                 throw 'An Azure root role assignment has no role definition ID.'
             }
-            $roleDefinitionId.Split('/')[-1] -in $privilegedRoleDefinitionIds
+            $privilegedRoles.ContainsKey($roleDefinitionId.Split('/')[-1])
         }
     )
 
@@ -75,8 +75,11 @@
     } else {
         $testResultMarkdown = "Your tenant has $($privilegedAssignments.Count) privileged Azure role assignment(s) at the root scope, held by:`n`n"
 
-        $principalIds = $privilegedAssignments.properties.principalId | Select-Object -Unique
-        $testResultMarkdown += Get-MtDirectoryObjects $principalIds -AsMarkdown
+        # One line per assignment, because removing one needs both the principal and the role.
+        foreach ($assignment in $privilegedAssignments.properties) {
+            $principal = (Get-MtDirectoryObjects $assignment.principalId -AsMarkdown).TrimEnd()
+            $testResultMarkdown += "$principal - $($privilegedRoles[$assignment.roleDefinitionId.Split('/')[-1]])`n"
+        }
     }
 
     Add-MtTestResultDetail -Result $testResultMarkdown

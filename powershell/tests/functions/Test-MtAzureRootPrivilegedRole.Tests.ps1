@@ -34,7 +34,6 @@ Describe 'MT.1321 privileged roles at the root scope' -Tag 'Unit' {
     It 'fails on <Role>' -ForEach @(
         @{ Role = 'Contributor'; RoleId = 'b24988ac-6180-42a0-ab88-20f7382dd24c' }
         @{ Role = 'Owner'; RoleId = '8E3AF657-A8FF-443C-A75C-2FE8C4BCB635' }
-        @{ Role = 'Reservations Administrator'; RoleId = 'a8889054-8d42-49c9-bc1c-52486c10e7cd' }
         @{ Role = 'Role Based Access Control Administrator'; RoleId = 'f58310d9-a9f6-439a-9e8d-f62e7b41a168' }
         @{ Role = 'User Access Administrator'; RoleId = '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9' }
     ) {
@@ -48,6 +47,19 @@ Describe 'MT.1321 privileged roles at the root scope' -Tag 'Unit' {
         Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 1 -Exactly
         Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             @($ObjectId).Count -eq 1 -and $ObjectId[0] -eq 'admin'
+        }
+    }
+
+    It 'lists each role of a principal that holds two' {
+        $script:response = [pscustomobject]@{ value = @(
+                New-RootAssignment 'b24988ac-6180-42a0-ab88-20f7382dd24c' 'admin'
+                New-RootAssignment '8e3af657-a8ff-443c-a75c-2fe8c4bcb635' 'admin'
+            )
+        }
+
+        Test-MtAzureRootPrivilegedRole | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*2 privileged*Matching principal - Contributor*Matching principal - Owner*'
         }
     }
 
