@@ -92,6 +92,17 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
         @{ Case = 'exchange-covered'; Expected = 'Passed' }
         @{ Case = 'sharepoint-excluded'; Expected = 'Failed' }
         @{ Case = 'office-suite-larger'; Expected = 'Failed' }
+        @{ Case = 'wider-risk'; Expected = 'Passed' }
+        @{ Case = 'narrower-risk'; Expected = 'Failed' }
+        @{ Case = 'wider-flow'; Expected = 'Passed' }
+        @{ Case = 'source-group-exclusion'; Expected = 'Passed' }
+        @{ Case = 'source-service-provider-exclusion'; Expected = 'Passed' }
+        @{ Case = 'source-platform-exclusion'; Expected = 'Passed' }
+        @{ Case = 'unrelated-exclusions'; Expected = 'Passed' }
+        @{ Case = 'emergency-only'; Expected = 'Failed' }
+        @{ Case = 'emergency-by-name'; Expected = 'Investigate'; Detail = 'leaves out users' }
+        @{ Case = 'same-application-filter'; Expected = 'Passed' }
+        @{ Case = 'excluded-application-filter'; Expected = 'Investigate'; Detail = 'applications that match its filter' }
     ) {
         $scenario = if ($Case -eq 'teams-eq') { 'ca-unregistered-covered' } else { 'ca-unregistered-excluded' }
         $copy = Join-Path $TestDrive $Case
@@ -233,8 +244,50 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
                 $source.conditions.applications.applicationFilter = @{ mode = 'include'; rule = 'CustomSecurityAttribute.Apps_Tier -eq "High"' }
                 $scope.applications.includeApplications = @('Office365')
             }
+            'same-application-filter' {
+                $source.conditions.applications.includeApplications = $scope.applications.includeApplications = @()
+                $source.conditions.applications.applicationFilter = $scope.applications.applicationFilter = @{ mode = 'include'; rule = 'CustomSecurityAttribute.Apps_Tier -eq "High"' }
+            }
+            'excluded-application-filter' {
+                $scope.applications.applicationFilter = @{ mode = 'exclude'; rule = 'CustomSecurityAttribute.Apps_Tier -eq "High"' }
+            }
             'risk-restriction' { $scope.signInRiskLevels = @('high') }
             'flow-restriction' { $scope.authenticationFlows = @{ transferMethods = 'deviceCodeFlow' } }
+            'wider-risk' { $source.conditions.signInRiskLevels = @('high'); $scope.signInRiskLevels = @('high', 'medium') }
+            'narrower-risk' { $source.conditions.signInRiskLevels = @('high', 'medium'); $scope.signInRiskLevels = @('high') }
+            'wider-flow' {
+                $source.conditions.authenticationFlows = @{ transferMethods = 'deviceCodeFlow' }
+                $scope.authenticationFlows = @{ transferMethods = 'deviceCodeFlow,authenticationTransfer' }
+            }
+            'source-group-exclusion' {
+                $source.conditions.users.includeUsers = $users.includeUsers = @()
+                $source.conditions.users.includeGroups = @($group, $other)
+                $source.conditions.users.excludeGroups = @($other)
+                $users.includeGroups = @($group)
+            }
+            'source-service-provider-exclusion' {
+                $tenants = @{ membershipKind = 'all' }
+                $source.conditions.users.includeUsers = $users.includeUsers = @()
+                $source.conditions.users.includeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'b2bCollaborationGuest,serviceProvider'; externalTenants = $tenants }
+                $source.conditions.users.excludeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'serviceProvider'; externalTenants = $tenants }
+                $users.includeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'b2bCollaborationGuest'; externalTenants = $tenants }
+            }
+            'source-platform-exclusion' {
+                $source.conditions.platforms = @{ includePlatforms = @('android', 'windows'); excludePlatforms = @('android') }
+                $scope.platforms = @{ includePlatforms = @('windows') }
+            }
+            'unrelated-exclusions' {
+                $source.conditions.applications.includeApplications = @('00000002-0000-0ff1-ce00-000000000000')
+                $source.conditions.platforms = @{ includePlatforms = @('windows') }
+                $scope.applications.excludeApplications = @($other)
+                $scope.platforms = @{ includePlatforms = @('all'); excludePlatforms = @('android') }
+            }
+            { $_ -in 'emergency-only', 'emergency-by-name' } {
+                $source.conditions.users.includeUsers = @($other)
+                if ($Case -eq 'emergency-by-name') { $source.conditions.users.includeGroups = @($group) }
+                $users.excludeUsers = @($other)
+                $accounts = @(@{ Id = $other; Type = 'User' })
+            }
             'unknown-rule' { $filter.rule = 'device.displayName -matches "LAB"' }
             'empty-rule' { $filter.rule = '' }
             'exact-wins' {
@@ -270,7 +323,7 @@ Describe 'Unregistered devices and Conditional Access exclusions' {
             'plans-unavailable' { $null = New-MtGraphFixture @fixture -Uri 'beta/identity/conditionalAccess/plans' @denied }
         }
         $select = '?$select=id,displayName'
-        if ($Case -eq 'emergency-user') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/$other$select" -Response @{ id = $other; displayName = 'Emergency user' } }
+        if ($Case -in 'emergency-user', 'emergency-only', 'emergency-by-name') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/$other$select" -Response @{ id = $other; displayName = 'Emergency user' } }
         if ($Case -eq 'emergency-group') { $null = New-MtGraphFixture @fixture -Uri "v1.0/groups/$group$select" -Response @{ id = $group; displayName = 'Emergency group' } }
         if ($Case -eq 'emergency-upn') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/emergency@contoso.com$select" -Response @{ id = $other; displayName = 'Emergency user' } }
         if ($Case -eq 'emergency-unreadable') { $null = New-MtGraphFixture @fixture -Uri "v1.0/users/emergency@contoso.com$select" @denied }

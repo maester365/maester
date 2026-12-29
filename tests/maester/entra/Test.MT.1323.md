@@ -8,7 +8,7 @@ Maester reads the filter of every enabled policy and plan rule, including polici
 * **Investigate**: the other policy leaves something out, such as accounts, applications or locations. Also when the policy only has session controls, or when Maester can't evaluate the filter or read the policy plans.
 * **Passed**: another policy covers them, and the result names it. Also when no exclusion matches an unregistered device.
 
-The comparison uses the assignments as they are written. It doesn't expand groups or combine several narrower policies. Exclusions for your [emergency access accounts](https://maester.dev/docs/configuration/emergency-access-accounts) and for the directory synchronization roles don't count.
+The comparison uses the assignments as they are written. It doesn't expand groups or combine several narrower policies. Exclusions for your [emergency access accounts](https://maester.dev/docs/configuration/emergency-access-accounts) and for the directory synchronization roles don't count, unless the policy with the filter targets them by name.
 
 #### Remediation action
 

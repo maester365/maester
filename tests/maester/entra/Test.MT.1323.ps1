@@ -82,11 +82,9 @@
             }
         }
 
-        # A weaker alternative in an OR grant, or a risk, flow or application filter, can leave devices unprotected.
+        # A weaker alternative in an OR grant can leave devices unprotected.
         $protects = @($controls | Where-Object { $_ -in 'block', 'mfa', 'authentication strength', 'compliantDevice', 'domainJoinedDevice' })
         if (!$protects -or ($grant.operator -ne 'AND' -and $protects.Count -ne $controls.Count)) { continue }
-        if ($c.signInRiskLevels -or $c.userRiskLevels -or $c.insiderRiskLevels -or
-            $c.authenticationFlows.transferMethods -or $c.applications.applicationFilter) { continue }
         $fallbacks.Add(@{ Conditions = $c; Description = "**$name** ($requires)"; Unread = $unread })
     }
 
@@ -100,65 +98,99 @@
         }
     }
     $modern = 'browser', 'mobileAppsAndDesktopClients'
-    # Each selected guest type applies to the same set of external tenants.
-    $coversGuests = {
-        param($scope, $target)
-        if (!$scope -or !$target) { return $false }
-        $types = $scope.guestOrExternalUserTypes -split '\s*,\s*'
-        if (($target.guestOrExternalUserTypes -split '\s*,\s*') | Where-Object { $_ -notin $types }) { return $false }
+    # Compare guest types one by one. The types of a policy share the same external tenants.
+    $guestTypes = {
+        param($scope)
+        foreach ($type in $scope.guestOrExternalUserTypes -split '\s*,\s*') {
+            if ($type) { @{ Type = $type; Tenants = $scope.externalTenants } }
+        }
+    }
+    $coversGuest = {
+        param($scope, $guest)
+        if ($guest.Type -notin ($scope.guestOrExternalUserTypes -split '\s*,\s*')) { return $false }
         if (!$scope.externalTenants -or $scope.externalTenants.membershipKind -eq 'all') { return $true }
-        if ($target.externalTenants.membershipKind -ne 'enumerated') { return $false }
-        return !($target.externalTenants.members | Where-Object { $_ -notin $scope.externalTenants.members })
+        return $guest.Tenants.membershipKind -eq 'enumerated' -and !($guest.Tenants.members | Where-Object { $_ -notin $scope.externalTenants.members })
+    }
+    # Without a risk or flow condition, a policy applies to every sign-in.
+    $coversLevels = {
+        param($scope, $target)
+        $levels = @($scope -split '\s*,\s*' | Where-Object { $_ })
+        $needed = @($target -split '\s*,\s*' | Where-Object { $_ })
+        return !$levels -or ($needed -and !($needed | Where-Object { $_ -notin $levels }))
     }
     # The same two Office 365 services recognized by MT.1019.
     $officeApps = '00000002-0000-0ff1-ce00-000000000000', '00000003-0000-0ff1-ce00-000000000000'
+    $excludes = {
+        param($scope, $kind)
+        $ids = @($scope."exclude$kind" | Where-Object { $_ })
+        if ('Office365' -in $ids) { $ids += $officeApps }
+        return $ids
+    }
     foreach ($gap in $gaps) {
         $source = $gap.Conditions
         $cover = $partial = $null
-        $guests = $source.users.includeGuestsOrExternalUsers
-        $userTargets = @($source.users.includeUsers) + @($source.users.includeGroups) + @($source.users.includeRoles)
-        $apps = $source.applications.includeApplications
+        $appFilter = $source.applications.applicationFilter
+        # Only application IDs can be told apart. A filter or a suite can include any application.
+        $namedApps = !$appFilter -and !($source.applications.includeApplications | Where-Object { !($_ -as [guid]) })
+        $userTargets = foreach ($kind in 'Users', 'Groups', 'Roles') {
+            $source.users."include$kind" | Where-Object { $_ -and $_ -notin $source.users."exclude$kind" }
+        }
+        $guests = & $guestTypes $source.users.includeGuestsOrExternalUsers |
+            Where-Object { !(& $coversGuest $source.users.excludeGuestsOrExternalUsers $_) }
         :candidate foreach ($fallback in $fallbacks) {
             $other = $fallback.Conditions
             $extra = [System.Collections.Generic.List[string]]::new()
             $excluded = @($other.users.excludeUsers) + @($other.users.excludeGroups) + @($other.users.excludeRoles)
-            $excludedGuests = $other.users.excludeGuestsOrExternalUsers
-            if (!($userTargets | Where-Object { $_ -and $_ -notin $excluded }) -and (!$guests -or (& $coversGuests $excludedGuests $guests))) { continue }
-            if ($guests -and 'All' -notin $other.users.includeUsers -and !(& $coversGuests $other.users.includeGuestsOrExternalUsers $guests)) { continue }
-            if ($excludedGuests -and !(& $coversGuests $source.users.excludeGuestsOrExternalUsers $excludedGuests)) {
-                $extra.Add("guests $(Get-MtSafeMarkdown $excludedGuests.guestOrExternalUserTypes)")
+            $protectedGuests = $guests | Where-Object { !(& $coversGuest $other.users.excludeGuestsOrExternalUsers $_) }
+            if (!$protectedGuests -and !($userTargets | Where-Object { $_ -notin $excluded })) { continue }
+            if ('All' -notin $other.users.includeUsers -and
+                ($guests | Where-Object { !(& $coversGuest $other.users.includeGuestsOrExternalUsers $_) })) { continue }
+            $extraGuests = & $guestTypes $other.users.excludeGuestsOrExternalUsers |
+                Where-Object { !(& $coversGuest $source.users.excludeGuestsOrExternalUsers $_) }
+            if ($extraGuests) { $extra.Add("guests $(Get-MtSafeMarkdown ($extraGuests.Type -join ', '))") }
+            foreach ($risk in 'signInRiskLevels', 'userRiskLevels', 'insiderRiskLevels', 'agentIdRiskLevels') {
+                if (!(& $coversLevels $other.$risk $source.$risk)) { continue candidate }
             }
-            if ($source.applications.applicationFilter -and 'All' -notin $other.applications.includeApplications) { continue }
-            $excludedApps = @($other.applications.excludeApplications)
-            if ('Office365' -in $excludedApps) { $excludedApps += $officeApps }
-            if ($apps -and !($apps | Where-Object { $_ -notin $excludedApps })) { continue }
+            if (!(& $coversLevels $other.authenticationFlows.transferMethods $source.authenticationFlows.transferMethods)) { continue }
+            # An application filter is a rule, so only the same filter is known to cover the same applications.
+            $otherFilter = $other.applications.applicationFilter
+            if (!$otherFilter) {
+                if ($appFilter.mode -eq 'include' -and 'All' -notin $other.applications.includeApplications) { continue }
+            } elseif ($otherFilter.rule -cne $appFilter.rule -or $otherFilter.mode -ne $appFilter.mode) {
+                if ($otherFilter.mode -ne 'exclude' -or $otherFilter.rule -ceq $appFilter.rule) { continue }
+                $extra.Add('applications that match its filter')
+            }
             # Compare explicit assignments by kind. All users includes groups and roles, not vice versa.
-            foreach ($kind in 'Users', 'Groups', 'Roles', 'Applications') {
-                $field = if ($kind -eq 'Applications') { 'applications' } else { 'users' }
-                $all = if ($field -eq 'users') { 'includeUsers' } else { 'includeApplications' }
+            foreach ($kind in 'Users', 'Groups', 'Roles', 'Applications', 'Platforms', 'Locations') {
+                $field = if ($kind -in 'Groups', 'Roles') { 'users' } else { $kind }
                 $from, $to = $source.$field, $other.$field
-                foreach ($id in $from."include$kind") {
-                    if ($kind -eq 'Applications' -and 'Office365' -in $to.$all -and $id -in $officeApps) { continue }
-                    if ('All' -notin $to.$all -and $id -notin $to."include$kind") { continue candidate }
+                $spared = @(& $excludes $from $kind)
+                $leftOut = @(& $excludes $to $kind)
+                $wanted = @($from."include$kind" | Where-Object { $_ -and $_ -notin $spared })
+                $reach = if ($field -eq 'users') { $to.includeUsers } else { $to."include$kind" }
+                if ($kind -in 'Platforms', 'Locations') {
+                    # Without this condition, a policy applies everywhere.
+                    if (!$from."include$kind") { $wanted = @('All') }
+                    if (!$reach) { $reach = @('All') }
                 }
+                foreach ($id in $wanted) {
+                    if ($kind -eq 'Applications' -and 'Office365' -in $reach -and $id -in $officeApps) { continue }
+                    if ('All' -notin $reach -and $id -notin $to."include$kind") { continue candidate }
+                }
+                if ($field -ne 'users' -and $wanted -and !($wanted | Where-Object { $_ -notin $leftOut })) { continue candidate }
                 foreach ($id in $to."exclude$kind") {
-                    if ($id -notin $from."exclude$kind" -and $id -notin $expected) { $extra.Add("$($kind.ToLower()) $(Get-MtSafeMarkdown $id)") }
+                    if (!$id -or $id -in $spared -or ($id -in $expected -and $id -notin $wanted)) { continue }
+                    # An application or a platform that the first policy doesn't target changes nothing.
+                    $distinct = ($kind -eq 'Platforms' -and 'all' -notin $wanted) -or ($kind -eq 'Applications' -and $namedApps -and $id -as [guid])
+                    if ($distinct -and $id -notin $wanted) { continue }
+                    $extra.Add("$($kind.ToLower()) $(Get-MtSafeMarkdown $id)")
                 }
             }
-            # A client, platform or location condition matters only when it leaves out something the first policy covers.
             if ($other.clientAppTypes -and 'all' -notin $other.clientAppTypes) {
                 $clients = if (!$source.clientAppTypes -or 'all' -in $source.clientAppTypes) { $modern + 'exchangeActiveSync' + 'other' } else { $source.clientAppTypes }
                 $missing = @($clients | Where-Object { $_ -notin $other.clientAppTypes })
                 if ($missing.Count -eq $clients.Count -or ($missing | Where-Object { $_ -in $modern })) { continue }
                 if ($missing) { $extra.Add("clients $($missing -join ', ')") }
-            }
-            foreach ($kind in 'Platforms', 'Locations') {
-                $from, $to = $source.$kind, $other.$kind
-                $only = @($to."include$kind" | Where-Object { $_ })
-                if ($only -and 'all' -notin $only -and (!$from."include$kind" -or ($from."include$kind" | Where-Object { $_ -notin $only }))) { continue candidate }
-                foreach ($id in $to."exclude$kind") {
-                    if ($id -and $id -notin $from."exclude$kind") { $extra.Add("$($kind.ToLower()) $(Get-MtSafeMarkdown $id)") }
-                }
             }
             foreach ($target in 'includeUserActions', 'includeAuthenticationContextClassReferences') {
                 if ($source.applications.$target | Where-Object { $_ -notin $other.applications.$target }) { continue candidate }
