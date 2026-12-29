@@ -47,6 +47,22 @@ Describe 'MT.1056 root role assignments' -Tag 'Unit' {
         Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 0 -Exactly
     }
 
+    It 'does not pass when assignment results are incomplete' {
+        Mock -ModuleName Maester Invoke-MtAzureRequest {
+            [pscustomobject]@{
+                value = @([pscustomobject]@{ properties = [pscustomobject]@{
+                            principalId = 'reader'
+                            roleDefinitionId = '/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7'
+                        } })
+                nextLink = 'https://management.azure.com/page2'
+            }
+        }
+
+        Test-MtUserAccessAdmin | Should -Be $null
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $SkippedBecause -eq 'NotAuthorized' }
+        Should -Invoke Get-MtDirectoryObjects -ModuleName Maester -Times 0 -Exactly
+    }
+
     It 'reports only User Access Administrator principals from mixed assignments' {
         Mock -ModuleName Maester Invoke-MtAzureRequest {
             [pscustomobject]@{

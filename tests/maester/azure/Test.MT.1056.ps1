@@ -45,6 +45,11 @@
         return $null
     }
 
+    if ($userAccessResult.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$userAccessResult.nextLink)) {
+        Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        return $null
+    }
+
     $userAccessAdmins = @(
         Get-ObjectProperty $userAccessResult 'value' | Where-Object {
             $roleDefinitionId = [string]$_.properties.roleDefinitionId
