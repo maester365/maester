@@ -10,8 +10,13 @@ another enabled policy that includes the same type, for all external tenants or 
 for, and does not exclude it as well. Policies that together cover all external tenants count too. An include of
 `GuestsOrExternalUsers` counts as every type for all external tenants.
 
-Filters, such as the filter for devices or a filter on custom security attributes, are not checked: a filter is a rule,
-not an ID or value that another policy can include.
+A filter, such as the filter for devices or a filter on custom security attributes, includes or excludes whatever
+matches its rule, so there is no ID to compare. A filter that excludes counts as having a fallback only when another
+enabled policy has the same kind of filter in include mode with the same rule text. The check reads the rule text only
+and does not work out what a rule matches, so two rules that are written differently never count as the same. Every
+other excluding filter is listed for review, and the result is Investigate when such filters are the only open item.
+
+Device states, a condition Microsoft deprecated in favor of the filter for devices, are not checked.
 
 Three kinds of exclusion need no fallback and are skipped:
 
@@ -28,6 +33,11 @@ Three kinds of exclusion need no fallback and are skipped:
 For each object listed, include it by its ID (for a guest or external user type, the same type and tenants) in another
 enabled policy that protects it, or remove the exclusion.
 If it is an emergency access account or group, add it to the `EmergencyAccessAccounts` setting in your Maester configuration.
+
+For each filter listed, check that another enabled policy protects what its rule matches. The check confirms a fallback
+only when an enabled policy has the same kind of filter in include mode with the same rule. A filter in include mode
+limits its policy to what the rule matches, so add it to a policy meant for those objects only, not to a broader policy.
+Or remove the excluding filter.
 
 <!--- Results --->
 %TestResult%

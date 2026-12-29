@@ -1,0 +1,14 @@
+{
+  "name": "mt1036-filter-fallback",
+  "description": "The MFA policy has a filter for devices that excludes secure admin workstations, and a second policy includes a filter for devices with the same rule, so MT.1036 passes.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1036": "Passed"
+  }
+}

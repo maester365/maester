@@ -83,6 +83,11 @@ function Test-MtCaGap {
     The Directory Synchronization Accounts role is skipped too, because Microsoft says to exclude it when Microsoft
     Entra Connect or Microsoft Entra Connect Cloud Sync is in use.
 
+    A filter includes or excludes by rule, so an excluding filter's fallback is confirmed only when another enabled
+    policy includes the same kind of filter with the same rule. Other excluding filters are listed for review. When
+    they are the only open item, the result is marked Investigate and the function returns $null, so NUnit/JUnit
+    exports ignore it instead of reporting a pass.
+
     .Example
     Test-MtCaGap
 
@@ -138,6 +143,10 @@ function Test-MtCaGap {
     # Each policy's included and excluded guest types. A policy's exclusion overrides its own include, so only an
     # include from a policy that does not also exclude the same type and tenants is a fallback.
     [System.Collections.ArrayList]$guestTypeScopes = @()
+    # Variables related to filters. A filter includes or excludes by rule, so an excluding filter's fallback is
+    # confirmed only when another enabled policy includes the same kind of filter with the same rule.
+    [System.Collections.ArrayList]$excludedFilters = @()
+    [System.Collections.ArrayList]$includedFilters = @()
     # Variables related to Applications
     [System.Collections.ArrayList]$excludedApplications = @()
     [System.Collections.ArrayList]$includedApplications = @()
@@ -187,6 +196,28 @@ function Test-MtCaGap {
     }
     $allGuestTypes = @('internalGuest', 'b2bCollaborationGuest', 'b2bCollaborationMember', 'b2bDirectConnectUser', 'otherExternalUser', 'serviceProvider')
 
+    # A policy's filters: one object per filter it has.
+    $getPolicyFilters = {
+        param ($Policy)
+        $filters = [ordered]@{
+            'Device filter'            = $Policy.Conditions.Devices.DeviceFilter
+            'Application filter'       = $Policy.Conditions.Applications.ApplicationFilter
+            'Service principal filter' = $Policy.Conditions.ClientApplications.ServicePrincipalFilter
+            'Agent identity filter'    = $Policy.Conditions.ClientApplications.AgentIdServicePrincipalFilter
+            'Agent user filter'        = $Policy.Conditions.Agents.AgentFilter
+        }
+        foreach ($kind in $filters.Keys) {
+            $filter = $filters[$kind]
+            if ($null -eq $filter) { continue }
+            [PSCustomObject]@{
+                Kind       = $kind
+                Mode       = [string]$filter.Mode
+                Rule       = [string]$filter.Rule
+                PolicyName = $Policy.DisplayName
+            }
+        }
+    }
+
     # Get all the objects for all policies
     $policies | ForEach-Object {
         # A block policy's exclusions are the objects it allows, not gaps (issue 3024). Its includes still count
@@ -216,6 +247,8 @@ function Test-MtCaGap {
         $_.Conditions.Agents.IncludeAgentUsers | ForEach-Object { $includedAgentUsers.Add($_) | Out-Null }
         $_.Conditions.Locations.IncludeLocations | ForEach-Object { $includedLocations.Add($_) | Out-Null }
         $_.Conditions.Platforms.IncludePlatforms | ForEach-Object { $includedPlatforms.Add($_) | Out-Null }
+        $policyFilters = @(& $getPolicyFilters $_)
+        $policyFilters | Where-Object { $_.Mode -eq 'include' } | ForEach-Object { $includedFilters.Add($_) | Out-Null }
         if ($isBlockPolicy) { return }
 
         $_.Conditions.Users.ExcludeUsers | ForEach-Object { $excludedUsers.Add($_) | Out-Null }
@@ -230,6 +263,8 @@ function Test-MtCaGap {
         $_.Conditions.Agents.ExcludeAgentUsers | ForEach-Object { $excludedAgentUsers.Add($_) | Out-Null }
         $_.Conditions.Locations.ExcludeLocations | ForEach-Object { $excludedLocations.Add($_) | Out-Null }
         $_.Conditions.Platforms.ExcludePlatforms | ForEach-Object { $excludedPlatforms.Add($_) | Out-Null }
+        # A filter that is not in include mode excludes whatever its rule matches, or its mode could not be read.
+        $policyFilters | Where-Object { $_.Mode -ne 'include' } | ForEach-Object { $excludedFilters.Add($_) | Out-Null }
 
         # Create a mapping for each policy with excluded objects
         [System.Collections.ArrayList]$allExcluded = $_.Conditions.Users.ExcludeUsers + `
@@ -288,6 +323,14 @@ function Test-MtCaGap {
     [System.Collections.ArrayList]$differencesAgentUsers = @(Get-ObjectDifference -excludedObjects $excludedAgentUsers -includedObjects $includedAgentUsers)
     [System.Collections.ArrayList]$differencesLocations = @(Get-ObjectDifference -excludedObjects $excludedLocations -includedObjects $includedLocations)
     [System.Collections.ArrayList]$differencesPlatforms = @(Get-ObjectDifference -excludedObjects $excludedPlatforms -includedObjects $includedPlatforms)
+    # Filters without a confirmed fallback: the rule or the mode could not be read, or no enabled policy includes the
+    # same kind of filter with the same rule. Rules are compared character by character (ordinal), so case, spacing
+    # and invisible characters count: -ceq follows the culture and treats some different rules as equal.
+    [System.Collections.ArrayList]$unconfirmedFilters = @($excludedFilters | Where-Object {
+            $filter = $_
+            [string]::IsNullOrWhiteSpace($filter.Rule) -or $filter.Mode -ne 'exclude' -or
+            @($includedFilters | Where-Object { $_.Kind -eq $filter.Kind -and [string]::Equals($_.Rule, $filter.Rule, [System.StringComparison]::Ordinal) }).Count -eq 0
+        })
     Write-Verbose 'Finished searching for gaps in policies.'
 
     # Emergency access accounts and groups are meant to be excluded without a fallback (issue 3024).
@@ -444,11 +487,46 @@ function Test-MtCaGap {
             }
         }
     }
+    # Filters are listed for review, not counted as gaps: two rules can match the same objects without being written
+    # the same way. When nothing else is missing a fallback, the result needs a person to look at it.
+    $needsReview = $result -and $unconfirmedFilters.Count -gt 0
+    if ($unconfirmedFilters.Count -gt 0) {
+        if ($needsReview) {
+            $testResult = 'All excluded objects that can be compared seem to have a fallback in other policies.'
+        }
+        $testResult += "`n`nA fallback could not be confirmed for the following filters. A fallback is confirmed only when another enabled policy includes the same kind of filter with the same rule. Review each one:`n`n"
+        # One entry per kind, rule and whether the mode could be read, with every policy that uses it. The key is
+        # ordinal, like the comparison, so two rules that only look the same stay apart.
+        $listedFilters = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($filter in $unconfirmedFilters) {
+            $key = "$($filter.Kind)`n$($filter.Mode -eq 'exclude')`n$($filter.Rule)"
+            if (-not $listedFilters.Contains($key)) {
+                # A rule can hold line breaks. It is listed on one line, with the spacing inside it as written.
+                $rule = ($filter.Rule -replace '\s*[\r\n\u000B\u000C\u0085\u2028\u2029]+\s*', ' ').Trim()
+                $text = if (-not $rule) { '(the rule could not be read)' } elseif ($filter.Mode -ne 'exclude') { "$rule (the mode could not be read)" } else { $rule }
+                $listedFilters[$key] = [PSCustomObject]@{ Line = "$($filter.Kind): $text"; Excludes = ($filter.Mode -eq 'exclude'); Policies = [System.Collections.ArrayList]@() }
+            }
+            $listedFilters[$key].Policies.Add($filter.PolicyName) | Out-Null
+        }
+        foreach ($listed in $listedFilters.Values) {
+            $testResult += "`n    $($listed.Line)`n"
+            # A filter whose mode could not be read may not exclude at all, so its policies are only named.
+            $where = if ($listed.Excludes) { 'Excluded in policy' } else { 'In policy' }
+            foreach ($policyName in $listed.Policies) {
+                $testResult += "        > $where '$policyName'`n"
+            }
+        }
+    }
     if ($emergencyAccessError) {
         $testResult += "`n`nThe emergency access accounts setting could not be resolved, so no exclusion was skipped as an emergency access account: $(Get-MtSafeMarkdown -Text $emergencyAccessError)"
     }
     if (@($skippedEmergencyAccess).Count -gt 0) {
         $testResult += "`n`n$(@($skippedEmergencyAccess | Select-Object -Unique).Count) excluded object(s) are configured emergency access accounts or groups, which need no fallback, so they were skipped."
+    }
+    if ($needsReview) {
+        Add-MtTestResultDetail -Description $testDescription -Result $testResult -Investigate
+        # NUnit/JUnit exports an Investigate result from the return value: $true would be exported as a pass.
+        return $null
     }
     Add-MtTestResultDetail -Description $testDescription -Result $testResult
 
