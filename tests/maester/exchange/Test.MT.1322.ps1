@@ -127,7 +127,7 @@
 
     # A missing plan can add protection, but cannot undo a device requirement already in force.
     $missingDefault = $defaults.Count -ne 1 -or ($mailboxPolicies | Where-Object { $_.IsDefault -isnot [bool] })
-    if ($devicePolicy -and $mailboxPolicies) {
+    if ($devicePolicy) {
         if ($missingDefault) { $detail += ' Exchange did not identify a single default mailbox policy.' }
         elseif ($unknown.Count) { $detail += ' Exchange returned an unrecognized mailbox policy setting.' }
         Add-MtTestResultDetail -Result "Well done. $devicePolicy requires a compliant or hybrid joined device for all users accessing Exchange in a browser. Unmanaged devices cannot reach Outlook on the web.$detail"

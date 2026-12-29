@@ -75,6 +75,7 @@ Describe 'MT.1322 Outlook on the web restrictions on unmanaged devices' {
         @{ Case = 'off-plans-denied'; Setting = 'Off'; Expected = 'Investigate' }
         @{ Case = 'grant-no-default'; Grant = 'compliantDevice'; Expected = 'Passed' }
         @{ Case = 'empty-exchange'; Expected = 'Investigate' }
+        @{ Case = 'empty-exchange-compliant'; Grant = 'compliantDevice'; Expected = 'Passed' }
         @{ Case = 'pilot-off'; Setting = 'Off'; Custom = 'ReadOnly'; Expected = 'Investigate' }
         @{ Case = 'all-off'; Setting = 'Off'; Custom = 'ReadOnly'; Expected = 'Failed' }
         @{ Case = 'narrow-and-full-off'; Setting = 'Off'; Custom = 'ReadOnlyPlusAttachmentsBlocked'; Expected = 'Failed' }
@@ -171,7 +172,7 @@ Describe 'MT.1322 Outlook on the web restrictions on unmanaged devices' {
             if ($Request -ne 'OwaMailboxPolicy') { throw "Unexpected Exchange request $Request" }
             if ($Case -eq 'exchange-server-error') { throw 'Exchange service unavailable (503)' }
             if ($Case -eq 'exchange-denied') { throw [System.UnauthorizedAccessException]::new('Access denied') }
-            if ($Case -eq 'empty-exchange') { return @() }
+            if ($Case -like 'empty-exchange*') { return @() }
             $script:owaPolicies
         }
 
