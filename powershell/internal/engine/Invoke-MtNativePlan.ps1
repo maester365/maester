@@ -21,7 +21,9 @@
         [Parameter()] [string] $Verbosity = 'None',
         # When provided, result rows are added here instead of written to the output stream so progress lines
         # can stream directly to the output pipeline (used in Azure Automation runbooks without -PassThru).
-        [Parameter()] [AllowNull()] [System.Collections.Generic.List[object]] $ResultList
+        [Parameter()] [AllowNull()] [System.Collections.Generic.List[object]] $ResultList,
+        # From Open-MtCheckpoint: the tests with a saved result keep it, and each test that finishes is saved.
+        [Parameter()] [AllowNull()] [hashtable] $Checkpoint
     )
 
     $maester = $ExecutionContext.SessionState.Module
@@ -29,6 +31,12 @@
     if (-not $__MtSession.NativeReturnValue) { $__MtSession.NativeReturnValue = @{} }
     $rows = [System.Collections.Generic.List[object]]::new()
     $workItems = [System.Collections.Generic.List[object]]::new()
+    $savedIds = [System.Collections.Generic.List[string]]::new()
+    $fileHashes = @{}
+    $connections = @{}
+    # The facts and attachments of saved tests, put back at the place each test has in the run.
+    $pendingFacts = [System.Collections.Generic.Queue[object]]::new()
+    $started = @{ Count = 0 }
 
     # The events of an Invoke-Maester -OnEvent run. A test or an instance source that calls Invoke-MtTest comes here
     # too: its tests are part of that test, not of the run.
@@ -74,7 +82,15 @@
         if (-not $p.Test.InstanceSource) {
             $__MtSession.NativeTestInfo[$p.Test.Id] = @{ FunctionName = $p.Test.FunctionName; Markdown = $markdown }
             Clear-MtNativeTestState -Id $p.Test.Id
-            $workItems.Add((New-MtNativeWorkItem -PlanRow $p -Id $p.Test.Id -Module $module -Parameters $p.Parameters))
+            $hash = $null
+            if ($Checkpoint) {
+                $hash = Get-MtTestCheckpointHash -PlanRow $p -FileHash $fileHashes -Connection $connections
+                $saved = Restore-MtRunCheckpointRow -Checkpoint $Checkpoint -Id $p.Test.Id -Hash $hash -PendingFact $pendingFacts -Before $workItems.Count
+                if ($saved) { $rows.Add($saved); $savedIds.Add([string]$p.Test.Id); continue }
+            }
+            $item = New-MtNativeWorkItem -PlanRow $p -Id $p.Test.Id -Module $module -Parameters $p.Parameters
+            $item.Tag.CheckpointHash = $hash
+            $workItems.Add($item)
             continue
         }
 
@@ -88,13 +104,21 @@
             # The plan row of this instance: the family's, or its own when a config row for the instance
             # sets parameters or a timeout.
             $instanceRow = if ($expansion.PlanRows.ContainsKey([string]$instance.Id)) { $expansion.PlanRows[[string]$instance.Id] } else { $p }
+            $hash = $null
+            if ($Checkpoint) {
+                $hash = Get-MtTestCheckpointHash -PlanRow $instanceRow -Instance $instance -FileHash $fileHashes -Connection $connections
+                $saved = Restore-MtRunCheckpointRow -Checkpoint $Checkpoint -Id $instanceId -Hash $hash -PendingFact $pendingFacts -Before $workItems.Count
+                if ($saved) { $rows.Add($saved); $savedIds.Add($instanceId); continue }
+            }
             $parameters = @{} + $instanceRow.Parameters
             $parameters['Instance'] = $instance
-            $workItems.Add((New-MtNativeWorkItem -PlanRow $instanceRow -Id $instanceId -Module $module -Parameters $parameters -Instance $instance))
+            $item = New-MtNativeWorkItem -PlanRow $instanceRow -Id $instanceId -Module $module -Parameters $parameters -Instance $instance
+            $item.Tag.CheckpointHash = $hash
+            $workItems.Add($item)
         }
     }
 
-    if ($events) { Send-MtRunPlanEvent -WorkItem $workItems.ToArray() -Row $rows.ToArray() }
+    if ($events) { Send-MtRunPlanEvent -WorkItem $workItems.ToArray() -Row $rows.ToArray() -SavedId $savedIds.ToArray() }
 
     if ($workItems.Count -gt 0) {
         # Console output (design section 5.4 and docs/proposals/maester-3.0-console-output.md): an interactive
@@ -135,6 +159,14 @@
         if ($streamOutput) { $streamedLines = [System.Collections.Concurrent.ConcurrentQueue[string]]::new() }
         $starting = {
             param($item)
+            if ($Checkpoint) {
+                while ($pendingFacts.Count -and $pendingFacts.Peek().Before -le $started.Count) { $next = $pendingFacts.Dequeue(); Restore-MtRunCheckpointFact -Fact $next.Facts -Attachment $next.Attachments }
+                $started.Count++
+                # What the last test, or an instance source, recorded is not this test's.
+                $Checkpoint.Facts.Clear()
+                $Checkpoint.Attachments.Clear()
+                if ($__MtSession.RunEvents) { $__MtSession.RunEvents.FailedRequests = [System.Collections.Generic.HashSet[string]]::new() }
+            }
             if ($events) {
                 $events.TestId = [string]$item.Id
                 Send-MtRunEvent 'test.started' @{ id = [string]$item.Id }
@@ -185,6 +217,8 @@
                     })
                 $events.TestId = $null
             }
+            # After the event: a listener that stops the run when it gets one keeps the test from being saved.
+            if ($Checkpoint -and -not $foreign) { Save-MtRunCheckpointRow -Checkpoint $Checkpoint -Row $row -Hash $result.Tag.CheckpointHash }
         }
 
         if ($ci) { Write-MtCIGroup -Name "Maester: $($workItems.Count) native tests" -Console $console }
@@ -264,6 +298,8 @@
             }
         }
     }
+    # The saved tests that come after the last test that ran.
+    while ($pendingFacts.Count) { $next = $pendingFacts.Dequeue(); Restore-MtRunCheckpointFact -Fact $next.Facts -Attachment $next.Attachments }
     if ($null -ne $ResultList) {
         foreach ($row in $rows) { $ResultList.Add($row) }
         return

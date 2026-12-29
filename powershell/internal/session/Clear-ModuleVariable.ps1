@@ -43,6 +43,8 @@
     $__MtSession.Console = $null
     $__MtSession.ConsoleOutputStream = $null
     $__MtSession.ReportAttachments = $null
+    $__MtSession.RunCheckpoint = $null
+    $__MtSession.ContinuedCacheKey = $null
     $__MtSession.CaPlanReadWarning = $null
     # Connections survive run resets. Connect-Maester adds services and the disconnect commands remove them.
 }

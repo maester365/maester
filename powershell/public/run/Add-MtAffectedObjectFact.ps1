@@ -178,6 +178,7 @@
                 AsOf   = $asOfText
             }
             if ($index -ge 0) { $list[$index] = $record } else { $list.Add($record) }
+            if ($__MtSession.RunCheckpoint) { $__MtSession.RunCheckpoint.Facts.Add(@{ Object = $key; Record = $record }) }
         }
     }
 }

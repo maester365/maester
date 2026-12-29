@@ -327,7 +327,7 @@
                 if (!$DisableBatching -and ($RelativeUri.Count -gt 1 -or $UniqueId.Count -gt 1)) {
                     $batchUrl = $uriQueryEndpointFinal.Uri.AbsoluteUri -replace ('^{0}' -f [regex]::Escape($VersionedBaseUri)), ''
                     # Kept beside the request rather than on it, so the key never reaches the batch body.
-                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; State = 'Pending'; Body = $null; Error = $null }
+                    $slot = [pscustomobject] @{ CacheKey = $requestCacheKey; Url = $batchUrl; Request = "$Method $(Resolve-TransportUri $uriQueryEndpointFinal.Uri)"; State = 'Pending'; Status = 0; Body = $null; Error = $null }
                     if ($UseBatchCache) {
                         if ((Get-MtGraphNotFoundCache).ContainsKey($requestCacheKey)) {
                             Write-Verbose ("Using graph cache (not found): $requestCacheKey")
@@ -382,6 +382,10 @@
             . $writeResolvedSlots
 
             $uriQueryEndpoint = New-Object System.UriBuilder -ArgumentList ([IO.Path]::Combine($GraphBaseUri.AbsoluteUri, $ApiVersion, '$batch'))
+            # For the checkpoint of a run: a request counts as failed until it is answered, however the batch ends.
+            $failedRequests = $null
+            if ($__MtSession.RunEvents) { $failedRequests = $__MtSession.RunEvents.FailedRequests }
+            if ($null -ne $failedRequests) { foreach ($slot in $batchSlots) { if ($slot.State -eq 'Pending') { $null = $failedRequests.Add($slot.Request) } } }
             for ($iRequest = 0; $iRequest -lt $listRequests.Count; $iRequest += $BatchSize) {
                 $indexEnd = [System.Math]::Min($iRequest + $BatchSize - 1, $listRequests.Count - 1)
                 $sentRequests = @($listRequests[$iRequest..$indexEnd])
@@ -394,7 +398,13 @@
                     $jsonRequests = New-Object psobject -Property @{ requests = $pendingRequests } | ConvertTo-Json -Depth 5
                     Write-Debug $jsonRequests
 
-                    $resultsBatch = Invoke-MtGraphRequestCache -Method POST -Uri (Resolve-TransportUri $uriQueryEndpoint.Uri) -CacheKey $uriQueryEndpoint.Uri.AbsoluteUri -Body $jsonRequests -OutputType $OutputType -DisableCache:$DisableCache
+                    try {
+                        $resultsBatch = Invoke-MtGraphRequestCache -Method POST -Uri (Resolve-TransportUri $uriQueryEndpoint.Uri) -CacheKey $uriQueryEndpoint.Uri.AbsoluteUri -Body $jsonRequests -OutputType $OutputType -DisableCache:$DisableCache
+                    } catch {
+                        # The requests in it are recorded one by one, so an answer to each of them is enough.
+                        if ($null -ne $failedRequests) { $null = $failedRequests.Remove("POST $(Resolve-TransportUri $uriQueryEndpoint.Uri)") }
+                        throw
+                    }
 
                     $retryIds = @()
                     $retryAfter = 0
@@ -431,6 +441,7 @@
                     $slot = $batchSlotById[[string]$response.id]
                     if (-not $slot) { continue }
                     $status = [int]$response.status
+                    $slot.Status = $status
                     $graphError = if ($response.body) { Get-ObjectProperty $response.body 'error' }
                     if ($status -eq 404) {
                         Write-Verbose "Graph returned 404 Not Found for '$($slot.Url)' in a batch. Skipping it."
@@ -468,6 +479,9 @@
                         $slot.Error = [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($message), 'MtGraphBatchRequestNotAnswered', [System.Management.Automation.ErrorCategory]::InvalidResult, $slot.Url)
                         $slot.State = 'Failed'
                     }
+                    # As Send-MtRunRequestEvent does for a request of its own, and Request reads the same as there: a 400
+                    # and a 404 are answers.
+                    if ($null -ne $failedRequests -and ($slot.State -ne 'Failed' -or $slot.Status -eq 400)) { $null = $failedRequests.Remove($slot.Request) }
                 }
                 . $writeResolvedSlots
             }
