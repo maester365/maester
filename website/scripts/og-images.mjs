@@ -16,10 +16,10 @@ mkdirSync(cache, { recursive: true });
 
 const font = (file) => readFileSync(join(websiteRoot, 'node_modules', file));
 const fonts = [
-	{ name: 'Inter', data: font('@fontsource/inter/files/inter-latin-400-normal.woff'), weight: 400, style: 'normal' },
-	{ name: 'Inter', data: font('@fontsource/inter/files/inter-latin-600-normal.woff'), weight: 600, style: 'normal' },
-	{ name: 'Inter', data: font('@fontsource/inter/files/inter-latin-700-normal.woff'), weight: 700, style: 'normal' },
-	{ name: 'Geist Mono', data: font('@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff'), weight: 500, style: 'normal' },
+	{ name: 'Inter', data: font('@fontsource/inter/files/inter-latin-400-normal.woff2'), weight: 400, style: 'normal' },
+	{ name: 'Inter', data: font('@fontsource/inter/files/inter-latin-600-normal.woff2'), weight: 600, style: 'normal' },
+	{ name: 'Inter', data: font('@fontsource/inter/files/inter-latin-700-normal.woff2'), weight: 700, style: 'normal' },
+	{ name: 'Geist Mono', data: font('@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff2'), weight: 500, style: 'normal' },
 ];
 const mark = `data:image/png;base64,${(await sharp(join(websiteRoot, 'src/assets/maester-mark.svg')).resize(112, 112).png().toBuffer()).toString('base64')}`;
 
