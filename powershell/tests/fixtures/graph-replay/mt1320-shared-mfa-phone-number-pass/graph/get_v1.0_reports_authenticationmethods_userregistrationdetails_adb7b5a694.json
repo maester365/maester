@@ -1,0 +1,48 @@
+{
+  "note": "MT.1320: four users with registered phone authentication methods.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/reports/authenticationmethods/userregistrationdetails?$select=id,userPrincipalName,userDisplayName,methodsRegistered",
+    "key": "GET v1.0/reports/authenticationmethods/userregistrationdetails?$select=id,userPrincipalName,userDisplayName,methodsRegistered"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#reports/authenticationMethods/userRegistrationDetails(id,userPrincipalName,userDisplayName,methodsRegistered)",
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000001",
+          "methodsRegistered": [
+            "mobilePhone"
+          ],
+          "userDisplayName": "User 1",
+          "userPrincipalName": "user1@contoso.com"
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000002",
+          "methodsRegistered": [
+            "mobilePhone"
+          ],
+          "userDisplayName": "User 2",
+          "userPrincipalName": "user2@contoso.com"
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000003",
+          "methodsRegistered": [
+            "alternateMobilePhone"
+          ],
+          "userDisplayName": "User 3",
+          "userPrincipalName": "user3@contoso.com"
+        },
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000004",
+          "methodsRegistered": [
+            "officePhone"
+          ],
+          "userDisplayName": "User 4",
+          "userPrincipalName": "user4@contoso.com"
+        }
+      ]
+    }
+  }
+}

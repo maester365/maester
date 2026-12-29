@@ -1,0 +1,40 @@
+{
+  "scenario": "mt1320-shared-mfa-phone-number-pass",
+  "fixtures": [
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/reports/authenticationmethods/userregistrationdetails?$select=id,userPrincipalName,userDisplayName,methodsRegistered",
+      "file": "graph/get_v1.0_reports_authenticationmethods_userregistrationdetails_adb7b5a694.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000001/authentication/phonemethods",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000001_authentication_phonemethods_b2119f6188.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000002/authentication/phonemethods",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000002_authentication_phonemethods_910a17f067.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000003/authentication/phonemethods",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000003_authentication_phonemethods_5bf0f73035.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000004/authentication/phonemethods",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000004_authentication_phonemethods_903922bb85.json",
+      "status": 200
+    }
+  ]
+}
