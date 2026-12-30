@@ -2,7 +2,7 @@ Continuous access evaluation (CAE) is on by default. It lets supported services 
 
 A policy that turns off CAE can date back to the preview. Migrating the old settings could create a policy for **All users** and exclude the users and groups who already had CAE.
 
-Maester checks enabled Conditional Access policies and policy plan rules. It flags **Disable** for **All users** even with exclusions. A narrower user assignment may be intentional. If the policy targets only some resources or has conditions, verify its effect. Microsoft requires **All resources** and no conditions for **Disable** to work. Strict location enforcement keeps CAE on. This check evaluates policy settings. It cannot verify how a specific client handles a session.
+Maester checks enabled Conditional Access policies and policy plan rules. It flags **Disable** for **All users** even with exclusions. A narrower user assignment may be intentional. It doesn't look at resources or conditions, because Microsoft Graph accepts **Disable** only for **All resources** and without conditions. Strict location enforcement keeps CAE on. This check evaluates policy settings. It cannot verify how a specific client handles a session.
 
 #### Remediation action
 

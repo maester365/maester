@@ -59,29 +59,14 @@
             continue
         }
 
-        # Microsoft requires All resources and no conditions for Disable to take effect.
-        $conditions = $policy.conditions
-        $apps = $conditions.applications
-        $allResources = $apps.includeApplications -contains 'All' -and
-            -not ($apps.excludeApplications -or $apps.applicationFilter -or
-                $apps.includeUserActions -or $apps.includeAuthenticationContextClassReferences)
-        $conditional = ($conditions.clientAppTypes -and $conditions.clientAppTypes -notcontains 'all') -or
-            $conditions.platforms -or $conditions.locations -or $conditions.devices -or $conditions.deviceStates -or
-            $conditions.signInRiskLevels -or $conditions.userRiskLevels -or $conditions.insiderRiskLevels -or
-            $conditions.servicePrincipalRiskLevels -or $conditions.agentIdRiskLevels -or
-            ($conditions.authenticationFlows.transferMethods -and $conditions.authenticationFlows.transferMethods -ne 'none') -or
-            $conditions.clientApplications
-
-        if (-not $allResources -or $conditional) {
-            $details.Add("$name disables CAE only for some resources or under conditions. Microsoft says this works only with all resources and no conditions, so check what the policy really does.")
-            $review = $true
-        } elseif ($conditions.users.includeUsers -notcontains 'All') {
+        # Graph accepts this mode only for all resources and without conditions, so the users are all that's left to read.
+        if ($policy.conditions.users.includeUsers -contains 'All') {
+            # Migration from the preview could exclude the users who already had CAE.
+            $details.Add("$name covers all users. Anyone it excludes isn't affected.")
+            $failed = $true
+        } else {
             $details.Add("$name turns off CAE for selected users. Confirm that this exception is intentional.")
             $review = $true
-        } else {
-            # Migration from the preview could exclude the users who already had CAE.
-            $details.Add("$name covers all users and all resources. Anyone it excludes isn't affected.")
-            $failed = $true
         }
     }
 

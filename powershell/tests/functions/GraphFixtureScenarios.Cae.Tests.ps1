@@ -41,17 +41,6 @@ Describe 'Continuous access evaluation in enabled Conditional Access policies' {
         @{ Case = 'group'; Expected = 'Investigate'; Detail = 'intentional' }
         @{ Case = 'role'; Expected = 'Investigate'; Detail = 'intentional' }
         @{ Case = 'guests'; Expected = 'Investigate'; Detail = 'intentional' }
-        @{ Case = 'one-resource'; Expected = 'Investigate'; Detail = 'all resources' }
-        @{ Case = 'excluded-resource'; Expected = 'Investigate' }
-        @{ Case = 'resource-filter'; Expected = 'Investigate' }
-        @{ Case = 'device'; Expected = 'Investigate' }
-        @{ Case = 'client'; Expected = 'Investigate' }
-        @{ Case = 'platform'; Expected = 'Investigate' }
-        @{ Case = 'location'; Expected = 'Investigate' }
-        @{ Case = 'risk'; Expected = 'Investigate'; Detail = 'no conditions' }
-        @{ Case = 'legacy-device-state'; Expected = 'Investigate' }
-        @{ Case = 'no-flow'; Expected = 'Failed' }
-        @{ Case = 'flow'; Expected = 'Investigate' }
         @{ Case = 'plan'; Expected = 'Failed'; Detail = 'Migration.+/planId/fa4efa4e-0000-4000-8000-000000009875' }
         @{ Case = 'plans-denied'; Expected = 'Investigate'; Detail = 'could not read' }
         @{ Case = 'disabled-and-plans-denied'; Expected = 'Failed'; Detail = 'could not read' }
@@ -87,17 +76,6 @@ Describe 'Continuous access evaluation in enabled Conditional Access policies' {
             'group' { $conditions.users = @{ includeGroups = @($id) } }
             'role' { $conditions.users = @{ includeRoles = @($id) } }
             'guests' { $conditions.users = @{ includeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'b2bCollaborationGuest' } } }
-            'one-resource' { $apps.includeApplications = @($id) }
-            'excluded-resource' { $apps.excludeApplications = @($id) }
-            'resource-filter' { $apps.applicationFilter = @{ mode = 'exclude'; rule = 'CustomSecurityAttribute.Environment -eq "Test"' } }
-            'device' { $conditions.devices = @{ deviceFilter = @{ mode = 'include'; rule = 'device.isCompliant -eq True' } } }
-            'client' { $conditions.clientAppTypes = @('browser') }
-            'platform' { $conditions.platforms = @{ includePlatforms = @('iOS') } }
-            'location' { $conditions.locations = @{ includeLocations = @('All'); excludeLocations = @('AllTrusted') } }
-            'risk' { $conditions.signInRiskLevels = @('high') }
-            'legacy-device-state' { $conditions.deviceStates = @{ includeStates = @('All'); excludeStates = @('Compliant') } }
-            'no-flow' { $conditions.authenticationFlows = @{ transferMethods = 'none' } }
-            'flow' { $conditions.authenticationFlows = @{ transferMethods = 'deviceCodeFlow' } }
             'plan' {
                 $body.value = @()
                 $plan = @{ id = $id; displayName = 'Migration'; sharedConditions = @{ users = $conditions.users } }
