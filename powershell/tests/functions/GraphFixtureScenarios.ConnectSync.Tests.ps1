@@ -15,7 +15,7 @@ Describe 'User accounts in the two directory synchronization roles' {
         @{ Scenario = 'connect-sync-user'; Expected = 'Failed'; Detail = '2024-09-14.+left over' }
     ) {
         $null = Enable-MtGraphFixture -Mode Replay -Path $script:fixtures -Scenario $Scenario
-        $result = Invoke-MtTest -Id MT.9877 -Config @{} -WarningAction SilentlyContinue
+        $result = Invoke-MtTest -Id MT.1325 -Config @{} -WarningAction SilentlyContinue
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $result.Result | Should -Be $Expected
         $result.ResultDetail.TestResult.TrimStart() | Should -Match $Detail
@@ -137,7 +137,7 @@ Describe 'User accounts in the two directory synchronization roles' {
             }
         }
         $null = Enable-MtGraphFixture @fixture -Mode Replay
-        $result = Invoke-MtTest -Id MT.9877 -Config @{} -WarningAction SilentlyContinue
+        $result = Invoke-MtTest -Id MT.1325 -Config @{} -WarningAction SilentlyContinue
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $result.Result | Should -Be $Expected
         $text = $result.ResultDetail.TestResult

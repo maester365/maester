@@ -9,13 +9,13 @@
     the credential in use on each server.
 
     .EXAMPLE
-    Invoke-MtTest -Id MT.9877
+    Invoke-MtTest -Id MT.1325
 
     .LINK
-    https://maester.dev/docs/tests/MT.9877
+    https://maester.dev/docs/tests/MT.1325
     #>
     [MaesterTest(
-        Id                 = 'MT.9877',
+        Id                 = 'MT.1325',
         Title              = 'Microsoft Entra Connect Sync should sign in with an application, not a user account.',
         Product            = 'entra',
         Feature            = 'hybrid-identity',
