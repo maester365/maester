@@ -8,13 +8,13 @@
     disables continuous access evaluation. Identifies targeted exceptions for review.
 
     .EXAMPLE
-    Invoke-MtTest -Id MT.9876
+    Invoke-MtTest -Id MT.1324
 
     .LINK
-    https://maester.dev/docs/tests/MT.9876
+    https://maester.dev/docs/tests/MT.1324
     #>
     [MaesterTest(
-        Id                 = 'MT.9876',
+        Id                 = 'MT.1324',
         Title              = 'Conditional Access policies should not turn off continuous access evaluation.',
         Product            = 'entra',
         Feature            = 'conditional-access',

@@ -19,7 +19,7 @@ Describe 'Continuous access evaluation in enabled Conditional Access policies' {
         @{ Scenario = 'cae-disabled'; Expected = 'Failed'; Detail = '\[Disable CAE\]\(\S+/policyId/fa4efa4e-0000-4000-8000-000000009876\)' }
     ) {
         $null = Enable-MtGraphFixture -Mode Replay -Path $script:fixtures -Scenario $Scenario
-        $result = Invoke-MtTest -Id MT.9876 -Config @{} -WarningAction SilentlyContinue
+        $result = Invoke-MtTest -Id MT.1324 -Config @{} -WarningAction SilentlyContinue
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $result.Result | Should -Be $Expected
         $result.ResultDetail.TestResult.TrimStart() | Should -Match $Detail
@@ -112,7 +112,7 @@ Describe 'Continuous access evaluation in enabled Conditional Access policies' {
             $null = New-MtGraphFixture @fixture -Uri $call.request.uri -Response $body
         }
         $null = Enable-MtGraphFixture @fixture -Mode Replay
-        $result = Invoke-MtTest -Id MT.9876 -Config @{} -WarningAction SilentlyContinue
+        $result = Invoke-MtTest -Id MT.1324 -Config @{} -WarningAction SilentlyContinue
         (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
         $result.Result | Should -Be $Expected
         if ($Detail) { $result.ResultDetail.TestResult | Should -Match $Detail }
