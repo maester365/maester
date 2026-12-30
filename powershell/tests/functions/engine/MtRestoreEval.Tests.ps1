@@ -120,11 +120,13 @@ Describe 'MtRestoreEvalSanitizer' {
     It 'leaves OData annotations on a property and the all-zero id alone' {
         $clean = $s.Sanitize('{"rules@odata.context":"x","f":"00000000-0000-0000-0000-000000000000"}')
         $clean | Should -Be '{"rules@odata.context":"x","f":"00000000-0000-0000-0000-000000000000"}'
+        $s.Sanitize('mail ops@data.partner-real.com') | Should -BeLike 'mail *@contoso.example'
     }
 
     It 'keeps the shape of an id that is not a GUID' {
         $copy = $s.Copy()
         $copy.IdFor('3') | Should -Be '3'
+        $copy.IdFor('jane@northwind-real.com') | Should -BeLike '*@contoso.example'
         $prefixed = $copy.IdFor('T_dddddddd-2222-4333-8444-555555555555')
         $prefixed | Should -BeLike 'T_fa4efa4e-*'
         $copy.Sanitize('/policies/T_dddddddd-2222-4333-8444-555555555555/assign') | Should -Be "/policies/$prefixed/assign"

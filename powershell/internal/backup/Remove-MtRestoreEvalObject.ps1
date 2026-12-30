@@ -69,7 +69,6 @@
     while ($true) {
         $deleted = $null
         try { $deleted = Invoke-MtGraphTransport -Method GET -Uri "$api/$($purgePath.TrimStart('/'))" -OutputType PSObject } catch {
-            $status = (Get-MtBackupGraphError -ErrorRecord $_).Status
             if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $problems.Add("Could not read the recycle bin entry $purgePath`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
         }
         if ($deleted) {

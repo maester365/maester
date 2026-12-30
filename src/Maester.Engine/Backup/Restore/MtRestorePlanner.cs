@@ -552,6 +552,12 @@ namespace Maester.Engine.Backup.Restore
             foreach (var collection in recipe.Collections)
             {
                 if (created && collection.CreateInBody) continue;
+                if (!MtRestoreCompare.HasCollection(backupJson, collection))
+                {
+                    // An older backup that never read the list says nothing about it: leave the tenant's list alone.
+                    if (liveJson != null) warnings.Add("The backup holds no " + collection.Property + " list; the " + collection.Property + " in the tenant are left as they are.");
+                    continue;
+                }
                 var want = MtRestoreCompare.CollectionValue(backupJson, recipe, collection, vol, MergedKeys(keyMap));
                 if (liveJson == null && want.Count == 0) continue;
                 if (liveJson != null)

@@ -114,6 +114,17 @@ namespace Maester.Engine.Backup.Restore
             return new JsonArray();
         }
 
+        /// <summary>
+        /// True when the object holds the collection's property at all (an empty list counts). A backup taken before the
+        /// catalogue read the list has none, and then nothing is known about the list: a restore must not empty it.
+        /// </summary>
+        public static bool HasCollection(string objectJson, MtRestoreCollection collection)
+        {
+            if (collection == null) throw new ArgumentNullException(nameof(collection));
+            if (string.IsNullOrEmpty(objectJson)) return false;
+            return JsonNode.Parse(objectJson) is JsonObject obj && obj.TryGetPropertyValue(collection.Property, out JsonNode value) && value is JsonArray;
+        }
+
         /// <summary>The collections of the recipe whose lists differ between the backup and the live object.</summary>
         public static string[] CollectionDifferences(string backupJson, string liveJson, MtRestoreRecipe recipe, string[] volatileProperties,
             IDictionary<string, string> keyMap = null)
@@ -121,6 +132,7 @@ namespace Maester.Engine.Backup.Restore
             var names = new List<string>();
             foreach (var c in recipe.Collections)
             {
+                if (!HasCollection(backupJson, c)) continue;
                 string want = MtBackupJson.Canonicalize(CollectionValue(backupJson, recipe, c, volatileProperties, keyMap).ToJsonString());
                 string have = liveJson == null ? "[]" : MtBackupJson.Canonicalize(CollectionValue(liveJson, recipe, c, volatileProperties).ToJsonString());
                 if (!string.Equals(want, have, StringComparison.Ordinal)) names.Add(c.Property);

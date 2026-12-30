@@ -237,9 +237,9 @@ namespace Maester.Engine.Backup.Restore
         private readonly Dictionary<string, string> _ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // An email address or user principal name in a domain that is not already a fake one, and a tenant's initial
         // domain: caught even when the tenant's domains could not be read.
-        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?!(?:odata|data)\.)(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?!o?data\.[A-Za-z]+(?![A-Za-z0-9.-]))(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         // The domain of an address whose local part the email pattern did not take, such as one with a JSON escape in it.
-        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@(?!(?:odata|data)\.)((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@(?!o?data\.[A-Za-z]+(?![A-Za-z0-9.-]))((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex InitialDomain = new Regex(@"(?<![A-Za-z0-9-])[A-Za-z0-9-]+\.onmicrosoft\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -278,8 +278,9 @@ namespace Maester.Engine.Backup.Restore
             if (_ids.TryGetValue(realId, out string mapped)) return mapped;
             if (realId.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase)) return realId;
             // An id that is not a GUID keeps its shape, so it still matches the paths and bodies it appears in: the GUIDs in
-            // it are replaced (T_<guid> becomes T_<fake>), and one with none (a number, such as a role scope tag's) is kept.
-            if (!IsGuid(realId)) return Guid.Replace(realId, m => IdFor(m.Value));
+            // it, and any domain, address or mapped text, are replaced (T_<guid> becomes T_<fake>); a number, such as a role
+            // scope tag's, is kept.
+            if (!IsGuid(realId)) return Sanitize(realId);
             if (!_ids.TryGetValue(realId, out string fake))
             {
                 _next++;

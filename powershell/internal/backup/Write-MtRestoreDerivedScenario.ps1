@@ -1,4 +1,4 @@
-function Write-MtRestoreDerivedScenario {
+﻿function Write-MtRestoreDerivedScenario {
     <#
     .SYNOPSIS
     Internal: Writes the offline restore scenarios a live eval cannot run against a real tenant, from the ones it wrote:

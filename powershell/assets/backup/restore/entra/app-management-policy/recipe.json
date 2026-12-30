@@ -1,6 +1,6 @@
 {
   "type": "entra/app-management-policy",
-  "apiVersion": "v1.0",
+  "apiVersion": "beta",
   "listPath": "/policies/appManagementPolicies",
   "itemPath": "/policies/appManagementPolicies/{id}",
   "operations": ["update", "create"],
