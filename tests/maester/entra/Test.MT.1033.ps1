@@ -9,10 +9,12 @@
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param()
+    param(
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
     $regularUsers = @(Get-MtUser -Count 5 -UserType 'Member' | Where-Object { $_ })
-    $emergencyAccessUsers = @(Get-MtUser -Count 5 -UserType 'EmergencyAccess' | Where-Object { $_ })
+    $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account $EmergencyAccessAccounts)
     $emergencyAccessIds = @($emergencyAccessUsers | ForEach-Object { $_.id })
     $regularUsers = @($regularUsers | Where-Object { $_.id -notin $emergencyAccessIds })
 
@@ -60,7 +62,11 @@ function Test-MtCaWhatIfLegacyAuthenticationBlocked {
     [OutputType([bool])]
     param(
         # The user to evaluate, supplied by the engine.
-        $Instance
+        $Instance,
+
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
     )
 
     return Test-MtCaWIFBlockLegacyAuthentication -UserId $Instance.Data.id

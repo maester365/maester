@@ -79,7 +79,7 @@
             return New-PimAlert -AlertIncidents @($incident)
         }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert
 
         Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Exactly 1 -ParameterFilter {
             $ApiVersion -eq 'beta' -and
@@ -102,7 +102,7 @@
             return New-PimAlert -IsActive $false -AlertIncidents @($incident)
         }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert
 
         $result.numberOfAffectedItems | Should -Be 0
         $script:testResult | Should -Be 'Well done. No role assignment in scope is affected by the PIM alert **PIM alert name** (last scan: 2026-11-13 01:20 UTC).'
@@ -114,7 +114,7 @@
         }
         Mock -ModuleName Maester Get-MtEamClassification { @{ 'control-plane-role' = 'ControlPlane' } }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane
 
         $result | Should -BeNullOrEmpty
         $script:skippedBecause | Should -Be 'Custom'
@@ -128,7 +128,7 @@
             return New-PimAlert -IsActive $false -LastScannedDateTime ([datetime]::SpecifyKind([datetime]::MinValue, 'Utc'))
         }
 
-        Test-MtPimAlertsExists -AlertId StaleSignInAlert -FilteredBreakGlass @() | Should -BeNullOrEmpty
+        Test-MtPimAlertsExists -AlertId StaleSignInAlert | Should -BeNullOrEmpty
         $script:skippedBecause | Should -Be 'Custom'
     }
 
@@ -138,7 +138,7 @@
             return New-PimAlert -AlertIncidents @($incident) -LastScannedDateTime '0001-01-01T00:00:00Z'
         }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert
 
         $result.numberOfAffectedItems | Should -Be 1
         $script:skippedBecause | Should -BeNullOrEmpty
@@ -149,7 +149,7 @@
             return New-PimAlert -IsActive $false -LastScannedDateTime $null
         }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert
 
         $result.numberOfAffectedItems | Should -Be 0
         $script:skippedBecause | Should -BeNullOrEmpty
@@ -169,7 +169,7 @@
             }
         }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane
 
         $result.numberOfAffectedItems | Should -Be 1
         $script:testResult | Should -Match 'Control User'
@@ -186,7 +186,7 @@
         }
         Mock -ModuleName Maester Get-MtEamClassification { throw 'classification unavailable' }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane
 
         $result | Should -BeNullOrEmpty
         $script:skippedBecause | Should -Be 'Error'
@@ -196,7 +196,7 @@
     It 'skips when a requested classification is empty' {
         Mock -ModuleName Maester Invoke-MtGraphRequest { New-PimAlert }
         Mock -ModuleName Maester Get-MtEamClassification { @{} }
-        Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane -FilteredBreakGlass @() | Should -BeNullOrEmpty
+        Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredAccessLevel ControlPlane | Should -BeNullOrEmpty
         $script:skippedBecause | Should -Be 'Error'
     }
 
@@ -208,7 +208,7 @@
         # AlertId binds by value; tier binds by property on each string item.
         $control = 'RedundantAssignmentAlert' | Add-Member -NotePropertyName FilteredAccessLevel -NotePropertyValue 'ControlPlane' -PassThru
         $management = 'RedundantAssignmentAlert' | Add-Member -NotePropertyName FilteredAccessLevel -NotePropertyValue 'ManagementPlane' -PassThru
-        $results = @($control, $management) | Test-MtPimAlertsExists -FilteredBreakGlass @()
+        $results = @($control, $management) | Test-MtPimAlertsExists
         $results.Count | Should -Be 2
         $results[0].numberOfAffectedItems | Should -Be 1
         $results[1].numberOfAffectedItems | Should -Be 0
@@ -218,18 +218,36 @@
         Should -Invoke Invoke-WebRequest -ModuleName Maester -Exactly 0
     }
 
-    It 'excludes break-glass accounts and updates the affected item count' {
-        $breakGlassIncident = New-PimAlertIncident -AssigneeId 'break-glass-user' -AssigneeDisplayName 'Emergency Admin' -AssigneeUserPrincipalName 'emergency@contoso.com'
-        $regularIncident = New-PimAlertIncident -AssigneeId 'regular-user' -AssigneeDisplayName 'Regular Admin' -AssigneeUserPrincipalName 'regular@contoso.com'
-        Mock -ModuleName Maester Invoke-MtGraphRequest {
-            return New-PimAlert -AlertIncidents @($breakGlassIncident, $regularIncident)
+    It 'excludes every configured break-glass account and the members of configured groups' {
+        $groupId = 'fa4efa4e-0000-0000-0000-000000000001'
+        $incidents = foreach ($name in 'First', 'Second', 'Member', 'Regular') {
+            New-PimAlertIncident -AssigneeId $name -AssigneeDisplayName "$name Admin"
         }
+        Mock -ModuleName Maester Invoke-MtGraphRequest { New-PimAlert -AlertIncidents $incidents }
+        Mock -ModuleName Maester Get-MtEmergencyAccessAccount {
+            [PSCustomObject]@{ ObjectId = 'First'; Type = 'user' }
+            [PSCustomObject]@{ ObjectId = 'Second'; Type = 'user' }
+            [PSCustomObject]@{ ObjectId = $groupId; Type = 'group' }
+        }
+        Mock -ModuleName Maester Get-MtGroupMember { [PSCustomObject]@{ id = 'Member' } }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredBreakGlass @([PSCustomObject]@{ Id = 'break-glass-user' })
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -EmergencyAccessAccounts @{ Id = 'configured' }
 
         $result.numberOfAffectedItems | Should -Be 1
         $script:testResult | Should -Match 'Regular Admin'
-        $script:testResult | Should -Not -Match 'Emergency Admin'
+        $script:testResult | Should -Not -Match 'First Admin|Second Admin|Member Admin'
+        Should -Invoke Get-MtGroupMember -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $GroupId -eq $groupId -and $Recursive }
+    }
+
+    It 'excludes nobody when no break-glass accounts are configured' {
+        $incident = New-PimAlertIncident -AssigneeId 'user-1' -AssigneeDisplayName 'User One'
+        Mock -ModuleName Maester Invoke-MtGraphRequest { New-PimAlert -AlertIncidents @($incident) }
+        Mock -ModuleName Maester Get-MtUser
+
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert
+
+        $result.numberOfAffectedItems | Should -Be 1
+        Should -Invoke Get-MtUser -ModuleName Maester -Times 0 -Exactly
     }
 
     It 'skips the test when the PIM v3 request fails' {
@@ -237,7 +255,7 @@
             throw 'PIM v3 is unavailable'
         }
 
-        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert -FilteredBreakGlass @()
+        $result = Test-MtPimAlertsExists -AlertId RedundantAssignmentAlert
 
         $result | Should -BeNullOrEmpty
         $script:skippedBecause | Should -Be 'Error'

@@ -5,13 +5,25 @@
 
     .DESCRIPTION
     Instance source of the MT.1034 family. The suffix is the account's position in the list (MT.1034.0 to
-    MT.1034.4) and the title names the account, as the Maester 2.x rows did.
+    MT.1034.4) and the title names the account, as the Maester 2.x rows did. Skips the family with a link to
+    the guide when no accounts are configured.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param()
+    param(
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
-    $emergencyAccessUsers = @(Get-MtUser -Count 5 -UserType 'EmergencyAccess' | Where-Object { $_ })
+    if (@($EmergencyAccessAccounts | Where-Object { $_ }).Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
+            'No emergency access accounts are configured in the EmergencyAccessAccounts setting. See ' +
+            '[Emergency access accounts](https://maester.dev/docs/configuration/emergency-access-accounts) ' +
+            'to add them.'
+        )
+        return
+    }
+
+    $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account $EmergencyAccessAccounts | Select-Object -First 5)
     for ($i = 0; $i -lt $emergencyAccessUsers.Count; $i++) {
         $user = $emergencyAccessUsers[$i]
         [pscustomobject]@{
@@ -56,7 +68,11 @@ function Test-MtCaWhatIfEmergencyAccessNotBlocked {
     [OutputType([bool])]
     param(
         # The emergency access account to evaluate, supplied by the engine.
-        $Instance
+        $Instance,
+
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
     )
 
     $policies = @(Test-MtConditionalAccessWhatIf -UserId $Instance.Data.id -IncludeApplications '00000002-0000-0ff1-ce00-000000000000' -ClientAppType exchangeActiveSync | Where-Object { $_ })
