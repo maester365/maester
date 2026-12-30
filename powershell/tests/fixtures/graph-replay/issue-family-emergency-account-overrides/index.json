@@ -1,0 +1,40 @@
+{
+  "scenario": "issue-family-emergency-account-overrides",
+  "fixtures": [
+    {
+      "key": "GET beta/users?$filter=userType eq 'Member'&$select=id,userPrincipalName,userType&$top=5",
+      "file": "graph/get_beta_users_16d4b2f59a.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000001?$select=id,displayName",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000001_e31829d9c2.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000001?$select=id,userPrincipalName",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000001_74d7c0b1b7.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000002?$select=id,displayName",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000002_a99b248db5.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000002?$select=id,userPrincipalName",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000002_fb4b632433.json",
+      "status": 200
+    }
+  ]
+}

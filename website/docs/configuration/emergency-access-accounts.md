@@ -160,6 +160,8 @@ The following Maester tests use the Emergency Access Accounts configuration:
 |---------|-------------|
 | MT.1005 | All Conditional Access policies exclude or explicitly include at least one emergency/break glass account or group |
 | MT.1024 | Entra recommendations should be completed |
+| MT.1033 | Users should be blocked from using legacy authentication |
+| MT.1034 | Emergency access users should not be blocked |
 | MT.1111 | High privileged user should be linked to an identity |
 | MT.1191 | Break-glass accounts should be excluded from the Compliant Network Conditional Access policy |
 | MT.1291 | Emergency access accounts should have Hard Deletion Protection enabled (Preview) |

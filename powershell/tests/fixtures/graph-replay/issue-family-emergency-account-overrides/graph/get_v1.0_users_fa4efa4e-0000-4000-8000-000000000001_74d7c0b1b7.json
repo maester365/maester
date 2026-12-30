@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000001?$select=id,userPrincipalName",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000001?$select=id,userPrincipalName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "First",
+      "id": "fa4efa4e-0000-4000-8000-000000000001",
+      "userPrincipalName": "first@contoso.com",
+      "userType": "Member"
+    }
+  }
+}

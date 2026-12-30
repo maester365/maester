@@ -713,6 +713,10 @@ receives the ID.
 Some checks produce one result per item: per drift folder, per recommendation, per user. Declare
 `InstanceSource` with the name of a function in the same file. The engine calls that function when the test
 runs (never during discovery) and runs the test once per object it returns, passing the object as `$Instance`.
+An instance source can declare parameters with the same names as the test's parameters. It receives their
+effective family-level values, including defaults, global settings, test settings and `-Parameter` overrides.
+Only matching parameters are passed; existing parameterless sources need no changes. Instance-specific settings
+apply after expansion and cannot change which instances the source returns.
 
 ```powershell
 function Get-ContosoAdminUnit {

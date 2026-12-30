@@ -417,6 +417,22 @@ function Expand-MtTestFamily {
     $sourceItem.Title = [string]$test.Title
     $sourceItem.Module = $Module
     $sourceItem.Lane = 'Main'
+    # Only parameters explicitly declared by both functions reach the source. Use the actual bound values,
+    # not EffectiveParameters, which can contain redacted values; defaults come from the test declaration.
+    $findSource = { param($name) Get-Command -Name $name -CommandType Function -ErrorAction SilentlyContinue }
+    $sourceCommand = if ($Module) { & $Module $findSource $test.InstanceSource } else { & $findSource $test.InstanceSource }
+    $sourceParameters = @{}
+    if ($sourceCommand) {
+        foreach ($parameter in @($test.Parameters | Where-Object { -not $_.EngineOwned })) {
+            if (-not $sourceCommand.Parameters.ContainsKey($parameter.Name)) { continue }
+            if ($PlanRow.Parameters.ContainsKey($parameter.Name)) {
+                $sourceParameters[$parameter.Name] = $PlanRow.Parameters[$parameter.Name]
+            } elseif ($parameter.HasDefault) {
+                $sourceParameters[$parameter.Name] = $parameter.Default
+            }
+        }
+    }
+    $sourceItem.Parameters = $sourceParameters
     if ($PlanRow.TimeoutSeconds -gt 0) { $sourceItem.TimeoutSeconds = $PlanRow.TimeoutSeconds }
     # What the source writes and requests is sent to -OnEvent with the ID of the family.
     if ($RunEvent) { $RunEvent.TestId = [string]$test.Id }

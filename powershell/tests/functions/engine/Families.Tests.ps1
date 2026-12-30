@@ -16,9 +16,9 @@
     }
 
     function Invoke-Family {
-        param([string] $Id)
+        param([string] $Id, [object] $Config = $script:runConfig, [hashtable] $Parameter = @{})
         Push-Location $TestDrive
-        try { @(Invoke-MtTest -Id $Id -Config $script:runConfig 3>$null 6>$null) } finally { Pop-Location }
+        try { @(Invoke-MtTest -Id $Id -Config $Config -Parameter $Parameter 3>$null 6>$null) } finally { Pop-Location }
     }
 }
 
@@ -143,6 +143,57 @@ Describe 'Built-in families' {
         }
     }
 
+    Context 'Emergency access settings in family sources' {
+        BeforeAll {
+            $script:members = @(
+                @{ id = 'fa4efa4e-0000-4000-8000-000000000001'; userPrincipalName = 'first@contoso.com' }
+                @{ id = 'fa4efa4e-0000-4000-8000-000000000002'; userPrincipalName = 'second@contoso.com' }
+            )
+            Mock -ModuleName Maester Get-MtUser { $script:members }
+            Mock -ModuleName Maester Get-MtEmergencyAccessUser {
+                foreach ($entry in $Account) { $script:members | Where-Object id -eq $entry.Id }
+            }
+            Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $true }
+            Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { }
+        }
+
+        It '<Id> expands with the <Source> emergency accounts' -ForEach @(
+            @{ Id = 'MT.1033'; Source = 'global setting'; Expected = 'second@contoso.com'; Mode = 'Global' }
+            @{ Id = 'MT.1034'; Source = 'global setting'; Expected = 'first@contoso.com'; Mode = 'Global' }
+            @{ Id = 'MT.1033'; Source = 'test setting'; Expected = 'first@contoso.com'; Mode = 'Config' }
+            @{ Id = 'MT.1034'; Source = 'test setting'; Expected = 'second@contoso.com'; Mode = 'Config' }
+            @{ Id = 'MT.1033'; Source = 'parameter override'; Expected = 'second@contoso.com'; Mode = 'Parameter' }
+            @{ Id = 'MT.1034'; Source = 'parameter override'; Expected = 'first@contoso.com'; Mode = 'Parameter' }
+        ) {
+            $first = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' })
+            $second = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000002'; Type = 'User' })
+            $config = @{
+                Environment = @{ Services = @{ Graph = $true } }
+                GlobalSettings = @{ EmergencyAccessAccounts = $first }
+            }
+            if ($Mode -in 'Config', 'Parameter') {
+                $config.TestSettings = @(@{ Id = $Id; Parameters = @{ EmergencyAccessAccounts = $second } })
+            }
+            $override = if ($Mode -eq 'Parameter') { @{ EmergencyAccessAccounts = $first } } else { @{} }
+            $rows = Invoke-Family $Id -Config $config -Parameter $override
+            $rows | Should -HaveCount 1
+            $rows[0].Result | Should -Be 'Passed'
+            $rows[0].Title | Should -Match $Expected
+            ($rows[0].Parameters | Where-Object Name -eq 'EmergencyAccessAccounts').Source | Should -Be $(if ($Mode -eq 'Global') { 'Setting' } else { $Mode })
+        }
+
+        It 'Honors an empty test override instead of the global accounts' {
+            $config = @{
+                Environment = @{ Services = @{ Graph = $true } }
+                GlobalSettings = @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' }) }
+                TestSettings = @(@{ Id = 'MT.1034'; Parameters = @{ EmergencyAccessAccounts = @() } })
+            }
+            $rows = Invoke-Family 'MT.1034' -Config $config
+            $rows | Should -HaveCount 1
+            $rows[0].ReasonCode | Should -Be 'NoInstances'
+        }
+    }
+
     Context 'MT.1059 (Defender for Identity health issues)' {
         BeforeAll {
             $script:healthIssues = @(
@@ -218,6 +269,88 @@ Describe 'Built-in families' {
             ($script:rows | Where-Object Id -EQ 'MT.1060.Policy_A.4').Result | Should -Be 'Failed'
             @($script:rows | Where-Object Id -Like 'MT.1060.ok.*' | Where-Object Result -NE 'Passed') | Should -HaveCount 0
         }
+    }
+}
+
+Describe 'Parameters of a custom family source' {
+    BeforeAll {
+        $script:familyFile = Join-Path $TestDrive 'Test.CONTOSO.1234.ps1'
+        @'
+function Get-ContosoParameterInstance {
+    [CmdletBinding()]
+    param([int] $MaximumItems = 99, [string] $GitHubEnterprise = '')
+    [pscustomobject]@{ Id = [string]$MaximumItems; Data = $GitHubEnterprise }
+}
+function Test-ContosoParameterInstance {
+    [MaesterTest(Id = 'CONTOSO.1234', Title = 'Family parameters', Service = 'None', InstanceSource = 'Get-ContosoParameterInstance')]
+    [CmdletBinding()]
+    param(
+        $Instance,
+        # Maximum number of items.
+        [int] $MaximumItems = 7,
+        # A separate parameter the source does not declare.
+        [bool] $Enabled = $true,
+        # Enterprise setting.
+        [MaesterParameter(Setting = 'GitHubEnterprise')]
+        [string] $GitHubEnterprise = ''
+    )
+    return ($Enabled -and [int]$Instance.Id -eq $MaximumItems -and $Instance.Data -eq $GitHubEnterprise)
+}
+'@ | Set-Content -LiteralPath $script:familyFile
+        "Family parameters.`n`n<!--- Results --->`n%TestResult%" | Set-Content -LiteralPath (Join-Path $TestDrive 'Test.CONTOSO.1234.md')
+    }
+
+    It 'Passes the test default to the source rather than its own default' {
+        $rows = @(Invoke-MtTest -Path $script:familyFile -Config @{})
+        $rows.Id | Should -Be 'CONTOSO.1234.7' -Because $rows[0].ReasonDetail
+        $rows.Result | Should -Be 'Passed'
+    }
+
+    It 'Passes family overrides but leaves instance overrides until after expansion' {
+        $config = @{ TestSettings = @(
+                @{ Id = 'CONTOSO.1234'; Parameters = @{ MaximumItems = 4; Enabled = $true } }
+                @{ Id = 'CONTOSO.1234.4'; Parameters = @{ MaximumItems = 5 } }
+            ) }
+        $rows = @(Invoke-MtTest -Path $script:familyFile -Config $config)
+        $rows.Id | Should -Be 'CONTOSO.1234.4' -Because $rows[0].ReasonDetail
+        $rows.Result | Should -Be 'Failed'
+    }
+
+    It 'Passes the actual sensitive value to the source while redacting the result' {
+        $rows = @(Invoke-MtTest -Path $script:familyFile -Config @{ GlobalSettings = @{ GitHubEnterprise = 'example-enterprise' } })
+        $rows.Result | Should -Be 'Passed'
+        ($rows[0].Parameters | Where-Object Name -eq 'GitHubEnterprise').Value | Should -Be '[redacted]'
+    }
+}
+
+Describe 'Emergency access family Graph replay' {
+    BeforeAll {
+        $script:fixtureRoot = Join-Path $PSScriptRoot '..\..\fixtures\graph-replay'
+        Mock -ModuleName Maester Get-MtShippedMaesterConfig { [pscustomobject]@{} }
+        Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $true }
+        Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { }
+    }
+
+    AfterEach { $null = Disable-MtGraphFixture }
+
+    It '<Id> expands with the <Source> account' -ForEach @(
+        @{ Id = 'MT.1033'; Source = 'global'; Expected = 'second@contoso.com' }
+        @{ Id = 'MT.1034'; Source = 'global'; Expected = 'first@contoso.com' }
+        @{ Id = 'MT.1033'; Source = 'test override'; Expected = 'first@contoso.com' }
+        @{ Id = 'MT.1034'; Source = 'test override'; Expected = 'second@contoso.com' }
+    ) {
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:fixtureRoot -Scenario 'issue-family-emergency-account-overrides'
+        $config = @{
+            GlobalSettings = @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' }) }
+        }
+        if ($Source -eq 'test override') {
+            $config.TestSettings = @(@{ Id = $Id; Parameters = @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000002'; Type = 'User' }) } })
+        }
+        $rows = Invoke-Family $Id -Config $config
+        $rows | Should -HaveCount 1
+        $rows[0].Result | Should -Be 'Passed' -Because "$($rows[0].ReasonDetail); missing: $((Get-MtGraphFixtureStatus).Missing | ConvertTo-Json -Compress)"
+        $rows[0].Title | Should -Match $Expected
+        (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
     }
 }
 

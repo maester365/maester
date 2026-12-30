@@ -9,9 +9,11 @@
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param()
+    param(
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
-    $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account (Get-MtSetting -Name EmergencyAccessAccounts) | Select-Object -First 5)
+    $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account $EmergencyAccessAccounts | Select-Object -First 5)
     for ($i = 0; $i -lt $emergencyAccessUsers.Count; $i++) {
         $user = $emergencyAccessUsers[$i]
         [pscustomobject]@{
@@ -56,7 +58,11 @@ function Test-MtCaWhatIfEmergencyAccessNotBlocked {
     [OutputType([bool])]
     param(
         # The emergency access account to evaluate, supplied by the engine.
-        $Instance
+        $Instance,
+
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
     )
 
     $policies = @(Test-MtConditionalAccessWhatIf -UserId $Instance.Data.id -IncludeApplications '00000002-0000-0ff1-ce00-000000000000' -ClientAppType exchangeActiveSync | Where-Object { $_ })
