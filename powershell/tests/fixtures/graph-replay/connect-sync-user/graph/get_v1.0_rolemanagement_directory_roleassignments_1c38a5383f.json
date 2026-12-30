@@ -1,0 +1,14 @@
+{
+  "note": "The On-Premises Directory Sync Account role has no assignments.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleassignments?$filter=roleDefinitionId eq 'a92aed5d-d78a-4d16-b381-09adb37eb3b0'&expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleassignments?$filter=roleDefinitionId eq 'a92aed5d-d78a-4d16-b381-09adb37eb3b0'&expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

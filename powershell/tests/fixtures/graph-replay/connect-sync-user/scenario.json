@@ -1,0 +1,14 @@
+{
+  "name": "connect-sync-user",
+  "description": "An enabled user still holds a synchronization role after a long period without a successful sign-in.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.9877": "Failed"
+  }
+}

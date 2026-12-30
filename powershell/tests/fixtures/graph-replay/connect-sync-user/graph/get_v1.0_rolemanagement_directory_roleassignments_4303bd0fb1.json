@@ -1,0 +1,27 @@
+{
+  "note": "The Directory Synchronization Accounts role includes a user.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleassignments?$filter=roleDefinitionId eq 'd29b2b05-8046-44ba-8758-1e26182fcf32'&expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleassignments?$filter=roleDefinitionId eq 'd29b2b05-8046-44ba-8758-1e26182fcf32'&expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000009871",
+          "roleDefinitionId": "d29b2b05-8046-44ba-8758-1e26182fcf32",
+          "principalId": "fa4efa4e-0000-4000-8000-000000009877",
+          "directoryScopeId": "/",
+          "principal": {
+            "@odata.type": "#microsoft.graph.user",
+            "id": "fa4efa4e-0000-4000-8000-000000009877",
+            "displayName": "On-Premises Directory Synchronization Service Account",
+            "userPrincipalName": "Sync_SRV01_123456789012@contoso.onmicrosoft.com"
+          }
+        }
+      ]
+    }
+  }
+}
