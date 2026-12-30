@@ -98,7 +98,7 @@ Describe 'Invoke-Maester -ShareCode' {
         Mock -ModuleName Maester Backup-MtTenant {
             [pscustomobject]@{ SnapshotId = '20261226T010000Z_fa4efa4e-0000-4000-8000-000000000000'; Status = 'complete'; Objects = 3; Gaps = @(); Path = $Path }
         }
-        Mock -ModuleName Maester Protect-MtReport { [pscustomobject]@{ Path = 'x.maestershare' } }
+        Mock -ModuleName Maester Protect-MtReport { [pscustomobject]@{ Path = 'x.maester' } }
     }
 
     It 'locks nothing without a share code' {
@@ -113,7 +113,7 @@ Describe 'Invoke-Maester -ShareCode' {
             (Test-Path $Path) -and $Path -like '*.html' -and $BackupPath -eq $store -and $SnapshotId -eq '20261226T010000Z_fa4efa4e-0000-4000-8000-000000000000' -and
             $UsersAndDevices -eq 'Exclude' -and $ExpiresInDays -eq 14
         }
-        $result.LockedReport.Path | Should -Be 'x.maestershare'
+        $result.LockedReport.Path | Should -Be 'x.maester'
         # The code holds the consultant's name and email, which the ordinary report must not show.
         $result.InvokeCommand | Should -BeLike '*-ShareExpiresInDays*'
         $result.InvokeCommand | Should -Not -BeLike '*MSHARE1*'

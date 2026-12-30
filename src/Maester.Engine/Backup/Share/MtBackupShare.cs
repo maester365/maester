@@ -22,7 +22,7 @@ namespace Maester.Engine.Backup.Share
     }
 
     /// <summary>
-    /// Copies one snapshot out of a store as the <c>configuration</c> of a <c>.maestershare</c> file, which Maester Pro shows
+    /// Copies one snapshot out of a store as the <c>configuration</c> of a <c>.maester</c> file, which Maester Pro shows
     /// beside the report: <c>{ choice, manifest, objects }</c>, where objects holds each object file's text by its SHA-256.
     /// Protect-MtReport encrypts it. The shape is Maester Pro's, so change both together.
     /// </summary>

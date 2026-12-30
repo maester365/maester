@@ -1,7 +1,7 @@
 ﻿function ConvertTo-MtShareFile {
     <#
     .SYNOPSIS
-    Encrypts a report, and the tenant's configuration when given, to a share code, in the .maestershare format that Maester Pro opens.
+    Encrypts a report, and the tenant's configuration when given, to a share code, in the .maester format that Maester Pro opens.
 
     .DESCRIPTION
     The file is MSHR, a version byte, the header's length (big-endian) and JSON header, a 12-byte nonce, the

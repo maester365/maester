@@ -119,7 +119,7 @@ Describe 'Protect-MtReport' {
     It 'Locks a report that the code opens, unchanged' {
         $result = Protect-MtReport -Path $report -ShareCode $code.Code -Confirm:$false
 
-        [IO.Path]::GetFileName($result.Path) | Should -BeExactly 'Contoso report for Sam Lee.maestershare'
+        [IO.Path]::GetFileName($result.Path) | Should -BeExactly 'Contoso report for Sam Lee.maester'
         [IO.Path]::GetDirectoryName($result.Path) | Should -Be $folder
         $opened = Open-MtTestShare -File ([IO.File]::ReadAllBytes($result.Path)) -Code $code
         $opened.Content.html | Should -BeExactly ([IO.File]::ReadAllText($report))
@@ -153,15 +153,15 @@ Describe 'Protect-MtReport' {
         $null = New-Item -ItemType Directory -Path $target
         $first = Protect-MtReport -Path $report -ShareCode $code.Code -ExpiresInDays 30 -OutputFolder $target -Confirm:$false
         $second = Protect-MtReport -Path $report -ShareCode $code.Code -OutputFolder $target -Confirm:$false
-        $first.Path | Should -Be (Join-Path $target 'Contoso report for Sam Lee.maestershare')
-        $second.Path | Should -Be (Join-Path $target 'Contoso report for Sam Lee (2).maestershare')
+        $first.Path | Should -Be (Join-Path $target 'Contoso report for Sam Lee.maester')
+        $second.Path | Should -Be (Join-Path $target 'Contoso report for Sam Lee (2).maester')
         [math]::Round(($first.ExpiresAt - (Get-Date)).TotalDays) | Should -Be 30
         $second.CheckNumber | Should -Not -Be $first.CheckNumber
     }
 
     It 'Writes nothing with -WhatIf' {
         Protect-MtReport -Path $report -ShareCode $code.Code -WhatIf | Should -BeNullOrEmpty
-        Get-ChildItem $folder -Filter '*.maestershare' | Should -BeNullOrEmpty
+        Get-ChildItem $folder -Filter '*.maester' | Should -BeNullOrEmpty
     }
 
     It 'Refuses a code that is cut short or changed' {
@@ -299,7 +299,7 @@ Describe 'Protect-MtReport' {
             Initialize-MtTestReport -Path $report -Data @{ TenantId = 'fa4efa4e-0000-4000-8000-000000000002'; TenantName = 'Fabrikam' }
             { Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -Confirm:$false } | Should -Throw "*no finished backup of the report's tenant*"
             { Protect-MtReport -Path $report -ShareCode $code.Code -BackupPath $store -SnapshotId $snapshotId -Confirm:$false } | Should -Throw "*has no backup*of the report's tenant*"
-            Get-ChildItem $folder -Filter '*.maestershare' | Should -BeNullOrEmpty
+            Get-ChildItem $folder -Filter '*.maester' | Should -BeNullOrEmpty
         }
     }
 }

@@ -10,7 +10,7 @@ sidebar:
 # Send a report securely
 
 A Maester report lists the weak points of your tenant, so it should not travel as a plain attachment. Maester can lock
-the report, and a [backup](../backup/index.md) of the tenant's configuration, into one encrypted `.maestershare` file. Only the person you
+the report, and a [backup](../backup/index.md) of the tenant's configuration, into one encrypted `.maester` file. Only the person you
 made it for can open it, in Maester Pro, until it expires. Everything happens on your computer: you choose how to send the file,
 by email, Teams or any other way.
 

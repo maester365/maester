@@ -6,7 +6,7 @@
     .DESCRIPTION
     Use this to send a Maester report to a consultant without anyone else being able to read it. The consultant
     makes a share code in Maester Pro (Secure share, Open a report) and sends it to you. This command encrypts
-    the report to that code and writes a .maestershare file, which you send by email, Teams or any other way.
+    the report to that code and writes a .maester file, which you send by email, Teams or any other way.
     Only the consultant's Maester Pro opens the file, view-only, until it expires.
 
     The share code only locks reports. It cannot open one, so the consultant can send it in a normal message.
@@ -75,7 +75,7 @@
         [ValidateRange(1, 90)]
         [int] $ExpiresInDays = 7,
 
-        # Folder for the .maestershare file. The report's own folder when left out.
+        # Folder for the .maester file. The report's own folder when left out.
         [Parameter()]
         [ValidateNotNullOrEmpty()]
         [string] $OutputFolder,
@@ -152,9 +152,9 @@
         $invalid = '[<>:"/\\|?*\x00-\x1f]'
         $name = ("$($source.TenantName) report for $($code.Name)" -replace $invalid, ' ' -replace '\s+', ' ').Trim().TrimEnd('.')
         if ($name.Length -gt 100) { $name = $name.Substring(0, 100).TrimEnd() }
-        $target = Join-Path $folder "$name.maestershare"
+        $target = Join-Path $folder "$name.maester"
         for ($number = 2; Test-Path -LiteralPath $target; $number++) {
-            $target = Join-Path $folder "$name ($number).maestershare"
+            $target = Join-Path $folder "$name ($number).maester"
         }
         [System.IO.File]::WriteAllBytes($target, $locked.Content)
 

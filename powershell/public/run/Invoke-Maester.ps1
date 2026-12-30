@@ -189,7 +189,7 @@
     .EXAMPLE
     Invoke-Maester -Backup -BackupAll -ShareCode 'MSHARE1-eyJyZXF1ZXN0...'
 
-    Runs the tests, backs up the tenant's configuration, and locks the report and the backup into one .maestershare file that only the consultant who made the share code can open, in Maester Pro. Users and devices are left out of it, and -BackupAll lets Maester recognise their names in the other objects and replace them.
+    Runs the tests, backs up the tenant's configuration, and locks the report and the backup into one .maester file that only the consultant who made the share code can open, in Maester Pro. Users and devices are left out of it, and -BackupAll lets Maester recognise their names in the other objects and replace them.
 
     .EXAMPLE
     Invoke-Maester -Config ./maester-config.json, @{ Selection = @{ DefaultAction = 'Skip' }; TestSettings = @(@{ Id = 'MT.1005'; Enabled = $true }) }
@@ -432,7 +432,7 @@
         [switch] $BackupAll,
 
         # Lock the HTML report to this share code, which a consultant makes in Maester Pro, as Protect-MtReport does. With
-        # -Backup, the backup of this run goes into the same .maestershare file. The file is written next to the HTML
+        # -Backup, the backup of this run goes into the same .maester file. The file is written next to the HTML
         # report, and only the consultant's Maester Pro opens it. The code is checked before the tests start, and its
         # safety number is shown: read it to the consultant to check that nobody swapped the code. Nothing is sent.
         [ValidateNotNullOrEmpty()]
