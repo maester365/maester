@@ -51,7 +51,7 @@ Describe 'MtRestoreEval' {
         $withEval = @($recipes.Values | Where-Object { $_.Eval })
         $withEval.Count | Should -BeGreaterThan 0
         foreach ($recipe in $withEval) {
-            ($recipe.Eval.RenderCreate('MaesterRestoreEval-x-1') | ConvertFrom-Json).displayName | Should -Be 'MaesterRestoreEval-x-1'
+            ($recipe.Eval.RenderCreate('MaesterRestoreEval-x-1') | ConvertFrom-Json).($recipe.Eval.NameProperty) | Should -Be 'MaesterRestoreEval-x-1'
         }
         $recipes['entra/conditional-access-policy'].Eval.Violations('{"state":"enabled"}').Count | Should -Be 1
         ($recipes['entra/conditional-access-policy'].Eval.RenderCreate('n') | ConvertFrom-Json).state | Should -Be 'disabled'

@@ -44,14 +44,17 @@
         $type.Type = [string]$entry.type
         $type.Path = [string]$entry.source.path
         $type.Singleton = [bool]$entry.source.singleton
-        foreach ($child in @($entry.children | Where-Object { $_ -and $_.ids })) {
-            $type.Children[[string]$child.property] = [string]$child.path
+        foreach ($child in @($entry.children | Where-Object { $_ })) {
+            if ($child.ids) { $type.Children[[string]$child.property] = [string]$child.path } else { $type.ObjectChildren[[string]$child.property] = [string]$child.path }
         }
         $recipe = if ($recipes.ContainsKey($type.Type)) { $recipes[$type.Type] } else { $null }
         if ($recipe) {
             $type.Writable = $true
             # A singleton that the recipe writes at another path than the catalogue reads (the authorization policy).
             if ($type.Singleton -and $recipe.ItemPath -and $recipe.ItemPath -ne $type.Path) { $type.Aliases = [string[]]@($recipe.ItemPath) }
+            foreach ($collection in @($recipe.Collections)) {
+                $type.Collections[[string]$collection.Path] = [string[]]@([string]$collection.Property, [string]$collection.BodyProperty)
+            }
             if ($recipe.Undelete) {
                 $type.DeletedPath = $recipe.Undelete.GetPath
                 $type.RestorePath = $recipe.Undelete.RestorePath

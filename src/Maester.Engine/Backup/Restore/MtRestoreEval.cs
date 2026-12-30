@@ -38,6 +38,18 @@ namespace Maester.Engine.Backup.Restore
         public string PurgePath { get; set; }
 
         /// <summary>
+        /// The property that names an object (<c>displayName</c>, or <c>name</c> for a settings catalog policy): the test
+        /// object's name goes here, and the eval finds and removes only objects whose name starts with the prefix.
+        /// </summary>
+        public string NameProperty { get; set; } = "displayName";
+
+        /// <summary>
+        /// A relationship written as a whole list (a recipe collection, such as an Intune policy's assignments) that the
+        /// eval sets, clears and restores. The item may hold <c>{group}</c>: the eval creates an empty security group for it.
+        /// </summary>
+        public MtRestoreEvalCollection Collection { get; set; }
+
+        /// <summary>
         /// Values the test object must never hold, such as a Conditional Access policy's <c>state</c> of
         /// <c>enabled</c>. The recipe is refused when its create or change body holds one, and the eval refuses to send
         /// any request whose body holds one.
@@ -97,16 +109,25 @@ namespace Maester.Engine.Backup.Restore
             if (recipe.Singleton) throw new FormatException(type + ": a singleton has no live eval, as the eval only writes to objects it creates.");
             if (!recipe.Supports("create")) throw new FormatException(type + ": eval needs the create operation, to make its own test object.");
             if (Create == null || Create.Count == 0) throw new FormatException(type + ": eval.create is empty.");
-            string displayName = Create.TryGetPropertyValue("displayName", out var dn) && dn is JsonValue dv && dv.TryGetValue<string>(out string d) ? d : null;
+            if (string.IsNullOrWhiteSpace(NameProperty)) NameProperty = "displayName";
+            string displayName = Create.TryGetPropertyValue(NameProperty, out var dn) && dn is JsonValue dv && dv.TryGetValue<string>(out string d) ? d : null;
             if (displayName == null || !displayName.StartsWith("{name}", StringComparison.Ordinal))
             {
-                throw new FormatException(type + ": eval.create.displayName must start with {name}, so the eval can find and remove its own objects.");
+                throw new FormatException(type + ": eval.create." + NameProperty + " must start with {name}, so the eval can find and remove its own objects.");
             }
             if (Change == null || Change.Count == 0) throw new FormatException(type + ": eval.change is empty.");
-            if (Change.TryGetPropertyValue("displayName", out var cn) &&
+            if (Change.TryGetPropertyValue(NameProperty, out var cn) &&
                 !(cn is JsonValue cv && cv.TryGetValue<string>(out string changed) && changed.StartsWith("{name}", StringComparison.Ordinal)))
             {
-                throw new FormatException(type + ": eval.change.displayName must start with {name}, so the eval can still remove the object if the restore fails.");
+                throw new FormatException(type + ": eval.change." + NameProperty + " must start with {name}, so the eval can still remove the object if the restore fails.");
+            }
+            if (Collection != null)
+            {
+                if (string.IsNullOrWhiteSpace(Collection.Property) || !recipe.Collections.Any(c => string.Equals(c.Property, Collection.Property, StringComparison.Ordinal)))
+                {
+                    throw new FormatException(type + ": eval.collection.property must name one of the recipe's collections.");
+                }
+                if (Collection.Item == null || Collection.Item.Count == 0) throw new FormatException(type + ": eval.collection.item is empty.");
             }
             foreach (var rule in Never ?? Array.Empty<MtRestoreBlockWhen>())
             {
@@ -167,6 +188,40 @@ namespace Maester.Engine.Backup.Restore
     /// the people in them become Contoso ones. <see cref="Leftovers"/> lists anything that still looks real, and the
     /// eval refuses to write a scenario that has some.
     /// </summary>
+    /// <summary>The list an eval writes to a recipe collection: one item, which may hold <c>{group}</c>.</summary>
+    public sealed class MtRestoreEvalCollection
+    {
+        /// <summary>The recipe collection's property, such as <c>assignments</c>.</summary>
+        public string Property { get; set; }
+
+        /// <summary>The one item the eval writes, such as an assignment to <c>{group}</c>.</summary>
+        public JsonObject Item { get; set; }
+
+        /// <summary>The item with <c>{group}</c> replaced by the id of the eval's test group.</summary>
+        public string RenderItem(string groupId)
+        {
+            var copy = Item?.DeepClone();
+            ReplaceGroup(copy, groupId ?? string.Empty);
+            return copy?.ToJsonString();
+        }
+
+        private static void ReplaceGroup(JsonNode node, string groupId)
+        {
+            if (node is JsonObject o)
+            {
+                foreach (var key in o.Select(p => p.Key).ToList())
+                {
+                    if (o[key] is JsonValue v && v.TryGetValue<string>(out string s)) o[key] = s.Replace("{group}", groupId, StringComparison.Ordinal);
+                    else ReplaceGroup(o[key], groupId);
+                }
+            }
+            else if (node is JsonArray a)
+            {
+                foreach (var item in a) ReplaceGroup(item, groupId);
+            }
+        }
+    }
+
     public sealed class MtRestoreEvalSanitizer
     {
         /// <summary>The fake tenant id of every generated scenario.</summary>

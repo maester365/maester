@@ -30,6 +30,7 @@ namespace Maester.Engine.Backup.Restore
             if (withoutChildren)
             {
                 foreach (var child in recipe.Children) RemovePath(node, new[] { child.Property }, 0);
+                foreach (var collection in recipe.Collections) RemovePath(node, new[] { collection.Property }, 0);
             }
             node = Clean(node);
             foreach (string path in recipe.UnorderedArrays) SortArray(node, path.Split('.'), 0);
@@ -95,6 +96,36 @@ namespace Maester.Engine.Backup.Restore
             var result = new string[names.Count];
             names.CopyTo(result);
             return result;
+        }
+
+        /// <summary>
+        /// The list a collection holds in an object, normalized the way <see cref="Normalize"/> does it (read-only and
+        /// volatile paths removed, keys mapped, unordered arrays sorted): an empty array when the object has none.
+        /// </summary>
+        public static JsonArray CollectionValue(string objectJson, MtRestoreRecipe recipe, MtRestoreCollection collection, string[] volatileProperties,
+            IDictionary<string, string> keyMap = null)
+        {
+            if (collection == null) throw new ArgumentNullException(nameof(collection));
+            var node = Normalize(objectJson, recipe, volatileProperties, keyMap, withoutChildren: false) as JsonObject;
+            if (node != null && node.TryGetPropertyValue(collection.Property, out JsonNode value) && value is JsonArray array)
+            {
+                return (JsonArray)JsonNode.Parse(array.ToJsonString());
+            }
+            return new JsonArray();
+        }
+
+        /// <summary>The collections of the recipe whose lists differ between the backup and the live object.</summary>
+        public static string[] CollectionDifferences(string backupJson, string liveJson, MtRestoreRecipe recipe, string[] volatileProperties,
+            IDictionary<string, string> keyMap = null)
+        {
+            var names = new List<string>();
+            foreach (var c in recipe.Collections)
+            {
+                string want = MtBackupJson.Canonicalize(CollectionValue(backupJson, recipe, c, volatileProperties, keyMap).ToJsonString());
+                string have = liveJson == null ? "[]" : MtBackupJson.Canonicalize(CollectionValue(liveJson, recipe, c, volatileProperties).ToJsonString());
+                if (!string.Equals(want, have, StringComparison.Ordinal)) names.Add(c.Property);
+            }
+            return names.ToArray();
         }
 
         internal static void RemovePath(JsonNode node, string[] parts, int index)

@@ -59,7 +59,14 @@
             $id = $s.IdFor([string]$_)
             [ordered]@{ type = 'entra/user'; key = $id; object = [ordered]@{ id = $id; displayName = 'Contoso user'; userPrincipalName = 'user@contoso.example' } }
         })
+    # The eval's empty test group, which a collection (an Intune policy's assignments) points at.
+    $users += @($Capture.Groups | Where-Object { $_ } | ForEach-Object {
+            $id = $s.IdFor([string]$_)
+            [ordered]@{ type = 'entra/group'; key = $id; object = [ordered]@{ id = $id; displayName = 'Contoso test group'; mailNickname = 'contosotestgroup'; mailEnabled = $false; securityEnabled = $true; groupTypes = @(); members = @(); owners = @() } }
+        })
 
+    $recipeForType = (Get-MtRestoreRecipe)[$Type]
+    $listPath = if ($recipeForType) { [string]$recipeForType.ListPath } else { $null }
     $status = @{}
     foreach ($r in @($Capture.Results)) { $status[$r.StepId] = $r.Status }
     $files = [ordered]@{
@@ -84,7 +91,8 @@
                 $code = [int]$_.Status
                 if ($code -lt 300) {
                     $code = switch ($_.Method) {
-                        'POST' { if ($path.EndsWith('/$ref')) { 204 } elseif ($path.EndsWith('/restore')) { 200 } else { 201 } }
+                        # A create answers 201, a recycle bin restore 200 with the object, a reference or an action (assign) 204.
+                        'POST' { if ($path.EndsWith('/restore')) { 200 } elseif ($listPath -and $path -eq $listPath) { 201 } else { 204 } }
                         default { 204 }
                     }
                 }

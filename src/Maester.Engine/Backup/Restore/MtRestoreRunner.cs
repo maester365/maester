@@ -330,7 +330,7 @@ namespace Maester.Engine.Backup.Restore
                 {
                     MtRestoreAction.Create => "Recreated as " + r.LiveKey + " and read back.",
                     MtRestoreAction.Undelete => "Restored from the recycle bin and read back.",
-                    MtRestoreAction.Children => "Related objects added and read back.",
+                    MtRestoreAction.Children => "Related objects written and read back.",
                     _ => "Updated and read back.",
                 };
                 Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "verified", NewKey = newKey, Message = warnings.Count == 0 ? null : warnings.Count + " warning(s)" });
@@ -366,9 +366,19 @@ namespace Maester.Engine.Backup.Restore
                 }
                 else if (step.Action == MtRestoreAction.Children)
                 {
-                    differing = MissingChildren(recipe, backupJson, live, keyMap);
+                    var missingChildren = MissingChildren(recipe, backupJson, live, keyMap);
+                    var lists = new List<string>();
+                    foreach (string c in MtRestoreCompare.CollectionDifferences(backupJson, live, recipe, step.Volatile, keyMap))
+                    {
+                        if (Array.IndexOf(step.Properties ?? Array.Empty<string>(), c) >= 0) lists.Add(c);
+                    }
+                    var all = new List<string>(missingChildren);
+                    all.AddRange(lists);
+                    differing = all.ToArray();
                     if (differing.Length == 0) return null;
-                    problem = "Read back after the write, " + differing.Length + " related object(s) are still missing: " + string.Join(", ", differing) + ".";
+                    problem = "Read back after the write, " + (missingChildren.Length > 0 ? missingChildren.Length + " related object(s) are still missing: " + string.Join(", ", missingChildren) : string.Empty) +
+                        (missingChildren.Length > 0 && lists.Count > 0 ? "; " : string.Empty) +
+                        (lists.Count > 0 ? "the " + string.Join(", ", lists) + " list(s) still differ from the backup" : string.Empty) + ".";
                 }
                 else
                 {
@@ -404,7 +414,7 @@ namespace Maester.Engine.Backup.Restore
             switch (step.Action)
             {
                 case MtRestoreAction.Update:
-                    allowed.Add(("PATCH", recipe.ItemPath));
+                    allowed.Add((recipe.UpdateMethod, recipe.ItemPath));
                     break;
                 case MtRestoreAction.Create:
                     allowed.Add(("POST", recipe.ListPath));
@@ -419,6 +429,10 @@ namespace Maester.Engine.Backup.Restore
                     foreach (var c in recipe.Children)
                     {
                         allowed.Add(("POST", c.AddPath));
+                    }
+                    foreach (var c in recipe.Collections)
+                    {
+                        allowed.Add((c.Method, c.Path));
                     }
                     break;
                 default:

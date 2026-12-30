@@ -33,13 +33,14 @@
     $evalObjects = [System.Collections.Generic.List[object]]::new()
     $others = @{}
     $prefix = [Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix
+    $nameProperty = if ($Recipe.Eval -and $Recipe.Eval.NameProperty) { [string]$Recipe.Eval.NameProperty } else { 'displayName' }
     while ($next) {
         $json = Invoke-MtGraphTransport -Method GET -Uri $next -OutputType Json
         $page = [System.Text.Json.Nodes.JsonNode]::Parse([string]$json)
         foreach ($item in @($page['value'])) {
             if ($null -eq $item) { continue }
             $id = [string]$item['id']
-            $name = if ($item['displayName']) { [string]$item['displayName'] } else { '' }
+            $name = if ($item[$nameProperty]) { [string]$item[$nameProperty] } else { '' }
             if ($name.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
                 $evalObjects.Add([pscustomobject]@{ Id = $id; DisplayName = $name })
             } else {

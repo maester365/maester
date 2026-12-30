@@ -148,6 +148,13 @@
                 $offline = if ($written.Folder) { @(Test-MtRestoreEvalScenario -Folder $written.Folder) } else { @() }
                 $scenarios.Add([pscustomobject]@{ Type = $r.Type; Name = $written.Name; Folder = $written.Folder; Leftovers = $written.Leftovers; Offline = $offline })
             }
+            # R7 and R5 cannot be run in a tenant: derived from the scenarios above.
+            $typeFolder = Join-Path -Path $scenarioRoot -ChildPath $r.Type
+            if (Test-Path -LiteralPath $typeFolder) {
+                foreach ($derived in @(Write-MtRestoreDerivedScenario -Folder $typeFolder -Recipe $recipes[$r.Type] -Confirm:$false)) {
+                    $scenarios.Add([pscustomobject]@{ Type = $r.Type; Name = (Split-Path -Path $derived -Leaf); Folder = $derived; Leftovers = @(); Offline = @(Test-MtRestoreEvalScenario -Folder $derived) })
+                }
+            }
         }
     }
 

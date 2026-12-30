@@ -204,8 +204,10 @@ namespace Maester.Engine.Backup.Restore
             bool each = body.EndsWith("[*]", StringComparison.Ordinal);
             if (each) body = body.Substring(0, body.Length - 3);
             var nodes = new List<JsonNode> { root };
-            foreach (string part in body.Split('.'))
+            foreach (string segment in body.Split('.'))
             {
+                // $.assignments[*].target.groupId: an array met on the way is walked whether or not the path says [*].
+                string part = segment.EndsWith("[*]", StringComparison.Ordinal) ? segment.Substring(0, segment.Length - 3) : segment;
                 var next = new List<JsonNode>();
                 foreach (var n in nodes)
                 {
@@ -420,6 +422,12 @@ namespace Maester.Engine.Backup.Restore
                 ? "Deleted; recreated from the backup. It gets a new id; references to the old id in this plan are updated."
                 : "Needed by an object being restored and deleted; recreated from the backup (-IncludeDependencies).");
             var body = MtRestoreCompare.Normalize(backupJson, recipe, vol, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
+            foreach (var collection in recipe.Collections)
+            {
+                if (!collection.CreateInBody) continue;
+                var list = MtRestoreCompare.CollectionValue(backupJson, recipe, collection, vol, keyMap);
+                if (list.Count > 0) body[collection.Property] = list;
+            }
             create.Requests = new[] { new MtRestoreRequest { Method = "POST", Path = recipe.ListPath, Body = body.ToJsonString() } };
             create.LiveKey = null;
             if (recipe.Risk == "high") create.Warnings = new[] { "High-risk type: review the body before running; it is created in the state it had in the backup." };
@@ -435,7 +443,7 @@ namespace Maester.Engine.Backup.Restore
                     create.Warnings = w.ToArray();
                 }
             }
-            AddChildren(recipe, type, key, name, backupJson, null, keyMap, created: true);
+            AddChildren(recipe, type, key, name, backupJson, null, keyMap, created: true, vol: vol);
             return create;
         }
 
@@ -460,6 +468,8 @@ namespace Maester.Engine.Backup.Restore
                 var normalized = MtRestoreCompare.Normalize(backupJson, recipe, vol, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
                 var body = new JsonObject();
                 var warnings = new List<string>();
+                bool put = recipe.UpdateMethod == "PUT";
+                bool changes = false;
                 foreach (string top in MtRestoreCompare.TopLevel(paths))
                 {
                     if (Array.IndexOf(recipe.CreateOnly, top) >= 0)
@@ -467,14 +477,23 @@ namespace Maester.Engine.Backup.Restore
                         warnings.Add(top + " differs, but it can be set only when the object is created; it is left as it is.");
                         continue;
                     }
-                    body[top] = normalized.TryGetPropertyValue(top, out JsonNode v) && v != null ? JsonNode.Parse(v.ToJsonString()) : null;
+                    changes = true;
+                    if (!put) body[top] = normalized.TryGetPropertyValue(top, out JsonNode v) && v != null ? JsonNode.Parse(v.ToJsonString()) : null;
+                }
+                if (put && changes)
+                {
+                    // A PUT replaces the object: it carries every property the backup holds, except those set only on create.
+                    foreach (var p in normalized)
+                    {
+                        if (Array.IndexOf(recipe.CreateOnly, p.Key) >= 0 && Array.IndexOf(recipe.AlwaysSend, p.Key) < 0) continue;
+                        body[p.Key] = p.Value == null ? null : JsonNode.Parse(p.Value.ToJsonString());
+                    }
                 }
                 foreach (string always in recipe.AlwaysSend)
                 {
                     if (!body.ContainsKey(always) && normalized.TryGetPropertyValue(always, out JsonNode v) && v != null) body[always] = JsonNode.Parse(v.ToJsonString());
                 }
-                bool onlyAlwaysSend = true;
-                foreach (var p in body) if (Array.IndexOf(recipe.AlwaysSend, p.Key) < 0) { onlyAlwaysSend = false; break; }
+                bool onlyAlwaysSend = !changes;
                 if (onlyAlwaysSend)
                 {
                     // Nothing an update can change: the warnings say what differs, and the step writes nothing.
@@ -484,20 +503,20 @@ namespace Maester.Engine.Backup.Restore
                 }
                 else
                 {
-                    step.Requests = new[] { new MtRestoreRequest { Method = "PATCH", Path = recipe.PathFor(liveKey), Body = body.ToJsonString() } };
+                    step.Requests = new[] { new MtRestoreRequest { Method = recipe.UpdateMethod, Path = recipe.PathFor(liveKey), Body = body.ToJsonString() } };
                 }
                 if (warnings.Count > 0) step.Warnings = warnings.ToArray();
             }
             step.LiveKey = liveKey;
             step.LiveContentHash = MtRestoreCompare.Hash(liveJson, recipe, vol);
-            AddChildren(recipe, type, key, name, backupJson, liveJson, keyMap, created: false, liveKey: liveKey);
+            AddChildren(recipe, type, key, name, backupJson, liveJson, keyMap, created: false, liveKey: liveKey, vol: vol);
             return step;
         }
 
         private void AddChildren(MtRestoreRecipe recipe, string type, string key, string name, string backupJson, string liveJson,
-            Dictionary<string, string> keyMap, bool created, string liveKey = null)
+            Dictionary<string, string> keyMap, bool created, string liveKey = null, string[] vol = null)
         {
-            if (recipe.Children.Length == 0) return;
+            if (recipe.Children.Length == 0 && recipe.Collections.Length == 0) return;
             var backupNode = JsonNode.Parse(backupJson) as JsonObject;
             var liveNode = liveJson == null ? null : JsonNode.Parse(liveJson) as JsonObject;
             var requests = new List<MtRestoreRequest>();
@@ -530,6 +549,24 @@ namespace Maester.Engine.Backup.Restore
                 foreach (string h in have) if (!want.Contains(h)) extra++;
                 if (extra > 0) warnings.Add(extra + " " + child.Property + " in the tenant are not in the backup; they are kept.");
             }
+            foreach (var collection in recipe.Collections)
+            {
+                if (created && collection.CreateInBody) continue;
+                var want = MtRestoreCompare.CollectionValue(backupJson, recipe, collection, vol, MergedKeys(keyMap));
+                if (liveJson == null && want.Count == 0) continue;
+                if (liveJson != null)
+                {
+                    var have = MtRestoreCompare.CollectionValue(liveJson, recipe, collection, vol);
+                    if (string.Equals(MtBackupJson.Canonicalize(want.ToJsonString()), MtBackupJson.Canonicalize(have.ToJsonString()), StringComparison.Ordinal)) continue;
+                }
+                requests.Add(new MtRestoreRequest
+                {
+                    Method = collection.Method,
+                    Path = collection.Path.Replace("{id}", Uri.EscapeDataString(parentKey), StringComparison.Ordinal),
+                    Body = new JsonObject { [collection.BodyProperty] = want }.ToJsonString(),
+                });
+                paths.Add(collection.Property);
+            }
             if (requests.Count == 0 && warnings.Count == 0) return;
             if (requests.Count == 0)
             {
@@ -537,8 +574,15 @@ namespace Maester.Engine.Backup.Restore
                 _pendingChildWarnings.AddRange(warnings);
                 return;
             }
-            var step = NewStep(type, key, name, MtRestoreAction.Children,
-                "Adds " + requests.Count + " missing related object(s)" + (created ? " to the recreated object." : "."));
+            int adds = 0;
+            foreach (var r in requests) if (r.ContinueOnError) adds++;
+            var said = new List<string>();
+            if (adds > 0) said.Add("Adds " + adds + " missing related object(s)" + (created ? " to the recreated object" : ""));
+            foreach (var collection in recipe.Collections)
+            {
+                if (paths.Contains(collection.Property)) said.Add("Writes the backed-up " + collection.Property + " list" + (created ? " to the recreated object" : ""));
+            }
+            var step = NewStep(type, key, name, MtRestoreAction.Children, string.Join("; ", said) + ".");
             step.Requests = requests.ToArray();
             step.Properties = new List<string>(new SortedSet<string>(paths, StringComparer.Ordinal)).ToArray();
             step.Warnings = warnings.ToArray();
@@ -547,6 +591,14 @@ namespace Maester.Engine.Backup.Restore
         }
 
         private readonly List<string> _pendingChildWarnings = new List<string>();
+
+        // The object's own key map with the keys the person mapped, as child adds use them.
+        private Dictionary<string, string> MergedKeys(Dictionary<string, string> keyMap)
+        {
+            var merged = new Dictionary<string, string>(Map, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in keyMap) merged[pair.Key] = pair.Value;
+            return merged;
+        }
 
         private static SortedSet<string> Keys(JsonObject node, string property)
         {

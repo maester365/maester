@@ -81,6 +81,15 @@ namespace Maester.Engine.Backup.Restore
         public Dictionary<string, string> Children { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>The path of a deleted object, such as /directory/deletedItems/{id}, or null.</summary>
+        /// <summary>
+        /// Relationships kept as objects rather than ids (an Intune policy's assignments or settings): property to the
+        /// path that lists them, with <c>{id}</c>. A write that carries the property stores it here.
+        /// </summary>
+        public Dictionary<string, string> ObjectChildren { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Actions that replace an object relationship as a whole (<c>{id}/assign</c>): path to the property and the body property that holds the list.</summary>
+        public Dictionary<string, string[]> Collections { get; set; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
+
         public string DeletedPath { get; set; }
 
         /// <summary>The path that restores a deleted object, such as /directory/deletedItems/{id}/restore, or null.</summary>
@@ -106,6 +115,7 @@ namespace Maester.Engine.Backup.Restore
             public readonly Dictionary<string, JsonObject> Live = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
             public readonly Dictionary<string, JsonObject> Deleted = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
             public readonly Dictionary<string, Dictionary<string, List<string>>> Children = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.OrdinalIgnoreCase);
+            public readonly Dictionary<string, Dictionary<string, JsonNode>> Objects = new Dictionary<string, Dictionary<string, JsonNode>>(StringComparer.OrdinalIgnoreCase);
             public JsonObject Singleton;
         }
 
@@ -167,6 +177,8 @@ namespace Maester.Engine.Backup.Restore
                 children[property] = ids;
             }
             store.Children[key] = children;
+            store.Objects[key] = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+            TakeObjectChildren(store, key, node);
             if (deleted)
             {
                 store.Deleted[key] = node;
@@ -189,6 +201,10 @@ namespace Maester.Engine.Backup.Restore
             if (store.Children.TryGetValue(key, out var children))
             {
                 foreach (var pair in children) copy[pair.Key] = new JsonArray(pair.Value.OrderBy(v => v, StringComparer.Ordinal).Select(v => (JsonNode)JsonValue.Create(v)).ToArray());
+            }
+            if (store.Objects.TryGetValue(key, out var objects))
+            {
+                foreach (var pair in objects) copy[pair.Key] = pair.Value?.DeepClone();
             }
             return copy.ToJsonString();
         }
@@ -251,6 +267,7 @@ namespace Maester.Engine.Backup.Restore
                         // Deleted for good, as an admin empties the recycle bin.
                         store.Deleted.Remove(id);
                         store.Children.Remove(id);
+                        store.Objects.Remove(id);
                         return NoContent();
                     }
                 }
@@ -273,6 +290,22 @@ namespace Maester.Engine.Backup.Restore
                 {
                     known = true;
                     if (store.Live.ContainsKey(id)) return Item(store, method, id, query, body);
+                }
+                foreach (var child in type.ObjectChildren)
+                {
+                    if (Match(child.Value, segments, out id))
+                    {
+                        known = true;
+                        if (store.Live.ContainsKey(id)) return ObjectChild(store, child.Key, method, id);
+                    }
+                }
+                foreach (var action in type.Collections)
+                {
+                    if (Match(action.Key, segments, out id))
+                    {
+                        known = true;
+                        if (store.Live.ContainsKey(id)) return ReplaceCollection(store, action.Value[0], action.Value[1], method, id, body);
+                    }
                 }
                 foreach (var child in type.Children)
                 {
@@ -355,8 +388,11 @@ namespace Maester.Engine.Backup.Restore
                     var children = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                     foreach (var property in store.Type.Children.Keys) children[property] = new List<string>();
                     store.Children[id] = children;
+                    store.Objects[id] = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+                    var response = created.DeepClone();
+                    TakeObjectChildren(store, id, created);
                     store.Live[id] = created;
-                    return new MtGraphEmulatorResponse { Status = 201, Body = created.ToJsonString() };
+                    return new MtGraphEmulatorResponse { Status = 201, Body = response.ToJsonString() };
                 default:
                     return MethodNotAllowed(method, store.Type.Path);
             }
@@ -371,6 +407,14 @@ namespace Maester.Engine.Backup.Restore
                     return Ok(Select(node, query));
                 case "PATCH":
                     if (!Merge(node, body, out var error)) return error;
+                    TakeObjectChildren(store, id, node);
+                    return NoContent();
+                case "PUT":
+                    if (!(Parse(body) is JsonObject replacement)) return BadRequest("The request body is not a JSON object.");
+                    replacement["id"] = id;
+                    if (node.TryGetPropertyValue("@odata.type", out var odataType) && !replacement.ContainsKey("@odata.type")) replacement["@odata.type"] = odataType?.DeepClone();
+                    TakeObjectChildren(store, id, replacement);
+                    store.Live[id] = replacement;
                     return NoContent();
                 case "DELETE":
                     store.Live.Remove(id);
@@ -397,6 +441,59 @@ namespace Maester.Engine.Backup.Restore
             var refId = target.TrimEnd('/').Split('/').Last();
             if (ids.Contains(refId, StringComparer.OrdinalIgnoreCase)) return BadRequest("One or more added object references already exist for the following modified properties: '" + property + "'.");
             ids.Add(refId);
+            return NoContent();
+        }
+
+        // Moves the object relationships a body carries (settings, assignments) from the object into the store.
+        private static void TakeObjectChildren(Store store, string id, JsonObject node)
+        {
+            if (!store.Objects.TryGetValue(id, out var objects)) store.Objects[id] = objects = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+            foreach (var property in store.Type.ObjectChildren.Keys)
+            {
+                if (!node.TryGetPropertyValue(property, out var value)) continue;
+                node.Remove(property);
+                objects[property] = Number(value?.DeepClone());
+            }
+        }
+
+        // Items of a list get the ids Graph would give them, when the write sent none.
+        private static JsonNode Number(JsonNode value)
+        {
+            if (value is JsonArray array)
+            {
+                int i = 0;
+                foreach (var item in array)
+                {
+                    if (item is JsonObject o && !o.ContainsKey("id")) o["id"] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    i++;
+                }
+            }
+            return value;
+        }
+
+        private MtGraphEmulatorResponse ObjectChild(Store store, string property, string method, string id)
+        {
+            if (method != "GET") return MethodNotAllowed(method, store.Type.Path + "/" + id + "/" + property);
+            if (!store.Objects.TryGetValue(id, out var objects) || !objects.TryGetValue(property, out var value) || value == null)
+            {
+                return Ok(new JsonObject { ["value"] = new JsonArray() });
+            }
+            if (value is JsonArray array) return Ok(new JsonObject { ["value"] = array.DeepClone() });
+            return Ok(value.DeepClone());
+        }
+
+        private MtGraphEmulatorResponse ReplaceCollection(Store store, string property, string bodyProperty, string method, string id, string body)
+        {
+            if (method != "POST" && method != "PUT" && method != "PATCH") return MethodNotAllowed(method, store.Type.Path + "/" + id);
+            if (!(Parse(body) is JsonObject request) || !(request[bodyProperty] is JsonArray list)) return BadRequest("The request body has no " + bodyProperty + " array.");
+            if (!store.Type.ObjectChildren.ContainsKey(property))
+            {
+                // A list Graph returns inline (read with $expand, such as a compliance policy's scheduled actions).
+                store.Live[id][property] = Number(list.DeepClone());
+                return NoContent();
+            }
+            if (!store.Objects.TryGetValue(id, out var objects)) store.Objects[id] = objects = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+            objects[property] = Number(list.DeepClone());
             return NoContent();
         }
 

@@ -1,0 +1,55 @@
+{
+  "type": "intune/configuration-policy",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/configurationPolicies",
+  "itemPath": "/deviceManagement/configurationPolicies/{id}",
+  "operations": ["update", "create"],
+  "updateMethod": "PUT",
+  "permissions": ["DeviceManagementConfiguration.ReadWrite.All", "Group.Read.All"],
+  "readOnly": [
+    "id", "createdDateTime", "lastModifiedDateTime", "settingCount", "isAssigned", "priorityMetaData", "creationSource",
+    "templateReference.templateFamily", "templateReference.templateDisplayName", "templateReference.templateDisplayVersion",
+    "settings.id", "settings.settingDefinitions",
+    "assignments.id", "assignments.source", "assignments.sourceId", "assignments.intent"
+  ],
+  "createOnly": ["platforms", "technologies", "templateReference"],
+  "alwaysSend": ["platforms", "technologies", "templateReference"],
+  "serverDefaults": ["roleScopeTagIds", "templateReference"],
+  "unorderedArrays": ["roleScopeTagIds", "assignments"],
+  "naturalKey": ["name"],
+  "dependsOn": [
+    { "path": "$.assignments[*].target.groupId", "type": "entra/group" },
+    { "path": "$.assignments[*].target.deviceAndAppManagementAssignmentFilterId", "type": "intune/device-and-app-management-assignment-filter", "ignore": ["00000000-0000-0000-0000-000000000000"] }
+  ],
+  "collections": [
+    { "property": "assignments", "path": "/deviceManagement/configurationPolicies/{id}/assign", "bodyProperty": "assignments" }
+  ],
+  "risk": "medium",
+  "notes": "Settings catalog policies, endpoint security policies (antivirus, firewall, disk encryption, attack surface reduction, account protection, EDR, LAPS) and security baselines built on the settings catalog. An update replaces the policy with PUT, carrying its name, description, platform, technologies and every setting from the backup; a policy cannot change platform, technologies or template. Its assignments are written back as one list with POST {id}/assign. A deleted policy is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "nameProperty": "name",
+    "create": {
+      "name": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "platforms": "windows10",
+      "technologies": "mdm",
+      "settings": [
+        {
+          "@odata.type": "#microsoft.graph.deviceManagementConfigurationSetting",
+          "settingInstance": {
+            "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance",
+            "settingDefinitionId": "device_vendor_msft_policy_config_experience_allowcortana",
+            "choiceSettingValue": { "value": "device_vendor_msft_policy_config_experience_allowcortana_0", "children": [] }
+          }
+        }
+      ]
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "collection": {
+      "property": "assignments",
+      "item": { "target": { "@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": "{group}" } }
+    }
+  }
+}

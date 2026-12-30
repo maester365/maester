@@ -31,6 +31,7 @@
     )
 
     $prefix = [Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix
+    $nameProperty = if ($Recipe.Eval -and $Recipe.Eval.NameProperty) { [string]$Recipe.Eval.NameProperty } else { 'displayName' }
     $api = [string]$Recipe.ApiVersion
     $itemPath = $Recipe.PathFor($Key)
     $purgePath = if ($Recipe.Eval -and $Recipe.Eval.PurgePath) { $Recipe.Eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($Key)) } else { $null }
@@ -41,14 +42,14 @@
     # Just after a restore, a replica can still answer 404: read three times before taking the object as gone.
     $live = $null
     for ($attempt = 1; $attempt -le 3 -and -not $live; $attempt++) {
-        try { $live = Invoke-MtGraphTransport -Method GET -Uri "$api/$($itemPath.TrimStart('/'))?`$select=id,displayName" -OutputType PSObject } catch {
-            if ((Get-MtBackupGraphError -ErrorRecord $_).Status -ne 404) { $problems.Add("Could not read $($Recipe.Type) $Key`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
+        try { $live = Invoke-MtGraphTransport -Method GET -Uri "$api/$($itemPath.TrimStart('/'))?`$select=id,$nameProperty" -OutputType PSObject } catch {
+            if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $problems.Add("Could not read $($Recipe.Type) $Key`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
             if ($attempt -lt 3) { Start-Sleep -Seconds 2 }
         }
     }
     if ($live) {
-        if (-not ([string]$live.displayName).StartsWith($prefix, [System.StringComparison]::Ordinal)) {
-            throw "Refusing to delete $($Recipe.Type) $Key ('$($live.displayName)'): it is not a $prefix test object."
+        if (-not ([string]$live.$nameProperty).StartsWith($prefix, [System.StringComparison]::Ordinal)) {
+            throw "Refusing to delete $($Recipe.Type) $Key ('$($live.$nameProperty)'): it is not a $prefix test object."
         }
         if ($PSCmdlet.ShouldProcess("$($Recipe.Type) $Key", 'Delete test object')) {
             $response = Send-MtRestoreRequest -Method DELETE -Path $itemPath -ApiVersion $api
@@ -68,12 +69,12 @@
         $deleted = $null
         try { $deleted = Invoke-MtGraphTransport -Method GET -Uri "$api/$($purgePath.TrimStart('/'))" -OutputType PSObject } catch {
             $status = (Get-MtBackupGraphError -ErrorRecord $_).Status
-            if ($status -ne 404) { $problems.Add("Could not read the recycle bin entry $purgePath`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
+            if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $problems.Add("Could not read the recycle bin entry $purgePath`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
         }
         if ($deleted) {
             $absent = 0
-            if (-not ([string]$deleted.displayName).StartsWith($prefix, [System.StringComparison]::Ordinal)) {
-                throw "Refusing to empty $purgePath ('$($deleted.displayName)') from the recycle bin: it is not a $prefix test object."
+            if (-not ([string]$deleted.$nameProperty).StartsWith($prefix, [System.StringComparison]::Ordinal)) {
+                throw "Refusing to empty $purgePath ('$($deleted.$nameProperty)') from the recycle bin: it is not a $prefix test object."
             }
             if (-not $PSCmdlet.ShouldProcess($purgePath, 'Delete test object for good')) { return [string[]]$problems.ToArray() }
             $response = Send-MtRestoreRequest -Method DELETE -Path $purgePath -ApiVersion $api

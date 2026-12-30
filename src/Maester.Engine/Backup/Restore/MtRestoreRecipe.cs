@@ -73,6 +73,31 @@ namespace Maester.Engine.Backup.Restore
     }
 
     /// <summary>
+    /// A relationship written as a whole list in one request (an Intune policy's assignments, sent to <c>{id}/assign</c>):
+    /// the list in the backup replaces the list in the tenant when the two differ.
+    /// </summary>
+    public sealed class MtRestoreCollection
+    {
+        /// <summary>The property of the backed-up object that holds the list (a catalogue child read as objects).</summary>
+        public string Property { get; set; }
+
+        /// <summary>Path of the request that replaces the list, with <c>{id}</c> for the parent's key.</summary>
+        public string Path { get; set; }
+
+        /// <summary>HTTP method of the request: <c>POST</c> (default), <c>PUT</c> or <c>PATCH</c>.</summary>
+        public string Method { get; set; } = "POST";
+
+        /// <summary>The property of the request body that holds the list; defaults to <see cref="Property"/>.</summary>
+        public string BodyProperty { get; set; }
+
+        /// <summary>
+        /// True when a create must carry the list in its own body (a compliance policy's scheduled actions): a recreated
+        /// object gets the list with the POST, and only an update writes it with a request of its own.
+        /// </summary>
+        public bool CreateInBody { get; set; }
+    }
+
+    /// <summary>
     /// How objects of one catalogue type are restored: read from <c>recipe.json</c> under
     /// <c>powershell/assets/backup/restore/&lt;service&gt;/&lt;type&gt;/</c>. A recipe is data; the restore engine
     /// (<see cref="MtRestorePlanner"/>) does the work for every type the same way.
@@ -112,6 +137,12 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Properties (dotted paths) Graph sets itself: never sent, never compared.</summary>
         public string[] ReadOnly { get; set; } = Array.Empty<string>();
 
+        /// <summary>
+        /// HTTP method of an update: <c>PATCH</c> (default) sends the properties that differ; <c>PUT</c> sends the whole
+        /// object (a settings catalog policy with its settings), for APIs that replace the object on update.
+        /// </summary>
+        public string UpdateMethod { get; set; } = "PATCH";
+
         /// <summary>Top-level properties that can be set only on create: sent in a POST, never in a PATCH, still compared.</summary>
         public string[] CreateOnly { get; set; } = Array.Empty<string>();
 
@@ -132,6 +163,9 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>Relationships restored with a request per related object.</summary>
         public MtRestoreChild[] Children { get; set; } = Array.Empty<MtRestoreChild>();
+
+        /// <summary>Relationships written as a whole list in one request.</summary>
+        public MtRestoreCollection[] Collections { get; set; } = Array.Empty<MtRestoreCollection>();
 
         /// <summary>Property values that block a restore of the object.</summary>
         public MtRestoreBlockWhen[] BlockWhen { get; set; } = Array.Empty<MtRestoreBlockWhen>();
@@ -212,6 +246,8 @@ namespace Maester.Engine.Backup.Restore
             NaturalKey ??= Array.Empty<string>();
             DependsOn ??= Array.Empty<MtRestoreDependency>();
             Children ??= Array.Empty<MtRestoreChild>();
+            Collections ??= Array.Empty<MtRestoreCollection>();
+            UpdateMethod = string.IsNullOrWhiteSpace(UpdateMethod) ? "PATCH" : UpdateMethod.ToUpperInvariant();
             BlockWhen ??= Array.Empty<MtRestoreBlockWhen>();
             Notes ??= string.Empty;
 
@@ -250,6 +286,18 @@ namespace Maester.Engine.Backup.Restore
                 {
                     throw new FormatException(Type + ": every child needs property, addPath and addBody.");
                 }
+            }
+            if (UpdateMethod != "PATCH" && UpdateMethod != "PUT") throw new FormatException(Type + ": updateMethod must be PATCH or PUT.");
+            var listed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var c in Children) listed.Add(c.Property);
+            foreach (var c in Collections)
+            {
+                if (c == null || string.IsNullOrWhiteSpace(c.Property) || string.IsNullOrWhiteSpace(c.Path)) throw new FormatException(Type + ": every collection needs property and path.");
+                if (!c.Path.StartsWith("/", StringComparison.Ordinal) || c.Path.IndexOf("{id}", StringComparison.Ordinal) < 0) throw new FormatException(Type + ": collection " + c.Property + " path must start with / and hold {id}.");
+                c.Method = string.IsNullOrWhiteSpace(c.Method) ? "POST" : c.Method.ToUpperInvariant();
+                if (c.Method != "POST" && c.Method != "PUT" && c.Method != "PATCH") throw new FormatException(Type + ": collection " + c.Property + " method must be POST, PUT or PATCH.");
+                if (string.IsNullOrWhiteSpace(c.BodyProperty)) c.BodyProperty = c.Property;
+                if (!listed.Add(c.Property)) throw new FormatException(Type + ": " + c.Property + " is listed twice in children and collections.");
             }
             Eval?.Validate(this);
         }
