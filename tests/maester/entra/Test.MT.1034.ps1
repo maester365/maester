@@ -11,7 +11,7 @@
     [OutputType([pscustomobject])]
     param()
 
-    $emergencyAccessUsers = @(Get-MtUser -Count 5 -UserType 'EmergencyAccess' | Where-Object { $_ })
+    $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account (Get-MtSetting -Name EmergencyAccessAccounts) | Select-Object -First 5)
     for ($i = 0; $i -lt $emergencyAccessUsers.Count; $i++) {
         $user = $emergencyAccessUsers[$i]
         [pscustomobject]@{

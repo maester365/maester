@@ -12,7 +12,7 @@
     param()
 
     $regularUsers = @(Get-MtUser -Count 5 -UserType 'Member' | Where-Object { $_ })
-    $emergencyAccessUsers = @(Get-MtUser -Count 5 -UserType 'EmergencyAccess' | Where-Object { $_ })
+    $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account (Get-MtSetting -Name EmergencyAccessAccounts))
     $emergencyAccessIds = @($emergencyAccessUsers | ForEach-Object { $_.id })
     $regularUsers = @($regularUsers | Where-Object { $_.id -notin $emergencyAccessIds })
 

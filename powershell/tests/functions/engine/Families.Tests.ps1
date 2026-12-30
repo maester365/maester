@@ -115,7 +115,7 @@ Describe 'Built-in families' {
                 @{ id = '00000000-0000-0000-0000-0000000000b2'; userPrincipalName = 'breakglass2@contoso.com'; userType = 'EmergencyAccess' }
             )
             Mock -ModuleName Maester Get-MtUser { $script:members } -ParameterFilter { $UserType -eq 'Member' }
-            Mock -ModuleName Maester Get-MtUser { $script:emergency } -ParameterFilter { $UserType -eq 'EmergencyAccess' }
+            Mock -ModuleName Maester Get-MtEmergencyAccessUser { $script:emergency }
             Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $UserId -ne '00000000-0000-0000-0000-000000000002' }
             Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { if ($UserId -eq '00000000-0000-0000-0000-0000000000b2') { [pscustomobject]@{ id = 'p1'; displayName = 'Block all'; policyApplies = $true } } }
             $script:rows1033 = Invoke-Family 'MT.1033'
@@ -245,6 +245,7 @@ Describe 'Family instance sources that return nothing or fail' {
     ) {
         Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Graph is down' }
         Mock -ModuleName Maester Get-MtUser { throw 'Graph is down' }
+        Mock -ModuleName Maester Get-MtEmergencyAccessUser { throw 'Graph is down' }
         $driftRoot = Join-Path $TestDrive 'failing-drift'
         $null = New-Item -ItemType Directory -Path (Join-Path $driftRoot 'one') -Force
         Mock -ModuleName Maester Get-ChildItem { throw 'Disk is down' } -ParameterFilter { $LiteralPath -eq $driftRoot }
