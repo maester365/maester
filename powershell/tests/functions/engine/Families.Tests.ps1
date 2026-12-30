@@ -119,7 +119,7 @@ Describe 'Built-in families' {
             Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $UserId -ne '00000000-0000-0000-0000-000000000002' }
             Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { if ($UserId -eq '00000000-0000-0000-0000-0000000000b2') { [pscustomobject]@{ id = 'p1'; displayName = 'Block all'; policyApplies = $true } } }
             $script:rows1033 = Invoke-Family 'MT.1033'
-            $script:rows1034 = Invoke-Family 'MT.1034'
+            $script:rows1034 = Invoke-Family 'MT.1034' -Parameter @{ EmergencyAccessAccounts = @(@{ Id = '00000000-0000-0000-0000-0000000000b1'; Type = 'User' }) }
         }
 
         It 'Produces the 2.x MT.1033 instance IDs and titles (emergency access users excluded)' {
@@ -190,7 +190,10 @@ Describe 'Built-in families' {
             }
             $rows = Invoke-Family 'MT.1034' -Config $config
             $rows | Should -HaveCount 1
-            $rows[0].ReasonCode | Should -Be 'NoInstances'
+            $rows[0].Result | Should -Be 'Skipped'
+            $rows[0].ReasonCode | Should -Be 'TestSkipped'
+            $rows[0].ReasonDetail | Should -Match '^No emergency access accounts are configured'
+            $rows[0].ReasonDetail | Should -Match 'https://maester.dev/docs/configuration/emergency-access-accounts'
         }
     }
 
@@ -362,7 +365,7 @@ Describe 'Family instance sources that return nothing or fail' {
     }
 
     It '<Id> gives one NoInstances row on the parent ID when the source is empty' -ForEach @(
-        @{ Id = 'MT.1024' }, @{ Id = 'MT.1033' }, @{ Id = 'MT.1034' }, @{ Id = 'MT.1059' }, @{ Id = 'MT.1060' }
+        @{ Id = 'MT.1024' }, @{ Id = 'MT.1033' }, @{ Id = 'MT.1059' }, @{ Id = 'MT.1060' }
     ) {
         $saved = $env:MAESTER_FOLDER_DRIFT
         $env:MAESTER_FOLDER_DRIFT = $null
@@ -384,7 +387,9 @@ Describe 'Family instance sources that return nothing or fail' {
         Mock -ModuleName Maester Get-ChildItem { throw 'Disk is down' } -ParameterFilter { $LiteralPath -eq $driftRoot }
         $saved = $env:MAESTER_FOLDER_DRIFT
         $env:MAESTER_FOLDER_DRIFT = $driftRoot
-        try { $rows = Invoke-Family $Id } finally { $env:MAESTER_FOLDER_DRIFT = $saved }
+        # MT.1034 asks for the accounts only when some are configured.
+        $override = if ($Id -eq 'MT.1034') { @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' }) } } else { @{} }
+        try { $rows = Invoke-Family $Id -Parameter $override } finally { $env:MAESTER_FOLDER_DRIFT = $saved }
         $rows | Should -HaveCount 1
         $rows[0].Id | Should -Be $Id
         $rows[0].Result | Should -Be 'Error'

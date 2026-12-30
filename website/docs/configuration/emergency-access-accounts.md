@@ -160,6 +160,10 @@ The following Maester tests use the Emergency Access Accounts configuration:
 |---------|-------------|
 | MT.1005 | All Conditional Access policies exclude or explicitly include at least one emergency/break glass account or group |
 | MT.1024 | Entra recommendations should be completed |
+| MT.1029 | Stale accounts are not assigned to privileged roles |
+| MT.1030 | Eligible role assignments on Control Plane are in use by administrators |
+| MT.1031 | Privileged role on Control Plane are managed by PIM only |
+| MT.1032 | Limited number of Global Admins are assigned |
 | MT.1033 | Users should be blocked from using legacy authentication |
 | MT.1034 | Emergency access users should not be blocked |
 | MT.1111 | High privileged user should be linked to an identity |

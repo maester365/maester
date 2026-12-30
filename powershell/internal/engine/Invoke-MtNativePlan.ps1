@@ -449,7 +449,8 @@ function Expand-MtTestFamily {
     $empty = @{ Instances = @(); PlanRows = @{} }
     switch ([string]$source.Status) {
         'Completed' { $instances = @($source.Output | Where-Object { $null -ne $_ }) }
-        'Skipped' { return [pscustomobject]($empty + @{ Rows = @(& $parentRow 'Skipped' 'TestSkipped' $source.Reason) }) }
+        # Add-MtTestResultDetail puts 'Skipped: ' before the reason, and the report says so again.
+        'Skipped' { return [pscustomobject]($empty + @{ Rows = @(& $parentRow 'Skipped' 'TestSkipped' ([string]$source.Reason -replace '^Skipped: ')) }) }
         'Timeout' {
             return [pscustomobject]($empty + @{ Rows = @(& $parentRow 'Error' 'InstanceSourceFailed' "The instance source $($test.InstanceSource) did not finish within $($PlanRow.TimeoutSeconds) seconds.") })
         }

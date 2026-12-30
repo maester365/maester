@@ -5,13 +5,23 @@
 
     .DESCRIPTION
     Instance source of the MT.1034 family. The suffix is the account's position in the list (MT.1034.0 to
-    MT.1034.4) and the title names the account, as the Maester 2.x rows did.
+    MT.1034.4) and the title names the account, as the Maester 2.x rows did. Skips the family with a link to
+    the guide when no accounts are configured.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [object[]] $EmergencyAccessAccounts = @()
     )
+
+    if (@($EmergencyAccessAccounts | Where-Object { $_ }).Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason (
+            'No emergency access accounts are configured in the EmergencyAccessAccounts setting. See ' +
+            '[Emergency access accounts](https://maester.dev/docs/configuration/emergency-access-accounts) ' +
+            'to add them.'
+        )
+        return
+    }
 
     $emergencyAccessUsers = @(Get-MtEmergencyAccessUser -Account $EmergencyAccessAccounts | Select-Object -First 5)
     for ($i = 0; $i -lt $emergencyAccessUsers.Count; $i++) {

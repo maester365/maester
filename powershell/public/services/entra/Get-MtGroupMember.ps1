@@ -17,6 +17,7 @@
     https://maester.dev/docs/commands/Get-MtGroupMember
     #>
   [CmdletBinding()]
+  [OutputType([object[]])]
   param(
     # ID for the Entra group to return members for.
     [Parameter(Position = 0, mandatory = $true)]
