@@ -87,12 +87,14 @@
                     for ($i = 0; $i -lt $list.Count; $i++) { $rows.Add([System.Text.Json.Nodes.JsonNode]::Parse($list[$i].ToJsonString())) }
                 }
             }
-            if ($Endpoint -eq 'teams' -and $Command -like 'Get-*' -and $table['Identity']) {
-                # Teams reads every policy of the type: keep the one asked for (Tag:Sales or Sales), or say 404.
+            if ($Endpoint -in 'teams', 'sharepoint' -and $Command -like 'Get-*' -and $table['Identity']) {
+                # Teams and SharePoint read every object of the type: keep the one asked for (a Teams policy as Tag:Sales or
+                # Sales, a SharePoint theme by its Name), or say 404.
                 $wanted = ([string]$table['Identity']) -replace '^Tag:', ''
+                $idProperty = if ($Endpoint -eq 'teams') { 'Identity' } else { 'Name' }
                 $kept = [System.Text.Json.Nodes.JsonArray]::new()
                 for ($i = 0; $i -lt $rows.Count; $i++) {
-                    $id = [string]$rows[$i]['Identity']
+                    $id = [string]$rows[$i][$idProperty]
                     if (($id -replace '^Tag:', '') -eq $wanted) { $kept.Add([System.Text.Json.Nodes.JsonNode]::Parse($rows[$i].ToJsonString())) }
                 }
                 if ($kept.Count -eq 0) {

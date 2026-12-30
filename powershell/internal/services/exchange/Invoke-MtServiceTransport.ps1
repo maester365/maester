@@ -56,11 +56,24 @@
             $body = $writeBody | ConvertTo-Json -Depth 20 -Compress
         }
     } elseif ($Connection.Service -eq 'SharePointOnline') {
-        # A restore also writes the tenant settings: Set-PnPTenant and Set-SPOTenant patch the object their Get- reads.
+        # A restore also writes: Set-PnPTenant and Set-SPOTenant patch the object their Get- reads, and a tenant theme is
+        # added, updated and deleted with the theme manager, as PnP.PowerShell does.
         $verb, $noun = $Command -split '-', 2
         $method = 'Get'
         $body = $null
-        if ($verb -eq 'Set' -and $noun -in 'PnPTenant', 'SPOTenant') {
+        $spoConvert = $null
+        if ($noun -in 'PnPTenantTheme', 'SPOTheme' -and $verb -in 'New', 'Set', 'Remove') {
+            $themeName = [string]$Parameters['Name']
+            if ([string]::IsNullOrWhiteSpace($themeName)) { throw "$Command needs -Name." }
+            $method = 'Post'
+            $action = @{ New = 'AddTenantTheme'; Set = 'UpdateTenantTheme'; Remove = 'DeleteTenantTheme' }[$verb]
+            $path = "_api/thememanager/$action"
+            $writeBody = @{ name = $themeName }
+            if ($verb -ne 'Remove') {
+                $writeBody['themeJson'] = (@{ palette = $Parameters['Palette']; isInverted = [bool]$Parameters['IsInverted'] } | ConvertTo-Json -Depth 10 -Compress)
+            }
+            $body = $writeBody | ConvertTo-Json -Depth 10 -Compress
+        } elseif ($verb -eq 'Set' -and $noun -in 'PnPTenant', 'SPOTenant') {
             $method = 'Patch'
             $writeBody = @{}
             foreach ($k in $Parameters.Keys) { $writeBody[$k] = $Parameters[$k] }
@@ -72,6 +85,25 @@
             $path = $null
         }
         if (-not $path) { throw "$Command has no REST form that Maester knows." }
+        if ($path -like 'POST *') {
+            $method = 'Post'
+            $path = $path.Substring(5)
+            $body = '{}'
+        }
+        if ($verb -eq 'Get' -and $noun -in 'PnPTenantTheme', 'SPOTheme') {
+            # The theme manager lists themes as themePreviews, each with its theme as JSON text (null when there are
+            # none): rows as PnP.PowerShell returns them, Name, Palette and IsInverted.
+            $spoConvert = {
+                param([string] $Text)
+                $rows = [System.Collections.Generic.List[object]]::new()
+                $answer = $Text | ConvertFrom-Json -AsHashtable -Depth 20
+                foreach ($preview in @($answer['themePreviews'] | Where-Object { $_ })) {
+                    $theme = if ($preview['themeJson']) { [string]$preview['themeJson'] | ConvertFrom-Json -AsHashtable -Depth 20 } else { @{} }
+                    $rows.Add([ordered]@{ Name = [string]$preview['name']; Palette = $theme['palette']; IsInverted = [bool]$theme['isInverted'] })
+                }
+                ConvertTo-Json -InputObject @{ value = $rows.ToArray() } -Depth 20 -Compress
+            }
+        }
         $eventService = 'SharePoint'
         $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json;odata=nometadata' }
         $uri = '{0}/{1}' -f $authority, $path
@@ -145,6 +177,7 @@
                 $uri = $null
                 continue
             }
+            if ($Connection.Service -eq 'SharePointOnline' -and $spoConvert) { $content = & $spoConvert $content }
             $pages.Add($content)
 
             # Only the top-level @odata.nextLink matters, however deep the rows are. Teams answers with a bare

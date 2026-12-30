@@ -1,0 +1,18 @@
+{
+  "objects": [
+    {
+      "type": "sharepoint/theme",
+      "key": "Contoso restore eval theme",
+      "object": {
+        "Name": "Contoso restore eval theme",
+        "Palette": {
+          "themePrimary": "#0078d4",
+          "neutralPrimary": "#323130",
+          "white": "#ffffff"
+        },
+        "IsInverted": false
+      }
+    }
+  ],
+  "deleted": []
+}

@@ -696,7 +696,9 @@ namespace Maester.Engine.Backup.Restore
                     default: return MethodNotAllowed("CMDLET " + verb, path);
                 }
             }
-            string identity = parameters[store.Type.IdentityParameter ?? "Identity"] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs : null;
+            // A read names the object with -Identity; a write with the recipe's identity parameter (a SharePoint theme's -Name).
+            string identity = parameters[store.Type.IdentityParameter ?? "Identity"] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs
+                : verb == "GET" && parameters["Identity"] is JsonValue gv && gv.TryGetValue(out string gvs) ? gvs : null;
             string found = identity == null ? null : FindCmdletKey(store, identity);
             switch (verb)
             {
