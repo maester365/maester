@@ -483,6 +483,8 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         $check.Invoke($null, @($recipe, $request)) | Should -BeTrue
         $request.Body = '{"SharingCapability":1,"IPAddressAllowList":"203.0.113.0/24"}'
         $check.Invoke($null, @($recipe, $request)) | Should -BeFalse
+        $request.Body = '{"SharingCapability":1,"SharingCapability":2}'
+        $check.Invoke($null, @($recipe, $request)) | Should -BeFalse
     }
 
     It 'refuses an id segment that decodes to a dot segment' {

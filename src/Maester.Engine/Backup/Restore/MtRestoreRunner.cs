@@ -316,7 +316,7 @@ namespace Maester.Engine.Backup.Restore
                     // site design's Id), which the New- answer holds.
                     newKey = !recipe.IsCmdlet ? ReadId(response.Body)
                         : string.Equals(recipe.IdentityParameter, recipe.NameParameter, StringComparison.Ordinal) || recipe.IdentityParameter == "Identity" ? NameSent(recipe, request.Body)
-                        : ReadCmdletRow(response.Body, recipe.IdentityParameter) ?? NameSent(recipe, request.Body);
+                        : ReadCmdletRow(response.Body, recipe.IdentityParameter);
                     if (!KeyOk(step.Type, newKey))
                     {
                         Fail(step, r, "The create succeeded but its response holds no id, so later steps cannot refer to it.", request.Method + " " + path, response.Status, response.Body);
@@ -501,13 +501,18 @@ namespace Maester.Engine.Backup.Restore
             try { body = string.IsNullOrEmpty(request.Body) ? null : JsonNode.Parse(request.Body) as JsonObject; }
             catch (System.Text.Json.JsonException) { return false; }
             if (body == null) return string.IsNullOrEmpty(request.Body);
-            foreach (var p in body)
+            try
             {
-                if (Array.IndexOf(recipe.Writable, p.Key) >= 0) continue;
-                if (string.Equals(p.Key, recipe.IdentityParameter, StringComparison.Ordinal) || string.Equals(p.Key, recipe.NameParameter, StringComparison.Ordinal)) continue;
-                if (recipe.State != null && string.Equals(p.Key, recipe.State.CreateParameter, StringComparison.Ordinal)) continue;
-                return false;
+                foreach (var p in body)
+                {
+                    if (Array.IndexOf(recipe.Writable, p.Key) >= 0) continue;
+                    if (string.Equals(p.Key, recipe.IdentityParameter, StringComparison.Ordinal) || string.Equals(p.Key, recipe.NameParameter, StringComparison.Ordinal)) continue;
+                    if (recipe.State != null && string.Equals(p.Key, recipe.State.CreateParameter, StringComparison.Ordinal)) continue;
+                    return false;
+                }
             }
+            // A body that names one parameter twice is refused like any other the recipe never writes.
+            catch (ArgumentException) { return false; }
             return true;
         }
 

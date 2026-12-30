@@ -1,0 +1,19 @@
+{
+  "name": "r2-web-template",
+  "eval": "R2",
+  "description": "Only the base template changed: the update sends WebTemplate, which UpdateSiteDesign accepts.",
+  "source": "Hand-written from live-r2-one-property.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "sharepoint/site-design",
+      "key": "fa4efa4e-0000-4000-8000-000000000101"
+    }
+  ],
+  "apply": true
+}
