@@ -86,7 +86,7 @@ function Test-MtCaGap {
     A filter includes or excludes by rule, so an excluding filter's fallback is confirmed only when another enabled
     policy includes the same kind of filter with the same rule. Other excluding filters are listed for review. When
     they are the only open item, the result is marked Investigate and the function returns $null, so NUnit/JUnit
-    exports ignore it instead of reporting a pass.
+    exports ignore it instead of reporting a pass. A filter whose rule is in ExcludedFilterRules is skipped.
 
     .Example
     Test-MtCaGap
@@ -115,7 +115,10 @@ function Test-MtCaGap {
         # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting. Their
         # exclusions need no fallback.
         [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
-        [object[]] $EmergencyAccessAccounts = @()
+        [object[]] $EmergencyAccessAccounts = @(),
+
+        # Filter rules an administrator has reviewed and wants this check to ignore, written as in the policy.
+        [string[]] $ExcludedFilterRules = @()
     )
 
     $result = $false
@@ -331,6 +334,11 @@ function Test-MtCaGap {
             [string]::IsNullOrWhiteSpace($filter.Rule) -or $filter.Mode -ne 'exclude' -or
             @($includedFilters | Where-Object { $_.Kind -eq $filter.Kind -and [string]::Equals($_.Rule, $filter.Rule, [System.StringComparison]::Ordinal) }).Count -eq 0
         })
+    # Reviewed rules are compared the same way, so a rule that changes is listed again. Blank entries are left out: a
+    # rule that could not be read is never skipped.
+    $skippedRules = [System.Collections.Generic.HashSet[string]]::new([string[]]@($ExcludedFilterRules | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }), [System.StringComparer]::Ordinal)
+    $skippedRules.IntersectWith([string[]]@($unconfirmedFilters | ForEach-Object { $_.Rule }))
+    [System.Collections.ArrayList]$unconfirmedFilters = @($unconfirmedFilters | Where-Object { -not $skippedRules.Contains($_.Rule) })
     Write-Verbose 'Finished searching for gaps in policies.'
 
     # Emergency access accounts and groups are meant to be excluded without a fallback (issue 3024).
@@ -490,20 +498,22 @@ function Test-MtCaGap {
     # Filters are listed for review, not counted as gaps: two rules can match the same objects without being written
     # the same way. When nothing else is missing a fallback, the result needs a person to look at it.
     $needsReview = $result -and $unconfirmedFilters.Count -gt 0
+    if ($result -and ($needsReview -or $skippedRules.Count -gt 0)) {
+        $testResult = 'All excluded objects that can be compared seem to have a fallback in other policies.'
+    }
     if ($unconfirmedFilters.Count -gt 0) {
-        if ($needsReview) {
-            $testResult = 'All excluded objects that can be compared seem to have a fallback in other policies.'
-        }
-        $testResult += "`n`nA fallback could not be confirmed for the following filters. A fallback is confirmed only when another enabled policy includes the same kind of filter with the same rule. Review each one:`n`n"
+        # A rule that could not be read has nothing to copy.
+        $reviewText = if (@($unconfirmedFilters | Where-Object { -not [string]::IsNullOrWhiteSpace($_.Rule) }).Count -gt 0) { 'Review each one. To skip a rule you have reviewed, copy it with its quotes into the `ExcludedFilterRules` parameter:' } else { 'Review each one:' }
+        $testResult += "`n`nA fallback could not be confirmed for the following filters. A fallback is confirmed only when another enabled policy includes the same kind of filter with the same rule. $reviewText`n`n"
         # One entry per kind, rule and whether the mode could be read, with every policy that uses it. The key is
         # ordinal, like the comparison, so two rules that only look the same stay apart.
         $listedFilters = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
         foreach ($filter in $unconfirmedFilters) {
             $key = "$($filter.Kind)`n$($filter.Mode -eq 'exclude')`n$($filter.Rule)"
             if (-not $listedFilters.Contains($key)) {
-                # A rule can hold line breaks. It is listed on one line, with the spacing inside it as written.
-                $rule = ($filter.Rule -replace '\s*[\r\n\u000B\u000C\u0085\u2028\u2029]+\s*', ' ').Trim()
-                $text = if (-not $rule) { '(the rule could not be read)' } elseif ($filter.Mode -ne 'exclude') { "$rule (the mode could not be read)" } else { $rule }
+                # A rule is listed as a JSON string: on one line, exactly as written, and ready to copy into the config.
+                $rule = ConvertTo-Json -InputObject $filter.Rule
+                $text = if ([string]::IsNullOrWhiteSpace($filter.Rule)) { '(the rule could not be read)' } elseif ($filter.Mode -ne 'exclude') { "$rule (the mode could not be read)" } else { $rule }
                 $listedFilters[$key] = [PSCustomObject]@{ Line = "$($filter.Kind): $text"; Excludes = ($filter.Mode -eq 'exclude'); Policies = [System.Collections.ArrayList]@() }
             }
             $listedFilters[$key].Policies.Add($filter.PolicyName) | Out-Null
@@ -522,6 +532,9 @@ function Test-MtCaGap {
     }
     if (@($skippedEmergencyAccess).Count -gt 0) {
         $testResult += "`n`n$(@($skippedEmergencyAccess | Select-Object -Unique).Count) excluded object(s) are configured emergency access accounts or groups, which need no fallback, so they were skipped."
+    }
+    if ($skippedRules.Count -gt 0) {
+        $testResult += "`n`n$($skippedRules.Count) filter rule(s) are in the ``ExcludedFilterRules`` parameter, so they were skipped."
     }
     if ($needsReview) {
         Add-MtTestResultDetail -Description $testDescription -Result $testResult -Investigate

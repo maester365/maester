@@ -16,6 +16,27 @@ enabled policy has the same kind of filter in include mode with the same rule te
 and does not work out what a rule matches, so two rules that are written differently never count as the same. Every
 other excluding filter is listed for review, and the result is Investigate when such filters are the only open item.
 
+A filter can exclude objects on purpose, for example Teams phones or admin workstations. Once you have reviewed its
+rule, add the rule to `ExcludedFilterRules` in `maester-config.json`, and the check skips it in every policy and every
+kind of filter. The result lists each rule the way the config needs it, so copy it with its quotes:
+
+```json
+{
+  "TestSettings": [
+    {
+      "Id": "MT.1036",
+      "Parameters": {
+        "ExcludedFilterRules": [
+          "device.extensionAttribute2 -eq \"TeamsPhoneDevice\""
+        ]
+      }
+    }
+  ]
+}
+```
+
+A rule is skipped only when it matches character by character. If it changes in the policy, it is listed again.
+
 Device states, a condition Microsoft deprecated in favor of the filter for devices, are not checked.
 
 Three kinds of exclusion need no fallback and are skipped:
@@ -37,7 +58,7 @@ If it is an emergency access account or group, add it to the `EmergencyAccessAcc
 For each filter listed, check that another enabled policy protects what its rule matches. The check confirms a fallback
 only when an enabled policy has the same kind of filter in include mode with the same rule. A filter in include mode
 limits its policy to what the rule matches, so add it to a policy meant for those objects only, not to a broader policy.
-Or remove the excluding filter.
+Or remove the excluding filter. If the exclusion is intended, add its rule to `ExcludedFilterRules`.
 
 <!--- Results --->
 %TestResult%

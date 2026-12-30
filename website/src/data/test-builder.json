@@ -21193,6 +21193,11 @@
       "tests": 1
     },
     {
+      "name": "ExcludedFilterRules",
+      "type": "string[]",
+      "tests": 1
+    },
+    {
       "name": "ExcludedPolicies",
       "type": "string[]",
       "tests": 1
