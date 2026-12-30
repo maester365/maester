@@ -88,6 +88,9 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>For a cmdlet type: the property that holds an object's key (Identity).</summary>
         public string KeyProperty { get; set; } = "Identity";
 
+        /// <summary>For a cmdlet type: the parameter Get-, Set- and Remove- name their object with (Identity).</summary>
+        public string IdentityParameter { get; set; } = "Identity";
+
         /// <summary>For a cmdlet type: the property that holds its name (Name), which New- sets and -Identity also matches.</summary>
         public string NameProperty { get; set; } = "Name";
 
@@ -677,7 +680,7 @@ namespace Maester.Engine.Backup.Restore
             catch (System.Text.Json.JsonException) { parameters = null; }
             if (parameters == null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("BadRequest", "The parameters are not a JSON object.") };
             string verb = m.Groups["verb"].Value.ToUpperInvariant();
-            string identity = parameters[store.Type.KeyProperty] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs : null;
+            string identity = parameters[store.Type.IdentityParameter ?? "Identity"] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs : null;
             string found = identity == null ? null : FindCmdletKey(store, identity);
             switch (verb)
             {
@@ -689,7 +692,7 @@ namespace Maester.Engine.Backup.Restore
                     if (found == null) return CmdletNotFound(identity ?? "(no identity)");
                     foreach (var p in parameters)
                     {
-                        if (string.Equals(p.Key, store.Type.KeyProperty, StringComparison.Ordinal)) continue;
+                        if (string.Equals(p.Key, store.Type.IdentityParameter ?? "Identity", StringComparison.Ordinal)) continue;
                         store.Live[found][p.Key] = p.Value?.DeepClone();
                     }
                     return NoContent();

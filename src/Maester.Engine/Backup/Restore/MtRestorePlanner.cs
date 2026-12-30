@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -444,7 +445,30 @@ namespace Maester.Engine.Backup.Restore
             }
             if (recipe.IsCmdlet && !string.IsNullOrEmpty(name) && !body.ContainsKey(recipe.NameParameter)) body[recipe.NameParameter] = name;
             var omitted = Omit(recipe, body);
-            create.Requests = new[] { new MtRestoreRequest { Method = recipe.CreateMethod, Path = recipe.ListPath, Body = body.ToJsonString() } };
+            var requests = new List<MtRestoreRequest>();
+            if (recipe.IsCmdlet && recipe.CreateParameters.Length > 0)
+            {
+                // New- takes fewer parameters than Set-: create with those, then set the rest on the new object.
+                var rest = new JsonObject();
+                foreach (var p in body.ToList())
+                {
+                    if (string.Equals(p.Key, recipe.NameParameter, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (recipe.CreateParameters.Any(c => string.Equals(c, p.Key, StringComparison.OrdinalIgnoreCase))) continue;
+                    body.Remove(p.Key);
+                    if (Array.IndexOf(recipe.CreateOnly, p.Key) < 0) rest[p.Key] = p.Value;
+                }
+                requests.Add(new MtRestoreRequest { Method = recipe.CreateMethod, Path = recipe.ListPath, Body = body.ToJsonString() });
+                if (rest.Count > 0 && body[recipe.NameParameter] is JsonValue nv && nv.TryGetValue(out string sentName))
+                {
+                    rest[recipe.IdentityParameter] = sentName;
+                    requests.Add(new MtRestoreRequest { Method = recipe.UpdateMethod, Path = recipe.ItemPath, Body = rest.ToJsonString() });
+                }
+            }
+            else
+            {
+                requests.Add(new MtRestoreRequest { Method = recipe.CreateMethod, Path = recipe.ListPath, Body = body.ToJsonString() });
+            }
+            create.Requests = requests.ToArray();
             create.LiveKey = null;
             if (recipe.Risk == "high") omitted.Insert(0, "High-risk type: review the body before running; it is created in the state it had in the backup.");
             if (omitted.Count > 0) create.Warnings = omitted.ToArray();

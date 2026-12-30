@@ -147,6 +147,7 @@ the same REST API Maester reads them with, so no PowerShell module is needed. A 
 | `commands` | The cmdlets that `get`, `update`, `create` and `remove` the object, such as `Set-HostedContentFilterPolicy`. |
 | `identityParameter`, `nameParameter` | The parameter that names the object in an update (default `Identity`) and in a create (default `Name`). A new object is known by its name. |
 | `writable` | The update cmdlet's parameters. Only these properties are compared and written; everything else the read returns is ignored. |
+| `createParameters` | The parameters the create cmdlet takes, when it takes fewer than the update cmdlet (`New-RemoteDomain` takes only `Name` and `DomainName`). A recreate sends these to `New-`, then the rest to `Set-` on the new object. |
 | `omitWhen` | A property value the create or update cmdlet refuses, with the reason, such as an anti-spam policy's `IntraOrgFilterState` of `Default`. The value is left out of the write and is not reported as a difference. Values are JSON-encoded, like `blockWhen`. |
 
 `permissions` names the role the app needs, such as `Exchange.ManageAsApp`. Children, collections and undelete are

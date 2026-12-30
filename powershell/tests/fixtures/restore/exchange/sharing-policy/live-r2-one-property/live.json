@@ -1,0 +1,38 @@
+{
+  "objects": [
+    {
+      "type": "exchange/sharing-policy",
+      "key": "Contoso restore eval sharing-policy",
+      "object": {
+        "Domains": [
+          "Contoso restore eval sharing-policy.example:CalendarSharingFreeBusyDetail"
+        ],
+        "Enabled": false,
+        "Default": false,
+        "AdminDisplayName": "",
+        "ExchangeVersion": "0.10 (14.0.100.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval sharing-policy",
+        "DistinguishedName": "CN=Contoso restore eval sharing-policy,CN=Federation,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+        "Identity": "Contoso restore eval sharing-policy",
+        "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Sharing-Policy",
+        "ObjectClass": [
+          "top",
+          "msExchSharingPolicy"
+        ],
+        "WhenChanged": "2026-12-30T07:52:35+00:00",
+        "WhenCreated": "2026-12-30T07:52:27+00:00",
+        "WhenChangedUTC": "2026-12-30T07:52:35Z",
+        "WhenCreatedUTC": "2026-12-30T07:52:27Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+        "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+        "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+        "Id": "Contoso restore eval sharing-policy",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+        "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE",
+        "IsValid": true
+      }
+    }
+  ],
+  "deleted": []
+}

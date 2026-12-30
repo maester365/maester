@@ -1,0 +1,14 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/New-SharingPolicy",
+    "status": 200,
+    "body": {
+      "Domains": [
+        "Contoso restore eval sharing-policy.example:CalendarSharingFreeBusySimple"
+      ],
+      "Enabled": false,
+      "Name": "Contoso restore eval sharing-policy"
+    }
+  }
+]
