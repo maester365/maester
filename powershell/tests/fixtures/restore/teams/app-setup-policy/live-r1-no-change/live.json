@@ -1,0 +1,114 @@
+{
+  "objects": [
+    {
+      "type": "teams/app-setup-policy",
+      "key": "Tag:Contoso restore eval app-setup-policy",
+      "object": {
+        "AppPresetList": [],
+        "PinnedAppBarApps": [
+          {
+            "Id": "fa4efa4e-0000-4000-8000-000000000101",
+            "Order": 1
+          },
+          {
+            "Id": "fa4efa4e-0000-4000-8000-000000000102",
+            "Order": 2
+          },
+          {
+            "Id": "fa4efa4e-0000-4000-8000-000000000103",
+            "Order": 3
+          },
+          {
+            "Id": "fa4efa4e-0000-4000-8000-000000000104",
+            "Order": 4
+          },
+          {
+            "Id": "fa4efa4e-0000-4000-8000-000000000105",
+            "Order": 5
+          },
+          {
+            "Id": "fa4efa4e-0000-4000-8000-000000000106",
+            "Order": 6
+          }
+        ],
+        "PinnedMessageBarApps": [],
+        "AppPresetMeetingList": [],
+        "AdditionalCustomizationApps": [],
+        "PinnedCallingBarApps": [],
+        "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "AllowSideLoading": true,
+        "AllowUserPinning": true,
+        "Key": {
+          "ScopeClass": "Tag",
+          "SchemaId": {
+            "XName": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsAppSetupPolicy"
+            }
+          },
+          "AuthorityId": {
+            "Class": "Tenant",
+            "InstanceId": "fa4efa4e-0000-4000-8000-000000000000",
+            "XmlRoot": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AuthorityId"
+            }
+          },
+          "DefaultXml": {
+            "SchemaId": {
+              "XName": {
+                "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsAppSetupPolicy"
+              }
+            },
+            "Data": {
+              "TeamsAppSetupPolicy": {
+                "@xmlns": "urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017",
+                "AppPresetList": null,
+                "PinnedAppBarApps": {
+                  "PinnedApp": [
+                    {
+                      "@Id": "fa4efa4e-0000-4000-8000-000000000101",
+                      "@Order": "1"
+                    },
+                    {
+                      "@Id": "fa4efa4e-0000-4000-8000-000000000102",
+                      "@Order": "2"
+                    },
+                    {
+                      "@Id": "fa4efa4e-0000-4000-8000-000000000103",
+                      "@Order": "3"
+                    },
+                    {
+                      "@Id": "fa4efa4e-0000-4000-8000-000000000104",
+                      "@Order": "4"
+                    },
+                    {
+                      "@Id": "fa4efa4e-0000-4000-8000-000000000105",
+                      "@Order": "5"
+                    },
+                    {
+                      "@Id": "fa4efa4e-0000-4000-8000-000000000106",
+                      "@Order": "6"
+                    }
+                  ],
+                  "#comment": []
+                },
+                "PinnedMessageBarApps": null
+              }
+            },
+            "ConfigObject": null,
+            "Signature": "00000000-0000-0000-0000-000000000000",
+            "IsModified": true
+          },
+          "XmlRoot": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AnchoredXmlKey"
+          }
+        },
+        "Identity": "Tag:Contoso restore eval app-setup-policy",
+        "ConfigMetadata": {
+          "Authority": "Tenant"
+        },
+        "ConfigId": "fa4efa4eConfigId"
+      }
+    }
+  ],
+  "deleted": []
+}

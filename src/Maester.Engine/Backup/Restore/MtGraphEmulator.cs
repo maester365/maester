@@ -734,6 +734,8 @@ namespace Maester.Engine.Backup.Restore
         private static string FindCmdletKey(Store store, string identity)
         {
             if (store.Live.ContainsKey(identity)) return store.Live.Keys.First(k => string.Equals(k, identity, StringComparison.OrdinalIgnoreCase));
+            // A Teams policy reads as Tag:Sales and is named Sales in a write.
+            if (store.Live.ContainsKey("Tag:" + identity)) return store.Live.Keys.First(k => string.Equals(k, "Tag:" + identity, StringComparison.OrdinalIgnoreCase));
             foreach (var p in store.Live)
             {
                 if (p.Value[store.Type.NameProperty] is JsonValue v && v.TryGetValue(out string n) && string.Equals(n, identity, StringComparison.OrdinalIgnoreCase)) return p.Key;

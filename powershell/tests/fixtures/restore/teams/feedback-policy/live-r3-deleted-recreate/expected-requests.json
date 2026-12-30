@@ -1,0 +1,15 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsFeedbackPolicy",
+    "status": 200,
+    "body": {
+      "AllowEmailCollection": false,
+      "AllowLogCollection": false,
+      "AllowScreenshotCollection": false,
+      "ReceiveSurveysMode": "EnabledUserOverride",
+      "UserInitiatedMode": "Enabled",
+      "Identity": "Tag:Contoso restore eval feedback-policy"
+    }
+  }
+]

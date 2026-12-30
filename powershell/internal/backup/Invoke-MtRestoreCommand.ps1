@@ -24,7 +24,7 @@
     param(
         # exchange or compliance.
         [Parameter(Mandatory)]
-        [ValidateSet('exchange', 'compliance')]
+        [ValidateSet('exchange', 'compliance', 'teams')]
         [string] $Endpoint,
 
         # The cmdlet, such as Set-HostedContentFilterPolicy.
@@ -52,7 +52,7 @@
         return $response
     }
 
-    $service = if ($Endpoint -eq 'exchange') { 'ExchangeOnline' } else { 'SecurityCompliance' }
+    $service = switch ($Endpoint) { 'exchange' { 'ExchangeOnline' } 'teams' { 'Teams' } default { 'SecurityCompliance' } }
     $connection = Get-MtServiceConnection -Service $service
     if (-not $connection) {
         $response.Status = 401
@@ -76,9 +76,26 @@
                 # Assigned directly, never from an if expression, which would unroll the array.
                 $list = $null
                 if ($document -is [System.Text.Json.Nodes.JsonObject] -and $document.ContainsKey('value')) { $list = $document['value'] }
+                # Teams answers with a bare array of every policy of the type.
+                if ($document -is [System.Text.Json.Nodes.JsonArray]) { $list = $document }
                 if ($list -is [System.Text.Json.Nodes.JsonArray]) {
                     for ($i = 0; $i -lt $list.Count; $i++) { $rows.Add([System.Text.Json.Nodes.JsonNode]::Parse($list[$i].ToJsonString())) }
                 }
+            }
+            if ($Endpoint -eq 'teams' -and $Command -like 'Get-*' -and $table['Identity']) {
+                # Teams reads every policy of the type: keep the one asked for (Tag:Sales or Sales), or say 404.
+                $wanted = ([string]$table['Identity']) -replace '^Tag:', ''
+                $kept = [System.Text.Json.Nodes.JsonArray]::new()
+                for ($i = 0; $i -lt $rows.Count; $i++) {
+                    $id = [string]$rows[$i]['Identity']
+                    if (($id -replace '^Tag:', '') -eq $wanted) { $kept.Add([System.Text.Json.Nodes.JsonNode]::Parse($rows[$i].ToJsonString())) }
+                }
+                if ($kept.Count -eq 0) {
+                    $response.Status = 404
+                    $response.Body = (@{ error = @{ code = 'NotFound'; message = "The $Command policy $($table['Identity']) couldn't be found." } } | ConvertTo-Json -Compress)
+                    return $response
+                }
+                $rows = $kept
             }
             $body = [System.Text.Json.Nodes.JsonObject]::new()
             $body.Add('value', $rows)

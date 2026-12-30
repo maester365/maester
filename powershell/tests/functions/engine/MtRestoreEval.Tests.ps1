@@ -138,6 +138,10 @@ Describe 'MtRestoreEvalSanitizer' {
         @($s.Leftovers('MWHP123A04DC001.NAMP123A004.PROD.OUTLOOK.COM')).Count | Should -Be 1
     }
 
+    It 'replaces a Teams policy''s ConfigId' {
+        $s.Sanitize('{"ConfigId":"rFtt62tv72PrEiFz85","Identity":"Tag:x"}') | Should -Be '{"ConfigId":"fa4efa4eConfigId","Identity":"Tag:x"}'
+    }
+
     It 'keeps the shape of an id that is not a GUID' {
         $copy = $s.Copy()
         $copy.IdFor('3') | Should -Be '3'

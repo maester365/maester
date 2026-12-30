@@ -1,0 +1,27 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsChannelsPolicy",
+    "status": 200,
+    "body": {
+      "AllowChannelSharingToExternalUser": true,
+      "AllowOrgWideTeamCreation": true,
+      "AllowPrivateChannelCreation": true,
+      "AllowSharedChannelCreation": true,
+      "AllowUserToParticipateInExternalSharedChannel": true,
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "EnablePrivateTeamDiscovery": false,
+      "ThreadedChannelCreation": "Enabled",
+      "Identity": "Tag:Contoso restore eval channels-policy"
+    }
+  },
+  {
+    "method": "CMDLET",
+    "path": "/teams/Set-CsTeamsChannelsPolicy",
+    "status": 204,
+    "body": {
+      "AllowPrivateTeamDiscovery": true,
+      "Identity": "Tag:Contoso restore eval channels-policy"
+    }
+  }
+]

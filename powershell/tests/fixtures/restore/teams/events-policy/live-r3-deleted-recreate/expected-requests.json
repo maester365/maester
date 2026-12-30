@@ -1,0 +1,35 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsEventsPolicy",
+    "status": 200,
+    "body": {
+      "AllowEmailEditing": "Enabled",
+      "AllowEngagementReport": "Enabled",
+      "AllowEventIntegrations": true,
+      "AllowTownhalls": "Enabled",
+      "AllowWebinars": "Enabled",
+      "AllowedQuestionTypesInRegistrationForm": "AllQuestions",
+      "AllowedTownhallTypesForRecordingPublish": "Everyone",
+      "AllowedWebinarTypesForRecordingPublish": "Everyone",
+      "BackroomChat": "Enabled",
+      "BroadcastPremiumApps": "Enabled",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "EventAccessType": "Everyone",
+      "ExternalPresenterJoinVerification": "None",
+      "HighBitrateForTownhall": "Disabled",
+      "ImmersiveEvents": "Enabled",
+      "InfoShownInReportMode": "FullInformation",
+      "RecordingForTownhall": "Enabled",
+      "RecordingForWebinar": "Enabled",
+      "Registration": "Enabled",
+      "TownhallChatExperience": "Optimized",
+      "TownhallEventAttendeeAccess": "Everyone",
+      "TownhallMaxResolution": "MicrosoftManaged",
+      "TranscriptionForTownhall": "Enabled",
+      "TranscriptionForWebinar": "Enabled",
+      "UseMicrosoftECDN": true,
+      "Identity": "Tag:Contoso restore eval events-policy"
+    }
+  }
+]

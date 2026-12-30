@@ -1,0 +1,51 @@
+{
+  "type": "teams/feedback-policy",
+  "kind": "cmdlet",
+  "endpoint": "teams",
+  "commands": {
+    "get": "Get-CsTeamsFeedbackPolicy",
+    "update": "Set-CsTeamsFeedbackPolicy",
+    "create": "New-CsTeamsFeedbackPolicy",
+    "remove": "Remove-CsTeamsFeedbackPolicy"
+  },
+  "nameParameter": "Identity",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Teams Administrator (delegated)"
+  ],
+  "writable": [
+    "UserInitiatedMode",
+    "ReceiveSurveysMode",
+    "AllowScreenshotCollection",
+    "AllowEmailCollection",
+    "AllowLogCollection",
+    "EnableFeatureSuggestions"
+  ],
+  "createParameters": [
+    "UserInitiatedMode",
+    "ReceiveSurveysMode",
+    "AllowScreenshotCollection",
+    "AllowEmailCollection",
+    "AllowLogCollection",
+    "EnableFeatureSuggestions"
+  ],
+  "naturalKey": [
+    "Identity"
+  ],
+  "risk": "medium",
+  "notes": "Restores a Teams feedback policy's settings through the Teams configuration API the MicrosoftTeams module uses (PATCH one policy, POST to recreate it). Assignments of the policy to users and groups are not part of the policy and are not restored.",
+  "eval": {
+    "nameProperty": "Identity",
+    "nameLength": 64,
+    "create": {
+      "Identity": "{name}",
+      "AllowScreenshotCollection": false
+    },
+    "change": {
+      "AllowScreenshotCollection": true
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/update-management-policy",
+    "key": "Tag:Contoso restore eval update-management-policy",
+    "action": "update",
+    "status": "verified"
+  }
+]

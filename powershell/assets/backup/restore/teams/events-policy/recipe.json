@@ -1,0 +1,89 @@
+{
+  "type": "teams/events-policy",
+  "kind": "cmdlet",
+  "endpoint": "teams",
+  "commands": {
+    "get": "Get-CsTeamsEventsPolicy",
+    "update": "Set-CsTeamsEventsPolicy",
+    "create": "New-CsTeamsEventsPolicy",
+    "remove": "Remove-CsTeamsEventsPolicy"
+  },
+  "nameParameter": "Identity",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Teams Administrator (delegated)"
+  ],
+  "writable": [
+    "AllowWebinars",
+    "EventAccessType",
+    "AllowTownhalls",
+    "TownhallEventAttendeeAccess",
+    "ExternalPresenterJoinVerification",
+    "AllowEmailEditing",
+    "AllowedQuestionTypesInRegistrationForm",
+    "AllowEventIntegrations",
+    "AllowedWebinarTypesForRecordingPublish",
+    "AllowedTownhallTypesForRecordingPublish",
+    "RecordingForTownhall",
+    "RecordingForWebinar",
+    "TranscriptionForTownhall",
+    "TranscriptionForWebinar",
+    "TownhallChatExperience",
+    "BroadcastPremiumApps",
+    "UseMicrosoftECDN",
+    "ImmersiveEvents",
+    "TownhallMaxResolution",
+    "HighBitrateForTownhall",
+    "BackroomChat",
+    "Registration",
+    "AllowEngagementReport",
+    "InfoShownInReportMode",
+    "Description"
+  ],
+  "createParameters": [
+    "AllowWebinars",
+    "EventAccessType",
+    "AllowTownhalls",
+    "TownhallEventAttendeeAccess",
+    "ExternalPresenterJoinVerification",
+    "AllowEmailEditing",
+    "AllowedQuestionTypesInRegistrationForm",
+    "AllowEventIntegrations",
+    "AllowedWebinarTypesForRecordingPublish",
+    "AllowedTownhallTypesForRecordingPublish",
+    "RecordingForTownhall",
+    "RecordingForWebinar",
+    "TranscriptionForTownhall",
+    "TranscriptionForWebinar",
+    "TownhallChatExperience",
+    "BroadcastPremiumApps",
+    "UseMicrosoftECDN",
+    "ImmersiveEvents",
+    "TownhallMaxResolution",
+    "HighBitrateForTownhall",
+    "BackroomChat",
+    "Registration",
+    "AllowEngagementReport",
+    "InfoShownInReportMode",
+    "Description"
+  ],
+  "naturalKey": [
+    "Identity"
+  ],
+  "risk": "medium",
+  "notes": "Restores a Teams events policy's settings through the Teams configuration API the MicrosoftTeams module uses (PATCH one policy, POST to recreate it). Assignments of the policy to users and groups are not part of the policy and are not restored.",
+  "eval": {
+    "nameProperty": "Identity",
+    "nameLength": 64,
+    "create": {
+      "Identity": "{name}",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

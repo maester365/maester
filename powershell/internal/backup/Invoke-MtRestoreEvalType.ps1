@@ -207,7 +207,17 @@
         $key = if ($recipe.IsCmdlet) {
             # New- answers with nothing over REST: the new object's Identity is the name it was given.
             $newRow = @(($response.Body | ConvertFrom-Json).value)[0]
-            if ($newRow) { [string]$newRow.([string]$entry.key) } else { $name }
+            if ($newRow) { [string]$newRow.([string]$entry.key) } elseif ($recipe.Endpoint -ne 'teams') { $name } else {
+                # Read it back for the key Teams gives it (Tag:<name>).
+                $readBack = $null
+                $until = [datetime]::UtcNow.AddSeconds($VerifySeconds)
+                do {
+                    $readBack = Read-MtRestoreLiveObject -Entry $entry -Key $name
+                    if (-not $readBack) { Start-Sleep -Seconds 2 }
+                } while (-not $readBack -and [datetime]::UtcNow -lt $until)
+                $readKey = if ($readBack) { [string]($readBack | ConvertFrom-Json).([string]$entry.key) } else { '' }
+                if ($readKey) { $readKey } else { $name }
+            }
         } else { [string]($response.Body | ConvertFrom-Json).id }
         if ([string]::IsNullOrWhiteSpace($key)) { throw 'Graph created the test object but did not return its id; clean up finds it by its name.' }
         $created.Add($key)

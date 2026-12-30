@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/meeting-policy",
+    "key": "Tag:Contoso restore eval meeting-policy",
+    "action": "create",
+    "status": "verified"
+  }
+]

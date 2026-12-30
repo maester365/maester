@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/Set-CsTeamsFilesPolicy",
+    "status": 400,
+    "body": {
+      "NativeFileEntryPoints": "Enabled",
+      "Identity": "Tag:Contoso restore eval files-policy"
+    }
+  }
+]
