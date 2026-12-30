@@ -1,0 +1,62 @@
+{
+  "objects": [
+    {
+      "type": "purview/file-plan-property-citation",
+      "key": "Contoso restore eval file-plan-property-citation",
+      "object": {
+        "CitationUrl": "https://contoso.example/citation",
+        "CitationJurisdiction": "Changed by Invoke-MtRestoreEval.",
+        "UnrestrictedName": "Contoso restore eval file-plan-property-citation",
+        "DisplayName": "Contoso restore eval file-plan-property-citation",
+        "FilePlanPropertyType": "Citation",
+        "ReadOnly": false,
+        "ExternalIdentity": "",
+        "ImmutableId": "00000000-0000-0000-0000-000000000000",
+        "Priority": 1,
+        "Workload": "Exchange, SharePoint",
+        "Policy": "fa4efa4e-0000-4000-8000-000000000101",
+        "Comment": "",
+        "Disabled": false,
+        "Mode": "Enforce",
+        "ObjectVersion": "fa4efa4e-0000-4000-8000-000000000104",
+        "CreatedBy": "",
+        "LastModifiedBy": "",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000103",
+        "Identity": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration/Contoso restore eval file-plan-property-citation",
+        "Id": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration/Contoso restore eval file-plan-property-citation",
+        "IsValid": true,
+        "ExchangeVersion": "0.20 (15.0.0.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval file-plan-property-citation",
+        "DistinguishedName": "CN=Contoso restore eval file-plan-property-citation,CN=Configuration,CN=contoso.onmicrosoft.example,OU=Microsoft Exchange Hosted Organizations,DC=FFO,DC=extest,DC=microsoft,DC=com",
+        "ObjectCategory": null,
+        "ObjectClass": [
+          "msExchUnifiedRule"
+        ],
+        "WhenChanged": "2026-12-30T09:40:17+00:00",
+        "WhenCreated": "2026-12-30T09:38:39+00:00",
+        "WhenChangedUTC": "2026-12-30T09:40:17Z",
+        "WhenCreatedUTC": "2026-12-30T09:38:39Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000103",
+        "OrganizationalUnitRoot": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example",
+        "OrganizationId": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration",
+        "OriginatingServer": ""
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "CMDLET",
+      "path": "^/compliance/Set-FilePlanPropertyCitation$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

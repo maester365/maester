@@ -1,0 +1,87 @@
+{
+  "objects": [
+    {
+      "type": "intune/configuration-policy",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "createdDateTime": "2026-12-30T03:38:54.9609819Z",
+        "creationSource": null,
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "lastModifiedDateTime": "2026-12-30T03:39:05.0413129Z",
+        "name": "Contoso restore eval configuration-policy",
+        "platforms": "windows10",
+        "priorityMetaData": null,
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "settingCount": 1,
+        "technologies": "mdm",
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "templateReference": {
+          "templateId": "",
+          "templateFamily": "none",
+          "templateDisplayName": null,
+          "templateDisplayVersion": null
+        },
+        "settings": [
+          {
+            "id": "0",
+            "settingInstance": {
+              "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance",
+              "settingDefinitionId": "device_vendor_msft_policy_config_experience_allowcortana",
+              "settingInstanceTemplateReference": null,
+              "auditRuleInformation": null,
+              "choiceSettingValue": {
+                "settingValueTemplateReference": null,
+                "value": "device_vendor_msft_policy_config_experience_allowcortana_0",
+                "children": []
+              }
+            }
+          }
+        ],
+        "assignments": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000101_fa4efa4e-0000-4000-8000-000000000102",
+            "source": "direct",
+            "sourceId": "fa4efa4e-0000-4000-8000-000000000101",
+            "target": {
+              "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+              "deviceAndAppManagementAssignmentFilterId": null,
+              "deviceAndAppManagementAssignmentFilterType": "none",
+              "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PUT",
+      "path": "^/deviceManagement/configurationPolicies/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

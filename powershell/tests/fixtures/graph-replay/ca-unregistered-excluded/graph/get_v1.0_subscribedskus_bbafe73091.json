@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/subscribedskus",
+    "key": "GET v1.0/subscribedskus"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "capabilityStatus": "Enabled",
+          "consumedUnits": 2,
+          "prepaidUnits": {
+            "enabled": 5
+          },
+          "servicePlans": [
+            {
+              "appliesTo": "User",
+              "provisioningStatus": "Success",
+              "servicePlanId": "41781fb2-bc02-4b7c-bd55-b576c07bb09d",
+              "servicePlanName": "AAD_PREMIUM"
+            }
+          ],
+          "skuId": "fa4efa4e-0000-4000-8000-0000000000e3",
+          "skuPartNumber": "SPE_E3"
+        }
+      ]
+    }
+  }
+}

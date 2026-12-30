@@ -91,15 +91,7 @@
         foreach ($row in $rows) {
             if ($row -isnot [System.Text.Json.Nodes.JsonObject]) { continue }
             # Detached from the page, so each object is a node of its own.
-            $value = ConvertTo-MtBackupNode -Json $row.ToJsonString()
-            $names = @(foreach ($property in $value) { $property.Key })
-            foreach ($name in $names) {
-                if ($name.EndsWith('@data.type', [System.StringComparison]::Ordinal) -or $name.EndsWith('@odata.type', [System.StringComparison]::Ordinal) -or
-                    $name.StartsWith('@', [System.StringComparison]::Ordinal)) {
-                    $null = $value.Remove($name)
-                }
-            }
-            $value = ConvertFrom-MtBackupServiceHashtable -Node $value
+            $value = ConvertTo-MtBackupServiceRow -Json $row.ToJsonString()
             $key = ''
             if (-not $source.singleton) {
                 $key = Get-MtBackupNodeText -Node $value -Name $keyProperty

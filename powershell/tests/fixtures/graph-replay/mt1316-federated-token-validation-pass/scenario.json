@@ -1,0 +1,14 @@
+{
+  "name": "mt1316-federated-token-validation-pass",
+  "description": "MT.1316 passes: tenant has verified federated domains and federatedTokenValidationPolicy enforces rootDomains=all.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1316": "Passed"
+  }
+}

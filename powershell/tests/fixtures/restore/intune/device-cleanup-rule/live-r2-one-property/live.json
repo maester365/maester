@@ -1,0 +1,17 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-cleanup-rule",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval device-cleanup-rule",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "deviceCleanupRulePlatformType": "visionOS",
+        "lastModifiedDateTime": "2026-12-30T03:58:45Z",
+        "deviceInactivityBeforeRetirementInDays": 270
+      }
+    }
+  ],
+  "deleted": []
+}

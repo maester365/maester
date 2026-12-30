@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/policies/claimsMappingPolicies",
+    "status": 201,
+    "body": {
+      "definition": [
+        "{\"ClaimsMappingPolicy\":{\"Version\":1,\"IncludeBasicClaimSet\":\"true\"}}"
+      ],
+      "displayName": "Contoso restore eval claims-mapping-policy",
+      "isOrganizationDefault": false
+    }
+  }
+]

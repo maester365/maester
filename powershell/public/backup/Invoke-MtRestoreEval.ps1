@@ -132,9 +132,12 @@
         Write-Warning "Could not read the tenant's licences for the report: $($_.Exception.Message)"
     }
     $sanitizer = [Maester.Engine.Backup.Restore.MtRestoreEvalSanitizer]::new($TenantId, [string[]]$domains)
+    $allRecipes = Get-MtRestoreRecipe
     foreach ($r in $results) {
-        $sanitizer.MapText([Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($r.Type, $runId), "Contoso restore eval $(($r.Type -split '/')[-1])")
-        $sanitizer.MapText(($([Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($r.Type, $runId)) -replace '[^A-Za-z0-9]'), "contosorestoreeval$((($r.Type -split '/')[-1]) -replace '[^A-Za-z0-9]')")
+        $nameLength = if ($allRecipes.ContainsKey($r.Type) -and $allRecipes[$r.Type].Eval) { $allRecipes[$r.Type].Eval.NameLength } else { 0 }
+        $testName = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($r.Type, $runId, $nameLength)
+        $sanitizer.MapText($testName, "Contoso restore eval $(($r.Type -split '/')[-1])")
+        $sanitizer.MapText(($testName -replace '[^A-Za-z0-9]'), "contosorestoreeval$((($r.Type -split '/')[-1]) -replace '[^A-Za-z0-9]')")
     }
 
     $scenarios = [System.Collections.Generic.List[object]]::new()
@@ -147,6 +150,13 @@
                 $written = Write-MtRestoreEvalScenario -Root $scenarioRoot -Type $r.Type -Capture $capture -Sanitizer $sanitizer -AuthType $authType -Emulated:$emulated -Confirm:$false
                 $offline = if ($written.Folder) { @(Test-MtRestoreEvalScenario -Folder $written.Folder) } else { @() }
                 $scenarios.Add([pscustomobject]@{ Type = $r.Type; Name = $written.Name; Folder = $written.Folder; Leftovers = $written.Leftovers; Offline = $offline })
+            }
+            # R7 and R5 cannot be run in a tenant: derived from the scenarios above.
+            $typeFolder = Join-Path -Path $scenarioRoot -ChildPath $r.Type
+            if (Test-Path -LiteralPath $typeFolder) {
+                foreach ($derived in @(Write-MtRestoreDerivedScenario -Folder $typeFolder -Recipe $recipes[$r.Type] -Confirm:$false)) {
+                    $scenarios.Add([pscustomobject]@{ Type = $r.Type; Name = (Split-Path -Path $derived -Leaf); Folder = $derived; Leftovers = @(); Offline = @(Test-MtRestoreEvalScenario -Folder $derived) })
+                }
             }
         }
     }

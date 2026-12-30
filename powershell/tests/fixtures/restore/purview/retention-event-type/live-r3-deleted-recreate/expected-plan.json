@@ -1,0 +1,8 @@
+[
+  {
+    "type": "purview/retention-event-type",
+    "key": "Contoso restore eval retention-event-type",
+    "action": "create",
+    "status": "verified"
+  }
+]

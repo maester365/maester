@@ -1,0 +1,45 @@
+{
+  "type": "exchange/message-classification",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-MessageClassification",
+    "update": "Set-MessageClassification",
+    "create": "New-MessageClassification",
+    "remove": "Remove-MessageClassification"
+  },
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "writable": [
+    "ClassificationID",
+    "DisplayName",
+    "DisplayPrecedence",
+    "PermissionMenuVisible",
+    "RecipientDescription",
+    "RetainClassificationEnabled",
+    "SenderDescription"
+  ],
+  "naturalKey": [
+    "Name"
+  ],
+  "risk": "low",
+  "notes": "Message classifications in the default locale, recreated with the same ClassificationID; localized versions are not restored. Mail flow rules that use a deleted classification are restored separately (no recycle bin).",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "DisplayName": "{name}",
+      "SenderDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "PermissionMenuVisible": false
+    },
+    "change": {
+      "SenderDescription": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

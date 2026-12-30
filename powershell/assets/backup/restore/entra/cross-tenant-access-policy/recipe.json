@@ -1,0 +1,23 @@
+{
+  "type": "entra/cross-tenant-access-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/crossTenantAccessPolicy",
+  "itemPath": "/policies/crossTenantAccessPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.CrossTenantAccess"
+  ],
+  "readOnly": [
+    "id",
+    "definition",
+    "applyDefaultsToDomainBasedOrganizations"
+  ],
+  "unorderedArrays": [
+    "allowedCloudEndpoints"
+  ],
+  "risk": "medium",
+  "notes": "Restores the display name and the allowed cloud endpoints. The default settings are entra/cross-tenant-access-policy-configuration-default; partner settings are not part of this type. Not tested live: the offline scenarios are hand-written."
+}

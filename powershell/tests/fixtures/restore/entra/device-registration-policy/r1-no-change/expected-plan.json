@@ -1,0 +1,8 @@
+[
+  {
+    "type": "entra/device-registration-policy",
+    "key": "",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]

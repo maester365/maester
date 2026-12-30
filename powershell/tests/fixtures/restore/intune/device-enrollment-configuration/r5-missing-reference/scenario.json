@@ -1,0 +1,19 @@
+{
+  "name": "r5-missing-reference",
+  "eval": "R5",
+  "description": "The group the assignments name is gone and not in the backup: the object is blocked, naming the group, and nothing is sent.",
+  "source": "Hand-written from the app configuration policy scenarios; not captured live (Graph lets only a signed-in administrator write enrollment configurations).",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "intune/device-enrollment-configuration",
+      "key": "fa4efa4e-0000-4000-8000-000000000103"
+    }
+  ],
+  "apply": true
+}

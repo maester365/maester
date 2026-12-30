@@ -1,0 +1,16 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/New-SafeAttachmentPolicy",
+    "status": 200,
+    "body": {
+      "Action": "Block",
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Enable": false,
+      "QuarantineTag": "AdminOnlyAccessPolicy",
+      "Redirect": false,
+      "RedirectAddress": "",
+      "Name": "Contoso restore eval safe-attachment-policy"
+    }
+  }
+]

@@ -25,7 +25,9 @@ namespace Maester.Engine.Backup.Restore
         public int Status { get; set; }
 
         /// <summary>True for a request that changes the tenant (anything but GET).</summary>
-        public bool IsWrite => !string.Equals(Method, "GET", StringComparison.OrdinalIgnoreCase);
+        public bool IsWrite => !string.Equals(Method, "GET", StringComparison.OrdinalIgnoreCase) &&
+            // A cmdlet's Get- reads, like a GET.
+            !(string.Equals(Method, "CMDLET", StringComparison.OrdinalIgnoreCase) && (Path ?? string.Empty).IndexOf("/Get-", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
     /// <summary>The answer of the emulated tenant.</summary>
@@ -74,6 +76,24 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>True for a singleton such as the authorization policy.</summary>
         public bool Singleton { get; set; }
 
+        /// <summary>
+        /// For a type read and written with cmdlets: the noun of its cmdlets (HostedContentFilterPolicy), answered at
+        /// CMDLET /&lt;endpoint&gt;/&lt;verb&gt;-&lt;noun&gt; with the parameters as the body. Null for a Graph type.
+        /// </summary>
+        public string CmdletNoun { get; set; }
+
+        /// <summary>For a cmdlet type: exchange or compliance.</summary>
+        public string Endpoint { get; set; }
+
+        /// <summary>For a cmdlet type: the property that holds an object's key (Identity).</summary>
+        public string KeyProperty { get; set; } = "Identity";
+
+        /// <summary>For a cmdlet type: the parameter Get-, Set- and Remove- name their object with (Identity).</summary>
+        public string IdentityParameter { get; set; } = "Identity";
+
+        /// <summary>For a cmdlet type: the property that holds its name (Name), which New- sets and -Identity also matches.</summary>
+        public string NameProperty { get; set; } = "Name";
+
         /// <summary>Other paths of a singleton, such as the path a recipe writes to.</summary>
         public string[] Aliases { get; set; } = Array.Empty<string>();
 
@@ -81,6 +101,15 @@ namespace Maester.Engine.Backup.Restore
         public Dictionary<string, string> Children { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>The path of a deleted object, such as /directory/deletedItems/{id}, or null.</summary>
+        /// <summary>
+        /// Relationships kept as objects rather than ids (an Intune policy's assignments or settings): property to the
+        /// path that lists them, with <c>{id}</c>. A write that carries the property stores it here.
+        /// </summary>
+        public Dictionary<string, string> ObjectChildren { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Actions that replace an object relationship as a whole (<c>{id}/assign</c>): path to the property and the body property that holds the list.</summary>
+        public Dictionary<string, string[]> Collections { get; set; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
+
         public string DeletedPath { get; set; }
 
         /// <summary>The path that restores a deleted object, such as /directory/deletedItems/{id}/restore, or null.</summary>
@@ -106,6 +135,7 @@ namespace Maester.Engine.Backup.Restore
             public readonly Dictionary<string, JsonObject> Live = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
             public readonly Dictionary<string, JsonObject> Deleted = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
             public readonly Dictionary<string, Dictionary<string, List<string>>> Children = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.OrdinalIgnoreCase);
+            public readonly Dictionary<string, Dictionary<string, JsonNode>> Objects = new Dictionary<string, Dictionary<string, JsonNode>>(StringComparer.OrdinalIgnoreCase);
             public JsonObject Singleton;
         }
 
@@ -150,6 +180,12 @@ namespace Maester.Engine.Backup.Restore
             }
             if (string.IsNullOrEmpty(key)) key = node["id"]?.GetValue<string>();
             if (string.IsNullOrEmpty(key)) throw new ArgumentException("An object of " + type + " needs a key.");
+            if (store.Type.CmdletNoun != null)
+            {
+                // A cmdlet row has no id property: its key is its Identity.
+                store.Live[key] = node;
+                return;
+            }
             node["id"] = key;
             var children = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (var property in store.Type.Children.Keys)
@@ -167,6 +203,8 @@ namespace Maester.Engine.Backup.Restore
                 children[property] = ids;
             }
             store.Children[key] = children;
+            store.Objects[key] = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+            TakeObjectChildren(store, key, node);
             if (deleted)
             {
                 store.Deleted[key] = node;
@@ -189,6 +227,10 @@ namespace Maester.Engine.Backup.Restore
             if (store.Children.TryGetValue(key, out var children))
             {
                 foreach (var pair in children) copy[pair.Key] = new JsonArray(pair.Value.OrderBy(v => v, StringComparer.Ordinal).Select(v => (JsonNode)JsonValue.Create(v)).ToArray());
+            }
+            if (store.Objects.TryGetValue(key, out var objects))
+            {
+                foreach (var pair in objects) copy[pair.Key] = pair.Value?.DeepClone();
             }
             return copy.ToJsonString();
         }
@@ -228,6 +270,7 @@ namespace Maester.Engine.Backup.Restore
 
         private MtGraphEmulatorResponse Route(string method, string path, string query, string body)
         {
+            if (method == "CMDLET") return Cmdlet(path, body);
             var segments = path.Split('/');
             var stores = _types.Values.ToList();
             bool known = false;
@@ -251,6 +294,7 @@ namespace Maester.Engine.Backup.Restore
                         // Deleted for good, as an admin empties the recycle bin.
                         store.Deleted.Remove(id);
                         store.Children.Remove(id);
+                        store.Objects.Remove(id);
                         return NoContent();
                     }
                 }
@@ -273,6 +317,22 @@ namespace Maester.Engine.Backup.Restore
                 {
                     known = true;
                     if (store.Live.ContainsKey(id)) return Item(store, method, id, query, body);
+                }
+                foreach (var child in type.ObjectChildren)
+                {
+                    if (Match(child.Value, segments, out id))
+                    {
+                        known = true;
+                        if (store.Live.ContainsKey(id)) return ObjectChild(store, child.Key, method, id);
+                    }
+                }
+                foreach (var action in type.Collections)
+                {
+                    if (Match(action.Key, segments, out id))
+                    {
+                        known = true;
+                        if (store.Live.ContainsKey(id)) return ReplaceCollection(store, action.Value[0], action.Value[1], method, id, body);
+                    }
                 }
                 foreach (var child in type.Children)
                 {
@@ -306,6 +366,15 @@ namespace Maester.Engine.Backup.Restore
                     return Ok(Select(store.Singleton, query));
                 case "PATCH":
                     if (!Merge(store.Singleton, body, out var error)) return error;
+                    return NoContent();
+                case "PUT":
+                    JsonObject replacement;
+                    try { replacement = JsonNode.Parse(string.IsNullOrEmpty(body) ? "{}" : body) as JsonObject; }
+                    catch (System.Text.Json.JsonException) { replacement = null; }
+                    if (replacement == null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("BadRequest", "The body is not a JSON object.") };
+                    // PUT replaces the whole object; its id stays.
+                    if (store.Singleton["id"] != null && replacement["id"] == null) replacement["id"] = store.Singleton["id"].DeepClone();
+                    store.Singleton = replacement;
                     return NoContent();
                 default:
                     return MethodNotAllowed(method, store.Type.Path);
@@ -355,8 +424,11 @@ namespace Maester.Engine.Backup.Restore
                     var children = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                     foreach (var property in store.Type.Children.Keys) children[property] = new List<string>();
                     store.Children[id] = children;
+                    store.Objects[id] = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+                    var response = created.DeepClone();
+                    TakeObjectChildren(store, id, created);
                     store.Live[id] = created;
-                    return new MtGraphEmulatorResponse { Status = 201, Body = created.ToJsonString() };
+                    return new MtGraphEmulatorResponse { Status = 201, Body = response.ToJsonString() };
                 default:
                     return MethodNotAllowed(method, store.Type.Path);
             }
@@ -371,6 +443,14 @@ namespace Maester.Engine.Backup.Restore
                     return Ok(Select(node, query));
                 case "PATCH":
                     if (!Merge(node, body, out var error)) return error;
+                    TakeObjectChildren(store, id, node);
+                    return NoContent();
+                case "PUT":
+                    if (!(Parse(body) is JsonObject replacement)) return BadRequest("The request body is not a JSON object.");
+                    replacement["id"] = id;
+                    if (node.TryGetPropertyValue("@odata.type", out var odataType) && !replacement.ContainsKey("@odata.type")) replacement["@odata.type"] = odataType?.DeepClone();
+                    TakeObjectChildren(store, id, replacement);
+                    store.Live[id] = replacement;
                     return NoContent();
                 case "DELETE":
                     store.Live.Remove(id);
@@ -397,6 +477,59 @@ namespace Maester.Engine.Backup.Restore
             var refId = target.TrimEnd('/').Split('/').Last();
             if (ids.Contains(refId, StringComparer.OrdinalIgnoreCase)) return BadRequest("One or more added object references already exist for the following modified properties: '" + property + "'.");
             ids.Add(refId);
+            return NoContent();
+        }
+
+        // Moves the object relationships a body carries (settings, assignments) from the object into the store.
+        private static void TakeObjectChildren(Store store, string id, JsonObject node)
+        {
+            if (!store.Objects.TryGetValue(id, out var objects)) store.Objects[id] = objects = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+            foreach (var property in store.Type.ObjectChildren.Keys)
+            {
+                if (!node.TryGetPropertyValue(property, out var value)) continue;
+                node.Remove(property);
+                objects[property] = Number(value?.DeepClone());
+            }
+        }
+
+        // Items of a list get the ids Graph would give them, when the write sent none.
+        private static JsonNode Number(JsonNode value)
+        {
+            if (value is JsonArray array)
+            {
+                int i = 0;
+                foreach (var item in array)
+                {
+                    if (item is JsonObject o && !o.ContainsKey("id")) o["id"] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    i++;
+                }
+            }
+            return value;
+        }
+
+        private MtGraphEmulatorResponse ObjectChild(Store store, string property, string method, string id)
+        {
+            if (method != "GET") return MethodNotAllowed(method, store.Type.Path + "/" + id + "/" + property);
+            if (!store.Objects.TryGetValue(id, out var objects) || !objects.TryGetValue(property, out var value) || value == null)
+            {
+                return Ok(new JsonObject { ["value"] = new JsonArray() });
+            }
+            if (value is JsonArray array) return Ok(new JsonObject { ["value"] = array.DeepClone() });
+            return Ok(value.DeepClone());
+        }
+
+        private MtGraphEmulatorResponse ReplaceCollection(Store store, string property, string bodyProperty, string method, string id, string body)
+        {
+            if (method != "POST" && method != "PUT" && method != "PATCH") return MethodNotAllowed(method, store.Type.Path + "/" + id);
+            if (!(Parse(body) is JsonObject request) || !(request[bodyProperty] is JsonArray list)) return BadRequest("The request body has no " + bodyProperty + " array.");
+            if (!store.Type.ObjectChildren.ContainsKey(property))
+            {
+                // A list Graph returns inline (read with $expand, such as a compliance policy's scheduled actions).
+                store.Live[id][property] = Number(list.DeepClone());
+                return NoContent();
+            }
+            if (!store.Objects.TryGetValue(id, out var objects)) store.Objects[id] = objects = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+            objects[property] = Number(list.DeepClone());
             return NoContent();
         }
 
@@ -529,6 +662,71 @@ namespace Maester.Engine.Backup.Restore
             try { return JsonNode.Parse(body); }
             catch (System.Text.Json.JsonException) { return null; }
         }
+
+        // A cmdlet run: Get- reads one (by -Identity, which also matches the name) or all, Set- merges its parameters into
+        // the object, New- adds one keyed by its name, Remove- deletes. The answer is a page as InvokeCommand sends it.
+        private MtGraphEmulatorResponse Cmdlet(string path, string body)
+        {
+            var m = Regex.Match(path, @"^/(?<endpoint>[a-z]+)/(?<verb>[A-Za-z]+)-(?<noun>[A-Za-z0-9]+)$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            var store = m.Success ? _types.Values.FirstOrDefault(s => s.Type.CmdletNoun != null &&
+                string.Equals(s.Type.CmdletNoun, m.Groups["noun"].Value, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(s.Type.Endpoint, m.Groups["endpoint"].Value, StringComparison.OrdinalIgnoreCase)) : null;
+            if (store == null)
+            {
+                return new MtGraphEmulatorResponse { Status = 404, Body = Error("MaesterEmulatorNoRoute", "The emulated tenant has no cmdlet type for " + path + ". Seed the type in the scenario, or add it to the emulator."), Unrouted = true };
+            }
+            JsonObject parameters;
+            try { parameters = string.IsNullOrEmpty(body) ? new JsonObject() : JsonNode.Parse(body) as JsonObject; }
+            catch (System.Text.Json.JsonException) { parameters = null; }
+            if (parameters == null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("BadRequest", "The parameters are not a JSON object.") };
+            string verb = m.Groups["verb"].Value.ToUpperInvariant();
+            string identity = parameters[store.Type.IdentityParameter ?? "Identity"] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs : null;
+            string found = identity == null ? null : FindCmdletKey(store, identity);
+            switch (verb)
+            {
+                case "GET":
+                    if (identity == null) return Ok(new JsonObject { ["value"] = new JsonArray(store.Live.Values.Select(v => (JsonNode)v.DeepClone()).ToArray()) });
+                    if (found == null) return CmdletNotFound(identity);
+                    return Ok(new JsonObject { ["value"] = new JsonArray(store.Live[found].DeepClone()) });
+                case "SET":
+                    if (found == null) return CmdletNotFound(identity ?? "(no identity)");
+                    foreach (var p in parameters)
+                    {
+                        if (string.Equals(p.Key, store.Type.IdentityParameter ?? "Identity", StringComparison.Ordinal)) continue;
+                        store.Live[found][p.Key] = p.Value?.DeepClone();
+                    }
+                    return NoContent();
+                case "NEW":
+                    string name = parameters[store.Type.NameProperty] is JsonValue nv && nv.TryGetValue(out string nvs) ? nvs : null;
+                    if (string.IsNullOrEmpty(name)) return new MtGraphEmulatorResponse { Status = 400, Body = Error("ParameterBindingException", "A parameter cannot be found: " + store.Type.NameProperty + " is required.") };
+                    if (FindCmdletKey(store, name) != null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("ManagementObjectAlreadyExistsException", "An object named " + name + " already exists.") };
+                    var created = (JsonObject)parameters.DeepClone();
+                    created[store.Type.KeyProperty] = name;
+                    created["Guid"] = NewIdPrefix + (++_next).ToString("D12", System.Globalization.CultureInfo.InvariantCulture);
+                    store.Live[name] = created;
+                    return Ok(new JsonObject { ["value"] = new JsonArray(created.DeepClone()) });
+                case "REMOVE":
+                    if (found == null) return CmdletNotFound(identity ?? "(no identity)");
+                    store.Live.Remove(found);
+                    return NoContent();
+                default:
+                    return MethodNotAllowed("CMDLET " + verb, path);
+            }
+        }
+
+        private static string FindCmdletKey(Store store, string identity)
+        {
+            if (store.Live.ContainsKey(identity)) return store.Live.Keys.First(k => string.Equals(k, identity, StringComparison.OrdinalIgnoreCase));
+            foreach (var p in store.Live)
+            {
+                if (p.Value[store.Type.NameProperty] is JsonValue v && v.TryGetValue(out string n) && string.Equals(n, identity, StringComparison.OrdinalIgnoreCase)) return p.Key;
+                if (p.Value["Guid"] is JsonValue g && g.TryGetValue(out string gs) && string.Equals(gs, identity, StringComparison.OrdinalIgnoreCase)) return p.Key;
+            }
+            return null;
+        }
+
+        private static MtGraphEmulatorResponse CmdletNotFound(string identity) =>
+            new MtGraphEmulatorResponse { Status = 404, Body = Error("ManagementObjectNotFoundException", "The operation couldn't be performed because object '" + identity + "' couldn't be found.") };
 
         private static string Error(string code, string message) => new JsonObject { ["error"] = new JsonObject { ["code"] = code, ["message"] = message } }.ToJsonString();
 

@@ -51,11 +51,14 @@
     $entry = Get-MtBackupCatalogue -Type $Type
     $eval = $recipe.Eval
     $api = [string]$recipe.ApiVersion
-    $name = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($Type, $RunId)
+    $name = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($Type, $RunId, $eval.NameLength)
     $evals = [System.Collections.Generic.List[object]]::new()
     $captures = [System.Collections.Generic.List[object]]::new()
     $created = [System.Collections.Generic.List[string]]::new()
     $users = [System.Collections.Generic.List[string]]::new()
+    $groups = [System.Collections.Generic.List[string]]::new()
+    $collection = $null
+    $collectionItem = $null
     $started = [datetime]::UtcNow
     $failure = $null
     $before = $null
@@ -120,7 +123,7 @@
         $sent = @($script:MtRestoreEvalTranscript | Select-Object -Skip $from)
         $captures.Add([pscustomobject]@{
                 Name = $Scenario; Eval = $EvalId; Description = $Description; Key = $key; Backup = $backupJson
-                Live = $LiveState; Rows = $rows; Results = $results; Writes = $sent; Users = @($users)
+                Live = $LiveState; Rows = $rows; Results = $results; Writes = $sent; Users = @($users); Groups = @($groups)
             })
         return [pscustomobject]@{ Rows = $rows; Results = $results }
     }
@@ -152,10 +155,36 @@
         }
         $before = (Get-MtRestoreEvalInventory -Entry $entry -Recipe $recipe).Others
 
-        # The test object, and the user it holds as a child.
-        $response = Send-MtRestoreRequest -Method POST -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
-        if ($response.Status -lt 200 -or $response.Status -ge 300) { throw "Could not create the test object: Graph answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
-        $key = [string]($response.Body | ConvertFrom-Json).id
+        # The empty security group an eval collection (an Intune policy's assignments) points at: no user or device is
+        # in it, so the test object reaches nobody.
+        if ($eval.Collection) {
+            $collection = @($recipe.Collections | Where-Object Property -EQ $eval.Collection.Property)[0]
+            $groupName = "$([Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix)group-$RunId"
+            $groupBody = [ordered]@{ displayName = $groupName; mailNickname = ($groupName -replace '[^A-Za-z0-9]', ''); mailEnabled = $false; securityEnabled = $true
+                description = 'Created by Invoke-MtRestoreEval to test restores. Safe to delete.' } | ConvertTo-Json -Compress
+            $groupResponse = Send-MtRestoreRequest -Method POST -Path '/groups' -Body $groupBody -ApiVersion 'v1.0'
+            if ($groupResponse.Status -lt 200 -or $groupResponse.Status -ge 300) { throw "Could not create the test group: Graph answered $($groupResponse.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($groupResponse.Body))" }
+            $groups.Add([string]($groupResponse.Body | ConvertFrom-Json).id)
+            # A new group can take a while to reach every directory replica; a restore planned before then would find
+            # the reference missing. Wait for three reads in a row.
+            $seen = 0
+            $until = [datetime]::UtcNow.AddSeconds($VerifySeconds)
+            while ($seen -lt 3 -and [datetime]::UtcNow -lt $until) {
+                try { $null = Invoke-MtGraphTransport -Method GET -Uri "v1.0/groups/$([uri]::EscapeDataString($groups[0]))?`$select=id" -OutputType Json; $seen++ } catch { $seen = 0 }
+                if ($seen -lt 3) { Start-Sleep -Seconds 2 }
+            }
+            $collectionItem = $eval.Collection.RenderItem($groups[0])
+        }
+
+        # The test object, and the user it holds as a child. A cmdlet recipe creates it with its New- cmdlet, and its key
+        # is the catalogue's key property (Identity) of the row New- returns.
+        $response = Send-MtRestoreRequest -Method $recipe.CreateMethod -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
+        if ($response.Status -lt 200 -or $response.Status -ge 300) { throw "Could not create the test object: the service answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
+        $key = if ($recipe.IsCmdlet) {
+            # New- answers with nothing over REST: the new object's Identity is the name it was given.
+            $newRow = @(($response.Body | ConvertFrom-Json).value)[0]
+            if ($newRow) { [string]$newRow.([string]$entry.key) } else { $name }
+        } else { [string]($response.Body | ConvertFrom-Json).id }
         if ([string]::IsNullOrWhiteSpace($key)) { throw 'Graph created the test object but did not return its id; clean up finds it by its name.' }
         $created.Add($key)
         $child = if ($eval.Child) { @($recipe.Children | Where-Object Property -EQ $eval.Child)[0] } else { $null }
@@ -174,7 +203,21 @@
             } while ([datetime]::UtcNow -lt $deadline)
             if ($added.Status -ge 300) { throw "Could not add a user to the test object's $($child.Property): $($added.Status) $($added.Body)" }
         }
-        $hasChild = { param($json) $json -and (-not $child -or ([string]$json).Contains([string]$users[0])) }
+        $writeCollection = {
+            param([string] $ItemsJson)
+            $path = $collection.Path.Replace('{id}', [uri]::EscapeDataString($key))
+            $body = '{"' + $collection.BodyProperty + '":' + $ItemsJson + '}'
+            # Graph can take a few seconds to find a new object or group.
+            $deadline = [datetime]::UtcNow.AddSeconds($VerifySeconds)
+            do {
+                $answer = Send-MtRestoreRequest -Method $collection.Method -Path $path -Body $body -ApiVersion $api
+                if ($answer.Status -lt 300) { break }
+                Start-Sleep -Seconds 2
+            } while ([datetime]::UtcNow -lt $deadline)
+            if ($answer.Status -ge 300) { throw "Could not write the test object's $($collection.Property): $($answer.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($answer.Body))" }
+        }
+        if ($collection) { & $writeCollection "[$collectionItem]" }
+        $hasChild = { param($json) $json -and (-not $child -or ([string]$json).Contains([string]$users[0])) -and (-not $collection -or ([string]$json).Contains([string]$groups[0])) }
         $backupJson = & $readUntil $key $hasChild
         if (-not (& $hasChild $backupJson)) { throw 'Graph did not show the new test object in time.' }
         $null = Write-MtRestoreEvalSnapshot -Path $StorePath -TenantId $TenantId -Object @(@{ type = $Type; key = $key; json = $backupJson }) -Confirm:$false
@@ -183,7 +226,13 @@
         $null = & $restore 'live-r1-no-change' 'R1' 'Backed up and not changed: the plan writes nothing.' @{ objects = @($backupJson) }
 
         # L1: change a property and restore it.
-        $change = Send-MtRestoreRequest -Method PATCH -Path $recipe.PathFor($key) -Body $eval.RenderChange($name) -ApiVersion $api
+        $changeBody = $eval.RenderChange($name)
+        if ($recipe.IsCmdlet) {
+            $changeNode = [System.Text.Json.Nodes.JsonNode]::Parse($changeBody)
+            $changeNode[$recipe.IdentityParameter] = $key
+            $changeBody = $changeNode.ToJsonString()
+        }
+        $change = Send-MtRestoreRequest -Method $recipe.UpdateMethod.Replace('PUT', 'PATCH') -Path $recipe.PathFor($key) -Body $changeBody -ApiVersion $api
         if ($change.Status -ge 300) { throw "Could not change the test object: $($change.Status) $($change.Body)" }
         $changed = & $readUntil $key { param($json) @(& $differences $json).Count -gt 0 }
         $run = & $restore 'live-r2-one-property' 'R2' 'Changed after the backup by the eval: the restore sends one PATCH with that property.' @{ objects = @($changed) }
@@ -216,12 +265,28 @@
             }
         }
 
+        # L4: clear the collection and restore it.
+        if ($collection) {
+            & $writeCollection '[]'
+            $isCleared = { param($json) $json -and -not ([string]$json).Contains([string]$groups[0]) }
+            $cleared = & $readUntil $key $isCleared
+            if (-not $read.Settled) {
+                & $addEval 'L4' "Collection ($($collection.Property))" 'Skipped' "The cleared $($collection.Property) still showed after $VerifySeconds seconds." @()
+            } else {
+                $run = & $restore "live-r4-$($collection.Property)-cleared" 'R4' "The $($collection.Property) list was cleared after the backup: the restore writes it back." @{ objects = @($cleared) }
+                $back = & $readUntil $key $hasChild
+                $bad = @(& $failedSteps $run)
+                if (-not $read.Settled) { $bad += "the $($collection.Property) did not read back three times in a row" }
+                & $addEval 'L4' "Collection ($($collection.Property))" $(if (-not $bad -and @($run.Results).Count -and (& $hasChild $back)) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') @()
+            }
+        }
+
         # L2: delete, then undelete (when the recipe can and the tenant kept it), then recreate.
         $gone = { param($json) -not $json }
         if ($recipe.Supports('undelete')) {
             # Never delete an object that no longer carries the test prefix (someone may have renamed it during the run).
             $current = Read-MtRestoreLiveObject -Entry $entry -Key $key
-            $currentName = if ($current) { [string]($current | ConvertFrom-Json).displayName } else { '' }
+            $currentName = if ($current) { [string]($current | ConvertFrom-Json).($eval.NameProperty) } else { '' }
             if (-not $currentName.StartsWith([Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix, [System.StringComparison]::Ordinal)) {
                 throw "The test object $key is now named '$currentName', not $([Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix)...; the eval does not delete it."
             }
@@ -259,7 +324,7 @@
                     $null = Invoke-MtGraphTransport -Method GET -Uri $binPath -OutputType Json
                     $problems.Add('it is still there')
                 } catch {
-                    if ((Get-MtBackupGraphError -ErrorRecord $_).Status -ne 404) { $problems.Add($_.Exception.Message) }
+                    if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $problems.Add($_.Exception.Message) }
                 }
             }
             if ($problems.Count) {
@@ -268,7 +333,8 @@
             } else {
                 $run = & $restore 'live-r3-deleted-recreate' 'R3' 'Deleted after the backup and gone from the recycle bin: it is recreated with a new id.' @{ objects = @() }
                 $newKey = @($run.Results | Where-Object { $_.Action -eq 'create' -and $_.LiveKey } | ForEach-Object LiveKey)[0]
-                if ($newKey) { $created.Add([string]$newKey) }
+                # A cmdlet type's new object has its old name, so the key may already be listed.
+                if ($newKey -and -not $created.Contains([string]$newKey)) { $created.Add([string]$newKey) }
                 $diff = if ($newKey) { & $restoredDiff $newKey } else { @('(nothing was created)') }
                 $bad = @(& $failedSteps $run)
                 & $addEval 'L2' 'Round trip, recreate' $(if (-not $bad -and -not $diff) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
@@ -313,9 +379,21 @@
                         $null = Invoke-MtGraphTransport -Method GET -Uri $binPath -OutputType Json
                         $cleanup.Add("Test object still in the recycle bin: $k")
                     } catch {
-                        if ((Get-MtBackupGraphError -ErrorRecord $_).Status -ne 404) { $cleanup.Add("Could not check the recycle bin for $k`: $($_.Exception.Message)") }
+                        if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $cleanup.Add("Could not check the recycle bin for $k`: $($_.Exception.Message)") }
                     }
                 }
+            }
+            foreach ($g in @($groups | Where-Object { $_ })) {
+                $removedGroup = Send-MtRestoreRequest -Method DELETE -Path "/groups/$([uri]::EscapeDataString($g))" -ApiVersion 'v1.0'
+                if ($removedGroup.Status -ge 300 -and $removedGroup.Status -ne 404) { $cleanup.Add("Could not remove the test group $g`: $($removedGroup.Status)") }
+                # Emptied from the recycle bin too; Graph can take a moment to list it there.
+                $until = [datetime]::UtcNow.AddSeconds(60)
+                do {
+                    $purged = Send-MtRestoreRequest -Method DELETE -Path "/directory/deletedItems/$([uri]::EscapeDataString($g))" -ApiVersion 'v1.0'
+                    if ($purged.Status -lt 300) { break }
+                    Start-Sleep -Seconds 3
+                } while ([datetime]::UtcNow -lt $until)
+                if ($purged.Status -ge 300) { $cleanup.Add("The test group $g was deleted but not emptied from the recycle bin ($($purged.Status)); it is emptied by itself after 30 days.") }
             }
             $others = [System.Collections.Generic.List[string]]::new()
             if ($null -ne $before) {

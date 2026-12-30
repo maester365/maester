@@ -1,0 +1,40 @@
+[
+  {
+    "type": "exchange/message-classification",
+    "key": "Default\\Contoso restore eval message-classification",
+    "object": {
+      "ClassificationID": "fa4efa4e-0000-4000-8000-000000000101",
+      "Version": 0,
+      "DisplayPrecedence": "Medium",
+      "Locale": null,
+      "IsDefault": true,
+      "DisplayName": "Contoso restore eval message-classification",
+      "SenderDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "RecipientDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "PermissionMenuVisible": false,
+      "RetainClassificationEnabled": true,
+      "AdminDisplayName": "",
+      "ExchangeVersion": "0.1 (8.0.535.0)",
+      "DirectoryObjectVersion": 0,
+      "Name": "Contoso restore eval message-classification",
+      "DistinguishedName": "CN=Contoso restore eval message-classification,CN=Default,CN=Message Classifications,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+      "Identity": "Default\\Contoso restore eval message-classification",
+      "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Message-Classification",
+      "ObjectClass": [
+        "top",
+        "msExchMessageClassification"
+      ],
+      "WhenChanged": "2026-12-30T07:55:00+00:00",
+      "WhenCreated": "2026-12-30T07:55:00+00:00",
+      "WhenChangedUTC": "2026-12-30T07:55:00Z",
+      "WhenCreatedUTC": "2026-12-30T07:55:00Z",
+      "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000102",
+      "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+      "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+      "Id": "Default\\Contoso restore eval message-classification",
+      "Guid": "fa4efa4e-0000-4000-8000-000000000102",
+      "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE",
+      "IsValid": true
+    }
+  }
+]

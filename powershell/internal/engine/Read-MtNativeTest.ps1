@@ -381,7 +381,7 @@ function ConvertTo-MtRequiredVersion {
 function Read-MtTestParameter {
     <#
     .SYNOPSIS
-    Reads one parameter of a test function: type, default, allowed values, range, kind, setting and description.
+    Reads one parameter of a test function: aliases, type, default, allowed values, range, kind, setting and description.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -395,6 +395,7 @@ function Read-MtTestParameter {
     $name = $ParameterAst.Name.VariablePath.UserPath
     $line = $ParameterAst.Extent.StartLineNumber
     $typeName = 'object'
+    $aliases = @()
     $allowed = $null
     $range = $null
     $kind = $null
@@ -406,6 +407,11 @@ function Read-MtTestParameter {
             continue
         }
         switch ($a.TypeName.Name) {
+            'Alias' {
+                # Earlier names of a renamed parameter, which a config can still use.
+                try { $aliases += @($a.PositionalArguments | ForEach-Object { $_.SafeGetValue() } | ForEach-Object { [string]$_ }) }
+                catch { & $OnError 'InvalidMetadata' "Parameter '$name': the [Alias] names must be constants." $line }
+            }
             'ValidateSet' {
                 try { $allowed = @($a.PositionalArguments | ForEach-Object { $_.SafeGetValue() }) }
                 catch { & $OnError 'InvalidMetadata' "Parameter '$name': the [ValidateSet] values must be constants." $line }
@@ -500,6 +506,7 @@ function Read-MtTestParameter {
 
     [pscustomobject]@{
         Name          = $name
+        Aliases       = @($aliases)
         Type          = $typeName
         Default       = $default
         HasDefault    = $hasDefault

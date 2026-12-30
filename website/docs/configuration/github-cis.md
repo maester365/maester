@@ -85,14 +85,14 @@ Use an organization owner with a classic PAT or OAuth token carrying `admin:org`
 
 `CIS.GH.1.2.3` and `CIS.GH.1.2.4` read whether members can delete repositories and issues. When only organization owners can, CIS asks that the owners be trusted and qualified. To have Maester check them, set either or both parameters in a `TestSettings` row for each check. They apply only to these checks, so they are not `GlobalSettings`:
 
-- `ApprovedOwners`: the logins or numeric user IDs of the owners you have approved. Any other owner fails the check.
+- `AllowedOwners`: the logins or numeric user IDs of the owners you have approved. Any other owner fails the check.
 - `MaximumOwners`: the most owners you allow. CIS gives no number, so `0` (the default) does not check the count.
 
 ```json
 {
   "TestSettings": [
-    { "Id": "CIS.GH.1.2.3", "Parameters": { "ApprovedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } },
-    { "Id": "CIS.GH.1.2.4", "Parameters": { "ApprovedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } }
+    { "Id": "CIS.GH.1.2.3", "Parameters": { "AllowedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } },
+    { "Id": "CIS.GH.1.2.4", "Parameters": { "AllowedOwners": ["example-owner-1", "example-owner-2"], "MaximumOwners": 3 } }
   ]
 }
 ```

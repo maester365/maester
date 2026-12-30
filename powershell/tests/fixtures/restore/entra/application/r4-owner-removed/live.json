@@ -1,0 +1,35 @@
+{
+  "objects": [
+    {
+      "type": "entra/application",
+      "key": "fa4efa4e-0000-4000-8000-00000000d003",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000d003",
+        "appId": "fa4efa4e-0000-4000-8000-00000000d004",
+        "displayName": "Contoso Expenses",
+        "signInAudience": "AzureADMyOrg",
+        "owners": [
+          "fa4efa4e-0000-4000-8000-00000000a001"
+        ]
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a001",
+        "displayName": "Contoso User One",
+        "userPrincipalName": "user.one@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Contoso User Two",
+        "userPrincipalName": "user.two@contoso.example"
+      }
+    }
+  ]
+}

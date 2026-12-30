@@ -1,0 +1,33 @@
+{
+  "type": "intune/app-category",
+  "apiVersion": "beta",
+  "listPath": "/deviceAppManagement/mobileAppCategories",
+  "itemPath": "/deviceAppManagement/mobileAppCategories/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementApps.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime"
+  ],
+  "serverDefaults": [],
+  "unorderedArrays": [],
+  "naturalKey": [
+    "displayName"
+  ],
+  "risk": "low",
+  "notes": "App categories by name. Which apps are in a category is not restored. A deleted one is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "displayName": "{name}"
+    },
+    "change": {
+      "displayName": "{name}-changed"
+    }
+  }
+}

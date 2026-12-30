@@ -1,0 +1,13 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/managedDeviceCleanupRules",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "deviceCleanupRulePlatformType": "visionOS",
+      "deviceInactivityBeforeRetirementInDays": 270,
+      "displayName": "Contoso restore eval device-cleanup-rule"
+    }
+  }
+]

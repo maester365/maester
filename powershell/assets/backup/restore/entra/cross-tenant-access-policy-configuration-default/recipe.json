@@ -1,0 +1,36 @@
+{
+  "type": "entra/cross-tenant-access-policy-configuration-default",
+  "apiVersion": "beta",
+  "listPath": "/policies/crossTenantAccessPolicy/default",
+  "itemPath": "/policies/crossTenantAccessPolicy/default",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.CrossTenantAccess"
+  ],
+  "readOnly": [
+    "id",
+    "isServiceDefault",
+    "crossCloudMeetingConfiguration",
+    "protectedContentSharing"
+  ],
+  "unorderedArrays": [
+    "b2bCollaborationInbound.usersAndGroups.targets",
+    "b2bCollaborationInbound.applications.targets",
+    "b2bCollaborationOutbound.usersAndGroups.targets",
+    "b2bCollaborationOutbound.applications.targets",
+    "b2bDirectConnectInbound.usersAndGroups.targets",
+    "b2bDirectConnectInbound.applications.targets",
+    "b2bDirectConnectOutbound.usersAndGroups.targets",
+    "b2bDirectConnectOutbound.applications.targets",
+    "tenantRestrictions.usersAndGroups.targets",
+    "tenantRestrictions.applications.targets",
+    "appServiceConnectInbound.applications.targets",
+    "m365CollaborationInbound.users.targets",
+    "m365CollaborationOutbound.usersAndGroups.targets"
+  ],
+  "risk": "high",
+  "notes": "Restores the default inbound and outbound settings for other organizations; a setting that differs is sent whole. Cross-cloud meetings and protected content sharing are not restored (Graph's update page does not list them), and a tenant that was at the service default is not reset to it. Not tested live: the offline scenarios are hand-written."
+}

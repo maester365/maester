@@ -1,0 +1,18 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/identityProtection/policy",
+    "status": 503,
+    "body": {
+      "isUserRiskClearedOnPasswordReset": true
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/identityProtection/policy",
+    "status": 204,
+    "body": {
+      "isUserRiskClearedOnPasswordReset": true
+    }
+  }
+]

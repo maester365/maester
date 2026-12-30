@@ -73,6 +73,60 @@ namespace Maester.Engine.Backup.Restore
     }
 
     /// <summary>
+    /// A relationship written as a whole list in one request (an Intune policy's assignments, sent to <c>{id}/assign</c>):
+    /// the list in the backup replaces the list in the tenant when the two differ.
+    /// </summary>
+    public sealed class MtRestoreCollection
+    {
+        /// <summary>The property of the backed-up object that holds the list (a catalogue child read as objects).</summary>
+        public string Property { get; set; }
+
+        /// <summary>Path of the request that replaces the list, with <c>{id}</c> for the parent's key.</summary>
+        public string Path { get; set; }
+
+        /// <summary>HTTP method of the request: <c>POST</c> (default), <c>PUT</c> or <c>PATCH</c>.</summary>
+        public string Method { get; set; } = "POST";
+
+        /// <summary>The property of the request body that holds the list; defaults to <see cref="Property"/>.</summary>
+        public string BodyProperty { get; set; }
+
+        /// <summary>
+        /// True when a create must carry the list in its own body (a compliance policy's scheduled actions): a recreated
+        /// object gets the list with the POST, and only an update writes it with a request of its own.
+        /// </summary>
+        public bool CreateInBody { get; set; }
+    }
+
+    /// <summary>A value that is never sent in a write (the service refuses it), with why.</summary>
+    public sealed class MtRestoreOmitWhen
+    {
+        /// <summary>Top-level property.</summary>
+        public string Property { get; set; }
+
+        /// <summary>The value, as JSON text (<c>"Default"</c>).</summary>
+        public string Value { get; set; }
+
+        /// <summary>Why it is left out, shown as a warning on the step.</summary>
+        public string Reason { get; set; }
+    }
+
+    /// <summary>The cmdlets a recipe of kind cmdlet runs (Exchange Online or Security &amp; Compliance, over REST).</summary>
+    public sealed class MtRestoreCommands
+    {
+        /// <summary>The cmdlet that reads one object or the list, such as Get-HostedContentFilterPolicy.</summary>
+        public string Get { get; set; }
+
+        /// <summary>The cmdlet that changes an object, such as Set-HostedContentFilterPolicy.</summary>
+        public string Update { get; set; }
+
+        /// <summary>The cmdlet that creates one, such as New-HostedContentFilterPolicy.</summary>
+        public string Create { get; set; }
+
+        /// <summary>The cmdlet that deletes one, used only by the live eval to clean up its test objects.</summary>
+        public string Remove { get; set; }
+    }
+
+    /// <summary>
     /// How objects of one catalogue type are restored: read from <c>recipe.json</c> under
     /// <c>powershell/assets/backup/restore/&lt;service&gt;/&lt;type&gt;/</c>. A recipe is data; the restore engine
     /// (<see cref="MtRestorePlanner"/>) does the work for every type the same way.
@@ -112,6 +166,12 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Properties (dotted paths) Graph sets itself: never sent, never compared.</summary>
         public string[] ReadOnly { get; set; } = Array.Empty<string>();
 
+        /// <summary>
+        /// HTTP method of an update: <c>PATCH</c> (default) sends the properties that differ; <c>PUT</c> sends the whole
+        /// object (a settings catalog policy with its settings), for APIs that replace the object on update.
+        /// </summary>
+        public string UpdateMethod { get; set; } = "PATCH";
+
         /// <summary>Top-level properties that can be set only on create: sent in a POST, never in a PATCH, still compared.</summary>
         public string[] CreateOnly { get; set; } = Array.Empty<string>();
 
@@ -133,6 +193,9 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Relationships restored with a request per related object.</summary>
         public MtRestoreChild[] Children { get; set; } = Array.Empty<MtRestoreChild>();
 
+        /// <summary>Relationships written as a whole list in one request.</summary>
+        public MtRestoreCollection[] Collections { get; set; } = Array.Empty<MtRestoreCollection>();
+
         /// <summary>Property values that block a restore of the object.</summary>
         public MtRestoreBlockWhen[] BlockWhen { get; set; } = Array.Empty<MtRestoreBlockWhen>();
 
@@ -151,11 +214,52 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>How Invoke-MtRestoreEval tests the recipe live in a test tenant, or null when it has no live eval.</summary>
         public MtRestoreEval Eval { get; set; }
 
+        /// <summary>graph (the default): writes go to Microsoft Graph. cmdlet: writes run Exchange Online or Security &amp;
+        /// Compliance cmdlets over REST, named in commands.</summary>
+        public string Kind { get; set; } = "graph";
+
+        /// <summary>For kind cmdlet: exchange or compliance.</summary>
+        public string Endpoint { get; set; }
+
+        /// <summary>For kind cmdlet: the cmdlets to run.</summary>
+        public MtRestoreCommands Commands { get; set; }
+
+        /// <summary>For kind cmdlet: the parameter that names the object to change (Identity).</summary>
+        public string IdentityParameter { get; set; } = "Identity";
+
+        /// <summary>For kind cmdlet: the parameter that names a new object (Name).</summary>
+        public string NameParameter { get; set; } = "Name";
+
+        /// <summary>
+        /// The properties a restore compares and writes. When set, every other property is left out of the comparison:
+        /// a cmdlet returns many properties its Set- cmdlet does not take. Required for kind cmdlet.
+        /// </summary>
+        public string[] Writable { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Values a write leaves out because the service refuses them (an Exchange policy's IntraOrgFilterState
+        /// "Default"), with the reason. The object keeps whatever the service sets.
+        /// </summary>
+        public MtRestoreOmitWhen[] OmitWhen { get; set; } = Array.Empty<MtRestoreOmitWhen>();
+
+        /// <summary>
+        /// For kind cmdlet: the parameters the create cmdlet takes, when it takes fewer than the update cmdlet
+        /// (New-RemoteDomain takes only Name and DomainName). A recreate sends these to New-, then the rest to Set-.
+        /// Empty: New- gets every writable property.
+        /// </summary>
+        public string[] CreateParameters { get; set; } = Array.Empty<string>();
+
+        /// <summary>True when the writes run cmdlets rather than Graph requests.</summary>
+        public bool IsCmdlet => string.Equals(Kind, "cmdlet", StringComparison.Ordinal);
+
+        /// <summary>The method of a create request: POST, or CMDLET for a cmdlet recipe.</summary>
+        public string CreateMethod => IsCmdlet ? "CMDLET" : "POST";
+
         /// <summary>True when the recipe supports the operation.</summary>
         public bool Supports(string operation) => Array.IndexOf(Operations ?? Array.Empty<string>(), operation) >= 0;
 
         /// <summary>The path of the object with the key.</summary>
-        public string PathFor(string key) => Singleton ? ItemPath : ItemPath.Replace("{id}", Uri.EscapeDataString(key ?? string.Empty), StringComparison.Ordinal);
+        public string PathFor(string key) => Singleton || IsCmdlet ? ItemPath : ItemPath.Replace("{id}", Uri.EscapeDataString(key ?? string.Empty), StringComparison.Ordinal);
 
         /// <summary>Reads and checks a recipe.</summary>
         /// <exception cref="FormatException">The JSON is not a valid recipe; the message says what is wrong.</exception>
@@ -200,6 +304,37 @@ namespace Maester.Engine.Backup.Restore
             return recipes;
         }
 
+        private static readonly System.Text.RegularExpressions.Regex CommandName = new System.Text.RegularExpressions.Regex("^(Get|Set|New|Remove|Enable|Disable)-[A-Za-z0-9]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        // A cmdlet recipe names commands instead of paths. Its requests are written as CMDLET /<endpoint>/<command>, with the
+        // parameters as the body, so the planner, the runner's checks and the journal treat them like Graph requests.
+        private void ValidateCmdlet()
+        {
+            if (Endpoint != "exchange" && Endpoint != "compliance") throw new FormatException(Type + ": a cmdlet recipe needs endpoint exchange or compliance.");
+            if (Commands == null || string.IsNullOrWhiteSpace(Commands.Get)) throw new FormatException(Type + ": a cmdlet recipe needs commands.get.");
+            foreach (string c in new[] { Commands.Get, Commands.Update, Commands.Create, Commands.Remove })
+            {
+                if (c != null && !CommandName.IsMatch(c)) throw new FormatException(Type + ": '" + c + "' is not a cmdlet name such as Set-HostedContentFilterPolicy.");
+            }
+            if (Writable == null || Writable.Length == 0) throw new FormatException(Type + ": a cmdlet recipe needs writable, the properties its cmdlets take.");
+            if (string.IsNullOrWhiteSpace(IdentityParameter)) IdentityParameter = "Identity";
+            if (string.IsNullOrWhiteSpace(NameParameter)) NameParameter = "Name";
+            if (Children != null && Children.Length > 0 || Collections != null && Collections.Length > 0 || Undelete != null)
+            {
+                throw new FormatException(Type + ": a cmdlet recipe has no children, collections or undelete.");
+            }
+            foreach (string op in Operations ?? Array.Empty<string>())
+            {
+                if (op == "update" && string.IsNullOrWhiteSpace(Commands.Update)) throw new FormatException(Type + ": operation update needs commands.update.");
+                if (op == "create" && string.IsNullOrWhiteSpace(Commands.Create)) throw new FormatException(Type + ": operation create needs commands.create.");
+                if (op == "undelete") throw new FormatException(Type + ": a cmdlet recipe cannot undelete.");
+            }
+            ApiVersion = "cmdlet";
+            ItemPath = "/" + Endpoint + "/" + (Commands.Update ?? Commands.Get);
+            ListPath = "/" + Endpoint + "/" + (Commands.Create ?? Commands.Get);
+            UpdateMethod = "CMDLET";
+        }
+
         private void Validate()
         {
             Operations ??= Array.Empty<string>();
@@ -212,14 +347,33 @@ namespace Maester.Engine.Backup.Restore
             NaturalKey ??= Array.Empty<string>();
             DependsOn ??= Array.Empty<MtRestoreDependency>();
             Children ??= Array.Empty<MtRestoreChild>();
+            Collections ??= Array.Empty<MtRestoreCollection>();
+            UpdateMethod = string.IsNullOrWhiteSpace(UpdateMethod) ? "PATCH" : UpdateMethod.ToUpperInvariant();
             BlockWhen ??= Array.Empty<MtRestoreBlockWhen>();
             Notes ??= string.Empty;
+            Writable ??= Array.Empty<string>();
+            CreateParameters ??= Array.Empty<string>();
+            if (CreateParameters.Length > 0 && Kind?.Trim().ToLowerInvariant() != "cmdlet") throw new FormatException(Type + ": createParameters is for cmdlet recipes.");
+            foreach (string c in CreateParameters)
+            {
+                if (string.IsNullOrWhiteSpace(c)) throw new FormatException(Type + ": createParameters holds an empty name.");
+            }
+            OmitWhen ??= Array.Empty<MtRestoreOmitWhen>();
+            foreach (var o in OmitWhen)
+            {
+                if (o == null || string.IsNullOrWhiteSpace(o.Property) || o.Value == null) throw new FormatException(Type + ": every omitWhen needs property and value.");
+                try { System.Text.Json.Nodes.JsonNode.Parse(o.Value); }
+                catch (System.Text.Json.JsonException) { throw new FormatException(Type + ": omitWhen " + o.Property + " value must be JSON text, such as a quoted string."); }
+            }
+            Kind = string.IsNullOrWhiteSpace(Kind) ? "graph" : Kind.Trim().ToLowerInvariant();
+            if (Kind != "graph" && Kind != "cmdlet") throw new FormatException(Type + ": kind must be graph or cmdlet.");
+            if (IsCmdlet) ValidateCmdlet();
 
             if (string.IsNullOrWhiteSpace(Type) || Type.IndexOf('/') <= 0) throw new FormatException("type must be a catalogue type such as entra/conditional-access-policy.");
-            if (ApiVersion != "v1.0" && ApiVersion != "beta") throw new FormatException(Type + ": apiVersion must be v1.0 or beta.");
+            if (!IsCmdlet && ApiVersion != "v1.0" && ApiVersion != "beta") throw new FormatException(Type + ": apiVersion must be v1.0 or beta.");
             if (string.IsNullOrWhiteSpace(ListPath) || !ListPath.StartsWith("/", StringComparison.Ordinal)) throw new FormatException(Type + ": listPath must start with /.");
             if (string.IsNullOrWhiteSpace(ItemPath) || !ItemPath.StartsWith("/", StringComparison.Ordinal)) throw new FormatException(Type + ": itemPath must start with /.");
-            if (!Singleton && ItemPath.IndexOf("{id}", StringComparison.Ordinal) < 0) throw new FormatException(Type + ": itemPath must hold {id}.");
+            if (!IsCmdlet && !Singleton && ItemPath.IndexOf("{id}", StringComparison.Ordinal) < 0) throw new FormatException(Type + ": itemPath must hold {id}.");
             if (Operations.Length == 0) throw new FormatException(Type + ": operations is empty.");
             foreach (string op in Operations)
             {
@@ -250,6 +404,18 @@ namespace Maester.Engine.Backup.Restore
                 {
                     throw new FormatException(Type + ": every child needs property, addPath and addBody.");
                 }
+            }
+            if (!IsCmdlet && UpdateMethod != "PATCH" && UpdateMethod != "PUT") throw new FormatException(Type + ": updateMethod must be PATCH or PUT.");
+            var listed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var c in Children) listed.Add(c.Property);
+            foreach (var c in Collections)
+            {
+                if (c == null || string.IsNullOrWhiteSpace(c.Property) || string.IsNullOrWhiteSpace(c.Path)) throw new FormatException(Type + ": every collection needs property and path.");
+                if (!c.Path.StartsWith("/", StringComparison.Ordinal) || c.Path.IndexOf("{id}", StringComparison.Ordinal) < 0) throw new FormatException(Type + ": collection " + c.Property + " path must start with / and hold {id}.");
+                c.Method = string.IsNullOrWhiteSpace(c.Method) ? "POST" : c.Method.ToUpperInvariant();
+                if (c.Method != "POST" && c.Method != "PUT" && c.Method != "PATCH") throw new FormatException(Type + ": collection " + c.Property + " method must be POST, PUT or PATCH.");
+                if (string.IsNullOrWhiteSpace(c.BodyProperty)) c.BodyProperty = c.Property;
+                if (!listed.Add(c.Property)) throw new FormatException(Type + ": " + c.Property + " is listed twice in children and collections.");
             }
             Eval?.Validate(this);
         }

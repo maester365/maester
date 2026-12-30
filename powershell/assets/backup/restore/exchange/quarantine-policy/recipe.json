@@ -1,0 +1,21 @@
+{
+  "type": "exchange/quarantine-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-QuarantinePolicy",
+    "update": "Set-QuarantinePolicy",
+    "create": "New-QuarantinePolicy",
+    "remove": "Remove-QuarantinePolicy"
+  },
+  "operations": ["update"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "ESNEnabled", "EndUserSpamNotificationCustomFromAddress", "EndUserSpamNotificationFrequency",
+    "EsnCustomSubject", "IncludeMessagesFromBlockedSenderAddress", "MultiLanguageCustomDisclaimer", "MultiLanguageSenderName",
+    "MultiLanguageSetting", "OrganizationBrandingEnabled"
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Quarantine notification settings of existing policies. End-user permissions are NOT restored: Get-QuarantinePolicy returns them as a EndUserQuarantinePermissions text block, not as the EndUserQuarantinePermissionsValue that Set- takes. A deleted policy is not recreated, because it would get default permissions, which can allow users more than the original did. Updates were tested live (with a temporary create operation); the recipe has no eval section because the live eval needs create."
+}

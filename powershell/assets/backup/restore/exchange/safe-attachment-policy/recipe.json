@@ -1,0 +1,29 @@
+{
+  "type": "exchange/safe-attachment-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-SafeAttachmentPolicy",
+    "update": "Set-SafeAttachmentPolicy",
+    "create": "New-SafeAttachmentPolicy",
+    "remove": "Remove-SafeAttachmentPolicy"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": ["Action", "AdminDisplayName", "Enable", "QuarantineTag", "Redirect", "RedirectAddress"],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Safe Attachments policies (Defender for Office 365). A recreated policy applies to nobody until its rule (exchange/safe-attachment-rule) is restored too; the Built-In Protection preset policy is Microsoft-managed and is not created or deleted.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "Enable": false,
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "AdminDisplayName": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

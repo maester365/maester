@@ -1,0 +1,18 @@
+{
+  "note": "MT.1316: federatedTokenValidationPolicy disables cross-domain validation.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/policies/federatedtokenvalidationpolicy",
+    "key": "GET v1.0/policies/federatedtokenvalidationpolicy"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "validatingDomains": {
+        "@odata.type": "#microsoft.graph.allDomains",
+        "rootDomains": "none"
+      }
+    }
+  }
+}

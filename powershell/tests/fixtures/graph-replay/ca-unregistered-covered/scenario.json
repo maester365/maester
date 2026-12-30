@@ -1,0 +1,14 @@
+{
+  "name": "ca-unregistered-covered",
+  "description": "The MFA policy excludes Teams phone accounts. The block policy exempts devices tagged TeamsPhoneDevice and blocks unregistered devices for those accounts.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1323": "Passed"
+  }
+}

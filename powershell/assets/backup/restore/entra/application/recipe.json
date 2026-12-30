@@ -1,0 +1,33 @@
+{
+  "type": "entra/application",
+  "apiVersion": "v1.0",
+  "listPath": "/applications",
+  "itemPath": "/applications/{id}",
+  "operations": ["update", "undelete", "create"],
+  "permissions": ["Application.ReadWrite.All", "Directory.Read.All"],
+  "readOnly": ["id", "appId", "createdDateTime", "deletedDateTime", "publisherDomain", "verifiedPublisher", "disabledByMicrosoftStatus", "passwordCredentials", "keyCredentials", "certification", "info.logoUrl", "createdByAppId"],
+  "createOnly": ["uniqueName", "applicationTemplateId"],
+  "serverDefaults": ["api", "web", "spa", "publicClient", "info", "parentalControlSettings", "requiredResourceAccess", "appRoles", "addIns", "identifierUris", "tags", "optionalClaims", "windows", "signInAudience", "servicePrincipalLockConfiguration", "requestSignatureVerification", "nativeAuthenticationApisEnabled", "isFallbackPublicClient", "isDeviceOnlyAuthSupported", "groupMembershipClaims", "defaultRedirectUri", "tokenEncryptionKeyId", "samlMetadataUrl", "serviceManagementReference", "notes", "description", "oauth2RequirePostResponse"],
+  "unorderedArrays": ["tags"],
+  "naturalKey": ["displayName"],
+  "children": [
+    {
+      "property": "owners",
+      "addPath": "/applications/{id}/owners/$ref",
+      "addBody": "{\"@odata.id\":\"https://graph.microsoft.com/v1.0/directoryObjects/{ref}\"}",
+      "removePath": "/applications/{id}/owners/{ref}/$ref"
+    }
+  ],
+  "undelete": {
+    "getPath": "/directory/deletedItems/{id}",
+    "restorePath": "/directory/deletedItems/{id}/restore",
+    "delegatedOnly": false
+  },
+  "risk": "high",
+  "notes": "A deleted app registration is restored from the recycle bin (30 days) with its id, appId and secrets. Otherwise it is recreated with a new id and appId, without client secrets or certificates (Graph never returns them), so add new ones; an identifier URI that holds the old appId needs editing. Federated identity credentials, the service principal and its consents are not restored. Owners in the tenant but not in the backup are kept.",
+  "eval": {
+    "create": { "displayName": "{name}", "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.", "signInAudience": "AzureADMyOrg" },
+    "change": { "description": "Changed by Invoke-MtRestoreEval." },
+    "purgePath": "/directory/deletedItems/{id}"
+  }
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/termsAndConditions",
+    "status": 201,
+    "body": {
+      "acceptanceStatement": "I accept this test statement.",
+      "bodyText": "Test terms. Safe to delete.",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval terms-and-conditions",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "title": "Maester restore eval",
+      "version": 1
+    }
+  }
+]

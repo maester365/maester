@@ -1,0 +1,43 @@
+{
+  "type": "exchange/hosted-content-filter-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-HostedContentFilterPolicy",
+    "update": "Set-HostedContentFilterPolicy",
+    "create": "New-HostedContentFilterPolicy",
+    "remove": "Remove-HostedContentFilterPolicy"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "AddXHeaderValue", "AdminDisplayName", "AllowedSenderDomains", "AllowedSenders", "BlockedSenderDomains", "BlockedSenders",
+    "BulkQuarantineTag", "BulkSpamAction", "BulkThreshold", "EnableLanguageBlockList", "EnableRegionBlockList",
+    "HighConfidencePhishAction", "HighConfidencePhishQuarantineTag", "HighConfidenceSpamAction", "HighConfidenceSpamQuarantineTag",
+    "IncreaseScoreWithBizOrInfoUrls", "IncreaseScoreWithImageLinks", "IncreaseScoreWithNumericIps", "IncreaseScoreWithRedirectToOtherPort",
+    "InlineSafetyTipsEnabled", "IntraOrgFilterState", "LanguageBlockList",
+    "MarkAsSpamBulkMail", "MarkAsSpamEmbedTagsInHtml", "MarkAsSpamEmptyMessages", "MarkAsSpamFormTagsInHtml", "MarkAsSpamFramesInHtml",
+    "MarkAsSpamFromAddressAuthFail", "MarkAsSpamJavaScriptInHtml", "MarkAsSpamNdrBackscatter", "MarkAsSpamObjectTagsInHtml",
+    "MarkAsSpamSensitiveWordList", "MarkAsSpamSpfRecordHardFail", "MarkAsSpamWebBugsInHtml",
+    "ModifySubjectValue", "PhishQuarantineTag", "PhishSpamAction", "PhishZapEnabled", "QuarantineRetentionPeriod",
+    "RedirectToRecipients", "RegionBlockList", "SpamAction", "SpamQuarantineTag", "SpamZapEnabled", "TestModeAction", "TestModeBccToRecipients"
+  ],
+  "unorderedArrays": ["AllowedSenderDomains", "AllowedSenders", "BlockedSenderDomains", "BlockedSenders", "LanguageBlockList", "RegionBlockList", "RedirectToRecipients", "TestModeBccToRecipients"],
+  "naturalKey": ["Name"],
+  "omitWhen": [
+    { "property": "IntraOrgFilterState", "value": "\"Default\"", "reason": "the service refuses Default in a write; a policy left out of the write keeps the service's default, which is the same." }
+  ],
+  "risk": "medium",
+  "notes": "Anti-spam policies (Set-HostedContentFilterPolicy, New-HostedContentFilterPolicy over the Exchange admin REST API). A recreated policy applies to nobody until its anti-spam rule (exchange/hosted-content-filter-rule) is restored too; the default policy can be updated but never created or deleted.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "AdminDisplayName": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

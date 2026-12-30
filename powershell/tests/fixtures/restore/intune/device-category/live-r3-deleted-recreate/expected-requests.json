@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceCategories",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval device-category",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "objects": [
+    {
+      "type": "intune/customization-branding-profile",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "profileName": "Contoso restore eval customization-branding-profile",
+        "profileDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "isDefaultProfile": false,
+        "createdDateTime": "2026-12-30T04:07:27.3540395Z",
+        "lastModifiedDateTime": "2026-12-30T04:07:27Z",
+        "displayName": "Maester restore eval",
+        "showLogo": false,
+        "showDisplayNameNextToLogo": false,
+        "themeColorLogo": null,
+        "lightBackgroundLogo": null,
+        "landingPageCustomizedImage": null,
+        "contactITName": null,
+        "contactITPhoneNumber": null,
+        "contactITEmailAddress": null,
+        "contactITNotes": null,
+        "onlineSupportSiteUrl": null,
+        "onlineSupportSiteName": null,
+        "privacyUrl": null,
+        "customPrivacyMessage": null,
+        "customCanSeePrivacyMessage": null,
+        "customCantSeePrivacyMessage": null,
+        "isRemoveDeviceDisabled": false,
+        "isFactoryResetDisabled": false,
+        "disableDeviceCategorySelection": false,
+        "showAzureADEnterpriseApps": false,
+        "showOfficeWebApps": false,
+        "showConfigurationManagerApps": false,
+        "enrollmentAvailability": "availableWithPrompts",
+        "disableClientTelemetry": false,
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "themeColor": {
+          "r": 0,
+          "g": 114,
+          "b": 198
+        },
+        "companyPortalBlockedActions": [
+          {
+            "platform": "windows10AndLater",
+            "ownerType": "company",
+            "action": "remove"
+          }
+        ],
+        "assignments": []
+      }
+    }
+  ],
+  "deleted": []
+}

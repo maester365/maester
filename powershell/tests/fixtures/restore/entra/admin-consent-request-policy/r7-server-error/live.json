@@ -1,0 +1,61 @@
+{
+  "objects": [
+    {
+      "type": "entra/admin-consent-request-policy",
+      "key": "",
+      "object": {
+        "isEnabled": true,
+        "notifyReviewers": true,
+        "remindersEnabled": true,
+        "requestDurationInDays": 5,
+        "version": 0,
+        "reviewers": [
+          {
+            "query": "/v1.0/users/fa4efa4e-0000-4000-8000-00000000a001",
+            "queryType": "MicrosoftGraph",
+            "queryRoot": null
+          },
+          {
+            "query": "/v1.0/groups/fa4efa4e-0000-4000-8000-00000000b001/transitiveMembers",
+            "queryType": "MicrosoftGraph",
+            "queryRoot": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a001",
+        "displayName": "Identity Admin",
+        "userPrincipalName": "identity.admin@contoso.example"
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Device Admin",
+        "userPrincipalName": "device.admin@contoso.example"
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000b001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000b001",
+        "displayName": "Device enrollers"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "method": "PUT",
+      "path": "^/policies/adminConsentRequestPolicy",
+      "status": 503,
+      "times": 1
+    }
+  ]
+}

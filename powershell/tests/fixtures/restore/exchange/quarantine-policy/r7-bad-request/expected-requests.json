@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Set-QuarantinePolicy",
+    "status": 400,
+    "body": {
+      "ESNEnabled": false,
+      "Identity": "Contoso restore eval quarantine-policy"
+    }
+  }
+]

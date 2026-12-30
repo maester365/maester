@@ -1,0 +1,27 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-configuration",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "@odata.type": "#microsoft.graph.windows10CustomConfiguration",
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "lastModifiedDateTime": "2026-12-30T03:45:21.3345493Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "supportsScopeTags": true,
+        "deviceManagementApplicabilityRuleOsEdition": null,
+        "deviceManagementApplicabilityRuleOsVersion": null,
+        "deviceManagementApplicabilityRuleDeviceMode": null,
+        "createdDateTime": "2026-12-30T03:45:03.3136175Z",
+        "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "displayName": "Contoso restore eval device-configuration",
+        "version": 3,
+        "omaSettings": [],
+        "assignments": []
+      }
+    }
+  ],
+  "deleted": []
+}

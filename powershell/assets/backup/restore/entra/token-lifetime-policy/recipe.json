@@ -1,0 +1,18 @@
+{
+  "type": "entra/token-lifetime-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/tokenLifetimePolicies",
+  "itemPath": "/policies/tokenLifetimePolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["Policy.ReadWrite.ApplicationConfiguration", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime"],
+  "serverDefaults": ["isOrganizationDefault", "description"],
+  "naturalKey": ["displayName"],
+  "risk": "high",
+  "notes": "The policy and its definition are restored; which applications it is assigned to is not. There is no recycle bin: a deleted policy is recreated with a new id and has to be assigned again.",
+  "eval": {
+    "create": { "displayName": "{name}", "definition": ["{\"TokenLifetimePolicy\":{\"Version\":1,\"AccessTokenLifetime\":\"1:00:00\"}}"], "isOrganizationDefault": false },
+    "change": { "displayName": "{name}-changed" },
+    "never": [ { "property": "isOrganizationDefault", "value": "true", "reason": "An organization default applies to real applications and users." } ]
+  }
+}

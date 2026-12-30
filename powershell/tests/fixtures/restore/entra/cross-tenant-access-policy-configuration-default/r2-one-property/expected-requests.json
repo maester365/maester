@@ -1,0 +1,14 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/crossTenantAccessPolicy/default",
+    "status": 204,
+    "body": {
+      "inboundTrust": {
+        "isCompliantDeviceAccepted": false,
+        "isHybridAzureADJoinedDeviceAccepted": false,
+        "isMfaAccepted": false
+      }
+    }
+  }
+]

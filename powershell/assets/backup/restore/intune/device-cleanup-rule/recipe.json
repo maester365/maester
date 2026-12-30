@@ -1,0 +1,41 @@
+{
+  "type": "intune/device-cleanup-rule",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/managedDeviceCleanupRules",
+  "itemPath": "/deviceManagement/managedDeviceCleanupRules/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime"
+  ],
+  "alwaysSend": [
+    "@odata.type"
+  ],
+  "serverDefaults": [],
+  "unorderedArrays": [],
+  "naturalKey": [
+    "displayName"
+  ],
+  "risk": "high",
+  "notes": "Device cleanup rules. A rule acts on every device of its platform, so check the days before restoring one. A deleted one is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "@odata.type": "#microsoft.graph.managedDeviceCleanupRule",
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "deviceCleanupRulePlatformType": "visionOS",
+      "deviceInactivityBeforeRetirementInDays": 270
+    },
+    "change": {
+      "@odata.type": "#microsoft.graph.managedDeviceCleanupRule",
+      "description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

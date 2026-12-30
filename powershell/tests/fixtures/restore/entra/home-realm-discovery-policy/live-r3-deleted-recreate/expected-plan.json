@@ -1,0 +1,8 @@
+[
+  {
+    "type": "entra/home-realm-discovery-policy",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "action": "create",
+    "status": "verified"
+  }
+]

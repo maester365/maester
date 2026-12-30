@@ -1,0 +1,70 @@
+{
+  "objects": [
+    {
+      "type": "entra/authentication-method-policy",
+      "key": "",
+      "object": {
+        "id": "authenticationMethodsPolicy",
+        "displayName": "Authentication Methods Policy",
+        "description": "The tenant-wide policy of authentication methods.",
+        "lastModifiedDateTime": "2026-01-01T00:00:00Z",
+        "policyVersion": "1.5",
+        "policyMigrationState": "migrationComplete",
+        "registrationEnforcement": {
+          "authenticationMethodsRegistrationCampaign": {
+            "snoozeDurationInDays": 1,
+            "enforceRegistrationAfterAllowedSnoozes": false,
+            "state": "disabled",
+            "excludeTargets": [
+              {
+                "id": "fa4efa4e-0000-4000-8000-00000000d001",
+                "targetType": "group"
+              }
+            ],
+            "includeTargets": [
+              {
+                "id": "all_users",
+                "targetType": "group",
+                "targetedAuthenticationMethod": "microsoftAuthenticator"
+              }
+            ]
+          }
+        },
+        "systemCredentialPreferences": {
+          "state": "enabled",
+          "excludeTargets": [],
+          "includeTargets": [
+            {
+              "id": "all_users",
+              "targetType": "group"
+            }
+          ]
+        },
+        "reportSuspiciousActivitySettings": {
+          "state": "enabled",
+          "voiceReportingCode": 0,
+          "includeTarget": {
+            "id": "all_users",
+            "targetType": "group"
+          }
+        },
+        "authenticationMethodConfigurations": [
+          {
+            "@odata.type": "#microsoft.graph.smsAuthenticationMethodConfiguration",
+            "id": "Sms",
+            "state": "disabled",
+            "excludeTargets": []
+          }
+        ]
+      }
+    }
+  ],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/policies/authenticationMethodsPolicy$",
+      "status": 503,
+      "times": 1
+    }
+  ]
+}
