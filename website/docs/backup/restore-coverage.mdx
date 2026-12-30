@@ -26,8 +26,11 @@ object, such as a group's members or an Intune profile's assignments.
 - **Restore recipe**: Maester ships a recipe, so `New-MtRestorePlan` and `Invoke-MtRestore` restore it without AI.
   The tick links to the recipe; hover it to see which of update, undelete and create it does.
 - **AI restore**: an AI agent can restore it with a script it writes for you, as described
-  [below](#restore-with-an-ai-agent). Every object Maester backs up can be restored this way. A faded mark means the type
-  is not backed up yet, so there is nothing to restore it from until it is.
+  [below](#restore-with-an-ai-agent). Any type Maester backs up can be tried this way, as long as Microsoft offers an
+  API that writes it and the backup holds the settings it needs. Some types can only be partly written back (a device
+  can't be recreated, only a few of its settings such as `accountEnabled` changed) and a few not at all (the PIM policy
+  assignment of each directory role, which Microsoft manages); the agent will say so. A faded mark means the
+  type is not backed up yet, so there is nothing to restore it from until it is.
 
 Pick a product, or **All products** to see every row in one table. **Copy table** copies the rows shown, to paste
 into Excel or a document.
@@ -74,8 +77,10 @@ Every recipe in the table came from someone who needed to put a type back and sh
 the types above have no recipe yet, and each one you add means everyone who uses Maester can restore it without AI,
 with a restore that is tested on every change.
 
-- **Pick a type**: choose a row with no recipe tick, ideally one you know and can test, such as the Intune profiles,
-  Exchange policies or Teams settings your organisation relies on.
+- **Pick a type**: choose a row with no recipe tick, ideally one you know and can test, such as the Intune profiles
+  or Entra settings your organisation relies on. Recipes cover types Maester reads from Microsoft Graph today; for an
+  Exchange, Teams or other PowerShell-backed type, [open an issue](https://github.com/maester365/maester/issues/new)
+  with the restore steps that worked for you, so they can go into a recipe once Maester can restore those types.
 - **Let your AI agent do the heavy lifting**: install the skills with `Install-MtAgentSkill`, then ask your agent to
   "write a Maester restore recipe for `<type>` and test it in my test tenant". The `maester-restore-recipe` skill
   drafts the recipe, runs the live evals against objects it creates itself, and prepares the pull request with the
