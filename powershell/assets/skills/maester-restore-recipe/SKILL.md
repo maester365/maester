@@ -101,6 +101,9 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | `children` | Relationships written one by one (`members`, `owners`): add path and body, remove path. |
 | `collections` | Relationships Graph writes as one whole list (Intune `POST {id}/assign` with `assignments`; scripts use `deviceManagementScriptAssignments`): `property`, `path` with `{id}`, `method`, `bodyProperty`, and `createInBody` when the create POST must hold the list. Put the list items' `id`, `source`, `sourceId` and `intent` in `readOnly` and the list in `unorderedArrays`. |
 | `blockWhen` | Values that mean "do not restore here", such as `onPremisesSyncEnabled = true`, with a reason. String values are JSON-encoded: `"\"builtIn\""`. |
+| `kind`, `endpoint`, `commands` | Exchange Online and Purview types only: `kind: "cmdlet"`, `endpoint` `exchange` or `compliance`, and the `get`/`update`/`create`/`remove` cmdlets. No Graph paths, children, collections or undelete. |
+| `writable` | Cmdlet types: the update cmdlet's parameters (from its Learn page). Only these are compared and written. |
+| `omitWhen` | Cmdlet types: a value the cmdlet refuses (`{"property","value","reason"}`, value JSON-encoded); it is left out of writes and comparisons. |
 | `undelete` | `getPath` and `restorePath` of the recycle bin entry, and `delegatedOnly` when only a signed-in admin may restore it. |
 | `risk` | `high` for anything that controls sign-in or access, `medium` for most configuration, `low` for cosmetic settings. |
 | `notes` | What a reviewer should know: what is and isn't restored, and why. |

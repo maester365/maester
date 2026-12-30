@@ -13,6 +13,9 @@
         "faults":  [ { "method": "PATCH", "path": "^/groups/", "status": 429, "times": 1 } ]
       }
 
+    Exchange Online and Security & Compliance types are answered as cmdlets (CMDLET /<endpoint>/<verb>-<noun>, the
+    parameters as the body), keyed by the catalogue's key property.
+
     objects are in the tenant, deleted ones in its recycle bin, and faults answer the requests they match (method,
     and a regular expression over the path without API version or query) with an error status instead.
 
@@ -39,6 +42,20 @@
     $recipes = Get-MtRestoreRecipe -RecipePath $RecipePath
     $emulator = [Maester.Engine.Backup.Restore.MtGraphEmulator]::new()
     foreach ($entry in @(Get-MtBackupCatalogue)) {
+        if ($entry.source.kind -eq 'cmdlet' -and $entry.source.endpoint -in 'exchange', 'compliance' -and $entry.source.command -match '^Get-(?<noun>[A-Za-z0-9]+)$') {
+            # Exchange and Security & Compliance types: their cmdlets are answered at CMDLET /<endpoint>/<verb>-<noun>.
+            $type = [Maester.Engine.Backup.Restore.MtGraphEmulatorType]::new()
+            $type.Type = [string]$entry.type
+            $type.Path = "/cmdlet/$($entry.type)"
+            $type.Singleton = [bool]$entry.source.singleton
+            $type.CmdletNoun = $Matches.noun
+            $type.Endpoint = [string]$entry.source.endpoint
+            if ($entry.key) { $type.KeyProperty = [string]$entry.key }
+            if ($entry.name) { $type.NameProperty = [string]$entry.name }
+            $type.Writable = $recipes.ContainsKey($type.Type)
+            $emulator.AddType($type)
+            continue
+        }
         if ($entry.source.kind -ne 'graph' -or -not $entry.source.path) { continue }
         $type = [Maester.Engine.Backup.Restore.MtGraphEmulatorType]::new()
         $type.Type = [string]$entry.type

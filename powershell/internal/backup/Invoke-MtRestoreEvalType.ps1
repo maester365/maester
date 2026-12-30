@@ -51,7 +51,7 @@
     $entry = Get-MtBackupCatalogue -Type $Type
     $eval = $recipe.Eval
     $api = [string]$recipe.ApiVersion
-    $name = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($Type, $RunId)
+    $name = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($Type, $RunId, $eval.NameLength)
     $evals = [System.Collections.Generic.List[object]]::new()
     $captures = [System.Collections.Generic.List[object]]::new()
     $created = [System.Collections.Generic.List[string]]::new()
@@ -176,10 +176,15 @@
             $collectionItem = $eval.Collection.RenderItem($groups[0])
         }
 
-        # The test object, and the user it holds as a child.
-        $response = Send-MtRestoreRequest -Method POST -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
-        if ($response.Status -lt 200 -or $response.Status -ge 300) { throw "Could not create the test object: Graph answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
-        $key = [string]($response.Body | ConvertFrom-Json).id
+        # The test object, and the user it holds as a child. A cmdlet recipe creates it with its New- cmdlet, and its key
+        # is the catalogue's key property (Identity) of the row New- returns.
+        $response = Send-MtRestoreRequest -Method $recipe.CreateMethod -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
+        if ($response.Status -lt 200 -or $response.Status -ge 300) { throw "Could not create the test object: the service answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
+        $key = if ($recipe.IsCmdlet) {
+            # New- answers with nothing over REST: the new object's Identity is the name it was given.
+            $newRow = @(($response.Body | ConvertFrom-Json).value)[0]
+            if ($newRow) { [string]$newRow.([string]$entry.key) } else { $name }
+        } else { [string]($response.Body | ConvertFrom-Json).id }
         if ([string]::IsNullOrWhiteSpace($key)) { throw 'Graph created the test object but did not return its id; clean up finds it by its name.' }
         $created.Add($key)
         $child = if ($eval.Child) { @($recipe.Children | Where-Object Property -EQ $eval.Child)[0] } else { $null }
@@ -221,7 +226,13 @@
         $null = & $restore 'live-r1-no-change' 'R1' 'Backed up and not changed: the plan writes nothing.' @{ objects = @($backupJson) }
 
         # L1: change a property and restore it.
-        $change = Send-MtRestoreRequest -Method PATCH -Path $recipe.PathFor($key) -Body $eval.RenderChange($name) -ApiVersion $api
+        $changeBody = $eval.RenderChange($name)
+        if ($recipe.IsCmdlet) {
+            $changeNode = [System.Text.Json.Nodes.JsonNode]::Parse($changeBody)
+            $changeNode[$recipe.IdentityParameter] = $key
+            $changeBody = $changeNode.ToJsonString()
+        }
+        $change = Send-MtRestoreRequest -Method $recipe.UpdateMethod.Replace('PUT', 'PATCH') -Path $recipe.PathFor($key) -Body $changeBody -ApiVersion $api
         if ($change.Status -ge 300) { throw "Could not change the test object: $($change.Status) $($change.Body)" }
         $changed = & $readUntil $key { param($json) @(& $differences $json).Count -gt 0 }
         $run = & $restore 'live-r2-one-property' 'R2' 'Changed after the backup by the eval: the restore sends one PATCH with that property.' @{ objects = @($changed) }

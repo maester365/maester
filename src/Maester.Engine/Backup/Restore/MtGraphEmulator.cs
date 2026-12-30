@@ -25,7 +25,9 @@ namespace Maester.Engine.Backup.Restore
         public int Status { get; set; }
 
         /// <summary>True for a request that changes the tenant (anything but GET).</summary>
-        public bool IsWrite => !string.Equals(Method, "GET", StringComparison.OrdinalIgnoreCase);
+        public bool IsWrite => !string.Equals(Method, "GET", StringComparison.OrdinalIgnoreCase) &&
+            // A cmdlet's Get- reads, like a GET.
+            !(string.Equals(Method, "CMDLET", StringComparison.OrdinalIgnoreCase) && (Path ?? string.Empty).IndexOf("/Get-", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
     /// <summary>The answer of the emulated tenant.</summary>
@@ -73,6 +75,21 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>True for a singleton such as the authorization policy.</summary>
         public bool Singleton { get; set; }
+
+        /// <summary>
+        /// For a type read and written with cmdlets: the noun of its cmdlets (HostedContentFilterPolicy), answered at
+        /// CMDLET /&lt;endpoint&gt;/&lt;verb&gt;-&lt;noun&gt; with the parameters as the body. Null for a Graph type.
+        /// </summary>
+        public string CmdletNoun { get; set; }
+
+        /// <summary>For a cmdlet type: exchange or compliance.</summary>
+        public string Endpoint { get; set; }
+
+        /// <summary>For a cmdlet type: the property that holds an object's key (Identity).</summary>
+        public string KeyProperty { get; set; } = "Identity";
+
+        /// <summary>For a cmdlet type: the property that holds its name (Name), which New- sets and -Identity also matches.</summary>
+        public string NameProperty { get; set; } = "Name";
 
         /// <summary>Other paths of a singleton, such as the path a recipe writes to.</summary>
         public string[] Aliases { get; set; } = Array.Empty<string>();
@@ -160,6 +177,12 @@ namespace Maester.Engine.Backup.Restore
             }
             if (string.IsNullOrEmpty(key)) key = node["id"]?.GetValue<string>();
             if (string.IsNullOrEmpty(key)) throw new ArgumentException("An object of " + type + " needs a key.");
+            if (store.Type.CmdletNoun != null)
+            {
+                // A cmdlet row has no id property: its key is its Identity.
+                store.Live[key] = node;
+                return;
+            }
             node["id"] = key;
             var children = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (var property in store.Type.Children.Keys)
@@ -244,6 +267,7 @@ namespace Maester.Engine.Backup.Restore
 
         private MtGraphEmulatorResponse Route(string method, string path, string query, string body)
         {
+            if (method == "CMDLET") return Cmdlet(path, body);
             var segments = path.Split('/');
             var stores = _types.Values.ToList();
             bool known = false;
@@ -635,6 +659,71 @@ namespace Maester.Engine.Backup.Restore
             try { return JsonNode.Parse(body); }
             catch (System.Text.Json.JsonException) { return null; }
         }
+
+        // A cmdlet run: Get- reads one (by -Identity, which also matches the name) or all, Set- merges its parameters into
+        // the object, New- adds one keyed by its name, Remove- deletes. The answer is a page as InvokeCommand sends it.
+        private MtGraphEmulatorResponse Cmdlet(string path, string body)
+        {
+            var m = Regex.Match(path, @"^/(?<endpoint>[a-z]+)/(?<verb>[A-Za-z]+)-(?<noun>[A-Za-z0-9]+)$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            var store = m.Success ? _types.Values.FirstOrDefault(s => s.Type.CmdletNoun != null &&
+                string.Equals(s.Type.CmdletNoun, m.Groups["noun"].Value, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(s.Type.Endpoint, m.Groups["endpoint"].Value, StringComparison.OrdinalIgnoreCase)) : null;
+            if (store == null)
+            {
+                return new MtGraphEmulatorResponse { Status = 404, Body = Error("MaesterEmulatorNoRoute", "The emulated tenant has no cmdlet type for " + path + ". Seed the type in the scenario, or add it to the emulator."), Unrouted = true };
+            }
+            JsonObject parameters;
+            try { parameters = string.IsNullOrEmpty(body) ? new JsonObject() : JsonNode.Parse(body) as JsonObject; }
+            catch (System.Text.Json.JsonException) { parameters = null; }
+            if (parameters == null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("BadRequest", "The parameters are not a JSON object.") };
+            string verb = m.Groups["verb"].Value.ToUpperInvariant();
+            string identity = parameters[store.Type.KeyProperty] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs : null;
+            string found = identity == null ? null : FindCmdletKey(store, identity);
+            switch (verb)
+            {
+                case "GET":
+                    if (identity == null) return Ok(new JsonObject { ["value"] = new JsonArray(store.Live.Values.Select(v => (JsonNode)v.DeepClone()).ToArray()) });
+                    if (found == null) return CmdletNotFound(identity);
+                    return Ok(new JsonObject { ["value"] = new JsonArray(store.Live[found].DeepClone()) });
+                case "SET":
+                    if (found == null) return CmdletNotFound(identity ?? "(no identity)");
+                    foreach (var p in parameters)
+                    {
+                        if (string.Equals(p.Key, store.Type.KeyProperty, StringComparison.Ordinal)) continue;
+                        store.Live[found][p.Key] = p.Value?.DeepClone();
+                    }
+                    return NoContent();
+                case "NEW":
+                    string name = parameters[store.Type.NameProperty] is JsonValue nv && nv.TryGetValue(out string nvs) ? nvs : null;
+                    if (string.IsNullOrEmpty(name)) return new MtGraphEmulatorResponse { Status = 400, Body = Error("ParameterBindingException", "A parameter cannot be found: " + store.Type.NameProperty + " is required.") };
+                    if (FindCmdletKey(store, name) != null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("ManagementObjectAlreadyExistsException", "An object named " + name + " already exists.") };
+                    var created = (JsonObject)parameters.DeepClone();
+                    created[store.Type.KeyProperty] = name;
+                    created["Guid"] = NewIdPrefix + (++_next).ToString("D12", System.Globalization.CultureInfo.InvariantCulture);
+                    store.Live[name] = created;
+                    return Ok(new JsonObject { ["value"] = new JsonArray(created.DeepClone()) });
+                case "REMOVE":
+                    if (found == null) return CmdletNotFound(identity ?? "(no identity)");
+                    store.Live.Remove(found);
+                    return NoContent();
+                default:
+                    return MethodNotAllowed("CMDLET " + verb, path);
+            }
+        }
+
+        private static string FindCmdletKey(Store store, string identity)
+        {
+            if (store.Live.ContainsKey(identity)) return store.Live.Keys.First(k => string.Equals(k, identity, StringComparison.OrdinalIgnoreCase));
+            foreach (var p in store.Live)
+            {
+                if (p.Value[store.Type.NameProperty] is JsonValue v && v.TryGetValue(out string n) && string.Equals(n, identity, StringComparison.OrdinalIgnoreCase)) return p.Key;
+                if (p.Value["Guid"] is JsonValue g && g.TryGetValue(out string gs) && string.Equals(gs, identity, StringComparison.OrdinalIgnoreCase)) return p.Key;
+            }
+            return null;
+        }
+
+        private static MtGraphEmulatorResponse CmdletNotFound(string identity) =>
+            new MtGraphEmulatorResponse { Status = 404, Body = Error("ManagementObjectNotFoundException", "The operation couldn't be performed because object '" + identity + "' couldn't be found.") };
 
         private static string Error(string code, string message) => new JsonObject { ["error"] = new JsonObject { ["code"] = code, ["message"] = message } }.ToJsonString();
 

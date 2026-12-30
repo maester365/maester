@@ -26,6 +26,13 @@ namespace Maester.Engine.Backup.Restore
             var node = JsonNode.Parse(objectJson);
             if (keyMap != null && keyMap.Count > 0) node = JsonNode.Parse(MtRestorePlan.ReplaceKeys(node.ToJsonString(), keyMap));
             foreach (string path in recipe.ReadOnly) RemovePath(node, path.Split('.'), 0);
+            if (recipe.Writable.Length > 0 && node is JsonObject whole)
+            {
+                // Only the properties the recipe writes are compared: the rest are read-only or not taken by its cmdlets.
+                var drop = new List<string>();
+                foreach (var p in whole) if (Array.IndexOf(recipe.Writable, p.Key) < 0) drop.Add(p.Key);
+                foreach (string d in drop) whole.Remove(d);
+            }
             foreach (string path in volatileProperties ?? Array.Empty<string>()) RemovePath(node, path.Split('.'), 0);
             if (withoutChildren)
             {
@@ -49,6 +56,17 @@ namespace Maester.Engine.Backup.Restore
             foreach (string path in recipe.ServerDefaults)
             {
                 if (!HasPath(b, path.Split('.'), 0)) RemovePath(l, path.Split('.'), 0);
+            }
+            // A backed-up value a write never sends (omitWhen) cannot be put back, so it is not a difference either.
+            if (b is JsonObject bo)
+            {
+                foreach (var o in recipe.OmitWhen)
+                {
+                    if (!bo.TryGetPropertyValue(o.Property, out JsonNode ov) || ov == null) continue;
+                    if (!string.Equals(MtBackupJson.Canonicalize(ov.ToJsonString()), MtBackupJson.Canonicalize(o.Value), StringComparison.Ordinal)) continue;
+                    bo.Remove(o.Property);
+                    if (l is JsonObject lo2) lo2.Remove(o.Property);
+                }
             }
             // A top-level property the backup does not hold at all was not read (it is not in the catalogue's $select,
             // or the API added it later), so the backup says nothing about it; an explicit null is still compared.

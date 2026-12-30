@@ -341,6 +341,20 @@ namespace Maester.Engine.Backup.Restore
             return json == null ? null : JsonNode.Parse(json);
         }
 
+        // Leaves out of a write body the values the recipe's omitWhen says the service refuses; returns their warnings.
+        private static List<string> Omit(MtRestoreRecipe recipe, JsonObject body)
+        {
+            var warnings = new List<string>();
+            foreach (var o in recipe.OmitWhen)
+            {
+                if (!body.TryGetPropertyValue(o.Property, out JsonNode v) || v == null) continue;
+                if (!string.Equals(MtBackupJson.Canonicalize(v.ToJsonString()), MtBackupJson.Canonicalize(o.Value), StringComparison.Ordinal)) continue;
+                body.Remove(o.Property);
+                warnings.Add(o.Property + " = " + o.Value + " is not sent" + (string.IsNullOrWhiteSpace(o.Reason) ? "." : ": " + o.Reason));
+            }
+            return warnings;
+        }
+
         private static string BlockedBy(MtRestoreRecipe recipe, JsonNode node)
         {
             if (!(node is JsonObject o)) return null;
@@ -428,9 +442,12 @@ namespace Maester.Engine.Backup.Restore
                 var list = MtRestoreCompare.CollectionValue(backupJson, recipe, collection, vol, keyMap);
                 if (list.Count > 0) body[collection.Property] = list;
             }
-            create.Requests = new[] { new MtRestoreRequest { Method = "POST", Path = recipe.ListPath, Body = body.ToJsonString() } };
+            if (recipe.IsCmdlet && !string.IsNullOrEmpty(name) && !body.ContainsKey(recipe.NameParameter)) body[recipe.NameParameter] = name;
+            var omitted = Omit(recipe, body);
+            create.Requests = new[] { new MtRestoreRequest { Method = recipe.CreateMethod, Path = recipe.ListPath, Body = body.ToJsonString() } };
             create.LiveKey = null;
-            if (recipe.Risk == "high") create.Warnings = new[] { "High-risk type: review the body before running; it is created in the state it had in the backup." };
+            if (recipe.Risk == "high") omitted.Insert(0, "High-risk type: review the body before running; it is created in the state it had in the backup.");
+            if (omitted.Count > 0) create.Warnings = omitted.ToArray();
             if (_live.FindByName != null && !string.IsNullOrEmpty(name))
             {
                 var found = _live.FindByName(type, name) ?? Array.Empty<string>();
@@ -503,6 +520,9 @@ namespace Maester.Engine.Backup.Restore
                 }
                 else
                 {
+                    warnings.AddRange(Omit(recipe, body));
+                    // A cmdlet names the object it changes in a parameter rather than in the path.
+                    if (recipe.IsCmdlet && !recipe.Singleton) body[recipe.IdentityParameter] = liveKey;
                     step.Requests = new[] { new MtRestoreRequest { Method = recipe.UpdateMethod, Path = recipe.PathFor(liveKey), Body = body.ToJsonString() } };
                 }
                 if (warnings.Count > 0) step.Warnings = warnings.ToArray();

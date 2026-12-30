@@ -57,11 +57,24 @@ namespace Maester.Engine.Backup.Restore
         public MtRestoreBlockWhen[] Never { get; set; } = Array.Empty<MtRestoreBlockWhen>();
 
         /// <summary>The display name of the test object of a type in a run.</summary>
-        public static string NameFor(string type, string runId)
+        public static string NameFor(string type, string runId) => NameFor(type, runId, 0);
+
+        /// <summary>
+        /// The test object's name, at most <paramref name="maxLength"/> characters (0: no limit): the type's leaf is
+        /// shortened when needed, never the prefix or the run id, which clean-up reads.
+        /// </summary>
+        public static string NameFor(string type, string runId, int maxLength)
         {
             string leaf = (type ?? string.Empty).Split('/').Last();
-            return Prefix + leaf + "-" + runId;
+            string name = Prefix + leaf + "-" + runId;
+            if (maxLength <= 0 || name.Length <= maxLength) return name;
+            int keep = maxLength - Prefix.Length - 1 - (runId ?? string.Empty).Length;
+            if (keep < 1) throw new ArgumentException("A name of " + maxLength + " characters cannot hold the prefix and the run id.", nameof(maxLength));
+            return Prefix + leaf.Substring(0, keep).TrimEnd('-') + "-" + runId;
         }
+
+        /// <summary>The most characters the test object's name may have (0: no limit), for services with short names.</summary>
+        public int NameLength { get; set; }
 
         /// <summary>The create body for a display name.</summary>
         public string RenderCreate(string name) => Render(Create, name);
@@ -241,6 +254,11 @@ namespace Maester.Engine.Backup.Restore
         // The domain of an address whose local part the email pattern did not take, such as one with a JSON escape in it.
         private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@(?!o?data\.[A-Za-z]+(?![A-Za-z0-9.-]))((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex InitialDomain = new Regex(@"(?<![A-Za-z0-9-])[A-Za-z0-9-]+\.onmicrosoft\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        // Exchange Online names the servers and directory forest that hold the tenant (NAMP123A004.PROD.OUTLOOK.COM) in
+        // DistinguishedName, OrganizationId and OriginatingServer: they say where the tenant lives, so they are replaced.
+        private static readonly Regex ExoHost = new Regex(@"(?<![A-Za-z0-9-])(?:[A-Za-z0-9-]+\.)+prod\.outlook\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex ExoForestDn = new Regex(@"DC=[A-Za-z0-9-]+,DC=PROD,DC=OUTLOOK,DC=COM", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private const string FakeExoHost = "SERVER01.PROD.OUTLOOK.EXAMPLE";
         private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly List<KeyValuePair<string, string>> _text = new List<KeyValuePair<string, string>>();
@@ -342,6 +360,8 @@ namespace Maester.Engine.Backup.Restore
                 result = Regex.Replace(result, "(?<![A-Za-z0-9-])" + Regex.Escape(d) + "(?![A-Za-z0-9-])", fake, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             }
             result = InitialDomain.Replace(result, "contoso.onmicrosoft.example");
+            result = ExoForestDn.Replace(result, "DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE");
+            result = ExoHost.Replace(result, FakeExoHost);
             result = Email.Replace(result, m =>
             {
                 if (IsFakeAddress(m.Value)) return m.Value;
@@ -385,6 +405,8 @@ namespace Maester.Engine.Backup.Restore
                 if (text.IndexOf(d, StringComparison.OrdinalIgnoreCase) >= 0) found.Add(d);
             }
             foreach (Match m in InitialDomain.Matches(text)) found.Add(m.Value);
+            foreach (Match m in ExoHost.Matches(text)) found.Add(m.Value);
+            foreach (Match m in ExoForestDn.Matches(text)) found.Add(m.Value);
             foreach (Match m in Email.Matches(text))
             {
                 if (!IsFakeAddress(m.Value)) found.Add(m.Value);

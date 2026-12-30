@@ -7,7 +7,8 @@
     Refuses any object whose display name does not start with MaesterRestoreEval-, so the eval can never delete an
     object it did not create. The object is deleted when it is in the tenant, then deleted for good with the recipe's
     eval.purgePath when it is in the recycle bin (Graph can take more than a minute to show it there; it waits up to
-    -WaitSeconds). Returns the problems it met, or nothing.
+    -WaitSeconds). An Exchange Online or Security & Compliance test object is removed with the recipe's Remove- cmdlet.
+    Returns the problems it met, or nothing.
 
     .EXAMPLE
     Remove-MtRestoreEvalObject -Recipe $recipe -Key $id
@@ -32,6 +33,24 @@
 
     $prefix = [Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix
     $nameProperty = if ($Recipe.Eval -and $Recipe.Eval.NameProperty) { [string]$Recipe.Eval.NameProperty } else { 'displayName' }
+    if ($Recipe.IsCmdlet) {
+        # Exchange Online and Security & Compliance: no recycle bin; read it, check its name, run the Remove- cmdlet.
+        $problems = [System.Collections.Generic.List[string]]::new()
+        if (-not $Recipe.Commands.Remove) { return [string[]]@("The recipe for $($Recipe.Type) has no commands.remove, so the eval cannot remove $Key.") }
+        $entry = Get-MtBackupCatalogue -Type $Recipe.Type
+        $current = Read-MtRestoreLiveObject -Entry $entry -Key $Key
+        if (-not $current) { return [string[]]@() }
+        $currentName = [string]($current | ConvertFrom-Json).$nameProperty
+        if (-not $currentName.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
+            throw "Refusing to delete $($Recipe.Type) $Key ('$currentName'): it is not a $prefix test object."
+        }
+        if ($PSCmdlet.ShouldProcess("$($Recipe.Type) $Key", 'Delete test object')) {
+            $parameters = @{ $Recipe.IdentityParameter = $Key } | ConvertTo-Json -Compress
+            $answer = Invoke-MtRestoreCommand -Endpoint $Recipe.Endpoint -Command $Recipe.Commands.Remove -Parameters $parameters
+            if ($answer.Status -ge 300 -and $answer.Status -ne 404) { $problems.Add("The service refused to delete $($Recipe.Type) $Key ($($answer.Status)): $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($answer.Body))") }
+        }
+        return [string[]]$problems.ToArray()
+    }
     $api = [string]$Recipe.ApiVersion
     $itemPath = $Recipe.PathFor($Key)
     $purgePath = if ($Recipe.Eval -and $Recipe.Eval.PurgePath) { $Recipe.Eval.PurgePath.Replace('{id}', [uri]::EscapeDataString($Key)) } else { $null }

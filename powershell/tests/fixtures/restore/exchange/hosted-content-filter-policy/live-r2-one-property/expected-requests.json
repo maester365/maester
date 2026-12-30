@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Set-HostedContentFilterPolicy",
+    "status": 204,
+    "body": {
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Identity": "Contoso restore eval hosted-content-filter-policy"
+    }
+  }
+]

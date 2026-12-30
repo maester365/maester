@@ -28,6 +28,29 @@
     )
 
     $source = $Entry.source
+    if ($Recipe.IsCmdlet) {
+        # Exchange Online and Security & Compliance: one Get- cmdlet lists every object, read now, not from the cache.
+        $evalObjects = [System.Collections.Generic.List[object]]::new()
+        $others = @{}
+        $prefix = [Maester.Engine.Backup.Restore.MtRestoreEval]::Prefix
+        $nameProperty = if ($Recipe.Eval -and $Recipe.Eval.NameProperty) { [string]$Recipe.Eval.NameProperty } else { [string]$Entry.name }
+        $parameters = [ordered]@{}
+        if ($source.parameters) { foreach ($p in $source.parameters.PSObject.Properties) { $parameters[$p.Name] = $p.Value } }
+        $answer = Invoke-MtRestoreCommand -Endpoint ([string]$source.endpoint) -Command ([string]$source.command) -Parameters ($parameters | ConvertTo-Json -Depth 20 -Compress)
+        if ($answer.Status -ge 300) { throw "Could not list $($Entry.type): $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($answer.Body))" }
+        $list = [System.Text.Json.Nodes.JsonNode]::Parse([string]$answer.Body)['value']
+        for ($i = 0; $i -lt $list.Count; $i++) {
+            $row = ConvertTo-MtBackupServiceRow -Json $list[$i].ToJsonString()
+            $id = [string]$row[[string]$Entry.key]
+            $name = if ($row[$nameProperty]) { [string]$row[$nameProperty] } else { '' }
+            if ($name.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
+                $evalObjects.Add([pscustomobject]@{ Id = $id; DisplayName = $name })
+            } else {
+                $others[$id] = [Maester.Engine.Backup.Restore.MtRestoreCompare]::Hash($row.ToJsonString(), $Recipe, [string[]]@($Entry.volatile))
+            }
+        }
+        return @{ Eval = @($evalObjects); Others = $others }
+    }
     $select = if ($source.select) { '$select=' + (@($source.select) -join ',') } else { $null }
     $next = "$($source.apiVersion)/$(([string]$source.path).TrimStart('/'))" + $(if ($select) { "?$select" } else { '' })
     $evalObjects = [System.Collections.Generic.List[object]]::new()

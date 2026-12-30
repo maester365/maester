@@ -9,6 +9,8 @@
     Backup-MtTenant stores them: a group's members and owners as sorted arrays of ids, an Intune policy's assignments
     or settings as arrays of objects (a single child as one object). A restore must see the tenant
     as it is now, after its own writes, so the read goes through Invoke-MtGraphTransport and not the session cache.
+    An Exchange Online or Security & Compliance type is read with its Get- cmdlet and -Identity through
+    Invoke-MtRestoreCommand, also uncached, and converted as the backup converts its rows.
     Returns the object's JSON text, or nothing when it does not exist.
 
     .EXAMPLE
@@ -30,6 +32,19 @@
     )
 
     $source = $Entry.source
+    if ($source.kind -eq 'cmdlet' -and $source.endpoint -in 'exchange', 'compliance') {
+        # Exchange Online and Security & Compliance: the Get- cmdlet with -Identity, read now, not from the cache.
+        $parameters = [ordered]@{}
+        if ($source.parameters) { foreach ($p in $source.parameters.PSObject.Properties) { $parameters[$p.Name] = $p.Value } }
+        if (-not $source.singleton) { $parameters['Identity'] = $Key }
+        $answer = Invoke-MtRestoreCommand -Endpoint ([string]$source.endpoint) -Command ([string]$source.command) -Parameters ($parameters | ConvertTo-Json -Depth 20 -Compress)
+        if ($answer.Status -eq 404) { return }
+        if ($answer.Status -ge 300) { throw "Could not read $($Entry.type) $Key from the tenant: $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($answer.Body))" }
+        $list = [System.Text.Json.Nodes.JsonNode]::Parse([string]$answer.Body)['value']
+        if ($null -eq $list -or $list.Count -eq 0) { return }
+        $row = ConvertTo-MtBackupServiceRow -Json $list[0].ToJsonString()
+        return $row.ToJsonString()
+    }
     $query = @()
     if ($source.select) { $query += '$select=' + (@($source.select) -join ',') }
     if ($source.expand) { $query += '$expand=' + (@($source.expand) -join ',') }

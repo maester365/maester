@@ -123,6 +123,12 @@ Describe 'MtRestoreEvalSanitizer' {
         $s.Sanitize('mail ops@data.partner-real.com') | Should -BeLike 'mail *@contoso.example'
     }
 
+    It 'replaces the Exchange Online servers and forest that hold the tenant' {
+        $clean = $s.Sanitize('CN=x,DC=NAMP123A004,DC=PROD,DC=OUTLOOK,DC=COM on MWHP123A04DC001.NAMP123A004.PROD.OUTLOOK.COM')
+        $clean | Should -Be 'CN=x,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE on SERVER01.PROD.OUTLOOK.EXAMPLE'
+        @($s.Leftovers('MWHP123A04DC001.NAMP123A004.PROD.OUTLOOK.COM')).Count | Should -Be 1
+    }
+
     It 'keeps the shape of an id that is not a GUID' {
         $copy = $s.Copy()
         $copy.IdFor('3') | Should -Be '3'

@@ -46,9 +46,11 @@
     )
 
     $s = $Sanitizer.Copy()
-    # An object the restore creates gets the emulator's next id, in order.
+    # An object the restore creates gets the emulator's next id, in order. A cmdlet type's new object is keyed by its
+    # name, in the tenant and in the emulator alike, so it keeps its (sanitised) name.
     $n = 0
-    foreach ($r in @($Capture.Results | Where-Object { $_.Action -eq 'create' -and $_.LiveKey })) {
+    $cmdletRecipe = (Get-MtRestoreRecipe)[$Type]
+    foreach ($r in @($Capture.Results | Where-Object { $_.Action -eq 'create' -and $_.LiveKey -and -not ($cmdletRecipe -and $cmdletRecipe.IsCmdlet) })) {
         $n++
         $s.MapId([string]$r.LiveKey, ('fa4efa4e-eeee-4000-8000-{0:D12}' -f $n))
     }
@@ -93,6 +95,8 @@
                     $code = switch ($_.Method) {
                         # A create answers 201, a recycle bin restore 200 with the object, a reference or an action (assign) 204.
                         'POST' { if ($path.EndsWith('/restore')) { 200 } elseif ($listPath -and $path -eq $listPath) { 201 } else { 204 } }
+                        # A cmdlet: New- and Get- answer 200 with the rows, the others 204, live and emulated alike.
+                        'CMDLET' { $code }
                         default { 204 }
                     }
                 }
