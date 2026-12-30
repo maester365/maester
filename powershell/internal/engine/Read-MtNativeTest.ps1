@@ -409,7 +409,7 @@ function Read-MtTestParameter {
         switch ($a.TypeName.Name) {
             'Alias' {
                 # Earlier names of a renamed parameter, which a config can still use.
-                try { $aliases += @($a.PositionalArguments | ForEach-Object { [string]$_.SafeGetValue() }) }
+                try { $aliases += @($a.PositionalArguments | ForEach-Object { $_.SafeGetValue() } | ForEach-Object { [string]$_ }) }
                 catch { & $OnError 'InvalidMetadata' "Parameter '$name': the [Alias] names must be constants." $line }
             }
             'ValidateSet' {

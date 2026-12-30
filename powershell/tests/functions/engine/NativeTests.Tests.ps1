@@ -168,6 +168,7 @@ Describe 'Renamed parameters' {
         [Alias('ApprovedGroups', 'AcceptedGroups')]
         [string[]] $AllowedGroups = @(),
 
+        [Alias(('Period', 'Age'))]
         [int] $Days = 30
 '@
         $script:renamed = InModuleScope Maester -Parameters @{ File = $file } { Read-MtNativeTest -Path $File }
@@ -180,7 +181,7 @@ Describe 'Renamed parameters' {
     It 'Reads the earlier names from [Alias]' {
         $script:renamed.Errors | Should -HaveCount 0
         $script:renamed.Parameters[0].Aliases | Should -Be @('ApprovedGroups', 'AcceptedGroups')
-        $script:renamed.Parameters[1].Aliases | Should -HaveCount 0
+        $script:renamed.Parameters[1].Aliases | Should -Be @('Period', 'Age') -Because 'PowerShell also takes the names as one list'
     }
 
     It 'Binds a config value given by the name <_> and reports the current name' -ForEach 'AllowedGroups', 'ApprovedGroups', 'acceptedgroups' {

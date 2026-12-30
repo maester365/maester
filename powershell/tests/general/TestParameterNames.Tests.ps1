@@ -84,7 +84,7 @@ Describe 'Names of test parameters' {
     }
 
     It 'Names a list of exceptions Excluded or Allowed' {
-        $offenders = Get-Offender { $_.Type -in 'string[]', 'object[]' -and $_.Name -cmatch '^(Accepted|Approved|Ignored|Permitted)[A-Z]' } { 'start with Excluded (reviewed objects to ignore) or Allowed (values the organisation permits)' }
+        $offenders = Get-Offender { $_.Type -in 'string[]', 'object[]' -and $_.Name -cmatch '^(Accepted|Approved|Ignored|Permitted)[A-Z0-9]' } { 'start with Excluded (reviewed objects to ignore) or Allowed (values the organisation permits)' }
         $offenders | Should -BeNullOrEmpty -Because 'one word for one meaning lets an admin guess the name; keep the old name as an [Alias]'
     }
 
