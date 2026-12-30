@@ -21,7 +21,7 @@ something breaks, or someone changes a policy they should not have, you can see 
 Maester's focus is security, so the primary purpose of Maester Backup is to take snapshots of your tenant's
 configuration, so it is easy to go back and review what changed. Restore has always been the hard part of
 configuration backup. We believe that with AI and Maester's skills, an AI agent can write a just-in-time script that
-restores exactly the objects you need back, from the backup and the write API Maester records for each type. For the
+restores exactly the objects you need back, from the backup, the API each type was read from and, where Maester knows it, the API that writes it back. For the
 types people restore most, Maester also ships tested restore recipes that need no AI. See
 [what can be restored](./restore-coverage.mdx) for every object, by product.
 :::

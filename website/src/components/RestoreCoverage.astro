@@ -96,6 +96,8 @@ const first = products[0]?.key ?? '';
 								data-product={r.product}
 								data-recipe={r.recipe ? '1' : '0'}
 								data-search={search}
+								data-type={r.type}
+								data-sub={r.property ? '1' : undefined}
 							>
 								<td class="mt-rc__col-product" data-copy={p.name} title={p.name}>
 									<span class="mt-rc__product">
@@ -202,6 +204,17 @@ const first = products[0]?.key ?? '';
 					(product !== 'all' && row.dataset.product !== product) ||
 					(onlyRecipes.checked && row.dataset.recipe !== '1') ||
 					(text !== '' && !row.dataset.search!.includes(text));
+				delete row.dataset.context;
+			}
+			// A sub-object row shown on its own says only "Members": show the object it belongs to above it, dimmed.
+			const parents = new Map(rows.filter((r) => !r.dataset.sub).map((r) => [r.dataset.type, r]));
+			for (const row of rows) {
+				if (row.hidden || !row.dataset.sub) continue;
+				const parent = parents.get(row.dataset.type);
+				if (parent?.hidden) {
+					parent.hidden = false;
+					parent.dataset.context = '1';
+				}
 			}
 			empty.hidden = visible().length > 0;
 		}
@@ -407,6 +420,9 @@ const first = products[0]?.key ?? '';
 		align-items: center;
 		gap: 0.4rem;
 		white-space: nowrap;
+	}
+	.mt-rc__row[data-context] {
+		opacity: 0.6;
 	}
 	.mt-rc__row--sub .mt-rc__name {
 		padding-left: 1.5rem;

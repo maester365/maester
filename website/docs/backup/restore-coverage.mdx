@@ -41,8 +41,10 @@ For a type with no recipe, an AI agent such as Claude Code, GitHub Copilot or Co
 It has what it needs in the backup and in Maester:
 
 - the object as it was, from `Get-MtBackupObject`, and what changed since, from `Compare-MtBackup`;
-- the type's catalogue entry, from `Get-MtBackupCatalogue`, which names the API the object was read from, the API
-  that writes it back (`restore.update`, `restore.create`) and the Microsoft documentation for it (`restore.docs`);
+- the type's catalogue entry, from `Get-MtBackupCatalogue`, which names the API the object was read from and, where
+  they are known, the API that writes it back (`restore.update`, `restore.create`) and the Microsoft documentation for
+  it (`restore.docs`). When an entry has none, the agent finds the write API in Microsoft's documentation and checks
+  it before it writes anything;
 - the [restore recipe skill](./restore.md#with-an-ai-agent), which teaches the agent how Maester restores a type
   and how to test it, so a restore that works can become a recipe for everyone.
 
