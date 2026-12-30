@@ -43,6 +43,8 @@
         $list = [System.Text.Json.Nodes.JsonNode]::Parse([string]$answer.Body)['value']
         if ($null -eq $list -or $list.Count -eq 0) { return }
         $row = ConvertTo-MtBackupServiceRow -Json $list[0].ToJsonString()
+        # Security & Compliance keeps a removed label or policy listed, Mode PendingDeletion, until it is purged.
+        if ([string]$row['Mode'] -eq 'PendingDeletion') { return }
         return $row.ToJsonString()
     }
     $query = @()

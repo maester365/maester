@@ -333,7 +333,8 @@
             } else {
                 $run = & $restore 'live-r3-deleted-recreate' 'R3' 'Deleted after the backup and gone from the recycle bin: it is recreated with a new id.' @{ objects = @() }
                 $newKey = @($run.Results | Where-Object { $_.Action -eq 'create' -and $_.LiveKey } | ForEach-Object LiveKey)[0]
-                if ($newKey) { $created.Add([string]$newKey) }
+                # A cmdlet type's new object has its old name, so the key may already be listed.
+                if ($newKey -and -not $created.Contains([string]$newKey)) { $created.Add([string]$newKey) }
                 $diff = if ($newKey) { & $restoredDiff $newKey } else { @('(nothing was created)') }
                 $bad = @(& $failedSteps $run)
                 & $addEval 'L2' 'Round trip, recreate' $(if (-not $bad -and -not $diff) { 'Passed' } else { 'Failed' }) (@($bad) -join '; ') $diff
