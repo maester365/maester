@@ -8,11 +8,12 @@
     BeforeEach {
         $script:capturedResult = $null
         Mock Add-MtTestResultDetail -ModuleName Maester {
-            param($Result, $SkippedBecause, $SkippedCustomReason)
+            param($Result, $SkippedBecause, $SkippedCustomReason, [switch]$Investigate)
             $script:capturedResult = [pscustomobject]@{
                 Result              = $Result
                 SkippedBecause      = $SkippedBecause
                 SkippedCustomReason = $SkippedCustomReason
+                Investigate         = [bool]$Investigate
             }
         }
     }
@@ -122,7 +123,7 @@
         $script:capturedResult.Result | Should -Match 'u4\\?@contoso\.com'
     }
 
-    It 'Honors a custom MaxAccountsPerPhone threshold parameter' {
+    It 'Honors a custom MaximumAccountsPerPhoneNumber threshold parameter' {
         Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'reports/authenticationMethods/userRegistrationDetails' } {
             @(
                 [pscustomobject]@{ id = 'u1'; userPrincipalName = 'u1@contoso.com'; userDisplayName = 'User 1'; methodsRegistered = @('mobilePhone') }
@@ -138,7 +139,32 @@
             )
         }
 
-        Test-MtSharedMfaPhoneNumber -MaxAccountsPerPhone 2 | Should -BeFalse
+        Test-MtSharedMfaPhoneNumber -MaximumAccountsPerPhoneNumber 2 | Should -BeFalse
         $script:capturedResult.Result | Should -Match 'more than 2 user accounts'
+    }
+
+    It 'Returns Investigate and does not compare when Graph returns masked phone numbers' {
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -eq 'reports/authenticationMethods/userRegistrationDetails' } {
+            @(
+                [pscustomobject]@{ id = 'u1'; userPrincipalName = 'u1@contoso.com'; userDisplayName = 'User 1'; methodsRegistered = @('mobilePhone') }
+                [pscustomobject]@{ id = 'u2'; userPrincipalName = 'u2@contoso.com'; userDisplayName = 'User 2'; methodsRegistered = @('mobilePhone') }
+                [pscustomobject]@{ id = 'u3'; userPrincipalName = 'u3@contoso.com'; userDisplayName = 'User 3'; methodsRegistered = @('mobilePhone') }
+                [pscustomobject]@{ id = 'u4'; userPrincipalName = 'u4@contoso.com'; userDisplayName = 'User 4'; methodsRegistered = @('mobilePhone') }
+            )
+        }
+        Mock Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter { $RelativeUri -is [array] -and $RelativeUri[0] -like 'users/*/authentication/phoneMethods' } {
+            @(
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u1')/authentication/phoneMethods/`$entity"; id = 'm1'; phoneNumber = '+1 555-010-1234'; phoneType = 'mobile' }
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u2')/authentication/phoneMethods/`$entity"; id = 'm2'; phoneNumber = '+1 *******34'; phoneType = 'mobile' }
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u3')/authentication/phoneMethods/`$entity"; id = 'm3'; phoneNumber = '+1 *******34'; phoneType = 'mobile' }
+                [pscustomobject]@{ '@odata.context' = "https://graph.microsoft.com/v1.0/`$metadata#users('u4')/authentication/phoneMethods/`$entity"; id = 'm4'; phoneNumber = '+1 *******34'; phoneType = 'mobile' }
+            )
+        }
+
+        $result = Test-MtSharedMfaPhoneNumber
+        $result | Should -BeNullOrEmpty
+        $script:capturedResult.Investigate | Should -BeTrue
+        $script:capturedResult.Result | Should -Match 'masked phone numbers'
+        $script:capturedResult.Result | Should -Match 'Global Reader'
     }
 }

@@ -13,11 +13,16 @@
     batched Microsoft Graph requests (`GET v1.0/users/{id}/authentication/phoneMethods`) to inspect their
     registered phone numbers. Phone numbers are normalized (ignoring spaces, hyphens, parentheses, and dots)
     and deduplicated per user so a single account registering the same number as both mobile and alternate
-    mobile is counted once. Any phone number registered on more than three distinct accounts fails the check.
+    mobile is counted once. Any phone number registered on more than `MaximumAccountsPerPhoneNumber` distinct
+    accounts (default `3`) fails the check. If Microsoft Graph returns masked phone numbers (for example when
+    running as an Authentication Administrator), the check does not compare them and returns `Investigate`.
 
     Because reading phone methods requires one batched Graph subrequest per user with phone MFA, this check is
     marked `LongRunning` and does not run by default unless `-IncludeLongRunning` is passed or `MT.1320` is
     selected explicitly.
+
+    .PARAMETER MaximumAccountsPerPhoneNumber
+    Maximum number of user accounts allowed to share the same MFA phone number before the number is flagged. Defaults to 3.
 
     Learn more:
     https://learn.microsoft.com/graph/api/authentication-list-phonemethods
@@ -25,9 +30,9 @@
     .EXAMPLE
     Test-MtSharedMfaPhoneNumber
 
-    Returns `$true` when no MFA phone number is shared across more than three user accounts, `$false` when one
-    or more numbers are registered on four or more accounts, and `$null` (`NotApplicable`) when no users have
-    a phone authentication method registered.
+    Returns `$true` when no MFA phone number is shared across more than `MaximumAccountsPerPhoneNumber` user
+    accounts, `$false` when one or more numbers exceed that threshold, and `$null` (`NotApplicable` when no
+    users have a phone authentication method registered, or `Investigate` when Graph returns masked numbers).
 
     .LINK
     https://maester.dev/docs/tests/MT.1320
@@ -45,6 +50,7 @@
         Mitre = 'T1078.004',
         Control = 'nist-800-53-r5:IA-5',
         Service = 'Graph',
+        License = 'AAD_PREMIUM',
         LongRunning,
         Author = 'igcasagra'
     )]
@@ -53,7 +59,7 @@
     param(
         # Maximum number of user accounts allowed to share the same MFA phone number before the number is flagged.
         [ValidateRange(1, 100)]
-        [int] $MaxAccountsPerPhone = 3
+        [int] $MaximumAccountsPerPhoneNumber = 3
     )
 
     $phoneMethodTypes = @('mobilePhone', 'alternateMobilePhone', 'officePhone')
@@ -118,6 +124,10 @@
         }
 
         $rawPhone = ([string]$method.phoneNumber).Trim()
+        if ($rawPhone.Contains('*')) {
+            Add-MtTestResultDetail -Investigate -Result 'Microsoft Graph returned masked phone numbers (for example, when running as an Authentication Administrator), so shared MFA phone numbers cannot be reliably compared. Re-run this test with a role that can read full phone numbers, such as Global Reader.'
+            return $null
+        }
         $normalizedPhone = ($rawPhone -replace '[\s\-\(\)\.]', '').ToLowerInvariant()
         if ([string]::IsNullOrWhiteSpace($normalizedPhone)) {
             continue
@@ -142,7 +152,7 @@
     $findings = [System.Collections.Generic.List[object]]::new()
     foreach ($entry in $accountsByPhone.GetEnumerator()) {
         $userMap = $entry.Value
-        if ($userMap.Count -gt $MaxAccountsPerPhone) {
+        if ($userMap.Count -gt $MaximumAccountsPerPhoneNumber) {
             $accounts = @($userMap.Values | Sort-Object -Property userPrincipalName, id)
             $findings.Add([pscustomobject]@{
                     NormalizedPhone = $entry.Key
@@ -154,7 +164,7 @@
     }
 
     if ($findings.Count -eq 0) {
-        $summary = "Well done. Checked $($usersWithPhone.Count) user account(s) with registered phone authentication methods; no MFA phone number is shared across more than $MaxAccountsPerPhone accounts."
+        $summary = "Well done. Checked $($usersWithPhone.Count) user account(s) with registered phone authentication methods; no MFA phone number is shared across more than $MaximumAccountsPerPhoneNumber accounts."
         Add-MtTestResultDetail -Result $summary
         return $true
     }
@@ -166,7 +176,7 @@
         $null
     }
 
-    $resultMarkdown = "Found $($orderedFindings.Count) MFA phone number(s) registered on more than $MaxAccountsPerPhone user accounts.`n`n"
+    $resultMarkdown = "Found $($orderedFindings.Count) MFA phone number(s) registered on more than $MaximumAccountsPerPhoneNumber user accounts.`n`n"
     $resultMarkdown += "| Phone number | Accounts | Users |`n"
     $resultMarkdown += "| --- | --- | --- |`n"
 
