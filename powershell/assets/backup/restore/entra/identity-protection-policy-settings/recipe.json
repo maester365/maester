@@ -1,0 +1,18 @@
+{
+  "type": "entra/identity-protection-policy-settings",
+  "apiVersion": "beta",
+  "listPath": "/identityProtection/policy",
+  "itemPath": "/identityProtection/policy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.IdentityProtection"
+  ],
+  "readOnly": [
+    "unifiedRiskSignals"
+  ],
+  "risk": "medium",
+  "notes": "Restores whether a password reset clears the user risk. unifiedRiskSignals is not restored. Microsoft Learn has no page for this update; the method and permission are the ones Microsoft365DSC uses. Not tested live: the offline scenarios are hand-written."
+}

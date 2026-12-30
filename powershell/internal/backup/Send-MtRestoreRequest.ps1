@@ -14,6 +14,11 @@
     Send-MtRestoreRequest -Method PATCH -Path '/identity/conditionalAccess/policies/fa4efa4e-0000-4000-8000-00000000c001' -Body '{"state":"disabled"}' -ApiVersion beta
 
     Sends the PATCH and returns the response.
+
+    .EXAMPLE
+    Send-MtRestoreRequest -Method CMDLET -Path '/exchange/Set-HostedContentFilterPolicy' -Body '{"Identity":"Default","BulkThreshold":6}' -ApiVersion cmdlet
+
+    Runs the cmdlet over REST (Invoke-MtRestoreCommand) and returns the response.
     #>
     [CmdletBinding()]
     [OutputType([object])]
@@ -32,11 +37,23 @@
         [AllowEmptyString()]
         [string] $Body,
 
-        # beta or v1.0.
+        # beta or v1.0, or cmdlet for a request of a cmdlet recipe (method CMDLET, path /<endpoint>/<cmdlet>).
         [Parameter(Mandatory)]
-        [ValidateSet('beta', 'v1.0')]
+        [ValidateSet('beta', 'v1.0', 'cmdlet')]
         [string] $ApiVersion
     )
+
+    if ($Method -eq 'CMDLET') {
+        # Exchange Online and Security & Compliance: the path names the endpoint and the cmdlet, the body its parameters.
+        if ($Path -notmatch '^/(?<endpoint>exchange|compliance|teams)/(?<command>[A-Za-z]+-[A-Za-z0-9]+)$') { throw "A cmdlet request needs a path /exchange/<cmdlet>, /compliance/<cmdlet> or /teams/<cmdlet>, not $Path." }
+        $response = Invoke-MtRestoreCommand -Endpoint $Matches.endpoint -Command $Matches.command -Parameters $Body
+        if ($null -ne $script:MtRestoreEvalTranscript) {
+            $script:MtRestoreEvalTranscript.Add([pscustomobject]@{
+                    Method = $Method; Path = $Path; Body = $Body; ApiVersion = $ApiVersion; Status = $response.Status; Response = $response.Body
+                })
+        }
+        return $response
+    }
 
     $response = [Maester.Engine.Backup.Restore.MtRestoreResponse]::new()
     $request = @{ Method = $Method; Uri = "$ApiVersion/$($Path.TrimStart('/'))"; OutputType = 'Json' }

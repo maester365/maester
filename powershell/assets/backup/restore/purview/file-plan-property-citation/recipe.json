@@ -1,0 +1,30 @@
+{
+  "type": "purview/file-plan-property-citation",
+  "kind": "cmdlet",
+  "endpoint": "compliance",
+  "commands": {
+    "get": "Get-FilePlanPropertyCitation",
+    "update": "Set-FilePlanPropertyCitation",
+    "create": "New-FilePlanPropertyCitation",
+    "remove": "Remove-FilePlanPropertyCitation"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": ["CitationJurisdiction", "CitationUrl", "DisplayName"],
+  "createParameters": ["CitationJurisdiction", "CitationUrl"],
+  "naturalKey": ["Name"],
+  "risk": "low",
+  "notes": "File plan citations: display name, citation URL and jurisdiction. A deleted citation is recreated with its name under a new id (no recycle bin); retention labels that used it are not linked to the new one.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "CitationUrl": "https://contoso.example/citation",
+      "CitationJurisdiction": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "CitationJurisdiction": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

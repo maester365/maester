@@ -1,0 +1,15 @@
+[
+  {
+    "type": "entra/administrative-unit",
+    "key": "fa4efa4e-0000-4000-8000-00000000d002",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-00000000d002",
+      "displayName": "Contoso Sales",
+      "description": "Sales users and groups",
+      "members": [
+        "fa4efa4e-0000-4000-8000-00000000a001",
+        "fa4efa4e-0000-4000-8000-00000000a002"
+      ]
+    }
+  }
+]

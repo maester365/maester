@@ -1,0 +1,79 @@
+{
+  "type": "intune/app-configuration-policy",
+  "apiVersion": "beta",
+  "listPath": "/deviceAppManagement/targetedManagedAppConfigurations",
+  "itemPath": "/deviceAppManagement/targetedManagedAppConfigurations/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementApps.ReadWrite.All",
+    "Group.Read.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "version",
+    "isAssigned",
+    "deployedAppCount",
+    "assignments.id",
+    "assignments.source",
+    "assignments.sourceId",
+    "assignments.intent"
+  ],
+  "createOnly": [],
+  "alwaysSend": [],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds",
+    "assignments"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.assignments[*].target.groupId",
+      "type": "entra/group"
+    }
+  ],
+  "collections": [
+    {
+      "property": "assignments",
+      "path": "/deviceAppManagement/targetedManagedAppConfigurations/{id}/assign",
+      "bodyProperty": "assignments"
+    }
+  ],
+  "risk": "medium",
+  "notes": "App configuration policies for managed apps: their settings and assignments. The list of targeted apps is not in the backup, so choose the apps again on a recreated policy. A deleted policy is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "@odata.type": "#microsoft.graph.targetedManagedAppConfiguration",
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "customSettings": [
+        {
+          "name": "com.contoso.maester.restoreeval",
+          "value": "1"
+        }
+      ]
+    },
+    "change": {
+      "@odata.type": "#microsoft.graph.targetedManagedAppConfiguration",
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "collection": {
+      "property": "assignments",
+      "item": {
+        "target": {
+          "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+          "groupId": "{group}"
+        }
+      }
+    }
+  }
+}

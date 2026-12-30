@@ -1,0 +1,82 @@
+{
+  "objects": [
+    {
+      "type": "exchange/safe-links-rule",
+      "key": "Contoso restore eval safe-links-rule",
+      "object": {
+        "SafeLinksPolicy": "Contoso restore eval safe-links-policy",
+        "State": "Enabled",
+        "Priority": 0,
+        "Comments": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "Description": "If the message:\r\n\trecipients's address domain portion belongs to any of these domains: 'contosorestoreevalsafelinksrule.example'\r\nTake the following actions:\r\n\tApply safe links policy \"Contoso restore eval safe-links-policy\".\r\n",
+        "RuleVersion": "15.0.5.2",
+        "SentTo": null,
+        "SentToMemberOf": null,
+        "RecipientDomainIs": [
+          "contosorestoreevalsafelinksrule.example"
+        ],
+        "ExceptIfSentTo": null,
+        "ExceptIfSentToMemberOf": null,
+        "ExceptIfRecipientDomainIs": null,
+        "Conditions": [
+          "Microsoft.Exchange.MessagingPolicies.Rules.Tasks.RecipientDomainIsPredicate"
+        ],
+        "Exceptions": null,
+        "Identity": "Contoso restore eval safe-links-rule",
+        "DistinguishedName": "CN=Contoso restore eval safe-links-rule,CN=SafeLinksVersioned,CN=Rules,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000102",
+        "ImmutableId": "fa4efa4e-0000-4000-8000-000000000102",
+        "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+        "Name": "Contoso restore eval safe-links-rule",
+        "IsValid": true,
+        "WhenChanged": "2026-12-30T11:43:23+00:00"
+      }
+    },
+    {
+      "type": "exchange/safe-links-policy",
+      "key": "Contoso restore eval safe-links-policy",
+      "object": {
+        "EnableSafeLinksForEmail": true,
+        "EnableSafeLinksForTeams": true,
+        "EnableSafeLinksForOffice": true,
+        "TrackClicks": true,
+        "AllowClickThrough": false,
+        "ScanUrls": true,
+        "EnableForInternalSenders": true,
+        "DeliverMessageAfterScan": true,
+        "DisableUrlRewrite": false,
+        "DoNotRewriteUrls": [],
+        "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "CustomUrlList": [],
+        "CustomNotificationText": "",
+        "LocalizedUrlTextList": [],
+        "LocalizedNotificationTextList": [],
+        "EnableOrganizationBranding": false,
+        "RecommendedPolicyType": "Custom",
+        "IsBuiltInProtection": false,
+        "Identity": "Contoso restore eval safe-links-policy",
+        "Id": "Contoso restore eval safe-links-policy",
+        "IsValid": true,
+        "ExchangeVersion": "0.20 (15.0.0.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval safe-links-policy",
+        "DistinguishedName": "CN=Contoso restore eval safe-links-policy,CN=Safe Links,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+        "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Smart-Links-Protection-Config",
+        "ObjectClass": [
+          "top",
+          "msExchSmartLinksProtectionConfig"
+        ],
+        "WhenChanged": "2026-12-30T11:43:21+00:00",
+        "WhenCreated": "2026-12-30T11:43:21+00:00",
+        "WhenChangedUTC": "2026-12-30T11:43:21Z",
+        "WhenCreatedUTC": "2026-12-30T11:43:21Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+        "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+        "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+        "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE"
+      }
+    }
+  ],
+  "deleted": []
+}

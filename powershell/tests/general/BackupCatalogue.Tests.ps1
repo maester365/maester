@@ -271,6 +271,8 @@ Describe 'Maester Backup catalogue' {
         @{ Type = 'intune/role-assignment-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
         @{ Type = 'intune/role-definition-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
         @{ Type = 'intune/user-settings-policy-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
+        # The list leaves out each workflow's tasks and executionConditions: each workflow is read again by id.
+        @{ Type = 'entra/identity-governance-lifecycle-workflow'; Check = { param($e) $e.source.readEach -eq $true -and -not $e.source.keys } }
         # No list operation: each supported setting is read by its id; delegated permission only.
         @{ Type = 'copilot/policy-setting'; Check = { param($e) @($e.source.keys).Count -ge 5 -and @($e.source.keys) -contains 'microsoft.copilot.allowwebsearch' -and $null -eq $e.restore.create } }
     ) {

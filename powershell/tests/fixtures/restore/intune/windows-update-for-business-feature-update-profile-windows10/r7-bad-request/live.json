@@ -1,0 +1,68 @@
+{
+  "objects": [
+    {
+      "type": "intune/windows-update-for-business-feature-update-profile-windows10",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval windows-update-for-business-feature-update-profile-windows10",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "featureUpdateVersion": "Windows 11, version 25H2",
+        "createdDateTime": "2026-12-30T04:08:59.8386926Z",
+        "lastModifiedDateTime": "2026-12-30T04:09:09.1755565Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "deployableContentDisplayName": "Windows 11, version 25H2",
+        "endOfSupportDate": "2028-10-10T00:00:00Z",
+        "installLatestWindows10OnWindows11IneligibleDevice": false,
+        "installFeatureUpdatesOptional": false,
+        "rolloutSettings": {
+          "offerStartDateTimeInUTC": null,
+          "offerEndDateTimeInUTC": null,
+          "offerIntervalInDays": null
+        },
+        "assignments": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000101_fa4efa4e-0000-4000-8000-000000000102",
+            "target": {
+              "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+              "deviceAndAppManagementAssignmentFilterId": null,
+              "deviceAndAppManagementAssignmentFilterType": "none",
+              "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceManagement/windowsFeatureUpdateProfiles/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

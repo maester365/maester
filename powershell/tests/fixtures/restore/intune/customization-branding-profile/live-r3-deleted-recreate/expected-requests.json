@@ -1,0 +1,37 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/intuneBrandingProfiles",
+    "status": 201,
+    "body": {
+      "companyPortalBlockedActions": [
+        {
+          "action": "remove",
+          "ownerType": "company",
+          "platform": "windows10AndLater"
+        }
+      ],
+      "disableClientTelemetry": false,
+      "disableDeviceCategorySelection": false,
+      "displayName": "Maester restore eval",
+      "enrollmentAvailability": "availableWithPrompts",
+      "isFactoryResetDisabled": false,
+      "isRemoveDeviceDisabled": false,
+      "profileDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "profileName": "Contoso restore eval customization-branding-profile",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "showAzureADEnterpriseApps": false,
+      "showConfigurationManagerApps": false,
+      "showDisplayNameNextToLogo": false,
+      "showLogo": false,
+      "showOfficeWebApps": false,
+      "themeColor": {
+        "b": 198,
+        "g": 114,
+        "r": 0
+      }
+    }
+  }
+]

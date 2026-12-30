@@ -1,0 +1,48 @@
+{
+  "type": "intune/windows-update-for-business-hotpatch-profile-windows10",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/windowsQualityUpdatePolicies",
+  "itemPath": "/deviceManagement/windowsQualityUpdatePolicies/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.ReadWrite.All",
+    "Group.Read.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "assignments.id",
+    "assignments.source",
+    "assignments.sourceId",
+    "assignments.intent"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds",
+    "assignments"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.assignments[*].target.groupId",
+      "type": "entra/group"
+    }
+  ],
+  "collections": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/windowsQualityUpdatePolicies/{id}/assign",
+      "bodyProperty": "assignments"
+    }
+  ],
+  "risk": "medium",
+  "notes": "Windows quality update (hotpatch) policies and their assignments. A deleted one is not kept in a recycle bin; it is recreated with a new id. Not yet tested live: the test tenant has no Windows licence (Graph answers the create with 403), so the offline scenarios are hand-written."
+}

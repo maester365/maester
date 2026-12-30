@@ -1,0 +1,45 @@
+[
+  {
+    "method": "POST",
+    "path": "/applications",
+    "status": 201,
+    "body": {
+      "addIns": [],
+      "api": {
+        "knownClientApplications": [],
+        "oauth2PermissionScopes": [],
+        "preAuthorizedApplications": []
+      },
+      "appRoles": [],
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval application",
+      "identifierUris": [],
+      "info": {},
+      "parentalControlSettings": {
+        "countriesBlockedForMinors": [],
+        "legalAgeGroupRule": "Allow"
+      },
+      "publicClient": {
+        "redirectUris": []
+      },
+      "requiredResourceAccess": [],
+      "servicePrincipalLockConfiguration": {
+        "allProperties": true,
+        "isEnabled": true
+      },
+      "signInAudience": "AzureADMyOrg",
+      "spa": {
+        "redirectUris": []
+      },
+      "tags": [],
+      "web": {
+        "implicitGrantSettings": {
+          "enableAccessTokenIssuance": false,
+          "enableIdTokenIssuance": false
+        },
+        "redirectUriSettings": [],
+        "redirectUris": []
+      }
+    }
+  }
+]

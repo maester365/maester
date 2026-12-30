@@ -1,0 +1,36 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/defaultAppManagementPolicy",
+    "status": 503,
+    "body": {
+      "applicationRestrictions": {
+        "keyCredentials": [],
+        "passwordCredentials": [
+          {
+            "restrictForAppsCreatedAfterDateTime": "2026-01-01T00:00:00Z",
+            "restrictionType": "passwordAddition",
+            "state": "enabled"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/policies/defaultAppManagementPolicy",
+    "status": 204,
+    "body": {
+      "applicationRestrictions": {
+        "keyCredentials": [],
+        "passwordCredentials": [
+          {
+            "restrictForAppsCreatedAfterDateTime": "2026-01-01T00:00:00Z",
+            "restrictionType": "passwordAddition",
+            "state": "enabled"
+          }
+        ]
+      }
+    }
+  }
+]

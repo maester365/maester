@@ -118,6 +118,7 @@ export function validateParameters(state, data, add) {
       if (/^(Max|Min)(?!imum)/.test(name)) say("error", "spell out the limit: " + name.replace(/^Max(?!imum)/, "Maximum").replace(/^Min(?!imum)/, "Minimum") + ".");
       if (/In(Days|Hours|Minutes|Seconds)$/.test(name)) say("error", "a unit is a plain suffix: " + name.replace(/In(Days|Hours|Minutes|Seconds)$/, "$1") + ".");
       if (list && !/s$/.test(name)) say("error", "a list takes a plural name, for example ExcludedGroups.");
+      if (list && /^(Accepted|Approved|Ignored|Permitted)[A-Z0-9]/.test(name)) say("error", "start the name with Excluded for reviewed objects to ignore, or Allowed for values the organisation permits.");
       if (RESERVED_PARAMETER_NAMES.some((r) => r.toLowerCase() === name.toLowerCase())) say("error", "that name means something else in PowerShell. Name what turning it on does, for example AllDomains.");
       if (name === "Instance" || /^Mt/.test(name)) say("error", "Instance and names starting with Mt belong to the engine.");
       if (/(Threshold|Value|Number|Count)(Days|Hours|Minutes|Seconds)?$/.test(name) && !/^(Maximum|Minimum)/.test(name)) say("warn", "say what is measured and whether it is an upper or lower limit, for example MaximumInactiveDays.");

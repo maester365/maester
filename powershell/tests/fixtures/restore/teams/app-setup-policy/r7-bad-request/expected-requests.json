@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/Set-CsTeamsAppSetupPolicy",
+    "status": 400,
+    "body": {
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Identity": "Tag:Contoso restore eval app-setup-policy"
+    }
+  }
+]

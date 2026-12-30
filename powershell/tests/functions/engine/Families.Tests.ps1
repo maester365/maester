@@ -16,9 +16,9 @@
     }
 
     function Invoke-Family {
-        param([string] $Id)
+        param([string] $Id, [object] $Config = $script:runConfig, [hashtable] $Parameter = @{})
         Push-Location $TestDrive
-        try { @(Invoke-MtTest -Id $Id -Config $script:runConfig 3>$null 6>$null) } finally { Pop-Location }
+        try { @(Invoke-MtTest -Id $Id -Config $Config -Parameter $Parameter 3>$null 6>$null) } finally { Pop-Location }
     }
 }
 
@@ -115,11 +115,11 @@ Describe 'Built-in families' {
                 @{ id = '00000000-0000-0000-0000-0000000000b2'; userPrincipalName = 'breakglass2@contoso.com'; userType = 'EmergencyAccess' }
             )
             Mock -ModuleName Maester Get-MtUser { $script:members } -ParameterFilter { $UserType -eq 'Member' }
-            Mock -ModuleName Maester Get-MtUser { $script:emergency } -ParameterFilter { $UserType -eq 'EmergencyAccess' }
+            Mock -ModuleName Maester Get-MtEmergencyAccessUser { $script:emergency }
             Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $UserId -ne '00000000-0000-0000-0000-000000000002' }
             Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { if ($UserId -eq '00000000-0000-0000-0000-0000000000b2') { [pscustomobject]@{ id = 'p1'; displayName = 'Block all'; policyApplies = $true } } }
             $script:rows1033 = Invoke-Family 'MT.1033'
-            $script:rows1034 = Invoke-Family 'MT.1034'
+            $script:rows1034 = Invoke-Family 'MT.1034' -Parameter @{ EmergencyAccessAccounts = @(@{ Id = '00000000-0000-0000-0000-0000000000b1'; Type = 'User' }) }
         }
 
         It 'Produces the 2.x MT.1033 instance IDs and titles (emergency access users excluded)' {
@@ -140,6 +140,60 @@ Describe 'Built-in families' {
             $script:rows1034.Severity | Sort-Object -Unique | Should -Be 'High'
             ($script:rows1034 | Where-Object Id -EQ 'MT.1034.0').Result | Should -Be 'Passed'
             ($script:rows1034 | Where-Object Id -EQ 'MT.1034.1').Result | Should -Be 'Failed'
+        }
+    }
+
+    Context 'Emergency access settings in family sources' {
+        BeforeAll {
+            $script:members = @(
+                @{ id = 'fa4efa4e-0000-4000-8000-000000000001'; userPrincipalName = 'first@contoso.com' }
+                @{ id = 'fa4efa4e-0000-4000-8000-000000000002'; userPrincipalName = 'second@contoso.com' }
+            )
+            Mock -ModuleName Maester Get-MtUser { $script:members }
+            Mock -ModuleName Maester Get-MtEmergencyAccessUser {
+                foreach ($entry in $Account) { $script:members | Where-Object id -eq $entry.Id }
+            }
+            Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $true }
+            Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { }
+        }
+
+        It '<Id> expands with the <Source> emergency accounts' -ForEach @(
+            @{ Id = 'MT.1033'; Source = 'global setting'; Expected = 'second@contoso.com'; Mode = 'Global' }
+            @{ Id = 'MT.1034'; Source = 'global setting'; Expected = 'first@contoso.com'; Mode = 'Global' }
+            @{ Id = 'MT.1033'; Source = 'test setting'; Expected = 'first@contoso.com'; Mode = 'Config' }
+            @{ Id = 'MT.1034'; Source = 'test setting'; Expected = 'second@contoso.com'; Mode = 'Config' }
+            @{ Id = 'MT.1033'; Source = 'parameter override'; Expected = 'second@contoso.com'; Mode = 'Parameter' }
+            @{ Id = 'MT.1034'; Source = 'parameter override'; Expected = 'first@contoso.com'; Mode = 'Parameter' }
+        ) {
+            $first = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' })
+            $second = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000002'; Type = 'User' })
+            $config = @{
+                Environment = @{ Services = @{ Graph = $true } }
+                GlobalSettings = @{ EmergencyAccessAccounts = $first }
+            }
+            if ($Mode -in 'Config', 'Parameter') {
+                $config.TestSettings = @(@{ Id = $Id; Parameters = @{ EmergencyAccessAccounts = $second } })
+            }
+            $override = if ($Mode -eq 'Parameter') { @{ EmergencyAccessAccounts = $first } } else { @{} }
+            $rows = Invoke-Family $Id -Config $config -Parameter $override
+            $rows | Should -HaveCount 1
+            $rows[0].Result | Should -Be 'Passed'
+            $rows[0].Title | Should -Match $Expected
+            ($rows[0].Parameters | Where-Object Name -eq 'EmergencyAccessAccounts').Source | Should -Be $(if ($Mode -eq 'Global') { 'Setting' } else { $Mode })
+        }
+
+        It 'Honors an empty test override instead of the global accounts' {
+            $config = @{
+                Environment = @{ Services = @{ Graph = $true } }
+                GlobalSettings = @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' }) }
+                TestSettings = @(@{ Id = 'MT.1034'; Parameters = @{ EmergencyAccessAccounts = @() } })
+            }
+            $rows = Invoke-Family 'MT.1034' -Config $config
+            $rows | Should -HaveCount 1
+            $rows[0].Result | Should -Be 'Skipped'
+            $rows[0].ReasonCode | Should -Be 'TestSkipped'
+            $rows[0].ReasonDetail | Should -Match '^No emergency access accounts are configured'
+            $rows[0].ReasonDetail | Should -Match 'https://maester.dev/docs/configuration/emergency-access-accounts'
         }
     }
 
@@ -221,6 +275,88 @@ Describe 'Built-in families' {
     }
 }
 
+Describe 'Parameters of a custom family source' {
+    BeforeAll {
+        $script:familyFile = Join-Path $TestDrive 'Test.CONTOSO.1234.ps1'
+        @'
+function Get-ContosoParameterInstance {
+    [CmdletBinding()]
+    param([int] $MaximumItems = 99, [string] $GitHubEnterprise = '')
+    [pscustomobject]@{ Id = [string]$MaximumItems; Data = $GitHubEnterprise }
+}
+function Test-ContosoParameterInstance {
+    [MaesterTest(Id = 'CONTOSO.1234', Title = 'Family parameters', Service = 'None', InstanceSource = 'Get-ContosoParameterInstance')]
+    [CmdletBinding()]
+    param(
+        $Instance,
+        # Maximum number of items.
+        [int] $MaximumItems = 7,
+        # A separate parameter the source does not declare.
+        [bool] $Enabled = $true,
+        # Enterprise setting.
+        [MaesterParameter(Setting = 'GitHubEnterprise')]
+        [string] $GitHubEnterprise = ''
+    )
+    return ($Enabled -and [int]$Instance.Id -eq $MaximumItems -and $Instance.Data -eq $GitHubEnterprise)
+}
+'@ | Set-Content -LiteralPath $script:familyFile
+        "Family parameters.`n`n<!--- Results --->`n%TestResult%" | Set-Content -LiteralPath (Join-Path $TestDrive 'Test.CONTOSO.1234.md')
+    }
+
+    It 'Passes the test default to the source rather than its own default' {
+        $rows = @(Invoke-MtTest -Path $script:familyFile -Config @{})
+        $rows.Id | Should -Be 'CONTOSO.1234.7' -Because $rows[0].ReasonDetail
+        $rows.Result | Should -Be 'Passed'
+    }
+
+    It 'Passes family overrides but leaves instance overrides until after expansion' {
+        $config = @{ TestSettings = @(
+                @{ Id = 'CONTOSO.1234'; Parameters = @{ MaximumItems = 4; Enabled = $true } }
+                @{ Id = 'CONTOSO.1234.4'; Parameters = @{ MaximumItems = 5 } }
+            ) }
+        $rows = @(Invoke-MtTest -Path $script:familyFile -Config $config)
+        $rows.Id | Should -Be 'CONTOSO.1234.4' -Because $rows[0].ReasonDetail
+        $rows.Result | Should -Be 'Failed'
+    }
+
+    It 'Passes the actual sensitive value to the source while redacting the result' {
+        $rows = @(Invoke-MtTest -Path $script:familyFile -Config @{ GlobalSettings = @{ GitHubEnterprise = 'example-enterprise' } })
+        $rows.Result | Should -Be 'Passed'
+        ($rows[0].Parameters | Where-Object Name -eq 'GitHubEnterprise').Value | Should -Be '[redacted]'
+    }
+}
+
+Describe 'Emergency access family Graph replay' {
+    BeforeAll {
+        $script:fixtureRoot = Join-Path $PSScriptRoot '..\..\fixtures\graph-replay'
+        Mock -ModuleName Maester Get-MtShippedMaesterConfig { [pscustomobject]@{} }
+        Mock -ModuleName Maester Test-MtCaWIFBlockLegacyAuthentication { $true }
+        Mock -ModuleName Maester Test-MtConditionalAccessWhatIf { }
+    }
+
+    AfterEach { $null = Disable-MtGraphFixture }
+
+    It '<Id> expands with the <Source> account' -ForEach @(
+        @{ Id = 'MT.1033'; Source = 'global'; Expected = 'second@contoso.com' }
+        @{ Id = 'MT.1034'; Source = 'global'; Expected = 'first@contoso.com' }
+        @{ Id = 'MT.1033'; Source = 'test override'; Expected = 'first@contoso.com' }
+        @{ Id = 'MT.1034'; Source = 'test override'; Expected = 'second@contoso.com' }
+    ) {
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:fixtureRoot -Scenario 'issue-family-emergency-account-overrides'
+        $config = @{
+            GlobalSettings = @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' }) }
+        }
+        if ($Source -eq 'test override') {
+            $config.TestSettings = @(@{ Id = $Id; Parameters = @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000002'; Type = 'User' }) } })
+        }
+        $rows = Invoke-Family $Id -Config $config
+        $rows | Should -HaveCount 1
+        $rows[0].Result | Should -Be 'Passed' -Because "$($rows[0].ReasonDetail); missing: $((Get-MtGraphFixtureStatus).Missing | ConvertTo-Json -Compress)"
+        $rows[0].Title | Should -Match $Expected
+        (Get-MtGraphFixtureStatus).MissingCount | Should -Be 0
+    }
+}
+
 Describe 'Family instance sources that return nothing or fail' {
     BeforeAll {
         Mock -ModuleName Maester Get-MtShippedMaesterConfig { [pscustomobject]@{} }
@@ -229,7 +365,7 @@ Describe 'Family instance sources that return nothing or fail' {
     }
 
     It '<Id> gives one NoInstances row on the parent ID when the source is empty' -ForEach @(
-        @{ Id = 'MT.1024' }, @{ Id = 'MT.1033' }, @{ Id = 'MT.1034' }, @{ Id = 'MT.1059' }, @{ Id = 'MT.1060' }
+        @{ Id = 'MT.1024' }, @{ Id = 'MT.1033' }, @{ Id = 'MT.1059' }, @{ Id = 'MT.1060' }
     ) {
         $saved = $env:MAESTER_FOLDER_DRIFT
         $env:MAESTER_FOLDER_DRIFT = $null
@@ -245,12 +381,15 @@ Describe 'Family instance sources that return nothing or fail' {
     ) {
         Mock -ModuleName Maester Invoke-MtGraphRequest { throw 'Graph is down' }
         Mock -ModuleName Maester Get-MtUser { throw 'Graph is down' }
+        Mock -ModuleName Maester Get-MtEmergencyAccessUser { throw 'Graph is down' }
         $driftRoot = Join-Path $TestDrive 'failing-drift'
         $null = New-Item -ItemType Directory -Path (Join-Path $driftRoot 'one') -Force
         Mock -ModuleName Maester Get-ChildItem { throw 'Disk is down' } -ParameterFilter { $LiteralPath -eq $driftRoot }
         $saved = $env:MAESTER_FOLDER_DRIFT
         $env:MAESTER_FOLDER_DRIFT = $driftRoot
-        try { $rows = Invoke-Family $Id } finally { $env:MAESTER_FOLDER_DRIFT = $saved }
+        # MT.1034 asks for the accounts only when some are configured.
+        $override = if ($Id -eq 'MT.1034') { @{ EmergencyAccessAccounts = @(@{ Id = 'fa4efa4e-0000-4000-8000-000000000001'; Type = 'User' }) } } else { @{} }
+        try { $rows = Invoke-Family $Id -Parameter $override } finally { $env:MAESTER_FOLDER_DRIFT = $saved }
         $rows | Should -HaveCount 1
         $rows[0].Id | Should -Be $Id
         $rows[0].Result | Should -Be 'Error'

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/channels-policy",
+    "key": "Tag:Contoso restore eval channels-policy",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]

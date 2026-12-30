@@ -524,6 +524,9 @@ function ConvertTo-MtTestParameter {
 
     The most specific value wins: the run's -Parameter value, then the test's TestSettings row, then the
     GlobalSettings entry a parameter names with [MaesterParameter(Setting = ...)], then the default.
+
+    A value may use an [Alias] of the parameter, such as its name before it was renamed. One source
+    that gives both names is an error, as it is when PowerShell binds them.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -536,6 +539,7 @@ function ConvertTo-MtTestParameter {
 
     $bound = @{}
     $sources = @{}
+    $names = @{}
     $errors = [System.Collections.Generic.List[string]]::new()
     $common = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
     $kinds = Get-MtParameterKindRegistry
@@ -551,9 +555,13 @@ function ConvertTo-MtTestParameter {
 
     foreach ($item in $inputs) {
         $parameter = $Test.Parameters | Where-Object { $_.Name -eq $item.Name } | Select-Object -First 1
+        if (-not $parameter) { $parameter = $Test.Parameters | Where-Object { $item.Name -in $_.Aliases } | Select-Object -First 1 }
         if ($item.Name -in $common) { $errors.Add("'$($item.Name)' is a common parameter and cannot be set."); continue }
         if (-not $parameter) { $errors.Add("The test has no parameter '$($item.Name)'."); continue }
         if ($parameter.EngineOwned) { $errors.Add("'$($item.Name)' is supplied by the engine and cannot be set."); continue }
+        $key = "$($item.Source)|$($parameter.Name)"
+        if ($names.ContainsKey($key)) { $errors.Add("'$($names[$key])' and '$($item.Name)' are two names of the same parameter. Set only '$($parameter.Name)'."); continue }
+        $names[$key] = $item.Name
         $converted = ConvertTo-MtParameterValue -Parameter $parameter -Value $item.Value -Kinds $kinds
         if ($converted.Error) { $errors.Add("Parameter '$($parameter.Name)': $($converted.Error)"); continue }
         $bound[$parameter.Name] = $converted.Value

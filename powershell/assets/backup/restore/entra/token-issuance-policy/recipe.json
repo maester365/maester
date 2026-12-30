@@ -1,0 +1,18 @@
+{
+  "type": "entra/token-issuance-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/tokenIssuancePolicies",
+  "itemPath": "/policies/tokenIssuancePolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["Policy.ReadWrite.ApplicationConfiguration", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime"],
+  "serverDefaults": ["isOrganizationDefault", "description"],
+  "naturalKey": ["displayName"],
+  "risk": "medium",
+  "notes": "The policy and its definition are restored; which applications it is assigned to is not. There is no recycle bin: a deleted policy is recreated with a new id and has to be assigned again.",
+  "eval": {
+    "create": { "displayName": "{name}", "definition": ["{\"TokenIssuancePolicy\":{\"Version\":1,\"SigningAlgorithm\":\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\",\"TokenResponseSigningPolicy\":\"TokenOnly\",\"SamlTokenVersion\":\"2.0\"}}"], "isOrganizationDefault": false },
+    "change": { "displayName": "{name}-changed" },
+    "never": [ { "property": "isOrganizationDefault", "value": "true", "reason": "An organization default applies to real applications and users." } ]
+  }
+}

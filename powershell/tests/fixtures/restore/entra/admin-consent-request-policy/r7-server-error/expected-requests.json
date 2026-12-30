@@ -1,0 +1,44 @@
+[
+  {
+    "method": "PUT",
+    "path": "/policies/adminConsentRequestPolicy",
+    "status": 503,
+    "body": {
+      "isEnabled": true,
+      "notifyReviewers": true,
+      "remindersEnabled": true,
+      "requestDurationInDays": 30,
+      "reviewers": [
+        {
+          "query": "/v1.0/groups/fa4efa4e-0000-4000-8000-00000000b001/transitiveMembers",
+          "queryType": "MicrosoftGraph"
+        },
+        {
+          "query": "/v1.0/users/fa4efa4e-0000-4000-8000-00000000a001",
+          "queryType": "MicrosoftGraph"
+        }
+      ]
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/policies/adminConsentRequestPolicy",
+    "status": 204,
+    "body": {
+      "isEnabled": true,
+      "notifyReviewers": true,
+      "remindersEnabled": true,
+      "requestDurationInDays": 30,
+      "reviewers": [
+        {
+          "query": "/v1.0/groups/fa4efa4e-0000-4000-8000-00000000b001/transitiveMembers",
+          "queryType": "MicrosoftGraph"
+        },
+        {
+          "query": "/v1.0/users/fa4efa4e-0000-4000-8000-00000000a001",
+          "queryType": "MicrosoftGraph"
+        }
+      ]
+    }
+  }
+]

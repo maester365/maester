@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/policies/authenticationStrengthPolicies",
+    "status": 201,
+    "body": {
+      "description": "Contoso restore eval authentication-strength-policy",
+      "displayName": "Maester eval strength",
+      "allowedCombinations": [
+        "fido2"
+      ]
+    }
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsAppSetupPolicy",
+    "status": 200,
+    "body": {
+      "AdditionalCustomizationApps": [],
+      "AllowSideLoading": true,
+      "AllowUserPinning": true,
+      "AppPresetList": [],
+      "AppPresetMeetingList": [],
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "PinnedAppBarApps": [
+        {
+          "Id": "fa4efa4e-0000-4000-8000-000000000101",
+          "Order": 1
+        },
+        {
+          "Id": "fa4efa4e-0000-4000-8000-000000000102",
+          "Order": 2
+        },
+        {
+          "Id": "fa4efa4e-0000-4000-8000-000000000103",
+          "Order": 3
+        },
+        {
+          "Id": "fa4efa4e-0000-4000-8000-000000000104",
+          "Order": 4
+        },
+        {
+          "Id": "fa4efa4e-0000-4000-8000-000000000105",
+          "Order": 5
+        },
+        {
+          "Id": "fa4efa4e-0000-4000-8000-000000000106",
+          "Order": 6
+        }
+      ],
+      "PinnedCallingBarApps": [],
+      "PinnedMessageBarApps": [],
+      "Identity": "Tag:Contoso restore eval app-setup-policy"
+    }
+  }
+]

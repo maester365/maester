@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/app-permission-policy",
+    "key": "Tag:Contoso restore eval app-permission-policy",
+    "action": "update",
+    "status": "failed"
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "objects": [
+    {
+      "type": "sharepoint/sharepoint-settings",
+      "key": "",
+      "object": {
+        "allowedDomainGuidsForSyncApp": [
+          "fa4efa4e-0000-4000-8000-00000000d002",
+          "fa4efa4e-0000-4000-8000-00000000d001"
+        ],
+        "availableManagedPathsForSiteCreation": [
+          "/sites/"
+        ],
+        "deletedUserPersonalSiteRetentionPeriodInDays": 30,
+        "excludedFileExtensionsForSyncApp": [
+          "pst",
+          "mp3"
+        ],
+        "imageTaggingOption": "basic",
+        "isCommentingOnSitePagesEnabled": true,
+        "isLegacyAuthProtocolsEnabled": false,
+        "isResharingByExternalUsersEnabled": false,
+        "isSiteCreationEnabled": true,
+        "personalSiteDefaultStorageLimitInMB": 1048576,
+        "sharingAllowedDomainList": [
+          "partner.contoso.example",
+          "contoso.example"
+        ],
+        "sharingBlockedDomainList": [],
+        "sharingCapability": "externalUserSharingOnly",
+        "sharingDomainRestrictionMode": "allowList",
+        "siteCreationDefaultManagedPath": "/sites/",
+        "tenantDefaultTimezone": "(UTC) Coordinated Universal Time",
+        "idleSessionSignOut": {
+          "isEnabled": true,
+          "warnAfterInSeconds": 2700,
+          "signOutAfterInSeconds": 3600
+        }
+      }
+    }
+  ]
+}

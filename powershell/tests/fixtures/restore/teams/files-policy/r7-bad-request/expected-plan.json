@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/files-policy",
+    "key": "Tag:Contoso restore eval files-policy",
+    "action": "update",
+    "status": "failed"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/mobile-device-mailbox-policy",
+    "key": "Contoso restore eval mobile-device-mailbox-policy",
+    "action": "update",
+    "status": "failed"
+  }
+]

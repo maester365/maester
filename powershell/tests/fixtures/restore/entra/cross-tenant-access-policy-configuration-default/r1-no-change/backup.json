@@ -1,0 +1,96 @@
+[
+  {
+    "type": "entra/cross-tenant-access-policy-configuration-default",
+    "key": "",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-00000000c101",
+      "isServiceDefault": false,
+      "blockServiceProviderOutboundAccess": false,
+      "inboundTrust": {
+        "isMfaAccepted": false,
+        "isCompliantDeviceAccepted": false,
+        "isHybridAzureADJoinedDeviceAccepted": false
+      },
+      "b2bCollaborationInbound": {
+        "usersAndGroups": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        },
+        "applications": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        }
+      },
+      "b2bCollaborationOutbound": {
+        "usersAndGroups": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        },
+        "applications": {
+          "accessType": "allowed",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        }
+      },
+      "b2bDirectConnectInbound": {
+        "usersAndGroups": {
+          "accessType": "blocked",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        },
+        "applications": {
+          "accessType": "blocked",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        }
+      },
+      "b2bDirectConnectOutbound": {
+        "usersAndGroups": {
+          "accessType": "blocked",
+          "targets": [
+            {
+              "target": "AllUsers",
+              "targetType": "user"
+            }
+          ]
+        },
+        "applications": {
+          "accessType": "blocked",
+          "targets": [
+            {
+              "target": "AllApplications",
+              "targetType": "application"
+            }
+          ]
+        }
+      }
+    }
+  }
+]

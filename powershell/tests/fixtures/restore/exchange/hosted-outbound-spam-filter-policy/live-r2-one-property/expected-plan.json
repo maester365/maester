@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/hosted-outbound-spam-filter-policy",
+    "key": "Contoso restore eval hosted-outbound-spam-filter-policy",
+    "action": "update",
+    "status": "verified"
+  }
+]

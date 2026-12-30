@@ -13,6 +13,9 @@
         "faults":  [ { "method": "PATCH", "path": "^/groups/", "status": 429, "times": 1 } ]
       }
 
+    Exchange Online and Security & Compliance types are answered as cmdlets (CMDLET /<endpoint>/<verb>-<noun>, the
+    parameters as the body), keyed by the catalogue's key property.
+
     objects are in the tenant, deleted ones in its recycle bin, and faults answer the requests they match (method,
     and a regular expression over the path without API version or query) with an error status instead.
 
@@ -39,19 +42,37 @@
     $recipes = Get-MtRestoreRecipe -RecipePath $RecipePath
     $emulator = [Maester.Engine.Backup.Restore.MtGraphEmulator]::new()
     foreach ($entry in @(Get-MtBackupCatalogue)) {
+        if ($entry.source.kind -eq 'cmdlet' -and $entry.source.endpoint -in 'exchange', 'compliance', 'teams' -and $entry.source.command -match '^Get-(?<noun>[A-Za-z0-9]+)$') {
+            # Exchange and Security & Compliance types: their cmdlets are answered at CMDLET /<endpoint>/<verb>-<noun>.
+            $type = [Maester.Engine.Backup.Restore.MtGraphEmulatorType]::new()
+            $type.Type = [string]$entry.type
+            $type.Path = "/cmdlet/$($entry.type)"
+            $type.Singleton = [bool]$entry.source.singleton
+            $type.CmdletNoun = $Matches.noun
+            $type.Endpoint = [string]$entry.source.endpoint
+            if ($entry.key) { $type.KeyProperty = [string]$entry.key }
+            if ($entry.name) { $type.NameProperty = [string]$entry.name }
+            $type.Writable = $recipes.ContainsKey($type.Type)
+            if ($type.Writable -and $recipes[$type.Type].State) { $type.State = $recipes[$type.Type].State }
+            $emulator.AddType($type)
+            continue
+        }
         if ($entry.source.kind -ne 'graph' -or -not $entry.source.path) { continue }
         $type = [Maester.Engine.Backup.Restore.MtGraphEmulatorType]::new()
         $type.Type = [string]$entry.type
         $type.Path = [string]$entry.source.path
         $type.Singleton = [bool]$entry.source.singleton
-        foreach ($child in @($entry.children | Where-Object { $_ -and $_.ids })) {
-            $type.Children[[string]$child.property] = [string]$child.path
+        foreach ($child in @($entry.children | Where-Object { $_ })) {
+            if ($child.ids) { $type.Children[[string]$child.property] = [string]$child.path } else { $type.ObjectChildren[[string]$child.property] = [string]$child.path }
         }
         $recipe = if ($recipes.ContainsKey($type.Type)) { $recipes[$type.Type] } else { $null }
         if ($recipe) {
             $type.Writable = $true
             # A singleton that the recipe writes at another path than the catalogue reads (the authorization policy).
             if ($type.Singleton -and $recipe.ItemPath -and $recipe.ItemPath -ne $type.Path) { $type.Aliases = [string[]]@($recipe.ItemPath) }
+            foreach ($collection in @($recipe.Collections)) {
+                $type.Collections[[string]$collection.Path] = [string[]]@([string]$collection.Property, [string]$collection.BodyProperty)
+            }
             if ($recipe.Undelete) {
                 $type.DeletedPath = $recipe.Undelete.GetPath
                 $type.RestorePath = $recipe.Undelete.RestorePath

@@ -1,0 +1,42 @@
+{
+  "type": "intune/device-configuration",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/deviceConfigurations",
+  "itemPath": "/deviceManagement/deviceConfigurations/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["DeviceManagementConfiguration.ReadWrite.All", "Group.Read.All"],
+  "readOnly": [
+    "id", "createdDateTime", "lastModifiedDateTime", "version", "supportsScopeTags", "deviceManagementApplicabilityRuleDeviceMode",
+    "assignments.id", "assignments.source", "assignments.sourceId", "assignments.intent"
+  ],
+  "createOnly": ["@odata.type"],
+  "alwaysSend": ["@odata.type"],
+  "serverDefaults": ["roleScopeTagIds"],
+  "unorderedArrays": ["roleScopeTagIds", "assignments"],
+  "naturalKey": ["displayName"],
+  "dependsOn": [
+    { "path": "$.assignments[*].target.groupId", "type": "entra/group" },
+    { "path": "$.assignments[*].target.deviceAndAppManagementAssignmentFilterId", "type": "intune/device-and-app-management-assignment-filter", "ignore": ["00000000-0000-0000-0000-000000000000"] }
+  ],
+  "collections": [
+    { "property": "assignments", "path": "/deviceManagement/deviceConfigurations/{id}/assign", "bodyProperty": "assignments" }
+  ],
+  "risk": "medium",
+  "notes": "Every device configuration profile type (Windows, iOS, macOS, Android): Graph needs @odata.type in every write and a profile cannot change its type. Its assignments are written back as one list with POST {id}/assign, so the profile is assigned exactly as in the backup. Graph never returns secrets such as Wi-Fi pre-shared keys or certificate passwords, so a restored profile that held one must have it entered again. A deleted profile is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "@odata.type": "#microsoft.graph.windows10CustomConfiguration",
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "omaSettings": []
+    },
+    "change": {
+      "@odata.type": "#microsoft.graph.windows10CustomConfiguration",
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "collection": {
+      "property": "assignments",
+      "item": { "target": { "@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": "{group}" } }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/app-setup-policy",
+    "key": "Tag:Contoso restore eval app-setup-policy",
+    "action": "create",
+    "status": "verified"
+  }
+]

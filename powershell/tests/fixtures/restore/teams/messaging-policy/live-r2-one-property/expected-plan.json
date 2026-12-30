@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/messaging-policy",
+    "key": "Tag:Contoso restore eval messaging-policy",
+    "action": "update",
+    "status": "verified"
+  }
+]

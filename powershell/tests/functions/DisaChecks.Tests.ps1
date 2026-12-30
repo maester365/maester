@@ -120,7 +120,7 @@ Describe 'DISA STIG checks' {
             Test-MtDisaSignInBanner | Should -BeTrue
             Mock Invoke-MtGraphRequest { [pscustomobject]@{ signInPageText = 'Welcome to Contoso' } } -ParameterFilter { $RelativeUri -eq 'organization/org1/branding' }
             Test-MtDisaSignInBanner | Should -BeFalse
-            Test-MtDisaSignInBanner -AcceptedBannerTexts 'welcome to CONTOSO' | Should -BeTrue
+            Test-MtDisaSignInBanner -AllowedBannerTexts 'welcome to CONTOSO' | Should -BeTrue
             Mock Invoke-MtGraphRequest { throw 'Response status code does not indicate success: NotFound (Not Found).' } -ParameterFilter { $RelativeUri -eq 'organization/org1/branding' }
             Test-MtDisaSignInBanner | Should -BeFalse
         }

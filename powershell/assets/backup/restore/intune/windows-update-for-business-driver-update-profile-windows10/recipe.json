@@ -1,0 +1,54 @@
+{
+  "type": "intune/windows-update-for-business-driver-update-profile-windows10",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/windowsDriverUpdateProfiles",
+  "itemPath": "/deviceManagement/windowsDriverUpdateProfiles/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.ReadWrite.All",
+    "Group.Read.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "deviceReporting",
+    "newUpdates",
+    "inventorySyncStatus",
+    "assignments.id",
+    "assignments.source",
+    "assignments.sourceId",
+    "assignments.intent"
+  ],
+  "createOnly": [
+    "approvalType"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds",
+    "assignments"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.assignments[*].target.groupId",
+      "type": "entra/group"
+    }
+  ],
+  "collections": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/windowsDriverUpdateProfiles/{id}/assign",
+      "bodyProperty": "assignments"
+    }
+  ],
+  "risk": "medium",
+  "notes": "Driver update profiles and their assignments. The approval type cannot change after create. Driver approvals and pauses are not restored. A deleted one is not kept in a recycle bin; it is recreated with a new id. Not yet tested live: the test tenant has no Windows licence (Graph answers the create with 403), so the offline scenarios are hand-written."
+}

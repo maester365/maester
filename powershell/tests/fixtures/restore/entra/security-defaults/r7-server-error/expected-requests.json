@@ -1,0 +1,18 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/identitySecurityDefaultsEnforcementPolicy",
+    "status": 503,
+    "body": {
+      "isEnabled": false
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/policies/identitySecurityDefaultsEnforcementPolicy",
+    "status": 204,
+    "body": {
+      "isEnabled": false
+    }
+  }
+]

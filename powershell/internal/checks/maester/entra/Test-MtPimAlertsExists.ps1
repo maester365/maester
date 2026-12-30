@@ -28,8 +28,8 @@
     [string[]]$FilteredAccessLevel = $null,
 
     [Parameter(ValueFromPipelineByPropertyName = $true, Position = 2)]
-    # Specify break glass accounts to exclude. Defaults to automatic detection based on Conditional Access policy exclusions.
-    [object[]]$FilteredBreakGlass = (Get-MtUser -UserType EmergencyAccess)
+    # Break glass accounts and groups to exclude: the entries of the EmergencyAccessAccounts setting.
+    [object[]]$EmergencyAccessAccounts = @()
   )
 
   begin {
@@ -100,11 +100,18 @@
       }
 
       # Exclude Break Glass from Alerts
-      if ($null -ne $FilteredBreakGlass -and $null -ne $AffectedRoleAssignments) {
-        $AffectedRoleAssignments | Where-Object { $_.AssigneeId -in $($FilteredBreakGlass).Id } | ForEach-Object {
+      if (@($AffectedRoleAssignments).Count -gt 0) {
+        # A group entry excludes the group itself and everyone in it.
+        $breakGlassIds = @(
+          foreach ($account in Get-MtEmergencyAccessAccount -Account $EmergencyAccessAccounts) {
+            $account.ObjectId
+            if ($account.Type -eq 'group') { (Get-MtGroupMember -GroupId $account.ObjectId -Recursive).id }
+          }
+        ) | Where-Object { $_ }
+        $AffectedRoleAssignments | Where-Object { $_.AssigneeId -in $breakGlassIds } | ForEach-Object {
           Write-Verbose "$($_.AssigneeUserPrincipalName) has been defined as Break Glass and removed from $($Alert.id)"
         }
-        $AffectedRoleAssignments = $AffectedRoleAssignments | Where-Object { $_.AssigneeId -notin $($FilteredBreakGlass).Id }
+        $AffectedRoleAssignments = $AffectedRoleAssignments | Where-Object { $_.AssigneeId -notin $breakGlassIds }
       }
 
       # Set number of affected Items to value of filtered items (for example, original alert has two affected items, but all of them are break glass and excluded from the test)

@@ -1,0 +1,22 @@
+[
+  {
+    "type": "intune/terms-and-conditions",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "createdDateTime": "2026-12-30T04:06:08.7655482Z",
+      "modifiedDateTime": "2026-12-30T04:06:08.7655482Z",
+      "lastModifiedDateTime": "2026-12-30T04:06:08.7655482Z",
+      "displayName": "Contoso restore eval terms-and-conditions",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "title": "Maester restore eval",
+      "bodyText": "Test terms. Safe to delete.",
+      "acceptanceStatement": "I accept this test statement.",
+      "version": 1,
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "assignments": []
+    }
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "type": "teams/files-policy",
+  "kind": "cmdlet",
+  "endpoint": "teams",
+  "commands": {
+    "get": "Get-CsTeamsFilesPolicy",
+    "update": "Set-CsTeamsFilesPolicy",
+    "create": "New-CsTeamsFilesPolicy",
+    "remove": "Remove-CsTeamsFilesPolicy"
+  },
+  "nameParameter": "Identity",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Teams Administrator (delegated)"
+  ],
+  "writable": [
+    "NativeFileEntryPoints",
+    "SPChannelFilesTab",
+    "DefaultFileUploadAppId",
+    "FileSharingInChatswithExternalUsers"
+  ],
+  "createParameters": [
+    "NativeFileEntryPoints",
+    "SPChannelFilesTab",
+    "DefaultFileUploadAppId",
+    "FileSharingInChatswithExternalUsers"
+  ],
+  "naturalKey": [
+    "Identity"
+  ],
+  "risk": "medium",
+  "notes": "Restores a Teams files policy's settings through the Teams configuration API the MicrosoftTeams module uses (PATCH one policy, POST to recreate it). Assignments of the policy to users and groups are not part of the policy and are not restored.",
+  "eval": {
+    "nameProperty": "Identity",
+    "nameLength": 64,
+    "create": {
+      "Identity": "{name}",
+      "NativeFileEntryPoints": "Enabled"
+    },
+    "change": {
+      "NativeFileEntryPoints": "Disabled"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "method": "POST",
+    "path": "/policies/authenticationStrengthPolicies/fa4efa4e-0000-4000-8000-000000000101/updateAllowedCombinations",
+    "status": 204,
+    "body": {
+      "allowedCombinations": [
+        "fido2",
+        "windowsHelloForBusiness"
+      ]
+    }
+  }
+]

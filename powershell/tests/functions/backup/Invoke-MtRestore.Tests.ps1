@@ -168,7 +168,14 @@ Describe 'Restore recipes' {
         foreach ($recipe in $recipes.Values) {
             $entry = Get-MtBackupCatalogue -Type $recipe.Type
             $entry | Should -Not -BeNullOrEmpty -Because "$($recipe.Type) needs a catalogue entry"
-            $entry.source.apiVersion | Should -Be $recipe.ApiVersion -Because "$($recipe.Type) is compared with what the backup read"
+            if ($recipe.IsCmdlet) {
+                # A cmdlet recipe reads with the catalogue's own cmdlet, on the same endpoint.
+                $entry.source.kind | Should -Be 'cmdlet' -Because "$($recipe.Type) is a cmdlet recipe"
+                $entry.source.endpoint | Should -Be $recipe.Endpoint -Because "$($recipe.Type) is compared with what the backup read"
+                $entry.source.command | Should -Be $recipe.Commands.Get -Because "$($recipe.Type) reads back with the backup's cmdlet"
+            } else {
+                $entry.source.apiVersion | Should -Be $recipe.ApiVersion -Because "$($recipe.Type) is compared with what the backup read"
+            }
             [bool]$entry.source.singleton | Should -Be $recipe.Singleton
         }
     }

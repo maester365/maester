@@ -1,0 +1,19 @@
+{
+  "name": "r3-deleted-recreate",
+  "eval": "R3",
+  "description": "Deleted after the backup and gone from the recycle bin: it is recreated with a new id.",
+  "source": "Hand-written from the app configuration policy scenarios; not captured live (Graph lets only a signed-in administrator write enrollment configurations).",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "intune/device-enrollment-configuration",
+      "key": "fa4efa4e-0000-4000-8000-000000000103"
+    }
+  ],
+  "apply": true
+}

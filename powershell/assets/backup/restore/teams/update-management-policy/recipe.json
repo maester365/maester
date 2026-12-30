@@ -1,0 +1,60 @@
+{
+  "type": "teams/update-management-policy",
+  "kind": "cmdlet",
+  "endpoint": "teams",
+  "commands": {
+    "get": "Get-CsTeamsUpdateManagementPolicy",
+    "update": "Set-CsTeamsUpdateManagementPolicy",
+    "create": "New-CsTeamsUpdateManagementPolicy",
+    "remove": "Remove-CsTeamsUpdateManagementPolicy"
+  },
+  "nameParameter": "Identity",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Teams Administrator (delegated)"
+  ],
+  "writable": [
+    "DisabledInProductMessages",
+    "Description",
+    "AllowManagedUpdates",
+    "AllowPreview",
+    "UpdateDayOfWeek",
+    "UpdateTime",
+    "AllowPublicPreview",
+    "UseNewTeamsClient",
+    "BlockLegacyAuthorization"
+  ],
+  "createParameters": [
+    "DisabledInProductMessages",
+    "Description",
+    "AllowManagedUpdates",
+    "AllowPreview",
+    "UpdateDayOfWeek",
+    "UpdateTime",
+    "AllowPublicPreview",
+    "UseNewTeamsClient",
+    "BlockLegacyAuthorization"
+  ],
+  "unorderedArrays": [
+    "DisabledInProductMessages"
+  ],
+  "naturalKey": [
+    "Identity"
+  ],
+  "risk": "medium",
+  "notes": "Restores a Teams update management policy's settings through the Teams configuration API the MicrosoftTeams module uses (PATCH one policy, POST to recreate it). Assignments of the policy to users and groups are not part of the policy and are not restored. UpdateTimeOfDay is not written: the service returns it as the current date plus UpdateTime, which is restored.",
+  "eval": {
+    "nameProperty": "Identity",
+    "nameLength": 64,
+    "create": {
+      "Identity": "{name}",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

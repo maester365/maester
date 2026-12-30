@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -142,7 +143,7 @@ namespace Maester.Engine.Backup.Restore
             var keyMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var step in _plan.Steps)
             {
-                if (step.Action == MtRestoreAction.Create && states.TryGetValue(step.Id, out var st) && IsSafeKey(st.NewKey)) keyMap[step.Key] = st.NewKey;
+                if (step.Action == MtRestoreAction.Create && states.TryGetValue(step.Id, out var st) && KeyOk(step.Type, st.NewKey)) keyMap[step.Key] = st.NewKey;
             }
             var only = StepIds == null || StepIds.Length == 0 ? null : new HashSet<string>(StepIds, StringComparer.OrdinalIgnoreCase);
             var outcome = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -205,7 +206,7 @@ namespace Maester.Engine.Backup.Restore
                     continue;
                 }
 
-                RunStep(step, r, keyMap, alreadyCreated: step.Action == MtRestoreAction.Create && prior != null && IsSafeKey(prior.NewKey));
+                RunStep(step, r, keyMap, alreadyCreated: step.Action == MtRestoreAction.Create && prior != null && KeyOk(step.Type, prior.NewKey));
                 outcome[step.Id] = r.Status;
                 if (r.Status == "failed" || r.Status == "verifyFailed")
                 {
@@ -286,7 +287,10 @@ namespace Maester.Engine.Backup.Restore
             var warnings = new List<string>();
             string newKey = null;
             // A create an earlier run sent (the journal holds its new key) is not sent again; it is only verified.
-            foreach (var request in alreadyCreated ? Array.Empty<MtRestoreRequest>() : step.Requests ?? Array.Empty<MtRestoreRequest>())
+            // A cmdlet create's follow-up Set- is still sent, so a resumed step finishes the object.
+            var toSend = step.Requests ?? Array.Empty<MtRestoreRequest>();
+            if (alreadyCreated) toSend = recipe.IsCmdlet ? toSend.Skip(1).ToArray() : Array.Empty<MtRestoreRequest>();
+            foreach (var request in toSend)
             {
                 string path = MtRestorePlan.ReplacePathKeys(request.Path, keyMap);
                 string body = MtRestorePlan.ReplaceKeys(request.Body, keyMap);
@@ -302,13 +306,14 @@ namespace Maester.Engine.Backup.Restore
                         Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "warning", Message = w, Request = request.Method + " " + path, HttpStatus = response.Status, ErrorBody = Trim(response.Body) });
                         continue;
                     }
-                    Fail(step, r, "Graph refused the request: " + ErrorMessage(response.Body), request.Method + " " + path, response.Status, response.Body);
+                    Fail(step, r, (recipe.IsCmdlet ? "The service refused the request: " : "Graph refused the request: ") + ErrorMessage(response.Body), request.Method + " " + path, response.Status, response.Body);
                     return;
                 }
                 if (step.Action == MtRestoreAction.Create && newKey == null)
                 {
-                    newKey = ReadId(response.Body);
-                    if (!IsSafeKey(newKey))
+                    // A cmdlet's New- answers with nothing over REST: the new object's key is the name it was given.
+                    newKey = recipe.IsCmdlet ? NameSent(recipe, request.Body) : ReadId(response.Body);
+                    if (!KeyOk(step.Type, newKey))
                     {
                         Fail(step, r, "The create succeeded but its response holds no id, so later steps cannot refer to it.", request.Method + " " + path, response.Status, response.Body);
                         return;
@@ -330,7 +335,7 @@ namespace Maester.Engine.Backup.Restore
                 {
                     MtRestoreAction.Create => "Recreated as " + r.LiveKey + " and read back.",
                     MtRestoreAction.Undelete => "Restored from the recycle bin and read back.",
-                    MtRestoreAction.Children => "Related objects added and read back.",
+                    MtRestoreAction.Children => "Related objects written and read back.",
                     _ => "Updated and read back.",
                 };
                 Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "verified", NewKey = newKey, Message = warnings.Count == 0 ? null : warnings.Count + " warning(s)" });
@@ -366,9 +371,19 @@ namespace Maester.Engine.Backup.Restore
                 }
                 else if (step.Action == MtRestoreAction.Children)
                 {
-                    differing = MissingChildren(recipe, backupJson, live, keyMap);
+                    var missingChildren = MissingChildren(recipe, backupJson, live, keyMap);
+                    var lists = new List<string>();
+                    foreach (string c in MtRestoreCompare.CollectionDifferences(backupJson, live, recipe, step.Volatile, keyMap))
+                    {
+                        if (Array.IndexOf(step.Properties ?? Array.Empty<string>(), c) >= 0) lists.Add(c);
+                    }
+                    var all = new List<string>(missingChildren);
+                    all.AddRange(lists);
+                    differing = all.ToArray();
                     if (differing.Length == 0) return null;
-                    problem = "Read back after the write, " + differing.Length + " related object(s) are still missing: " + string.Join(", ", differing) + ".";
+                    problem = "Read back after the write, " + (missingChildren.Length > 0 ? missingChildren.Length + " related object(s) are still missing: " + string.Join(", ", missingChildren) : string.Empty) +
+                        (missingChildren.Length > 0 && lists.Count > 0 ? "; " : string.Empty) +
+                        (lists.Count > 0 ? "the " + string.Join(", ", lists) + " list(s) still differ from the backup" : string.Empty) + ".";
                 }
                 else
                 {
@@ -404,10 +419,17 @@ namespace Maester.Engine.Backup.Restore
             switch (step.Action)
             {
                 case MtRestoreAction.Update:
-                    allowed.Add(("PATCH", recipe.ItemPath));
+                    allowed.Add((recipe.UpdateMethod, recipe.ItemPath));
+                    if (recipe.State != null)
+                    {
+                        allowed.Add(("CMDLET", recipe.StatePath(true)));
+                        allowed.Add(("CMDLET", recipe.StatePath(false)));
+                    }
                     break;
                 case MtRestoreAction.Create:
-                    allowed.Add(("POST", recipe.ListPath));
+                    allowed.Add((recipe.CreateMethod, recipe.ListPath));
+                    // A cmdlet create with createParameters sets the rest on the object it just made.
+                    if (recipe.IsCmdlet && recipe.CreateParameters.Length > 0 && !recipe.Singleton) allowed.Add((recipe.UpdateMethod, recipe.ItemPath));
                     break;
                 case MtRestoreAction.Undelete:
                     if (recipe.Undelete != null)
@@ -420,15 +442,50 @@ namespace Maester.Engine.Backup.Restore
                     {
                         allowed.Add(("POST", c.AddPath));
                     }
+                    foreach (var c in recipe.Collections)
+                    {
+                        allowed.Add((c.Method, c.Path));
+                    }
                     break;
                 default:
                     break;
+            }
+            if (recipe.IsCmdlet && step.Action == MtRestoreAction.Create && !recipe.Singleton && string.Equals(path, recipe.ItemPath, StringComparison.Ordinal))
+            {
+                // The follow-up Set- must name the object the step's New- creates.
+                var first = step.Requests?.FirstOrDefault();
+                bool firstCreates = first != null && !first.ContinueOnError && first != request &&
+                    string.Equals(first.Method, recipe.CreateMethod, StringComparison.Ordinal) && Matches(recipe.ListPath, first.Path ?? string.Empty);
+                string created = firstCreates ? NameSent(recipe, first.Body) : null;
+                if (created == null || !CmdletNames(recipe, request, created))
+                {
+                    return "The plan holds a " + path + " request for another object than the one " + step.Type + " " + step.Key + " creates. Make a new plan with New-MtRestorePlan.";
+                }
+            }
+            if (recipe.IsCmdlet && step.Action == MtRestoreAction.Update && !recipe.Singleton && !CmdletTargets(recipe, step, request))
+            {
+                return "The plan holds a " + path + " request for another object than " + step.Type + " " + step.Key + ". Make a new plan with New-MtRestorePlan.";
             }
             foreach (var (m, template) in allowed)
             {
                 if (m == method && Matches(template, path)) return null;
             }
             return "The plan holds a request that the recipe for " + step.Type + " does not make (" + method + " " + path + "). Make a new plan with New-MtRestorePlan.";
+        }
+
+        // A cmdlet update must name the step's own object in its identity parameter.
+        private static bool CmdletTargets(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request) =>
+            CmdletNames(recipe, request, step.LiveKey ?? step.Key);
+
+        private static bool CmdletNames(MtRestoreRecipe recipe, MtRestoreRequest request, string expected)
+        {
+            JsonObject body;
+            try { body = string.IsNullOrEmpty(request.Body) ? null : JsonNode.Parse(request.Body) as JsonObject; }
+            catch (System.Text.Json.JsonException) { return false; }
+            // One identity only: a second key that differs only in case could name another object downstream.
+            if (body != null && body.Count(p => string.Equals(p.Key, recipe.IdentityParameter, StringComparison.OrdinalIgnoreCase)) != 1) return false;
+            if (body == null || !body.TryGetPropertyValue(recipe.IdentityParameter, out JsonNode id) || !(id is JsonValue v) || !v.TryGetValue(out string target)) return false;
+            return string.Equals(target, expected, StringComparison.Ordinal);
         }
 
         private static bool Matches(string template, string path)
@@ -568,6 +625,23 @@ namespace Maester.Engine.Backup.Restore
         }
 
         // A key from a response or the journal goes into later paths, so it may hold only the characters ids use.
+        // A Graph key goes into a path, so it must be a plain id; a cmdlet key (an Exchange name) only goes into a JSON
+        // parameter, so it may hold spaces and other printable characters.
+        private bool KeyOk(string type, string key)
+        {
+            if (_recipes.TryGetValue(type, out var recipe) && recipe.IsCmdlet)
+            {
+                return !string.IsNullOrEmpty(key) && key.Length <= 256 && !key.Any(char.IsControl);
+            }
+            return IsSafeKey(key);
+        }
+
+        private static string NameSent(MtRestoreRecipe recipe, string body)
+        {
+            try { return (JsonNode.Parse(body ?? "{}") as JsonObject)?[recipe.NameParameter]?.GetValue<string>(); }
+            catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException || ex is FormatException) { return null; }
+        }
+
         private static bool IsSafeKey(string key)
         {
             if (string.IsNullOrEmpty(key) || key.Length > 256 || key.Contains("..", StringComparison.Ordinal)) return false;

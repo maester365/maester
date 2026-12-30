@@ -1,0 +1,31 @@
+{
+  "type": "entra/authentication-method-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/authenticationMethodsPolicy",
+  "itemPath": "/policies/authenticationMethodsPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.AuthenticationMethod"
+  ],
+  "readOnly": [
+    "id",
+    "displayName",
+    "description",
+    "lastModifiedDateTime",
+    "policyVersion",
+    "policyMigrationState",
+    "optOutSettings",
+    "authenticationMethodConfigurations"
+  ],
+  "unorderedArrays": [
+    "registrationEnforcement.authenticationMethodsRegistrationCampaign.includeTargets",
+    "registrationEnforcement.authenticationMethodsRegistrationCampaign.excludeTargets",
+    "systemCredentialPreferences.includeTargets",
+    "systemCredentialPreferences.excludeTargets"
+  ],
+  "risk": "high",
+  "notes": "Restores the registration campaign, system-preferred authentication and report suspicious activity settings. The settings of each authentication method (authenticationMethodConfigurations) are not restored, and neither is the migration state. Not tested live: the offline scenarios are hand-written."
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/calling-policy",
+    "key": "Tag:Contoso restore eval calling-policy",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]

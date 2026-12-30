@@ -1,0 +1,10 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/mobileAppCategories",
+    "status": 201,
+    "body": {
+      "displayName": "Contoso restore eval app-category"
+    }
+  }
+]

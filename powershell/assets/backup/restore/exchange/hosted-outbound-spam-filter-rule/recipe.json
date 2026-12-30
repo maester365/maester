@@ -1,0 +1,51 @@
+{
+  "type": "exchange/hosted-outbound-spam-filter-rule",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-HostedOutboundSpamFilterRule",
+    "update": "Set-HostedOutboundSpamFilterRule",
+    "create": "New-HostedOutboundSpamFilterRule",
+    "remove": "Remove-HostedOutboundSpamFilterRule"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "HostedOutboundSpamFilterPolicy", "Priority", "Comments",
+    "SenderDomainIs", "From", "FromMemberOf",
+    "ExceptIfSenderDomainIs", "ExceptIfFrom", "ExceptIfFromMemberOf"
+  ],
+  "state": {
+    "property": "State",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable-HostedOutboundSpamFilterRule",
+    "disable": "Disable-HostedOutboundSpamFilterRule",
+    "createParameter": "Enabled"
+  },
+  "unorderedArrays": ["SenderDomainIs", "From", "FromMemberOf", "ExceptIfSenderDomainIs", "ExceptIfFrom", "ExceptIfFromMemberOf"],
+  "dependsOn": [
+    { "path": "$.HostedOutboundSpamFilterPolicy", "type": "exchange/hosted-outbound-spam-filter-policy" }
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Restores the outbound anti-spam rule's policy, priority, sender conditions and exceptions, and whether it is on (Enable-/Disable-HostedOutboundSpamFilterRule; a recreated rule is created on or off with -Enabled). The policy it applies must exist, or be restored first. Senders and groups are written as the backup names them.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "parent": "exchange/hosted-outbound-spam-filter-policy",
+    "create": {
+      "Name": "{name}",
+      "HostedOutboundSpamFilterPolicy": "{parent}",
+      "SenderDomainIs": ["{nickname}.example"],
+      "Enabled": false,
+      "Comments": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comments": "Changed by Invoke-MtRestoreEval."
+    },
+    "never": [
+      { "property": "Enabled", "value": "true", "reason": "A test rule is never turned on." }
+    ]
+  }
+}

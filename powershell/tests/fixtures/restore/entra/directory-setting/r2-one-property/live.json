@@ -1,0 +1,27 @@
+{
+  "objects": [
+    {
+      "type": "entra/directory-setting",
+      "key": "fa4efa4e-0000-4000-8000-00000000c301",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000c301",
+        "displayName": "Password Rule Settings",
+        "templateId": "5cf42378-d67d-4f36-ba46-e8b86229381d",
+        "values": [
+          {
+            "name": "LockoutThreshold",
+            "value": "50"
+          },
+          {
+            "name": "EnableBannedPasswordCheck",
+            "value": "True"
+          },
+          {
+            "name": "BannedPasswordList",
+            "value": "contoso"
+          }
+        ]
+      }
+    }
+  ]
+}

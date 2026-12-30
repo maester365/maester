@@ -1,0 +1,24 @@
+[
+  {
+    "method": "POST",
+    "path": "/settings",
+    "status": 201,
+    "body": {
+      "templateId": "5cf42378-d67d-4f36-ba46-e8b86229381d",
+      "values": [
+        {
+          "name": "BannedPasswordList",
+          "value": "contoso"
+        },
+        {
+          "name": "EnableBannedPasswordCheck",
+          "value": "True"
+        },
+        {
+          "name": "LockoutThreshold",
+          "value": "10"
+        }
+      ]
+    }
+  }
+]

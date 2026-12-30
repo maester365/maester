@@ -12,7 +12,8 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "readEach": true
   },
   "key": "id",
   "name": "displayName",
@@ -20,7 +21,8 @@
   "volatile": [
     "createdDateTime",
     "lastModifiedDateTime",
-    "modifiedDateTime"
+    "modifiedDateTime",
+    "nextScheduleRunDateTime"
   ],
   "redact": [],
   "references": [],
@@ -37,7 +39,7 @@
       "method": "PATCH",
       "path": "/identityGovernance/lifecycleWorkflows/workflows/{id}"
     },
-    "notes": ""
+    "notes": "PATCH changes only displayName, description, isEnabled and isSchedulingEnabled. A change to tasks or executionConditions needs a new version of the workflow: POST /identityGovernance/lifecycleWorkflows/workflows/{id}/createNewVersion with the whole workflow. A deleted workflow can be restored from /identityGovernance/lifecycleWorkflows/deletedItems/workflows/{id}/restore within 30 days."
   },
   "enabled": true,
   "m365dsc": [

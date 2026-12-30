@@ -12,22 +12,23 @@ Maester Backup restores one object, or a few, at a time. You name what to put ba
 tenant, shows you a plan, and only after you confirm writes the difference and reads each object back to check it.
 It never pushes a whole snapshot over your tenant.
 
+Maester takes a different approach to restore. Maester Backup is built for security: its first job is to keep
+snapshots so you can review what changed. To put something back, a type either has a **restore recipe** that ships
+with Maester and restores it with no AI (this page), or an AI agent writes a just-in-time script for it from the
+backup. [Restore coverage](./restore-coverage.mdx) lists every object and sub-object with which of the two it has.
+
 :::caution[Preview]
 Restores are new in Maester 3.1. Try them on a test tenant first, and review every plan before you run it.
 :::
 
 ## What can be restored
 
-A type can be restored when it has a **restore recipe**. These ship with Maester:
+A type can be restored by `Invoke-MtRestore` when it has a **restore recipe**. The recipes that ship with Maester
+are listed, with every type that has none, on [Restore coverage](./restore-coverage.mdx), which is generated from the
+recipes on every build. They include Conditional Access policies, named locations, groups with their members and
+owners, and the authorization policy.
 
-| Type | Update | Bring back a deleted object with its id | Recreate with a new id |
-| --- | --- | --- | --- |
-| `entra/conditional-access-policy` | Yes | Yes, for a signed-in admin, within 30 days | Yes |
-| `entra/named-location-policy` | Yes | Yes, for a signed-in admin, within 30 days | Yes |
-| `entra/group` | Yes, with members and owners | Microsoft 365 groups, within 30 days | Yes, members and owners are added back |
-| `entra/authorization-policy` | Yes | (one per tenant) | (one per tenant) |
-
-Any other type shows a blocked step that says it has no recipe yet. See [Adding a restore recipe](#adding-a-restore-recipe).
+Any other type shows a blocked step that says it has no recipe yet. Restore it [with an AI agent](./restore-coverage.mdx#restore-with-an-ai-agent), or see [Adding a restore recipe](#adding-a-restore-recipe).
 
 ## Sign in
 
@@ -115,6 +116,7 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `type`, `apiVersion` | The catalogue type, and the Graph version the writes use. |
 | `listPath`, `itemPath` | Where a create is posted, and the path of one object (`{id}` is its key). |
 | `singleton` | One object per tenant, updated at `itemPath`. |
+| `updateMethod` | `PATCH` (the default) sends only what differs; `PUT` sends the whole object, for APIs that replace it on update (settings catalog policies, the admin consent request policy). |
 | `operations` | Which of `update`, `undelete` and `create` the type supports, in the order they are tried. |
 | `permissions` | The Graph permissions the writes need. `Connect-Maester -Restore` asks for them. |
 | `readOnly` | Properties Graph sets itself and refuses in a write (dotted paths). |
@@ -125,12 +127,36 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `naturalKey` | The properties that name the object for a person, used to warn about a look-alike before a create. |
 | `dependsOn` | Each reference to another object: a JSON path, the type it names, and values to `ignore` such as `All`. |
 | `children` | Relationships written one by one, such as group members: the add path and body, and `skipWhenSet`. |
-| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. |
+| `collections` | Relationships written as one whole list in one request, such as an Intune policy's assignments (`POST {id}/assign`): the `property`, the `path` with `{id}`, the `method`, the `bodyProperty` that holds the list, and `createInBody` when Graph needs the list inside the create body (a compliance policy's actions). |
+| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. A string value is written JSON-encoded, such as `"\"builtIn\""`. |
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
-| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make. |
+| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make, `nameLength` when the service limits the test object's name, and `parent` when the test object needs one of another type first (an Exchange rule's policy). |
 
-The engine checks every recipe when it loads. To add one:
+The engine checks every recipe when it loads.
+
+### Exchange Online, Microsoft Purview and Teams types
+
+Exchange Online, Security & Compliance and Teams settings are written with their admin cmdlets (`Set-`, `New-`), sent over
+the same REST API Maester reads them with, so no PowerShell module is needed. A recipe for one of these types sets
+`kind` to `cmdlet` and uses these fields in place of the Graph paths:
+
+| Field | What it says |
+| --- | --- |
+| `kind`, `endpoint` | `cmdlet`, and `exchange` (Exchange Online), `compliance` (Security & Compliance) or `teams` (Microsoft Teams policies, written through the Teams configuration API the MicrosoftTeams module uses: `New-` posts, `Set-` patches, `Remove-` deletes). |
+| `commands` | The cmdlets that `get`, `update`, `create` and `remove` the object, such as `Set-HostedContentFilterPolicy`. |
+| `identityParameter`, `nameParameter` | The parameter that names the object in an update (default `Identity`) and in a create (default `Name`). A new object is known by its name. |
+| `writable` | The update cmdlet's parameters. Only these properties are compared and written; everything else the read returns is ignored. |
+| `createParameters` | The parameters the create cmdlet takes, when it takes fewer than the update cmdlet (`New-RemoteDomain` takes only `Name` and `DomainName`). A recreate sends these to `New-`, then the rest to `Set-` on the new object. |
+| `state` | An on/off state the update cmdlet cannot set, such as an Exchange rule's `State`: the `property`, its `enabled` and `disabled` values, the `enable` and `disable` cmdlets that set it, and the create cmdlet's `createParameter` switch (default `Enabled`). |
+| `omitWhen` | A property value the create or update cmdlet refuses, with the reason, such as an anti-spam policy's `IntraOrgFilterState` of `Default`. The value is left out of the write and is not reported as a difference. Values are JSON-encoded, like `blockWhen`. |
+
+A rule belongs to a policy, which it names in a property: declare it in `dependsOn`, and the plan checks the policy
+before it writes the rule. Its eval sets `parent` to the policy's type, so the eval first creates a test policy with
+that type's own eval, puts its name wherever the rule's create body says `{parent}`, and removes it afterwards.
+
+`permissions` names the role the app needs, such as `Exchange.ManageAsApp`. Children, collections and undelete are
+not supported for these types: a rule that belongs to a policy is a type of its own. To add one:
 
 1. Start a draft from the catalogue entry: `New-MtRestoreRecipe -Type <type>` writes
    `./restore-recipes/<service>/<type>/recipe.json` with the Graph paths, a guess at the write permissions, the
@@ -148,6 +174,8 @@ The engine checks every recipe when it loads. To add one:
    they pass.
 4. Open a pull request to maester365/maester with the recipe in `powershell/assets/backup/restore/<service>/<type>/`,
    the scenarios the run wrote in `powershell/tests/fixtures/restore/<service>/<type>/` and its `eval-report.md`.
+   [Restore coverage](./restore-coverage.mdx) shows the new recipe as soon as the site is built from `main`: the page
+   is generated from the recipes, with no edit of its own.
 
 ### With an AI agent
 
@@ -183,7 +211,7 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 | R8 Dry run | Planning sends no write. Every scenario checks it. |
 | R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
 
-A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
+A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children or collections and R5
 when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
 `live-*` scenarios a [live eval](#live-restore-evals) run writes; only a write with a 2xx status there shows Graph
 accepted its body. R9 (refusing a property or `@odata.type` the recipe

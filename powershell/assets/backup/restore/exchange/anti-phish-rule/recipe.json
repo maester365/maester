@@ -1,0 +1,51 @@
+{
+  "type": "exchange/anti-phish-rule",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-AntiPhishRule",
+    "update": "Set-AntiPhishRule",
+    "create": "New-AntiPhishRule",
+    "remove": "Remove-AntiPhishRule"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "AntiPhishPolicy", "Priority", "Comments",
+    "RecipientDomainIs", "SentTo", "SentToMemberOf",
+    "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"
+  ],
+  "state": {
+    "property": "State",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable-AntiPhishRule",
+    "disable": "Disable-AntiPhishRule",
+    "createParameter": "Enabled"
+  },
+  "unorderedArrays": ["RecipientDomainIs", "SentTo", "SentToMemberOf", "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"],
+  "dependsOn": [
+    { "path": "$.AntiPhishPolicy", "type": "exchange/anti-phish-policy" }
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Restores the anti-phishing rule's policy, priority, recipient conditions and exceptions, and whether it is on (Enable-/Disable-AntiPhishRule; a recreated rule is created on or off with -Enabled). The policy it applies must exist, or be restored first. Recipients and groups are written as the backup names them.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "parent": "exchange/anti-phish-policy",
+    "create": {
+      "Name": "{name}",
+      "AntiPhishPolicy": "{parent}",
+      "RecipientDomainIs": ["{nickname}.example"],
+      "Enabled": false,
+      "Comments": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comments": "Changed by Invoke-MtRestoreEval."
+    },
+    "never": [
+      { "property": "Enabled", "value": "true", "reason": "A test rule is never turned on." }
+    ]
+  }
+}

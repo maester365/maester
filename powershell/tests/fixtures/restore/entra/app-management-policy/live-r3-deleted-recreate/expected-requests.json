@@ -1,0 +1,17 @@
+[
+  {
+    "method": "POST",
+    "path": "/policies/appManagementPolicies",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval app-management-policy",
+      "isEnabled": false,
+      "restrictions": {
+        "applicationRestrictions": {},
+        "keyCredentials": [],
+        "passwordCredentials": []
+      }
+    }
+  }
+]

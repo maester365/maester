@@ -1,0 +1,40 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/windowsManagedAppProtections",
+    "status": 201,
+    "body": {
+      "allowedInboundDataTransferSourceApps": "none",
+      "allowedInboundDataTransferSources": "allApps",
+      "allowedOutboundClipboardSharingLevel": "anyDestinationAnySource",
+      "allowedOutboundDataTransferDestinationApps": "none",
+      "allowedOutboundDataTransferDestinations": "allApps",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval app-protection-policy-windows10",
+      "maximumAllowedDeviceThreatLevel": "notConfigured",
+      "mobileThreatDefenseRemediationAction": "block",
+      "periodOfflineBeforeAccessCheck": "PT1M",
+      "periodOfflineBeforeWipeIsEnforced": "P1D",
+      "printBlocked": false,
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/windowsManagedAppProtections/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -47,7 +47,7 @@ Describe 'Test-MtCis365PublicGroup' {
         }
     }
 
-    It 'fails on every public group and keeps the previous result without ApprovedGroups' {
+    It 'fails on every public group and keeps the previous result without AllowedGroups' {
         $script:groups = @(
             New-TestGroup -Id $script:financeId -DisplayName 'Finance'
             New-TestGroup -Id $script:salesId -DisplayName 'Sales'
@@ -66,9 +66,9 @@ Describe 'Test-MtCis365PublicGroup' {
             New-TestGroup -Id $script:privateId -DisplayName 'Board' -Visibility 'Private'
         )
 
-        Test-MtCis365PublicGroup -ApprovedGroups $script:financeId | Should -BeTrue
+        Test-MtCis365PublicGroup -AllowedGroups $script:financeId | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-            $Result -like 'Well done. Your tenant has 1 public 365 group, listed in ApprovedGroups:*' -and
+            $Result -like 'Well done. Your tenant has 1 public 365 group, listed in AllowedGroups:*' -and
             $Result -like '*| Display Name | Approved | Test Result |*' -and
             $Result -like '*| Finance | Yes | ✅ Pass |*' -and
             $Result -notlike '*Board*' -and
@@ -82,9 +82,9 @@ Describe 'Test-MtCis365PublicGroup' {
             New-TestGroup -Id $script:salesId -DisplayName 'Sales'
         )
 
-        Test-MtCis365PublicGroup -ApprovedGroups $script:financeId | Should -BeFalse
+        Test-MtCis365PublicGroup -AllowedGroups $script:financeId | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-            $Result -like 'Your tenant has 2 public 365 groups, 1 of them not in ApprovedGroups:*' -and
+            $Result -like 'Your tenant has 2 public 365 groups, 1 of them not in AllowedGroups:*' -and
             $Result -like '*| Sales | No | ❌ Fail |*| Finance | Yes | ✅ Pass |*'
         }
     }
@@ -95,9 +95,9 @@ Describe 'Test-MtCis365PublicGroup' {
             New-TestGroup -Id $script:salesId -DisplayName 'Sales'
         )
 
-        Test-MtCis365PublicGroup -ApprovedGroups $script:financeId, $script:salesId | Should -BeTrue
+        Test-MtCis365PublicGroup -AllowedGroups $script:financeId, $script:salesId | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-            $Result -like 'Well done. Your tenant has 2 public 365 groups, all listed in ApprovedGroups:*' -and
+            $Result -like 'Well done. Your tenant has 2 public 365 groups, all listed in AllowedGroups:*' -and
             $Result -like '*| Finance | Yes | ✅ Pass |*' -and
             $Result -like '*| Sales | Yes | ✅ Pass |*' -and
             $Result -notlike '*❌ Fail*'
@@ -110,10 +110,10 @@ Describe 'Test-MtCis365PublicGroup' {
             New-TestGroup -Id $script:privateId -DisplayName 'Board' -Visibility 'Private'
         )
 
-        Test-MtCis365PublicGroup -ApprovedGroups $script:financeId, $script:unknownId, $script:privateId | Should -BeTrue
+        Test-MtCis365PublicGroup -AllowedGroups $script:financeId, $script:unknownId, $script:privateId | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $Result -like 'Well done.*' -and
-            $Result -like "*ApprovedGroups lists 2 IDs that match no public Microsoft 365 group: $($script:unknownId), $($script:privateId). Remove them, or check whether these groups were deleted or made private.*" -and
+            $Result -like "*AllowedGroups lists 2 IDs that match no public Microsoft 365 group: $($script:unknownId), $($script:privateId). Remove them, or check whether these groups were deleted or made private.*" -and
             $Result -notlike "*$($script:financeId)*"
         }
     }
@@ -123,11 +123,11 @@ Describe 'Test-MtCis365PublicGroup' {
             New-TestGroup -Id $script:salesId -DisplayName 'Sales'
         )
 
-        Test-MtCis365PublicGroup -ApprovedGroups $script:unknownId | Should -BeFalse
+        Test-MtCis365PublicGroup -AllowedGroups $script:unknownId | Should -BeFalse
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $Result -like 'Your tenant has 1 public 365 groups:*' -and
             $Result -like '*| Sales | No | ❌ Fail |*' -and
-            $Result -like "*ApprovedGroups lists 1 ID that matches no public Microsoft 365 group: $($script:unknownId). Remove it, or check whether this group was deleted or made private.*"
+            $Result -like "*AllowedGroups lists 1 ID that matches no public Microsoft 365 group: $($script:unknownId). Remove it, or check whether this group was deleted or made private.*"
         }
     }
 
@@ -136,17 +136,17 @@ Describe 'Test-MtCis365PublicGroup' {
             New-TestGroup -Id $script:financeId -DisplayName 'Finance'
         )
 
-        Test-MtCis365PublicGroup -ApprovedGroups $script:financeId.ToUpperInvariant(), '', $script:financeId | Should -BeTrue
+        Test-MtCis365PublicGroup -AllowedGroups $script:financeId.ToUpperInvariant(), '', $script:financeId | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
             $Result -like '*| Finance | Yes | ✅ Pass |*' -and
             $Result -notlike '*Note:*'
         }
     }
 
-    Context 'ApprovedGroups in TestSettings' {
+    Context 'AllowedGroups in TestSettings' {
         BeforeAll {
             function New-TestConfig {
-                param([object[]] $ApprovedGroups)
+                param([object[]] $AllowedGroups)
 
                 [pscustomobject]@{
                     Environment  = [pscustomobject]@{
@@ -156,7 +156,7 @@ Describe 'Test-MtCis365PublicGroup' {
                         [pscustomobject]@{
                             Id         = 'CIS.M365.1.2.1'
                             Parameters = [pscustomobject]@{
-                                ApprovedGroups = $ApprovedGroups
+                                AllowedGroups = $AllowedGroups
                             }
                         }
                     )
@@ -169,24 +169,34 @@ Describe 'Test-MtCis365PublicGroup' {
                 New-TestGroup -Id $script:financeId -DisplayName 'Finance'
                 New-TestGroup -Id $script:salesId -DisplayName 'Sales'
             )
-            $config = New-TestConfig -ApprovedGroups @(
+            $config = New-TestConfig -AllowedGroups @(
                 $script:financeId,
                 [pscustomobject]@{ Id = $script:salesId; DisplayName = 'Sales' }
             )
 
             $row = Invoke-MtTest -Id 'CIS.M365.1.2.1' -Config $config 3>$null 6>$null
             $row.Result | Should -Be 'Passed'
-            $parameter = $row.Parameters | Where-Object Name -EQ 'ApprovedGroups'
+            $parameter = $row.Parameters | Where-Object Name -EQ 'AllowedGroups'
             $parameter.Value | Should -Be @($script:financeId, $script:salesId)
             $parameter.Source | Should -Be 'Config'
             $parameter.Kind | Should -Be 'Entra.Group'
+        }
+
+        It 'takes the earlier name ApprovedGroups from an existing config' {
+            $script:groups = @(New-TestGroup -Id $script:financeId -DisplayName 'Finance')
+            $config = New-TestConfig -AllowedGroups @()
+            $config.TestSettings[0].Parameters = [pscustomobject]@{ ApprovedGroups = @($script:financeId) }
+
+            $row = Invoke-MtTest -Id 'CIS.M365.1.2.1' -Config $config 3>$null 6>$null
+            $row.Result | Should -Be 'Passed'
+            ($row.Parameters | Where-Object Name -EQ 'AllowedGroups').Value | Should -Be @($script:financeId)
         }
 
         It 'rejects an entry that is not an object ID as an invalid configuration' {
             $script:groups = @(
                 New-TestGroup -Id $script:financeId -DisplayName 'Finance'
             )
-            $config = New-TestConfig -ApprovedGroups @('Finance')
+            $config = New-TestConfig -AllowedGroups @('Finance')
 
             $row = Invoke-MtTest -Id 'CIS.M365.1.2.1' -Config $config 3>$null 6>$null
             $row.Result | Should -Be 'Error'

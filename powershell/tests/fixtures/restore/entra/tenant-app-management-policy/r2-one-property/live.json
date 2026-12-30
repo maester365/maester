@@ -1,0 +1,34 @@
+{
+  "objects": [
+    {
+      "type": "entra/tenant-app-management-policy",
+      "key": "",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000c201",
+        "displayName": "Default app management tenant policy",
+        "description": "Default tenant policy of app management restrictions.",
+        "isEnabled": true,
+        "applicationRestrictions": {
+          "passwordCredentials": [
+            {
+              "restrictionType": "passwordAddition",
+              "state": "disabled",
+              "restrictForAppsCreatedAfterDateTime": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "keyCredentials": []
+        },
+        "servicePrincipalRestrictions": {
+          "passwordCredentials": [
+            {
+              "restrictionType": "passwordAddition",
+              "state": "disabled",
+              "restrictForAppsCreatedAfterDateTime": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "keyCredentials": []
+        }
+      }
+    }
+  ]
+}

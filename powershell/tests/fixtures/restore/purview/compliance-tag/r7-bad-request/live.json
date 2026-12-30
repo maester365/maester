@@ -1,0 +1,83 @@
+{
+  "objects": [
+    {
+      "type": "purview/compliance-tag",
+      "key": "Contoso restore eval compliance-tag",
+      "object": {
+        "RetentionAction": "Keep",
+        "RetentionType": "CreationAgeInDays",
+        "AutoApprovalPeriod": null,
+        "IsRecordLabel": false,
+        "HasRetentionAction": true,
+        "ReviewerEmail": null,
+        "EventTypeId": null,
+        "Notes": "",
+        "FilePlanMetadata": "",
+        "Regulatory": false,
+        "MultiStageReviewerMetadata": "",
+        "FlowId": null,
+        "WebHookUrl": "",
+        "IsRecordUnlockedAsDefault": false,
+        "ComplianceTagForNextStage": "",
+        "IsActiveLabel": null,
+        "PriorityCleanup": false,
+        "IsHardDeleteInSPOandODB": false,
+        "RetentionDuration": "1",
+        "ArchiveEnabled": false,
+        "ArchiveTriggerBasedOn": "",
+        "ArchiveTriggerInDays": null,
+        "VersionCleanupState": "Disabled",
+        "IsReviewTag": false,
+        "IsPDRTag": false,
+        "ComplianceTagType": "Default",
+        "ReadOnly": false,
+        "ExternalIdentity": "",
+        "ImmutableId": "fa4efa4e-0000-4000-8000-000000000101",
+        "Priority": 1,
+        "Workload": "Exchange, SharePoint, OneDriveForBusiness",
+        "Policy": "fa4efa4e-0000-4000-8000-000000000102",
+        "Comment": "Changed by Invoke-MtRestoreEval.",
+        "Disabled": false,
+        "Mode": "Enforce",
+        "ObjectVersion": "fa4efa4e-0000-4000-8000-000000000104",
+        "CreatedBy": "",
+        "LastModifiedBy": "",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+        "Identity": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration/Contoso restore eval compliance-tag",
+        "Id": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration/Contoso restore eval compliance-tag",
+        "IsValid": true,
+        "ExchangeVersion": "0.20 (15.0.0.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval compliance-tag",
+        "DistinguishedName": "CN=Contoso restore eval compliance-tag,CN=Configuration,CN=contoso.onmicrosoft.example,OU=Microsoft Exchange Hosted Organizations,DC=FFO,DC=extest,DC=microsoft,DC=com",
+        "ObjectCategory": null,
+        "ObjectClass": [
+          "msExchUnifiedRule"
+        ],
+        "WhenChanged": "2026-12-30T09:27:04+00:00",
+        "WhenCreated": "2026-12-30T09:26:12+00:00",
+        "WhenChangedUTC": "2026-12-30T09:27:04Z",
+        "WhenCreatedUTC": "2026-12-30T09:26:12Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+        "OrganizationalUnitRoot": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example",
+        "OrganizationId": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration",
+        "OriginatingServer": ""
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "CMDLET",
+      "path": "^/compliance/Set-ComplianceTag$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

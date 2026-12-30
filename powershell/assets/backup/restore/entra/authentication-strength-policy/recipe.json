@@ -1,0 +1,29 @@
+{
+  "type": "entra/authentication-strength-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/authenticationStrengthPolicies",
+  "itemPath": "/policies/authenticationStrengthPolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["Policy.ReadWrite.AuthenticationMethod", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "policyType", "requirementsSatisfied", "combinationConfigurations"],
+  "unorderedArrays": ["allowedCombinations"],
+  "naturalKey": ["displayName"],
+  "collections": [
+    {
+      "property": "allowedCombinations",
+      "path": "/policies/authenticationStrengthPolicies/{id}/updateAllowedCombinations",
+      "bodyProperty": "allowedCombinations",
+      "createInBody": true
+    }
+  ],
+  "blockWhen": [
+    { "property": "policyType", "value": "\"builtIn\"", "reason": "Built-in authentication strengths are the same in every tenant and cannot be changed." }
+  ],
+  "risk": "high",
+  "notes": "Custom strengths only. The name and description are updated with PATCH and the allowed combinations with updateAllowedCombinations. Combination configurations (FIDO2 AAGUIDs, certificate rules) are not restored. There is no recycle bin: a deleted strength is recreated with a new id.",
+  "eval": {
+    "nameProperty": "description",
+    "create": { "displayName": "Maester eval strength", "description": "{name}", "allowedCombinations": ["fido2"] },
+    "change": { "displayName": "Maester eval strength changed" }
+  }
+}

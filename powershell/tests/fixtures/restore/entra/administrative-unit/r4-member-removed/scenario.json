@@ -1,0 +1,18 @@
+{
+  "name": "r4-member-removed",
+  "eval": "R4",
+  "description": "A member was removed from the unit: it is added back with a $ref call.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/administrative-unit",
+      "key": "fa4efa4e-0000-4000-8000-00000000d002"
+    }
+  ],
+  "apply": true
+}

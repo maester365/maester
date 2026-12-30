@@ -1,0 +1,26 @@
+{
+  "objects": [
+    {
+      "type": "entra/security-defaults",
+      "key": "",
+      "object": {
+        "id": "00000000-0000-0000-0000-000000000005",
+        "displayName": "Security Defaults",
+        "description": "Basic identity security mechanisms.",
+        "isEnabled": true,
+        "controlTypes": [],
+        "securityDefaultsUpsell": {
+          "action": "none"
+        }
+      }
+    }
+  ],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/policies/identitySecurityDefaultsEnforcementPolicy$",
+      "status": 503,
+      "times": 1
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "type": "entra/admin-consent-request-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/adminConsentRequestPolicy",
+  "itemPath": "/policies/adminConsentRequestPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "updateMethod": "PUT",
+  "permissions": [
+    "Policy.ReadWrite.ConsentRequest"
+  ],
+  "readOnly": [
+    "id",
+    "version"
+  ],
+  "unorderedArrays": [
+    "reviewers"
+  ],
+  "risk": "medium",
+  "notes": "Not tested live. One policy per tenant, replaced as a whole with PUT. Reviewers are Graph queries that hold user, group or role ids; they are sent as backed up and not checked or mapped, so a reviewer deleted since the backup makes the write fail or leaves the query empty."
+}

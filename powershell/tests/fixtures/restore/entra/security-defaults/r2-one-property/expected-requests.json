@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/identitySecurityDefaultsEnforcementPolicy",
+    "status": 204,
+    "body": {
+      "isEnabled": false
+    }
+  }
+]
