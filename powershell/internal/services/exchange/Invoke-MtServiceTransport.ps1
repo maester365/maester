@@ -184,7 +184,7 @@
             if ($status -lt 200 -or $status -ge 300) {
                 throw (New-MtServiceError -Command $Command -StatusCode $status -Content $content)
             }
-            if ($method -ne 'Get' -and [string]::IsNullOrWhiteSpace($content)) {
+            if ($Command -notlike 'Get-*' -and [string]::IsNullOrWhiteSpace($content)) {
                 # A Teams or SharePoint write, which the service answers with no body (201 or 204). A read with no body still fails.
                 $pages.Add('')
                 $uri = $null

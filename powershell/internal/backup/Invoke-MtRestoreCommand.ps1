@@ -90,13 +90,14 @@
             if ($Endpoint -in 'teams', 'sharepoint' -and $Command -like 'Get-*' -and $table['Identity']) {
                 # Teams and SharePoint read every object of the type: keep the one asked for (a Teams policy as Tag:Sales or
                 # Sales, a SharePoint theme by its Name and a site design by its Id), or say 404.
-                $wanted = ([string]$table['Identity']) -replace '^Tag:', ''
+                $wanted = if ($Endpoint -eq 'teams') { ([string]$table['Identity']) -replace '^Tag:', '' } else { [string]$table['Identity'] }
                 $idProperty = if ($Endpoint -eq 'teams') { 'Identity' } else { 'Name' }
                 $kept = [System.Text.Json.Nodes.JsonArray]::new()
                 for ($i = 0; $i -lt $rows.Count; $i++) {
                     # A SharePoint site design is named by its Id, a theme by its Name.
                     $id = if ($Endpoint -eq 'sharepoint' -and $null -ne $rows[$i]['Id']) { [string]$rows[$i]['Id'] } else { [string]$rows[$i][$idProperty] }
-                    if (($id -replace '^Tag:', '') -eq $wanted) { $kept.Add([System.Text.Json.Nodes.JsonNode]::Parse($rows[$i].ToJsonString())) }
+                    if ($Endpoint -eq 'teams') { $id = $id -replace '^Tag:', '' }
+                    if ($id -eq $wanted) { $kept.Add([System.Text.Json.Nodes.JsonNode]::Parse($rows[$i].ToJsonString())) }
                 }
                 if ($kept.Count -eq 0) {
                     $response.Status = 404
