@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/owa-mailbox-policy",
+    "key": "Contoso restore eval owa-mailbox-policy",
+    "action": "create",
+    "status": "verified"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "name": "r7-bad-request",
+  "eval": "R7",
+  "description": "Graph refuses the restore's CMDLET with 400: the step fails, nothing after it is sent, and the run stops with Graph's message.",
+  "source": "Derived from live-r2-one-property by Invoke-MtRestoreEval: the emulated tenant answers the first write with 400.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "exchange/remote-domain",
+      "key": "Contoso restore eval remote-domain"
+    }
+  ],
+  "apply": true
+}
