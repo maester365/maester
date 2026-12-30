@@ -1,5 +1,5 @@
 {
-  "note": "CIS.M365.5.2.2.18 fails: the only sign-in frequency policy asks every 7 days. MT.9878 fails: the MFA policy only applies on weekdays.",
+  "note": "CIS.M365.5.2.2.18 fails: the only sign-in frequency policy asks every 7 days. MT.1326 fails: the MFA policy only applies on weekdays.",
   "request": {
     "method": "GET",
     "uri": "beta/identity/conditionalaccess/policies",
