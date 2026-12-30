@@ -242,6 +242,13 @@ namespace Maester.Engine.Backup.Restore
         /// </summary>
         public MtRestoreOmitWhen[] OmitWhen { get; set; } = Array.Empty<MtRestoreOmitWhen>();
 
+        /// <summary>
+        /// For kind cmdlet: the parameters the create cmdlet takes, when it takes fewer than the update cmdlet
+        /// (New-RemoteDomain takes only Name and DomainName). A recreate sends these to New-, then the rest to Set-.
+        /// Empty: New- gets every writable property.
+        /// </summary>
+        public string[] CreateParameters { get; set; } = Array.Empty<string>();
+
         /// <summary>True when the writes run cmdlets rather than Graph requests.</summary>
         public bool IsCmdlet => string.Equals(Kind, "cmdlet", StringComparison.Ordinal);
 
@@ -345,6 +352,12 @@ namespace Maester.Engine.Backup.Restore
             BlockWhen ??= Array.Empty<MtRestoreBlockWhen>();
             Notes ??= string.Empty;
             Writable ??= Array.Empty<string>();
+            CreateParameters ??= Array.Empty<string>();
+            if (CreateParameters.Length > 0 && Kind?.Trim().ToLowerInvariant() != "cmdlet") throw new FormatException(Type + ": createParameters is for cmdlet recipes.");
+            foreach (string c in CreateParameters)
+            {
+                if (string.IsNullOrWhiteSpace(c)) throw new FormatException(Type + ": createParameters holds an empty name.");
+            }
             OmitWhen ??= Array.Empty<MtRestoreOmitWhen>();
             foreach (var o in OmitWhen)
             {

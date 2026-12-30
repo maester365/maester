@@ -41,6 +41,8 @@
         $list = [System.Text.Json.Nodes.JsonNode]::Parse([string]$answer.Body)['value']
         for ($i = 0; $i -lt $list.Count; $i++) {
             $row = ConvertTo-MtBackupServiceRow -Json $list[$i].ToJsonString()
+            # Removed, waiting to be purged (Security & Compliance): gone for the eval.
+            if ([string]$row['Mode'] -eq 'PendingDeletion') { continue }
             $id = [string]$row[[string]$Entry.key]
             $name = if ($row[$nameProperty]) { [string]$row[$nameProperty] } else { '' }
             if ($name.StartsWith($prefix, [System.StringComparison]::Ordinal)) {

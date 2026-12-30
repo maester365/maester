@@ -1,0 +1,17 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/New-MessageClassification",
+    "status": 200,
+    "body": {
+      "ClassificationID": "fa4efa4e-0000-4000-8000-000000000101",
+      "DisplayName": "Contoso restore eval message-classification",
+      "DisplayPrecedence": "Medium",
+      "PermissionMenuVisible": false,
+      "RecipientDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "RetainClassificationEnabled": true,
+      "SenderDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Name": "Contoso restore eval message-classification"
+    }
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "type": "exchange/mobile-device-mailbox-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-MobileDeviceMailboxPolicy",
+    "update": "Set-MobileDeviceMailboxPolicy",
+    "create": "New-MobileDeviceMailboxPolicy",
+    "remove": "Remove-MobileDeviceMailboxPolicy"
+  },
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "writable": [
+    "AllowApplePushNotifications",
+    "AllowBluetooth",
+    "AllowBrowser",
+    "AllowCamera",
+    "AllowConsumerEmail",
+    "AllowDesktopSync",
+    "AllowExternalDeviceManagement",
+    "AllowGooglePushNotifications",
+    "AllowHTMLEmail",
+    "AllowInternetSharing",
+    "AllowIrDA",
+    "AllowMicrosoftPushNotifications",
+    "AllowMobileOTAUpdate",
+    "AllowNonProvisionableDevices",
+    "AllowPOPIMAPEmail",
+    "AllowRemoteDesktop",
+    "AllowSimplePassword",
+    "AllowSMIMEEncryptionAlgorithmNegotiation",
+    "AllowSMIMESoftCerts",
+    "AllowStorageCard",
+    "AllowTextMessaging",
+    "AllowUnsignedApplications",
+    "AllowUnsignedInstallationPackages",
+    "AllowWiFi",
+    "AlphanumericPasswordRequired",
+    "ApprovedApplicationList",
+    "AttachmentsEnabled",
+    "DeviceEncryptionEnabled",
+    "DevicePolicyRefreshInterval",
+    "IrmEnabled",
+    "MaxAttachmentSize",
+    "MaxCalendarAgeFilter",
+    "MaxEmailAgeFilter",
+    "MaxEmailBodyTruncationSize",
+    "MaxEmailHTMLBodyTruncationSize",
+    "MaxInactivityTimeLock",
+    "MaxPasswordFailedAttempts",
+    "MinPasswordComplexCharacters",
+    "MinPasswordLength",
+    "PasswordEnabled",
+    "PasswordExpiration",
+    "PasswordHistory",
+    "PasswordRecoveryEnabled",
+    "RequireDeviceEncryption",
+    "RequireEncryptedSMIMEMessages",
+    "RequireEncryptionSMIMEAlgorithm",
+    "RequireManualSyncWhenRoaming",
+    "RequireSignedSMIMEAlgorithm",
+    "RequireSignedSMIMEMessages",
+    "RequireStorageCardEncryption",
+    "UnapprovedInROMApplicationList",
+    "UNCAccessEnabled",
+    "WSSAccessEnabled"
+  ],
+  "unorderedArrays": [
+    "ApprovedApplicationList",
+    "UnapprovedInROMApplicationList"
+  ],
+  "naturalKey": [
+    "Name"
+  ],
+  "risk": "medium",
+  "notes": "Mobile device mailbox (ActiveSync) policies. Whether a policy is the default is not restored, so a restore never changes which policy is the default; the mailboxes a deleted policy was assigned to are not reassigned (no recycle bin).",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}"
+    },
+    "change": {
+      "AllowCamera": false
+    }
+  }
+}

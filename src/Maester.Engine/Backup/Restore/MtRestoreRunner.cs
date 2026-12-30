@@ -287,7 +287,10 @@ namespace Maester.Engine.Backup.Restore
             var warnings = new List<string>();
             string newKey = null;
             // A create an earlier run sent (the journal holds its new key) is not sent again; it is only verified.
-            foreach (var request in alreadyCreated ? Array.Empty<MtRestoreRequest>() : step.Requests ?? Array.Empty<MtRestoreRequest>())
+            // A cmdlet create's follow-up Set- is still sent, so a resumed step finishes the object.
+            var toSend = step.Requests ?? Array.Empty<MtRestoreRequest>();
+            if (alreadyCreated) toSend = recipe.IsCmdlet ? toSend.Skip(1).ToArray() : Array.Empty<MtRestoreRequest>();
+            foreach (var request in toSend)
             {
                 string path = MtRestorePlan.ReplacePathKeys(request.Path, keyMap);
                 string body = MtRestorePlan.ReplaceKeys(request.Body, keyMap);
@@ -420,6 +423,8 @@ namespace Maester.Engine.Backup.Restore
                     break;
                 case MtRestoreAction.Create:
                     allowed.Add((recipe.CreateMethod, recipe.ListPath));
+                    // A cmdlet create with createParameters sets the rest on the object it just made.
+                    if (recipe.IsCmdlet && recipe.CreateParameters.Length > 0 && !recipe.Singleton) allowed.Add((recipe.UpdateMethod, recipe.ItemPath));
                     break;
                 case MtRestoreAction.Undelete:
                     if (recipe.Undelete != null)
@@ -440,6 +445,18 @@ namespace Maester.Engine.Backup.Restore
                 default:
                     break;
             }
+            if (recipe.IsCmdlet && step.Action == MtRestoreAction.Create && !recipe.Singleton && string.Equals(path, recipe.ItemPath, StringComparison.Ordinal))
+            {
+                // The follow-up Set- must name the object the step's New- creates.
+                var first = step.Requests?.FirstOrDefault();
+                bool firstCreates = first != null && !first.ContinueOnError && first != request &&
+                    string.Equals(first.Method, recipe.CreateMethod, StringComparison.Ordinal) && Matches(recipe.ListPath, first.Path ?? string.Empty);
+                string created = firstCreates ? NameSent(recipe, first.Body) : null;
+                if (created == null || !CmdletNames(recipe, request, created))
+                {
+                    return "The plan holds a " + path + " request for another object than the one " + step.Type + " " + step.Key + " creates. Make a new plan with New-MtRestorePlan.";
+                }
+            }
             if (recipe.IsCmdlet && step.Action == MtRestoreAction.Update && !recipe.Singleton && !CmdletTargets(recipe, step, request))
             {
                 return "The plan holds a " + path + " request for another object than " + step.Type + " " + step.Key + ". Make a new plan with New-MtRestorePlan.";
@@ -452,13 +469,16 @@ namespace Maester.Engine.Backup.Restore
         }
 
         // A cmdlet update must name the step's own object in its identity parameter.
-        private static bool CmdletTargets(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request)
+        private static bool CmdletTargets(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request) =>
+            CmdletNames(recipe, request, step.LiveKey ?? step.Key);
+
+        private static bool CmdletNames(MtRestoreRecipe recipe, MtRestoreRequest request, string expected)
         {
             JsonObject body;
             try { body = string.IsNullOrEmpty(request.Body) ? null : JsonNode.Parse(request.Body) as JsonObject; }
             catch (System.Text.Json.JsonException) { return false; }
             if (body == null || !body.TryGetPropertyValue(recipe.IdentityParameter, out JsonNode id) || !(id is JsonValue v) || !v.TryGetValue(out string target)) return false;
-            return string.Equals(target, step.LiveKey ?? step.Key, StringComparison.Ordinal);
+            return string.Equals(target, expected, StringComparison.Ordinal);
         }
 
         private static bool Matches(string template, string path)

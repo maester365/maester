@@ -1,0 +1,28 @@
+{
+  "type": "purview/retention-event-type",
+  "kind": "cmdlet",
+  "endpoint": "compliance",
+  "commands": {
+    "get": "Get-ComplianceRetentionEventType",
+    "update": "Set-ComplianceRetentionEventType",
+    "create": "New-ComplianceRetentionEventType",
+    "remove": "Remove-ComplianceRetentionEventType"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": ["Comment"],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Retention event types: the comment. A deleted event type is recreated with its name under a new id (no recycle bin); retention labels and events that used it are not linked to the new one.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comment": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

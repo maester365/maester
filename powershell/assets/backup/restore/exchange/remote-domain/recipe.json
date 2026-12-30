@@ -1,0 +1,64 @@
+{
+  "type": "exchange/remote-domain",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-RemoteDomain",
+    "update": "Set-RemoteDomain",
+    "create": "New-RemoteDomain",
+    "remove": "Remove-RemoteDomain"
+  },
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "writable": [
+    "AllowedOOFType",
+    "AutoForwardEnabled",
+    "AutoReplyEnabled",
+    "ByteEncoderTypeFor7BitCharsets",
+    "CharacterSet",
+    "ContentType",
+    "DeliveryReportEnabled",
+    "DisplaySenderName",
+    "DomainName",
+    "IsInternal",
+    "LineWrapSize",
+    "MeetingForwardNotificationEnabled",
+    "NDRDiagnosticInfoEnabled",
+    "NDREnabled",
+    "NonMimeCharacterSet",
+    "PreferredInternetCodePageForShiftJis",
+    "RequiredCharsetCoverage",
+    "TargetDeliveryDomain",
+    "TNEFEnabled",
+    "TrustedMailInboundEnabled",
+    "TrustedMailOutboundEnabled",
+    "UseSimpleDisplayName"
+  ],
+  "createOnly": [
+    "DomainName"
+  ],
+  "createParameters": [
+    "DomainName"
+  ],
+  "naturalKey": [
+    "Name"
+  ],
+  "risk": "medium",
+  "notes": "Remote domains: the message format and automatic reply settings; a deleted one is recreated with its domain name (no recycle bin). The domain name of an existing remote domain cannot be changed.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "DomainName": "{name}.example"
+    },
+    "change": {
+      "AllowedOOFType": "None"
+    }
+  }
+}

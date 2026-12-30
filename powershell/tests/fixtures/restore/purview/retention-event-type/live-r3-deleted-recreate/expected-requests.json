@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/compliance/New-ComplianceRetentionEventType",
+    "status": 200,
+    "body": {
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Name": "Contoso restore eval retention-event-type"
+    }
+  }
+]

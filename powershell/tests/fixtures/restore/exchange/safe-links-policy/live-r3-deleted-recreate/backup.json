@@ -1,0 +1,47 @@
+[
+  {
+    "type": "exchange/safe-links-policy",
+    "key": "Contoso restore eval safe-links-policy",
+    "object": {
+      "EnableSafeLinksForEmail": true,
+      "EnableSafeLinksForTeams": true,
+      "EnableSafeLinksForOffice": true,
+      "TrackClicks": true,
+      "AllowClickThrough": false,
+      "ScanUrls": true,
+      "EnableForInternalSenders": true,
+      "DeliverMessageAfterScan": true,
+      "DisableUrlRewrite": false,
+      "DoNotRewriteUrls": [],
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "CustomUrlList": [],
+      "CustomNotificationText": "",
+      "LocalizedUrlTextList": [],
+      "LocalizedNotificationTextList": [],
+      "EnableOrganizationBranding": false,
+      "RecommendedPolicyType": "Custom",
+      "IsBuiltInProtection": false,
+      "Identity": "Contoso restore eval safe-links-policy",
+      "Id": "Contoso restore eval safe-links-policy",
+      "IsValid": true,
+      "ExchangeVersion": "0.20 (15.0.0.0)",
+      "DirectoryObjectVersion": 0,
+      "Name": "Contoso restore eval safe-links-policy",
+      "DistinguishedName": "CN=Contoso restore eval safe-links-policy,CN=Safe Links,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+      "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Smart-Links-Protection-Config",
+      "ObjectClass": [
+        "top",
+        "msExchSmartLinksProtectionConfig"
+      ],
+      "WhenChanged": "2026-12-30T07:37:38+00:00",
+      "WhenCreated": "2026-12-30T07:37:38+00:00",
+      "WhenChangedUTC": "2026-12-30T07:37:38Z",
+      "WhenCreatedUTC": "2026-12-30T07:37:38Z",
+      "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+      "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+      "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+      "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+      "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE"
+    }
+  }
+]

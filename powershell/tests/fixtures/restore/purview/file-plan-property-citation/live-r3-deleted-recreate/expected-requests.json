@@ -1,0 +1,21 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/compliance/New-FilePlanPropertyCitation",
+    "status": 200,
+    "body": {
+      "CitationJurisdiction": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "CitationUrl": "https://contoso.example/citation",
+      "Name": "Contoso restore eval file-plan-property-citation"
+    }
+  },
+  {
+    "method": "CMDLET",
+    "path": "/compliance/Set-FilePlanPropertyCitation",
+    "status": 204,
+    "body": {
+      "DisplayName": "Contoso restore eval file-plan-property-citation",
+      "Identity": "Contoso restore eval file-plan-property-citation"
+    }
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "type": "exchange/hosted-outbound-spam-filter-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-HostedOutboundSpamFilterPolicy",
+    "update": "Set-HostedOutboundSpamFilterPolicy",
+    "create": "New-HostedOutboundSpamFilterPolicy",
+    "remove": "Remove-HostedOutboundSpamFilterPolicy"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "ActionWhenThresholdReached", "AdminDisplayName", "AutoForwardingMode", "BccSuspiciousOutboundAdditionalRecipients",
+    "BccSuspiciousOutboundMail", "NotifyOutboundSpam", "NotifyOutboundSpamRecipients", "RecipientLimitExternalPerHour",
+    "RecipientLimitInternalPerHour", "RecipientLimitPerDay"
+  ],
+  "unorderedArrays": ["BccSuspiciousOutboundAdditionalRecipients", "NotifyOutboundSpamRecipients"],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Outbound anti-spam policies (sending limits, automatic forwarding, notifications). A recreated policy applies to nobody until its outbound rule (exchange/hosted-outbound-spam-filter-rule) is restored too; the default policy can be updated but never created or deleted.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "AdminDisplayName": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

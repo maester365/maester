@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/compliance/Set-ComplianceTag",
+    "status": 204,
+    "body": {
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Identity": "Contoso restore eval compliance-tag"
+    }
+  }
+]

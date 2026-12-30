@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/remote-domain",
+    "key": "Contoso restore eval remote-domain",
+    "action": "create",
+    "status": "verified"
+  }
+]

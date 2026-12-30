@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/retention-policy-tag",
+    "key": "Contoso restore eval retention-policy-tag",
+    "action": "create",
+    "status": "verified"
+  }
+]
