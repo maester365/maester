@@ -291,13 +291,20 @@ name says what is measured, so a reader never has to open the test to learn what
 | --- | --- | --- |
 | Upper or lower limit | `Maximum` or `Minimum`, what is measured, then the unit | `MaximumInactiveDays`, `MinimumPasswordLength`, `MaximumIdleTimeoutMinutes` |
 | Other number of days, hours or minutes | What it is, then the unit | `ExpiringWithinDays`, `EvaluationPeriodDays` |
-| List | Its role, then a plural noun | `ExcludedGroups`, `AllowedPolicies`, `ParkedDomains` |
+| List | Its role, then a plural noun | `ExcludedGroups`, `AllowedForwardingDomains`, `ParkedDomains` |
 | Switch | What turning it on does; off by default | `Strict`, `AllDevices`, `SkipHybridJoinCheck` |
 | Choice | A noun for what is chosen, with a `ValidateSet` | `PolicyFiltering`, `ComplianceLogic` |
 
 - PascalCase. Spell out `Maximum` and `Minimum`, never `Max` or `Min`.
 - A unit is a plain suffix: `Days`, `Hours`, `Minutes`, `Seconds`. Not `InDays`.
 - A `string[]` or `object[]` name is plural.
+- A list that changes what counts as a problem starts with one of two words:
+  - `Excluded`: objects an administrator has reviewed and wants the check to ignore, such as
+    `ExcludedServicePrincipals`.
+  - `Allowed`: values the organisation permits, so finding one is not a problem, such as
+    `AllowedForwardingDomains`.
+
+  Do not use `Accepted`, `Approved`, `Ignored` or `Permitted` in a new test. Some older parameters still do.
 - Say what is measured. `MaximumInactiveDays`, not `ThresholdDays`; `MaximumValidationAgeDays`, not
   `StaleThresholdDays`.
 - Reuse an established name for the same idea. If other tests already call it `MaximumInactiveDays`, a new test
