@@ -27,7 +27,8 @@ Describe 'User accounts in the two directory synchronization roles' {
         @{ Case = 'not-synced-with-user'; Expected = 'Failed' }
         @{ Case = 'second-role'; Expected = 'Failed'; Detail = 'SRV01' }
         @{ Case = 'both-roles'; Expected = 'Failed' }
-        @{ Case = 'disabled'; Expected = 'Passed'; Detail = 'SRV01.+disabled.+delete' }
+        @{ Case = 'disabled'; Expected = 'Passed'; Detail = 'SRV01.+disabled and last signed in successfully on 2024-09-14 \(UTC\)\. Check.+delete' }
+        @{ Case = 'disabled-no-activity'; Expected = 'Passed'; Detail = 'SRV01.+is disabled\. Check.+delete' }
         @{ Case = 'cloud-sync'; Expected = 'Passed'; Detail = 'ADToAADSyncServiceAccount.+Cloud Sync' }
         @{ Case = 'similar-name'; Expected = 'Failed' }
         @{ Case = 'recent'; Expected = 'Failed'; Detail = 'may still use it.+\*\*SRV01\*\*' }
@@ -80,7 +81,7 @@ Describe 'User accounts in the two directory synchronization roles' {
                 $calls.other.response.body.value = @($copyAssignment)
                 if ($Case -eq 'second-role') { $calls.first.response.body.value = @() }
             }
-            'disabled' { $user.accountEnabled = $false }
+            { $_ -in 'disabled', 'disabled-no-activity' } { $user.accountEnabled = $false }
             'cloud-sync' { $user.userPrincipalName = 'ADToAADSyncServiceAccount@contoso.onmicrosoft.com' }
             'similar-name' { $user.userPrincipalName = 'ADToAADSyncServiceAccount2@contoso.onmicrosoft.com' }
             'recent' { $user.signInActivity.lastSuccessfulSignInDateTime = $recent }
@@ -88,7 +89,7 @@ Describe 'User accounts in the two directory synchronization roles' {
                 $user.signInActivity.lastSignInDateTime = $recent
                 $user.signInActivity.lastNonInteractiveSignInDateTime = $recent
             }
-            'no-activity' { $user.Remove('signInActivity') }
+            { $_ -in 'no-activity', 'disabled-no-activity' } { $user.Remove('signInActivity') }
             'no-success' { $user.signInActivity = @{ lastSignInDateTime = $recent } }
             'null-date' { $user.signInActivity.lastSuccessfulSignInDateTime = $null }
             'empty' { $user.signInActivity.lastSuccessfulSignInDateTime = '' }

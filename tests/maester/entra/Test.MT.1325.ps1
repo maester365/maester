@@ -19,9 +19,9 @@
         Title              = 'Microsoft Entra Connect Sync should sign in with an application, not a user account.',
         Product            = 'entra',
         Feature            = 'hybrid-identity',
-        Area               = 'infrastructure',
+        Area               = 'authentication',
         ResourceType       = 'User',
-        Severity           = 'High',
+        Severity           = 'Medium',
         UserImpact         = 'Low',
         ImplementationCost = 'Medium',
         Mitre              = 'T1078.004',
@@ -63,22 +63,23 @@
             "$name is the Cloud Sync account. This check covers Connect Sync."
             continue
         }
+        # The other two sign-in dates also count failed attempts.
+        $last = $user.signInActivity.lastSuccessfulSignInDateTime -as [datetimeoffset]
+        $seen = if ($last) { "last signed in successfully on $($last.UtcDateTime.ToString('yyyy-MM-dd')) (UTC)" }
         if ($user.accountEnabled -eq $false) {
-            "$name is disabled. Check each server before you delete it."
+            "$name is disabled$(if ($seen) { " and $seen" }). Check each server before you delete it."
             continue
         }
 
         $failed = $true
         # The name is only a hint: cloned servers can share an account.
         $hint = if ($upn -match '^Sync_([a-z0-9-]+)_[a-z0-9]{12}@') { " Its name points to **$($Matches[1])**." }
-        # The other two sign-in dates also count failed attempts.
-        $last = $user.signInActivity.lastSuccessfulSignInDateTime -as [datetimeoffset]
-        if ($null -eq $last) {
+        if (-not $seen) {
             "Maester couldn't see when $name last signed in. Check whether a sync server still uses it.$hint"
         } elseif ($last -gt [datetimeoffset]::UtcNow.AddDays(-7)) {
-            "$name last signed in successfully on $($last.UtcDateTime.ToString('yyyy-MM-dd')) (UTC). A sync server may still use it.$hint"
+            "$name $seen. A sync server may still use it.$hint"
         } else {
-            "$name last signed in successfully on $($last.UtcDateTime.ToString('yyyy-MM-dd')) (UTC). It may be left over from a migration. Check each server before you delete it.$hint"
+            "$name $seen. It may be left over from a migration. Check each server before you delete it.$hint"
         }
     }
 

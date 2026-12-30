@@ -15,7 +15,7 @@ A successful sign-in in the last seven days suggests that a server may still use
 
 #### Related links
 
-- [Microsoft Entra Connect Sync upgrade requirements](https://learn.microsoft.com/entra/identity/hybrid/connect/harden-update-ad-fs-pingfederate)
+- [Hardening update to Microsoft Entra Connect Sync](https://learn.microsoft.com/entra/identity/hybrid/connect/harden-update-ad-fs-pingfederate)
 - [Application-based authentication](https://learn.microsoft.com/entra/identity/hybrid/connect/authenticate-application-id)
 - [Connect Sync version history](https://learn.microsoft.com/entra/identity/hybrid/connect/reference-connect-version-history#26840)
 - [Connect Sync accounts and permissions](https://learn.microsoft.com/entra/identity/hybrid/connect/reference-connect-accounts-permissions)
