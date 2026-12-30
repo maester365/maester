@@ -482,6 +482,8 @@ namespace Maester.Engine.Backup.Restore
             JsonObject body;
             try { body = string.IsNullOrEmpty(request.Body) ? null : JsonNode.Parse(request.Body) as JsonObject; }
             catch (System.Text.Json.JsonException) { return false; }
+            // One identity only: a second key that differs only in case could name another object downstream.
+            if (body != null && body.Count(p => string.Equals(p.Key, recipe.IdentityParameter, StringComparison.OrdinalIgnoreCase)) != 1) return false;
             if (body == null || !body.TryGetPropertyValue(recipe.IdentityParameter, out JsonNode id) || !(id is JsonValue v) || !v.TryGetValue(out string target)) return false;
             return string.Equals(target, expected, StringComparison.Ordinal);
         }
