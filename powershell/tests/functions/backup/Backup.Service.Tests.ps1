@@ -246,6 +246,29 @@ Describe 'Start-, Receive- and Stop-MtBackupServiceRead' {
         & (Get-Module Maester) { $__MtSession.ServiceCache.Count } | Should -Be 0
     }
 
+    It 'reads the type again when its background read ended with <Case>' -ForEach @(
+        @{ Case = 'no output'; Script = '' }
+        @{ Case = 'nothing in its output'; Script = '$null' }
+        @{ Case = 'no pages'; Script = ', ([string[]]@())' }
+    ) {
+        $entry = Get-TestEntry 'teams/meeting-policy'
+        $result = & (Get-Module Maester) {
+            param($e, $s)
+            $powershell = [powershell]::Create()
+            $null = $powershell.AddScript($s)
+            $key = Get-MtServiceCacheKey -Service Teams -Command 'Get-CsTeamsMeetingPolicy'
+            $handle = @{ Reads = @{ ([string]$e.type) = @{ PowerShell = $powershell; Async = $powershell.BeginInvoke(); Key = $key } } }
+            $failure = Receive-MtBackupServiceRead -Handle $handle -Type $e.type
+            $cached = $__MtSession.ServiceCache.ContainsKey($key)
+            @{ Failure = $failure; Cached = $cached; Read = Read-MtBackupServiceType -Entry $e -Failure $failure }
+        } $entry $Script
+        $result.Failure | Should -BeNullOrEmpty
+        $result.Cached | Should -BeFalse
+        $result.Read.Gaps | Should -HaveCount 0
+        $result.Read.Status | Should -Be 'complete'
+        @($result.Read.Objects.Key) | Should -Be @('Global')
+    }
+
     It 'starts nothing for a service with no token, and nothing is received for it' {
         $entry = Get-TestEntry 'exchange/remote-domain'
         & (Get-Module Maester) {

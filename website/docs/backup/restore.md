@@ -12,22 +12,23 @@ Maester Backup restores one object, or a few, at a time. You name what to put ba
 tenant, shows you a plan, and only after you confirm writes the difference and reads each object back to check it.
 It never pushes a whole snapshot over your tenant.
 
+Maester takes a different approach to restore. Maester Backup is built for security: its first job is to keep
+snapshots so you can review what changed. To put something back, a type either has a **restore recipe** that ships
+with Maester and restores it with no AI (this page), or an AI agent writes a just-in-time script for it from the
+backup. [Restore coverage](./restore-coverage.mdx) lists every object and sub-object with which of the two it has.
+
 :::caution[Preview]
 Restores are new in Maester 3.1. Try them on a test tenant first, and review every plan before you run it.
 :::
 
 ## What can be restored
 
-A type can be restored when it has a **restore recipe**. These ship with Maester:
+A type can be restored by `Invoke-MtRestore` when it has a **restore recipe**. The recipes that ship with Maester
+are listed, with every type that has none, on [Restore coverage](./restore-coverage.mdx), which is generated from the
+recipes on every build. They include Conditional Access policies, named locations, groups with their members and
+owners, and the authorization policy.
 
-| Type | Update | Bring back a deleted object with its id | Recreate with a new id |
-| --- | --- | --- | --- |
-| `entra/conditional-access-policy` | Yes | Yes, for a signed-in admin, within 30 days | Yes |
-| `entra/named-location-policy` | Yes | Yes, for a signed-in admin, within 30 days | Yes |
-| `entra/group` | Yes, with members and owners | Microsoft 365 groups, within 30 days | Yes, members and owners are added back |
-| `entra/authorization-policy` | Yes | (one per tenant) | (one per tenant) |
-
-Any other type shows a blocked step that says it has no recipe yet. See [Adding a restore recipe](#adding-a-restore-recipe).
+Any other type shows a blocked step that says it has no recipe yet. Restore it [with an AI agent](./restore-coverage.mdx#restore-with-an-ai-agent), or see [Adding a restore recipe](#adding-a-restore-recipe).
 
 ## Sign in
 
@@ -150,6 +151,8 @@ The engine checks every recipe when it loads. To add one:
    they pass.
 4. Open a pull request to maester365/maester with the recipe in `powershell/assets/backup/restore/<service>/<type>/`,
    the scenarios the run wrote in `powershell/tests/fixtures/restore/<service>/<type>/` and its `eval-report.md`.
+   [Restore coverage](./restore-coverage.mdx) shows the new recipe as soon as the site is built from `main`: the page
+   is generated from the recipes, with no edit of its own.
 
 ### With an AI agent
 
