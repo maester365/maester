@@ -38,7 +38,7 @@ Describe 'Get-MtBackupServiceConnectionName' {
         @{ Endpoint = 'exchange'; Expected = 'ExchangeOnline' }
         @{ Endpoint = 'compliance'; Expected = 'SecurityCompliance' }
         @{ Endpoint = 'teams'; Expected = 'Teams' }
-        @{ Endpoint = 'sharepoint'; Expected = $null }
+        @{ Endpoint = 'sharepoint'; Expected = 'SharePointOnline' }
     ) {
         $entry = [pscustomobject]@{ source = [pscustomobject]@{ kind = 'cmdlet'; endpoint = $Endpoint } }
         & (Get-Module Maester) { param($e) Get-MtBackupServiceConnectionName -Entry $e } $entry | Should -Be $Expected

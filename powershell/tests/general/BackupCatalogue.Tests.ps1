@@ -90,13 +90,16 @@ Describe 'Maester Backup catalogue' {
 
     It 'enables only the cmdlet entries Backup-MtTenant can read over REST' {
         # Exchange Online and Security & Compliance run any Get- cmdlet over the admin API; Teams only the cmdlets that
-        # Get-MtTeamsConfigurationType knows a REST form for. SharePoint is not read yet.
+        # Get-MtTeamsConfigurationType knows a REST form for, and SharePoint only those Get-MtSpoRestPath knows.
         $mapFile = Join-Path $script:RepoRoot 'powershell/internal/services/teams/Get-MtTeamsConfigurationType.ps1'
         $teamsCommands = @([regex]::Matches((Get-Content -LiteralPath $mapFile -Raw), "'(Get-Cs[A-Za-z0-9]+)'\s*=") | ForEach-Object { $_.Groups[1].Value })
+        $spoFile = Join-Path $script:RepoRoot 'powershell/internal/services/sharepoint/Get-MtSpoRestPath.ps1'
+        $spoCommands = @([regex]::Matches((Get-Content -LiteralPath $spoFile -Raw), "'(Get-[A-Za-z0-9]+)'\s*=") | ForEach-Object { $_.Groups[1].Value })
         $offenders = @($script:Entries | Where-Object { $_.Entry.source.kind -eq 'cmdlet' -and $_.Entry.enabled } | Where-Object {
                 $source = $_.Entry.source
-                $source.endpoint -notin 'exchange', 'compliance', 'teams' -or $source.command -notmatch '^Get-' -or
-                ($source.endpoint -eq 'teams' -and $source.command -notin $teamsCommands)
+                $source.endpoint -notin 'exchange', 'compliance', 'teams', 'sharepoint' -or $source.command -notmatch '^Get-' -or
+                ($source.endpoint -eq 'teams' -and $source.command -notin $teamsCommands) -or
+                ($source.endpoint -eq 'sharepoint' -and $source.command -notin $spoCommands)
             } | ForEach-Object Relative)
         $offenders | Should -BeNullOrEmpty -Because 'an enabled cmdlet entry is read over REST, which needs a Get- cmdlet on an endpoint Backup-MtTenant reads'
     }
