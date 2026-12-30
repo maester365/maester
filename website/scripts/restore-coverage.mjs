@@ -47,8 +47,10 @@ const humanise = (property) => {
 
 /** The JSON files under a folder, recursively, in a stable order. */
 function jsonFiles(folder, name) {
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- a folder of this repository
 	if (!existsSync(folder)) return [];
 	const found = [];
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- a folder of this repository
 	for (const entry of readdirSync(folder, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
 		const path = join(folder, entry.name);
 		if (entry.isDirectory()) found.push(...jsonFiles(path, name));
@@ -59,6 +61,7 @@ function jsonFiles(folder, name) {
 
 const readJson = (path) => {
 	try {
+		// eslint-disable-next-line security/detect-non-literal-fs-filename -- a file of this repository
 		return JSON.parse(readFileSync(path, 'utf8'));
 	} catch (error) {
 		throw new Error(`${relative(repoRoot, path)}: ${error.message}`);
@@ -170,7 +173,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	const out = at > 0 ? process.argv[at + 1] : fileURLToPath(new URL('../src/data/restore-coverage.json', import.meta.url));
 	try {
 		const coverage = buildRestoreCoverage();
+		// eslint-disable-next-line security/detect-non-literal-fs-filename -- the output path: src/data or one given with --out
 		mkdirSync(dirname(out), { recursive: true });
+		// eslint-disable-next-line security/detect-non-literal-fs-filename -- the output path: src/data or one given with --out
 		writeFileSync(out, `${JSON.stringify(coverage, null, '\t')}\n`);
 		const t = coverage.totals;
 		console.log(`restore-coverage: ${t.types} types and ${t.subObjects} sub-objects in ${coverage.products.length} products; ${t.recipes} with a restore recipe.`);
