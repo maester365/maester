@@ -284,24 +284,24 @@ Describe 'CIS GitHub organization setting tests' {
 
         It '<Function> returns Investigate and reads no owners when nothing is configured' -ForEach $deletionCases {
             & $Function | Should -BeNullOrEmpty
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'ApprovedOwners' }
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'AllowedOwners' }
             Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
         }
 
         It '<Function> returns Investigate when members can delete, even with settings' -ForEach $deletionCases {
             $script:orgResponse.$Field = $true
-            & $Function -ApprovedOwners 'owner-one' -MaximumOwners 1 | Should -BeNullOrEmpty
+            & $Function -AllowedOwners 'owner-one' -MaximumOwners 1 | Should -BeNullOrEmpty
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Investigate -eq $true -and $Result -match 'repository administrators can delete' }
             Should -Invoke Invoke-MtGitHubRequest -ModuleName Maester -Exactly -Times 0 -ParameterFilter { $RelativeUri -like '*/members?role=admin' }
         }
 
         It '<Function> passes when every owner is approved, by login or ID, case-insensitively' -ForEach $deletionCases {
-            & $Function -ApprovedOwners 'OWNER-ONE', '12' | Should -BeTrue
+            & $Function -AllowedOwners 'OWNER-ONE', '12' | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { -not $Investigate -and $Result -match 'Well done' -and $Result -match '\| owner-one \| Approved \|' }
         }
 
         It '<Function> fails when an owner is not approved' -ForEach $deletionCases {
-            & $Function -ApprovedOwners 'owner-one' | Should -BeFalse
+            & $Function -AllowedOwners 'owner-one' | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $Result -match '\| owner-two \| Not approved \|' }
         }
 
@@ -312,7 +312,7 @@ Describe 'CIS GitHub organization setting tests' {
         }
 
         It '<Function> fails on the maximum even when every owner is approved' -ForEach $deletionCases {
-            & $Function -ApprovedOwners 'owner-one', 'owner-two' -MaximumOwners 1 | Should -BeFalse
+            & $Function -AllowedOwners 'owner-one', 'owner-two' -MaximumOwners 1 | Should -BeFalse
         }
 
         It '<Function> is skipped when the owner list is incomplete' -ForEach $deletionCases {
@@ -323,7 +323,7 @@ Describe 'CIS GitHub organization setting tests' {
 
         It '<Function> is skipped when no owners are returned' -ForEach $deletionCases {
             $script:owners = @()
-            & $Function -ApprovedOwners 'owner-one' | Should -BeNullOrEmpty
+            & $Function -AllowedOwners 'owner-one' | Should -BeNullOrEmpty
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Exactly -Times 1 -ParameterFilter { $SkippedBecause -eq 'Custom' }
         }
 
@@ -344,7 +344,7 @@ Describe 'CIS GitHub organization setting tests' {
             @{ Id = 'CIS.GH.1.2.3' }
             @{ Id = 'CIS.GH.1.2.4' }
         ) {
-            $row = Invoke-MtTest -Id $Id -Config @{ TestSettings = @(@{ Id = $Id; Parameters = @{ ApprovedOwners = @('owner-one'); MaximumOwners = 5 } }) }
+            $row = Invoke-MtTest -Id $Id -Config @{ TestSettings = @(@{ Id = $Id; Parameters = @{ AllowedOwners = @('owner-one'); MaximumOwners = 5 } }) }
             $row.Result | Should -Be 'Failed'
         }
     }

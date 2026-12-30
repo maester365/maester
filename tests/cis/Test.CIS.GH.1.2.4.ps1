@@ -7,11 +7,11 @@
     CIS GitHub Benchmark v1.2.0 section 1.2.4 marks this recommendation as Manual.
     When members can delete issues, repository administrators hold the permission and
     the result is Investigate. When only organization owners can delete them, the test
-    checks the owners against the ApprovedOwners and MaximumOwners parameters,
+    checks the owners against the AllowedOwners and MaximumOwners parameters,
     each only when it is set in the test's TestSettings row. With neither set, the
     result is Investigate.
 
-    .PARAMETER ApprovedOwners
+    .PARAMETER AllowedOwners
     Logins or numeric user IDs of the organization owners approved as trusted and qualified.
 
     .PARAMETER MaximumOwners
@@ -23,7 +23,7 @@
     Returns Investigate when no approved owners or maximum are configured.
 
     .EXAMPLE
-    Test-MtCisGitHubIssueDeletionLimited -ApprovedOwners 'octocat', 'hubot' -MaximumOwners 3
+    Test-MtCisGitHubIssueDeletionLimited -AllowedOwners 'octocat', 'hubot' -MaximumOwners 3
 
     Fails when an owner is not in the list or there are more than three owners.
 
@@ -49,12 +49,13 @@
     [OutputType([bool])]
     param(
         # Logins or numeric user IDs of the organization owners approved as trusted and qualified. Empty does not check the owners.
-        [string[]] $ApprovedOwners = @(),
+        [Alias('ApprovedOwners')]
+        [string[]] $AllowedOwners = @(),
 
         # The most organization owners allowed. 0 does not check the count.
         [ValidateRange(0, 2147483647)]
         [int] $MaximumOwners = 0
     )
 
-    return Test-MtCisGitHubDeletionAccess -Kind Issue -ApprovedOwners $ApprovedOwners -MaximumOwners $MaximumOwners
+    return Test-MtCisGitHubDeletionAccess -Kind Issue -AllowedOwners $AllowedOwners -MaximumOwners $MaximumOwners
 }

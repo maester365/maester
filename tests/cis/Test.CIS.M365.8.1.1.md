@@ -1,8 +1,8 @@
-The check evaluates only five third-party storage settings in the Global Teams client configuration: Dropbox, Box, Google Drive, Citrix ShareFile and Egnyte. A pass means each setting is present and disabled, or enabled only when its provider is listed in `ApprovedProviders`. It does not evaluate Teams storage apps, the Teams Files policy or the default upload-app setting, so a pass does not prove that all file sharing is limited to approved services. Review enabled cloud-storage apps separately under **Teams apps** > **Manage apps**, and review the Files settings.
+The check evaluates only five third-party storage settings in the Global Teams client configuration: Dropbox, Box, Google Drive, Citrix ShareFile and Egnyte. A pass means each setting is present and disabled, or enabled only when its provider is listed in `AllowedProviders`. It does not evaluate Teams storage apps, the Teams Files policy or the default upload-app setting, so a pass does not prove that all file sharing is limited to approved services. Review enabled cloud-storage apps separately under **Teams apps** > **Manage apps**, and review the Files settings.
 
 Teams stores and shares files in SharePoint and OneDrive by default, but it can also open files from Dropbox, Box, Google Drive, Citrix ShareFile and Egnyte. Files in those services are outside the organization's data protection, retention and sharing controls, and the services may not meet the organization's security standards. Turning off the services that aren't approved keeps users on storage the organization governs. Users who rely on another provider lose access to it from Teams.
 
-The `ApprovedProviders` parameter accepts `Dropbox`, `Box`, `GoogleDrive`, `ShareFile` and `Egnyte`; by default none are approved.
+The `AllowedProviders` parameter accepts `Dropbox`, `Box`, `GoogleDrive`, `ShareFile` and `Egnyte`; by default none are approved.
 
 #### Remediation action
 
