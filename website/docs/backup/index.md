@@ -23,7 +23,8 @@ configuration, so it is easy to go back and review what changed. Restore has alw
 configuration backup. We believe that with AI and Maester's skills, an AI agent can write a just-in-time script that
 restores exactly the objects you need back, from the backup, the API each type was read from and, where Maester knows it, the API that writes it back. For the
 types people restore most, Maester also ships tested restore recipes that need no AI. See
-[what can be restored](./restore-coverage.mdx) for every object, by product.
+[what can be restored](./restore-coverage.mdx) for every object, by product, and
+[help us restore more](./restore-coverage.mdx#help-us-restore-more): every recipe you share works for everyone.
 :::
 
 :::note[Preview]

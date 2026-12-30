@@ -135,7 +135,8 @@ export function buildRestoreCoverage(root = repoRoot) {
 				recipe: Boolean(found),
 				operations: found ? (found.recipe.singleton ? ['update'] : (found.recipe.operations ?? [])) : [],
 				recipePath: found?.path ?? null,
-				ai: true,
+				// An AI agent restores from the backed-up object, so only a type Backup-MtTenant reads can be.
+				ai: entry.enabled === true,
 			});
 			for (const child of [...(entry.children ?? [])].sort((a, b) => a.property.localeCompare(b.property))) {
 				rows.push({
@@ -150,7 +151,8 @@ export function buildRestoreCoverage(root = repoRoot) {
 					recipe: Boolean(found) && (recipeChildren.has(child.property) || inBody),
 					operations: [],
 					recipePath: found && (recipeChildren.has(child.property) || inBody) ? found.path : null,
-					ai: true,
+					// An AI agent restores from the backed-up object, so only a type Backup-MtTenant reads can be.
+					ai: entry.enabled === true,
 				});
 			}
 		}

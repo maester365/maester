@@ -37,7 +37,7 @@ const first = products[0]?.key ?? '';
 
 <div class="mt-rc not-content" data-mt-rc data-first={first}>
 	<p class="mt-rc__summary">
-		<strong>{format(totals.types)}</strong>{' object types and '}<strong>{format(totals.subObjects)}</strong>{' sub-objects in '}<strong>{products.length}</strong>{' products. '}<strong>{format(totals.recipes)}</strong>{' have a restore recipe; '}<strong>{`all ${format(totals.ai)}`}</strong>{' can be restored with an AI agent.'}
+		<strong>{format(totals.types)}</strong>{' object types and '}<strong>{format(totals.subObjects)}</strong>{' sub-objects in '}<strong>{products.length}</strong>{' products. '}<strong>{format(totals.recipes)}</strong>{' have a restore recipe; '}{'every object Maester backs up ('}<strong>{format(totals.ai)}</strong>{') can be restored with an AI agent.'}
 	</p>
 
 	<div class="mt-rc__bar">
@@ -82,7 +82,7 @@ const first = products[0]?.key ?? '';
 					<th scope="col">Type</th>
 					<th scope="col" class="mt-rc__col-mark" title="Read by Backup-MtTenant in this version of Maester">In backups</th>
 					<th scope="col" class="mt-rc__col-mark" title="Maester ships a restore recipe: it plans and restores the object with no AI">Restore recipe</th>
-					<th scope="col" class="mt-rc__col-mark" title="An AI agent can write a just-in-time restore script from the backup">AI restore</th>
+					<th scope="col" class="mt-rc__col-mark" title="An AI agent can write a just-in-time restore script from the backup, for every object Maester backs up">AI restore</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -156,9 +156,9 @@ const first = products[0]?.key ?? '';
 											<span class="sr-only">Yes</span>
 										</span>
 									) : (
-										<span class="mt-rc__mark mt-rc__mark--no" title="No">
-											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg>
-											<span class="sr-only">No</span>
+										<span class="mt-rc__mark mt-rc__mark--ai mt-rc__mark--later" title="Once Maester backs it up">
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg>
+											<span class="sr-only">Once backed up</span>
 										</span>
 									)}
 								</td>
@@ -173,6 +173,7 @@ const first = products[0]?.key ?? '';
 	<p class="mt-rc__legend">
 		<span class="mt-rc__mark mt-rc__mark--yes"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9Z" /></svg></span> Yes
 		<span class="mt-rc__mark mt-rc__mark--ai"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg></span> AI restore
+		<span class="mt-rc__mark mt-rc__mark--ai mt-rc__mark--later"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg></span> AI restore once backed up
 		<span class="mt-rc__mark mt-rc__mark--no"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg></span> Not yet
 		· A recipe tick links to the recipe; hover it for the operations it supports.
 	</p>
@@ -450,6 +451,9 @@ const first = products[0]?.key ?? '';
 	}
 	.mt-rc__mark--ai {
 		color: var(--rc-ai);
+	}
+	.mt-rc__mark--later {
+		opacity: 0.3;
 	}
 	.mt-rc__mark--no {
 		color: var(--rc-no);
