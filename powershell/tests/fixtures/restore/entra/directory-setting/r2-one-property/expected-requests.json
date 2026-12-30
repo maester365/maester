@@ -1,0 +1,23 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/settings/fa4efa4e-0000-4000-8000-00000000c301",
+    "status": 204,
+    "body": {
+      "values": [
+        {
+          "name": "BannedPasswordList",
+          "value": "contoso"
+        },
+        {
+          "name": "EnableBannedPasswordCheck",
+          "value": "True"
+        },
+        {
+          "name": "LockoutThreshold",
+          "value": "10"
+        }
+      ]
+    }
+  }
+]

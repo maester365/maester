@@ -1,0 +1,69 @@
+{
+  "type": "intune/windows-update-for-business-feature-update-profile-windows10",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/windowsFeatureUpdateProfiles",
+  "itemPath": "/deviceManagement/windowsFeatureUpdateProfiles/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.ReadWrite.All",
+    "Group.Read.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "deployableContentDisplayName",
+    "endOfSupportDate",
+    "assignments.id",
+    "assignments.source",
+    "assignments.sourceId",
+    "assignments.intent"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds",
+    "assignments"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.assignments[*].target.groupId",
+      "type": "entra/group"
+    }
+  ],
+  "collections": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/windowsFeatureUpdateProfiles/{id}/assign",
+      "bodyProperty": "assignments"
+    }
+  ],
+  "risk": "medium",
+  "notes": "Windows feature update profiles and their assignments. A rollout start date in the past can be refused by Graph. A deleted one is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "featureUpdateVersion": "Windows 11, version 25H2"
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "collection": {
+      "property": "assignments",
+      "item": {
+        "target": {
+          "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+          "groupId": "{group}"
+        }
+      }
+    }
+  }
+}

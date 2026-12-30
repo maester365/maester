@@ -39,10 +39,11 @@
     $deletedHere = $false
 
     # Which name does it have, in the tenant or in the recycle bin? Never touch an object that is not a test object.
-    # Just after a restore, a replica can still answer 404: read three times before taking the object as gone.
+    # Just after a restore, a replica can still answer 404: read three times before taking the object as gone. The read
+    # has no $select, because some types refuse one (authentication strengths answer 400).
     $live = $null
     for ($attempt = 1; $attempt -le 3 -and -not $live; $attempt++) {
-        try { $live = Invoke-MtGraphTransport -Method GET -Uri "$api/$($itemPath.TrimStart('/'))?`$select=id,$nameProperty" -OutputType PSObject } catch {
+        try { $live = Invoke-MtGraphTransport -Method GET -Uri "$api/$($itemPath.TrimStart('/'))" -OutputType PSObject } catch {
             if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $problems.Add("Could not read $($Recipe.Type) $Key`: $($_.Exception.Message)"); return [string[]]$problems.ToArray() }
             if ($attempt -lt 3) { Start-Sleep -Seconds 2 }
         }

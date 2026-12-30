@@ -1,0 +1,18 @@
+{
+  "type": "entra/authentication-context-class-reference",
+  "apiVersion": "beta",
+  "listPath": "/identity/conditionalAccess/authenticationContextClassReferences",
+  "itemPath": "/identity/conditionalAccess/authenticationContextClassReferences/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["AuthenticationContext.ReadWrite.All", "Policy.Read.ConditionalAccess"],
+  "createOnly": ["id"],
+  "naturalKey": ["displayName"],
+  "risk": "medium",
+  "notes": "The id (c1, c2, ...) is chosen by the tenant, not by Graph, so a deleted authentication context is recreated with the same id and the Conditional Access policies and apps that name it keep working. There is no recycle bin.",
+  "eval": {
+    "nameProperty": "description",
+    "create": { "id": "c99", "displayName": "Maester restore eval", "description": "{name}", "isAvailable": false },
+    "change": { "displayName": "Maester restore eval changed" },
+    "never": [ { "property": "isAvailable", "value": "true", "reason": "A published authentication context shows up for apps and admins to use." } ]
+  }
+}

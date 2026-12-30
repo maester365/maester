@@ -115,6 +115,7 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `type`, `apiVersion` | The catalogue type, and the Graph version the writes use. |
 | `listPath`, `itemPath` | Where a create is posted, and the path of one object (`{id}` is its key). |
 | `singleton` | One object per tenant, updated at `itemPath`. |
+| `updateMethod` | `PATCH` (the default) sends only what differs; `PUT` sends the whole object, for APIs that replace it on update (settings catalog policies, the admin consent request policy). |
 | `operations` | Which of `update`, `undelete` and `create` the type supports, in the order they are tried. |
 | `permissions` | The Graph permissions the writes need. `Connect-Maester -Restore` asks for them. |
 | `readOnly` | Properties Graph sets itself and refuses in a write (dotted paths). |
@@ -125,7 +126,8 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `naturalKey` | The properties that name the object for a person, used to warn about a look-alike before a create. |
 | `dependsOn` | Each reference to another object: a JSON path, the type it names, and values to `ignore` such as `All`. |
 | `children` | Relationships written one by one, such as group members: the add path and body, and `skipWhenSet`. |
-| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. |
+| `collections` | Relationships written as one whole list in one request, such as an Intune policy's assignments (`POST {id}/assign`): the `property`, the `path` with `{id}`, the `method`, the `bodyProperty` that holds the list, and `createInBody` when Graph needs the list inside the create body (a compliance policy's actions). |
+| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. A string value is written JSON-encoded, such as `"\"builtIn\""`. |
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
 | `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make. |
@@ -183,7 +185,7 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 | R8 Dry run | Planning sends no write. Every scenario checks it. |
 | R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
 
-A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
+A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children or collections and R5
 when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
 `live-*` scenarios a [live eval](#live-restore-evals) run writes; only a write with a 2xx status there shows Graph
 accepted its body. R9 (refusing a property or `@odata.type` the recipe

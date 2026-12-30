@@ -237,15 +237,19 @@ namespace Maester.Engine.Backup.Restore
         private readonly Dictionary<string, string> _ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // An email address or user principal name in a domain that is not already a fake one, and a tenant's initial
         // domain: caught even when the tenant's domains could not be read.
-        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?!(?:odata|data)\.)(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         // The domain of an address whose local part the email pattern did not take, such as one with a JSON escape in it.
-        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@(?!(?:odata|data)\.)((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex InitialDomain = new Regex(@"(?<![A-Za-z0-9-])[A-Za-z0-9-]+\.onmicrosoft\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly List<KeyValuePair<string, string>> _text = new List<KeyValuePair<string, string>>();
         private readonly List<string> _domains = new List<string>();
+        private readonly List<string> _mappedKeys = new List<string>();
+        private const string ZeroGuid = "00000000-0000-0000-0000-000000000000";
         private int _next;
+
+        private static bool IsGuid(string value) => value.Length == 36 && Guid.IsMatch(value);
 
         /// <summary>Starts a sanitizer for a tenant and its domains (verified and onmicrosoft.com).</summary>
         public MtRestoreEvalSanitizer(string tenantId, string[] domains)
@@ -264,6 +268,7 @@ namespace Maester.Engine.Backup.Restore
             if (string.IsNullOrEmpty(realId) || string.IsNullOrEmpty(fakeId)) return;
             if (!fakeId.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("A fake id must start with fa4efa4e.", nameof(fakeId));
             _ids[realId] = fakeId;
+            if (!IsGuid(realId)) _mappedKeys.Add(realId);
         }
 
         /// <summary>The fake id of a real one, given the next free fake id the first time it is seen.</summary>
@@ -272,6 +277,9 @@ namespace Maester.Engine.Backup.Restore
             if (string.IsNullOrEmpty(realId)) return realId;
             if (_ids.TryGetValue(realId, out string mapped)) return mapped;
             if (realId.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase)) return realId;
+            // An id that is not a GUID keeps its shape, so it still matches the paths and bodies it appears in: the GUIDs in
+            // it are replaced (T_<guid> becomes T_<fake>), and one with none (a number, such as a role scope tag's) is kept.
+            if (!IsGuid(realId)) return Guid.Replace(realId, m => IdFor(m.Value));
             if (!_ids.TryGetValue(realId, out string fake))
             {
                 _next++;
@@ -295,6 +303,7 @@ namespace Maester.Engine.Backup.Restore
         {
             var copy = new MtRestoreEvalSanitizer(null, _domains.ToArray());
             foreach (var p in _ids) copy._ids[p.Key] = p.Value;
+            copy._mappedKeys.AddRange(_mappedKeys);
             foreach (var p in _sids) copy._sids[p.Key] = p.Value;
             foreach (var p in _emails) copy._emails[p.Key] = p.Value;
             copy._text.AddRange(_text);
@@ -308,7 +317,14 @@ namespace Maester.Engine.Backup.Restore
             if (string.IsNullOrEmpty(text)) return text;
             string result = text;
             foreach (var p in _text) result = result.Replace(p.Key, p.Value, StringComparison.OrdinalIgnoreCase);
-            result = Guid.Replace(result, m => IdFor(m.Value));
+            // An id that is not a GUID and was mapped to a chosen one (an object the restore created): replaced where it
+            // stands as a whole path segment or a whole JSON string, before its GUIDs are.
+            foreach (string k in _mappedKeys.OrderByDescending(k => k.Length))
+            {
+                string esc = Regex.Escape(k);
+                result = Regex.Replace(result, "(?<=/)" + esc + "(?=[/?\"]|$)|(?<=\")" + esc + "(?=\")", _ids[k], RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            }
+            result = Guid.Replace(result, m => m.Value == ZeroGuid ? m.Value : IdFor(m.Value));
             result = Sid.Replace(result, m =>
             {
                 if (m.Value.StartsWith(FakeSidPrefix, StringComparison.Ordinal)) return m.Value;
@@ -357,7 +373,7 @@ namespace Maester.Engine.Backup.Restore
             var found = new SortedSet<string>(StringComparer.Ordinal);
             foreach (Match m in Guid.Matches(text))
             {
-                if (!m.Value.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase) && m.Value != "00000000-0000-0000-0000-000000000000") found.Add(m.Value);
+                if (!m.Value.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase) && m.Value != ZeroGuid) found.Add(m.Value);
             }
             foreach (Match m in Sid.Matches(text))
             {

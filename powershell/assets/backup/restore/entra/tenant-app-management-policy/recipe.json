@@ -1,0 +1,24 @@
+{
+  "type": "entra/tenant-app-management-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/defaultAppManagementPolicy",
+  "itemPath": "/policies/defaultAppManagementPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.ApplicationConfiguration"
+  ],
+  "readOnly": [
+    "id"
+  ],
+  "unorderedArrays": [
+    "applicationRestrictions.passwordCredentials",
+    "applicationRestrictions.keyCredentials",
+    "servicePrincipalRestrictions.passwordCredentials",
+    "servicePrincipalRestrictions.keyCredentials"
+  ],
+  "risk": "high",
+  "notes": "Restores the tenant-wide restrictions on app and service principal credentials; a restriction set that differs is sent whole. It can block how apps add secrets and certificates, so review the plan before running. Not tested live: the offline scenarios are hand-written."
+}

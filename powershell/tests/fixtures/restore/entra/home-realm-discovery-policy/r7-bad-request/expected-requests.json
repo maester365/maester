@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/homeRealmDiscoveryPolicies/fa4efa4e-0000-4000-8000-000000000101",
+    "status": 400,
+    "body": {
+      "displayName": "Contoso restore eval home-realm-discovery-policy"
+    }
+  }
+]

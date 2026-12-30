@@ -1,0 +1,12 @@
+[
+  {
+    "type": "entra/authentication-context-class-reference",
+    "key": "c99",
+    "object": {
+      "id": "c99",
+      "displayName": "Maester restore eval",
+      "description": "Contoso restore eval authentication-context-class-reference",
+      "isAvailable": false
+    }
+  }
+]

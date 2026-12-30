@@ -1,0 +1,28 @@
+{
+  "objects": [
+    {
+      "type": "intune/app-category",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval app-category-changed",
+        "lastModifiedDateTime": "2026-12-30T03:54:15Z"
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceAppManagement/mobileAppCategories/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

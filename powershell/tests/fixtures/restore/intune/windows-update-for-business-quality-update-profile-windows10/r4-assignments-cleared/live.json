@@ -1,0 +1,40 @@
+{
+  "objects": [
+    {
+      "type": "intune/windows-update-for-business-quality-update-profile-windows10",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval windows-update-for-business-quality-update-profile-windows10",
+        "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "createdDateTime": "2026-12-30T04:08:59.8386926Z",
+        "lastModifiedDateTime": "2026-12-30T04:09:17.8289315Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "expeditedUpdateSettings": {
+          "qualityUpdateRelease": "2026-12-08T18:00:00Z",
+          "daysUntilForcedReboot": 2
+        },
+        "releaseDateDisplayName": "12/08/2026",
+        "deployableContentDisplayName": "2026.12 B",
+        "assignments": []
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": []
+}

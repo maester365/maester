@@ -1,0 +1,161 @@
+{
+  "objects": [
+    {
+      "type": "intune/app-protection-policy-android",
+      "key": "T_fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "displayName": "Contoso restore eval app-protection-policy-android",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "createdDateTime": "2026-12-30T05:40:12.1002767Z",
+        "lastModifiedDateTime": "2026-12-30T05:40:23Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "id": "T_fa4efa4e-0000-4000-8000-000000000101",
+        "version": "\"fa4efa4e-0000-4000-8000-000000000104\"",
+        "periodOfflineBeforeAccessCheck": "PT1M",
+        "periodOnlineBeforeAccessCheck": "PT1M",
+        "allowedInboundDataTransferSources": "allApps",
+        "allowedOutboundDataTransferDestinations": "allApps",
+        "organizationalCredentialsRequired": false,
+        "allowedOutboundClipboardSharingLevel": "allApps",
+        "dataBackupBlocked": false,
+        "deviceComplianceRequired": false,
+        "managedBrowserToOpenLinksRequired": false,
+        "saveAsBlocked": false,
+        "periodOfflineBeforeWipeIsEnforced": "P1D",
+        "pinRequired": false,
+        "maximumPinRetries": 5,
+        "simplePinBlocked": false,
+        "minimumPinLength": 4,
+        "pinCharacterSet": "numeric",
+        "periodBeforePinReset": "PT0S",
+        "allowedDataStorageLocations": [],
+        "contactSyncBlocked": false,
+        "printBlocked": false,
+        "fingerprintBlocked": false,
+        "disableAppPinIfDevicePinIsSet": false,
+        "maximumRequiredOsVersion": null,
+        "maximumWarningOsVersion": null,
+        "maximumWipeOsVersion": null,
+        "minimumRequiredOsVersion": null,
+        "minimumWarningOsVersion": null,
+        "minimumRequiredAppVersion": null,
+        "minimumWarningAppVersion": null,
+        "minimumWipeOsVersion": null,
+        "minimumWipeAppVersion": null,
+        "appActionIfDeviceComplianceRequired": "block",
+        "appActionIfMaximumPinRetriesExceeded": "block",
+        "pinRequiredInsteadOfBiometricTimeout": null,
+        "allowedOutboundClipboardSharingExceptionLength": 0,
+        "purviewContentEvaluationRequired": "notRequired",
+        "notificationRestriction": "allow",
+        "previousPinBlockCount": 0,
+        "managedBrowser": "notConfigured",
+        "maximumAllowedDeviceThreatLevel": "notConfigured",
+        "mobileThreatDefenseRemediationAction": "block",
+        "mobileThreatDefensePartnerPriority": null,
+        "blockDataIngestionIntoOrganizationDocuments": false,
+        "allowedDataIngestionLocations": [],
+        "appActionIfUnableToAuthenticateUser": null,
+        "dialerRestrictionLevel": "allApps",
+        "gracePeriodToBlockAppsDuringOffClockHours": null,
+        "protectedMessagingRedirectAppType": "anyApp",
+        "isAssigned": true,
+        "targetedAppManagementLevels": "unspecified",
+        "appGroupType": "selectedPublicApps",
+        "screenCaptureBlocked": false,
+        "disableAppEncryptionIfDeviceEncryptionIsEnabled": false,
+        "encryptAppData": false,
+        "deployedAppCount": 0,
+        "minimumRequiredPatchVersion": "0000-00-00",
+        "minimumWarningPatchVersion": "0000-00-00",
+        "minimumWipePatchVersion": "0000-00-00",
+        "allowedAndroidDeviceManufacturers": null,
+        "appActionIfAndroidDeviceManufacturerNotAllowed": "block",
+        "appActionIfAccountIsClockedOut": null,
+        "appActionIfSamsungKnoxAttestationRequired": null,
+        "appActionIfDeveloperOptionsEnabled": null,
+        "requiredAndroidSafetyNetDeviceAttestationType": "none",
+        "appActionIfAndroidSafetyNetDeviceAttestationFailed": "block",
+        "requiredAndroidSafetyNetAppsVerificationType": "none",
+        "appActionIfAndroidSafetyNetAppsVerificationFailed": "block",
+        "customBrowserPackageId": null,
+        "customBrowserDisplayName": null,
+        "minimumRequiredCompanyPortalVersion": null,
+        "minimumWarningCompanyPortalVersion": null,
+        "minimumWipeCompanyPortalVersion": null,
+        "keyboardsRestricted": false,
+        "allowedAndroidDeviceModels": [],
+        "appActionIfAndroidDeviceModelNotAllowed": "block",
+        "customDialerAppPackageId": null,
+        "customDialerAppDisplayName": null,
+        "biometricAuthenticationBlocked": false,
+        "requiredAndroidSafetyNetEvaluationType": "basic",
+        "blockAfterCompanyPortalUpdateDeferralInDays": 0,
+        "warnAfterCompanyPortalUpdateDeferralInDays": 0,
+        "wipeAfterCompanyPortalUpdateDeferralInDays": 0,
+        "deviceLockRequired": false,
+        "appActionIfDeviceLockNotSet": "block",
+        "connectToVpnOnLaunch": false,
+        "appActionIfDevicePasscodeComplexityLessThanLow": null,
+        "appActionIfDevicePasscodeComplexityLessThanMedium": null,
+        "appActionIfDevicePasscodeComplexityLessThanHigh": null,
+        "requireClass3Biometrics": false,
+        "requirePinAfterBiometricChange": false,
+        "fingerprintAndBiometricEnabled": null,
+        "messagingRedirectAppPackageId": null,
+        "messagingRedirectAppDisplayName": null,
+        "exemptedAppPackages": [
+          {
+            "name": "Default",
+            "value": ""
+          }
+        ],
+        "approvedKeyboards": [],
+        "assignments": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000102_incl",
+            "source": "direct",
+            "sourceId": "00000000-0000-0000-0000-000000000000",
+            "target": {
+              "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+              "deviceAndAppManagementAssignmentFilterId": null,
+              "deviceAndAppManagementAssignmentFilterType": "none",
+              "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceAppManagement/androidManagedAppProtections/T_fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

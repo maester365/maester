@@ -1,0 +1,8 @@
+[
+  {
+    "type": "entra/security-defaults",
+    "key": "",
+    "action": "update",
+    "status": "verified"
+  }
+]

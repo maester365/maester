@@ -116,4 +116,25 @@ Describe 'MtRestoreEvalSanitizer' {
         $s.Sanitize('cccccccc-2222-4333-8444-555555555555') | Should -Be 'fa4efa4e-0000-4000-8000-000000000101'
         { $s.MapId('cccccccc-2222-4333-8444-555555555555', 'not-fake') } | Should -Throw '*fa4efa4e*'
     }
+
+    It 'leaves OData annotations on a property and the all-zero id alone' {
+        $clean = $s.Sanitize('{"rules@odata.context":"x","f":"00000000-0000-0000-0000-000000000000"}')
+        $clean | Should -Be '{"rules@odata.context":"x","f":"00000000-0000-0000-0000-000000000000"}'
+    }
+
+    It 'keeps the shape of an id that is not a GUID' {
+        $copy = $s.Copy()
+        $copy.IdFor('3') | Should -Be '3'
+        $prefixed = $copy.IdFor('T_dddddddd-2222-4333-8444-555555555555')
+        $prefixed | Should -BeLike 'T_fa4efa4e-*'
+        $copy.Sanitize('/policies/T_dddddddd-2222-4333-8444-555555555555/assign') | Should -Be "/policies/$prefixed/assign"
+    }
+
+    It 'replaces a created object''s id that is not a GUID where it is a whole path segment or string' {
+        $copy = $s.Copy()
+        $copy.MapId('7', 'fa4efa4e-eeee-4000-8000-000000000001')
+        $copy.MapId('T_eeeeeeee-2222-4333-8444-555555555555', 'fa4efa4e-eeee-4000-8000-000000000002')
+        $copy.Sanitize('{"id":"7","n":"17","p":"/tags/7/assign"}') | Should -Be '{"id":"fa4efa4e-eeee-4000-8000-000000000001","n":"17","p":"/tags/fa4efa4e-eeee-4000-8000-000000000001/assign"}'
+        $copy.Sanitize('/p/T_eeeeeeee-2222-4333-8444-555555555555') | Should -Be '/p/fa4efa4e-eeee-4000-8000-000000000002'
+    }
 }

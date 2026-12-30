@@ -340,6 +340,15 @@ namespace Maester.Engine.Backup.Restore
                 case "PATCH":
                     if (!Merge(store.Singleton, body, out var error)) return error;
                     return NoContent();
+                case "PUT":
+                    JsonObject replacement;
+                    try { replacement = JsonNode.Parse(string.IsNullOrEmpty(body) ? "{}" : body) as JsonObject; }
+                    catch (System.Text.Json.JsonException) { replacement = null; }
+                    if (replacement == null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("BadRequest", "The body is not a JSON object.") };
+                    // PUT replaces the whole object; its id stays.
+                    if (store.Singleton["id"] != null && replacement["id"] == null) replacement["id"] = store.Singleton["id"].DeepClone();
+                    store.Singleton = replacement;
+                    return NoContent();
                 default:
                     return MethodNotAllowed(method, store.Type.Path);
             }

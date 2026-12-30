@@ -1,0 +1,50 @@
+{
+  "type": "intune/windows-update-for-business-quality-update-profile-windows10",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/windowsQualityUpdateProfiles",
+  "itemPath": "/deviceManagement/windowsQualityUpdateProfiles/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.ReadWrite.All",
+    "Group.Read.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "releaseDateDisplayName",
+    "deployableContentDisplayName",
+    "assignments.id",
+    "assignments.source",
+    "assignments.sourceId",
+    "assignments.intent"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds",
+    "assignments"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.assignments[*].target.groupId",
+      "type": "entra/group"
+    }
+  ],
+  "collections": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/windowsQualityUpdateProfiles/{id}/assign",
+      "bodyProperty": "assignments"
+    }
+  ],
+  "risk": "medium",
+  "notes": "Expedited quality update profiles and their assignments. Graph may refuse a release that is no longer offered. A deleted one is not kept in a recycle bin; it is recreated with a new id. Not yet tested live: the test tenant has no Windows licence (Graph answers the create with 403), so the offline scenarios are hand-written."
+}

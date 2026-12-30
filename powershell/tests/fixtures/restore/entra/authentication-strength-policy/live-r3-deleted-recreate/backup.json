@@ -1,0 +1,19 @@
+[
+  {
+    "type": "entra/authentication-strength-policy",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "createdDateTime": "2026-12-30T05:28:15.585464Z",
+      "modifiedDateTime": "2026-12-30T05:28:15.5894634Z",
+      "displayName": "Maester eval strength",
+      "description": "Contoso restore eval authentication-strength-policy",
+      "policyType": "custom",
+      "requirementsSatisfied": "mfa",
+      "allowedCombinations": [
+        "fido2"
+      ],
+      "combinationConfigurations": []
+    }
+  }
+]

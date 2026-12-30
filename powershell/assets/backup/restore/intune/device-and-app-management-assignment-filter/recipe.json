@@ -1,0 +1,46 @@
+{
+  "type": "intune/device-and-app-management-assignment-filter",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/assignmentFilters",
+  "itemPath": "/deviceManagement/assignmentFilters/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementConfiguration.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "payloads"
+  ],
+  "createOnly": [
+    "platform",
+    "assignmentFilterManagementType"
+  ],
+  "serverDefaults": [
+    "roleScopeTags",
+    "assignmentFilterManagementType"
+  ],
+  "unorderedArrays": [
+    "roleScopeTags"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "risk": "medium",
+  "notes": "Assignment filters with their rule. The platform and management type cannot change after create. A deleted one is not kept in a recycle bin; it is recreated with a new id. Policies that used the old filter must be restored or reassigned to point at the new one.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "platform": "windows10AndLater",
+      "rule": "(device.deviceName -eq \"MaesterRestoreEval\")"
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "objects": [
+    {
+      "type": "entra/entitlement-management-access-package-catalog",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval entitlement-management-access-package-catalog",
+        "uniqueName": null,
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "catalogType": "UserManaged",
+        "catalogStatus": "Unpublished",
+        "isExternallyVisible": false,
+        "createdBy": "Maester broker (read-write)",
+        "createdDateTime": "2026-12-30T05:03:32.5Z",
+        "modifiedBy": "Maester broker (read-write)",
+        "modifiedDateTime": "2026-12-30T05:03:38.84Z",
+        "privilegeLevel": "standard",
+        "serviceManagementReference": null,
+        "dynamicPermissionSettings": {
+          "isDetectionAndRemediationEnabled": false,
+          "isRequestAndAssignmentEnabled": false
+        },
+        "accessPackageResources": []
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/identityGovernance/entitlementManagement/accessPackageCatalogs/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

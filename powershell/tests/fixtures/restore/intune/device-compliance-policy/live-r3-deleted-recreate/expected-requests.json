@@ -1,0 +1,69 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceCompliancePolicies",
+    "status": 201,
+    "body": {
+      "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+      "activeFirewallRequired": false,
+      "antiSpywareRequired": false,
+      "antivirusRequired": false,
+      "bitLockerEnabled": false,
+      "codeIntegrityEnabled": false,
+      "configurationManagerComplianceRequired": false,
+      "defenderEnabled": false,
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "deviceThreatProtectionEnabled": false,
+      "deviceThreatProtectionRequiredSecurityLevel": "unavailable",
+      "displayName": "Contoso restore eval device-compliance-policy",
+      "earlyLaunchAntiMalwareDriverEnabled": false,
+      "firmwareProtectionEnabled": false,
+      "kernelDmaProtectionEnabled": false,
+      "memoryIntegrityEnabled": false,
+      "passwordBlockSimple": false,
+      "passwordRequired": true,
+      "passwordRequiredToUnlockFromIdle": false,
+      "passwordRequiredType": "deviceDefault",
+      "requireHealthyDeviceReport": false,
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "rtpEnabled": false,
+      "secureBootEnabled": false,
+      "signatureOutOfDate": false,
+      "storageRequireEncryption": false,
+      "tpmRequired": false,
+      "validOperatingSystemBuildRanges": [],
+      "virtualizationBasedSecurityEnabled": false,
+      "wslDistributions": [],
+      "scheduledActionsForRule": [
+        {
+          "scheduledActionConfigurations": [
+            {
+              "actionType": "block",
+              "gracePeriodHours": 0,
+              "notificationMessageCCList": [],
+              "notificationTemplateId": "00000000-0000-0000-0000-000000000000"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceCompliancePolicies/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

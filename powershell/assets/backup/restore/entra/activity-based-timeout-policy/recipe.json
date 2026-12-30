@@ -1,0 +1,18 @@
+{
+  "type": "entra/activity-based-timeout-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/activityBasedTimeoutPolicies",
+  "itemPath": "/policies/activityBasedTimeoutPolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["Policy.ReadWrite.ApplicationConfiguration", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime"],
+  "serverDefaults": ["isOrganizationDefault", "description"],
+  "naturalKey": ["displayName"],
+  "risk": "high",
+  "notes": "The idle session timeout policy and its definition are restored. There is no recycle bin: a deleted policy is recreated with a new id. Restoring the organization default changes how long real users stay signed in.",
+  "eval": {
+    "create": { "displayName": "{name}", "definition": ["{\"ActivityBasedTimeoutPolicy\":{\"Version\":1,\"ApplicationPolicies\":[{\"ApplicationId\":\"default\",\"WebSessionIdleTimeout\":\"01:00:00\"}]}}"], "isOrganizationDefault": false },
+    "change": { "displayName": "{name}-changed" },
+    "never": [ { "property": "isOrganizationDefault", "value": "true", "reason": "An organization default applies to real applications and users." } ]
+  }
+}

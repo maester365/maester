@@ -1,0 +1,33 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceEnrollmentConfigurations",
+    "status": 201,
+    "body": {
+      "@odata.type": "#microsoft.graph.deviceEnrollmentLimitConfiguration",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval device-enrollment-configuration",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "limit": 15,
+      "deviceEnrollmentConfigurationType": "limit"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceEnrollmentConfigurations/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "enrollmentConfigurationAssignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

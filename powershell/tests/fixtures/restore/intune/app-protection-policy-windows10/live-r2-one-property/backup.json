@@ -1,0 +1,54 @@
+[
+  {
+    "type": "intune/app-protection-policy-windows10",
+    "key": "I_fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "displayName": "Contoso restore eval app-protection-policy-windows10",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "createdDateTime": "2026-12-30T04:30:00.7741211Z",
+      "lastModifiedDateTime": "2026-12-30T04:30:00Z",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "id": "I_fa4efa4e-0000-4000-8000-000000000101",
+      "version": "\"fa4efa4e-0000-4000-8000-000000000103\"",
+      "isAssigned": true,
+      "deployedAppCount": 0,
+      "printBlocked": false,
+      "allowedInboundDataTransferSources": "allApps",
+      "allowedOutboundClipboardSharingLevel": "anyDestinationAnySource",
+      "allowedOutboundDataTransferDestinations": "allApps",
+      "allowedInboundDataTransferSourceApps": "none",
+      "allowedOutboundDataTransferDestinationApps": "none",
+      "appActionIfUnableToAuthenticateUser": null,
+      "maximumAllowedDeviceThreatLevel": "notConfigured",
+      "mobileThreatDefenseRemediationAction": "block",
+      "minimumRequiredSdkVersion": null,
+      "minimumWipeSdkVersion": null,
+      "minimumRequiredOsVersion": null,
+      "minimumWarningOsVersion": null,
+      "minimumWipeOsVersion": null,
+      "minimumRequiredAppVersion": null,
+      "minimumWarningAppVersion": null,
+      "minimumWipeAppVersion": null,
+      "maximumRequiredOsVersion": null,
+      "maximumWarningOsVersion": null,
+      "maximumWipeOsVersion": null,
+      "periodOfflineBeforeWipeIsEnforced": "P1D",
+      "periodOfflineBeforeAccessCheck": "PT1M",
+      "assignments": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000102_incl",
+          "source": "direct",
+          "sourceId": "00000000-0000-0000-0000-000000000000",
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterId": null,
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

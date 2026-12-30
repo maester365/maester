@@ -1,0 +1,15 @@
+[
+  {
+    "type": "entra/home-realm-discovery-policy",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "deletedDateTime": null,
+      "definition": [
+        "{\"HomeRealmDiscoveryPolicy\":{\"AccelerateToFederatedDomain\":false}}"
+      ],
+      "displayName": "Contoso restore eval home-realm-discovery-policy",
+      "isOrganizationDefault": false
+    }
+  }
+]

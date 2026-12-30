@@ -1,0 +1,55 @@
+{
+  "type": "entra/device-registration-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/deviceRegistrationPolicy",
+  "itemPath": "/policies/deviceRegistrationPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "updateMethod": "PUT",
+  "permissions": [
+    "Policy.ReadWrite.DeviceConfiguration"
+  ],
+  "readOnly": [
+    "id",
+    "displayName",
+    "description"
+  ],
+  "unorderedArrays": [
+    "azureADRegistration.allowedToRegister.users",
+    "azureADRegistration.allowedToRegister.groups",
+    "azureADJoin.allowedToJoin.users",
+    "azureADJoin.allowedToJoin.groups",
+    "azureADJoin.localAdmins.registeringUsers.users",
+    "azureADJoin.localAdmins.registeringUsers.groups"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.azureADRegistration.allowedToRegister.users[*]",
+      "type": "entra/user"
+    },
+    {
+      "path": "$.azureADRegistration.allowedToRegister.groups[*]",
+      "type": "entra/group"
+    },
+    {
+      "path": "$.azureADJoin.allowedToJoin.users[*]",
+      "type": "entra/user"
+    },
+    {
+      "path": "$.azureADJoin.allowedToJoin.groups[*]",
+      "type": "entra/group"
+    },
+    {
+      "path": "$.azureADJoin.localAdmins.registeringUsers.users[*]",
+      "type": "entra/user"
+    },
+    {
+      "path": "$.azureADJoin.localAdmins.registeringUsers.groups[*]",
+      "type": "entra/group"
+    }
+  ],
+  "risk": "high",
+  "notes": "Not tested live. One policy per tenant, replaced as a whole with PUT: device quota, MFA for registration, Entra register and join scope, local administrators and Windows LAPS. Graph refuses a change to the registration scope while Intune enrolment controls it."
+}

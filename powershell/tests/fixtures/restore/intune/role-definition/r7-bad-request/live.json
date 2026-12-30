@@ -1,0 +1,64 @@
+{
+  "objects": [
+    {
+      "type": "intune/role-definition",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "@odata.type": "#microsoft.graph.deviceAndAppManagementRoleDefinition",
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval role-definition",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "isBuiltInRoleDefinition": false,
+        "isBuiltIn": false,
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "permissions": [
+          {
+            "actions": [
+              "Microsoft.Intune_Organization_Read"
+            ],
+            "resourceActions": [
+              {
+                "allowedResourceActions": [
+                  "Microsoft.Intune_Organization_Read"
+                ],
+                "notAllowedResourceActions": []
+              }
+            ]
+          }
+        ],
+        "rolePermissions": [
+          {
+            "actions": [
+              "Microsoft.Intune_Organization_Read"
+            ],
+            "resourceActions": [
+              {
+                "allowedResourceActions": [
+                  "Microsoft.Intune_Organization_Read"
+                ],
+                "notAllowedResourceActions": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceManagement/roleDefinitions/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}
