@@ -1,0 +1,52 @@
+{
+  "note": "An enabled policy requires MFA without configuring any session controls.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000009875",
+          "displayName": "Require MFA",
+          "state": "enabled",
+          "conditions": {
+            "users": {
+              "includeUsers": [
+                "All"
+              ],
+              "includeGroups": [],
+              "includeRoles": [],
+              "excludeUsers": [],
+              "excludeGroups": [],
+              "excludeRoles": [],
+              "excludeGuestsOrExternalUsers": null
+            },
+            "applications": {
+              "includeApplications": [
+                "All"
+              ],
+              "excludeApplications": [],
+              "includeUserActions": []
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "signInRiskLevels": [],
+            "userRiskLevels": [],
+            "insiderRiskLevels": []
+          },
+          "grantControls": {
+            "operator": "OR",
+            "builtInControls": [
+              "mfa"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

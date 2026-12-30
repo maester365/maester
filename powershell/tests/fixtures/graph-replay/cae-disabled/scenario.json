@@ -1,0 +1,14 @@
+{
+  "name": "cae-disabled",
+  "description": "An enabled policy turns off continuous access evaluation for all users and resources.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.9876": "Failed"
+  }
+}
