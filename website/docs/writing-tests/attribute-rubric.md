@@ -304,11 +304,13 @@ name says what is measured, so a reader never has to open the test to learn what
   - `Allowed`: values the organisation permits, so finding one is not a problem, such as
     `AllowedForwardingDomains`.
 
-  Do not use `Accepted`, `Approved`, `Ignored` or `Permitted` in a new test. Some older parameters still do.
+  Do not use `Accepted`, `Approved`, `Ignored` or `Permitted`.
 - Say what is measured. `MaximumInactiveDays`, not `ThresholdDays`; `MaximumValidationAgeDays`, not
   `StaleThresholdDays`.
 - Reuse an established name for the same idea. If other tests already call it `MaximumInactiveDays`, a new test
   that counts days without a sign-in does not call it `DormantDays`.
+- When you rename a parameter, keep its old name as an alias, such as `[Alias('ApprovedGroups')]`, so that existing
+  configurations keep working.
 - Do not use the names of PowerShell common parameters (`Force`, `Confirm`, `WhatIf`, `PassThru`).
 
 ### Parameters bound to a setting

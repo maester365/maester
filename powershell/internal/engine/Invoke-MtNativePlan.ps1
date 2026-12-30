@@ -494,8 +494,10 @@ function Expand-MtTestFamily {
                         if ($e.Source -eq 'Config') { $configValues[$e.Name] = $e.Value }
                         elseif ($e.Source -eq 'Parameter') { $overrideValues[$e.Name] = $e.Value }
                     }
-                    if ($ownParameters -is [System.Collections.IDictionary]) { foreach ($k in $ownParameters.Keys) { $configValues[[string]$k] = $ownParameters[$k] } }
-                    else { foreach ($prop in $ownParameters.PSObject.Properties) { $configValues[$prop.Name] = $prop.Value } }
+                    $ownNames = if ($ownParameters -is [System.Collections.IDictionary]) { @($ownParameters.Keys) } else { @($ownParameters.PSObject.Properties.Name) }
+                    # The family's values use the current names, so a value set here by an earlier name replaces the family's.
+                    foreach ($p in @($test.Parameters | Where-Object { @($_.Aliases | Where-Object { $_ -in $ownNames }) })) { $configValues.Remove($p.Name) }
+                    foreach ($k in $ownNames) { $configValues[[string]$k] = $ownParameters.$k }
                     $binding = ConvertTo-MtTestParameter -Test $test -ConfigValue $configValues -Override $overrideValues -GlobalSetting $RunConfig.GlobalSettings
                     $instanceRow.EffectiveParameters = $binding.Effective
                     if ($binding.Error) {

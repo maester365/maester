@@ -162,6 +162,66 @@ Describe 'Parameter binding (appendix A.5)' {
     }
 }
 
+Describe 'Renamed parameters' {
+    BeforeAll {
+        $file = New-NativeTestFile -Folder (Join-Path $TestDrive 'renamed') -Id 'REN.1' -Param @'
+        [Alias('ApprovedGroups', 'AcceptedGroups')]
+        [string[]] $AllowedGroups = @(),
+
+        [int] $Days = 30
+'@
+        $script:renamed = InModuleScope Maester -Parameters @{ File = $file } { Read-MtNativeTest -Path $File }
+        function Get-RenamedBinding {
+            param($Config, $Override)
+            InModuleScope Maester -Parameters @{ T = $script:renamed; C = $Config; O = $Override } { ConvertTo-MtTestParameter -Test $T -ConfigValue $C -Override $O }
+        }
+    }
+
+    It 'Reads the earlier names from [Alias]' {
+        $script:renamed.Errors | Should -HaveCount 0
+        $script:renamed.Parameters[0].Aliases | Should -Be @('ApprovedGroups', 'AcceptedGroups')
+        $script:renamed.Parameters[1].Aliases | Should -HaveCount 0
+    }
+
+    It 'Binds a config value given by the name <_> and reports the current name' -ForEach 'AllowedGroups', 'ApprovedGroups', 'acceptedgroups' {
+        $b = Get-RenamedBinding -Config @{ $_ = @('a') }
+        $b.Error | Should -BeNullOrEmpty
+        $b.Bound.Keys | Should -Be 'AllowedGroups'
+        $b.Bound.AllowedGroups | Should -Be @('a')
+        $b.Effective.Name | Should -Be @('AllowedGroups', 'Days')
+        $b.Effective[0].Source | Should -Be 'Config'
+    }
+
+    It 'Lets the run''s -Parameter value override the row when they use different names' {
+        $b = Get-RenamedBinding -Config @{ AllowedGroups = @('row') } -Override @{ ApprovedGroups = @('run') }
+        $b.Error | Should -BeNullOrEmpty
+        $b.Bound.AllowedGroups | Should -Be @('run')
+        $b.Effective[0].Source | Should -Be 'Parameter'
+    }
+
+    It 'Rejects two names of one parameter in the same row' {
+        $b = Get-RenamedBinding -Config ([pscustomobject]@{ AllowedGroups = @('a'); ApprovedGroups = @('b') })
+        $b.Error | Should -Be "'AllowedGroups' and 'ApprovedGroups' are two names of the same parameter. Set only 'AllowedGroups'."
+    }
+
+    It 'Checks a value given by an earlier name' {
+        (Get-RenamedBinding -Config @{ ApprovedGroups = 5 }).Error | Should -BeLike "Parameter 'AllowedGroups':*"
+    }
+
+    It 'Keeps <Old> working as <New> in <Id>' -ForEach @(
+        @{ Id = 'CIS.GH.1.2.3'; Old = 'ApprovedOwners'; New = 'AllowedOwners'; Value = 'octocat' }
+        @{ Id = 'CIS.GH.1.2.4'; Old = 'ApprovedOwners'; New = 'AllowedOwners'; Value = 'octocat' }
+        @{ Id = 'CIS.M365.8.1.1'; Old = 'ApprovedProviders'; New = 'AllowedProviders'; Value = 'Box' }
+        @{ Id = 'CIS.M365.1.2.1'; Old = 'ApprovedGroups'; New = 'AllowedGroups'; Value = '00000000-0000-0000-0000-000000000001' }
+        @{ Id = 'DISA.V-270209'; Old = 'AcceptedBannerTexts'; New = 'AllowedBannerTexts'; Value = 'Text' }
+        @{ Id = 'MT.1195'; Old = 'AllowedPolicies'; New = 'ExcludedPolicies'; Value = 'Policy' }
+    ) {
+        $b = InModuleScope Maester -Parameters @{ Id = $Id; Values = @{ $Old = @($Value) } } { ConvertTo-MtTestParameter -Test (Get-MtTest $Id) -ConfigValue $Values }
+        $b.Error | Should -BeNullOrEmpty
+        $b.Bound[$New] | Should -Be @($Value)
+    }
+}
+
 Describe 'Parameters bound to a setting' {
     BeforeAll {
         $script:bound = [pscustomobject]@{

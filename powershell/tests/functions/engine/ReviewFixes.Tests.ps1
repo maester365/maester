@@ -515,7 +515,7 @@ function Test-Family$name {
         BeforeAll {
             $script:familyFolder = Join-Path $TestDrive 'family-parameters'
             New-FamilyTest -Folder $script:familyFolder -Id 'REVIEW.FAMILY' -Source "[pscustomobject]@{ Id = 'a' }, [pscustomobject]@{ Id = 'b' }" `
-                -Param ",`n        # What the test compares with.`n        [int] `$Threshold = 1,`n        # Text.`n        [string] `$Label = 'none'" `
+                -Param ",`n        # What the test compares with.`n        [Alias('Limit')]`n        [int] `$Threshold = 1,`n        # Text.`n        [string] `$Label = 'none'" `
                 -Body 'Add-MtTestResultDetail -Result "Threshold $Threshold, label $Label"; $Threshold -eq 2'
         }
 
@@ -540,6 +540,16 @@ function Test-Family$name {
             ($a.Parameters | Where-Object Name -EQ 'Label').Value | Should -Be 'family'
             $a.Result | Should -Be 'Failed'
             $b.Result | Should -Be 'Passed'
+        }
+
+        It 'Lets the instance row override the family row when one uses an earlier parameter name' {
+            $r = Invoke-ReviewRun -Path $script:familyFolder -Config @{ TestSettings = @(
+                    @{ Id = 'REVIEW.FAMILY'; Parameters = @{ Threshold = 2 } }
+                    @{ Id = 'REVIEW.FAMILY.a'; Parameters = @{ Limit = 5 } }) }
+            $a = $r.Tests | Where-Object Id -EQ 'REVIEW.FAMILY.a'
+            ($a.Parameters | Where-Object Name -EQ 'Threshold').Value | Should -Be 5
+            $a.Result | Should -Be 'Failed'
+            ($r.Tests | Where-Object Id -EQ 'REVIEW.FAMILY.b').Result | Should -Be 'Passed'
         }
 
         It 'Reports an invalid parameter of an instance row on that instance and still runs the others' {

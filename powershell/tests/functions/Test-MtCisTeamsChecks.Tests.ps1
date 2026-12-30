@@ -152,13 +152,13 @@ Describe 'Test-MtCisThirdPartyFileSharing' {
 
     It 'passes when only approved providers are on' {
         $script:Config.AllowBox = $true
-        Test-MtCisThirdPartyFileSharing -ApprovedProviders Box | Should -BeTrue
+        Test-MtCisThirdPartyFileSharing -AllowedProviders Box | Should -BeTrue
     }
 
     It 'fails when approved and unapproved providers are both on' {
         $script:Config.AllowDropBox = $true
         $script:Config.AllowBox = $true
-        Test-MtCisThirdPartyFileSharing -ApprovedProviders Box | Should -BeFalse
+        Test-MtCisThirdPartyFileSharing -AllowedProviders Box | Should -BeFalse
     }
 
     It 'fails when the client configuration is not returned' {
