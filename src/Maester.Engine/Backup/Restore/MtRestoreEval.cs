@@ -276,6 +276,8 @@ namespace Maester.Engine.Backup.Restore
         private static readonly Regex ExoHost = new Regex(@"(?<![A-Za-z0-9-])(?:[A-Za-z0-9-]+\.)+prod\.outlook\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex ExoForestDn = new Regex(@"DC=[A-Za-z0-9-]+,DC=PROD,DC=OUTLOOK,DC=COM", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private const string FakeExoHost = "SERVER01.PROD.OUTLOOK.EXAMPLE";
+        // A Teams policy's ConfigId is an opaque value the service derives for the tenant's policy.
+        private static readonly Regex TeamsConfigId = new Regex(@"(""ConfigId""\s*:\s*"")[^""]*("")", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly List<KeyValuePair<string, string>> _text = new List<KeyValuePair<string, string>>();
@@ -379,6 +381,7 @@ namespace Maester.Engine.Backup.Restore
             result = InitialDomain.Replace(result, "contoso.onmicrosoft.example");
             result = ExoForestDn.Replace(result, "DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE");
             result = ExoHost.Replace(result, FakeExoHost);
+            result = TeamsConfigId.Replace(result, "${1}fa4efa4eConfigId${2}");
             result = Email.Replace(result, m =>
             {
                 if (IsFakeAddress(m.Value)) return m.Value;

@@ -44,7 +44,8 @@
             # Removed, waiting to be purged (Security & Compliance): gone for the eval.
             if ([string]$row['Mode'] -eq 'PendingDeletion') { continue }
             $id = [string]$row[[string]$Entry.key]
-            $name = if ($row[$nameProperty]) { [string]$row[$nameProperty] } else { '' }
+            # A Teams policy is named Tag:<name>.
+            $name = if ($row[$nameProperty]) { ([string]$row[$nameProperty]) -replace '^Tag:', '' } else { '' }
             if ($name.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
                 $evalObjects.Add([pscustomobject]@{ Id = $id; DisplayName = $name })
             } else {

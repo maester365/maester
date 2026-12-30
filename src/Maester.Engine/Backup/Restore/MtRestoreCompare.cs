@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,6 +27,14 @@ namespace Maester.Engine.Backup.Restore
             var node = JsonNode.Parse(objectJson);
             if (keyMap != null && keyMap.Count > 0) node = JsonNode.Parse(MtRestorePlan.ReplaceKeys(node.ToJsonString(), keyMap));
             foreach (string path in recipe.ReadOnly) RemovePath(node, path.Split('.'), 0);
+            if (recipe.IsCmdlet && recipe.Endpoint == "teams" && node is JsonObject teamsRow)
+            {
+                // The Teams configuration API returns an unset text as "" or null, and flips between them after writes.
+                foreach (var p in teamsRow.ToList())
+                {
+                    if (p.Value is JsonValue tv && tv.TryGetValue(out string ts) && ts.Length == 0) teamsRow[p.Key] = null;
+                }
+            }
             if (recipe.Writable.Length > 0 && node is JsonObject whole)
             {
                 // Only the properties the recipe writes are compared: the rest are read-only or not taken by its cmdlets.

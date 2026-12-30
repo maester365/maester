@@ -31,14 +31,30 @@
     $baseUri = [uri]$Connection.BaseUri
     $authority = $baseUri.GetLeftPart([System.UriPartial]::Authority)
     if ($Connection.Service -eq 'Teams') {
-        # Teams: one GET per configuration type, which returns every policy of that type.
-        $configurationType = Get-MtTeamsConfigurationType -Command $Command
-        if (-not $configurationType) { throw "$Command has no REST form that Maester knows." }
+        # Teams: one GET per configuration type, which returns every policy of that type. A restore also writes, as the
+        # module does: New- posts to the type, Set- patches one policy and Remove- deletes it, named by its bare name
+        # (Tag:Sales is sent as Sales).
+        $verb, $noun = $Command -split '-', 2
+        $configurationType = Get-MtTeamsConfigurationType -Command "Get-$noun"
+        if (-not $configurationType -or $verb -notin 'Get', 'Set', 'New', 'Remove') { throw "$Command has no REST form that Maester knows." }
         $method = 'Get'
         $body = $null
         $eventService = 'Teams'
         $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json' }
         $uri = '{0}/Skype.Policy/configurations/{1}' -f $authority, $configurationType
+        if ($verb -ne 'Get') {
+            $writeBody = @{}
+            foreach ($k in $Parameters.Keys) { $writeBody[$k] = $Parameters[$k] }
+            $bare = ([string]$writeBody['Identity']) -replace '^Tag:', ''
+            if ([string]::IsNullOrWhiteSpace($bare)) { throw "$Command needs -Identity." }
+            $writeBody['Identity'] = $bare
+            switch ($verb) {
+                'New' { $method = 'Post' }
+                'Set' { $method = 'Patch'; $uri += '/configuration/' + [uri]::EscapeDataString($bare) }
+                'Remove' { $method = 'Delete'; $uri += '/configuration/' + [uri]::EscapeDataString($bare); $writeBody = @{} }
+            }
+            $body = $writeBody | ConvertTo-Json -Depth 20 -Compress
+        }
     } elseif ($Connection.Service -eq 'SharePointOnline') {
         $path = Get-MtSpoRestPath -Command $Command
         if (-not $path) { throw "$Command has no REST form that Maester knows." }
@@ -110,6 +126,12 @@
             $content = [string]$response.Content
             if ($status -lt 200 -or $status -ge 300) {
                 throw (New-MtServiceError -Command $Command -StatusCode $status -Content $content)
+            }
+            if ([string]::IsNullOrWhiteSpace($content)) {
+                # A write the service answers with no body (201 or 204).
+                $pages.Add('')
+                $uri = $null
+                continue
             }
             $pages.Add($content)
 

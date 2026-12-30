@@ -32,7 +32,7 @@
     )
 
     $source = $Entry.source
-    if ($source.kind -eq 'cmdlet' -and $source.endpoint -in 'exchange', 'compliance') {
+    if ($source.kind -eq 'cmdlet' -and $source.endpoint -in 'exchange', 'compliance', 'teams') {
         # Exchange Online and Security & Compliance: the Get- cmdlet with -Identity, read now, not from the cache.
         $parameters = [ordered]@{}
         if ($source.parameters) { foreach ($p in $source.parameters.PSObject.Properties) { $parameters[$p.Name] = $p.Value } }

@@ -40,7 +40,7 @@
         $entry = Get-MtBackupCatalogue -Type $Recipe.Type
         $current = Read-MtRestoreLiveObject -Entry $entry -Key $Key
         if (-not $current) { return [string[]]@() }
-        $currentName = [string]($current | ConvertFrom-Json).$nameProperty
+        $currentName = ([string]($current | ConvertFrom-Json).$nameProperty) -replace '^Tag:', ''
         if (-not $currentName.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
             throw "Refusing to delete $($Recipe.Type) $Key ('$currentName'): it is not a $prefix test object."
         }
