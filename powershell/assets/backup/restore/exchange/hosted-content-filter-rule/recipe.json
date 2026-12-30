@@ -1,0 +1,53 @@
+{
+  "type": "exchange/hosted-content-filter-rule",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-HostedContentFilterRule",
+    "update": "Set-HostedContentFilterRule",
+    "create": "New-HostedContentFilterRule",
+    "remove": "Remove-HostedContentFilterRule"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "HostedContentFilterPolicy", "Priority", "Comments",
+    "RecipientDomainIs", "SentTo", "SentToMemberOf",
+    "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"
+  ],
+  "state": {
+    "property": "State",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable-HostedContentFilterRule",
+    "disable": "Disable-HostedContentFilterRule",
+    "createParameter": "Enabled"
+  },
+  "unorderedArrays": [
+    "RecipientDomainIs", "SentTo", "SentToMemberOf", "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"
+  ],
+  "dependsOn": [
+    { "path": "$.HostedContentFilterPolicy", "type": "exchange/hosted-content-filter-policy" }
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Restores an anti-spam rule's policy, priority, recipient conditions and exceptions, and whether it is on (Enable-/Disable-HostedContentFilterRule; a recreated rule is created on or off with -Enabled). The policy it applies must exist, or be restored first. Recipients and groups are written as the backup names them.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "parent": "exchange/hosted-content-filter-policy",
+    "create": {
+      "Name": "{name}",
+      "HostedContentFilterPolicy": "{parent}",
+      "RecipientDomainIs": ["{nickname}.example"],
+      "Enabled": false,
+      "Comments": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comments": "Changed by Invoke-MtRestoreEval."
+    },
+    "never": [
+      { "property": "Enabled", "value": "true", "reason": "A test rule is never turned on." }
+    ]
+  }
+}

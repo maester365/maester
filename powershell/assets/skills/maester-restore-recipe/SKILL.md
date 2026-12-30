@@ -103,6 +103,7 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | `blockWhen` | Values that mean "do not restore here", such as `onPremisesSyncEnabled = true`, with a reason. String values are JSON-encoded: `"\"builtIn\""`. |
 | `kind`, `endpoint`, `commands` | Exchange Online and Purview types only: `kind: "cmdlet"`, `endpoint` `exchange` or `compliance`, and the `get`/`update`/`create`/`remove` cmdlets. No Graph paths, children, collections or undelete. |
 | `writable` | Cmdlet types: the update cmdlet's parameters (from its Learn page). Only these are compared and written. |
+| `state` | Cmdlet types with an on/off state Set- cannot change (Exchange rules): `property` (State), `enabled`/`disabled` values, `enable`/`disable` cmdlets, `createParameter` (Enabled). Leave the state out of `writable`. A rule's eval sets `parent` to its policy type and uses `"{parent}"` in `create`. |
 | `omitWhen` | Cmdlet types: a value the cmdlet refuses (`{"property","value","reason"}`, value JSON-encoded); it is left out of writes and comparisons. |
 | `undelete` | `getPath` and `restorePath` of the recycle bin entry, and `delegatedOnly` when only a signed-in admin may restore it. |
 | `risk` | `high` for anything that controls sign-in or access, `medium` for most configuration, `low` for cosmetic settings. |

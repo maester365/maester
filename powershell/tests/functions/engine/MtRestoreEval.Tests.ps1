@@ -24,6 +24,15 @@ Describe 'MtRestoreEval' {
         $body.tags | Should -Be @($name)
     }
 
+    It 'shortens two names that start alike to different names' {
+        $policy = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor('exchange/hosted-content-filter-policy', '20261230T101500Z-a1b2c3', 64)
+        $rule = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor('exchange/hosted-content-filter-rule', '20261230T101500Z-a1b2c3', 64)
+        $policy.Length | Should -BeLessOrEqual 64
+        $rule.Length | Should -BeLessOrEqual 64
+        $policy | Should -Not -Be $rule
+        $policy | Should -BeLike 'MaesterRestoreEval-*-20261230T101500Z-a1b2c3'
+    }
+
     It 'finds the values a test object must never hold' {
         $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","apiVersion":"v1.0","listPath":"/x","itemPath":"/x/{id}","operations":["update","create"],"eval":{"create":{"displayName":"{name}","state":"disabled"},"change":{"state":"enabledForReportingButNotEnforced"},"never":[{"property":"state","value":"enabled","reason":"could lock people out"},{"property":"a.trusted","value":"true","reason":"trust"}]}}')
         @($recipe.Eval.Violations('{"state":"enabled"}')) | Should -Be @('state = enabled: could lock people out')

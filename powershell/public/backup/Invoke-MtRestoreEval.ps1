@@ -138,6 +138,11 @@
         $testName = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($r.Type, $runId, $nameLength)
         $sanitizer.MapText($testName, "Contoso restore eval $(($r.Type -split '/')[-1])")
         $sanitizer.MapText(($testName -replace '[^A-Za-z0-9]'), "contosorestoreeval$((($r.Type -split '/')[-1]) -replace '[^A-Za-z0-9]')")
+        $parentType = if ($allRecipes.ContainsKey($r.Type) -and $allRecipes[$r.Type].Eval) { [string]$allRecipes[$r.Type].Eval.Parent } else { '' }
+        if ($parentType -and $allRecipes.ContainsKey($parentType) -and $allRecipes[$parentType].Eval) {
+            $parentName = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor($parentType, $runId, $allRecipes[$parentType].Eval.NameLength)
+            $sanitizer.MapText($parentName, "Contoso restore eval $(($parentType -split '/')[-1])")
+        }
     }
 
     $scenarios = [System.Collections.Generic.List[object]]::new()

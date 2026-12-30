@@ -445,6 +445,22 @@ namespace Maester.Engine.Backup.Restore
             }
             if (recipe.IsCmdlet && !string.IsNullOrEmpty(name) && !body.ContainsKey(recipe.NameParameter)) body[recipe.NameParameter] = name;
             var omitted = Omit(recipe, body);
+            string createSwitch = null;
+            if (recipe.State != null && body.TryGetPropertyValue(recipe.State.Property, out JsonNode stateNode))
+            {
+                // New- takes the state as a switch (-Enabled $false), or not at all.
+                string state = stateNode is JsonValue stv && stv.TryGetValue(out string sts) ? sts : null;
+                body.Remove(recipe.State.Property);
+                if (!string.IsNullOrEmpty(recipe.State.CreateParameter) && state != null)
+                {
+                    createSwitch = recipe.State.CreateParameter;
+                    body[createSwitch] = string.Equals(state, recipe.State.Enabled, StringComparison.OrdinalIgnoreCase);
+                }
+                else if (state != null)
+                {
+                    omitted.Add(recipe.State.Property + " is not set when the object is created; the next plan sets it.");
+                }
+            }
             var requests = new List<MtRestoreRequest>();
             if (recipe.IsCmdlet && recipe.CreateParameters.Length > 0)
             {
@@ -453,6 +469,7 @@ namespace Maester.Engine.Backup.Restore
                 foreach (var p in body.ToList())
                 {
                     if (string.Equals(p.Key, recipe.NameParameter, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (createSwitch != null && string.Equals(p.Key, createSwitch, StringComparison.Ordinal)) continue;
                     if (recipe.CreateParameters.Any(c => string.Equals(c, p.Key, StringComparison.OrdinalIgnoreCase))) continue;
                     body.Remove(p.Key);
                     if (Array.IndexOf(recipe.CreateOnly, p.Key) < 0) rest[p.Key] = p.Value;
@@ -511,8 +528,24 @@ namespace Maester.Engine.Backup.Restore
                 var warnings = new List<string>();
                 bool put = recipe.UpdateMethod == "PUT";
                 bool changes = false;
+                MtRestoreRequest stateRequest = null;
                 foreach (string top in MtRestoreCompare.TopLevel(paths))
                 {
+                    if (recipe.State != null && string.Equals(top, recipe.State.Property, StringComparison.Ordinal))
+                    {
+                        // The update cmdlet cannot set the state: Enable- or Disable- does, after it.
+                        string wanted = normalized.TryGetPropertyValue(top, out JsonNode sv) && sv is JsonValue svv && svv.TryGetValue(out string svs) ? svs : null;
+                        bool? on = string.Equals(wanted, recipe.State.Enabled, StringComparison.OrdinalIgnoreCase) ? true
+                            : string.Equals(wanted, recipe.State.Disabled, StringComparison.OrdinalIgnoreCase) ? false : (bool?)null;
+                        if (on == null)
+                        {
+                            warnings.Add(top + " differs, but the backup holds '" + wanted + "', which is neither " + recipe.State.Enabled + " nor " + recipe.State.Disabled + "; it is left as it is.");
+                            continue;
+                        }
+                        changes = true;
+                        stateRequest = new MtRestoreRequest { Method = "CMDLET", Path = recipe.StatePath(on.Value), Body = new JsonObject { [recipe.IdentityParameter] = liveKey }.ToJsonString() };
+                        continue;
+                    }
                     if (Array.IndexOf(recipe.CreateOnly, top) >= 0)
                     {
                         warnings.Add(top + " differs, but it can be set only when the object is created; it is left as it is.");
@@ -546,8 +579,14 @@ namespace Maester.Engine.Backup.Restore
                 {
                     warnings.AddRange(Omit(recipe, body));
                     // A cmdlet names the object it changes in a parameter rather than in the path.
-                    if (recipe.IsCmdlet && !recipe.Singleton) body[recipe.IdentityParameter] = liveKey;
-                    step.Requests = new[] { new MtRestoreRequest { Method = recipe.UpdateMethod, Path = recipe.PathFor(liveKey), Body = body.ToJsonString() } };
+                    var updates = new List<MtRestoreRequest>();
+                    if (body.Count > 0 || stateRequest == null)
+                    {
+                        if (recipe.IsCmdlet && !recipe.Singleton) body[recipe.IdentityParameter] = liveKey;
+                        updates.Add(new MtRestoreRequest { Method = recipe.UpdateMethod, Path = recipe.PathFor(liveKey), Body = body.ToJsonString() });
+                    }
+                    if (stateRequest != null) updates.Add(stateRequest);
+                    step.Requests = updates.ToArray();
                 }
                 if (warnings.Count > 0) step.Warnings = warnings.ToArray();
             }

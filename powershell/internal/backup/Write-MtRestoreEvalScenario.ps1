@@ -67,6 +67,11 @@
             [ordered]@{ type = 'entra/group'; key = $id; object = [ordered]@{ id = $id; displayName = 'Contoso test group'; mailNickname = 'contosotestgroup'; mailEnabled = $false; securityEnabled = $true; groupTypes = @(); members = @(); owners = @() } }
         })
 
+    # The test object's parent (an Exchange rule's policy), so the plan finds the object it depends on.
+    $users += @($Capture.Parents | Where-Object { $_ } | ForEach-Object {
+            [ordered]@{ type = [string]$_.Type; key = $s.IdFor([string]$_.Key); object = (& $toNode ([string]$_.Json)) }
+        })
+
     $recipeForType = (Get-MtRestoreRecipe)[$Type]
     $listPath = if ($recipeForType) { [string]$recipeForType.ListPath } else { $null }
     $status = @{}
