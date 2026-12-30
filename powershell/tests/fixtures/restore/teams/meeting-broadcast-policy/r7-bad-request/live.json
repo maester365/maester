@@ -1,0 +1,68 @@
+{
+  "objects": [
+    {
+      "type": "teams/meeting-broadcast-policy",
+      "key": "Tag:Contoso restore eval meeting-broadcast-policy",
+      "object": {
+        "Description": "Changed by Invoke-MtRestoreEval.",
+        "AllowBroadcastScheduling": true,
+        "AllowBroadcastTranscription": false,
+        "BroadcastAttendeeVisibilityMode": "EveryoneInCompany",
+        "BroadcastRecordingMode": "AlwaysEnabled",
+        "Key": {
+          "ScopeClass": "Tag",
+          "SchemaId": {
+            "XName": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsMeetingBroadcastPolicy"
+            }
+          },
+          "AuthorityId": {
+            "Class": "Tenant",
+            "InstanceId": "fa4efa4e-0000-4000-8000-000000000000",
+            "XmlRoot": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AuthorityId"
+            }
+          },
+          "DefaultXml": {
+            "SchemaId": {
+              "XName": {
+                "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsMeetingBroadcastPolicy"
+              }
+            },
+            "Data": {
+              "TeamsMeetingBroadcastPolicy": {
+                "@xmlns": "urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017"
+              }
+            },
+            "ConfigObject": null,
+            "Signature": "00000000-0000-0000-0000-000000000000",
+            "IsModified": true
+          },
+          "XmlRoot": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AnchoredXmlKey"
+          }
+        },
+        "Identity": "Tag:Contoso restore eval meeting-broadcast-policy",
+        "ConfigMetadata": {
+          "Authority": "Tenant"
+        },
+        "ConfigId": "fa4efa4eConfigId"
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "CMDLET",
+      "path": "^/teams/Set-CsTeamsMeetingBroadcastPolicy$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

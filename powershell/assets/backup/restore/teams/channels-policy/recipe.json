@@ -1,0 +1,140 @@
+{
+  "type": "teams/channels-policy",
+  "kind": "cmdlet",
+  "endpoint": "teams",
+  "commands": {
+    "get": "Get-CsTeamsChannelsPolicy",
+    "update": "Set-CsTeamsChannelsPolicy",
+    "create": "New-CsTeamsChannelsPolicy",
+    "remove": "Remove-CsTeamsChannelsPolicy"
+  },
+  "nameParameter": "Identity",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Teams Administrator (delegated)"
+  ],
+  "writable": [
+    "Description",
+    "AllowOrgWideTeamCreation",
+    "AllowPrivateTeamDiscovery",
+    "EnablePrivateTeamDiscovery",
+    "AllowPrivateChannelCreation",
+    "AllowSharedChannelCreation",
+    "AllowChannelSharingToExternalUser",
+    "AllowUserToParticipateInExternalSharedChannel",
+    "ThreadedChannelCreation",
+    "AllowCreateChannel",
+    "AllowCreateClassicChannel",
+    "AllowCreatePrivateChannel",
+    "AllowCreateSharedChannel",
+    "CreateSharedChannelsByDefault",
+    "AllowUsersFromOutsideTeam",
+    "AllowGuestsFromOutsideTeam",
+    "AllowUsersFromOutsideTeamInPrivateChannel",
+    "AllowGuestsFromOutsideTeamInPrivateChannel",
+    "AllowSharingWithTeamInOrg",
+    "AllowSharingPrivateChannelWithTeamInOrg",
+    "DefaultChannelTypeOnCreation"
+  ],
+  "createParameters": [
+    "Description",
+    "AllowOrgWideTeamCreation",
+    "EnablePrivateTeamDiscovery",
+    "AllowPrivateChannelCreation",
+    "AllowSharedChannelCreation",
+    "AllowChannelSharingToExternalUser",
+    "AllowUserToParticipateInExternalSharedChannel",
+    "ThreadedChannelCreation",
+    "AllowCreateChannel",
+    "AllowCreateClassicChannel",
+    "AllowCreatePrivateChannel",
+    "CreateSharedChannelsByDefault",
+    "AllowUsersFromOutsideTeam",
+    "AllowUsersFromOutsideTeamInPrivateChannel",
+    "AllowGuestsFromOutsideTeamInPrivateChannel",
+    "AllowSharingWithTeamInOrg",
+    "AllowSharingPrivateChannelWithTeamInOrg",
+    "DefaultChannelTypeOnCreation"
+  ],
+  "naturalKey": [
+    "Identity"
+  ],
+  "risk": "medium",
+  "notes": "Restores a Teams channels policy's settings through the Teams configuration API the MicrosoftTeams module uses (PATCH one policy, POST to recreate it). Assignments of the policy to users and groups are not part of the policy and are not restored. Settings whose value is \"Unset\" (not released yet) are not written, as New refuses them, so one changed from Unset is not put back to Unset. AllowPrivateTeamDiscovery, AllowCreateSharedChannel and AllowGuestsFromOutsideTeam are set after a recreate.",
+  "eval": {
+    "nameProperty": "Identity",
+    "nameLength": 64,
+    "create": {
+      "Identity": "{name}",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Description": "Changed by Invoke-MtRestoreEval."
+    }
+  },
+  "omitWhen": [
+    {
+      "property": "AllowCreateChannel",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowCreateClassicChannel",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowCreatePrivateChannel",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowCreateSharedChannel",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "CreateSharedChannelsByDefault",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowUsersFromOutsideTeam",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowGuestsFromOutsideTeam",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowUsersFromOutsideTeamInPrivateChannel",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowGuestsFromOutsideTeamInPrivateChannel",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowSharingWithTeamInOrg",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "AllowSharingPrivateChannelWithTeamInOrg",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    },
+    {
+      "property": "DefaultChannelTypeOnCreation",
+      "value": "\"Unset\"",
+      "reason": "Unset is the default; the service returns it but does not take it in a write."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/events-policy",
+    "key": "Tag:Contoso restore eval events-policy",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]

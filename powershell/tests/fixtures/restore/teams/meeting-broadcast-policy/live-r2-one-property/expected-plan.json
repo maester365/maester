@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/meeting-broadcast-policy",
+    "key": "Tag:Contoso restore eval meeting-broadcast-policy",
+    "action": "update",
+    "status": "verified"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "type": "teams/app-permission-policy",
+    "key": "Tag:Contoso restore eval app-permission-policy",
+    "object": {
+      "DefaultCatalogApps": [],
+      "GlobalCatalogApps": [],
+      "PrivateCatalogApps": [],
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "DefaultCatalogAppsType": "BlockedAppList",
+      "GlobalCatalogAppsType": "BlockedAppList",
+      "PrivateCatalogAppsType": "BlockedAppList",
+      "Key": {
+        "ScopeClass": "Tag",
+        "SchemaId": {
+          "XName": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsAppPermissionPolicy"
+          }
+        },
+        "AuthorityId": {
+          "Class": "Tenant",
+          "InstanceId": "fa4efa4e-0000-4000-8000-000000000000",
+          "XmlRoot": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AuthorityId"
+          }
+        },
+        "DefaultXml": {
+          "SchemaId": {
+            "XName": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsAppPermissionPolicy"
+            }
+          },
+          "Data": {
+            "TeamsAppPermissionPolicy": {
+              "@xmlns": "urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017",
+              "DefaultCatalogApps": null,
+              "GlobalCatalogApps": null,
+              "PrivateCatalogApps": null
+            }
+          },
+          "ConfigObject": null,
+          "Signature": "00000000-0000-0000-0000-000000000000",
+          "IsModified": true
+        },
+        "XmlRoot": {
+          "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AnchoredXmlKey"
+        }
+      },
+      "Identity": "Tag:Contoso restore eval app-permission-policy",
+      "ConfigMetadata": {
+        "Authority": "Tenant"
+      },
+      "ConfigId": "fa4efa4eConfigId"
+    }
+  }
+]

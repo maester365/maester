@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/Set-CsTeamsChannelsPolicy",
+    "status": 204,
+    "body": {
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Identity": "Tag:Contoso restore eval channels-policy"
+    }
+  }
+]

@@ -1,0 +1,15 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsMeetingBroadcastPolicy",
+    "status": 200,
+    "body": {
+      "AllowBroadcastScheduling": true,
+      "AllowBroadcastTranscription": false,
+      "BroadcastAttendeeVisibilityMode": "EveryoneInCompany",
+      "BroadcastRecordingMode": "AlwaysEnabled",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Identity": "Tag:Contoso restore eval meeting-broadcast-policy"
+    }
+  }
+]

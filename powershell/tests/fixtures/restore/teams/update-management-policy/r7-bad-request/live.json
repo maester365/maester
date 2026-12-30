@@ -1,0 +1,73 @@
+{
+  "objects": [
+    {
+      "type": "teams/update-management-policy",
+      "key": "Tag:Contoso restore eval update-management-policy",
+      "object": {
+        "DisabledInProductMessages": [],
+        "Description": "Changed by Invoke-MtRestoreEval.",
+        "AllowManagedUpdates": false,
+        "AllowPreview": false,
+        "UpdateDayOfWeek": 1,
+        "UpdateTime": "18:00",
+        "UpdateTimeOfDay": "2026-12-30T18:00:00",
+        "AllowPublicPreview": "Enabled",
+        "UseNewTeamsClient": "MicrosoftChoice",
+        "BlockLegacyAuthorization": false,
+        "Key": {
+          "ScopeClass": "Tag",
+          "SchemaId": {
+            "XName": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsUpdateManagementPolicy"
+            }
+          },
+          "AuthorityId": {
+            "Class": "Tenant",
+            "InstanceId": "fa4efa4e-0000-4000-8000-000000000000",
+            "XmlRoot": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AuthorityId"
+            }
+          },
+          "DefaultXml": {
+            "SchemaId": {
+              "XName": {
+                "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsUpdateManagementPolicy"
+              }
+            },
+            "Data": {
+              "TeamsUpdateManagementPolicy": {
+                "@xmlns": "urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017"
+              }
+            },
+            "ConfigObject": null,
+            "Signature": "00000000-0000-0000-0000-000000000000",
+            "IsModified": true
+          },
+          "XmlRoot": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AnchoredXmlKey"
+          }
+        },
+        "Identity": "Tag:Contoso restore eval update-management-policy",
+        "ConfigMetadata": {
+          "Authority": "Tenant"
+        },
+        "ConfigId": "fa4efa4eConfigId"
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "CMDLET",
+      "path": "^/teams/Set-CsTeamsUpdateManagementPolicy$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}
