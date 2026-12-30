@@ -116,6 +116,7 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `type`, `apiVersion` | The catalogue type, and the Graph version the writes use. |
 | `listPath`, `itemPath` | Where a create is posted, and the path of one object (`{id}` is its key). |
 | `singleton` | One object per tenant, updated at `itemPath`. |
+| `updateMethod` | `PATCH` (the default) sends only what differs; `PUT` sends the whole object, for APIs that replace it on update (settings catalog policies, the admin consent request policy). |
 | `operations` | Which of `update`, `undelete` and `create` the type supports, in the order they are tried. |
 | `permissions` | The Graph permissions the writes need. `Connect-Maester -Restore` asks for them. |
 | `readOnly` | Properties Graph sets itself and refuses in a write (dotted paths). |
@@ -126,12 +127,30 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `naturalKey` | The properties that name the object for a person, used to warn about a look-alike before a create. |
 | `dependsOn` | Each reference to another object: a JSON path, the type it names, and values to `ignore` such as `All`. |
 | `children` | Relationships written one by one, such as group members: the add path and body, and `skipWhenSet`. |
-| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. |
+| `collections` | Relationships written as one whole list in one request, such as an Intune policy's assignments (`POST {id}/assign`): the `property`, the `path` with `{id}`, the `method`, the `bodyProperty` that holds the list, and `createInBody` when Graph needs the list inside the create body (a compliance policy's actions). |
+| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. A string value is written JSON-encoded, such as `"\"builtIn\""`. |
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
-| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make. |
+| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make, and `nameLength` when the service limits the test object's name. |
 
-The engine checks every recipe when it loads. To add one:
+The engine checks every recipe when it loads.
+
+### Exchange Online and Microsoft Purview types
+
+Exchange Online and Security & Compliance settings are written with their admin cmdlets (`Set-`, `New-`), sent over
+the same REST API Maester reads them with, so no PowerShell module is needed. A recipe for one of these types sets
+`kind` to `cmdlet` and uses these fields in place of the Graph paths:
+
+| Field | What it says |
+| --- | --- |
+| `kind`, `endpoint` | `cmdlet`, and `exchange` (Exchange Online) or `compliance` (Security & Compliance). |
+| `commands` | The cmdlets that `get`, `update`, `create` and `remove` the object, such as `Set-HostedContentFilterPolicy`. |
+| `identityParameter`, `nameParameter` | The parameter that names the object in an update (default `Identity`) and in a create (default `Name`). A new object is known by its name. |
+| `writable` | The update cmdlet's parameters. Only these properties are compared and written; everything else the read returns is ignored. |
+| `omitWhen` | A property value the create or update cmdlet refuses, with the reason, such as an anti-spam policy's `IntraOrgFilterState` of `Default`. The value is left out of the write and is not reported as a difference. Values are JSON-encoded, like `blockWhen`. |
+
+`permissions` names the role the app needs, such as `Exchange.ManageAsApp`. Children, collections and undelete are
+not supported for these types: a rule that belongs to a policy is a type of its own. To add one:
 
 1. Start a draft from the catalogue entry: `New-MtRestoreRecipe -Type <type>` writes
    `./restore-recipes/<service>/<type>/recipe.json` with the Graph paths, a guess at the write permissions, the
@@ -186,7 +205,7 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 | R8 Dry run | Planning sends no write. Every scenario checks it. |
 | R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
 
-A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
+A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children or collections and R5
 when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
 `live-*` scenarios a [live eval](#live-restore-evals) run writes; only a write with a 2xx status there shows Graph
 accepted its body. R9 (refusing a property or `@odata.type` the recipe

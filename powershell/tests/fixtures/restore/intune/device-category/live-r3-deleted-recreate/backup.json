@@ -1,0 +1,14 @@
+[
+  {
+    "type": "intune/device-category",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "displayName": "Contoso restore eval device-category",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  }
+]

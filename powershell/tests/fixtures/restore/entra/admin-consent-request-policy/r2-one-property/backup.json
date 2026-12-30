@@ -1,0 +1,25 @@
+[
+  {
+    "type": "entra/admin-consent-request-policy",
+    "key": "",
+    "object": {
+      "isEnabled": true,
+      "notifyReviewers": true,
+      "remindersEnabled": true,
+      "requestDurationInDays": 30,
+      "version": 0,
+      "reviewers": [
+        {
+          "query": "/v1.0/users/fa4efa4e-0000-4000-8000-00000000a001",
+          "queryType": "MicrosoftGraph",
+          "queryRoot": null
+        },
+        {
+          "query": "/v1.0/groups/fa4efa4e-0000-4000-8000-00000000b001/transitiveMembers",
+          "queryType": "MicrosoftGraph",
+          "queryRoot": null
+        }
+      ]
+    }
+  }
+]

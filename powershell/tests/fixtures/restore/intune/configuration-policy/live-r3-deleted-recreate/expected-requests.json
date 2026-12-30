@@ -1,0 +1,47 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/configurationPolicies",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "name": "Contoso restore eval configuration-policy",
+      "platforms": "windows10",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "settings": [
+        {
+          "settingInstance": {
+            "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance",
+            "choiceSettingValue": {
+              "children": [],
+              "value": "device_vendor_msft_policy_config_experience_allowcortana_0"
+            },
+            "settingDefinitionId": "device_vendor_msft_policy_config_experience_allowcortana"
+          }
+        }
+      ],
+      "technologies": "mdm",
+      "templateReference": {
+        "templateId": ""
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceManagement/configurationPolicies/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

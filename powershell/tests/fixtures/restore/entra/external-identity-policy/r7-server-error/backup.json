@@ -1,0 +1,12 @@
+[
+  {
+    "type": "entra/external-identity-policy",
+    "key": "",
+    "object": {
+      "id": "externalIdentityPolicy",
+      "displayName": "External Identities Policy",
+      "allowExternalIdentitiesToLeave": true,
+      "allowDeletedIdentitiesDataRemoval": false
+    }
+  }
+]

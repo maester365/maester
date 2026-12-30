@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/policies/tokenIssuancePolicies",
+    "status": 201,
+    "body": {
+      "definition": [
+        "{\"TokenIssuancePolicy\":{\"Version\":1,\"SigningAlgorithm\":\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\",\"TokenResponseSigningPolicy\":\"TokenOnly\",\"SamlTokenVersion\":\"2.0\"}}"
+      ],
+      "displayName": "Contoso restore eval token-issuance-policy",
+      "isOrganizationDefault": false
+    }
+  }
+]

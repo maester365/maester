@@ -72,8 +72,12 @@
     $detail = (($parts -join ' ') + ': ' + $firstLine).TrimStart(':', ' ')
     if ($detail.Length -gt 500) { $detail = $detail.Substring(0, 500) }
 
+    # Intune answers a read of an object that does not exist with 400 ResourceNotFound rather than 404.
+    $notFound = $status -eq 404 -or ($status -eq 400 -and $code -eq 'ResourceNotFound')
+
     [pscustomobject]@{
         Status = $status
+        NotFound = $notFound
         Code   = $code
         Reason = $reason
         Detail = $detail

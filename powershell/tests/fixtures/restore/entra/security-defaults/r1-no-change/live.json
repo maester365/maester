@@ -1,0 +1,18 @@
+{
+  "objects": [
+    {
+      "type": "entra/security-defaults",
+      "key": "",
+      "object": {
+        "id": "00000000-0000-0000-0000-000000000005",
+        "displayName": "Security Defaults",
+        "description": "Basic identity security mechanisms.",
+        "isEnabled": false,
+        "controlTypes": [],
+        "securityDefaultsUpsell": {
+          "action": "none"
+        }
+      }
+    }
+  ]
+}

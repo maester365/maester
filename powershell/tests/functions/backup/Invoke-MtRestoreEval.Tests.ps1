@@ -71,7 +71,7 @@ Describe 'Invoke-MtRestoreEval' {
     It 'writes mock data with fake ids, names and domains that replays offline' {
         $group = $script:Results | Where-Object Type -EQ 'entra/group'
         @($group.Scenarios | ForEach-Object { Split-Path -Path $_ -Leaf }) |
-            Should -Be @('live-r1-no-change', 'live-r2-one-property', 'live-r4-members-removed', 'live-r3-deleted-undelete', 'live-r3-deleted-recreate')
+            Should -Be @('live-r1-no-change', 'live-r2-one-property', 'live-r4-members-removed', 'live-r3-deleted-undelete', 'live-r3-deleted-recreate', 'r7-bad-request')
         $text = (Get-ChildItem -Path $script:Out -Recurse -File -Filter '*.json' | Where-Object FullName -Like '*scenarios*' | Get-Content -Raw) -join "`n"
         $text | Should -Not -Match 'MaesterRestoreEval|fabrikam'
         $text | Should -Match 'Contoso restore eval group'

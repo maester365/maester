@@ -1,0 +1,28 @@
+{
+  "type": "entra/administrative-unit",
+  "apiVersion": "v1.0",
+  "listPath": "/directory/administrativeUnits",
+  "itemPath": "/directory/administrativeUnits/{id}",
+  "operations": ["update", "undelete", "create"],
+  "permissions": ["AdministrativeUnit.ReadWrite.All", "Directory.Read.All"],
+  "readOnly": ["id", "createdDateTime", "deletedDateTime", "scopedRoleMembers"],
+  "createOnly": ["isMemberManagementRestricted", "visibility"],
+  "serverDefaults": ["visibility", "isMemberManagementRestricted", "membershipType", "membershipRule", "membershipRuleProcessingState"],
+  "naturalKey": ["displayName"],
+  "children": [
+    {
+      "property": "members",
+      "addPath": "/directory/administrativeUnits/{id}/members/$ref",
+      "addBody": "{\"@odata.id\":\"https://graph.microsoft.com/v1.0/directoryObjects/{ref}\"}",
+      "removePath": "/directory/administrativeUnits/{id}/members/{ref}/$ref",
+      "skipWhenSet": "membershipRule"
+    }
+  ],
+  "undelete": {
+    "getPath": "/directory/deletedItems/{id}",
+    "restorePath": "/directory/deletedItems/{id}/restore",
+    "delegatedOnly": false
+  },
+  "risk": "medium",
+  "notes": "A deleted administrative unit is restored from the recycle bin (30 days) with its id; otherwise it is recreated with a new id and its members are added back one by one. Scoped role assignments (scopedRoleMembers) are not restored. A dynamic unit's members follow from its rule. It has no live eval: update and undelete passed live, but Graph keeps a permanently deleted unit listed in the recycle bin, so recreation could not be tested."
+}

@@ -45,6 +45,12 @@ const humanise = (property) => {
 	return words[0].toUpperCase() + words.slice(1);
 };
 
+/** A catalogue value that is a list or a comma-separated string, as an array. */
+function listOf(value) {
+	if (value === undefined || value === null || value === '') return [];
+	return Array.isArray(value) ? value : String(value).split(',');
+}
+
 /** The JSON files under a folder, recursively, in a stable order. */
 function jsonFiles(folder, name) {
 	// eslint-disable-next-line security/detect-non-literal-fs-filename -- a folder of this repository
@@ -95,10 +101,20 @@ export function buildRestoreCoverage(root = repoRoot) {
 		}
 		const entry = entries.find((e) => e.type === type);
 		const read = new Set((entry.children ?? []).map((c) => c.property));
-		for (const child of [...(recipe.children ?? []), ...(recipe.collections ?? [])]) {
+		for (const child of recipe.children ?? []) {
 			if (child?.property && !read.has(child.property)) {
 				problems.push(`${path} restores ${type}'s ${child.property}, which its catalogue entry does not read.`);
 			}
+		}
+		// A collection can also be a list in the object itself: read with $expand, or as one of its properties when the
+		// entry reads them all (no $select) or selects it.
+		const expanded = new Set(listOf(entry.source?.expand).map((e) => String(e).split('(')[0].trim()));
+		const selected = listOf(entry.source?.select).map((e) => String(e).trim());
+		for (const collection of recipe.collections ?? []) {
+			const property = collection?.property;
+			if (!property || read.has(property) || expanded.has(property)) continue;
+			if (selected.length === 0 || selected.includes(property)) continue;
+			problems.push(`${path} restores ${type}'s ${property}, which its catalogue entry does not read.`);
 		}
 	}
 	if (problems.length) throw new Error(`The restore recipes do not match the backup catalogue:\n  ${problems.join('\n  ')}`);

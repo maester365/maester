@@ -1,0 +1,18 @@
+{
+  "type": "entra/app-management-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/appManagementPolicies",
+  "itemPath": "/policies/appManagementPolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["Policy.ReadWrite.ApplicationConfiguration", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime"],
+  "serverDefaults": ["description", "isEnabled", "restrictions"],
+  "naturalKey": ["displayName"],
+  "risk": "high",
+  "notes": "The policy and its restrictions are restored; which applications and service principals it is applied to is not. There is no recycle bin: a deleted policy is recreated with a new id and has to be applied again.",
+  "eval": {
+    "create": { "displayName": "{name}", "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.", "isEnabled": false, "restrictions": { "passwordCredentials": [] } },
+    "change": { "description": "Changed by Invoke-MtRestoreEval." },
+    "never": [ { "property": "isEnabled", "value": "true", "reason": "An enabled policy restricts credentials of the applications it is applied to." } ]
+  }
+}

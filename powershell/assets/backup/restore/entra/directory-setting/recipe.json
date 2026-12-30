@@ -1,0 +1,31 @@
+{
+  "type": "entra/directory-setting",
+  "apiVersion": "beta",
+  "listPath": "/settings",
+  "itemPath": "/settings/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "GroupSettings.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "displayName"
+  ],
+  "createOnly": [
+    "templateId"
+  ],
+  "alwaysSend": [
+    "values"
+  ],
+  "unorderedArrays": [
+    "values"
+  ],
+  "naturalKey": [
+    "templateId"
+  ],
+  "risk": "high",
+  "notes": "Restores the values of a tenant directory setting (group creation and naming, password protection and lockout, consent settings) and recreates a removed one from its template. The whole value list is sent. A tenant holds one setting per template, so when it already has one with another id, point the restore at it with -Map. Ids inside values, such as GroupCreationAllowedGroupId, are not followed. Not tested live: the offline scenarios are hand-written."
+}

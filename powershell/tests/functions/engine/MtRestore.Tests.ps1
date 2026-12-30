@@ -172,7 +172,7 @@
 
 Describe 'MtRestoreRecipe' {
     It 'loads the shipped recipes' {
-        $script:recipes.Keys | Sort-Object | Should -Be @($script:authz, $script:ca, $script:group, $script:nl)
+        foreach ($type in @($script:authz, $script:ca, $script:group, $script:nl)) { $script:recipes.Keys | Should -Contain $type }
         # Tested app-only on a live tenant: a Conditional Access policy comes back from the recycle bin.
         $script:recipes[$script:ca].Undelete.DelegatedOnly | Should -BeFalse
         $script:recipes[$script:authz].Singleton | Should -BeTrue

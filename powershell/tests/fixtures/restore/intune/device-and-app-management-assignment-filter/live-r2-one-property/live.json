@@ -1,0 +1,24 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-and-app-management-assignment-filter",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "createdDateTime": "2026-12-30T03:51:57.9552772Z",
+        "lastModifiedDateTime": "2026-12-30T03:51:57.9552772Z",
+        "displayName": "Contoso restore eval device-and-app-management-assignment-filter",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "platform": "windows10AndLater",
+        "rule": "(device.deviceName -eq \"MaesterRestoreEval\")",
+        "roleScopeTags": [
+          "0"
+        ],
+        "assignmentFilterManagementType": "devices",
+        "evaluationMode": "checkinTimeEvaluation",
+        "payloads": []
+      }
+    }
+  ],
+  "deleted": []
+}

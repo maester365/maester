@@ -1,0 +1,19 @@
+{
+  "objects": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": []
+}

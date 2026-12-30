@@ -5,9 +5,12 @@
     cache.
 
     .DESCRIPTION
-    Reads the object with the catalogue entry's path, $select and API version, and adds the entry's children (such as a
-    group's members and owners) as sorted arrays of ids, as Backup-MtTenant stores them. A restore must see the tenant
+    Reads the object with the catalogue entry's path, $select, $expand and API version, and adds the entry's children as
+    Backup-MtTenant stores them: a group's members and owners as sorted arrays of ids, an Intune policy's assignments
+    or settings as arrays of objects (a single child as one object). A restore must see the tenant
     as it is now, after its own writes, so the read goes through Invoke-MtGraphTransport and not the session cache.
+    An Exchange Online or Security & Compliance type is read with its Get- cmdlet and -Identity through
+    Invoke-MtRestoreCommand, also uncached, and converted as the backup converts its rows.
     Returns the object's JSON text, or nothing when it does not exist.
 
     .EXAMPLE
@@ -29,15 +32,29 @@
     )
 
     $source = $Entry.source
+    if ($source.kind -eq 'cmdlet' -and $source.endpoint -in 'exchange', 'compliance') {
+        # Exchange Online and Security & Compliance: the Get- cmdlet with -Identity, read now, not from the cache.
+        $parameters = [ordered]@{}
+        if ($source.parameters) { foreach ($p in $source.parameters.PSObject.Properties) { $parameters[$p.Name] = $p.Value } }
+        if (-not $source.singleton) { $parameters['Identity'] = $Key }
+        $answer = Invoke-MtRestoreCommand -Endpoint ([string]$source.endpoint) -Command ([string]$source.command) -Parameters ($parameters | ConvertTo-Json -Depth 20 -Compress)
+        if ($answer.Status -eq 404) { return }
+        if ($answer.Status -ge 300) { throw "Could not read $($Entry.type) $Key from the tenant: $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($answer.Body))" }
+        $list = [System.Text.Json.Nodes.JsonNode]::Parse([string]$answer.Body)['value']
+        if ($null -eq $list -or $list.Count -eq 0) { return }
+        $row = ConvertTo-MtBackupServiceRow -Json $list[0].ToJsonString()
+        return $row.ToJsonString()
+    }
     $query = @()
     if ($source.select) { $query += '$select=' + (@($source.select) -join ',') }
+    if ($source.expand) { $query += '$expand=' + (@($source.expand) -join ',') }
     $path = if ($source.singleton) { [string]$source.path } else { "$($source.path)/$([uri]::EscapeDataString($Key))" }
     $uri = "$($source.apiVersion)/$($path.TrimStart('/'))" + $(if ($query) { '?' + ($query -join '&') } else { '' })
     try {
         $json = Invoke-MtGraphTransport -Method GET -Uri $uri -OutputType Json
     } catch {
         $info = Get-MtBackupGraphError -ErrorRecord $_
-        if ($info.Status -eq 404) { return }
+        if ($info.NotFound) { return }
         throw "Could not read $($Entry.type) $Key from the tenant: $($info.Detail)"
     }
     if ([string]::IsNullOrWhiteSpace($json)) { return }
@@ -52,6 +69,46 @@
         if ($name.EndsWith('@odata.context', [System.StringComparison]::Ordinal)) { $null = $node.AsObject().Remove($name) }
     }
 
+    foreach ($child in @($Entry.children | Where-Object { $_ -and -not $_.ids })) {
+        $childPath = ([string]$child.path).Replace('{id}', [uri]::EscapeDataString($Key))
+        $childVersion = if ($child.apiVersion) { [string]$child.apiVersion } else { [string]$source.apiVersion }
+        $childQuery = @()
+        if ($child.select) { $childQuery += '$select=' + (@($child.select) -join ',') }
+        if ($child.expand) { $childQuery += '$expand=' + (@($child.expand) -join ',') }
+        if ($child.top) { $childQuery += '$top=' + $child.top }
+        $next = "$childVersion/$($childPath.TrimStart('/'))" + $(if ($childQuery) { '?' + ($childQuery -join '&') } else { '' })
+        $array = [System.Text.Json.Nodes.JsonArray]::new()
+        $single = $null
+        $ignored = $false
+        while ($next) {
+            try {
+                $text = Invoke-MtGraphTransport -Method GET -Uri $next -OutputType Json
+            } catch {
+                $info = Get-MtBackupGraphError -ErrorRecord $_
+                if (Test-MtBackupIgnoredError -ErrorInfo $info -IgnoreError @($child.ignoreErrors)) { $ignored = $true; break }
+                if ($info.NotFound) { return }
+                throw "Could not read the $($child.property) of $($Entry.type) $Key from the tenant: $($info.Detail)"
+            }
+            if ([string]::IsNullOrWhiteSpace($text)) { break }
+            $page = [System.Text.Json.Nodes.JsonNode]::Parse([string]$text)
+            $next = $null
+            if ($page -is [System.Text.Json.Nodes.JsonObject] -and $page.ContainsKey('value') -and $page['value'] -is [System.Text.Json.Nodes.JsonArray]) {
+                foreach ($item in @($page['value'])) {
+                    $array.Add((ConvertTo-MtBackupNode -Json $item.ToJsonString() -RemoveAnnotation))
+                }
+                if ($page.ContainsKey('@odata.nextLink')) { $next = [string]$page['@odata.nextLink'].GetValue[string]() }
+            } else {
+                $single = ConvertTo-MtBackupNode -Json $page.ToJsonString() -RemoveAnnotation
+            }
+        }
+        if ($child.single) {
+            if ($null -eq $single -and $array.Count -gt 0) { $single = ConvertTo-MtBackupNode -Json $array[0].ToJsonString() }
+            if ($null -ne $single) { $node[[string]$child.property] = $single }
+        } elseif (-not $ignored -or $array.Count -eq 0) {
+            $node[[string]$child.property] = $array
+        }
+    }
+
     foreach ($child in @($Entry.children | Where-Object { $_ -and $_.ids })) {
         $childPath = ([string]$child.path).Replace('{id}', [uri]::EscapeDataString($Key))
         $next = "$($child.apiVersion)/$($childPath.TrimStart('/'))?`$select=id"
@@ -63,7 +120,7 @@
             } catch {
                 $info = Get-MtBackupGraphError -ErrorRecord $_
                 # Just after an undelete or a create, Graph can return the object before its relationships: not there yet.
-                if ($info.Status -eq 404) { return }
+                if ($info.NotFound) { return }
                 throw "Could not read the $($child.property) of $($Entry.type) $Key from the tenant: $($info.Detail)"
             }
             foreach ($item in @($page.value)) { if ($item.id) { $null = $ids.Add([string]$item.id) } }

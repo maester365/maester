@@ -1,0 +1,51 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-enrollment-configuration",
+      "key": "fa4efa4e-0000-4000-8000-000000000103",
+      "object": {
+        "@odata.type": "#microsoft.graph.deviceEnrollmentLimitConfiguration",
+        "displayName": "Contoso restore eval device-enrollment-configuration",
+        "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "createdDateTime": "2026-12-30T04:10:49.7378994Z",
+        "lastModifiedDateTime": "2026-12-30T04:10:49Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "id": "fa4efa4e-0000-4000-8000-000000000103",
+        "assignments": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000102_incl",
+            "source": "direct",
+            "sourceId": "fa4efa4e-0000-4000-8000-000000000105",
+            "target": {
+              "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+              "deviceAndAppManagementAssignmentFilterId": null,
+              "deviceAndAppManagementAssignmentFilterType": "none",
+              "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+            }
+          }
+        ],
+        "limit": 15,
+        "priority": 1,
+        "version": 1,
+        "deviceEnrollmentConfigurationType": "limit"
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": []
+}

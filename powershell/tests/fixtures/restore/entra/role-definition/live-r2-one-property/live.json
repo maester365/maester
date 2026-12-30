@@ -1,0 +1,31 @@
+{
+  "objects": [
+    {
+      "type": "entra/role-definition",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "deletedDateTime": null,
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "displayName": "Contoso restore eval role-definition",
+        "isBuiltIn": false,
+        "isEnabled": false,
+        "resourceScopes": [
+          "/"
+        ],
+        "templateId": "fa4efa4e-0000-4000-8000-000000000101",
+        "version": null,
+        "rolePermissions": [
+          {
+            "allowedResourceActions": [
+              "microsoft.directory/applications/standard/read"
+            ],
+            "condition": null
+          }
+        ],
+        "inheritsPermissionsFrom": []
+      }
+    }
+  ],
+  "deleted": []
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/identityProtection/policy",
+    "status": 204,
+    "body": {
+      "isUserRiskClearedOnPasswordReset": true
+    }
+  }
+]

@@ -53,7 +53,8 @@
     $findByName = [System.Func[string, string, string[]]] {
         param([string] $type, [string] $name)
         $recipe = $recipeTable[$type]
-        if (-not $recipe -or $recipe.Singleton) { return [string[]]@() }
+        # Cmdlet types: a New- with a name that is taken fails, which the run reports.
+        if (-not $recipe -or $recipe.Singleton -or $recipe.IsCmdlet) { return [string[]]@() }
         $filter = [uri]::EscapeDataString("displayName eq '$($name.Replace("'", "''"))'")
         try {
             $page = & $transport -Method GET -Uri "$($recipe.ApiVersion)/$($recipe.ListPath.TrimStart('/'))?`$filter=$filter&`$select=id,displayName" -OutputType Json | ConvertFrom-Json

@@ -1,0 +1,19 @@
+{
+  "name": "r5-missing-reference",
+  "eval": "R5",
+  "description": "The group the assignments name is gone and not in the backup: the object is blocked, naming the group, and nothing is sent.",
+  "source": "Hand-written, modelled on the feature update profile's live run: the test tenant has no Windows licence for this type.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "intune/windows-update-for-business-driver-update-profile-windows10",
+      "key": "fa4efa4e-0000-4000-8000-000000000101"
+    }
+  ],
+  "apply": true
+}

@@ -1,0 +1,72 @@
+{
+  "type": "intune/device-enrollment-configuration",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/deviceEnrollmentConfigurations",
+  "itemPath": "/deviceManagement/deviceEnrollmentConfigurations/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementServiceConfig.ReadWrite.All",
+    "DeviceManagementConfiguration.ReadWrite.All",
+    "Group.Read.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "version",
+    "priority",
+    "assignments.id",
+    "assignments.source",
+    "assignments.sourceId",
+    "assignments.intent"
+  ],
+  "createOnly": [
+    "deviceEnrollmentConfigurationType"
+  ],
+  "alwaysSend": [
+    "@odata.type"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds",
+    "deviceEnrollmentConfigurationType"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds",
+    "assignments"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "dependsOn": [
+    {
+      "path": "$.assignments[*].target.groupId",
+      "type": "entra/group"
+    },
+    {
+      "path": "$.assignments[*].target.deviceAndAppManagementAssignmentFilterId",
+      "type": "intune/device-and-app-management-assignment-filter",
+      "ignore": [
+        "00000000-0000-0000-0000-000000000000"
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "property": "assignments",
+      "path": "/deviceManagement/deviceEnrollmentConfigurations/{id}/assign",
+      "bodyProperty": "enrollmentConfigurationAssignments"
+    }
+  ],
+  "blockWhen": [
+    {
+      "property": "priority",
+      "value": "0",
+      "reason": "This is a built-in default enrollment configuration (priority 0), which cannot be created or deleted; check it in the Intune admin center."
+    }
+  ],
+  "risk": "medium",
+  "notes": "Custom enrollment configurations (device limit and platform restrictions, Enrollment Status Page, Windows Hello for Business, and the like), with their assignments. The built-in default configurations cannot be created or deleted and are not restored. Priority is not restored: a recreated configuration goes last, so reorder it in the Intune admin center. A deleted configuration is not kept in a recycle bin; it is recreated with a new id. Not tested live: Graph lets only a signed-in Intune or Global Administrator create these, so the app-only eval cannot."
+}

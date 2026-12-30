@@ -1,0 +1,22 @@
+{
+  "type": "entra/role-definition",
+  "apiVersion": "v1.0",
+  "listPath": "/roleManagement/directory/roleDefinitions",
+  "itemPath": "/roleManagement/directory/roleDefinitions/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["RoleManagement.ReadWrite.Directory"],
+  "readOnly": ["id", "templateId", "isBuiltIn", "inheritsPermissionsFrom", "createdDateTime", "modifiedDateTime"],
+  "serverDefaults": ["resourceScopes", "version", "isEnabled", "description", "allowedPrincipalTypes"],
+  "unorderedArrays": ["rolePermissions.allowedResourceActions", "resourceScopes"],
+  "naturalKey": ["displayName"],
+  "blockWhen": [
+    { "property": "isBuiltIn", "value": "true", "reason": "Built-in roles are the same in every tenant and cannot be changed." }
+  ],
+  "risk": "high",
+  "notes": "Custom directory roles only. Role assignments are not restored. There is no recycle bin: a deleted role is recreated with a new id and has to be assigned again.",
+  "eval": {
+    "create": { "displayName": "{name}", "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.", "isEnabled": false, "rolePermissions": [ { "allowedResourceActions": ["microsoft.directory/applications/standard/read"] } ] },
+    "change": { "description": "Changed by Invoke-MtRestoreEval." },
+    "never": [ { "property": "isEnabled", "value": "true", "reason": "An enabled role can be assigned." } ]
+  }
+}

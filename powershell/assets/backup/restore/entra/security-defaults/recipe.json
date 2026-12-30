@@ -1,0 +1,22 @@
+{
+  "type": "entra/security-defaults",
+  "apiVersion": "beta",
+  "listPath": "/policies/identitySecurityDefaultsEnforcementPolicy",
+  "itemPath": "/policies/identitySecurityDefaultsEnforcementPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.SecurityDefaults"
+  ],
+  "readOnly": [
+    "id",
+    "displayName",
+    "description",
+    "controlTypes",
+    "securityDefaultsUpsell"
+  ],
+  "risk": "high",
+  "notes": "Restores whether security defaults are on. Turning them on or off changes how everyone signs in, and Graph refuses to turn them on while Conditional Access policies are enabled, so review the plan before running. Not tested live: the offline scenarios are hand-written."
+}

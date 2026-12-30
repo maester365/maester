@@ -1,0 +1,29 @@
+{
+  "objects": [
+    {
+      "type": "entra/authentication-context-class-reference",
+      "key": "c99",
+      "object": {
+        "id": "c99",
+        "displayName": "Maester restore eval changed",
+        "description": "Contoso restore eval authentication-context-class-reference",
+        "isAvailable": false
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/identity/conditionalAccess/authenticationContextClassReferences/c99$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

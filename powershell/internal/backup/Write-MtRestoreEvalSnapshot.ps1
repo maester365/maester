@@ -46,7 +46,7 @@
         if (-not $entry) { throw "The backup catalogue has no entry for $($group.Name)." }
         $refs = foreach ($o in $group.Group) {
             $node = [string]$o.json | ConvertFrom-Json
-            $name = if ($node.PSObject.Properties['displayName'] -and $node.displayName) { [string]$node.displayName } else { [string]$o.key }
+            $name = if ($node.PSObject.Properties['displayName'] -and $node.displayName) { [string]$node.displayName } elseif ($node.PSObject.Properties['name'] -and $node.name -is [string] -and $node.name) { [string]$node.name } else { [string]$o.key }
             $store.WriteObject($group.Name, [string]$entry.source.apiVersion, [string]$entry.source.path, [string]$o.key, $name,
                 [string]$o.json, [string[]]@($entry.volatile))
         }
