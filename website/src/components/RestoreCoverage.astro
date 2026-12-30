@@ -1,0 +1,456 @@
+---
+// The restore coverage table of docs/backup/restore-coverage.mdx: every Maester Backup catalogue type and sub-object,
+// whether Maester ships a restore recipe for it, and whether an AI agent can restore it. The data is written from the
+// catalogue and the recipes on every build by scripts/restore-coverage.mjs (run by prepare-data.mjs); nothing here
+// is typed by hand.
+//
+// One table holds every row, so the page works and copies without JavaScript. The script turns the product list into
+// tabs (one product at a time) and adds the "All products" view, a filter and a copy button.
+// Written by scripts/restore-coverage.mjs before every dev server and build; not kept in git.
+import coverage from '../data/restore-coverage.json';
+
+type Row = {
+	product: string;
+	type: string;
+	name: string;
+	parent?: string;
+	property?: string;
+	tier: string;
+	source: string | null;
+	backedUp: boolean;
+	recipe: boolean;
+	operations: string[];
+	recipePath: string | null;
+	ai: boolean;
+};
+type Counts = { types: number; subObjects: number; recipes: number; backedUp: number; ai: number };
+type Product = { key: string; name: string; icon?: string; initials?: string; counts: Counts };
+
+const { totals, products, rows } = coverage as unknown as { totals: Counts; products: Product[]; rows: Row[] };
+
+const repo = 'https://github.com/maester365/maester/blob/main/';
+const sourceLabel: Record<string, string> = { graph: 'Microsoft Graph', cmdlet: 'Admin API (PowerShell cmdlet)', rest: 'REST API' };
+const format = (n: number) => n.toLocaleString('en-US');
+const productOf = new Map(products.map((p) => [p.key, p]));
+const first = products[0]?.key ?? '';
+---
+
+<div class="mt-rc not-content" data-mt-rc data-first={first}>
+	<p class="mt-rc__summary">
+		<strong>{format(totals.types)}</strong>{' object types and '}<strong>{format(totals.subObjects)}</strong>{' sub-objects in '}<strong>{products.length}</strong>{' products. '}<strong>{format(totals.recipes)}</strong>{' have a restore recipe; '}<strong>{`all ${format(totals.ai)}`}</strong>{' can be restored with an AI agent.'}
+	</p>
+
+	<div class="mt-rc__bar">
+		<div class="mt-rc__tabs" role="tablist" aria-label="Products">
+			<button type="button" role="tab" class="mt-rc__tab mt-rc__tab--all" data-product="all" aria-selected="true">
+				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3V3m2 2v4h4V5H5m8-2h8v8h-8V3m2 2v4h4V5h-4M3 13h8v8H3v-8m2 2v4h4v-4H5m8-2h8v8h-8v-8m2 2v4h4v-4h-4Z" /></svg>
+				All products
+				<span class="mt-rc__count">{format(totals.types + totals.subObjects)}</span>
+			</button>
+			{
+				products.map((p) => (
+					<button type="button" role="tab" class="mt-rc__tab" data-product={p.key} aria-selected="false">
+						{p.icon ? <img src={p.icon} alt="" width="16" height="16" loading="lazy" /> : <span class="mt-rc__initials">{p.initials}</span>}
+						{p.name}
+						<span class="mt-rc__count">{format(p.counts.types + p.counts.subObjects)}</span>
+					</button>
+				))
+			}
+		</div>
+		<div class="mt-rc__tools">
+			<label class="mt-rc__filter">
+				<span class="sr-only">Filter by name or type</span>
+				<input type="search" placeholder="Filter by name or type" data-mt-rc-filter />
+			</label>
+			<label class="mt-rc__toggle">
+				<input type="checkbox" data-mt-rc-recipes />
+				Only with a recipe
+			</label>
+			<button type="button" class="mt-rc__copy" data-mt-rc-copy title="Copy the rows shown, to paste into Excel or a document">
+				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19 21H8V7h11m0-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2m-3-4H4a2 2 0 0 0-2 2v14h2V3h12V1Z" /></svg>
+				<span data-mt-rc-copy-label>Copy table</span>
+			</button>
+		</div>
+	</div>
+
+	<div class="mt-rc__scroll">
+		<table class="mt-rc__table" data-view="all">
+			<thead>
+				<tr>
+					<th scope="col" class="mt-rc__col-product">Product</th>
+					<th scope="col">Object</th>
+					<th scope="col">Type</th>
+					<th scope="col" class="mt-rc__col-mark" title="Read by Backup-MtTenant in this version of Maester">In backups</th>
+					<th scope="col" class="mt-rc__col-mark" title="Maester ships a restore recipe: it plans and restores the object with no AI">Restore recipe</th>
+					<th scope="col" class="mt-rc__col-mark" title="An AI agent can write a just-in-time restore script from the backup">AI restore</th>
+				</tr>
+			</thead>
+			<tbody>
+				{
+					rows.map((r) => {
+						const p = productOf.get(r.product)!;
+						const search = `${p.name} ${r.parent ?? ''} ${r.name} ${r.type} ${r.property ?? ''}`.toLowerCase();
+						return (
+							<tr
+								class:list={['mt-rc__row', { 'mt-rc__row--sub': r.property }]}
+								data-product={r.product}
+								data-recipe={r.recipe ? '1' : '0'}
+								data-search={search}
+							>
+								<td class="mt-rc__col-product" data-copy={p.name} title={p.name}>
+									<span class="mt-rc__product">
+										{p.icon ? <img src={p.icon} alt="" width="16" height="16" loading="lazy" /> : <span class="mt-rc__initials">{p.initials}</span>}
+										<span class="sr-only">{p.name}</span>
+									</span>
+								</td>
+								<td class="mt-rc__name">
+									{r.property ? (
+										<span class="mt-rc__sub">
+											<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6Z" /></svg>
+											<span class="sr-only">{r.parent}: </span>
+											{r.name}
+										</span>
+									) : (
+										r.name
+									)}
+								</td>
+								<td data-copy={r.property ? `${r.type} › ${r.property}` : r.type}>
+									<code title={r.source ? `Read from ${sourceLabel[r.source] ?? r.source}` : undefined}>{r.property ? `› ${r.property}` : r.type}</code>
+								</td>
+								<td class="mt-rc__col-mark">
+									{r.backedUp ? (
+										<span class="mt-rc__mark mt-rc__mark--yes" title="Backed up">
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9Z" /></svg>
+											<span class="sr-only">Yes</span>
+										</span>
+									) : (
+										<span class="mt-rc__mark mt-rc__mark--no" title="In the catalogue, not read yet">
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg>
+											<span class="sr-only">Not yet</span>
+										</span>
+									)}
+								</td>
+								<td class="mt-rc__col-mark">
+									{r.recipe ? (
+										<a
+											class="mt-rc__mark mt-rc__mark--yes"
+											href={repo + r.recipePath}
+											title={r.operations.length ? `Recipe: ${r.operations.join(', ')}` : 'Restored by the recipe of its object'}
+										>
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9Z" /></svg>
+											<span class="sr-only">Yes</span>
+										</a>
+									) : (
+										<span class="mt-rc__mark mt-rc__mark--no" title="No recipe yet">
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg>
+											<span class="sr-only">No</span>
+										</span>
+									)}
+								</td>
+								<td class="mt-rc__col-mark">
+									{r.ai ? (
+										<span class="mt-rc__mark mt-rc__mark--ai" title="An AI agent can restore it">
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg>
+											<span class="sr-only">Yes</span>
+										</span>
+									) : (
+										<span class="mt-rc__mark mt-rc__mark--no" title="No">
+											<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg>
+											<span class="sr-only">No</span>
+										</span>
+									)}
+								</td>
+							</tr>
+						);
+					})
+				}
+			</tbody>
+		</table>
+	</div>
+	<p class="mt-rc__empty" data-mt-rc-empty hidden>Nothing matches the filter.</p>
+	<p class="mt-rc__legend">
+		<span class="mt-rc__mark mt-rc__mark--yes"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9Z" /></svg></span> Yes
+		<span class="mt-rc__mark mt-rc__mark--ai"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg></span> AI restore
+		<span class="mt-rc__mark mt-rc__mark--no"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg></span> Not yet
+		· A recipe tick links to the recipe; hover it for the operations it supports.
+	</p>
+</div>
+
+<script>
+	function setUp(root: HTMLElement) {
+		const table = root.querySelector('table')!;
+		const rows = [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+		const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+		const filter = root.querySelector<HTMLInputElement>('[data-mt-rc-filter]')!;
+		const onlyRecipes = root.querySelector<HTMLInputElement>('[data-mt-rc-recipes]')!;
+		const empty = root.querySelector<HTMLElement>('[data-mt-rc-empty]')!;
+		const copy = root.querySelector<HTMLButtonElement>('[data-mt-rc-copy]')!;
+		const copyLabel = root.querySelector<HTMLElement>('[data-mt-rc-copy-label]')!;
+
+		const known = new Set(tabs.map((t) => t.dataset.product));
+		const fromUrl = new URLSearchParams(location.search).get('product');
+		let product = fromUrl && known.has(fromUrl) ? fromUrl : root.dataset.first || 'all';
+
+		const visible = () => rows.filter((r) => !r.hidden);
+
+		function apply() {
+			const text = filter.value.trim().toLowerCase();
+			for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.product === product));
+			table.dataset.view = product === 'all' ? 'all' : 'product';
+			for (const row of rows) {
+				row.hidden =
+					(product !== 'all' && row.dataset.product !== product) ||
+					(onlyRecipes.checked && row.dataset.recipe !== '1') ||
+					(text !== '' && !row.dataset.search!.includes(text));
+			}
+			empty.hidden = visible().length > 0;
+		}
+
+		for (const tab of tabs) {
+			tab.addEventListener('click', () => {
+				product = tab.dataset.product!;
+				const url = new URL(location.href);
+				if (product === root.dataset.first) url.searchParams.delete('product');
+				else url.searchParams.set('product', product);
+				history.replaceState(null, '', url);
+				apply();
+			});
+		}
+		filter.addEventListener('input', apply);
+		onlyRecipes.addEventListener('change', apply);
+
+		// Tab-separated, so it pastes into Excel or a table in a document as columns.
+		copy.addEventListener('click', async () => {
+			const cell = (td: HTMLElement) => (td.dataset.copy ?? td.textContent ?? '').replace(/\s+/g, ' ').trim();
+			const header = [...table.querySelectorAll<HTMLElement>('thead th')].map(cell);
+			const lines = [header.join('\t')];
+			for (const row of visible()) {
+				const cells = [...row.cells].map((td) => cell(td as HTMLElement));
+				lines.push(cells.join('\t'));
+			}
+			try {
+				await navigator.clipboard.writeText(lines.join('\n'));
+				copyLabel.textContent = `Copied ${lines.length - 1} rows`;
+			} catch {
+				copyLabel.textContent = 'Could not copy';
+			}
+			setTimeout(() => (copyLabel.textContent = 'Copy table'), 2000);
+		});
+
+		apply();
+	}
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-mt-rc]')) setUp(root);
+</script>
+
+<style>
+	/* The table needs more room than a page of text: this style is only on pages that show it. */
+	:global(:root) {
+		--sl-content-width: 64rem;
+	}
+	.mt-rc {
+		--rc-yes: #15803d;
+		--rc-ai: #7c3aed;
+		--rc-no: var(--sl-color-gray-4);
+		margin-top: 1.5rem;
+	}
+	:global(:root[data-theme='dark']) .mt-rc {
+		--rc-yes: #4ade80;
+		--rc-ai: #a78bfa;
+	}
+	.mt-rc__summary {
+		margin: 0 0 1rem;
+	}
+	.mt-rc__bar {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin: 0 0 0.75rem;
+	}
+	.mt-rc__tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+	}
+	.mt-rc__tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.3rem 0.65rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		cursor: pointer;
+	}
+	.mt-rc__tab:hover {
+		border-color: var(--sl-color-gray-3);
+		color: var(--sl-color-white);
+	}
+	.mt-rc__tab[aria-selected='true'] {
+		border-color: var(--sl-color-accent);
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-white);
+	}
+	.mt-rc__tab--all {
+		font-weight: 600;
+	}
+	.mt-rc__count {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		font-variant-numeric: tabular-nums;
+	}
+	.mt-rc__initials {
+		display: inline-grid;
+		place-items: center;
+		width: 16px;
+		height: 16px;
+		border-radius: 3px;
+		background: var(--sl-color-gray-5);
+		font-size: 0.55rem;
+		font-weight: 700;
+		color: var(--sl-color-white);
+	}
+	.mt-rc__tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.mt-rc__filter input {
+		min-width: 16rem;
+		padding: 0.35rem 0.6rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.375rem;
+		background: var(--sl-color-black);
+		color: var(--sl-color-white);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+	}
+	.mt-rc__toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+	.mt-rc__copy {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		margin-left: auto;
+		padding: 0.35rem 0.7rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.375rem;
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		cursor: pointer;
+	}
+	.mt-rc__copy:hover {
+		color: var(--sl-color-white);
+		border-color: var(--sl-color-gray-3);
+	}
+	.mt-rc__scroll {
+		overflow-x: auto;
+	}
+	.mt-rc__summary strong {
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	.mt-rc__table {
+		width: 100%;
+		margin: 0;
+		border-collapse: collapse;
+		font-size: var(--sl-text-sm);
+	}
+	.mt-rc__table th {
+		text-align: left;
+		font-weight: 600;
+		color: var(--sl-color-white);
+		border-bottom: 1px solid var(--sl-color-gray-5);
+	}
+	.mt-rc__table td {
+		border-bottom: 1px solid var(--sl-color-hairline);
+	}
+	.mt-rc__table tbody tr:hover {
+		background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+	}
+	.mt-rc__table code {
+		padding: 0.1rem 0.3rem;
+		border-radius: 0.25rem;
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-2);
+	}
+	.mt-rc__table th {
+		white-space: nowrap;
+	}
+	.mt-rc__table th,
+	.mt-rc__table td {
+		padding: 0.3rem 0.6rem;
+		vertical-align: middle;
+		line-height: 1.35;
+	}
+	.mt-rc__table code {
+		font-size: 0.75rem;
+		white-space: nowrap;
+	}
+	.mt-rc__table[data-view='product'] .mt-rc__col-product {
+		display: none;
+	}
+	.mt-rc__product {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		white-space: nowrap;
+	}
+	.mt-rc__row--sub .mt-rc__name {
+		padding-left: 1.5rem;
+		color: var(--sl-color-gray-2);
+	}
+	.mt-rc__sub {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+	}
+	.mt-rc__sub svg {
+		color: var(--sl-color-gray-4);
+	}
+	.mt-rc__table .mt-rc__col-mark {
+		text-align: center;
+		width: 1%;
+		white-space: nowrap;
+	}
+	.mt-rc__mark {
+		display: inline-flex;
+		vertical-align: middle;
+	}
+	.mt-rc__mark--yes {
+		color: var(--rc-yes);
+	}
+	.mt-rc__mark--ai {
+		color: var(--rc-ai);
+	}
+	.mt-rc__mark--no {
+		color: var(--rc-no);
+	}
+	.mt-rc__legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	.mt-rc__legend .mt-rc__mark + .mt-rc__mark,
+	.mt-rc__legend .mt-rc__mark:not(:first-child) {
+		margin-left: 0.6rem;
+	}
+	.mt-rc__empty {
+		color: var(--sl-color-gray-3);
+	}
+</style>

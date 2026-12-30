@@ -1,8 +1,8 @@
 // Generates the data the site is built from, which is not kept in git: the test catalog (src/data/test-catalog.json),
 // the community packs listed on packs.maester.cloud (src/data/community-packs.json), the checks each release shipped
 // (src/data/catalog-history.json), the command reference (docs/commands/*.mdx), the contributor credits
-// (src/data/contributors.json) and the sponsors (src/data/sponsors.json, public/readme/sponsors*.svg). Runs before
-// `npm run dev` and `npm run build`.
+// (src/data/contributors.json), the sponsors (src/data/sponsors.json, public/readme/sponsors*.svg) and the restore
+// coverage table (src/data/restore-coverage.json). Runs before `npm run dev` and `npm run build`.
 //
 // Each file is generated only when it is missing, so a second `npm run dev` starts at once; `npm run refresh-data`
 // (--refresh) regenerates them all, for example after changing a test or a command's help. The catalog and the
@@ -31,6 +31,10 @@ function run(label, command, args, cwd, cleanUp) {
 }
 
 const pwsh = (script, ...args) => ['-NoProfile', '-NonInteractive', '-File', script, ...args];
+
+// The restore coverage table, from the backup catalogue and the restore recipes. Written on every run, not only when
+// missing: it takes a moment and needs nothing installed, so the page never shows a stale list of recipes.
+run('Write the restore coverage table', process.execPath, ['scripts/restore-coverage.mjs'], websiteRoot);
 
 if (missing('src/data/test-catalog.json')) {
 	run('Export the test catalog', 'pwsh', pwsh('build/docs/Export-MtTestCatalogForDocs.ps1', '-OutputPath', at('src/data/test-catalog.json')), repoRoot);

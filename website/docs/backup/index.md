@@ -17,6 +17,15 @@ methods, Intune profiles, Global Secure Access rules and much more) and writes i
 is a **snapshot**. Snapshots are cheap: an object that has not changed since the last run is not stored again. When
 something breaks, or someone changes a policy they should not have, you can see exactly what changed and when.
 
+:::tip[A different approach to restore]
+Maester's focus is security, so the primary purpose of Maester Backup is to take snapshots of your tenant's
+configuration, so it is easy to go back and review what changed. Restore has always been the hard part of
+configuration backup. We believe that with AI and Maester's skills, an AI agent can write a just-in-time script that
+restores exactly the objects you need back, from the backup and the write API Maester records for each type. For the
+types people restore most, Maester also ships tested restore recipes that need no AI. See
+[what can be restored](./restore-coverage.mdx) for every object, by product.
+:::
+
 :::note[Preview]
 Maester Backup is new and only in the [preview](../preview.md). The commands and the store format may still change
 before it reaches a stable release.
@@ -33,7 +42,8 @@ before it reaches a stable release.
 - **No wholesale restore.** Maester will never push a whole snapshot back over your tenant. A tenant changes
   between a backup and the day you need it, and replaying everything would undo good changes along with the bad.
   Restores are small and targeted instead: you pick what to put back, review a plan of exactly what will change,
-  and Maester writes only that and reads it back. See [Restoring from a backup](./restore.md).
+  and Maester writes only that and reads it back, with a restore recipe or with a script an AI agent writes for you.
+  See [Restoring from a backup](./restore.md) and [what can be restored](./restore-coverage.mdx).
 
 ## What it covers today
 
