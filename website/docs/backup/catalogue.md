@@ -152,9 +152,10 @@ in a type's `restore.docs`, without a language in the URL (`https://learn.micros
 - **A cmdlet entry is enabled only after it was read on a tenant.** Name it in `EnabledCmdletTypes` in the overrides
   file once its cmdlet answered over REST (Exchange Online and Security & Compliance through the admin API, Teams
   through the configuration API, whose answer must match the MicrosoftTeams module's; add the Teams cmdlet to
-  `Get-MtTeamsConfigurationType` too). Leave out a cmdlet that needs a parameter to list anything, or that returns one
-  object per mailbox or user. SharePoint cmdlet entries and REST entries stay disabled until the shared REST transport
-  can run them. The schema enforces it.
+  `Get-MtTeamsConfigurationType` too; SharePoint through the SharePoint admin REST API, once `Get-MtSpoRestPath` names
+  the cmdlet's REST path). Leave out a cmdlet that needs a parameter to list anything, or that returns one object per
+  mailbox or user. Other REST entries stay disabled until the shared REST transport can run them. The schema and
+  `BackupCatalogue.Tests.ps1` enforce it.
 
 ## The fields of an entry
 

@@ -312,7 +312,11 @@ namespace Maester.Engine.Backup.Restore
                 if (step.Action == MtRestoreAction.Create && newKey == null)
                 {
                     // A cmdlet's New- answers with nothing over REST: the new object's key is the name it was given.
-                    newKey = recipe.IsCmdlet ? NameSent(recipe, request.Body) : ReadId(response.Body);
+                    // A cmdlet object is keyed by its name, unless the recipe names it by another parameter (a SharePoint
+                    // site design's Id), which the New- answer holds.
+                    newKey = !recipe.IsCmdlet ? ReadId(response.Body)
+                        : string.Equals(recipe.IdentityParameter, recipe.NameParameter, StringComparison.Ordinal) || recipe.IdentityParameter == "Identity" ? NameSent(recipe, request.Body)
+                        : ReadCmdletRow(response.Body, recipe.IdentityParameter);
                     if (!KeyOk(step.Type, newKey))
                     {
                         Fail(step, r, "The create succeeded but its response holds no id, so later steps cannot refer to it.", request.Method + " " + path, response.Status, response.Body);
@@ -462,6 +466,10 @@ namespace Maester.Engine.Backup.Restore
                     return "The plan holds a " + path + " request for another object than the one " + step.Type + " " + step.Key + " creates. Make a new plan with New-MtRestorePlan.";
                 }
             }
+            if (recipe.IsCmdlet && !CmdletParametersAllowed(recipe, request))
+            {
+                return "The plan holds a " + path + " request with a parameter the recipe for " + step.Type + " never writes. Make a new plan with New-MtRestorePlan.";
+            }
             if (recipe.IsCmdlet && step.Action == MtRestoreAction.Update && !recipe.Singleton && !CmdletTargets(recipe, step, request))
             {
                 return "The plan holds a " + path + " request for another object than " + step.Type + " " + step.Key + ". Make a new plan with New-MtRestorePlan.";
@@ -471,6 +479,41 @@ namespace Maester.Engine.Backup.Restore
                 if (m == method && Matches(template, path)) return null;
             }
             return "The plan holds a request that the recipe for " + step.Type + " does not make (" + method + " " + path + "). Make a new plan with New-MtRestorePlan.";
+        }
+
+        // The named property of the first row a cmdlet answered with ({"value":[row]}), or null.
+        private static string ReadCmdletRow(string body, string property)
+        {
+            try
+            {
+                var rows = string.IsNullOrEmpty(body) ? null : (JsonNode.Parse(body) as JsonObject)?["value"] as JsonArray;
+                if (rows == null || rows.Count == 0) return null;
+                return rows[0]?[property] is JsonValue v && v.TryGetValue(out string s) && !string.IsNullOrEmpty(s) ? s : null;
+            }
+            catch (System.Text.Json.JsonException) { return null; }
+        }
+
+        // A cmdlet request may only carry the recipe's writable properties, its identity and name, and the state's create
+        // parameter: a hand-edited plan cannot write a setting the recipe leaves out (a SharePoint IP allow list).
+        private static bool CmdletParametersAllowed(MtRestoreRecipe recipe, MtRestoreRequest request)
+        {
+            JsonObject body;
+            try { body = string.IsNullOrEmpty(request.Body) ? null : JsonNode.Parse(request.Body) as JsonObject; }
+            catch (System.Text.Json.JsonException) { return false; }
+            if (body == null) return string.IsNullOrEmpty(request.Body);
+            try
+            {
+                foreach (var p in body)
+                {
+                    if (Array.IndexOf(recipe.Writable, p.Key) >= 0) continue;
+                    if (string.Equals(p.Key, recipe.IdentityParameter, StringComparison.Ordinal) || string.Equals(p.Key, recipe.NameParameter, StringComparison.Ordinal)) continue;
+                    if (recipe.State != null && string.Equals(p.Key, recipe.State.CreateParameter, StringComparison.Ordinal)) continue;
+                    return false;
+                }
+            }
+            // A body that names one parameter twice is refused like any other the recipe never writes.
+            catch (ArgumentException) { return false; }
+            return true;
         }
 
         // A cmdlet update must name the step's own object in its identity parameter.

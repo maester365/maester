@@ -1,0 +1,16 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/sharepoint/Set-PnPTenantTheme",
+    "status": 400,
+    "body": {
+      "Palette": {
+        "neutralPrimary": "#323130",
+        "themePrimary": "#0078d4",
+        "white": "#ffffff"
+      },
+      "IsInverted": false,
+      "Name": "Contoso restore eval theme"
+    }
+  }
+]

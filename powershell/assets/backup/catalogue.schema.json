@@ -54,7 +54,7 @@
         "notes": { "type": "string" }
       }
     },
-    "enabled": { "description": "false: catalogued but not collected yet. A cmdlet entry is collected over REST (Exchange Online, Security & Compliance, Teams); SharePoint cmdlet entries and REST entries are not collected yet. A directory-tier entry that is enabled is collected only when the run asks for it (-All, or -Type with its category or type).", "type": "boolean" },
+    "enabled": { "description": "false: catalogued but not collected yet. A cmdlet entry is collected over REST (Exchange Online, Security & Compliance, Teams, and the SharePoint cmdlets Get-MtSpoRestPath knows a REST form for); other REST entries are not collected yet. A directory-tier entry that is enabled is collected only when the run asks for it (-All, or -Type with its category or type).", "type": "boolean" },
     "m365dsc": { "description": "The Microsoft365DSC resources the entry covers.", "$ref": "#/$defs/uniqueStrings" },
     "learnedFrom": {
       "type": "array",
@@ -69,7 +69,7 @@
       "then": { "properties": { "enabled": { "const": false } } }
     },
     {
-      "if": { "properties": { "source": { "properties": { "kind": { "const": "cmdlet" }, "endpoint": { "enum": ["sharepoint", "places"] } } } } },
+      "if": { "properties": { "source": { "properties": { "kind": { "const": "cmdlet" }, "endpoint": { "enum": ["places"] } } } } },
       "then": { "properties": { "enabled": { "const": false } } }
     },
     {

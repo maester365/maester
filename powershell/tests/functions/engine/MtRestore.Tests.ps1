@@ -475,6 +475,18 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         $t.Sent | Should -BeNullOrEmpty
     }
 
+    It 'refuses a cmdlet parameter the recipe never writes' {
+        $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"sharepoint/tenant","kind":"cmdlet","endpoint":"sharepoint","commands":{"get":"Get-PnPTenant","update":"Set-PnPTenant"},"singleton":true,"operations":["update"],"writable":["SharingCapability"]}')
+        $check = [Maester.Engine.Backup.Restore.MtRestoreRunner].GetMethod('CmdletParametersAllowed', [System.Reflection.BindingFlags]'NonPublic, Static')
+        $request = [Maester.Engine.Backup.Restore.MtRestoreRequest]::new()
+        $request.Body = '{"SharingCapability":1}'
+        $check.Invoke($null, @($recipe, $request)) | Should -BeTrue
+        $request.Body = '{"SharingCapability":1,"IPAddressAllowList":"203.0.113.0/24"}'
+        $check.Invoke($null, @($recipe, $request)) | Should -BeFalse
+        $request.Body = '{"SharingCapability":1,"SharingCapability":2}'
+        $check.Invoke($null, @($recipe, $request)) | Should -BeFalse
+    }
+
     It 'refuses an id segment that decodes to a dot segment' {
         $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
         Set-Live -Tenant $t -Type $script:ca -Key $script:caKey -Object (Get-CaPolicy -State 'enabled')

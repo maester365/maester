@@ -1,0 +1,12 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/sharepoint/Set-PnPSiteDesign",
+    "status": 204,
+    "body": {
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Id": "fa4efa4e-0000-4000-8000-000000000101",
+      "IsDefault": false
+    }
+  }
+]

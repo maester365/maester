@@ -683,7 +683,22 @@ namespace Maester.Engine.Backup.Restore
             catch (System.Text.Json.JsonException) { parameters = null; }
             if (parameters == null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("BadRequest", "The parameters are not a JSON object.") };
             string verb = m.Groups["verb"].Value.ToUpperInvariant();
-            string identity = parameters[store.Type.IdentityParameter ?? "Identity"] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs : null;
+            if (store.Type.Singleton)
+            {
+                // One object per tenant (SharePoint tenant settings): Get- reads it and Set- changes it, with no identity.
+                if (store.Singleton == null) return NotFound(path);
+                switch (verb)
+                {
+                    case "GET": return Ok(new JsonObject { ["value"] = new JsonArray(store.Singleton.DeepClone()) });
+                    case "SET":
+                        foreach (var p in parameters) store.Singleton[p.Key] = p.Value?.DeepClone();
+                        return NoContent();
+                    default: return MethodNotAllowed("CMDLET " + verb, path);
+                }
+            }
+            // A read names the object with -Identity; a write with the recipe's identity parameter (a SharePoint theme's -Name).
+            string identity = parameters[store.Type.IdentityParameter ?? "Identity"] is JsonValue iv && iv.TryGetValue(out string ivs) ? ivs
+                : verb == "GET" && parameters["Identity"] is JsonValue gv && gv.TryGetValue(out string gvs) ? gvs : null;
             string found = identity == null ? null : FindCmdletKey(store, identity);
             switch (verb)
             {

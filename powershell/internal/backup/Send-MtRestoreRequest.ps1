@@ -45,7 +45,7 @@
 
     if ($Method -eq 'CMDLET') {
         # Exchange Online and Security & Compliance: the path names the endpoint and the cmdlet, the body its parameters.
-        if ($Path -notmatch '^/(?<endpoint>exchange|compliance|teams)/(?<command>[A-Za-z]+-[A-Za-z0-9]+)$') { throw "A cmdlet request needs a path /exchange/<cmdlet>, /compliance/<cmdlet> or /teams/<cmdlet>, not $Path." }
+        if ($Path -notmatch '^/(?<endpoint>exchange|compliance|teams|sharepoint)/(?<command>[A-Za-z]+-[A-Za-z0-9]+)$') { throw "A cmdlet request needs a path /exchange/<cmdlet>, /compliance/<cmdlet>, /teams/<cmdlet> or /sharepoint/<cmdlet>, not $Path." }
         $response = Invoke-MtRestoreCommand -Endpoint $Matches.endpoint -Command $Matches.command -Parameters $Body
         if ($null -ne $script:MtRestoreEvalTranscript) {
             $script:MtRestoreEvalTranscript.Add([pscustomobject]@{

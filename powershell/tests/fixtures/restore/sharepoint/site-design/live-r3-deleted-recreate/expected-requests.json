@@ -1,0 +1,14 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/sharepoint/New-PnPSiteDesign",
+    "status": 200,
+    "body": {
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "IsDefault": false,
+      "SiteScriptIds": [],
+      "Title": "Contoso restore eval site-design",
+      "WebTemplate": "64"
+    }
+  }
+]

@@ -42,7 +42,7 @@
     $recipes = Get-MtRestoreRecipe -RecipePath $RecipePath
     $emulator = [Maester.Engine.Backup.Restore.MtGraphEmulator]::new()
     foreach ($entry in @(Get-MtBackupCatalogue)) {
-        if ($entry.source.kind -eq 'cmdlet' -and $entry.source.endpoint -in 'exchange', 'compliance', 'teams' -and $entry.source.command -match '^Get-(?<noun>[A-Za-z0-9]+)$') {
+        if ($entry.source.kind -eq 'cmdlet' -and $entry.source.endpoint -in 'exchange', 'compliance', 'teams', 'sharepoint' -and $entry.source.command -match '^Get-(?<noun>[A-Za-z0-9]+)$') {
             # Exchange and Security & Compliance types: their cmdlets are answered at CMDLET /<endpoint>/<verb>-<noun>.
             $type = [Maester.Engine.Backup.Restore.MtGraphEmulatorType]::new()
             $type.Type = [string]$entry.type
@@ -54,6 +54,7 @@
             if ($entry.name) { $type.NameProperty = [string]$entry.name }
             $type.Writable = $recipes.ContainsKey($type.Type)
             if ($type.Writable -and $recipes[$type.Type].State) { $type.State = $recipes[$type.Type].State }
+            if ($type.Writable -and $recipes[$type.Type].IdentityParameter) { $type.IdentityParameter = [string]$recipes[$type.Type].IdentityParameter }
             $emulator.AddType($type)
             continue
         }

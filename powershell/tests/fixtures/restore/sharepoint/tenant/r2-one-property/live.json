@@ -1,0 +1,43 @@
+{
+  "objects": [
+    {
+      "type": "sharepoint/tenant",
+      "key": "",
+      "object": {
+        "SharingCapability": 2,
+        "ODBSharingCapability": 1,
+        "CoreSharingCapability": 1,
+        "SharingDomainRestrictionMode": 0,
+        "SharingAllowedDomainList": "",
+        "SharingBlockedDomainList": "",
+        "DefaultSharingLinkType": 1,
+        "DefaultLinkPermission": 1,
+        "FileAnonymousLinkType": 2,
+        "FolderAnonymousLinkType": 2,
+        "RequireAnonymousLinksExpireInDays": -1,
+        "ExternalUserExpirationRequired": false,
+        "ExternalUserExpireInDays": 60,
+        "PreventExternalUsersFromResharing": false,
+        "ShowEveryoneClaim": false,
+        "ShowAllUsersClaim": false,
+        "HideSyncButtonOnODB": false,
+        "IsLoopEnabled": true,
+        "DisabledWebPartIds": null,
+        "WhoCanShareAllowListInTenantByGroupId": [
+          "fa4efa4e-0000-4000-8000-00000000a001",
+          "fa4efa4e-0000-4000-8000-00000000a002"
+        ],
+        "IPAddressEnforcement": false,
+        "IPAddressAllowList": "",
+        "ConditionalAccessPolicy": 0,
+        "LegacyAuthProtocolsEnabled": true,
+        "StorageQuota": 1048576,
+        "StorageQuotaAllocated": 0,
+        "RootSiteUrl": "https://contoso.sharepoint.example/",
+        "IsMultiGeo": false
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": []
+}

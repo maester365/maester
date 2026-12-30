@@ -18,7 +18,16 @@
     "WhenChanged",
     "WhenChangedUTC",
     "WhenCreated",
-    "WhenCreatedUTC"
+    "WhenCreatedUTC",
+    "StorageQuota",
+    "StorageQuotaAllocated",
+    "ResourceQuota",
+    "ResourceQuotaAllocated",
+    "ArchivedFileStorageUsageMB",
+    "BonusStorageQuotaMB",
+    "UnlicensedOneDriveForBusinessTenantMetricsData",
+    "StreamLaunchConfigLastUpdated",
+    "StreamLaunchConfigUpdateCount"
   ],
   "redact": [],
   "references": [],
@@ -33,7 +42,7 @@
     },
     "notes": ""
   },
-  "enabled": false,
+  "enabled": true,
   "m365dsc": [
     "ODSettings",
     "SPOAccessControlSettings",
