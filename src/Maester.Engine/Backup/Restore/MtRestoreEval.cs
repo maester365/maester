@@ -50,6 +50,13 @@ namespace Maester.Engine.Backup.Restore
         public MtRestoreEvalCollection Collection { get; set; }
 
         /// <summary>
+        /// The catalogue type of an object the test object belongs to (an Exchange rule's policy). The eval first creates a
+        /// test object of that type with its own recipe's eval, and <c>{parent}</c> in the create and change bodies becomes
+        /// its key (its name, for a cmdlet type). It is removed after the test object.
+        /// </summary>
+        public string Parent { get; set; }
+
+        /// <summary>
         /// Values the test object must never hold, such as a Conditional Access policy's <c>state</c> of
         /// <c>enabled</c>. The recipe is refused when its create or change body holds one, and the eval refuses to send
         /// any request whose body holds one.
@@ -70,7 +77,13 @@ namespace Maester.Engine.Backup.Restore
             if (maxLength <= 0 || name.Length <= maxLength) return name;
             int keep = maxLength - Prefix.Length - 1 - (runId ?? string.Empty).Length;
             if (keep < 1) throw new ArgumentException("A name of " + maxLength + " characters cannot hold the prefix and the run id.", nameof(maxLength));
-            return Prefix + leaf.Substring(0, keep).TrimEnd('-') + "-" + runId;
+            // Two leaves that start alike (hosted-content-filter-policy and -rule) must not shorten to the same name: the
+            // shortened leaf ends with a few characters of a hash of the whole leaf.
+            if (keep < 6) return Prefix + leaf.Substring(0, keep).TrimEnd('-') + "-" + runId;
+            uint h = 2166136261;
+            foreach (char ch in leaf) { h ^= ch; h *= 16777619; }
+            string tag = (h % 0x10000).ToString("x4", System.Globalization.CultureInfo.InvariantCulture);
+            return Prefix + leaf.Substring(0, keep - 5).TrimEnd('-') + "-" + tag + "-" + runId;
         }
 
         /// <summary>The most characters the test object's name may have (0: no limit), for services with short names.</summary>
@@ -129,6 +142,10 @@ namespace Maester.Engine.Backup.Restore
                 throw new FormatException(type + ": eval.create." + NameProperty + " must start with {name}, so the eval can find and remove its own objects.");
             }
             if (Change == null || Change.Count == 0) throw new FormatException(type + ": eval.change is empty.");
+            if (!string.IsNullOrWhiteSpace(Parent) && (Parent.IndexOf('/') <= 0 || string.Equals(Parent, type, StringComparison.Ordinal)))
+            {
+                throw new FormatException(type + ": eval.parent must name another catalogue type, such as exchange/hosted-content-filter-policy.");
+            }
             if (Change.TryGetPropertyValue(NameProperty, out var cn) &&
                 !(cn is JsonValue cv && cv.TryGetValue<string>(out string changed) && changed.StartsWith("{name}", StringComparison.Ordinal)))
             {

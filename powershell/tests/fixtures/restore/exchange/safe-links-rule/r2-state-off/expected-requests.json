@@ -1,0 +1,10 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Disable-SafeLinksRule",
+    "status": 204,
+    "body": {
+      "Identity": "Contoso restore eval safe-links-rule"
+    }
+  }
+]

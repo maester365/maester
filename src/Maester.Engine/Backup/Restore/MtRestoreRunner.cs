@@ -420,6 +420,11 @@ namespace Maester.Engine.Backup.Restore
             {
                 case MtRestoreAction.Update:
                     allowed.Add((recipe.UpdateMethod, recipe.ItemPath));
+                    if (recipe.State != null)
+                    {
+                        allowed.Add(("CMDLET", recipe.StatePath(true)));
+                        allowed.Add(("CMDLET", recipe.StatePath(false)));
+                    }
                     break;
                 case MtRestoreAction.Create:
                     allowed.Add((recipe.CreateMethod, recipe.ListPath));

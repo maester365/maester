@@ -1,0 +1,51 @@
+{
+  "type": "exchange/safe-attachment-rule",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-SafeAttachmentRule",
+    "update": "Set-SafeAttachmentRule",
+    "create": "New-SafeAttachmentRule",
+    "remove": "Remove-SafeAttachmentRule"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "SafeAttachmentPolicy", "Priority", "Comments",
+    "RecipientDomainIs", "SentTo", "SentToMemberOf",
+    "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"
+  ],
+  "state": {
+    "property": "State",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable-SafeAttachmentRule",
+    "disable": "Disable-SafeAttachmentRule",
+    "createParameter": "Enabled"
+  },
+  "unorderedArrays": ["RecipientDomainIs", "SentTo", "SentToMemberOf", "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"],
+  "dependsOn": [
+    { "path": "$.SafeAttachmentPolicy", "type": "exchange/safe-attachment-policy" }
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Restores the Safe Attachments rule's policy, priority, recipient conditions and exceptions, and whether it is on (Enable-/Disable-SafeAttachmentRule; a recreated rule is created on or off with -Enabled). The policy it applies must exist, or be restored first. Recipients and groups are written as the backup names them.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "parent": "exchange/safe-attachment-policy",
+    "create": {
+      "Name": "{name}",
+      "SafeAttachmentPolicy": "{parent}",
+      "RecipientDomainIs": ["{nickname}.example"],
+      "Enabled": false,
+      "Comments": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comments": "Changed by Invoke-MtRestoreEval."
+    },
+    "never": [
+      { "property": "Enabled", "value": "true", "reason": "A test rule is never turned on." }
+    ]
+  }
+}

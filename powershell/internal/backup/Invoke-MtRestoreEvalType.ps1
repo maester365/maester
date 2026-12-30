@@ -57,6 +57,8 @@
     $created = [System.Collections.Generic.List[string]]::new()
     $users = [System.Collections.Generic.List[string]]::new()
     $groups = [System.Collections.Generic.List[string]]::new()
+    $parents = [System.Collections.Generic.List[string]]::new()
+    $parentObjects = [System.Collections.Generic.List[object]]::new()
     $collection = $null
     $collectionItem = $null
     $started = [datetime]::UtcNow
@@ -123,7 +125,7 @@
         $sent = @($script:MtRestoreEvalTranscript | Select-Object -Skip $from)
         $captures.Add([pscustomobject]@{
                 Name = $Scenario; Eval = $EvalId; Description = $Description; Key = $key; Backup = $backupJson
-                Live = $LiveState; Rows = $rows; Results = $results; Writes = $sent; Users = @($users); Groups = @($groups)
+                Live = $LiveState; Rows = $rows; Results = $results; Writes = $sent; Users = @($users); Groups = @($groups); Parents = @($parentObjects)
             })
         return [pscustomobject]@{ Rows = $rows; Results = $results }
     }
@@ -176,9 +178,31 @@
             $collectionItem = $eval.Collection.RenderItem($groups[0])
         }
 
+        # The test object's parent (an Exchange rule's policy): a test object of that type, made with its own recipe's eval.
+        $parentRef = $null
+        if ($eval.Parent) {
+            $parentRecipe = (Get-MtRestoreRecipe)[[string]$eval.Parent]
+            if (-not $parentRecipe -or -not $parentRecipe.Eval) { throw "eval.parent names $($eval.Parent), which has no recipe with an eval to create a test object." }
+            $parentName = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor([string]$eval.Parent, $RunId, $parentRecipe.Eval.NameLength)
+            $parentResponse = Send-MtRestoreRequest -Method $parentRecipe.CreateMethod -Path $parentRecipe.ListPath -Body $parentRecipe.Eval.RenderCreate($parentName) -ApiVersion ([string]$parentRecipe.ApiVersion)
+            if ($parentResponse.Status -lt 200 -or $parentResponse.Status -ge 300) { throw "Could not create the test parent $($eval.Parent): the service answered $($parentResponse.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($parentResponse.Body))" }
+            $parentRef = if ($parentRecipe.IsCmdlet) { $parentName } else { [string]($parentResponse.Body | ConvertFrom-Json).id }
+            $parents.Add($parentRef)
+            # Read it back (the service can take a moment), so the mock data holds the object the test object depends on.
+            $parentEntry = Get-MtBackupCatalogue -Type ([string]$eval.Parent)
+            $parentJson = $null
+            $until = [datetime]::UtcNow.AddSeconds($VerifySeconds)
+            do {
+                $parentJson = Read-MtRestoreLiveObject -Entry $parentEntry -Key $parentRef
+                if (-not $parentJson) { Start-Sleep -Seconds 2 }
+            } while (-not $parentJson -and [datetime]::UtcNow -lt $until)
+            if ($parentJson) { $parentObjects.Add([pscustomobject]@{ Type = [string]$eval.Parent; Key = $parentRef; Json = $parentJson }) }
+        }
+        $renderCreate = { param($n) $text = $eval.RenderCreate($n); if ($parentRef) { $text.Replace('{parent}', $parentRef) } else { $text } }
+
         # The test object, and the user it holds as a child. A cmdlet recipe creates it with its New- cmdlet, and its key
         # is the catalogue's key property (Identity) of the row New- returns.
-        $response = Send-MtRestoreRequest -Method $recipe.CreateMethod -Path $recipe.ListPath -Body $eval.RenderCreate($name) -ApiVersion $api
+        $response = Send-MtRestoreRequest -Method $recipe.CreateMethod -Path $recipe.ListPath -Body (& $renderCreate $name) -ApiVersion $api
         if ($response.Status -lt 200 -or $response.Status -ge 300) { throw "Could not create the test object: the service answered $($response.Status) $([Maester.Engine.Backup.Restore.MtRestoreRunner]::ErrorMessage($response.Body))" }
         $key = if ($recipe.IsCmdlet) {
             # New- answers with nothing over REST: the new object's Identity is the name it was given.
@@ -227,6 +251,7 @@
 
         # L1: change a property and restore it.
         $changeBody = $eval.RenderChange($name)
+        if ($parentRef) { $changeBody = $changeBody.Replace('{parent}', $parentRef) }
         if ($recipe.IsCmdlet) {
             $changeNode = [System.Text.Json.Nodes.JsonNode]::Parse($changeBody)
             $changeNode[$recipe.IdentityParameter] = $key
@@ -381,6 +406,13 @@
                     } catch {
                         if (-not (Get-MtBackupGraphError -ErrorRecord $_).NotFound) { $cleanup.Add("Could not check the recycle bin for $k`: $($_.Exception.Message)") }
                     }
+                }
+            }
+            foreach ($p in @($parents | Where-Object { $_ })) {
+                try {
+                    foreach ($problem in @(Remove-MtRestoreEvalObject -Recipe $parentRecipe -Key $p -Confirm:$false)) { $cleanup.Add("Test parent: $problem") }
+                } catch {
+                    $cleanup.Add("Could not remove the test parent $p`: $($_.Exception.Message)")
                 }
             }
             foreach ($g in @($groups | Where-Object { $_ })) {

@@ -53,6 +53,7 @@
             if ($entry.key) { $type.KeyProperty = [string]$entry.key }
             if ($entry.name) { $type.NameProperty = [string]$entry.name }
             $type.Writable = $recipes.ContainsKey($type.Type)
+            if ($type.Writable -and $recipes[$type.Type].State) { $type.State = $recipes[$type.Type].State }
             $emulator.AddType($type)
             continue
         }

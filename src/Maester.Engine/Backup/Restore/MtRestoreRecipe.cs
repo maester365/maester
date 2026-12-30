@@ -98,6 +98,31 @@ namespace Maester.Engine.Backup.Restore
     }
 
     /// <summary>A value that is never sent in a write (the service refuses it), with why.</summary>
+    /// <summary>
+    /// For kind cmdlet: an on/off state the update cmdlet cannot set, written with its own cmdlets instead (an Exchange
+    /// rule's State, set with Enable-/Disable-HostedContentFilterRule, or with -Enabled when the rule is created).
+    /// </summary>
+    public sealed class MtRestoreState
+    {
+        /// <summary>The property the get cmdlet returns the state in. Default State.</summary>
+        public string Property { get; set; } = "State";
+
+        /// <summary>The value meaning on. Default Enabled.</summary>
+        public string Enabled { get; set; } = "Enabled";
+
+        /// <summary>The value meaning off. Default Disabled.</summary>
+        public string Disabled { get; set; } = "Disabled";
+
+        /// <summary>The cmdlet that turns it on, such as Enable-HostedContentFilterRule.</summary>
+        public string Enable { get; set; }
+
+        /// <summary>The cmdlet that turns it off, such as Disable-HostedContentFilterRule.</summary>
+        public string Disable { get; set; }
+
+        /// <summary>The create cmdlet's switch for the state (Enabled, a true or false value), or empty when it has none.</summary>
+        public string CreateParameter { get; set; } = "Enabled";
+    }
+
     public sealed class MtRestoreOmitWhen
     {
         /// <summary>Top-level property.</summary>
@@ -249,8 +274,14 @@ namespace Maester.Engine.Backup.Restore
         /// </summary>
         public string[] CreateParameters { get; set; } = Array.Empty<string>();
 
+        /// <summary>For kind cmdlet: an on/off state written with Enable-/Disable- cmdlets rather than the update cmdlet.</summary>
+        public MtRestoreState State { get; set; }
+
         /// <summary>True when the writes run cmdlets rather than Graph requests.</summary>
         public bool IsCmdlet => string.Equals(Kind, "cmdlet", StringComparison.Ordinal);
+
+        /// <summary>The path of a state cmdlet (<c>/exchange/Enable-HostedContentFilterRule</c>).</summary>
+        public string StatePath(bool on) => State == null ? null : "/" + Endpoint + "/" + (on ? State.Enable : State.Disable);
 
         /// <summary>The method of a create request: POST, or CMDLET for a cmdlet recipe.</summary>
         public string CreateMethod => IsCmdlet ? "CMDLET" : "POST";
@@ -317,6 +348,16 @@ namespace Maester.Engine.Backup.Restore
                 if (c != null && !CommandName.IsMatch(c)) throw new FormatException(Type + ": '" + c + "' is not a cmdlet name such as Set-HostedContentFilterPolicy.");
             }
             if (Writable == null || Writable.Length == 0) throw new FormatException(Type + ": a cmdlet recipe needs writable, the properties its cmdlets take.");
+            if (State != null)
+            {
+                if (string.IsNullOrWhiteSpace(State.Property) || string.IsNullOrWhiteSpace(State.Enabled) || string.IsNullOrWhiteSpace(State.Disabled)) throw new FormatException(Type + ": state needs property, enabled and disabled.");
+                foreach (string c in new[] { State.Enable, State.Disable })
+                {
+                    if (string.IsNullOrWhiteSpace(c) || !CommandName.IsMatch(c)) throw new FormatException(Type + ": state needs enable and disable cmdlets, such as Enable-HostedContentFilterRule.");
+                }
+                if (!State.Enable.StartsWith("Enable-", StringComparison.Ordinal) || !State.Disable.StartsWith("Disable-", StringComparison.Ordinal)) throw new FormatException(Type + ": state.enable must be an Enable- cmdlet and state.disable a Disable- cmdlet.");
+                if (Array.IndexOf(Writable, State.Property) >= 0) throw new FormatException(Type + ": " + State.Property + " is the state; leave it out of writable.");
+            }
             if (string.IsNullOrWhiteSpace(IdentityParameter)) IdentityParameter = "Identity";
             if (string.IsNullOrWhiteSpace(NameParameter)) NameParameter = "Name";
             if (Children != null && Children.Length > 0 || Collections != null && Collections.Length > 0 || Undelete != null)

@@ -30,7 +30,10 @@ namespace Maester.Engine.Backup.Restore
             {
                 // Only the properties the recipe writes are compared: the rest are read-only or not taken by its cmdlets.
                 var drop = new List<string>();
-                foreach (var p in whole) if (Array.IndexOf(recipe.Writable, p.Key) < 0) drop.Add(p.Key);
+                foreach (var p in whole)
+                {
+                    if (Array.IndexOf(recipe.Writable, p.Key) < 0 && !(recipe.State != null && string.Equals(p.Key, recipe.State.Property, StringComparison.Ordinal))) drop.Add(p.Key);
+                }
                 foreach (string d in drop) whole.Remove(d);
             }
             foreach (string path in volatileProperties ?? Array.Empty<string>()) RemovePath(node, path.Split('.'), 0);

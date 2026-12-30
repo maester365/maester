@@ -91,6 +91,9 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>For a cmdlet type: the parameter Get-, Set- and Remove- name their object with (Identity).</summary>
         public string IdentityParameter { get; set; } = "Identity";
 
+        /// <summary>For a cmdlet type with an on/off state (an Exchange rule): Enable-/Disable- and New- -Enabled set it.</summary>
+        public MtRestoreState State { get; set; }
+
         /// <summary>For a cmdlet type: the property that holds its name (Name), which New- sets and -Identity also matches.</summary>
         public string NameProperty { get; set; } = "Name";
 
@@ -701,10 +704,24 @@ namespace Maester.Engine.Backup.Restore
                     if (string.IsNullOrEmpty(name)) return new MtGraphEmulatorResponse { Status = 400, Body = Error("ParameterBindingException", "A parameter cannot be found: " + store.Type.NameProperty + " is required.") };
                     if (FindCmdletKey(store, name) != null) return new MtGraphEmulatorResponse { Status = 400, Body = Error("ManagementObjectAlreadyExistsException", "An object named " + name + " already exists.") };
                     var created = (JsonObject)parameters.DeepClone();
+                    // An Exchange rule is created on or off with -Enabled, and read back as State.
+                    var st = store.Type.State;
+                    if (st != null && !string.IsNullOrEmpty(st.CreateParameter) &&
+                        created.TryGetPropertyValue(st.CreateParameter, out JsonNode en) && en is JsonValue env && env.TryGetValue(out bool enabled))
+                    {
+                        created.Remove(st.CreateParameter);
+                        created[st.Property] = enabled ? st.Enabled : st.Disabled;
+                    }
                     created[store.Type.KeyProperty] = name;
                     created["Guid"] = NewIdPrefix + (++_next).ToString("D12", System.Globalization.CultureInfo.InvariantCulture);
                     store.Live[name] = created;
                     return Ok(new JsonObject { ["value"] = new JsonArray(created.DeepClone()) });
+                case "ENABLE":
+                case "DISABLE":
+                    if (store.Type.State == null) return MethodNotAllowed("CMDLET " + verb, path);
+                    if (found == null) return CmdletNotFound(identity ?? "(no identity)");
+                    store.Live[found][store.Type.State.Property] = verb == "ENABLE" ? store.Type.State.Enabled : store.Type.State.Disabled;
+                    return NoContent();
                 case "REMOVE":
                     if (found == null) return CmdletNotFound(identity ?? "(no identity)");
                     store.Live.Remove(found);
