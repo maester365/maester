@@ -62,7 +62,7 @@ Get-MtBackupObject -Type '<type>' -Name '<name>' -SnapshotId '<snapshot id>'   #
 ## 2. Check for a recipe
 
 ```powershell
-Get-MtBackupObject -Type '<type>' -Key '<id>' | New-MtRestorePlan
+Get-MtBackupObject -Type '<type>' -Key '<id>' -SnapshotId '<snapshot id>' | New-MtRestorePlan
 ```
 
 If the plan has steps other than `blocked` with "There is no restore recipe", the type has a recipe:
