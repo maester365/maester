@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/admin/sharepoint/settings",
+    "status": 204,
+    "body": {
+      "sharingCapability": "externalUserSharingOnly"
+    }
+  }
+]
