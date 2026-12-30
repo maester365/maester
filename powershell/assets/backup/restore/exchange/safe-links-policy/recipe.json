@@ -1,0 +1,34 @@
+{
+  "type": "exchange/safe-links-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-SafeLinksPolicy",
+    "update": "Set-SafeLinksPolicy",
+    "create": "New-SafeLinksPolicy",
+    "remove": "Remove-SafeLinksPolicy"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "AdminDisplayName", "AllowClickThrough", "CustomNotificationText", "DeliverMessageAfterScan", "DisableUrlRewrite",
+    "DoNotRewriteUrls", "EnableForInternalSenders", "EnableOrganizationBranding", "EnableSafeLinksForEmail",
+    "EnableSafeLinksForOffice", "EnableSafeLinksForTeams", "ScanUrls", "TrackClicks",
+    "UseTranslatedNotificationText"
+  ],
+  "unorderedArrays": ["DoNotRewriteUrls"],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Safe Links policies (Defender for Office 365). A recreated policy applies to nobody until its rule (exchange/safe-links-rule) is restored too; the Built-In Protection preset policy is Microsoft-managed and is not created or deleted. Localized notification texts (LocalizedNotificationTextList) are not restored: New-SafeLinksPolicy refuses the parameter.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "AdminDisplayName": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

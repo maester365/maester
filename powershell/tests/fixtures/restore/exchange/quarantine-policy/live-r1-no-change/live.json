@@ -1,0 +1,37 @@
+{
+  "objects": [
+    {
+      "type": "exchange/quarantine-policy",
+      "key": "Contoso restore eval quarantine-policy",
+      "object": {
+        "EndUserQuarantinePermissions": "[PermissionToBlockSender: False\r\nPermissionToDelete: True\r\nPermissionToDownload: False\r\nPermissionToPreview: True\r\nPermissionToRelease: False\r\nPermissionToRequestRelease: True\r\nPermissionToViewHeader: False\r\nPermissionToAllowSender: True]",
+        "ESNEnabled": false,
+        "QuarantinePolicyType": "PolicyQuarantineTag",
+        "QuarantineRetentionDays": 15,
+        "IncludeMessagesFromBlockedSenderAddress": false,
+        "Identity": "Contoso restore eval quarantine-policy",
+        "Id": "Contoso restore eval quarantine-policy",
+        "IsValid": true,
+        "ExchangeVersion": "0.20 (15.0.0.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval quarantine-policy",
+        "DistinguishedName": "CN=Contoso restore eval quarantine-policy,CN=Quarantine Settings,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+        "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Hosted-Content-Filter-Config",
+        "ObjectClass": [
+          "top",
+          "msExchHostedContentFilterConfig"
+        ],
+        "WhenChanged": "2026-12-30T07:42:06+00:00",
+        "WhenCreated": "2026-12-30T07:42:06+00:00",
+        "WhenChangedUTC": "2026-12-30T07:42:06Z",
+        "WhenCreatedUTC": "2026-12-30T07:42:06Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+        "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+        "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+        "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE"
+      }
+    }
+  ],
+  "deleted": []
+}

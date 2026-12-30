@@ -1,0 +1,23 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/New-SafeLinksPolicy",
+    "status": 200,
+    "body": {
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "AllowClickThrough": false,
+      "CustomNotificationText": "",
+      "DeliverMessageAfterScan": true,
+      "DisableUrlRewrite": false,
+      "DoNotRewriteUrls": [],
+      "EnableForInternalSenders": true,
+      "EnableOrganizationBranding": false,
+      "EnableSafeLinksForEmail": true,
+      "EnableSafeLinksForOffice": true,
+      "EnableSafeLinksForTeams": true,
+      "ScanUrls": true,
+      "TrackClicks": true,
+      "Name": "Contoso restore eval safe-links-policy"
+    }
+  }
+]
