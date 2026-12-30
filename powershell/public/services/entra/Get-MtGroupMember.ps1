@@ -35,7 +35,8 @@
   Write-Verbose -Message "Getting group members for group: $GroupId"
 
   try {
-    $members = Invoke-MtGraphRequest -RelativeUri "groups/$GroupId/members" -ApiVersion v1.0
+    # A single member comes back as one object; keep an array so nested members can be appended.
+    $members = @(Invoke-MtGraphRequest -RelativeUri "groups/$GroupId/members" -ApiVersion v1.0)
   } catch {
     if (Test-MtGraphNotFoundError -ErrorRecord $_) {
       Write-Verbose "Group ($GroupId) was not found in the tenant and will be skipped. This may be an external partner group assigned via GDAP, or the group may have been deleted. Details: $($_.Exception.Message)"

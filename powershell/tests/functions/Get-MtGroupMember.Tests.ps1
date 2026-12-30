@@ -70,6 +70,16 @@ Describe 'Get-MtGroupMember' -Tag 'Unit' {
 
         { Get-MtGroupMember -GroupId $script:GroupId -Recursive } | Should -Throw "*$script:NestedGroupId*403*"
     }
+
+    It 'expands a nested group that is the only member' {
+        Mock -ModuleName Maester Invoke-MtGraphRequest {
+            [pscustomobject]@{ id = $script:NestedGroupId; '@odata.type' = '#microsoft.graph.group' }
+        } -ParameterFilter { $RelativeUri -eq "groups/$script:GroupId/members" }
+
+        $members = @(Get-MtGroupMember -GroupId $script:GroupId -Recursive)
+
+        $members.id | Should -Be @($script:NestedGroupId, 'user-1')
+    }
 }
 
 Describe 'Get-MtRoleMember group expansion' -Tag 'Unit' {
