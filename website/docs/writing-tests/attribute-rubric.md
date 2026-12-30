@@ -298,7 +298,7 @@ name says what is measured, so a reader never has to open the test to learn what
 - PascalCase. Spell out `Maximum` and `Minimum`, never `Max` or `Min`.
 - A unit is a plain suffix: `Days`, `Hours`, `Minutes`, `Seconds`. Not `InDays`.
 - A `string[]` or `object[]` name is plural.
-- A list that changes what counts as a problem starts with one of two words:
+- A list that exempts objects or permits values starts with one of two words:
   - `Excluded`: objects an administrator has reviewed and wants the check to ignore, such as
     `ExcludedServicePrincipals`.
   - `Allowed`: values the organisation permits, so finding one is not a problem, such as
