@@ -1,5 +1,5 @@
 {
-  "note": "CIS.M365.5.2.2.18 fails: the only sign-in frequency policy asks every 7 days.",
+  "note": "CIS.M365.5.2.2.18 fails: the only sign-in frequency policy asks every 7 days. MT.9878 fails: the MFA policy only applies on weekdays.",
   "request": {
     "method": "GET",
     "uri": "beta/identity/conditionalaccess/policies",
@@ -47,6 +47,62 @@
               "value": 7
             }
           },
+          "state": "enabled"
+        },
+        {
+          "conditions": {
+            "applications": {
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "locations": null,
+            "platforms": null,
+            "signInRiskLevels": [],
+            "times": {
+              "excludeDays": null,
+              "excludeRange": null,
+              "includeAllTimes": false,
+              "includeDays": {
+                "allDay": false,
+                "daysOfWeek": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday"
+                ],
+                "endTime": "18:00:00",
+                "startTime": "08:00:00",
+                "timeZone": "UTC"
+              },
+              "includeRange": null
+            },
+            "userRiskLevels": [],
+            "users": {
+              "excludeGroups": [],
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Require MFA on weekdays",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-000000000902",
+          "sessionControls": null,
           "state": "enabled"
         }
       ]
