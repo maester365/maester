@@ -16,7 +16,7 @@ Describe 'Continuous access evaluation in enabled Conditional Access policies' {
 
     It 'replays <Scenario> as <Expected>' -ForEach @(
         @{ Scenario = 'cae-enabled'; Expected = 'Passed'; Detail = '^Well done\.' }
-        @{ Scenario = 'cae-disabled'; Expected = 'Failed'; Detail = 'Disable CAE' }
+        @{ Scenario = 'cae-disabled'; Expected = 'Failed'; Detail = '\[Disable CAE\]\(\S+/policyId/fa4efa4e-0000-4000-8000-000000009876\)' }
     ) {
         $null = Enable-MtGraphFixture -Mode Replay -Path $script:fixtures -Scenario $Scenario
         $result = Invoke-MtTest -Id MT.9876 -Config @{} -WarningAction SilentlyContinue
@@ -52,7 +52,7 @@ Describe 'Continuous access evaluation in enabled Conditional Access policies' {
         @{ Case = 'legacy-device-state'; Expected = 'Investigate' }
         @{ Case = 'no-flow'; Expected = 'Failed' }
         @{ Case = 'flow'; Expected = 'Investigate' }
-        @{ Case = 'plan'; Expected = 'Failed'; Detail = 'Migration' }
+        @{ Case = 'plan'; Expected = 'Failed'; Detail = 'Migration.+/planId/fa4efa4e-0000-4000-8000-000000009875' }
         @{ Case = 'plans-denied'; Expected = 'Investigate'; Detail = 'could not read' }
         @{ Case = 'disabled-and-plans-denied'; Expected = 'Failed'; Detail = 'could not read' }
         @{ Case = 'strict-and-disabled'; Expected = 'Failed'; Detail = 'strictLocation' }

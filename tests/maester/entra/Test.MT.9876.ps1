@@ -48,7 +48,7 @@
         $cae = $policy.sessionControls.continuousAccessEvaluation
         if ($null -eq $cae -or $cae.mode -eq 'strictEnforcement') { continue }
 
-        $name = Get-MtSafeMarkdown $policy.displayName
+        $name = Get-GraphObjectMarkdown -GraphObjects $policy -GraphObjectType ConditionalAccess -AsPlainTextLink
         if ($cae.mode -eq 'strictLocation') {
             $details.Add("$name uses strict location enforcement (strictLocation). CAE stays on.")
             continue
@@ -73,14 +73,14 @@
             $conditions.clientApplications
 
         if (-not $allResources -or $conditional) {
-            $details.Add("$name sets CAE to Disabled. Verify its effect. Disabling CAE requires all resources and no conditions.")
+            $details.Add("$name disables CAE only for some resources or under conditions. Microsoft says this works only with all resources and no conditions, so check what the policy really does.")
             $review = $true
         } elseif ($conditions.users.includeUsers -notcontains 'All') {
             $details.Add("$name turns off CAE for selected users. Confirm that this exception is intentional.")
             $review = $true
         } else {
             # Migration from the preview could exclude the users who already had CAE.
-            $details.Add("$name targets All users and all resources. Any user, group, or role exclusions still apply.")
+            $details.Add("$name covers all users and all resources. Anyone it excludes isn't affected.")
             $failed = $true
         }
     }
@@ -91,7 +91,7 @@
     }
     $list = if ($details.Count) { "`n`n- " + ($details -join "`n- ") }
     if ($failed) {
-        Add-MtTestResultDetail -Result ("An enabled policy turns off continuous access evaluation (CAE) for a broad audience." + $list)
+        Add-MtTestResultDetail -Result ("Continuous access evaluation (CAE) is turned off. When an account is disabled or its password is reset, open sessions can keep working until the access token expires, usually after about an hour." + $list)
         return $false
     }
     if ($review) {
