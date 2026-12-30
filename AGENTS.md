@@ -73,7 +73,8 @@ still need a fixture, and `New-MtGraphFixture` writes one.
   `website/docs/backup/catalogue.md`).
 - Never commit the website data that each build generates: the command pages in `website/docs/commands/`
   (everything but `readme.mdx`), `website/src/data/test-catalog.json`, `contributors.json`, `sponsors.json`,
-  `community-packs.json` and `catalog-history.json`. They are ignored by git. `website/scripts/prepare-data.mjs`
+  `community-packs.json`, `catalog-history.json` and `restore-coverage.json` (the restore coverage page, from the
+  backup catalogue and the restore recipes). They are ignored by git. `website/scripts/prepare-data.mjs`
   writes them from the module source, the git history, GitHub and packs.maester.cloud before `npm run dev` and
   `npm run build`; `npm run refresh-data` writes them again.
   The build-website workflow builds and deploys maester.dev from main, so a merge needs no follow-up PR.
