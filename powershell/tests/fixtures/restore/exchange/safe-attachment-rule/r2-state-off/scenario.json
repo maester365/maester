@@ -1,0 +1,19 @@
+{
+  "name": "r2-state-off",
+  "eval": "R2",
+  "description": "The rule was turned on after the backup: the restore turns it off with Disable-SafeAttachmentRule.",
+  "source": "Written by hand from live-r1-no-change.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "exchange/safe-attachment-rule",
+      "key": "Contoso restore eval safe-attachment-rule"
+    }
+  ],
+  "apply": true
+}

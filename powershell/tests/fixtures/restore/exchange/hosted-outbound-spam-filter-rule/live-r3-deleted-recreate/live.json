@@ -1,0 +1,46 @@
+{
+  "objects": [
+    {
+      "type": "exchange/hosted-outbound-spam-filter-policy",
+      "key": "Contoso restore eval hosted-outbound-spam-filter-policy",
+      "object": {
+        "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "IsDefault": false,
+        "ConfigurationType": "HostedOutboundSpamFilterPolicy",
+        "Enabled": false,
+        "RecipientLimitExternalPerHour": 0,
+        "RecipientLimitInternalPerHour": 0,
+        "RecipientLimitPerDay": 0,
+        "ActionWhenThresholdReached": "BlockUserForToday",
+        "NotifyOutboundSpamRecipients": [],
+        "BccSuspiciousOutboundAdditionalRecipients": [],
+        "BccSuspiciousOutboundMail": false,
+        "NotifyOutboundSpam": false,
+        "RecommendedPolicyType": "Custom",
+        "AutoForwardingMode": "Automatic",
+        "ExchangeVersion": "0.20 (15.0.0.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval hosted-outbound-spam-filter-policy",
+        "DistinguishedName": "CN=Contoso restore eval hosted-outbound-spam-filter-policy,CN=Outbound Spam Filter,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+        "Identity": "Contoso restore eval hosted-outbound-spam-filter-policy",
+        "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Hygiene-Configuration",
+        "ObjectClass": [
+          "top",
+          "msExchHygieneConfiguration"
+        ],
+        "WhenChanged": "2026-12-30T11:39:31+00:00",
+        "WhenCreated": "2026-12-30T11:39:31+00:00",
+        "WhenChangedUTC": "2026-12-30T11:39:31Z",
+        "WhenCreatedUTC": "2026-12-30T11:39:31Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+        "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+        "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+        "Id": "Contoso restore eval hosted-outbound-spam-filter-policy",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+        "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE",
+        "IsValid": true
+      }
+    }
+  ],
+  "deleted": []
+}

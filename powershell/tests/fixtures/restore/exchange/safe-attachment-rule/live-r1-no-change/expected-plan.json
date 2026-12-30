@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/safe-attachment-rule",
+    "key": "Contoso restore eval safe-attachment-rule",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]
