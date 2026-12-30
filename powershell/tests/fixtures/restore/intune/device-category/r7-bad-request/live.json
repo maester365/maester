@@ -1,0 +1,31 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-category",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval device-category",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "roleScopeTagIds": [
+          "0"
+        ]
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceManagement/deviceCategories/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

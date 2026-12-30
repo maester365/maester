@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/quarantine-policy",
+    "key": "Contoso restore eval quarantine-policy",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]

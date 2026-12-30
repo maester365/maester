@@ -1,0 +1,16 @@
+[
+  {
+    "type": "entra/cross-tenant-access-policy",
+    "key": "",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-00000000c101",
+      "displayName": "Cross-tenant access policy",
+      "definition": [
+        "{\"CrossTenantAccessPolicy\":{\"Version\":2}}"
+      ],
+      "allowedCloudEndpoints": [
+        "microsoftonline.us"
+      ]
+    }
+  }
+]

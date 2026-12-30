@@ -1,0 +1,18 @@
+{
+  "name": "r4-backup-without-assignments",
+  "eval": "R4",
+  "description": "A backup taken before assignments were read holds no assignments list: the restore leaves the tenant's assignments alone and says so.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "intune/device-configuration",
+      "key": "fa4efa4e-0000-4000-8000-000000000101"
+    }
+  ],
+  "apply": true
+}

@@ -1,0 +1,22 @@
+{
+  "objects": [
+    {
+      "type": "entra/administrative-unit",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "deletedDateTime": null,
+        "displayName": "Contoso restore eval administrative-unit",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "isMemberManagementRestricted": null,
+        "membershipRule": null,
+        "membershipType": null,
+        "membershipRuleProcessingState": null,
+        "visibility": null,
+        "scopedRoleMembers": [],
+        "members": []
+      }
+    }
+  ],
+  "deleted": []
+}

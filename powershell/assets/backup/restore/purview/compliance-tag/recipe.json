@@ -1,0 +1,37 @@
+{
+  "type": "purview/compliance-tag",
+  "kind": "cmdlet",
+  "endpoint": "compliance",
+  "commands": {
+    "get": "Get-ComplianceTag",
+    "update": "Set-ComplianceTag",
+    "create": "New-ComplianceTag",
+    "remove": "Remove-ComplianceTag"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "AutoApprovalPeriod", "Comment", "ComplianceTagForNextStage", "EventType", "FilePlanProperty", "FlowId",
+    "IsRecordLabel", "IsRecordUnlockedAsDefault", "MultiStageReviewProperty", "Notes", "Regulatory",
+    "RetentionAction", "RetentionDuration", "RetentionType", "ReviewerEmail"
+  ],
+  "createOnly": ["IsRecordLabel", "IsRecordUnlockedAsDefault", "Regulatory", "RetentionAction", "RetentionType"],
+  "unorderedArrays": ["ReviewerEmail"],
+  "naturalKey": ["Name"],
+  "risk": "high",
+  "notes": "Retention labels (Set-ComplianceTag, New-ComplianceTag). A recreated label is not published: restore or publish its label policy separately. File plan properties, multi-stage review settings and the event type of an event-based label are not restored, because Get-ComplianceTag returns them under other names than the parameters take.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "RetentionAction": "Keep",
+      "RetentionDuration": 1,
+      "RetentionType": "CreationAgeInDays"
+    },
+    "change": {
+      "Comment": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

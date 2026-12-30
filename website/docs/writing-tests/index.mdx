@@ -620,6 +620,7 @@ Rules:
 - Every parameter has a description: a `#` comment on the line directly above it, or `.PARAMETER` help. Only
   the comment line nearest the parameter is read, so keep the comment to one line or use `.PARAMETER`.
   `Get-MtTest` shows the description.
+- An `[Alias('OldName')]` keeps a renamed parameter's old name working, in the config too. The results show the new name.
 - Give thresholds a `ValidateRange`. A `ValidateSet` makes the parameter a list of choices.
 - `Instance` and every name that starts with `Mt` belong to the engine and cannot be set.
 

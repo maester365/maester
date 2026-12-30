@@ -1,0 +1,42 @@
+{
+  "type": "intune/customization-branding-profile",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/intuneBrandingProfiles",
+  "itemPath": "/deviceManagement/intuneBrandingProfiles/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementApps.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "isDefaultProfile",
+    "assignments"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds"
+  ],
+  "naturalKey": [
+    "profileName"
+  ],
+  "risk": "low",
+  "notes": "Company Portal branding profiles. Group assignments are NOT restored (Graph answered the assign action with an internal error in testing), so assign the groups again. Logos and images are restored only when the backup holds them. A deleted profile is recreated with a new id.",
+  "eval": {
+    "nameProperty": "profileName",
+    "create": {
+      "profileName": "{name}",
+      "profileDescription": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Maester restore eval"
+    },
+    "change": {
+      "profileDescription": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

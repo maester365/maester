@@ -1,0 +1,10 @@
+[
+  {
+    "method": "POST",
+    "path": "/applications/fa4efa4e-0000-4000-8000-00000000d003/owners/$ref",
+    "status": 204,
+    "body": {
+      "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/fa4efa4e-0000-4000-8000-00000000a002"
+    }
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "type": "intune/device-category",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/deviceCategories",
+  "itemPath": "/deviceManagement/deviceCategories/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementManagedDevices.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "risk": "low",
+  "notes": "Device categories. Which devices are in a category is not restored. A deleted one is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

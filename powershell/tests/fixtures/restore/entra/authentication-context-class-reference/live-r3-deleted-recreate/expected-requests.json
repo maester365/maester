@@ -1,0 +1,13 @@
+[
+  {
+    "method": "POST",
+    "path": "/identity/conditionalAccess/authenticationContextClassReferences",
+    "status": 201,
+    "body": {
+      "description": "Contoso restore eval authentication-context-class-reference",
+      "displayName": "Maester restore eval",
+      "id": "fa4efa4e-eeee-4000-8000-000000000001",
+      "isAvailable": false
+    }
+  }
+]

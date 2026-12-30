@@ -1,0 +1,34 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/windowsFeatureUpdateProfiles",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval windows-update-for-business-feature-update-profile-windows10",
+      "featureUpdateVersion": "Windows 11, version 25H2",
+      "installFeatureUpdatesOptional": false,
+      "installLatestWindows10OnWindows11IneligibleDevice": false,
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "rolloutSettings": {}
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceManagement/windowsFeatureUpdateProfiles/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

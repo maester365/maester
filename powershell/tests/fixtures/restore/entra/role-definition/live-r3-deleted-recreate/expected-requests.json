@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "path": "/roleManagement/directory/roleDefinitions",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval role-definition",
+      "isEnabled": false,
+      "resourceScopes": [
+        "/"
+      ],
+      "rolePermissions": [
+        {
+          "allowedResourceActions": [
+            "microsoft.directory/applications/standard/read"
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -186,7 +186,7 @@ Describe 'Offline restore eval coverage' {
             }
             $needed = @('R1', 'R2', 'R7')
             if ($recipe.Supports('create') -or $recipe.Supports('undelete')) { $needed += 'R3' }
-            if (@($recipe.Children).Count) { $needed += 'R4' }
+            if (@($recipe.Children).Count -or @($recipe.Collections).Count) { $needed += 'R4' }
             if (@($recipe.DependsOn).Count) { $needed += 'R5' }
             foreach ($e in $needed) { if (-not $evals.ContainsKey($e)) { "$($recipe.Type) $e" } }
         }

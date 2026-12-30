@@ -4,11 +4,14 @@
         Get directory objects by their object id's.
     .DESCRIPTION
         This function retrieves directory objects from Microsoft Graph by their object id's.
-        It is a wrapper around the Microsoft Graph API endpoint "directoryObjects/getByIds".
+        Each object is read with a GET on "directoryObjects/{id}" through Invoke-MtGraphRequest, which batches the
+        requests and caches each answer for the session. (The "directoryObjects/getByIds" POST is not cached.)
         The function takes an array of object id's as input and returns the corresponding directory objects.
+        Objects that no longer exist are left out, except with -AsMarkdown, which lists them by id.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'This command updates multiple tests')]
     [CmdletBinding()]
+    [OutputType([string], [object[]])]
     param(
         # The object id's of the directory objects to retrieve.
         [Parameter(Mandatory = $true)]
@@ -18,22 +21,20 @@
         [switch] $AsMarkdown = $false
     )
 
-    $postBody = @{
-        ids = $ObjectId
-    } | ConvertTo-Json
-
-    $graphUrl = 'beta/directoryObjects/getByIds?$select=id,displayName'
-    $requestClock = if ($__MtSession.RunEvents) { [System.Diagnostics.Stopwatch]::StartNew() }
-    $answered = $false
-    try {
-        $result = Invoke-MtGraphTransport -Uri $graphUrl -Method POST -Body $postBody -OutputType PSObject
-        $answered = $true
-    } finally {
-        if ($requestClock) { Send-MtRunRequestEvent -Service Graph -Method POST -Path $graphUrl -Status $(if ($answered) { 200 }) -Failed:(-not $answered) -Clock $requestClock }
-    }
-    $values = Get-ObjectProperty $result 'value'
-    if($AsMarkdown) {
-        $values = Get-GraphObjectMarkdown -GraphObjects $values
+    $values = @(
+        try {
+            Invoke-MtGraphRequest -RelativeUri 'directoryObjects' -UniqueId @($ObjectId | Select-Object -Unique) -Select 'id', 'displayName' -ApiVersion beta -ErrorAction Stop
+        } catch {
+            # A batch leaves a missing object out, but a single request for it throws.
+            if (-not (Test-MtGraphNotFoundError $_)) { throw }
+        }
+    )
+    if ($AsMarkdown) {
+        $markdown = if ($values) { Get-GraphObjectMarkdown -GraphObjects $values }
+        # A deleted object can still hold a role assignment, so list it by id rather than hide it.
+        $missing = $ObjectId | Select-Object -Unique | Where-Object { $_ -notin $values.id } |
+            ForEach-Object { "  - $_ (not found in Entra ID, probably deleted)`n" }
+        return "$markdown$(-join $missing)"
     }
     return $values
 }

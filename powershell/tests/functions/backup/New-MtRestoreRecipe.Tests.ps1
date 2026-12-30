@@ -10,15 +10,15 @@ Describe 'New-MtRestoreRecipe' {
     }
 
     It 'writes a recipe the engine accepts, from the catalogue entry' {
-        $file = New-MtRestoreRecipe -Type entra/administrative-unit -Path $script:Folder -InformationAction SilentlyContinue
-        $file.FullName | Should -Be (Join-Path -Path $script:Folder -ChildPath 'entra/administrative-unit/recipe.json')
+        $file = New-MtRestoreRecipe -Type entra/agreement -Path $script:Folder -InformationAction SilentlyContinue
+        $file.FullName | Should -Be (Join-Path -Path $script:Folder -ChildPath 'entra/agreement/recipe.json')
         $json = Get-Content -LiteralPath $file.FullName -Raw
         $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($json)
-        $recipe.ListPath | Should -Be '/directory/administrativeUnits'
-        $recipe.ItemPath | Should -Be '/directory/administrativeUnits/{id}'
+        $recipe.ListPath | Should -Be '/agreements'
+        $recipe.ItemPath | Should -Be '/agreements/{id}'
         $recipe.Operations | Should -Be @('update', 'create')
         $recipe.ReadOnly | Should -Contain 'id'
-        $recipe.Permissions | Should -Contain 'AdministrativeUnit.ReadWrite.All'
+        $recipe.Permissions | Should -Contain 'Agreement.ReadWrite.All'
         $recipe.Eval.RenderCreate('MaesterRestoreEval-x') | Should -Match '"displayName":"MaesterRestoreEval-x"'
     }
 
@@ -40,13 +40,13 @@ Describe 'New-MtRestoreRecipe' {
     }
 
     It 'does not replace a recipe without -Force' {
-        $null = New-MtRestoreRecipe -Type entra/administrative-unit -Path $script:Folder -InformationAction SilentlyContinue
-        { New-MtRestoreRecipe -Type entra/administrative-unit -Path $script:Folder -InformationAction SilentlyContinue } | Should -Throw '*-Force*'
-        { New-MtRestoreRecipe -Type entra/administrative-unit -Path $script:Folder -Force -InformationAction SilentlyContinue } | Should -Not -Throw
+        $null = New-MtRestoreRecipe -Type entra/agreement -Path $script:Folder -InformationAction SilentlyContinue
+        { New-MtRestoreRecipe -Type entra/agreement -Path $script:Folder -InformationAction SilentlyContinue } | Should -Throw '*-Force*'
+        { New-MtRestoreRecipe -Type entra/agreement -Path $script:Folder -Force -InformationAction SilentlyContinue } | Should -Not -Throw
     }
 
     It 'writes nothing with -WhatIf' {
-        $null = New-MtRestoreRecipe -Type entra/administrative-unit -Path $script:Folder -WhatIf
+        $null = New-MtRestoreRecipe -Type entra/agreement -Path $script:Folder -WhatIf
         Test-Path -LiteralPath $script:Folder | Should -BeFalse
     }
 }
@@ -55,7 +55,7 @@ Describe 'Restore recipes from MAESTER_RESTORE_RECIPE_PATH' {
     BeforeAll {
         $script:Saved = $env:MAESTER_RESTORE_RECIPE_PATH
         $script:Local = Join-Path -Path $TestDrive -ChildPath 'local-recipes'
-        $null = New-MtRestoreRecipe -Type entra/administrative-unit -Path $script:Local -InformationAction SilentlyContinue
+        $null = New-MtRestoreRecipe -Type entra/agreement -Path $script:Local -InformationAction SilentlyContinue
         $null = New-MtRestoreRecipe -Type entra/group -Path $script:Local -InformationAction SilentlyContinue -WarningAction SilentlyContinue
     }
 
@@ -69,7 +69,7 @@ Describe 'Restore recipes from MAESTER_RESTORE_RECIPE_PATH' {
             $recipes = Get-MtRestoreRecipe -WarningVariable w -WarningAction SilentlyContinue
             [pscustomobject]@{ Recipes = $recipes; Warnings = "$w" }
         }
-        $result.Recipes.ContainsKey('entra/administrative-unit') | Should -BeTrue
+        $result.Recipes.ContainsKey('entra/agreement') | Should -BeTrue
         $result.Recipes.ContainsKey('entra/conditional-access-policy') | Should -BeTrue
         $result.Recipes['entra/group'].Notes | Should -Match 'Draft written by New-MtRestoreRecipe'
         $result.Warnings | Should -Match 'Using your restore recipe for entra/group'
@@ -79,6 +79,6 @@ Describe 'Restore recipes from MAESTER_RESTORE_RECIPE_PATH' {
     It 'loads only the shipped recipes when it is not set' {
         $env:MAESTER_RESTORE_RECIPE_PATH = $null
         $recipes = InModuleScope Maester { Get-MtRestoreRecipe }
-        $recipes.ContainsKey('entra/administrative-unit') | Should -BeFalse
+        $recipes.ContainsKey('entra/agreement') | Should -BeFalse
     }
 }

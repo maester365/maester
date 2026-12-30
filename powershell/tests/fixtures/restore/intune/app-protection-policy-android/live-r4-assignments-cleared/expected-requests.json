@@ -1,0 +1,18 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/androidManagedAppProtections/T_fa4efa4e-0000-4000-8000-000000000101/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

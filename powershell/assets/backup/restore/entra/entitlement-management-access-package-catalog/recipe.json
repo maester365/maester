@@ -1,0 +1,24 @@
+{
+  "type": "entra/entitlement-management-access-package-catalog",
+  "apiVersion": "beta",
+  "listPath": "/identityGovernance/entitlementManagement/accessPackageCatalogs",
+  "itemPath": "/identityGovernance/entitlementManagement/accessPackageCatalogs/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["EntitlementManagement.ReadWrite.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "createdBy", "modifiedBy", "catalogType", "accessPackageResources"],
+  "serverDefaults": ["catalogStatus", "isExternallyVisible", "description", "uniqueName"],
+  "naturalKey": ["displayName"],
+  "blockWhen": [
+    { "property": "catalogType", "value": "\"ServiceDefault\"", "reason": "The built-in General catalog is managed by entitlement management." }
+  ],
+  "risk": "medium",
+  "notes": "The catalog's own settings are restored; its resources, resource roles, access packages and role assignments are not. There is no recycle bin: a deleted catalog is recreated with a new id.",
+  "eval": {
+    "create": { "displayName": "{name}", "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.", "catalogStatus": "unpublished", "isExternallyVisible": false },
+    "change": { "description": "Changed by Invoke-MtRestoreEval." },
+    "never": [
+      { "property": "isExternallyVisible", "value": "true", "reason": "External users could see the catalog." },
+      { "property": "catalogStatus", "value": "published", "reason": "A published catalog can be requested from." }
+    ]
+  }
+}

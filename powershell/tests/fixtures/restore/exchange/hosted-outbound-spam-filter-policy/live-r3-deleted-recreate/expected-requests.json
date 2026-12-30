@@ -1,0 +1,20 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/New-HostedOutboundSpamFilterPolicy",
+    "status": 200,
+    "body": {
+      "ActionWhenThresholdReached": "BlockUserForToday",
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "AutoForwardingMode": "Automatic",
+      "BccSuspiciousOutboundAdditionalRecipients": [],
+      "BccSuspiciousOutboundMail": false,
+      "NotifyOutboundSpam": false,
+      "NotifyOutboundSpamRecipients": [],
+      "RecipientLimitExternalPerHour": 0,
+      "RecipientLimitInternalPerHour": 0,
+      "RecipientLimitPerDay": 0,
+      "Name": "Contoso restore eval hosted-outbound-spam-filter-policy"
+    }
+  }
+]

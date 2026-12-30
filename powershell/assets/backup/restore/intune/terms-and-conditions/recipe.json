@@ -1,0 +1,46 @@
+{
+  "type": "intune/terms-and-conditions",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/termsAndConditions",
+  "itemPath": "/deviceManagement/termsAndConditions/{id}",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "DeviceManagementServiceConfig.ReadWrite.All"
+  ],
+  "readOnly": [
+    "id",
+    "createdDateTime",
+    "lastModifiedDateTime",
+    "assignments"
+  ],
+  "serverDefaults": [
+    "roleScopeTagIds"
+  ],
+  "unorderedArrays": [
+    "roleScopeTagIds"
+  ],
+  "naturalKey": [
+    "displayName"
+  ],
+  "risk": "medium",
+  "notes": "Terms and conditions text. Group assignments are NOT restored (Graph writes them one object at a time), so assign the groups again. The version number is sent only when the object is recreated, so an update never asks users to accept again. A deleted one is recreated with a new id and acceptance records are lost.",
+  "eval": {
+    "create": {
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "title": "Maester restore eval",
+      "bodyText": "Test terms. Safe to delete.",
+      "acceptanceStatement": "I accept this test statement.",
+      "version": 1
+    },
+    "change": {
+      "description": "Changed by Invoke-MtRestoreEval."
+    }
+  },
+  "createOnly": [
+    "version"
+  ]
+}

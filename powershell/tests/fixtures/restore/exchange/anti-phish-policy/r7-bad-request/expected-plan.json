@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/anti-phish-policy",
+    "key": "Contoso restore eval anti-phish-policy",
+    "action": "update",
+    "status": "failed"
+  }
+]

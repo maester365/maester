@@ -1,0 +1,52 @@
+{
+  "type": "intune/device-compliance-policy",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/deviceCompliancePolicies",
+  "itemPath": "/deviceManagement/deviceCompliancePolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["DeviceManagementConfiguration.ReadWrite.All", "Group.Read.All"],
+  "readOnly": [
+    "id", "createdDateTime", "lastModifiedDateTime", "version",
+    "scheduledActionsForRule.id", "scheduledActionsForRule.scheduledActionConfigurations.id",
+    "assignments.id", "assignments.source", "assignments.sourceId", "assignments.intent"
+  ],
+  "createOnly": ["@odata.type"],
+  "alwaysSend": ["@odata.type"],
+  "serverDefaults": ["roleScopeTagIds"],
+  "unorderedArrays": ["roleScopeTagIds", "assignments", "scheduledActionsForRule", "scheduledActionsForRule.scheduledActionConfigurations"],
+  "naturalKey": ["displayName"],
+  "dependsOn": [
+    { "path": "$.assignments[*].target.groupId", "type": "entra/group" },
+    { "path": "$.assignments[*].target.deviceAndAppManagementAssignmentFilterId", "type": "intune/device-and-app-management-assignment-filter", "ignore": ["00000000-0000-0000-0000-000000000000"] }
+  ],
+  "collections": [
+    { "property": "scheduledActionsForRule", "path": "/deviceManagement/deviceCompliancePolicies/{id}/scheduleActionsForRules", "bodyProperty": "deviceComplianceScheduledActionForRules", "createInBody": true },
+    { "property": "assignments", "path": "/deviceManagement/deviceCompliancePolicies/{id}/assign", "bodyProperty": "assignments" }
+  ],
+  "risk": "high",
+  "notes": "Compliance policies of every platform, with their actions for noncompliance (written with POST {id}/scheduleActionsForRules) and assignments (POST {id}/assign). Compliance can gate sign-in through Conditional Access. An action that names a notification message template needs that template to still exist; templates are not restored with the policy. A deleted policy is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "passwordRequired": true,
+      "scheduledActionsForRule": [
+        {
+          "ruleName": "PasswordRequired",
+          "scheduledActionConfigurations": [
+            { "actionType": "block", "gracePeriodHours": 0, "notificationTemplateId": "", "notificationMessageCCList": [] }
+          ]
+        }
+      ]
+    },
+    "change": {
+      "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+      "description": "Changed by Invoke-MtRestoreEval."
+    },
+    "collection": {
+      "property": "assignments",
+      "item": { "target": { "@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": "{group}" } }
+    }
+  }
+}

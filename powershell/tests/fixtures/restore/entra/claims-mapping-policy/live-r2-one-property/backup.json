@@ -1,0 +1,15 @@
+[
+  {
+    "type": "entra/claims-mapping-policy",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "id": "fa4efa4e-0000-4000-8000-000000000101",
+      "deletedDateTime": null,
+      "definition": [
+        "{\"ClaimsMappingPolicy\":{\"Version\":1,\"IncludeBasicClaimSet\":\"true\"}}"
+      ],
+      "displayName": "Contoso restore eval claims-mapping-policy",
+      "isOrganizationDefault": false
+    }
+  }
+]

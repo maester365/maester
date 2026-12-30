@@ -1,0 +1,98 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/androidManagedAppProtections",
+    "status": 201,
+    "body": {
+      "allowedAndroidDeviceModels": [],
+      "allowedDataIngestionLocations": [],
+      "allowedDataStorageLocations": [],
+      "allowedInboundDataTransferSources": "allApps",
+      "allowedOutboundClipboardSharingExceptionLength": 0,
+      "allowedOutboundClipboardSharingLevel": "allApps",
+      "allowedOutboundDataTransferDestinations": "allApps",
+      "appActionIfAndroidDeviceManufacturerNotAllowed": "block",
+      "appActionIfAndroidDeviceModelNotAllowed": "block",
+      "appActionIfAndroidSafetyNetAppsVerificationFailed": "block",
+      "appActionIfAndroidSafetyNetDeviceAttestationFailed": "block",
+      "appActionIfDeviceComplianceRequired": "block",
+      "appActionIfDeviceLockNotSet": "block",
+      "appActionIfMaximumPinRetriesExceeded": "block",
+      "appGroupType": "selectedPublicApps",
+      "approvedKeyboards": [],
+      "biometricAuthenticationBlocked": false,
+      "blockAfterCompanyPortalUpdateDeferralInDays": 0,
+      "blockDataIngestionIntoOrganizationDocuments": false,
+      "connectToVpnOnLaunch": false,
+      "contactSyncBlocked": false,
+      "dataBackupBlocked": false,
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "deviceComplianceRequired": false,
+      "deviceLockRequired": false,
+      "dialerRestrictionLevel": "allApps",
+      "disableAppEncryptionIfDeviceEncryptionIsEnabled": false,
+      "disableAppPinIfDevicePinIsSet": false,
+      "displayName": "Contoso restore eval app-protection-policy-android",
+      "encryptAppData": false,
+      "exemptedAppPackages": [
+        {
+          "name": "Default",
+          "value": ""
+        }
+      ],
+      "fingerprintBlocked": false,
+      "keyboardsRestricted": false,
+      "managedBrowser": "notConfigured",
+      "managedBrowserToOpenLinksRequired": false,
+      "maximumAllowedDeviceThreatLevel": "notConfigured",
+      "maximumPinRetries": 5,
+      "minimumPinLength": 4,
+      "minimumRequiredPatchVersion": "0000-00-00",
+      "minimumWarningPatchVersion": "0000-00-00",
+      "minimumWipePatchVersion": "0000-00-00",
+      "mobileThreatDefenseRemediationAction": "block",
+      "notificationRestriction": "allow",
+      "organizationalCredentialsRequired": false,
+      "periodBeforePinReset": "PT0S",
+      "periodOfflineBeforeAccessCheck": "PT1M",
+      "periodOfflineBeforeWipeIsEnforced": "P1D",
+      "periodOnlineBeforeAccessCheck": "PT1M",
+      "pinCharacterSet": "numeric",
+      "pinRequired": false,
+      "previousPinBlockCount": 0,
+      "printBlocked": false,
+      "protectedMessagingRedirectAppType": "anyApp",
+      "purviewContentEvaluationRequired": "notRequired",
+      "requireClass3Biometrics": false,
+      "requirePinAfterBiometricChange": false,
+      "requiredAndroidSafetyNetAppsVerificationType": "none",
+      "requiredAndroidSafetyNetDeviceAttestationType": "none",
+      "requiredAndroidSafetyNetEvaluationType": "basic",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "saveAsBlocked": false,
+      "screenCaptureBlocked": false,
+      "simplePinBlocked": false,
+      "targetedAppManagementLevels": "unspecified",
+      "warnAfterCompanyPortalUpdateDeferralInDays": 0,
+      "wipeAfterCompanyPortalUpdateDeferralInDays": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/androidManagedAppProtections/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

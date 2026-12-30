@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/deviceAppManagement/windowsManagedAppProtections/I_fa4efa4e-0000-4000-8000-000000000101",
+    "status": 400,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    }
+  }
+]

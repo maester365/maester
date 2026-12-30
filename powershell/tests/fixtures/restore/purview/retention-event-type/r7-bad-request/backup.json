@@ -1,0 +1,41 @@
+[
+  {
+    "type": "purview/retention-event-type",
+    "key": "Contoso restore eval retention-event-type",
+    "object": {
+      "ComplianceTags": null,
+      "ReadOnly": false,
+      "ExternalIdentity": "",
+      "ImmutableId": "00000000-0000-0000-0000-000000000000",
+      "Priority": 2,
+      "Workload": "Exchange, SharePoint",
+      "Policy": "fa4efa4e-0000-4000-8000-000000000101",
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Disabled": false,
+      "Mode": "Enforce",
+      "ObjectVersion": "fa4efa4e-0000-4000-8000-000000000102",
+      "CreatedBy": "",
+      "LastModifiedBy": "",
+      "Guid": "fa4efa4e-0000-4000-8000-000000000103",
+      "Identity": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration/Contoso restore eval retention-event-type",
+      "Id": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration/Contoso restore eval retention-event-type",
+      "IsValid": true,
+      "ExchangeVersion": "0.20 (15.0.0.0)",
+      "DirectoryObjectVersion": 0,
+      "Name": "Contoso restore eval retention-event-type",
+      "DistinguishedName": "CN=Contoso restore eval retention-event-type,CN=Configuration,CN=contoso.onmicrosoft.example,OU=Microsoft Exchange Hosted Organizations,DC=FFO,DC=extest,DC=microsoft,DC=com",
+      "ObjectCategory": null,
+      "ObjectClass": [
+        "msExchUnifiedRule"
+      ],
+      "WhenChanged": "2026-12-30T09:32:32+00:00",
+      "WhenCreated": "2026-12-30T09:32:32+00:00",
+      "WhenChangedUTC": "2026-12-30T09:32:32Z",
+      "WhenCreatedUTC": "2026-12-30T09:32:32Z",
+      "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000103",
+      "OrganizationalUnitRoot": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example",
+      "OrganizationId": "FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - FFO.extest.microsoft.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example/Configuration",
+      "OriginatingServer": ""
+    }
+  }
+]

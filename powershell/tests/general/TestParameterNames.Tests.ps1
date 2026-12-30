@@ -83,6 +83,11 @@ Describe 'Names of test parameters' {
         $offenders | Should -BeNullOrEmpty -Because 'a string[] or object[] parameter holds several values, so its name is plural'
     }
 
+    It 'Names a list of exceptions Excluded or Allowed' {
+        $offenders = Get-Offender { $_.Type -in 'string[]', 'object[]' -and $_.Name -cmatch '^(Accepted|Approved|Ignored|Permitted)[A-Z0-9]' } { 'start with Excluded (reviewed objects to ignore) or Allowed (values the organisation permits)' }
+        $offenders | Should -BeNullOrEmpty -Because 'one word for one meaning lets an admin guess the name; keep the old name as an [Alias]'
+    }
+
     It 'Avoids the names of PowerShell common parameters' {
         $reserved = 'Force', 'Confirm', 'WhatIf', 'PassThru'
         $offenders = Get-Offender { $_.Name -in $reserved } { 'name what turning it on does, for example AllDomains' }

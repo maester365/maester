@@ -1,0 +1,8 @@
+[
+  {
+    "type": "intune/windows-update-for-business-quality-update-profile-windows10",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "action": "blocked",
+    "status": "skipped"
+  }
+]

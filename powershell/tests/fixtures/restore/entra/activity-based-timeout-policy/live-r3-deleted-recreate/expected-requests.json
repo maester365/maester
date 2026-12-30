@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/policies/activityBasedTimeoutPolicies",
+    "status": 201,
+    "body": {
+      "definition": [
+        "{\"ActivityBasedTimeoutPolicy\":{\"Version\":1,\"ApplicationPolicies\":[{\"ApplicationId\":\"default\",\"WebSessionIdleTimeout\":\"01:00:00\"}]}}"
+      ],
+      "displayName": "Contoso restore eval activity-based-timeout-policy",
+      "isOrganizationDefault": false
+    }
+  }
+]

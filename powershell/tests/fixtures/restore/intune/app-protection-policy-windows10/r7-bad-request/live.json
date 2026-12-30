@@ -1,0 +1,85 @@
+{
+  "objects": [
+    {
+      "type": "intune/app-protection-policy-windows10",
+      "key": "I_fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "displayName": "Contoso restore eval app-protection-policy-windows10",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "createdDateTime": "2026-12-30T04:30:00.7741211Z",
+        "lastModifiedDateTime": "2026-12-30T04:30:10Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "id": "I_fa4efa4e-0000-4000-8000-000000000101",
+        "version": "\"fa4efa4e-0000-4000-8000-000000000104\"",
+        "isAssigned": true,
+        "deployedAppCount": 0,
+        "printBlocked": false,
+        "allowedInboundDataTransferSources": "allApps",
+        "allowedOutboundClipboardSharingLevel": "anyDestinationAnySource",
+        "allowedOutboundDataTransferDestinations": "allApps",
+        "allowedInboundDataTransferSourceApps": "none",
+        "allowedOutboundDataTransferDestinationApps": "none",
+        "appActionIfUnableToAuthenticateUser": null,
+        "maximumAllowedDeviceThreatLevel": "notConfigured",
+        "mobileThreatDefenseRemediationAction": "block",
+        "minimumRequiredSdkVersion": null,
+        "minimumWipeSdkVersion": null,
+        "minimumRequiredOsVersion": null,
+        "minimumWarningOsVersion": null,
+        "minimumWipeOsVersion": null,
+        "minimumRequiredAppVersion": null,
+        "minimumWarningAppVersion": null,
+        "minimumWipeAppVersion": null,
+        "maximumRequiredOsVersion": null,
+        "maximumWarningOsVersion": null,
+        "maximumWipeOsVersion": null,
+        "periodOfflineBeforeWipeIsEnforced": "P1D",
+        "periodOfflineBeforeAccessCheck": "PT1M",
+        "assignments": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000102_incl",
+            "source": "direct",
+            "sourceId": "00000000-0000-0000-0000-000000000000",
+            "target": {
+              "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+              "deviceAndAppManagementAssignmentFilterId": null,
+              "deviceAndAppManagementAssignmentFilterType": "none",
+              "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceAppManagement/windowsManagedAppProtections/I_fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

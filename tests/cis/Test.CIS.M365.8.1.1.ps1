@@ -14,7 +14,7 @@
     Returns true if every third-party cloud storage service in Teams is turned off
 
     .EXAMPLE
-    Test-MtCisThirdPartyFileSharing -ApprovedProviders Box
+    Test-MtCisThirdPartyFileSharing -AllowedProviders Box
 
     Returns true if every third-party cloud storage service in Teams except Box is turned off
 
@@ -42,7 +42,8 @@
     param(
         # Cloud storage services the organization has approved for file sharing in Teams, which may stay turned on.
         [ValidateSet('Dropbox', 'Box', 'GoogleDrive', 'ShareFile', 'Egnyte')]
-        [string[]] $ApprovedProviders
+        [Alias('ApprovedProviders')]
+        [string[]] $AllowedProviders
     )
 
     Write-Verbose 'Test-MtCisThirdPartyFileSharing: Checking that only approved third-party cloud storage services are turned on in Teams'
@@ -66,7 +67,7 @@
             $setting = 'AllowDropBox'
         }
         $value = $clientConfig.$setting
-        $approved = $provider -in $ApprovedProviders
+        $approved = $provider -in $AllowedProviders
         if ($value -eq $false -or ($approved -and $value -eq $true)) {
             $result += "| $setting | $value | $(if ($approved) { 'Yes' } else { 'No' }) | $passResult |`n"
         } else {
@@ -78,7 +79,7 @@
     if ($return) {
         $testResultMarkdown = "Well done. The five checked third-party storage settings in the Global Teams client configuration are disabled or enabled only for approved providers.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "One or more of the five checked third-party storage settings are missing or enabled without approval. Turn them off, or add approved providers to the ApprovedProviders parameter.`n`n%TestResult%"
+        $testResultMarkdown = "One or more of the five checked third-party storage settings are missing or enabled without approval. Turn them off, or add approved providers to the AllowedProviders parameter.`n`n%TestResult%"
     }
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $result
 

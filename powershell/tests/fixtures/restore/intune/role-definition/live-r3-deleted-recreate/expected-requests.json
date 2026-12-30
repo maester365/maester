@@ -1,0 +1,31 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/roleDefinitions",
+    "status": 201,
+    "body": {
+      "@odata.type": "#microsoft.graph.deviceAndAppManagementRoleDefinition",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval role-definition",
+      "isBuiltIn": false,
+      "rolePermissions": [
+        {
+          "actions": [
+            "Microsoft.Intune_Organization_Read"
+          ],
+          "resourceActions": [
+            {
+              "allowedResourceActions": [
+                "Microsoft.Intune_Organization_Read"
+              ],
+              "notAllowedResourceActions": []
+            }
+          ]
+        }
+      ],
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  }
+]

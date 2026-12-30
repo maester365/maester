@@ -32,6 +32,7 @@ any agent can follow them directly.
 | Skill | For | What it covers |
 | --- | --- | --- |
 | [`maester-restore-recipe`](https://github.com/maester365/maester/blob/main/.github/skills/maester-restore-recipe/SKILL.md) | Maester users and contributors, and their AI agents | Drafts a restore recipe, tests it live in a test tenant with Invoke-MtRestoreEval, and prepares the pull request with its mock data. |
+| [`maester-restore-with-ai`](https://github.com/maester365/maester/blob/main/.github/skills/maester-restore-with-ai/SKILL.md) | Maester users and their AI agents | Writes, reviews and runs a just-in-time script that restores objects from a Maester backup for a type with no restore recipe. |
 | [`maester-test-expert`](https://github.com/maester365/maester/blob/main/.github/skills/maester-test-expert/SKILL.md) | Contributors writing or reviewing checks | The full guide to writing a check: layout, templates, attributes, rubric, validation and remediation. |
 | [`maester-triage`](https://github.com/maester365/maester/blob/main/.github/skills/maester-triage/SKILL.md) | Maintainers and reviewers | The label rubric for PRs, issues and discussions, and the steps for applying it. |
 

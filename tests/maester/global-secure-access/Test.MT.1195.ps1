@@ -19,8 +19,8 @@
         - Risk-gated : has a user- or sign-in-risk condition, so the control only applies under elevated risk.
         - Browser    : limited to the 'browser' client app type; Private Access traffic is not browser-based.
 
-        Reviewed, accepted exceptions can be allow-listed by policy id or display name in the
-        AllowedPolicies parameter (TestSettings in maester-config.json); those are reported as Accepted
+        Reviewed, accepted exceptions can be excluded by policy id or display name in the
+        ExcludedPolicies parameter (TestSettings in maester-config.json); those are reported as Accepted
         and never fail.
 
         Remediation for a Fail is to exclude the Quick Access app from the sign-in frequency policy - not
@@ -55,7 +55,8 @@
     param (
         # Conditional Access policies (by id or displayName) that are reviewed, accepted exceptions and
         # should never fail this check.
-        [string[]] $AllowedPolicies = @()
+        [Alias('AllowedPolicies')]
+        [string[]] $ExcludedPolicies = @()
     )
 
     Write-Verbose "Running Test-MtGsaQuickAccessNoSignInFrequency..."
@@ -70,7 +71,7 @@
     }
     $quickAccessAppId = $quickAccess.appId
 
-    $AllowedPolicies = @($AllowedPolicies | Where-Object { $_ })
+    $ExcludedPolicies = @($ExcludedPolicies | Where-Object { $_ })
 
     # Enabled sign-in-frequency policies that target the Quick Access app (directly or via All resources).
     $sifQaPolicies = Get-MtConditionalAccessPolicy | Where-Object {
@@ -94,7 +95,7 @@
         $users = $conditions.users
 
         # Accepted: reviewed exception on the allow-list (match id or display name, trim/case-insensitive).
-        $isAllowed = @($AllowedPolicies | Where-Object {
+        $isAllowed = @($ExcludedPolicies | Where-Object {
             ($_.Trim() -ieq [string]$policy.id) -or ($_.Trim() -ieq ([string]$policy.displayName).Trim())
         }).Count -gt 0
         if ($isAllowed) { $acceptedPolicies += $policy; continue }
@@ -137,12 +138,12 @@
     }
 
     if (@($reviewPolicies).Count -gt 0) {
-        $testResult += "`n**Review (not failing):** these apply a sign-in frequency to Quick Access but are unlikely to prompt on routine DNS. Confirm and, if warranted, exclude Quick Access here too or allow-list them:`n`n"
+        $testResult += "`n**Review (not failing):** these apply a sign-in frequency to Quick Access but are unlikely to prompt on routine DNS. Confirm and, if warranted, exclude Quick Access here too or add them to ``ExcludedPolicies``:`n`n"
         foreach ($entry in $reviewPolicies) { $testResult += "* $($entry.Policy.displayName) - _$($entry.Reason)_`n" }
     }
 
     if (@($acceptedPolicies).Count -gt 0) {
-        $testResult += "`n**Accepted (allow-listed):** reviewed exceptions from ``AllowedPolicies``:`n`n"
+        $testResult += "`n**Accepted:** reviewed exceptions from ``ExcludedPolicies``:`n`n"
         foreach ($policy in $acceptedPolicies) { $testResult += "* $($policy.displayName)`n" }
     }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAiPrompt, buildPs1, emptyState, exampleState, NEW } from "./generate.js";
+import { buildAiPrompt, buildPs1, emptyState, exampleState, NEW, validateParameters } from "./generate.js";
 
 const data = {
   suites: [
@@ -72,4 +72,15 @@ test("an AD product classification does not override a different service", () =>
   const state = { ...adState, services: ["Graph"] };
   assert.ok(!buildAiPrompt(state, data, "Check Graph data.").includes("Active Directory data access:"));
   assert.ok(buildPs1(state, data).includes("$settings = Invoke-MtGraphRequest"));
+});
+
+test("a list of exceptions is named Excluded or Allowed", () => {
+  const errorsFor = (name) => {
+    const errors = [];
+    const parameter = { name, type: "string[]", description: "Reviewed groups.", setting: "", defaultValue: "", kind: "", choices: "", minimum: "", maximum: "" };
+    validateParameters({ mode: "custom", parameters: [parameter] }, { ...data, parameterNames: [] }, (_field, level, text) => level === "error" && errors.push(text));
+    return errors;
+  };
+  assert.match(errorsFor("ApprovedGroups").join(), /Excluded .* or Allowed/);
+  assert.deepEqual(errorsFor("AllowedGroups"), []);
 });

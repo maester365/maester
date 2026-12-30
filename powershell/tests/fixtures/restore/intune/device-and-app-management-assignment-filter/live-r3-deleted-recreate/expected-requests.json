@@ -1,0 +1,18 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/assignmentFilters",
+    "status": 201,
+    "body": {
+      "assignmentFilterManagementType": "devices",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval device-and-app-management-assignment-filter",
+      "evaluationMode": "checkinTimeEvaluation",
+      "platform": "windows10AndLater",
+      "roleScopeTags": [
+        "0"
+      ],
+      "rule": "(device.deviceName -eq \"MaesterRestoreEval\")"
+    }
+  }
+]

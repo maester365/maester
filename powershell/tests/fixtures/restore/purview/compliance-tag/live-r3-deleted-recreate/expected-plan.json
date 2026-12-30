@@ -1,0 +1,8 @@
+[
+  {
+    "type": "purview/compliance-tag",
+    "key": "Contoso restore eval compliance-tag",
+    "action": "create",
+    "status": "verified"
+  }
+]

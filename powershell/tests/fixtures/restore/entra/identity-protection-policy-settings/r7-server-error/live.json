@@ -1,0 +1,20 @@
+{
+  "objects": [
+    {
+      "type": "entra/identity-protection-policy-settings",
+      "key": "",
+      "object": {
+        "isUserRiskClearedOnPasswordReset": false,
+        "unifiedRiskSignals": {}
+      }
+    }
+  ],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/identityProtection/policy$",
+      "status": 503,
+      "times": 1
+    }
+  ]
+}

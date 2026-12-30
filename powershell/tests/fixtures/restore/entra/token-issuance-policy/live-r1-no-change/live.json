@@ -1,0 +1,18 @@
+{
+  "objects": [
+    {
+      "type": "entra/token-issuance-policy",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "deletedDateTime": null,
+        "definition": [
+          "{\"TokenIssuancePolicy\":{\"Version\":1,\"SigningAlgorithm\":\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\",\"TokenResponseSigningPolicy\":\"TokenOnly\",\"SamlTokenVersion\":\"2.0\"}}"
+        ],
+        "displayName": "Contoso restore eval token-issuance-policy",
+        "isOrganizationDefault": false
+      }
+    }
+  ],
+  "deleted": []
+}

@@ -1,0 +1,59 @@
+{
+  "objects": [
+    {
+      "type": "entra/device-registration-policy",
+      "key": "",
+      "object": {
+        "id": "deviceRegistrationPolicy",
+        "displayName": "Device Registration Policy",
+        "description": "Tenant-wide policy for device registration.",
+        "userDeviceQuota": 100,
+        "multiFactorAuthConfiguration": "required",
+        "localAdminPassword": {
+          "isEnabled": true
+        },
+        "azureADRegistration": {
+          "isAdminConfigurable": false,
+          "allowedToRegister": {
+            "@odata.type": "#microsoft.graph.allDeviceRegistrationMembership"
+          }
+        },
+        "azureADJoin": {
+          "isAdminConfigurable": true,
+          "allowedToJoin": {
+            "@odata.type": "#microsoft.graph.enumeratedDeviceRegistrationMembership",
+            "users": [
+              "fa4efa4e-0000-4000-8000-00000000a001"
+            ],
+            "groups": [
+              "fa4efa4e-0000-4000-8000-00000000b001"
+            ]
+          },
+          "localAdmins": {
+            "enableGlobalAdmins": false,
+            "registeringUsers": {
+              "@odata.type": "#microsoft.graph.noDeviceRegistrationMembership"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "entra/user",
+      "key": "fa4efa4e-0000-4000-8000-00000000a002",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000a002",
+        "displayName": "Device Admin",
+        "userPrincipalName": "device.admin@contoso.example"
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000b001",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-00000000b001",
+        "displayName": "Device enrollers"
+      }
+    }
+  ]
+}

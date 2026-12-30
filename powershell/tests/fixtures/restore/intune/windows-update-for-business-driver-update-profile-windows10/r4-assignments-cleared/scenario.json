@@ -1,0 +1,19 @@
+{
+  "name": "r4-assignments-cleared",
+  "eval": "R4",
+  "description": "The assignments list was cleared after the backup: the restore writes it back.",
+  "source": "Hand-written, modelled on the feature update profile's live run: the test tenant has no Windows licence for this type.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "intune/windows-update-for-business-driver-update-profile-windows10",
+      "key": "fa4efa4e-0000-4000-8000-000000000101"
+    }
+  ],
+  "apply": true
+}

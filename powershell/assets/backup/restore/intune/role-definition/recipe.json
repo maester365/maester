@@ -1,0 +1,34 @@
+{
+  "type": "intune/role-definition",
+  "apiVersion": "beta",
+  "listPath": "/deviceManagement/roleDefinitions",
+  "itemPath": "/deviceManagement/roleDefinitions/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["DeviceManagementRBAC.ReadWrite.All"],
+  "readOnly": ["id", "permissions", "isBuiltInRoleDefinition"],
+  "createOnly": ["isBuiltIn"],
+  "alwaysSend": ["@odata.type"],
+  "serverDefaults": ["roleScopeTagIds"],
+  "unorderedArrays": ["roleScopeTagIds", "rolePermissions.resourceActions.allowedResourceActions", "rolePermissions.resourceActions.notAllowedResourceActions"],
+  "naturalKey": ["displayName"],
+  "blockWhen": [
+    { "property": "isBuiltIn", "value": "true", "reason": "This is a built-in Intune role, which cannot be changed, created or deleted." }
+  ],
+  "risk": "high",
+  "notes": "Custom Intune roles and their allowed actions. Built-in roles cannot be changed and are not restored. Role assignments (who holds the role) are a separate backup type and are not restored with the role. A deleted role is not kept in a recycle bin; it is recreated with a new id.",
+  "eval": {
+    "create": {
+      "@odata.type": "#microsoft.graph.deviceAndAppManagementRoleDefinition",
+      "displayName": "{name}",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "isBuiltIn": false,
+      "rolePermissions": [
+        { "resourceActions": [ { "allowedResourceActions": ["Microsoft.Intune_Organization_Read"], "notAllowedResourceActions": [] } ] }
+      ]
+    },
+    "change": {
+      "@odata.type": "#microsoft.graph.deviceAndAppManagementRoleDefinition",
+      "description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

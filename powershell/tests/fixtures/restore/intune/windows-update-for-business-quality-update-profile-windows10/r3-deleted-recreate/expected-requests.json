@@ -1,0 +1,34 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/windowsQualityUpdateProfiles",
+    "status": 201,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval windows-update-for-business-quality-update-profile-windows10",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "expeditedUpdateSettings": {
+        "qualityUpdateRelease": "2026-12-08T18:00:00Z",
+        "daysUntilForcedReboot": 2
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceManagement/windowsQualityUpdateProfiles/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

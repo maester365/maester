@@ -38,6 +38,18 @@ namespace Maester.Engine.Backup.Restore
         public string PurgePath { get; set; }
 
         /// <summary>
+        /// The property that names an object (<c>displayName</c>, or <c>name</c> for a settings catalog policy): the test
+        /// object's name goes here, and the eval finds and removes only objects whose name starts with the prefix.
+        /// </summary>
+        public string NameProperty { get; set; } = "displayName";
+
+        /// <summary>
+        /// A relationship written as a whole list (a recipe collection, such as an Intune policy's assignments) that the
+        /// eval sets, clears and restores. The item may hold <c>{group}</c>: the eval creates an empty security group for it.
+        /// </summary>
+        public MtRestoreEvalCollection Collection { get; set; }
+
+        /// <summary>
         /// Values the test object must never hold, such as a Conditional Access policy's <c>state</c> of
         /// <c>enabled</c>. The recipe is refused when its create or change body holds one, and the eval refuses to send
         /// any request whose body holds one.
@@ -45,11 +57,24 @@ namespace Maester.Engine.Backup.Restore
         public MtRestoreBlockWhen[] Never { get; set; } = Array.Empty<MtRestoreBlockWhen>();
 
         /// <summary>The display name of the test object of a type in a run.</summary>
-        public static string NameFor(string type, string runId)
+        public static string NameFor(string type, string runId) => NameFor(type, runId, 0);
+
+        /// <summary>
+        /// The test object's name, at most <paramref name="maxLength"/> characters (0: no limit): the type's leaf is
+        /// shortened when needed, never the prefix or the run id, which clean-up reads.
+        /// </summary>
+        public static string NameFor(string type, string runId, int maxLength)
         {
             string leaf = (type ?? string.Empty).Split('/').Last();
-            return Prefix + leaf + "-" + runId;
+            string name = Prefix + leaf + "-" + runId;
+            if (maxLength <= 0 || name.Length <= maxLength) return name;
+            int keep = maxLength - Prefix.Length - 1 - (runId ?? string.Empty).Length;
+            if (keep < 1) throw new ArgumentException("A name of " + maxLength + " characters cannot hold the prefix and the run id.", nameof(maxLength));
+            return Prefix + leaf.Substring(0, keep).TrimEnd('-') + "-" + runId;
         }
+
+        /// <summary>The most characters the test object's name may have (0: no limit), for services with short names.</summary>
+        public int NameLength { get; set; }
 
         /// <summary>The create body for a display name.</summary>
         public string RenderCreate(string name) => Render(Create, name);
@@ -97,16 +122,25 @@ namespace Maester.Engine.Backup.Restore
             if (recipe.Singleton) throw new FormatException(type + ": a singleton has no live eval, as the eval only writes to objects it creates.");
             if (!recipe.Supports("create")) throw new FormatException(type + ": eval needs the create operation, to make its own test object.");
             if (Create == null || Create.Count == 0) throw new FormatException(type + ": eval.create is empty.");
-            string displayName = Create.TryGetPropertyValue("displayName", out var dn) && dn is JsonValue dv && dv.TryGetValue<string>(out string d) ? d : null;
+            if (string.IsNullOrWhiteSpace(NameProperty)) NameProperty = "displayName";
+            string displayName = Create.TryGetPropertyValue(NameProperty, out var dn) && dn is JsonValue dv && dv.TryGetValue<string>(out string d) ? d : null;
             if (displayName == null || !displayName.StartsWith("{name}", StringComparison.Ordinal))
             {
-                throw new FormatException(type + ": eval.create.displayName must start with {name}, so the eval can find and remove its own objects.");
+                throw new FormatException(type + ": eval.create." + NameProperty + " must start with {name}, so the eval can find and remove its own objects.");
             }
             if (Change == null || Change.Count == 0) throw new FormatException(type + ": eval.change is empty.");
-            if (Change.TryGetPropertyValue("displayName", out var cn) &&
+            if (Change.TryGetPropertyValue(NameProperty, out var cn) &&
                 !(cn is JsonValue cv && cv.TryGetValue<string>(out string changed) && changed.StartsWith("{name}", StringComparison.Ordinal)))
             {
-                throw new FormatException(type + ": eval.change.displayName must start with {name}, so the eval can still remove the object if the restore fails.");
+                throw new FormatException(type + ": eval.change." + NameProperty + " must start with {name}, so the eval can still remove the object if the restore fails.");
+            }
+            if (Collection != null)
+            {
+                if (string.IsNullOrWhiteSpace(Collection.Property) || !recipe.Collections.Any(c => string.Equals(c.Property, Collection.Property, StringComparison.Ordinal)))
+                {
+                    throw new FormatException(type + ": eval.collection.property must name one of the recipe's collections.");
+                }
+                if (Collection.Item == null || Collection.Item.Count == 0) throw new FormatException(type + ": eval.collection.item is empty.");
             }
             foreach (var rule in Never ?? Array.Empty<MtRestoreBlockWhen>())
             {
@@ -167,6 +201,40 @@ namespace Maester.Engine.Backup.Restore
     /// the people in them become Contoso ones. <see cref="Leftovers"/> lists anything that still looks real, and the
     /// eval refuses to write a scenario that has some.
     /// </summary>
+    /// <summary>The list an eval writes to a recipe collection: one item, which may hold <c>{group}</c>.</summary>
+    public sealed class MtRestoreEvalCollection
+    {
+        /// <summary>The recipe collection's property, such as <c>assignments</c>.</summary>
+        public string Property { get; set; }
+
+        /// <summary>The one item the eval writes, such as an assignment to <c>{group}</c>.</summary>
+        public JsonObject Item { get; set; }
+
+        /// <summary>The item with <c>{group}</c> replaced by the id of the eval's test group.</summary>
+        public string RenderItem(string groupId)
+        {
+            var copy = Item?.DeepClone();
+            ReplaceGroup(copy, groupId ?? string.Empty);
+            return copy?.ToJsonString();
+        }
+
+        private static void ReplaceGroup(JsonNode node, string groupId)
+        {
+            if (node is JsonObject o)
+            {
+                foreach (var key in o.Select(p => p.Key).ToList())
+                {
+                    if (o[key] is JsonValue v && v.TryGetValue<string>(out string s)) o[key] = s.Replace("{group}", groupId, StringComparison.Ordinal);
+                    else ReplaceGroup(o[key], groupId);
+                }
+            }
+            else if (node is JsonArray a)
+            {
+                foreach (var item in a) ReplaceGroup(item, groupId);
+            }
+        }
+    }
+
     public sealed class MtRestoreEvalSanitizer
     {
         /// <summary>The fake tenant id of every generated scenario.</summary>
@@ -182,15 +250,24 @@ namespace Maester.Engine.Backup.Restore
         private readonly Dictionary<string, string> _ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // An email address or user principal name in a domain that is not already a fake one, and a tenant's initial
         // domain: caught even when the tenant's domains could not be read.
-        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex Email = new Regex(@"(?<![A-Za-z0-9._%+\\-])[A-Za-z0-9._%+-]+@(?!o?data\.[A-Za-z]+(?![A-Za-z0-9.-]))(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         // The domain of an address whose local part the email pattern did not take, such as one with a JSON escape in it.
-        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex AtDomain = new Regex(@"(?<=[A-Za-z0-9._%+-])@(?!o?data\.[A-Za-z]+(?![A-Za-z0-9.-]))((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9.-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex InitialDomain = new Regex(@"(?<![A-Za-z0-9-])[A-Za-z0-9-]+\.onmicrosoft\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        // Exchange Online names the servers and directory forest that hold the tenant (NAMP123A004.PROD.OUTLOOK.COM) in
+        // DistinguishedName, OrganizationId and OriginatingServer: they say where the tenant lives, so they are replaced.
+        private static readonly Regex ExoHost = new Regex(@"(?<![A-Za-z0-9-])(?:[A-Za-z0-9-]+\.)+prod\.outlook\.com(?![A-Za-z0-9-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex ExoForestDn = new Regex(@"DC=[A-Za-z0-9-]+,DC=PROD,DC=OUTLOOK,DC=COM", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private const string FakeExoHost = "SERVER01.PROD.OUTLOOK.EXAMPLE";
         private readonly Dictionary<string, string> _emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _sids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly List<KeyValuePair<string, string>> _text = new List<KeyValuePair<string, string>>();
         private readonly List<string> _domains = new List<string>();
+        private readonly List<string> _mappedKeys = new List<string>();
+        private const string ZeroGuid = "00000000-0000-0000-0000-000000000000";
         private int _next;
+
+        private static bool IsGuid(string value) => value.Length == 36 && Guid.IsMatch(value);
 
         /// <summary>Starts a sanitizer for a tenant and its domains (verified and onmicrosoft.com).</summary>
         public MtRestoreEvalSanitizer(string tenantId, string[] domains)
@@ -209,6 +286,7 @@ namespace Maester.Engine.Backup.Restore
             if (string.IsNullOrEmpty(realId) || string.IsNullOrEmpty(fakeId)) return;
             if (!fakeId.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("A fake id must start with fa4efa4e.", nameof(fakeId));
             _ids[realId] = fakeId;
+            if (!IsGuid(realId)) _mappedKeys.Add(realId);
         }
 
         /// <summary>The fake id of a real one, given the next free fake id the first time it is seen.</summary>
@@ -217,6 +295,10 @@ namespace Maester.Engine.Backup.Restore
             if (string.IsNullOrEmpty(realId)) return realId;
             if (_ids.TryGetValue(realId, out string mapped)) return mapped;
             if (realId.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase)) return realId;
+            // An id that is not a GUID keeps its shape, so it still matches the paths and bodies it appears in: the GUIDs in
+            // it, and any domain, address or mapped text, are replaced (T_<guid> becomes T_<fake>); a number, such as a role
+            // scope tag's, is kept.
+            if (!IsGuid(realId)) return Sanitize(realId);
             if (!_ids.TryGetValue(realId, out string fake))
             {
                 _next++;
@@ -240,6 +322,7 @@ namespace Maester.Engine.Backup.Restore
         {
             var copy = new MtRestoreEvalSanitizer(null, _domains.ToArray());
             foreach (var p in _ids) copy._ids[p.Key] = p.Value;
+            copy._mappedKeys.AddRange(_mappedKeys);
             foreach (var p in _sids) copy._sids[p.Key] = p.Value;
             foreach (var p in _emails) copy._emails[p.Key] = p.Value;
             copy._text.AddRange(_text);
@@ -253,7 +336,14 @@ namespace Maester.Engine.Backup.Restore
             if (string.IsNullOrEmpty(text)) return text;
             string result = text;
             foreach (var p in _text) result = result.Replace(p.Key, p.Value, StringComparison.OrdinalIgnoreCase);
-            result = Guid.Replace(result, m => IdFor(m.Value));
+            // An id that is not a GUID and was mapped to a chosen one (an object the restore created): replaced where it
+            // stands as a whole path segment or a whole JSON string, before its GUIDs are.
+            foreach (string k in _mappedKeys.OrderByDescending(k => k.Length))
+            {
+                string esc = Regex.Escape(k);
+                result = Regex.Replace(result, "(?<=/)" + esc + "(?=[/?\"]|$)|(?<=\")" + esc + "(?=\")", _ids[k], RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            }
+            result = Guid.Replace(result, m => m.Value == ZeroGuid ? m.Value : IdFor(m.Value));
             result = Sid.Replace(result, m =>
             {
                 if (m.Value.StartsWith(FakeSidPrefix, StringComparison.Ordinal)) return m.Value;
@@ -270,6 +360,8 @@ namespace Maester.Engine.Backup.Restore
                 result = Regex.Replace(result, "(?<![A-Za-z0-9-])" + Regex.Escape(d) + "(?![A-Za-z0-9-])", fake, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             }
             result = InitialDomain.Replace(result, "contoso.onmicrosoft.example");
+            result = ExoForestDn.Replace(result, "DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE");
+            result = ExoHost.Replace(result, FakeExoHost);
             result = Email.Replace(result, m =>
             {
                 if (IsFakeAddress(m.Value)) return m.Value;
@@ -302,7 +394,7 @@ namespace Maester.Engine.Backup.Restore
             var found = new SortedSet<string>(StringComparer.Ordinal);
             foreach (Match m in Guid.Matches(text))
             {
-                if (!m.Value.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase) && m.Value != "00000000-0000-0000-0000-000000000000") found.Add(m.Value);
+                if (!m.Value.StartsWith("fa4efa4e", StringComparison.OrdinalIgnoreCase) && m.Value != ZeroGuid) found.Add(m.Value);
             }
             foreach (Match m in Sid.Matches(text))
             {
@@ -313,6 +405,8 @@ namespace Maester.Engine.Backup.Restore
                 if (text.IndexOf(d, StringComparison.OrdinalIgnoreCase) >= 0) found.Add(d);
             }
             foreach (Match m in InitialDomain.Matches(text)) found.Add(m.Value);
+            foreach (Match m in ExoHost.Matches(text)) found.Add(m.Value);
+            foreach (Match m in ExoForestDn.Matches(text)) found.Add(m.Value);
             foreach (Match m in Email.Matches(text))
             {
                 if (!IsFakeAddress(m.Value)) found.Add(m.Value);
