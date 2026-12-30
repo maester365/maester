@@ -7,8 +7,8 @@
 // and the recipes of the commit the site is built from: adding a recipe or a catalogue type changes the page with
 // no other edit. The file is not kept in git.
 //
-// It fails, and so does the build, when a recipe names a type the catalogue does not have, or a sub-object the
-// type's catalogue entry does not read: the page would otherwise claim a restore for something Maester never backs up.
+// It fails, and so does the build, when a recipe names a type the catalogue does not have, or a sub-object (children
+// or collections) the type's catalogue entry does not read: the page would otherwise claim a restore for something Maester never backs up.
 //
 //   node scripts/restore-coverage.mjs [--out <path>]
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -92,7 +92,7 @@ export function buildRestoreCoverage(root = repoRoot) {
 		}
 		const entry = entries.find((e) => e.type === type);
 		const read = new Set((entry.children ?? []).map((c) => c.property));
-		for (const child of recipe.children ?? []) {
+		for (const child of [...(recipe.children ?? []), ...(recipe.collections ?? [])]) {
 			if (child?.property && !read.has(child.property)) {
 				problems.push(`${path} restores ${type}'s ${child.property}, which its catalogue entry does not read.`);
 			}
@@ -114,7 +114,14 @@ export function buildRestoreCoverage(root = repoRoot) {
 			.sort((a, b) => a.displayName.localeCompare(b.displayName, 'en', { sensitivity: 'base' }) || a.type.localeCompare(b.type));
 		for (const entry of ofProduct) {
 			const found = recipes.get(entry.type);
-			const recipeChildren = new Set((found?.recipe.children ?? []).map((c) => c?.property).filter(Boolean));
+			// A sub-object is restored by the recipe when it is written one by one (children), as one whole list
+			// (collections, such as Intune assignments sent to {id}/assign), or inside the object's own body: a recipe
+			// whose update is a PUT (updateMethod) replaces the whole object, its sub-objects included, such as a
+			// settings catalog policy's settings.
+			const recipeChildren = new Set(
+				[...(found?.recipe.children ?? []), ...(found?.recipe.collections ?? [])].map((c) => c?.property).filter(Boolean),
+			);
+			const inBody = found?.recipe.updateMethod?.toUpperCase?.() === 'PUT';
 			rows.push({
 				product: product.key,
 				type: entry.type,
@@ -137,9 +144,9 @@ export function buildRestoreCoverage(root = repoRoot) {
 					tier: entry.tier,
 					source: entry.source?.kind ?? null,
 					backedUp: entry.enabled === true,
-					recipe: Boolean(found) && recipeChildren.has(child.property),
+					recipe: Boolean(found) && (recipeChildren.has(child.property) || inBody),
 					operations: [],
-					recipePath: found && recipeChildren.has(child.property) ? found.path : null,
+					recipePath: found && (recipeChildren.has(child.property) || inBody) ? found.path : null,
 					ai: true,
 				});
 			}
