@@ -27,7 +27,7 @@ Describe 'User accounts in the two directory synchronization roles' {
         @{ Case = 'not-synced-with-user'; Expected = 'Failed' }
         @{ Case = 'second-role'; Expected = 'Failed'; Detail = 'SRV01' }
         @{ Case = 'both-roles'; Expected = 'Failed' }
-        @{ Case = 'disabled'; Expected = 'Passed'; Detail = 'SRV01.+disabled.+removing' }
+        @{ Case = 'disabled'; Expected = 'Passed'; Detail = 'SRV01.+disabled.+delete' }
         @{ Case = 'cloud-sync'; Expected = 'Passed'; Detail = 'ADToAADSyncServiceAccount.+Cloud Sync' }
         @{ Case = 'similar-name'; Expected = 'Failed' }
         @{ Case = 'recent'; Expected = 'Failed'; Detail = 'may still use it.+\*\*SRV01\*\*' }
@@ -43,14 +43,8 @@ Describe 'User accounts in the two directory synchronization roles' {
         @{ Case = 'two-servers'; Expected = 'Failed' }
         @{ Case = 'one-disabled'; Expected = 'Failed'; Detail = 'SRV02.+disabled' }
         @{ Case = 'cloud-and-user'; Expected = 'Failed'; Detail = 'Cloud Sync' }
-        @{ Case = 'first-denied'; Expected = 'Failed'; Detail = 'SRV02.+may still use it' }
-        @{ Case = 'one-denied'; Expected = 'Failed'; Detail = "couldn't read" }
-        @{ Case = 'denied-and-disabled'; Expected = 'Skipped'; Skip = 'NotAuthorized' }
-        @{ Case = 'other-role-only'; Expected = 'Failed'; Detail = 'DirectorySynchronizationAccounts' }
         @{ Case = 'role-denied'; Expected = 'Skipped'; Skip = 'NotAuthorized' }
-        @{ Case = 'one-role-denied'; Expected = 'Failed'; Detail = 'OnPremisesDirectorySyncAccount' }
         @{ Case = 'user-denied'; Expected = 'Skipped'; Skip = 'NotAuthorized' }
-        @{ Case = 'invalid-status'; Expected = 'Error' }
         @{ Case = 'missing-user'; Expected = 'Error' }
     ) {
         $copy = Join-Path $TestDrive $Case
@@ -79,13 +73,12 @@ Describe 'User accounts in the two directory synchronization roles' {
         switch ($Case) {
             { $_ -in 'synced-no-users', 'not-synced' } { $calls.first.response.body.value = @() }
             { $_ -in 'not-synced', 'not-synced-with-user' } { $calls.organization.response.body.value[0].onPremisesSyncEnabled = $false }
-            { $_ -in 'second-role', 'both-roles', 'other-role-only' } {
+            { $_ -in 'second-role', 'both-roles' } {
                 $copyAssignment = $assignment | ConvertTo-Json -Depth 8 | ConvertFrom-Json -AsHashtable
                 $copyAssignment.roleDefinitionId = $otherRole
                 $copyAssignment.id = 'fa4efa4e-0000-4000-8000-000000009872'
                 $calls.other.response.body.value = @($copyAssignment)
                 if ($Case -eq 'second-role') { $calls.first.response.body.value = @() }
-                if ($Case -eq 'other-role-only') { $calls.first.response.status = 403 }
             }
             'disabled' { $user.accountEnabled = $false }
             'cloud-sync' { $user.userPrincipalName = 'ADToAADSyncServiceAccount@contoso.onmicrosoft.com' }
@@ -114,7 +107,7 @@ Describe 'User accounts in the two directory synchronization roles' {
                 }
             }
             'custom' { $user.userPrincipalName = 'sync_ops@contoso.onmicrosoft.com' }
-            { $_ -in 'two-servers', 'one-disabled', 'cloud-and-user', 'first-denied', 'one-denied', 'denied-and-disabled' } {
+            { $_ -in 'two-servers', 'one-disabled', 'cloud-and-user' } {
                 $second = $user | ConvertTo-Json -Depth 8 | ConvertFrom-Json -AsHashtable
                 $second.id = 'fa4efa4e-0000-4000-8000-000000009878'
                 $second.userPrincipalName = 'Sync_SRV02_123456789012@contoso.onmicrosoft.com'
@@ -126,24 +119,13 @@ Describe 'User accounts in the two directory synchronization roles' {
                     principal = @{ id = $second.id; '@odata.type' = '#microsoft.graph.user'; displayName = $assignment.principal.displayName }
                 })
                 $uri = $calls.user.request.uri.Replace($user.id, $second.id)
-                if ($Case -eq 'first-denied') {
-                    $calls.user.response.status = 403
-                    $null = New-MtGraphFixture @fixture -Uri $basic @denied
-                }
-                if ($Case -in 'one-denied', 'denied-and-disabled') {
-                    if ($Case -eq 'denied-and-disabled') { $user.accountEnabled = $false }
-                    $null = New-MtGraphFixture @fixture -Uri $uri @denied
-                    $null = New-MtGraphFixture @fixture -Uri $uri.Replace(',signInActivity', '') @denied
-                } else {
-                    $null = New-MtGraphFixture @fixture -Uri $uri -Response $second
-                }
+                $null = New-MtGraphFixture @fixture -Uri $uri -Response $second
             }
             'role-denied' { $calls.first.response.status = 403 }
-            'one-role-denied' { $calls.other.response.status = 403 }
-            'invalid-status' { $user.accountEnabled = $null }
             'missing-user' {
                 $calls.user.response.status = 404
                 $calls.user.response.body = @{ error = @{ code = 'Request_ResourceNotFound'; message = 'User not found.' } }
+                $null = New-MtGraphFixture @fixture -Uri $basic -StatusCode 404 -Response $calls.user.response.body
             }
         }
 

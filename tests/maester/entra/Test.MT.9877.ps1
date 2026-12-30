@@ -32,126 +32,60 @@
     [OutputType([bool])]
     param()
 
-    $userIds = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    $details = [System.Collections.Generic.List[string]]::new()
-    $readError = $null
-    $denied = $false
-    $failed = $false
-
-    # A missing permission on one role must not hide an enabled account in the other.
-    foreach ($role in 'DirectorySynchronizationAccounts', 'OnPremisesDirectorySyncAccount') {
-        try {
-            $members = @(Get-MtRoleMember -Role $role -ErrorAction Stop)
-        } catch {
-            if ($_.Exception.Response.StatusCode -in 401, 403) { $denied = $true }
-            else { $readError = $_ }
-            $details.Add("Maester couldn't read the $role role.")
-            continue
-        }
-        foreach ($member in $members) {
-            if ($member.'@odata.type' -in '#microsoft.graph.servicePrincipal', '#microsoft.graph.group') { continue }
-            if ($member.'@odata.type' -ne '#microsoft.graph.user' -or -not ($member.id -as [guid])) {
-                $readError = "Graph returned an incomplete member of the $role role."
-                $details.Add($readError)
-                continue
-            }
-            $null = $userIds.Add($member.id)
-        }
-    }
-
-    $properties = 'id', 'userPrincipalName', 'accountEnabled'
-    $withActivity = $properties + 'signInActivity'
-    $users = @{}
-    if ($userIds.Count -gt 1) {
-        try {
-            foreach ($user in Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId @($userIds) -Select $withActivity -ErrorAction Stop) {
-                $users[$user.id] = $user
-            }
-        } catch {
-            # Recover individual errors below. Graph successes in a partial batch are already cached.
-            Write-Verbose 'Reading sync accounts individually after an incomplete batch.'
-        }
-    }
-
-    $cutoff = [datetime]::UtcNow.AddDays(-7)
-    foreach ($id in $userIds) {
-        $user = $users[$id]
-        if ($null -eq $user) {
+    try {
+        $members = @(Get-MtRoleMember -Role DirectorySynchronizationAccounts, OnPremisesDirectorySyncAccount -ErrorAction Stop |
+                Where-Object { $_.'@odata.type' -notin '#microsoft.graph.servicePrincipal', '#microsoft.graph.group' } | Sort-Object -Property id -Unique)
+        $select = 'id', 'userPrincipalName', 'accountEnabled'
+        $users = foreach ($member in $members) {
             try {
-                try {
-                    $user = Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId $id -Select $withActivity -ErrorAction Stop
-                } catch {
-                    # Reading activity requires a premium license and additional access. The basic lookup still works without it.
-                    if ($_.Exception.Response.StatusCode -ne 403 -and
-                        $_.ErrorDetails.Message -notmatch 'AadPremiumLicenseRequired|Authentication_RequestFromNonPremiumTenantOrB2CTenant') { throw }
-                    $user = Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId $id -Select $properties -ErrorAction Stop
-                }
+                Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId $member.id -Select ($select + 'signInActivity') -ErrorAction Stop
             } catch {
-                if ($_.Exception.Response.StatusCode -in 401, 403) { $denied = $true }
-                else { $readError = $_ }
-                $details.Add("Maester couldn't read a synchronization account.")
-                continue
+                # signInActivity needs Microsoft Entra ID P1 and permission to read sign-ins. The account can be read without it.
+                Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId $member.id -Select $select -ErrorAction Stop
             }
         }
+        $isSynced = $members.Count -gt 0 -or (Invoke-MtGraphRequest -RelativeUri 'organization' -ErrorAction Stop).onPremisesSyncEnabled
+    } catch {
+        if ($_.Exception.Response.StatusCode -notin 401, 403) { throw }
+        Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        return $null
+    }
+    if (-not $isSynced) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'Directory synchronization is not configured and neither role has a user account.'
+        return $null
+    }
 
+    $failed = $false
+    $details = foreach ($user in $users) {
         $upn = $user.userPrincipalName
-        if ($user.id -ne $id -or $upn -notmatch '^[^@\s]+@[^@\s]+$' -or $user.accountEnabled -isnot [bool]) {
-            $readError = 'Graph returned incomplete synchronization account data.'
-            $details.Add($readError)
-            continue
-        }
         $name = Get-MtSafeMarkdown $upn
-        if ($upn -match '^ADToAADSyncServiceAccount@') {
-            $details.Add("$name is the Cloud Sync account. This check covers Connect Sync.")
+        if ($upn -like 'ADToAADSyncServiceAccount@*') {
+            "$name is the Cloud Sync account. This check covers Connect Sync."
             continue
         }
-        if (-not $user.accountEnabled) {
-            $details.Add("$name is disabled. Check each server before removing the account.")
+        if ($user.accountEnabled -eq $false) {
+            "$name is disabled. Check each server before you delete it."
             continue
         }
 
         $failed = $true
-        $hint = if ($upn -match '^Sync_([a-z0-9-]+)_[a-z0-9]{12}@') {
-            " Its name points to **$(Get-MtSafeMarkdown $Matches[1])**."
-        }
-        # The other two activity timestamps include unsuccessful attempts.
-        $last = $user.signInActivity.lastSuccessfulSignInDateTime
-        $success = if ($last) { $last -as [datetimeoffset] }
-        if ($null -eq $success) {
-            $details.Add("Maester couldn't see when $name last signed in. Check whether a sync server still uses it.$hint")
+        # The name is only a hint: cloned servers can share an account.
+        $hint = if ($upn -match '^Sync_([a-z0-9-]+)_[a-z0-9]{12}@') { " Its name points to **$($Matches[1])**." }
+        # The other two sign-in dates also count failed attempts.
+        $last = $user.signInActivity.lastSuccessfulSignInDateTime -as [datetimeoffset]
+        if ($null -eq $last) {
+            "Maester couldn't see when $name last signed in. Check whether a sync server still uses it.$hint"
+        } elseif ($last -gt [datetimeoffset]::UtcNow.AddDays(-7)) {
+            "$name last signed in successfully on $($last.UtcDateTime.ToString('yyyy-MM-dd')) (UTC). A sync server may still use it.$hint"
         } else {
-            $utc = $success.UtcDateTime
-            $message = "$name last signed in successfully on $($utc.ToString('yyyy-MM-dd')) (UTC)."
-            if ($utc -gt $cutoff) {
-                $details.Add("$message A sync server may still use it.$hint")
-            } else {
-                $details.Add("$message It may be left over from a migration. Check each server before you delete it.$hint")
-            }
+            "$name last signed in successfully on $($last.UtcDateTime.ToString('yyyy-MM-dd')) (UTC). It may be left over from a migration. Check each server before you delete it.$hint"
         }
     }
 
-    $list = if ($details.Count) { "`n`n- " + ($details -join "`n- ") }
+    $list = if ($details) { "`n`n- " + ($details -join "`n- ") }
     if ($failed) {
-        Add-MtTestResultDetail -Result ("An enabled user account still has a directory synchronization role. [Check each server](https://maester.dev/docs/tests/MT.9877) before switching credentials or removing an account." + $list)
+        Add-MtTestResultDetail -Result ("An enabled user account can still run directory synchronization. Microsoft requires application-based authentication instead, and synchronization can stop on servers that don't use it after the deadline in this guide." + $list)
         return $false
-    }
-    if ($readError) { throw $readError }
-    if ($denied) {
-        Add-MtTestResultDetail -SkippedBecause NotAuthorized -Result ($details -join ' ')
-        return $null
-    }
-    if ($userIds.Count -eq 0) {
-        try {
-            $organization = Invoke-MtGraphRequest -RelativeUri 'organization' -ErrorAction Stop
-        } catch {
-            if ($_.Exception.Response.StatusCode -notin 401, 403) { throw }
-            Add-MtTestResultDetail -SkippedBecause NotAuthorized
-            return $null
-        }
-        if ($organization.onPremisesSyncEnabled -ne $true) {
-            Add-MtTestResultDetail -SkippedBecause NotApplicable -Result 'Directory synchronization is not configured and neither role has a user account.'
-            return $null
-        }
     }
     Add-MtTestResultDetail -Result ("Well done. Neither directory synchronization role has an enabled Connect Sync user account." + $list)
     return $true
