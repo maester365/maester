@@ -56,10 +56,22 @@
             $body = $writeBody | ConvertTo-Json -Depth 20 -Compress
         }
     } elseif ($Connection.Service -eq 'SharePointOnline') {
-        $path = Get-MtSpoRestPath -Command $Command
-        if (-not $path) { throw "$Command has no REST form that Maester knows." }
+        # A restore also writes the tenant settings: Set-PnPTenant and Set-SPOTenant patch the object their Get- reads.
+        $verb, $noun = $Command -split '-', 2
         $method = 'Get'
         $body = $null
+        if ($verb -eq 'Set' -and $noun -in 'PnPTenant', 'SPOTenant') {
+            $method = 'Patch'
+            $writeBody = @{}
+            foreach ($k in $Parameters.Keys) { $writeBody[$k] = $Parameters[$k] }
+            $body = $writeBody | ConvertTo-Json -Depth 20 -Compress
+            $path = Get-MtSpoRestPath -Command "Get-$noun"
+        } elseif ($verb -eq 'Get') {
+            $path = Get-MtSpoRestPath -Command $Command
+        } else {
+            $path = $null
+        }
+        if (-not $path) { throw "$Command has no REST form that Maester knows." }
         $eventService = 'SharePoint'
         $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json;odata=nometadata' }
         $uri = '{0}/{1}' -f $authority, $path
@@ -128,7 +140,7 @@
                 throw (New-MtServiceError -Command $Command -StatusCode $status -Content $content)
             }
             if ($method -ne 'Get' -and [string]::IsNullOrWhiteSpace($content)) {
-                # A Teams write, which the service answers with no body (201 or 204). A read with no body still fails.
+                # A Teams or SharePoint write, which the service answers with no body (201 or 204). A read with no body still fails.
                 $pages.Add('')
                 $uri = $null
                 continue

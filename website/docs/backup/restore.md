@@ -135,15 +135,15 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 
 The engine checks every recipe when it loads.
 
-### Exchange Online, Microsoft Purview and Teams types
+### Exchange Online, Microsoft Purview, Teams and SharePoint types
 
-Exchange Online, Security & Compliance and Teams settings are written with their admin cmdlets (`Set-`, `New-`), sent over
+Exchange Online, Security & Compliance, Teams and SharePoint settings are written with their admin cmdlets (`Set-`, `New-`), sent over
 the same REST API Maester reads them with, so no PowerShell module is needed. A recipe for one of these types sets
 `kind` to `cmdlet` and uses these fields in place of the Graph paths:
 
 | Field | What it says |
 | --- | --- |
-| `kind`, `endpoint` | `cmdlet`, and `exchange` (Exchange Online), `compliance` (Security & Compliance) or `teams` (Microsoft Teams policies, written through the Teams configuration API the MicrosoftTeams module uses: `New-` posts, `Set-` patches, `Remove-` deletes). |
+| `kind`, `endpoint` | `cmdlet`, and `exchange` (Exchange Online), `compliance` (Security & Compliance) or `teams` (Microsoft Teams policies, written through the Teams configuration API the MicrosoftTeams module uses: `New-` posts, `Set-` patches, `Remove-` deletes) or `sharepoint` (SharePoint tenant settings: `Set-PnPTenant` patches `_api/SPO.Tenant` on the SharePoint admin host). A type with one object per tenant sets `singleton` and only updates. |
 | `commands` | The cmdlets that `get`, `update`, `create` and `remove` the object, such as `Set-HostedContentFilterPolicy`. |
 | `identityParameter`, `nameParameter` | The parameter that names the object in an update (default `Identity`) and in a create (default `Name`). A new object is known by its name. |
 | `writable` | The update cmdlet's parameters. Only these properties are compared and written; everything else the read returns is ignored. |

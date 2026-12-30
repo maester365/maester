@@ -341,7 +341,7 @@ namespace Maester.Engine.Backup.Restore
         // parameters as the body, so the planner, the runner's checks and the journal treat them like Graph requests.
         private void ValidateCmdlet()
         {
-            if (Endpoint != "exchange" && Endpoint != "compliance" && Endpoint != "teams") throw new FormatException(Type + ": a cmdlet recipe needs endpoint exchange, compliance or teams.");
+            if (Endpoint != "exchange" && Endpoint != "compliance" && Endpoint != "teams" && Endpoint != "sharepoint") throw new FormatException(Type + ": a cmdlet recipe needs endpoint exchange, compliance, teams or sharepoint.");
             if (Commands == null || string.IsNullOrWhiteSpace(Commands.Get)) throw new FormatException(Type + ": a cmdlet recipe needs commands.get.");
             foreach (string c in new[] { Commands.Get, Commands.Update, Commands.Create, Commands.Remove })
             {

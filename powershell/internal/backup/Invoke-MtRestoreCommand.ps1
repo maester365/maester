@@ -24,7 +24,7 @@
     param(
         # exchange or compliance.
         [Parameter(Mandatory)]
-        [ValidateSet('exchange', 'compliance', 'teams')]
+        [ValidateSet('exchange', 'compliance', 'teams', 'sharepoint')]
         [string] $Endpoint,
 
         # The cmdlet, such as Set-HostedContentFilterPolicy.
@@ -52,7 +52,7 @@
         return $response
     }
 
-    $service = switch ($Endpoint) { 'exchange' { 'ExchangeOnline' } 'teams' { 'Teams' } default { 'SecurityCompliance' } }
+    $service = switch ($Endpoint) { 'exchange' { 'ExchangeOnline' } 'teams' { 'Teams' } 'sharepoint' { 'SharePointOnline' } default { 'SecurityCompliance' } }
     $connection = Get-MtServiceConnection -Service $service
     if (-not $connection) {
         $response.Status = 401
@@ -78,6 +78,11 @@
                 if ($document -is [System.Text.Json.Nodes.JsonObject] -and $document.ContainsKey('value')) { $list = $document['value'] }
                 # Teams answers with a bare array of every policy of the type.
                 if ($document -is [System.Text.Json.Nodes.JsonArray]) { $list = $document }
+                # SharePoint answers a tenant read with the object itself.
+                if ($Endpoint -eq 'sharepoint' -and $document -is [System.Text.Json.Nodes.JsonObject] -and -not $document.ContainsKey('value')) {
+                    $list = [System.Text.Json.Nodes.JsonArray]::new()
+                    $list.Add([System.Text.Json.Nodes.JsonNode]::Parse($page))
+                }
                 if ($list -is [System.Text.Json.Nodes.JsonArray]) {
                     for ($i = 0; $i -lt $list.Count; $i++) { $rows.Add([System.Text.Json.Nodes.JsonNode]::Parse($list[$i].ToJsonString())) }
                 }
