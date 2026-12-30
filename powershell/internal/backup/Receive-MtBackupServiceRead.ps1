@@ -7,8 +7,9 @@
     .DESCRIPTION
     The pages go into the session cache under the key Invoke-MtServiceCommand uses, so the read that follows
     (Read-MtBackupServiceType) is answered from them. A read that failed puts nothing in the cache and returns its
-    error, so the type reports it without asking the service a second time. Returns $null when the read succeeded or
-    the entry has no background read.
+    error, so the type reports it without asking the service a second time. A read that ended with no pages and no
+    error puts nothing in the cache either, so Read-MtBackupServiceType asks the service itself. Returns $null when
+    the read succeeded, returned nothing or the entry has no background read.
 
     .EXAMPLE
     $failure = Receive-MtBackupServiceRead -Handle $reads -Type 'exchange/remote-domain'
@@ -33,7 +34,12 @@
     $null = $Handle.Reads.Remove($Type)
     try {
         $output = $read.PowerShell.EndInvoke($read.Async)
-        $pages = if ($output.Count -gt 0) { [string[]]@($output[0]) } else { [string[]]@() }
+        $pages = [string[]]@(if ($output.Count -gt 0) { $output[0] | Where-Object { $_ } })
+        if ($pages.Count -eq 0) {
+            # A read that succeeds has at least one page, so this one did not finish. Cached, it would fail the type.
+            Write-Verbose "Backup: the background read of $Type returned nothing. It is read again."
+            return $null
+        }
         if (-not $__MtSession.ServiceCache) { $__MtSession.ServiceCache = @{} }
         $__MtSession.ServiceCache[$read.Key] = $pages
         return $null
