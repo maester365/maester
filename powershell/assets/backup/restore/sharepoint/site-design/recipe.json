@@ -1,0 +1,33 @@
+{
+  "type": "sharepoint/site-design",
+  "kind": "cmdlet",
+  "endpoint": "sharepoint",
+  "commands": {
+    "get": "Get-PnPSiteDesign",
+    "update": "Set-PnPSiteDesign",
+    "create": "New-PnPSiteDesign",
+    "remove": "Remove-PnPSiteDesign"
+  },
+  "identityParameter": "Id",
+  "nameParameter": "Title",
+  "operations": ["update", "create"],
+  "permissions": ["Sites.FullControl.All (application, with a certificate) or SharePoint Administrator (delegated)"],
+  "writable": ["Title", "Description", "SiteScriptIds", "WebTemplate", "PreviewImageUrl", "PreviewImageAltText", "IsDefault"],
+  "createOnly": ["WebTemplate"],
+  "naturalKey": ["Title"],
+  "risk": "low",
+  "notes": "A site template (site design), written with the SharePoint site script utility (CreateSiteDesign, UpdateSiteDesign). The site scripts it runs are not backed up: a recreated design names the same SiteScriptIds, which must still exist. A recreated design gets a new Id. Who may use a design (its rights) is not restored.",
+  "eval": {
+    "nameProperty": "Title",
+    "nameLength": 100,
+    "create": {
+      "Title": "{name}",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "SiteScriptIds": [],
+      "WebTemplate": "64"
+    },
+    "change": {
+      "Description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

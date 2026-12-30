@@ -21,6 +21,8 @@
         'Get-SPOTenant' = '_api/SPO.Tenant'
         'Get-PnPTenantTheme' = 'POST _api/thememanager/GetTenantThemingOptions'
         'Get-SPOTheme' = 'POST _api/thememanager/GetTenantThemingOptions'
+        'Get-PnPSiteDesign' = 'POST _api/Microsoft.SharePoint.Utilities.WebTemplateExtensions.SiteScriptUtility.GetSiteDesigns'
+        'Get-SPOSiteDesign' = 'POST _api/Microsoft.SharePoint.Utilities.WebTemplateExtensions.SiteScriptUtility.GetSiteDesigns'
     }
     return $paths[$Command]
 }

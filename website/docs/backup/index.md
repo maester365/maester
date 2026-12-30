@@ -95,8 +95,8 @@ Platform, through Azure Resource Manager, the Fabric admin API and the Power Pla
 - **Diagnostic settings** of Entra ID, Intune and custom security attributes, which say where their logs are sent.
 
 These need a role beyond Global Reader: see [Azure, Fabric and Power Platform](#azure-fabric-power-platform).
-The SharePoint tenant settings and tenant themes are read over the SharePoint admin REST API. The other SharePoint
-types (site designs, hub sites and the rest), a few Exchange and Purview cmdlets that need a parameter to list
+The SharePoint tenant settings, tenant themes and site designs are read over the SharePoint admin REST API. The other
+SharePoint types (hub sites, CDN, search and the rest), a few Exchange and Purview cmdlets that need a parameter to list
 anything or a role beyond a reader's, and the Teams settings the configuration API does not serve (auto attendants,
 call queues) are in the catalogue but not read yet.
 

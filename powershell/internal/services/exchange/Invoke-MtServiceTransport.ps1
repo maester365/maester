@@ -57,7 +57,7 @@
         }
     } elseif ($Connection.Service -eq 'SharePointOnline') {
         # A restore also writes: Set-PnPTenant and Set-SPOTenant patch the object their Get- reads, and a tenant theme is
-        # added, updated and deleted with the theme manager, as PnP.PowerShell does.
+        # added, updated and deleted with the theme manager, and a site design with the site script utility, as PnP.PowerShell does.
         $verb, $noun = $Command -split '-', 2
         $method = 'Get'
         $body = $null
@@ -73,6 +73,19 @@
                 $writeBody['themeJson'] = (@{ palette = $Parameters['Palette']; isInverted = [bool]$Parameters['IsInverted'] } | ConvertTo-Json -Depth 10 -Compress)
             }
             $body = $writeBody | ConvertTo-Json -Depth 10 -Compress
+        } elseif ($noun -in 'PnPSiteDesign', 'SPOSiteDesign' -and $verb -in 'New', 'Set', 'Remove') {
+            # Site designs: CreateSiteDesign, UpdateSiteDesign and DeleteSiteDesign of the site script utility, by Id.
+            $method = 'Post'
+            $utility = '_api/Microsoft.SharePoint.Utilities.WebTemplateExtensions.SiteScriptUtility'
+            $designId = [string]$Parameters['Id']
+            if ($verb -ne 'New' -and [string]::IsNullOrWhiteSpace($designId)) { throw "$Command needs -Id." }
+            $info = [ordered]@{}
+            foreach ($k in $Parameters.Keys) { if ($k -ne 'Id') { $info[$k] = $Parameters[$k] } }
+            switch ($verb) {
+                'New' { $path = "$utility.CreateSiteDesign"; $body = @{ info = $info } | ConvertTo-Json -Depth 20 -Compress }
+                'Set' { $info['Id'] = $designId; $path = "$utility.UpdateSiteDesign"; $body = @{ updateInfo = $info } | ConvertTo-Json -Depth 20 -Compress }
+                'Remove' { $path = "$utility.DeleteSiteDesign"; $body = @{ id = $designId } | ConvertTo-Json -Compress }
+            }
         } elseif ($verb -eq 'Set' -and $noun -in 'PnPTenant', 'SPOTenant') {
             $method = 'Patch'
             $writeBody = @{}
