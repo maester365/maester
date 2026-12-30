@@ -27,8 +27,9 @@ object, such as a group's members or an Intune profile's assignments.
   The tick links to the recipe; hover it to see which of update, undelete and create it does.
 - **AI restore**: an AI agent can restore it with a script it writes for you, as described
   [below](#restore-with-an-ai-agent). Any type Maester backs up can be tried this way, as long as Microsoft offers an
-  API that writes it and the backup holds the settings it needs; a few types, such as devices or role assignment
-  policies Microsoft manages, can't be created or changed at all, and the agent will say so. A faded mark means the
+  API that writes it and the backup holds the settings it needs. Some types can only be partly written back (a device
+  can't be recreated, only a few of its settings such as `accountEnabled` changed) and a few not at all (the PIM policy
+  assignment of each directory role, which Microsoft manages); the agent will say so. A faded mark means the
   type is not backed up yet, so there is nothing to restore it from until it is.
 
 Pick a product, or **All products** to see every row in one table. **Copy table** copies the rows shown, to paste
