@@ -379,9 +379,11 @@
         'graph:applications' = @{ NameProperty = 'displayName'; Expand = @('federatedIdentityCredentials'); Headers = @{ ConsistencyLevel = 'eventual' }; Restore = @{ create = $null; update = @{ method = 'PATCH'; path = '/applications/{id}/federatedIdentityCredentials/{credentialId}' } } }
         'graph:external/connections' = @{ NameProperty = 'name'; Children = @(@{ Property = 'schema'; Path = '/external/connections/{id}/schema'; Single = $true }) }
 
+        'graph:policies/featurerolloutpolicies' = @{ Children = @(@{ Property = 'appliesTo'; Path = '/policies/featureRolloutPolicies/{id}/appliesTo'; Select = @('id'); Ids = $true }); References = @('$.appliesTo[*]') }
+
         # Global Secure Access
-        'graph:networkaccess/cloudfirewallpolicies' = @{ Name = 'cloud-firewall-policy'; NameProperty = 'name' }
-        'graph:networkaccess/threatintelligencepolicies' = @{ Name = 'threat-intelligence-policy'; NameProperty = 'name' }
+        'graph:networkaccess/cloudfirewallpolicies' = @{ Name = 'cloud-firewall-policy'; NameProperty = 'name'; Children = @(@{ Property = 'policyRules'; Path = '/networkAccess/cloudFirewallPolicies/{id}/policyRules' }) }
+        'graph:networkaccess/threatintelligencepolicies' = @{ Name = 'threat-intelligence-policy'; NameProperty = 'name'; Children = @(@{ Property = 'policyRules'; Path = '/networkAccess/threatIntelligencePolicies/{id}/policyRules' }) }
         'graph:networkaccess/settings/conditionalaccess' = @{ Name = 'conditional-access-settings' }
         'graph:networkaccess/settings/crosstenantaccess' = @{ Name = 'cross-tenant-access-settings' }
         'graph:networkaccess/connectivity/remotenetworks' = @{ NameProperty = 'name'; Expand = @('deviceLinks'); Redact = @('preSharedKey') }
@@ -401,10 +403,11 @@
         'graph:devicemanagement/deviceenrollmentconfigurations' = @{ Name = 'device-enrollment-configuration' }
         'graph:devicemanagement/reusablepolicysettings' = @{ Name = 'reusable-policy-setting'; NoAssignments = $true }
         'graph:devicemanagement/settings' = @{ Name = 'device-management-settings'; Singleton = $true; DisplayName = 'Intune tenant settings' }
-        'graph:devicemanagement/devicehealthscripts' = @{ Name = 'device-health-script'; Notes = 'The list read leaves out detectionScriptContent and remediationScriptContent; Graph returns them only when one script is read by id.' }
-        'graph:devicemanagement/devicemanagementscripts' = @{ Assignments = $true; Notes = 'The list read leaves out the script content; Graph returns it only when one script is read by id.' }
-        'graph:devicemanagement/deviceshellscripts' = @{ Assignments = $true; Notes = 'The list read leaves out the script content; Graph returns it only when one script is read by id.' }
-        'graph:devicemanagement/devicecompliancescripts' = @{ Assignments = $true; Notes = 'The list read leaves out detectionScriptContent; Graph returns it only when one script is read by id.' }
+        # The list of scripts leaves out the content of each script, so each one is read again by id.
+        'graph:devicemanagement/devicehealthscripts' = @{ Name = 'device-health-script'; ReadEach = $true; Notes = 'detectionScriptContent and remediationScriptContent are Base64. Graph returns them only when one script is read by id.' }
+        'graph:devicemanagement/devicemanagementscripts' = @{ Assignments = $true; ReadEach = $true; Notes = 'scriptContent is Base64. Graph returns it only when one script is read by id.' }
+        'graph:devicemanagement/deviceshellscripts' = @{ Assignments = $true; ReadEach = $true; Notes = 'scriptContent is Base64. Graph returns it only when one script is read by id.' }
+        'graph:devicemanagement/devicecompliancescripts' = @{ Assignments = $true; ReadEach = $true; Notes = 'detectionScriptContent is Base64. Graph returns it only when one script is read by id.' }
         'graph:devicemanagement/grouppolicyconfigurations' = @{ Children = @(@{ Property = 'definitionValues'; Path = '/deviceManagement/groupPolicyConfigurations/{id}/definitionValues'; Expand = @('definition($select=id,classType,displayName,categoryPath)', 'presentationValues($expand=presentation)') }) }
         'graph:deviceappmanagement/mobileappconfigurations' = @{ Name = 'mobile-app-configuration' }
         'graph:deviceappmanagement/mobileapps' = @{ Name = 'catalog-app'; DisplayName = 'Windows catalog app'; Filter = "isof('microsoft.graph.win32CatalogApp') or isof('microsoft.graph.windowsAutoUpdateCatalogApp')"; Restore = @{ docs = $null } }
@@ -422,7 +425,15 @@
         'graph:devicemanagement/monitoring/alertrules' = @{ NotLicensedErrors = @('403 accessDenied') }
         'graph:rolemanagement/cloudpc/roleassignments' = @{ NotLicensedErrors = @('403 accessDenied') }
         'graph:rolemanagement/cloudpc/roledefinitions' = @{ NotLicensedErrors = @('403 accessDenied') }
-        'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true }
+        # The list returns configurationFileContent empty.
+        'graph:devicemanagement/hardwareconfigurations' = @{ Assignments = $true; ReadEach = $true; Notes = 'configurationFileContent is Base64. Graph returns it only when one configuration is read by id.' }
+        # The apps a policy covers are not in the policy itself.
+        'graph:deviceappmanagement/androidmanagedappprotections' = @{ Children = @(@{ Property = 'apps'; Path = '/deviceAppManagement/androidManagedAppProtections/{id}/apps' }) }
+        'graph:deviceappmanagement/iosmanagedappprotections' = @{ Children = @(@{ Property = 'apps'; Path = '/deviceAppManagement/iosManagedAppProtections/{id}/apps' }) }
+        'graph:deviceappmanagement/windowsmanagedappprotections' = @{ Children = @(@{ Property = 'apps'; Path = '/deviceAppManagement/windowsManagedAppProtections/{id}/apps' }) }
+        'graph:deviceappmanagement/targetedmanagedappconfigurations' = @{ Children = @(@{ Property = 'apps'; Path = '/deviceAppManagement/targetedManagedAppConfigurations/{id}/apps' }) }
+        # $select leaves out lastModifiedDateTime, which Graph sets to the time of the read.
+        'graph:devicemanagement/notificationmessagetemplates' = @{ Children = @(@{ Property = 'localizedNotificationMessages'; Path = '/deviceManagement/notificationMessageTemplates/{id}/localizedNotificationMessages'; Select = @('id', 'locale', 'subject', 'messageTemplate', 'isDefault') }) }
         'graph:devicemanagement/appleuserinitiatedenrollmentprofiles' = @{ Assignments = $true }
         'graph:devicemanagement/rolescopetags' = @{ NoAssignments = $true; Expand = @('assignments'); References = @('$.assignments[*].target.groupId'); Zta = $true }
         'graph:devicemanagement/applepushnotificationcertificate' = @{ Singleton = $true; Volatile = @('id') }
@@ -578,7 +589,7 @@
         @{ Kind = 'graph'; Zta = $true; Service = 'global-secure-access'; Path = '/networkAccess/privateNetworks'; Name = 'private-network'; DisplayName = 'Private network'; NameProperty = 'name'; Permissions = @('NetworkAccess.Read.All') }
 
         # Intune
-        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'intune'; Path = '/deviceManagement/operationApprovalPolicies'; Name = 'multi-admin-approval-policy'; DisplayName = 'Multi Admin Approval policy'; NoAssignments = $true; Permissions = @('DeviceManagementRBAC.Read.All')
+        @{ Kind = 'graph'; Maester = $true; Zta = $true; Service = 'intune'; Path = '/deviceManagement/operationApprovalPolicies'; Name = 'multi-admin-approval-policy'; DisplayName = 'Multi Admin Approval policy'; NoAssignments = $true; ReadEach = $true; References = @('$.approverGroupIds[*]'); Permissions = @('DeviceManagementRBAC.Read.All')
             Restore = @{ docs = 'https://learn.microsoft.com/graph/api/resources/intune-rbac-operationapprovalpolicy?view=graph-rest-beta' } }
         @{ Kind = 'graph'; Zta = $true; Service = 'intune'; Path = '/deviceManagement/intents'; Name = 'endpoint-security-intent'; DisplayName = 'Endpoint security and security baseline policy (template-based)'; Assignments = $true; Permissions = @('DeviceManagementConfiguration.Read.All')
             Children = @(@{ Property = 'settings'; Path = '/deviceManagement/intents/{id}/settings' })

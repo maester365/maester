@@ -18,6 +18,16 @@
   "name": "displayName",
   "children": [
     {
+      "property": "apps",
+      "path": "/deviceAppManagement/targetedManagedAppConfigurations/{id}/apps",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    },
+    {
       "property": "assignments",
       "path": "/deviceAppManagement/targetedManagedAppConfigurations/{id}/assignments",
       "apiVersion": "beta",

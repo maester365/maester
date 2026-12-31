@@ -1,0 +1,23 @@
+{
+  "note": "Backup full content: a child read for one object.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/deviceappmanagement/iosmanagedappprotections/fa4efa4e-0000-4000-8000-000000000007/apps",
+    "key": "GET beta/deviceappmanagement/iosmanagedappprotections/fa4efa4e-0000-4000-8000-000000000007/apps"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "com.contoso.app.ios",
+          "mobileAppIdentifier": {
+            "@odata.type": "#microsoft.graph.iosMobileAppIdentifier",
+            "bundleId": "com.contoso.app"
+          },
+          "version": "1"
+        }
+      ]
+    }
+  }
+}

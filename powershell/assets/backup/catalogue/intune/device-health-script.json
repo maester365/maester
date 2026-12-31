@@ -12,7 +12,8 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "readEach": true
   },
   "key": "id",
   "name": "displayName",
@@ -51,7 +52,7 @@
       "method": "PATCH",
       "path": "/deviceManagement/deviceHealthScripts/{id}"
     },
-    "notes": "The list read leaves out detectionScriptContent and remediationScriptContent; Graph returns them only when one script is read by id."
+    "notes": "detectionScriptContent and remediationScriptContent are Base64. Graph returns them only when one script is read by id."
   },
   "enabled": true,
   "m365dsc": [

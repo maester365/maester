@@ -16,14 +16,29 @@
   },
   "key": "id",
   "name": "displayName",
-  "children": [],
+  "children": [
+    {
+      "property": "appliesTo",
+      "path": "/policies/featureRolloutPolicies/{id}/appliesTo",
+      "apiVersion": "beta",
+      "select": [
+        "id"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": true,
+      "ignoreErrors": []
+    }
+  ],
   "volatile": [
     "createdDateTime",
     "lastModifiedDateTime",
     "modifiedDateTime"
   ],
   "redact": [],
-  "references": [],
+  "references": [
+    "$.appliesTo[*]"
+  ],
   "permissions": [
     "Directory.Read.All"
   ],

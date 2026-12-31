@@ -1,0 +1,23 @@
+{
+  "note": "Backup full content: the list, which leaves the content out.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/deviceshellscripts",
+    "key": "GET beta/devicemanagement/deviceshellscripts"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "createdDateTime": "2026-06-01T12:00:00Z",
+          "displayName": "Contoso macOS script",
+          "fileName": "contoso.sh",
+          "id": "fa4efa4e-0000-4000-8000-000000000003",
+          "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+          "scriptContent": null
+        }
+      ]
+    }
+  }
+}

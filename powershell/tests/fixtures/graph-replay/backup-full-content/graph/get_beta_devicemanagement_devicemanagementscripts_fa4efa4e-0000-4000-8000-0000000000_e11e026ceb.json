@@ -1,0 +1,19 @@
+{
+  "note": "Backup full content: the object read by id.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/devicemanagementscripts/fa4efa4e-0000-4000-8000-000000000002",
+    "key": "GET beta/devicemanagement/devicemanagementscripts/fa4efa4e-0000-4000-8000-000000000002"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "displayName": "Contoso Windows script",
+      "fileName": "contoso.ps1",
+      "id": "fa4efa4e-0000-4000-8000-000000000002",
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+      "scriptContent": "V3JpdGUtT3V0cHV0IDE="
+    }
+  }
+}

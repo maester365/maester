@@ -214,6 +214,10 @@ reaches the store.
 
 One side effect: a change to a redacted value alone is not seen as a change.
 
+**The content of a script is not redacted.** A backup keeps the full text of Intune scripts, remediations and BIOS
+configurations (Base64, as Graph returns it). If a script holds a password or a key, so does the backup: keep secrets out of
+scripts, and protect the backup folder like the scripts themselves.
+
 ## How Compare works
 
 `Compare-MtBackup` matches the objects of two snapshots by type and key.
@@ -248,6 +252,12 @@ name the snapshots.
 - **Secrets Graph never returns**, such as client secret values, certificate private keys and most passwords. A
   backup can't hold what the API does not give out, so a restore of such an object will need the secret again.
 - **Redacted values**, as described above.
+- **Content that older versions missed.** Maester 3.1.0 saved these without part of their content, and did not list
+  it as a gap: the content of Intune scripts, remediations and BIOS configurations, the approver groups of Multi Admin
+  Approval policies, the apps of app protection and app configuration policies, the messages of compliance notification
+  templates, the groups of staged rollout policies, and the rules of cloud firewall and threat intelligence policies.
+  Later versions save it. The first backup after you update shows each of these objects as changed once. Older
+  snapshots can't be completed.
 - **Types that are catalogued but not enabled yet**: most SharePoint settings, which wait for Maester's REST
   transport; the Exchange Online and Purview cmdlets that need a parameter or a role beyond a reader's, or that hold one
   object per mailbox or user; the Teams settings the configuration API does not serve; and a few Graph types that need a value from another read first (see each

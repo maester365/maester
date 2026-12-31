@@ -1,0 +1,18 @@
+{
+  "note": "Backup full content: the object read by id.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/devicecompliancescripts/fa4efa4e-0000-4000-8000-000000000004",
+    "key": "GET beta/devicemanagement/devicecompliancescripts/fa4efa4e-0000-4000-8000-000000000004"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "detectionScriptContent": "ZXhpdCAy",
+      "displayName": "Contoso compliance script",
+      "id": "fa4efa4e-0000-4000-8000-000000000004",
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z"
+    }
+  }
+}

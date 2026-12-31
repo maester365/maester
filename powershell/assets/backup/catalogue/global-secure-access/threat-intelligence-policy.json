@@ -16,7 +16,18 @@
   },
   "key": "id",
   "name": "name",
-  "children": [],
+  "children": [
+    {
+      "property": "policyRules",
+      "path": "/networkAccess/threatIntelligencePolicies/{id}/policyRules",
+      "apiVersion": "beta",
+      "select": null,
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
   "volatile": [
     "createdDateTime",
     "lastModifiedDateTime",
