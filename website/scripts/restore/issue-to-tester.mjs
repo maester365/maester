@@ -18,7 +18,13 @@ const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 // A GitHub login: 1 to 39 letters, digits and single hyphens, not starting or ending with one.
 const loginPattern = { test: (s) => /^[A-Za-z0-9-]{1,39}$/.test(s) && !s.startsWith('-') && !s.endsWith('-') && !s.includes('--') };
 const typePattern = /^[a-z0-9-]+\/[a-z0-9-]+$/;
-const versionPattern = /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?$/;
+// A Maester version: 3.1.0, or 3.1.0-preview.1.
+const versionPattern = {
+	test: (v) => {
+		const [core, pre] = String(v).split(/-(.*)/s);
+		return /^\d+\.\d+\.\d+$/.test(core) && (pre === undefined || /^[A-Za-z0-9.]+$/.test(pre));
+	},
+};
 
 const fields = new Map([
 	['Recipes tested', 'types'],
