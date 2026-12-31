@@ -190,6 +190,7 @@ on your own machine choose the same tests. See the
 | `-PassThru` | Returns the results as an object, for a script that goes on to read them. |
 | `-MailRecipient`, `-TeamId` and `-TeamChannelId`, `-TeamChannelWebhookUri` | Sends the results by mail or posts a summary to a Teams channel. See [Alerts](../alerts/readme.mdx). |
 | `-Backup`, `-BackupPath` | After the tests, takes a [Maester Backup](../backup/index.md) snapshot of the tenant's configuration with the same connection, in the store at `-BackupPath` (default `./maester-backup`). Off by default. A backup that fails writes a warning and does not fail the run. |
+| `-ShareCode`, `-ShareExpiresInDays`, `-ShareUsersAndDevices` | Locks the HTML report, and the backup of this run with `-Backup`, into one file that only the consultant who made the share code can open. See [Send a report securely](../report/secure-share.md). |
 
 See [Exporting results](../export-results.md) for the formats and the
 [result schema](../result-schema.md) for the object and the json file.
