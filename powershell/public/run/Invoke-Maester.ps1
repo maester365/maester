@@ -440,7 +440,7 @@
 
         # With -ShareCode, how many days the consultant can open the file, from 1 to 90.
         [ValidateRange(1, 90)]
-        [int] $ShareExpiresInDays = 7,
+        [int] $ShareExpiresInDays = 30,
 
         # With -ShareCode and -Backup, what to do with the users and devices of the backup in the locked file.
         # Exclude (default): leave them out.

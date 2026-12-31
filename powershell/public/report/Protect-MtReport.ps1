@@ -35,12 +35,12 @@
     .EXAMPLE
     Protect-MtReport -Path ./test-results/TestResults-2027-01-05-091500.html -ShareCode 'MSHARE1-eyJyZXF1ZXN0...'
 
-    Locks the report to the consultant's code. The file is written next to the report and opens for 7 days.
+    Locks the report to the consultant's code. The file is written next to the report and opens for 30 days.
 
     .EXAMPLE
-    Protect-MtReport -Path ./report.html -ShareCode $code -ExpiresInDays 30 -OutputFolder ./to-send
+    Protect-MtReport -Path ./report.html -ShareCode $code -ExpiresInDays 90 -OutputFolder ./to-send
 
-    Locks the report for 30 days and writes the file to another folder.
+    Locks the report for 90 days and writes the file to another folder.
 
     .EXAMPLE
     Protect-MtReport -Path ./report.html -ShareCode $code -BackupPath ./maester-backup
@@ -77,7 +77,7 @@
         # How many days the consultant can open the report, from 1 to 90.
         [Parameter()]
         [ValidateRange(1, 90)]
-        [int] $ExpiresInDays = 7,
+        [int] $ExpiresInDays = 30,
 
         # Folder for the .maester file. The report's own folder when left out.
         [Parameter()]
