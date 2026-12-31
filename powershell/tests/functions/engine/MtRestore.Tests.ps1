@@ -22,7 +22,7 @@
 
     # Writes a snapshot holding the objects: @{ Type; Key; Name; Object (hashtable) }.
     function Write-TestSnapshot {
-        param($Store, [object[]] $Objects, [string] $Time = '20261201T010000Z')
+        param($Store, [object[]] $Objects, [string] $Time = '20261201T010000Z', [string] $Status = 'complete')
         $id = "$($Time)_$($script:tenant)"
         $types = foreach ($group in ($Objects | Group-Object Type)) {
             $refs = foreach ($o in $group.Group) {
@@ -30,7 +30,7 @@
                 $Store.WriteObject($o.Type, 'beta', '/x', $o.Key, $o.Name, $json, [string[]]$script:volatileOf[$o.Type])
             }
             [ordered]@{
-                type = $group.Name; status = 'complete'; count = @($refs).Count
+                type = $group.Name; status = $Status; count = @($refs).Count
                 objects = @($refs | ForEach-Object { [ordered]@{ key = $_.Key; name = $_.Name; sha256 = $_.Sha256; contentHash = $_.ContentHash } })
             }
         }
@@ -516,6 +516,52 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         $result = Invoke-TestRun -Store $store -Plan $plan -Tenant $t
         $result.Status | Should -Be 'failed'
         $result.Steps[0].Message | Should -Match 'does not make'
+        $t.Sent | Should -BeNullOrEmpty
+    }
+
+    It 'removes nothing added when the snapshot did not read the whole type' {
+        $ras = 'entra/role-assignment-schedule'
+        $kept = @{ id = 'fa4efa4ee1a001-1'; principalId = 'fa4efa4e-0000-4000-8000-00000000a001'; roleDefinitionId = 'fa4efa4e-0000-4000-8000-0000000000e1'; directoryScopeId = '/'; memberType = 'Direct'; assignmentType = 'Assigned' }
+        $added = @{ id = 'fa4efa4ee1a002-1'; principalId = 'fa4efa4e-0000-4000-8000-00000000a002'; roleDefinitionId = 'fa4efa4e-0000-4000-8000-0000000000e1'; directoryScopeId = '/'; memberType = 'Direct'; assignmentType = 'Assigned' }
+        foreach ($case in @(@{ Status = 'partial'; Removes = 0 }, @{ Status = 'complete'; Removes = 1 })) {
+            $store = New-TestStore; $t = New-FakeTenant
+            $snap = Write-TestSnapshot -Store $store -Status $case.Status -Objects @(@{ Type = $ras; Key = $kept.id; Name = $kept.id; Object = $kept })
+            Set-Live -Tenant $t -Type $ras -Key $kept.id -Object $kept
+            Set-Live -Tenant $t -Type $ras -Key $added.id -Object $added
+            $source = New-LiveSource -Tenant $t
+            $liveJson = [string[]]@($t.Live["$ras|$($kept.id)"], $t.Live["$ras|$($added.id)"])
+            $source.ListLive = [Func[string, string[]]] { param($type) $liveJson }.GetNewClosure()
+            $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snap, $script:recipes, $source)
+            $planner.RemoveAdded = $true
+            $plan = $planner.Plan(@(New-Target -Type $ras -Key ''))
+            @($plan.Steps | Where-Object Action -EQ 'remove').Count | Should -Be $case.Removes -Because "the type's read was $($case.Status)"
+            if ($case.Status -eq 'partial') { ($plan.Steps | Where-Object Action -EQ 'blocked').Reason | Should -Match 'did not read every' }
+            else {
+                # A changed plan cannot point a remove step at an object the backup holds.
+                $step = $plan.Steps | Where-Object Action -EQ 'remove'
+                $step.Key = $kept.id
+                $step.Requests[0].Path = "/roleManagement/directory/roleAssignments/$($kept.id)"
+                $result = Invoke-TestRun -Store $store -Plan $plan -Tenant $t -StepIds @($step.Id)
+                ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'is in the backup'
+                $plan = $planner.Plan(@(New-Target -Type $ras -Key ''))
+                $step = $plan.Steps | Where-Object Action -EQ 'remove'
+                $step.Requests[0].Path = "/roleManagement/directory/roleAssignments/fa4efa4ee1a003-1"
+                $result = Invoke-TestRun -Store $store -Plan $plan -Tenant $t -StepIds @($step.Id)
+                ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'another object than its own'
+                $t.Sent | Should -BeNullOrEmpty
+            }
+        }
+    }
+
+    It 'refuses to remove a member the backup lists, even from a plan made with -RemoveAdded' {
+        $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object (Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e001', 'fa4efa4e-0000-4000-8000-00000000e002', 'fa4efa4e-0000-4000-8000-00000000e003'))
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        $tampered = [Maester.Engine.Backup.Restore.MtRestorePlan]::FromJson($plan.ToJson().Replace('/members/fa4efa4e-0000-4000-8000-00000000e003/', '/members/fa4efa4e-0000-4000-8000-00000000e001/'))
+        $result = Invoke-TestRun -Store $store -Plan $tampered -Tenant $t
+        ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'which the backup lists'
         $t.Sent | Should -BeNullOrEmpty
     }
 

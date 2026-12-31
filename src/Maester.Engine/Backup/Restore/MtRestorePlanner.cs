@@ -59,6 +59,7 @@ namespace Maester.Engine.Backup.Restore
         private readonly IDictionary<string, MtRestoreRecipe> _recipes;
         private readonly MtRestoreLiveSource _live;
         private readonly Dictionary<string, MtBackupStore.ManifestObject> _index = new Dictionary<string, MtBackupStore.ManifestObject>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _typeStatus = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, MtRestoreStep> _visited = new Dictionary<string, MtRestoreStep>(StringComparer.Ordinal);
         private readonly HashSet<string> _visiting = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _liveCache = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -77,6 +78,14 @@ namespace Maester.Engine.Backup.Restore
                 foreach (var o in MtBackupStore.EnumerateManifestObjects(doc.RootElement))
                 {
                     _index[IndexKey(o.Type, o.Key)] = o;
+                }
+                if (doc.RootElement.TryGetProperty("types", out JsonElement types) && types.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var t in types.EnumerateArray())
+                    {
+                        if (t.ValueKind != JsonValueKind.Object || !t.TryGetProperty("type", out JsonElement tn) || tn.ValueKind != JsonValueKind.String) continue;
+                        _typeStatus[tn.GetString()] = t.TryGetProperty("status", out JsonElement ts) && ts.ValueKind == JsonValueKind.String ? ts.GetString() : null;
+                    }
                 }
             }
         }
@@ -396,6 +405,19 @@ namespace Maester.Engine.Backup.Restore
                 if (!string.Equals(o.Type, type, StringComparison.Ordinal)) continue;
                 known.Add(o.Key);
                 known.Add(LiveKeyOf(type, o.Key));
+            }
+            // Only a complete read tells what was added: after a skipped, failed or partial read of the type, every object
+            // in the tenant would look added (all role assignments, Global Administrators included).
+            _typeStatus.TryGetValue(type, out string status);
+            if (!string.Equals(status, "complete", StringComparison.Ordinal) || known.Count == 0)
+            {
+                var guard = NewStep(type, string.Empty, type, MtRestoreAction.Blocked, "Objects added since the backup are not removed.");
+                guard.Reason = known.Count == 0 && string.Equals(status, "complete", StringComparison.Ordinal)
+                    ? "The snapshot holds no " + type + ", so every one in the tenant would look added. Nothing is removed; remove what should go yourself."
+                    : "The snapshot did not read every " + type + " (" + (status ?? "not read") + "), so Maester cannot tell which were added. Nothing is removed; back up the type again and plan from that snapshot.";
+                guard.Requested = true;
+                Add(guard);
+                return;
             }
             foreach (string json in _live.ListLive(type) ?? Array.Empty<string>())
             {

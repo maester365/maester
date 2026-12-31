@@ -284,6 +284,13 @@ namespace Maester.Engine.Backup.Restore
                 }
             }
 
+            string removal = RemovalRefused(recipe, step, keyMap);
+            if (removal != null)
+            {
+                Fail(step, r, removal, null, 0, null);
+                return;
+            }
+
             var warnings = new List<string>();
             string newKey = null;
             // A create an earlier run sent (the journal holds its new key) is not sent again; it is only verified.
@@ -614,6 +621,68 @@ namespace Maester.Engine.Backup.Restore
                 }
             }
             return still;
+        }
+
+        // A plan on disk can be edited, so each removal is checked against the backup before anything is sent: a remove
+        // step deletes only its own object, and only one the snapshot does not hold; a children step removes only
+        // related objects the backup does not list, from its own object.
+        private string RemovalRefused(MtRestoreRecipe recipe, MtRestoreStep step, Dictionary<string, string> keyMap)
+        {
+            const string Tail = " The plan may have been changed after it was made. Make a new plan with New-MtRestorePlan.";
+            if (step.Action == MtRestoreAction.Remove)
+            {
+                if (string.IsNullOrEmpty(step.Key) || _index.ContainsKey(step.Type + "|" + step.Key))
+                {
+                    return "The step removes an object that is in the backup." + Tail;
+                }
+                foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
+                {
+                    if (!string.Equals(IdSegment(recipe.Remove?.Path, request.Path), step.Key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return "The step removes another object than its own." + Tail;
+                    }
+                }
+                return null;
+            }
+            if (step.Action != MtRestoreAction.Children) return null;
+            JsonObject backup = null;
+            foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
+            {
+                if (!string.Equals(request.Method, "DELETE", StringComparison.Ordinal)) continue;
+                foreach (var child in recipe.Children)
+                {
+                    if (string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
+                    string id = IdSegment(child.RemovePath, request.Path);
+                    if (!string.Equals(id, step.Key, StringComparison.OrdinalIgnoreCase) && !string.Equals(id, step.LiveKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return "The step removes related objects from another object than its own." + Tail;
+                    }
+                    backup ??= JsonNode.Parse(ReadBackup(step.Type, step.Key)) as JsonObject ?? new JsonObject();
+                    string refKey = RefSegment(child.RemovePath, request.Path);
+                    foreach (string listed in Keys(backup, child.Property))
+                    {
+                        string mapped = keyMap != null && keyMap.TryGetValue(listed, out string m) ? m : listed;
+                        if (string.Equals(refKey, listed, StringComparison.OrdinalIgnoreCase) || string.Equals(refKey, mapped, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return "The step removes " + child.Property + " " + refKey + ", which the backup lists." + Tail;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static string IdSegment(string template, string path)
+        {
+            if (string.IsNullOrEmpty(template) || string.IsNullOrEmpty(path)) return null;
+            var t = template.Split('/');
+            var p = path.Split('/');
+            if (t.Length != p.Length) return null;
+            for (int i = 0; i < t.Length; i++)
+            {
+                if (t[i] == "{id}") return Uri.UnescapeDataString(p[i]);
+            }
+            return null;
         }
 
         private static string RefSegment(string template, string path)

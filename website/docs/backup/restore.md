@@ -83,6 +83,11 @@ The plan puts back permanent, direct role assignments that were removed and remo
 Assignments that come from a group, PIM activations and time-bound assignments are left alone. Read the `remove`
 steps before you run the plan: an assignment made on purpose after the backup is removed too.
 
+Nothing is removed when the snapshot did not read the whole type (the backup skipped it, failed or read part of it),
+because then everything in the tenant would look added. The plan shows a blocked step instead: back up the type again
+and plan from that snapshot. When you run a plan, Maester checks again that each removal is of an object the backup
+does not hold, so a plan edited after it was made cannot remove something the backup has.
+
 Each plan is saved in the backup store, in `restores/<planId>/plan.json`.
 
 ## Run
