@@ -83,15 +83,18 @@
         $phrasePattern = $null
         if ($lookup.Count -gt 0) {
             # Word boundaries: a service account named "Test" must not rewrite "TestResult".
+            $boundary = '(?<![\w-])'
+            # In json a line break is \n, so the letter before a value that starts a line is part of the escape.
+            if ($JsonEncoded) { $boundary = '(?:(?<![\w-])|(?<=(?<!\\)(?:\\\\)*\\[nrtbf]))' }
             $alternation = $tokenPattern
             if ($phrases.Count -gt 0) {
                 # Longest first so a display name that contains another value is replaced whole.
                 $phraseAlternation = ($phrases | Sort-Object -Property Length -Descending | ForEach-Object { [regex]::Escape($_) }) -join '|'
-                $phrasePattern = [regex]::new("(?<![\w-])(?:$phraseAlternation)(?![\w-])", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                $phrasePattern = [regex]::new("$boundary(?:$phraseAlternation)(?![\w-])", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
                 $alternation = "$tokenPattern|$phraseAlternation"
             }
             # Tokens come first so a UPN is replaced whole even when its local part is also a display name.
-            $valuePattern = [regex]::new("(?<![\w-])(?:$alternation)(?![\w-])", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            $valuePattern = [regex]::new("$boundary(?:$alternation)(?![\w-])", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
         }
         # Finds the longest known UPN inside a UPN-shaped token and replaces it, keeping the text around it.
         # Only tokens that failed the lookup get here, and a UPN is at most a few dozen characters, so trying

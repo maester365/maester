@@ -100,7 +100,7 @@ Reports that are shared beyond the security team often should not name individua
 | --- | --- |
 | `None` (default) | No redaction. |
 | `HtmlOnly` | Redact the html report only, so the machine readable exports keep the real identifiers for follow-up. |
-| `AllOutputs` | Redact every generated output: html, json, markdown, markdown summary, csv, Excel and the affected objects json/csv. |
+| `AllOutputs` | Redact every generated output: html, json, markdown, markdown summary, csv, Excel, the XML test results and the affected objects json/csv. The mail, the Teams message, the summary and the GitHub Actions or Azure Pipelines annotations are redacted too, and the connection list in the log leaves out the account. |
 
 Use `AllOutputs` when any file besides the html report leaves the security team, for example as a
 pipeline artifact or mail attachment.
@@ -119,8 +119,12 @@ The same parameter is available on `Get-MtHtmlReport` when you generate the html
 Redaction is best effort. Maester replaces the users in the affected objects, the account that
 ran Maester, plus the user
 principal names and object ids of every user it read from Microsoft Graph during the run (for
-example the users named in data-driven test titles). Free text that names a person the run never
-read is not detected, and display names are only replaced for users in the affected objects.
+example the users named in data-driven test titles, or the holder of a role). For Active Directory
+it replaces the name, SAM account name and SID of the user accounts that the results name. The
+built-in accounts, such as Administrator, stay as they are. Free text that names a person the run
+never read is not detected, and display names of Microsoft Entra users are only replaced for users
+in the affected objects. Messages that are written while the tests run, such as warnings, and the
+object that `-PassThru` returns are not redacted.
 
 The replacement token is derived from the object's identity with an unsalted hash, so it is
 pseudonymization rather than anonymization: anyone holding a list of candidate object ids or

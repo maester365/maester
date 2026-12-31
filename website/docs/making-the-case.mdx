@@ -227,7 +227,7 @@ against built-in and custom checks. It is published on the PowerShell Gallery.
 - Runs in [our GitHub Actions / Azure DevOps / Azure Automation / an admin workstation], in [region / environment].
 - Results (HTML, JSON, optional CSV and Excel) are written to [storage location], with access limited to [group].
   They describe our security configuration and should be classified as [classification].
-- User identities can be replaced in every output with `-RedactUserIdentity AllOutputs`. `HtmlOnly` redacts only
+- User identities can be replaced in every output, the mail and the CI annotations with `-RedactUserIdentity AllOutputs`. `HtmlOnly` redacts only
   the HTML report, so the JSON, CSV and other machine-readable outputs keep the real identifiers. Redaction is best
   effort and can miss names in free text. It is pseudonymisation, not anonymisation: each user is replaced by a token
   derived from an unsalted hash of their identity, so anyone who can guess a user's user principal name or object ID

@@ -1062,7 +1062,12 @@
         }
 
         # The services of this run: one line in the dashboard header, and the list in the scrollback.
-        $connections = @(Get-MtConnectionInfo -TenantContext $tenantContext -Plan $nativePlan)
+        $shownContext = $tenantContext
+        if ($RedactUserIdentity -eq 'AllOutputs' -and $tenantContext) {
+            # The connection list is written to the log, so it leaves out the signed-in account.
+            $shownContext = $tenantContext | Select-Object -Property * -ExcludeProperty Account
+        }
+        $connections = @(Get-MtConnectionInfo -TenantContext $shownContext -Plan $nativePlan)
         if ($console.Mode -eq 'Interactive') {
             # The tenant in its panel on a wide console, and the services as one line under the banner.
             $tenantPanel = $renderer.IsFullScreen -and $renderer.HasPanel('Tenant')
@@ -1387,17 +1392,17 @@
 
             if ($MailRecipient -and -not $DryRun) {
                 Write-MtProgress -Activity 'Sending mail'
-                Send-MtMail -MaesterResults $maesterResults -Recipient $MailRecipient -TestResultsUri $MailTestResultsUri -UserId $MailUserId
+                Send-MtMail -MaesterResults $exportResults -Recipient $MailRecipient -TestResultsUri $MailTestResultsUri -UserId $MailUserId
             }
 
             if ($TeamId -and $TeamChannelId -and -not $DryRun) {
                 Write-MtProgress -Activity 'Sending Teams message'
-                Send-MtTeamsMessage -MaesterResults $maesterResults -TeamId $TeamId -TeamChannelId $TeamChannelId -TestResultsUri $MailTestResultsUri
+                Send-MtTeamsMessage -MaesterResults $exportResults -TeamId $TeamId -TeamChannelId $TeamChannelId -TestResultsUri $MailTestResultsUri
             }
 
             if ($TeamChannelWebhookUri -and -not $DryRun) {
                 Write-MtProgress -Activity 'Sending Teams message'
-                Send-MtTeamsMessage -MaesterResults $maesterResults -TeamChannelWebhookUri $TeamChannelWebhookUri -TestResultsUri $MailTestResultsUri
+                Send-MtTeamsMessage -MaesterResults $exportResults -TeamChannelWebhookUri $TeamChannelWebhookUri -TestResultsUri $MailTestResultsUri
             }
 
             # Maester Backup (opt-in): a snapshot of the configuration, with the connection and session cache of the run.
@@ -1458,7 +1463,7 @@
             # only, and a failure in them must not fail the command or keep -PassThru from returning.
             try {
                 if (-not $NonInteractive.IsPresent) {
-                    Write-MtRunSummary -MaesterResults $maesterResults -ReportPath $out.OutputHtmlFile -Console $console -Renderer $renderer
+                    Write-MtRunSummary -MaesterResults $exportResults -ReportPath $out.OutputHtmlFile -Console $console -Renderer $renderer
                     if ($backupSnapshot) { Write-MtBackupSummary -Snapshot $backupSnapshot -Console $console -Compact }
                     if ($lockedReport) {
                         Write-MtConsoleLine (Format-MtConsoleText "Locked for $($lockedReport.Recipient) until $($lockedReport.ExpiresAt.ToString('d MMMM yyyy')): $($lockedReport.Path)" -Style Accent -Console $console)
@@ -1473,7 +1478,7 @@
                 # GitHub Actions and Azure Pipelines annotations for the first Failed and Error rows (Output.CIAnnotations).
                 $annotate = -not ($outputSection -and $outputSection.PSObject.Properties['CIAnnotations'] -and $outputSection.CIAnnotations -eq $false)
                 if ($console.CI -and $annotate -and -not $DryRun) {
-                    Write-MtCIAnnotation -Tests @($maesterResults.Tests) -Console $console
+                    Write-MtCIAnnotation -Tests @($exportResults.Tests) -Console $console
                 }
             } catch {
                 Write-Warning "The run summary could not be written: $($_.Exception.Message)"
