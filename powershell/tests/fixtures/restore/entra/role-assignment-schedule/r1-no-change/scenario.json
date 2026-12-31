@@ -1,0 +1,18 @@
+{
+  "name": "r1-no-change",
+  "eval": "R1",
+  "description": "The assignment is still there; only its schedule start time moved, which is volatile: nothing to write.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee1a001-1"
+    }
+  ],
+  "apply": true
+}

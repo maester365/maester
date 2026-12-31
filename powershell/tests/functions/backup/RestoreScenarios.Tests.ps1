@@ -67,6 +67,7 @@ BeforeAll {
     function New-ScenarioPlan([string] $Root, $Scenario) {
         $parameters = @{ Path = $Root; Confirm = $false; InformationAction = 'SilentlyContinue' }
         if ($Scenario.options.includeDependencies) { $parameters.IncludeDependencies = $true }
+        if ($Scenario.options.removeAdded) { $parameters.RemoveAdded = $true }
         if ($Scenario.options.map) {
             $map = @{}
             foreach ($p in $Scenario.options.map.PSObject.Properties) { $map[$p.Name] = [string]$p.Value }
@@ -96,7 +97,7 @@ Describe 'Offline restore eval <Name>' -ForEach $script:Scenarios {
         $script:WritesWhilePlanning = @(Get-EmulatorWrite).Count
         $script:Results = @()
         $planId = @($script:Rows | Select-Object -ExpandProperty PlanId -Unique)[0]
-        if ($script:Scenario.apply -and @($script:Rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' }).Count) {
+        if ($script:Scenario.apply -and @($script:Rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' }).Count) {
             $script:Results = @(Invoke-MtRestore -Path $script:Store -PlanId $planId -VerifySeconds 1 -Confirm:$false -InformationAction SilentlyContinue -WarningAction SilentlyContinue)
         }
         $script:Writes = @(Get-EmulatorWrite)
@@ -167,7 +168,7 @@ Describe 'Offline restore eval <Name>' -ForEach $script:Scenarios {
             return
         }
         $again = New-ScenarioPlan -Root $script:Store -Scenario $script:Scenario
-        @($again | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' } | ForEach-Object { "$($_.Type) $($_.Key) $($_.Action)" }) | Should -BeNullOrEmpty
+        @($again | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' } | ForEach-Object { "$($_.Type) $($_.Key) $($_.Action)" }) | Should -BeNullOrEmpty
     }
 
     It 'asks the emulated tenant only for paths it knows' {

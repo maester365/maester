@@ -37,6 +37,44 @@ namespace Maester.Engine.Backup.Restore
         public string Reason { get; set; }
     }
 
+    /// <summary>How an object the tenant has and the backup does not is removed (with -RemoveAdded).</summary>
+    public sealed class MtRestoreRemove
+    {
+        /// <summary>The DELETE path, with <c>{id}</c> for the object's key.</summary>
+        public string Path { get; set; }
+
+        /// <summary>A property that names who an object grants access to (a role assignment's <c>principalId</c>): an
+        /// object that names the identity the restore runs as is never removed, so the restore cannot lock out the
+        /// person or app running it.</summary>
+        public string KeepCaller { get; set; }
+
+        /// <summary>Kinds of object the tenant must keep at least one of (the last Global Administrator): a removal that
+        /// would leave none is not made.</summary>
+        public List<MtRestoreKeepLast> KeepLast { get; set; } = new List<MtRestoreKeepLast>();
+    }
+
+    /// <summary>A kind of object the tenant always keeps one of: every listed property has the listed text value.</summary>
+    public sealed class MtRestoreKeepLast
+    {
+        /// <summary>What the objects are, for messages ("Global Administrator").</summary>
+        public string Label { get; set; }
+
+        /// <summary>Property name to the text value it must have.</summary>
+        public Dictionary<string, string> Where { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>Whether a live object is of this kind.</summary>
+        public bool Matches(System.Text.Json.Nodes.JsonObject o)
+        {
+            if (o == null || Where == null || Where.Count == 0) return false;
+            foreach (var pair in Where)
+            {
+                if (!(o[pair.Key] is System.Text.Json.Nodes.JsonValue v) || !v.TryGetValue(out string have) ||
+                    !string.Equals(have, pair.Value, StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            return true;
+        }
+    }
+
     /// <summary>How a deleted object of a type is brought back with its original key.</summary>
     public sealed class MtRestoreUndelete
     {
@@ -226,6 +264,21 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>How a deleted object is brought back with its key, or null.</summary>
         public MtRestoreUndelete Undelete { get; set; }
+
+        /// <summary>
+        /// The path a create posts to, when it is not the list path (a role assignment schedule is read from
+        /// /roleManagement/directory/roleAssignmentSchedules and created at /roleManagement/directory/roleAssignments).
+        /// </summary>
+        public string CreatePath { get; set; }
+
+        /// <summary>The path a create is sent to: <see cref="CreatePath"/>, or the list path.</summary>
+        public string CreateTarget => string.IsNullOrEmpty(CreatePath) ? ListPath : CreatePath;
+
+        /// <summary>
+        /// How objects of the type that the tenant has and the backup does not are removed when a whole type is
+        /// restored with -RemoveAdded, or null when they never are.
+        /// </summary>
+        public MtRestoreRemove Remove { get; set; }
 
         /// <summary>Most write requests a second for the type (Conditional Access: 1), or 0 for no limit.</summary>
         public double RateLimitPerSecond { get; set; }
@@ -424,6 +477,23 @@ namespace Maester.Engine.Backup.Restore
             if (Supports("undelete") && (Undelete == null || string.IsNullOrWhiteSpace(Undelete.GetPath) || string.IsNullOrWhiteSpace(Undelete.RestorePath)))
             {
                 throw new FormatException(Type + ": operation undelete needs undelete.getPath and undelete.restorePath.");
+            }
+            if (CreatePath != null && (IsCmdlet || !CreatePath.StartsWith("/", StringComparison.Ordinal) || CreatePath.IndexOf("{", StringComparison.Ordinal) >= 0))
+            {
+                throw new FormatException(Type + ": createPath is for Graph recipes, starts with / and holds no {id}.");
+            }
+            if (Remove != null && (IsCmdlet || Singleton || string.IsNullOrWhiteSpace(Remove.Path) || !Remove.Path.StartsWith("/", StringComparison.Ordinal) ||
+                Remove.Path.IndexOf("{id}", StringComparison.Ordinal) < 0))
+            {
+                throw new FormatException(Type + ": remove is for Graph recipes of a type with many objects, and remove.path starts with / and holds {id}.");
+            }
+            if (Remove != null)
+            {
+                Remove.KeepLast ??= new List<MtRestoreKeepLast>();
+                foreach (var k in Remove.KeepLast)
+                {
+                    if (k == null || string.IsNullOrWhiteSpace(k.Label) || k.Where == null || k.Where.Count == 0) throw new FormatException(Type + ": each remove.keepLast has a label and a where with at least one property.");
+                }
             }
             if (Risk != "low" && Risk != "medium" && Risk != "high") throw new FormatException(Type + ": risk must be low, medium or high.");
             foreach (var d in DependsOn)

@@ -74,6 +74,8 @@
             foreach ($collection in @($recipe.Collections)) {
                 $type.Collections[[string]$collection.Path] = [string[]]@([string]$collection.Property, [string]$collection.BodyProperty)
             }
+            if ($recipe.CreatePath) { $type.CreatePath = $recipe.CreatePath }
+            if ($recipe.Remove) { $type.RemovePath = $recipe.Remove.Path }
             if ($recipe.Undelete) {
                 $type.DeletedPath = $recipe.Undelete.GetPath
                 $type.RestorePath = $recipe.Undelete.RestorePath

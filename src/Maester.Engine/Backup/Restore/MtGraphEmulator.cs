@@ -97,6 +97,12 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>For a cmdlet type: the property that holds its name (Name), which New- sets and -Identity also matches.</summary>
         public string NameProperty { get; set; } = "Name";
 
+        /// <summary>Where a create is posted when it is not the collection path (a role assignment), or null.</summary>
+        public string CreatePath { get; set; }
+
+        /// <summary>The path, with {id}, a DELETE removes an object at for good when it is not the item path, or null.</summary>
+        public string RemovePath { get; set; }
+
         /// <summary>Other paths of a singleton, such as the path a recipe writes to.</summary>
         public string[] Aliases { get; set; } = Array.Empty<string>();
 
@@ -308,6 +314,28 @@ namespace Maester.Engine.Backup.Restore
             {
                 if (Same(path, store.Type.Path) || store.Type.Aliases.Any(a => Same(path, a))) return Singleton(store, method, query, body);
             }
+
+            // A type created and removed at other paths than it is read from (a role assignment schedule).
+            foreach (var store in stores.Where(s => !s.Type.Singleton))
+            {
+                if (store.Type.CreatePath != null && Same(path, store.Type.CreatePath))
+                {
+                    if (method != "POST") return MethodNotAllowed(method, path);
+                    return Collection(new List<Store> { store }, method, query, body);
+                }
+                // Only a DELETE: the remove path can be the item path, whose reads go on to the item route.
+                if (method == "DELETE" && store.Type.RemovePath != null && Match(store.Type.RemovePath, segments, out var removeId))
+                {
+                    known = true;
+                    if (!store.Live.ContainsKey(removeId)) continue;
+                    store.Live.Remove(removeId);
+                    store.Children.Remove(removeId);
+                    store.Objects.Remove(removeId);
+                    return NoContent();
+                }
+            }
+            if (known && method == "DELETE") return NotFound(path);
+            known = false;
 
             // A collection path several types share (/applications) lists them all; a create goes to a writable type.
             var collection = stores.Where(s => !s.Type.Singleton && Same(path, s.Type.Path)).ToList();

@@ -20,8 +20,41 @@ namespace Maester.Engine.Backup.Restore
         public const string Undelete = "undelete";
         /// <summary>Add or remove related objects (a group's members or owners).</summary>
         public const string Children = "children";
+        /// <summary>Remove an object the tenant has and the backup does not (planned only with -RemoveAdded).</summary>
+        public const string Remove = "remove";
         /// <summary>Cannot be done; <see cref="MtRestoreStep.Reason"/> says why and what would unblock it.</summary>
         public const string Blocked = "blocked";
+    }
+
+    /// <summary>Follows lineage records (<c>type|old key</c> to new key) for a related directory object (a member or
+    /// owner) whose type the backup does not record.</summary>
+    public static class MtRestoreLineage
+    {
+        /// <summary>The key the latest restore gave the directory object <paramref name="key"/>, or the key itself.
+        /// Only Entra types count, so another service's object that happens to share the key (a SharePoint theme
+        /// named with a GUID) cannot hide the directory object's record; when Entra records disagree, the key is left
+        /// as it is.</summary>
+        public static string Follow(IDictionary<string, string> lineage, string key)
+        {
+            if (lineage == null || lineage.Count == 0 || string.IsNullOrEmpty(key)) return key;
+            string current = key;
+            for (int i = 0; i < 16; i++)
+            {
+                string next = null;
+                bool ambiguous = false;
+                foreach (var pair in lineage)
+                {
+                    int bar = pair.Key.LastIndexOf('|');
+                    if (bar < 0 || !pair.Key.StartsWith("entra/", StringComparison.Ordinal)) continue;
+                    if (!string.Equals(pair.Key.Substring(bar + 1), current, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (next != null && !string.Equals(next, pair.Value, StringComparison.OrdinalIgnoreCase)) { ambiguous = true; break; }
+                    next = pair.Value;
+                }
+                if (ambiguous || next == null || string.Equals(next, current, StringComparison.OrdinalIgnoreCase)) break;
+                current = next;
+            }
+            return current;
+        }
     }
 
     /// <summary>One HTTP request of a step.</summary>
@@ -90,7 +123,7 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>True when the step sends requests.</summary>
         [JsonIgnore]
-        public bool Writes => Action == MtRestoreAction.Update || Action == MtRestoreAction.Create || Action == MtRestoreAction.Undelete || Action == MtRestoreAction.Children;
+        public bool Writes => Action == MtRestoreAction.Update || Action == MtRestoreAction.Create || Action == MtRestoreAction.Undelete || Action == MtRestoreAction.Children || Action == MtRestoreAction.Remove;
     }
 
     /// <summary>An edge of the plan's dependency graph: <see cref="From"/> names an object of <see cref="To"/>.</summary>
@@ -142,6 +175,9 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Whether missing dependencies may be created.</summary>
         public bool IncludeDependencies { get; set; }
 
+        /// <summary>The plan removes members, owners and other related objects the tenant has but the backup does not (-RemoveAdded).</summary>
+        public bool RemoveAdded { get; set; }
+
         /// <summary>Keys the person mapped: backup key to live key.</summary>
         public Dictionary<string, string> Map { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -175,7 +211,10 @@ namespace Maester.Engine.Backup.Restore
             {
                 throw new FormatException("Restore plan format " + plan.FormatVersion + " is not supported by this version of Maester.");
             }
-            plan.Map ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // Keys are compared without case, as when the plan was made; the JSON reader builds a case-sensitive map.
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (plan.Map != null) foreach (var pair in plan.Map) map[pair.Key] = pair.Value;
+            plan.Map = map;
             plan.Edges ??= new List<MtRestoreEdge>();
             plan.Permissions ??= Array.Empty<string>();
             return plan;

@@ -1,0 +1,17 @@
+{
+  "name": "r14-added-kept",
+  "eval": "R14",
+  "description": "The whole type without -RemoveAdded: an assignment added since the backup is kept.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule"
+    }
+  ],
+  "apply": true
+}

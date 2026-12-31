@@ -35,6 +35,7 @@
         Account             = [string](& $value 'account' 'admin@fake000000.onmicrosoft.com')
         AuthType            = [string](& $value 'authType' 'Delegated')
         ClientId            = [string](& $value 'clientId' 'fa4efa4e-0000-0000-0000-000000000001')
+        ObjectId            = [string](& $value 'objectId' 'fa4efa4e-0000-0000-0000-0000000000ff')
         Scopes              = [string[]]@($scopes)
         Environment         = [string](& $value 'environment' 'Global')
         AppName             = 'Maester Graph replay'

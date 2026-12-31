@@ -116,7 +116,7 @@
             $broken = @($eval.Violations([string]$request.Body))
             if ($broken.Count) { throw "Refusing to run a plan for $Type that sends $($broken[0])" }
         }
-        $writes = @($rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' })
+        $writes = @($rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' })
         $results = @()
         $from = $script:MtRestoreEvalTranscript.Count
         if ($writes.Count) {

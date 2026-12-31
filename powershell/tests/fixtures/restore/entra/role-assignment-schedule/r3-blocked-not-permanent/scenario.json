@@ -1,0 +1,22 @@
+{
+  "name": "r3-blocked-not-permanent",
+  "eval": "R3",
+  "description": "Removed assignments that came from a group or ended at a set time are not made again as permanent ones: both are blocked.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee1a002-1"
+    },
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee2a003-1"
+    }
+  ],
+  "apply": true
+}

@@ -58,7 +58,8 @@ Get-MtBackupObject -Type 'entra/conditional-access-policy' -Name 'Block legacy a
 | `update` | Sends only the properties that differ (`Properties` lists them). |
 | `undelete` | Brings a deleted object back from the recycle bin with its original id. |
 | `create` | Recreates a deleted object from the backup. It gets a new id. |
-| `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept. |
+| `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept, unless you plan with `-RemoveAdded`, which removes them (an object always keeps one owner). |
+| `remove` | Removes an object the tenant has and the backup does not. Only planned with `-RemoveAdded` and no `-Key` (see below). |
 | `blocked` | Cannot run; `Reason` says why and what to do. |
 
 The plan follows what each object depends on. A Conditional Access policy that names a deleted named location or
@@ -67,6 +68,34 @@ group needs it first, so the plan puts it first:
 - If it is in the recycle bin, the plan brings it back with its id.
 - If not, the plan recreates it only when you add `-IncludeDependencies`, and points the policy at the new id.
 - To point the policy at an object that exists instead, map it: `-Map @{ '<id in the backup>' = '<id in the tenant>' }`.
+
+### Undo what was added since the backup
+
+Leave out `-Key` to restore every object of a type in the snapshot. Add `-RemoveAdded` and the plan also removes the
+objects of that type that were made after the backup, when the type's recipe says how. For directory role assignments
+this takes away roles someone was given since the backup:
+
+```powershell
+New-MtRestorePlan -Type 'entra/role-assignment-schedule' -RemoveAdded
+```
+
+The plan puts back permanent, direct role assignments that were removed and removes the ones that were added.
+Assignments that come from a group, PIM activations and time-bound assignments are left alone. Read the `remove`
+steps before you run the plan: an assignment made on purpose after the backup is removed too.
+
+Two assignments are never removed, so a restore cannot lock anyone out:
+
+- **Your own.** An assignment to the user you are signed in as, or to the app for an app-only connection, is kept.
+  Sign in as someone else to remove it. If Maester cannot read who is signed in, it removes no assignments.
+- **The last Global Administrator.** When every permanent, direct Global Administrator assignment was added since the
+  backup, one is kept. Assignments from a group or a PIM activation do not count, because they can end on their own.
+
+Both are checked again when the plan runs, on the tenant as it is then.
+
+Nothing is removed when the snapshot did not read the whole type (the backup skipped it, failed or read part of it),
+because then everything in the tenant would look added. The plan shows a blocked step instead: back up the type again
+and plan from that snapshot. When you run a plan, Maester checks again that each removal is of an object the backup
+does not hold, so a plan edited after it was made cannot remove something the backup has.
 
 Each plan is saved in the backup store, in `restores/<planId>/plan.json`.
 
@@ -115,6 +144,8 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | --- | --- |
 | `type`, `apiVersion` | The catalogue type, and the Graph version the writes use. |
 | `listPath`, `itemPath` | Where a create is posted, and the path of one object (`{id}` is its key). |
+| `createPath` | Where a create is posted when it is not `listPath`: a role assignment schedule is read from `roleAssignmentSchedules` and made at `roleAssignments`. |
+| `remove` | `path`, with `{id}`, that removes an object the tenant has and the backup does not, when a whole type is planned with `-RemoveAdded`. Leave it out for types that are never removed. `keepCaller` names the property that holds who the object grants (a role assignment's `principalId`): an object for the identity running the restore is kept. `keepLast` lists kinds of object the tenant always keeps one of, each a `label` and a `where` of property values, such as `{ "label": "Global Administrator", "where": { "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10", "directoryScopeId": "/" } }`. |
 | `singleton` | One object per tenant, updated at `itemPath`. |
 | `updateMethod` | `PATCH` (the default) sends only what differs; `PUT` sends the whole object, for APIs that replace it on update (settings catalog policies, the admin consent request policy). |
 | `operations` | Which of `update`, `undelete` and `create` the type supports, in the order they are tried. |
@@ -128,7 +159,7 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `dependsOn` | Each reference to another object: a JSON path, the type it names, and values to `ignore` such as `All`. |
 | `children` | Relationships written one by one, such as group members: the add path and body, and `skipWhenSet`. |
 | `collections` | Relationships written as one whole list in one request, such as an Intune policy's assignments (`POST {id}/assign`): the `property`, the `path` with `{id}`, the `method`, the `bodyProperty` that holds the list, and `createInBody` when Graph needs the list inside the create body (a compliance policy's actions). |
-| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. A string value is written JSON-encoded, such as `"\"builtIn\""`. |
+| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. The property can be a dotted path, such as `scheduleInfo.expiration.type`. A string value is written JSON-encoded, such as `"\"builtIn\""`. |
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
 | `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make, `nameLength` when the service limits the test object's name, and `parent` when the test object needs one of another type first (an Exchange rule's policy). |
@@ -210,6 +241,7 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 | R7 Errors | A 429 or 5xx is retried; a 400 or 403 stops the run at that step and reports Graph's error. |
 | R8 Dry run | Planning sends no write. Every scenario checks it. |
 | R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
+| R14 Added since the backup | A whole type planned with `-RemoveAdded` removes the objects made after the backup, except those its `blockWhen` rules out; without the switch they are kept. |
 
 A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children or collections and R5
 when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
@@ -222,7 +254,7 @@ A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<sce
 
 | File | What it holds |
 | --- | --- |
-| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `map`) and `apply` (run the plan, or only plan it). |
+| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `removeAdded`, `map`) and `apply` (run the plan, or only plan it). |
 | `backup.json` | The objects as backed up: `type`, `key` and `object`, as Graph returns them. |
 | `live.json` | The tenant before the restore: `objects`, `deleted` (in the recycle bin) and `faults`, each a `method`, a regular expression over the `path`, a `status`, an optional error `body` and how many `times` (0 for every request). |
 | `expected-plan.json` | The plan's steps in order (`type`, `key`, `action`) and each step's `status` after the run. |

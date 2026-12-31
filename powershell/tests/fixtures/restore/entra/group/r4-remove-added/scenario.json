@@ -1,0 +1,21 @@
+{
+  "name": "r4-remove-added",
+  "eval": "R4",
+  "description": "Planned with -RemoveAdded: a missing member is added back, and a member and an owner added after the backup are removed.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001"
+    }
+  ],
+  "apply": true,
+  "options": {
+    "removeAdded": true
+  }
+}

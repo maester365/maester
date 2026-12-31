@@ -1,0 +1,14 @@
+[
+  {
+    "type": "entra/role-assignment-schedule",
+    "key": "fa4efa4ee1a002-1",
+    "action": "blocked",
+    "status": "skipped"
+  },
+  {
+    "type": "entra/role-assignment-schedule",
+    "key": "fa4efa4ee2a003-1",
+    "action": "blocked",
+    "status": "skipped"
+  }
+]

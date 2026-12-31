@@ -1,0 +1,20 @@
+{
+  "name": "r14-remove-added",
+  "eval": "R14",
+  "description": "The whole type with -RemoveAdded: a removed assignment is made again, a permanent direct one added since the backup is removed, and ones from a group or a PIM activation are kept.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule"
+    }
+  ],
+  "options": {
+    "removeAdded": true
+  },
+  "apply": true
+}
