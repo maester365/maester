@@ -323,18 +323,19 @@ namespace Maester.Engine.Backup.Restore
                     if (method != "POST") return MethodNotAllowed(method, path);
                     return Collection(new List<Store> { store }, method, query, body);
                 }
-                if (store.Type.RemovePath != null && Match(store.Type.RemovePath, segments, out var removeId))
+                // Only a DELETE: the remove path can be the item path, whose reads go on to the item route.
+                if (method == "DELETE" && store.Type.RemovePath != null && Match(store.Type.RemovePath, segments, out var removeId))
                 {
                     known = true;
                     if (!store.Live.ContainsKey(removeId)) continue;
-                    if (method != "DELETE") return MethodNotAllowed(method, path);
                     store.Live.Remove(removeId);
                     store.Children.Remove(removeId);
                     store.Objects.Remove(removeId);
                     return NoContent();
                 }
             }
-            if (known) return NotFound(path);
+            if (known && method == "DELETE") return NotFound(path);
+            known = false;
 
             // A collection path several types share (/applications) lists them all; a create goes to a writable type.
             var collection = stores.Where(s => !s.Type.Singleton && Same(path, s.Type.Path)).ToList();

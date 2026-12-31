@@ -135,6 +135,7 @@ namespace Maester.Engine.Backup.Restore
             foreach (var pair in Map) _plan.Map[pair.Key] = pair.Value;
             _visited.Clear();
             _visiting.Clear();
+            WholeTypes.Clear();
             foreach (var target in targets)
             {
                 if (target == null) continue;
@@ -734,6 +735,11 @@ namespace Maester.Engine.Backup.Restore
                 foreach (string w in want) wanted.Add(keyMap.TryGetValue(w, out string m3) ? m3 : (Map.TryGetValue(w, out string m4) ? m4 : w));
                 foreach (string h in have) if (!wanted.Contains(h)) extras.Add(h);
                 if (extras.Count == 0) continue;
+                if (RemoveAdded && !string.IsNullOrEmpty(child.RemovePath) && !(backupNode != null && backupNode.TryGetPropertyValue(child.Property, out JsonNode listed) && listed is JsonArray))
+                {
+                    warnings.Add("The backup holds no " + child.Property + " list (its read may have failed), so the " + extras.Count + " " + child.Property + " in the tenant are kept.");
+                    continue;
+                }
                 if (!RemoveAdded || string.IsNullOrEmpty(child.RemovePath))
                 {
                     warnings.Add(extras.Count + " " + child.Property + " in the tenant are not in the backup; they are kept." +

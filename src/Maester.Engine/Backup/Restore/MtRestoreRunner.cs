@@ -299,6 +299,12 @@ namespace Maester.Engine.Backup.Restore
             if (alreadyCreated) toSend = recipe.IsCmdlet ? toSend.Skip(1).ToArray() : Array.Empty<MtRestoreRequest>();
             foreach (var request in toSend)
             {
+                if (KeepsLastOne(recipe, step, request, keyMap, out string kept))
+                {
+                    warnings.Add(kept);
+                    Journal(new MtRestoreJournalEntry { StepId = step.Id, Status = "warning", Message = kept, Request = request.Method + " " + request.Path });
+                    continue;
+                }
                 string path = MtRestorePlan.ReplacePathKeys(request.Path, keyMap);
                 string body = MtRestorePlan.ReplaceKeys(request.Body, keyMap);
                 Throttle(step.Type, recipe.RateLimitPerSecond);
@@ -433,7 +439,8 @@ namespace Maester.Engine.Backup.Restore
         // plan was made with -RemoveAdded), and nothing else.
         private static string Refused(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request, bool removeAdded)
         {
-            string method = (request.Method ?? string.Empty).ToUpperInvariant();
+            // Methods are matched as written: a plan from the planner holds them in capitals, so "delete" is refused.
+            string method = request.Method ?? string.Empty;
             string path = request.Path ?? string.Empty;
             if (path.IndexOf("..", StringComparison.Ordinal) >= 0 || path.IndexOf('?') >= 0 || path.IndexOf('#') >= 0 || path.IndexOf("://", StringComparison.Ordinal) >= 0)
             {
@@ -623,6 +630,38 @@ namespace Maester.Engine.Backup.Restore
             return still;
         }
 
+        // A child the recipe always keeps one of (a group's owners): the tenant is read just before each removal, and the
+        // last one is not removed, even when the plan expected an owner from the backup to be added first and that failed.
+        private bool KeepsLastOne(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request, Dictionary<string, string> keyMap, out string warning)
+        {
+            warning = null;
+            if (step.Action != MtRestoreAction.Children || !string.Equals(request.Method, "DELETE", StringComparison.Ordinal)) return false;
+            foreach (var child in recipe.Children)
+            {
+                if (!child.KeepOne || string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
+                string live = TryGetLive(step.Type, LiveKeyFor(step, keyMap), out string readError);
+                var node = live == null ? null : JsonNode.Parse(live) as JsonObject;
+                if (readError == null && node != null && Keys(node, child.Property).Count > 1) return false;
+                warning = "Not removed: " + request.Path + " would leave no " + child.Property + ", so this one is kept.";
+                return true;
+            }
+            return false;
+        }
+
+        // The keys a step's own object may have in a path: its backup key, the key -Map points it at, and the keys
+        // earlier restores gave it (lineage). A plan edited to name another object is refused.
+        private HashSet<string> ParentKeys(MtRestoreStep step)
+        {
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { step.Key ?? string.Empty };
+            if (!string.IsNullOrEmpty(step.Key) && _plan.Map != null && _plan.Map.TryGetValue(step.Key, out string mapped)) { keys.Add(mapped); return keys; }
+            _lineage ??= MtRestoreJournal.ReadLineage(_store, _plan.TenantId);
+            string current = step.Key;
+            for (int i = 0; i < 16 && current != null && _lineage.TryGetValue(step.Type + "|" + current, out string next); i++) { keys.Add(next); current = next; }
+            return keys;
+        }
+
+        private Dictionary<string, string> _lineage;
+
         // A plan on disk can be edited, so each removal is checked against the backup before anything is sent: a remove
         // step deletes only its own object, and only one the snapshot does not hold; a children step removes only
         // related objects the backup does not list, from its own object.
@@ -653,11 +692,16 @@ namespace Maester.Engine.Backup.Restore
                 {
                     if (string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
                     string id = IdSegment(child.RemovePath, request.Path);
-                    if (!string.Equals(id, step.Key, StringComparison.OrdinalIgnoreCase) && !string.Equals(id, step.LiveKey, StringComparison.OrdinalIgnoreCase))
+                    if (id == null || !ParentKeys(step).Contains(id))
                     {
                         return "The step removes related objects from another object than its own." + Tail;
                     }
                     backup ??= JsonNode.Parse(ReadBackup(step.Type, step.Key)) as JsonObject ?? new JsonObject();
+                    // A backup that holds no list (its read failed) says nothing about what was added.
+                    if (!(backup.TryGetPropertyValue(child.Property, out JsonNode list) && list is JsonArray))
+                    {
+                        return "The step removes " + child.Property + ", but the backup holds no " + child.Property + " list to compare with." + Tail;
+                    }
                     string refKey = RefSegment(child.RemovePath, request.Path);
                     foreach (string listed in Keys(backup, child.Property))
                     {
