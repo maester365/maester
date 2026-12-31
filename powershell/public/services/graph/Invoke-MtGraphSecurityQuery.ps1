@@ -14,6 +14,11 @@
 
     # Get identities with eligible Entra roles of the last 14 days
 
+    .EXAMPLE
+    Invoke-MtGraphSecurityQuery -Query "DeviceInfo | take 10" -WorkspaceId "00000000-0000-0000-0000-000000000001"
+
+    # Query a specific Log Analytics workspace when multiple Sentinel workspaces exist
+
     .LINK
     https://maester.dev/docs/commands/Invoke-MtGraphSecurityQuery
     #>
@@ -29,17 +34,41 @@
             try { [System.Xml.XmlConvert]::ToTimeSpan($_) | Out-Null; $true }
             catch { throw "Timespan must be ISO 8601 duration (e.g., P14D, PT6H, P2DT3H)." }
         })]
-        [string] $Timespan = "P14D"
+        [string] $Timespan = "P14D",
+        # Optional Log Analytics workspace ID (GUID) to query. When omitted, falls back to GlobalSettings.SentinelWorkspaceId in maester-config.json if set.
+        [Parameter(Mandatory = $false)]
+        [guid] $WorkspaceId
     )
 
     process {
         # Each pipeline query has its own response, including when an attempt fails.
         $QueryResponse = $null
         $QueryResults = $null
-        $Body = @{
-            "Query" = $Query;
-            "Timespan" = $Timespan;
-        } | ConvertTo-Json
+
+        $EffectiveWorkspaceId = $null
+        if ($PSBoundParameters.ContainsKey('WorkspaceId')) {
+            if ($WorkspaceId -ne [guid]::Empty) {
+                $EffectiveWorkspaceId = $WorkspaceId.ToString()
+            }
+        } else {
+            $configuredWorkspaceId = Get-MtSetting -Name 'SentinelWorkspaceId'
+            if (-not [string]::IsNullOrWhiteSpace([string]$configuredWorkspaceId)) {
+                $parsedWorkspaceId = [guid]::Empty
+                if (-not [guid]::TryParse([string]$configuredWorkspaceId, [ref]$parsedWorkspaceId) -or $parsedWorkspaceId -eq [guid]::Empty) {
+                    throw "GlobalSettings.SentinelWorkspaceId ('$configuredWorkspaceId') is not a valid non-empty GUID."
+                }
+                $EffectiveWorkspaceId = $parsedWorkspaceId.ToString()
+            }
+        }
+
+        $BodyHash = @{
+            "Query" = $Query
+            "Timespan" = $Timespan
+        }
+        if ($EffectiveWorkspaceId) {
+            $BodyHash["workspaceId"] = $EffectiveWorkspaceId
+        }
+        $Body = $BodyHash | ConvertTo-Json
 
         $sleepDuration = 1
         $retry = $false

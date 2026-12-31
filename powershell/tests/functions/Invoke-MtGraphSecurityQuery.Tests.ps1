@@ -40,12 +40,71 @@ Describe 'Invoke-MtGraphSecurityQuery' {
         $result.Id | Should -Be 'DeviceInfo | take 1'
         $result.Details.Count | Should -Be 2
         Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $parsed = $Body | ConvertFrom-Json
             $ApiVersion -eq 'beta' -and $RelativeUri -eq 'security/runHuntingQuery' -and
             $Method -eq 'POST' -and $OutputType -eq 'PSObject' -and
-            ($Body | ConvertFrom-Json).Query -eq 'DeviceInfo | take 1' -and
-            ($Body | ConvertFrom-Json).Timespan -eq 'PT6H'
+            $parsed.Query -eq 'DeviceInfo | take 1' -and
+            $parsed.Timespan -eq 'PT6H' -and
+            -not ($parsed.PSObject.Properties.Name -contains 'workspaceId')
         }
         Should -Not -Invoke Start-Sleep -ModuleName Maester
+    }
+
+    It 'Sends workspaceId when -WorkspaceId is specified' {
+        $workspaceId = [guid]'11111111-2222-3333-4444-555555555555'
+
+        $result = Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | take 1' -WorkspaceId $workspaceId
+
+        $result.Id | Should -Be 'DeviceInfo | take 1'
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $parsed = $Body | ConvertFrom-Json
+            $parsed.workspaceId -eq '11111111-2222-3333-4444-555555555555'
+        }
+    }
+
+    It 'Uses GlobalSettings.SentinelWorkspaceId when -WorkspaceId is omitted' {
+        Mock Get-MtSetting -ModuleName Maester { '22222222-3333-4444-5555-666666666666' } -ParameterFilter { $Name -eq 'SentinelWorkspaceId' }
+
+        $result = Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | take 1'
+
+        $result.Id | Should -Be 'DeviceInfo | take 1'
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $parsed = $Body | ConvertFrom-Json
+            $parsed.workspaceId -eq '22222222-3333-4444-5555-666666666666'
+        }
+    }
+
+    It 'Prefers explicit -WorkspaceId over GlobalSettings.SentinelWorkspaceId' {
+        Mock Get-MtSetting -ModuleName Maester { '22222222-3333-4444-5555-666666666666' } -ParameterFilter { $Name -eq 'SentinelWorkspaceId' }
+        $workspaceId = [guid]'11111111-2222-3333-4444-555555555555'
+
+        $result = Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | take 1' -WorkspaceId $workspaceId
+
+        $result.Id | Should -Be 'DeviceInfo | take 1'
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $parsed = $Body | ConvertFrom-Json
+            $parsed.workspaceId -eq '11111111-2222-3333-4444-555555555555'
+        }
+        Should -Not -Invoke Get-MtSetting -ModuleName Maester
+    }
+
+    It 'Omits workspaceId when -WorkspaceId is explicitly [guid]::Empty even if SentinelWorkspaceId is configured' {
+        Mock Get-MtSetting -ModuleName Maester { '22222222-3333-4444-5555-666666666666' } -ParameterFilter { $Name -eq 'SentinelWorkspaceId' }
+
+        $result = Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | take 1' -WorkspaceId ([guid]::Empty)
+
+        $result.Id | Should -Be 'DeviceInfo | take 1'
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $parsed = $Body | ConvertFrom-Json
+            -not ($parsed.PSObject.Properties.Name -contains 'workspaceId')
+        }
+    }
+
+    It 'Throws a clear error when GlobalSettings.SentinelWorkspaceId is not a valid GUID' {
+        Mock Get-MtSetting -ModuleName Maester { 'not-a-guid' } -ParameterFilter { $Name -eq 'SentinelWorkspaceId' }
+
+        { Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | take 1' } | Should -Throw '*SentinelWorkspaceId*not a valid non-empty GUID*'
+        Should -Not -Invoke Invoke-MtGraphRequest -ModuleName Maester
     }
 
     It 'Returns no rows for a successful empty query' {
