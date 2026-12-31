@@ -1,6 +1,6 @@
 ---
 title: Restoring from a backup
-description: Plan and run a targeted restore of Conditional Access policies, named locations, groups and the authorization policy from a Maester Backup snapshot, and add a restore recipe for another type.
+description: Plan and run a targeted restore of Conditional Access policies, named locations, groups and the authorization policy from a Maester Backup snapshot, from the command line or the Show-MtBackup console, whole objects or single properties, and add a restore recipe for another type.
 since: '3.1'
 sidebar:
   order: 4
@@ -30,6 +30,81 @@ owners, and the authorization policy.
 
 Any other type shows a blocked step that says it has no recipe yet. Restore it [with an AI agent](./restore-coverage.mdx#restore-with-an-ai-agent), or see [Adding a restore recipe](#adding-a-restore-recipe).
 
+## Restore from the console
+
+`Show-MtBackup`, the [console browser](./index.md#browse-backups-in-the-console), restores what you pick on screen. It makes
+the same plan as `New-MtRestorePlan` and runs it with `Invoke-MtRestore`, so everything below applies to it too.
+Sign in first, then open it:
+
+```powershell
+Connect-Maester -Restore
+Show-MtBackup
+```
+
+Pick what to put back on any screen:
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| `Space` | Browse (objects pane), Compare (changes) | Marks an object, or unmarks it. Mark as many as you like, of any types, to restore them together. |
+| `p` | Browse, Compare, History | Chooses the **properties** to put back, such as `state` or `conditions.users.excludeUsers`, and marks the object with them. Compare and History offer the properties that changed; Browse offers the object's properties. |
+| `r` | Browse, Compare, History | Restores the marked objects, or the one selected when none is marked. |
+
+What an object goes back to depends on the screen:
+
+- **Browse**: the object as it is in the backup you are browsing.
+- **Compare**: the object as it was in the **From** backup, so a change between the two backups is undone. A changed
+  object gets its old values back, and a removed one is brought back. An object added after the From backup would
+  have to be deleted, which Maester's restore does not do for one object: it goes in an AI prompt instead (see below).
+- **History**: the selected version.
+
+One restore uses one backup, so marking an object from another backup starts a new selection.
+
+`r` opens a review of what you picked. It says which tenant you are signed in to and, for each object, whether
+Maester restores it. Two options match the command's switches: `d` recreates deleted objects the restored ones need
+(`-IncludeDependencies`) and `m` removes members, owners and other related objects added since the backup
+(`-RemoveAdded`). Then:
+
+1. `Enter` makes the plan. It reads the tenant and changes nothing, and shows each step with its reason, the
+   properties it changes and any warnings.
+2. `Enter` again asks you to confirm, with the number of changes and the tenant. Press `y` to restore; any other key
+   cancels.
+3. The restore runs, reads each object back, and shows each step's result. The plan and its journal are saved in the
+   store as for `New-MtRestorePlan`, so `Get-MtRestore -PlanId` shows them later and `Invoke-MtRestore -PlanId`
+   continues a run that stopped.
+
+If you are not signed in, or signed in to another tenant than the backup's, the review says so and does not plan.
+
+### Restore only some properties
+
+A plan with chosen properties writes only those, and leaves every other difference as the tenant has it. If someone
+removed a user from a policy's exclusions and also changed its grant controls on purpose, you can put back only the
+exclusion. The same works on the command line with `-Property`:
+
+```powershell
+New-MtRestorePlan -Type 'entra/conditional-access-policy' -Key '<policy id>' -Property 'conditions.users.excludeUsers'
+```
+
+- A property is a dotted path. A list, such as `excludeUsers`, is put back whole; choosing a block, such as
+  `conditions`, puts back everything in it.
+- For a nested property, the update sends its block as the tenant has it now with the chosen values from the backup,
+  so nothing else in the block changes.
+- Members, owners and other related objects are put back only when you choose them (`members`, `owners`).
+- An object that was deleted is brought back whole, whatever properties you chose; the plan says so.
+- When the restore reads the object back, it checks only the chosen properties.
+
+### AI prompts for what Maester can't restore
+
+For a type with no restore recipe, an object added after the backup, or a step the plan blocked or that failed, press
+`a`. Maester writes a prompt to paste into your AI coding agent, such as Claude Code or GitHub Copilot. It names the
+tenant, the backup store, the snapshot, each object with its key and the properties to put back, with the backed-up
+values (and, from Compare, the values in the later backup) and the write API the [catalogue](./catalogue.md) suggests.
+It tells the agent to use the `maester-restore-with-ai` skill (`Install-MtAgentSkill` installs it), to change only
+what differs, and to show you the script and ask before anything writes to the tenant.
+
+The prompt is copied to the clipboard where the terminal allows it (it sends OSC 52; press `y` to copy it again) and
+saved in the store, in `restores/prompts/<time>-<id>.md`, so you can open it when the terminal does not copy. It holds
+configuration values from your tenant, so paste it only into an agent you trust with them.
+
 ## Sign in
 
 Restoring needs write permissions, so they are never part of Maester's default sign-in. Ask for them only in the
@@ -55,7 +130,7 @@ Get-MtBackupObject -Type 'entra/conditional-access-policy' -Name 'Block legacy a
 | Action | What it does |
 | --- | --- |
 | `noChange` | The tenant already matches the backup. |
-| `update` | Sends only the properties that differ (`Properties` lists them). |
+| `update` | Sends only the properties that differ (`Properties` lists them). With `-Property`, only the chosen ones (`Only` lists them). |
 | `undelete` | Brings a deleted object back from the recycle bin with its original id. |
 | `create` | Recreates a deleted object from the backup. It gets a new id. |
 | `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept, unless you plan with `-RemoveAdded`, which removes them (an object always keeps one owner). |

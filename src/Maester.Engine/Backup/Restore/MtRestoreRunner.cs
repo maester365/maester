@@ -434,6 +434,8 @@ namespace Maester.Engine.Backup.Restore
                     {
                         string top = MtRestoreCompare.TopLevel(new[] { p })[0];
                         if (step.Action == MtRestoreAction.Update && Array.IndexOf(recipe.CreateOnly, top) >= 0) continue;
+                        // A step that puts back chosen properties checks only those: the rest were left as they are.
+                        if (step.Only != null && step.Only.Length > 0 && !MtRestoreCompare.IsSelected(p, step.Only)) continue;
                         relevant.Add(p);
                     }
                     differing = relevant.ToArray();

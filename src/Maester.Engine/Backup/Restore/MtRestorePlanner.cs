@@ -12,10 +12,23 @@ namespace Maester.Engine.Backup.Restore
     public sealed class MtRestoreTarget
     {
         /// <summary>Creates a target.</summary>
-        public MtRestoreTarget(string type, string key)
+        public MtRestoreTarget(string type, string key) : this(type, key, null) { }
+
+        /// <summary>Creates a target that puts back only some of the object's properties.</summary>
+        /// <param name="type">Catalogue type.</param>
+        /// <param name="key">Key in the backup.</param>
+        /// <param name="properties">Dotted property paths, such as <c>conditions.users.excludeUsers</c>; null or empty for the whole object.</param>
+        public MtRestoreTarget(string type, string key, string[] properties)
         {
             Type = type;
             Key = key ?? string.Empty;
+            var list = new List<string>();
+            foreach (string p in properties ?? Array.Empty<string>())
+            {
+                string property = MtRestoreCompare.PropertyOf(p);
+                if (!string.IsNullOrEmpty(property) && !list.Contains(property)) list.Add(property);
+            }
+            Properties = list.ToArray();
         }
 
         /// <summary>Catalogue type.</summary>
@@ -23,6 +36,9 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>Key in the backup.</summary>
         public string Key { get; }
+
+        /// <summary>The properties to put back (dotted paths, a list counting as one property); empty for the whole object.</summary>
+        public string[] Properties { get; }
     }
 
     /// <summary>
@@ -63,6 +79,8 @@ namespace Maester.Engine.Backup.Restore
         private readonly Dictionary<string, MtRestoreStep> _visited = new Dictionary<string, MtRestoreStep>(StringComparer.Ordinal);
         private readonly HashSet<string> _visiting = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _liveCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        // The properties the person chose for an object (type|key), when they chose some.
+        private readonly Dictionary<string, string[]> _selection = new Dictionary<string, string[]>(StringComparer.Ordinal);
         private MtRestorePlan _plan;
 
         /// <summary>Creates a planner for a snapshot of a store.</summary>
@@ -135,7 +153,20 @@ namespace Maester.Engine.Backup.Restore
             foreach (var pair in Map) _plan.Map[pair.Key] = pair.Value;
             _visited.Clear();
             _visiting.Clear();
+            _selection.Clear();
             WholeTypes.Clear();
+            foreach (var target in targets)
+            {
+                if (target == null || target.Properties == null || target.Properties.Length == 0) continue;
+                if (string.IsNullOrEmpty(target.Key) && _recipes.TryGetValue(target.Type ?? string.Empty, out var all) && !all.Singleton)
+                {
+                    foreach (var o in _index.Values) if (string.Equals(o.Type, target.Type, StringComparison.Ordinal)) Select(o.Type, o.Key, target.Properties);
+                }
+                else
+                {
+                    Select(target.Type, target.Key, target.Properties);
+                }
+            }
             foreach (var target in targets)
             {
                 if (target == null) continue;
@@ -178,6 +209,21 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>The object id of the user or service principal the restore runs as: removals that a recipe marks
         /// <c>remove.keepCaller</c> never take its own access away.</summary>
         public string CallerId { get; set; }
+
+        // Adds properties to an object's selection; an object asked for twice, once whole, is restored whole.
+        private void Select(string type, string key, string[] properties)
+        {
+            string id = IndexKey(type, key);
+            if (_selection.TryGetValue(id, out var had))
+            {
+                if (had == null) return;
+                var merged = new List<string>(had);
+                foreach (string p in properties) if (!merged.Contains(p)) merged.Add(p);
+                _selection[id] = merged.ToArray();
+                return;
+            }
+            _selection[id] = properties;
+        }
 
         private static string IndexKey(string type, string key) => (type ?? string.Empty) + "|" + (key ?? string.Empty);
 
@@ -540,12 +586,17 @@ namespace Maester.Engine.Backup.Restore
         {
             string liveKey = LiveKeyOf(type, key);
             string live = GetLive(type, liveKey);
+            string[] only = requested && _selection.TryGetValue(IndexKey(type, key), out var chosen) ? chosen : null;
 
             if (live != null)
             {
                 var step = UpdateOrNoChange(recipe, type, key, liveKey, backupJson, vol, name, live, keyMap,
-                    string.Equals(liveKey, key, StringComparison.OrdinalIgnoreCase) ? null : "Restored earlier as " + liveKey + ".");
+                    string.Equals(liveKey, key, StringComparison.OrdinalIgnoreCase) ? null : "Restored earlier as " + liveKey + ".", only);
                 return step;
+            }
+            if (only != null && only.Length > 0)
+            {
+                warnings.Add("Only some properties were chosen, but the object is not in the tenant, so it is restored whole.");
             }
 
             if (recipe.Singleton)
@@ -656,13 +707,24 @@ namespace Maester.Engine.Backup.Restore
         }
 
         private MtRestoreStep UpdateOrNoChange(MtRestoreRecipe recipe, string type, string key, string liveKey, string backupJson, string[] vol,
-            string name, string liveJson, Dictionary<string, string> keyMap, string note)
+            string name, string liveJson, Dictionary<string, string> keyMap, string note, string[] only = null)
         {
             var paths = MtRestoreCompare.Differences(backupJson, liveJson, recipe, vol, keyMap, withoutChildren: true);
+            string[] selected = null;
+            int left = 0;
+            if (only != null && only.Length > 0)
+            {
+                // Only the properties the person chose: the other differences stay as the tenant has them.
+                var all = paths;
+                paths = Array.FindAll(all, p => MtRestoreCompare.IsSelected(p, only));
+                left = all.Length - paths.Length;
+                selected = Array.FindAll(only, u => Array.Exists(paths, p => MtRestoreCompare.IsSelected(p, new[] { u })));
+            }
             MtRestoreStep step;
             if (paths.Length == 0)
             {
-                step = NewStep(type, key, name, MtRestoreAction.NoChange, note ?? "The tenant already matches the backup.");
+                step = NewStep(type, key, name, MtRestoreAction.NoChange, selected == null ? note ?? "The tenant already matches the backup."
+                    : "The chosen properties already match the backup" + (left > 0 ? "; " + left + " other difference(s) are left as they are." : "."));
             }
             else if (!recipe.Supports("update"))
             {
@@ -671,9 +733,17 @@ namespace Maester.Engine.Backup.Restore
             }
             else
             {
-                step = NewStep(type, key, name, MtRestoreAction.Update, (note == null ? "" : note + " ") + "Differs from the backup in " + paths.Length + " place(s).");
+                step = NewStep(type, key, name, MtRestoreAction.Update, (note == null ? "" : note + " ") + "Differs from the backup in " + paths.Length + " place(s)" +
+                    (selected == null ? "." : " in the chosen properties" + (left > 0 ? "; " + left + " other difference(s) are left as they are." : ".")));
                 step.Properties = paths;
                 var normalized = MtRestoreCompare.Normalize(backupJson, recipe, vol, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
+                if (selected != null)
+                {
+                    // What the object should become: the live object with only the chosen properties from the backup.
+                    var liveNormalized = MtRestoreCompare.Normalize(liveJson, recipe, vol, null, withoutChildren: true) as JsonObject;
+                    normalized = MtRestoreCompare.WithSelected(liveNormalized, normalized, selected);
+                    step.Only = selected;
+                }
                 var body = new JsonObject();
                 var warnings = new List<string>();
                 bool put = recipe.UpdateMethod == "PUT";
@@ -742,7 +812,7 @@ namespace Maester.Engine.Backup.Restore
             }
             step.LiveKey = liveKey;
             step.LiveContentHash = MtRestoreCompare.Hash(liveJson, recipe, vol);
-            AddChildren(recipe, type, key, name, backupJson, liveJson, keyMap, created: false, liveKey: liveKey, vol: vol);
+            AddChildren(recipe, type, key, name, backupJson, liveJson, keyMap, created: false, liveKey: liveKey, vol: vol, only: only);
             return step;
         }
 
@@ -755,9 +825,11 @@ namespace Maester.Engine.Backup.Restore
         }
 
         private void AddChildren(MtRestoreRecipe recipe, string type, string key, string name, string backupJson, string liveJson,
-            Dictionary<string, string> keyMap, bool created, string liveKey = null, string[] vol = null)
+            Dictionary<string, string> keyMap, bool created, string liveKey = null, string[] vol = null, string[] only = null)
         {
             if (recipe.Children.Length == 0 && recipe.Collections.Length == 0) return;
+            // With chosen properties, only the related objects (members, owners) and lists that were chosen.
+            string[] chosenTops = only != null && only.Length > 0 ? MtRestoreCompare.TopLevel(only) : null;
             var backupNode = JsonNode.Parse(backupJson) as JsonObject;
             var liveNode = liveJson == null ? null : JsonNode.Parse(liveJson) as JsonObject;
             var requests = new List<MtRestoreRequest>();
@@ -766,6 +838,7 @@ namespace Maester.Engine.Backup.Restore
             string parentKey = liveKey ?? key;
             foreach (var child in recipe.Children)
             {
+                if (chosenTops != null && Array.IndexOf(chosenTops, child.Property) < 0) continue;
                 if (!string.IsNullOrEmpty(child.SkipWhenSet) && backupNode != null && backupNode.TryGetPropertyValue(child.SkipWhenSet, out JsonNode set) && set != null &&
                     !(set is JsonValue sv && sv.TryGetValue(out string ss) && string.IsNullOrEmpty(ss)))
                 {
@@ -820,6 +893,7 @@ namespace Maester.Engine.Backup.Restore
             }
             foreach (var collection in recipe.Collections)
             {
+                if (chosenTops != null && Array.IndexOf(chosenTops, collection.Property) < 0) continue;
                 if (created && collection.CreateInBody) continue;
                 if (!MtRestoreCompare.HasCollection(backupJson, collection))
                 {

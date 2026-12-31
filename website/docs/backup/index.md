@@ -216,6 +216,11 @@ JSON with `y`, and press `?` for every key and `q` to quit. Click to select (a c
 click on an object moves to its JSON) and use the wheel to scroll. `Show-MtBackup` needs an interactive console; in
 scripts use `Get-MtBackupObject` and `Compare-MtBackup`.
 
+It also restores. Mark objects with `Space` (in Compare, the changes to undo), choose only some of an object's
+properties with `p`, and press `r`: Maester shows the restore plan and writes to the tenant only after you confirm it.
+Types without a restore recipe get a prompt for your AI coding agent instead (`a`). See
+[Restore from the console](./restore.md#restore-from-the-console).
+
 ## What you see while it runs
 
 On a terminal, `Backup-MtTenant` shows the same live dashboard as `Invoke-Maester` does while it runs the tests:

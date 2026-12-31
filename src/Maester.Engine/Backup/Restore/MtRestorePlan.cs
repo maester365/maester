@@ -106,6 +106,12 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>The properties (dotted paths) where the backup and the tenant differ.</summary>
         public string[] Properties { get; set; } = Array.Empty<string>();
 
+        /// <summary>
+        /// The properties the person chose to put back (dotted paths), when they chose some: the step writes and checks
+        /// only these. Empty when the whole object is restored.
+        /// </summary>
+        public string[] Only { get; set; } = Array.Empty<string>();
+
         /// <summary>The requests the step sends, in order.</summary>
         public MtRestoreRequest[] Requests { get; set; } = Array.Empty<MtRestoreRequest>();
 
@@ -217,6 +223,7 @@ namespace Maester.Engine.Backup.Restore
             plan.Map = map;
             plan.Edges ??= new List<MtRestoreEdge>();
             plan.Permissions ??= Array.Empty<string>();
+            foreach (var step in plan.Steps) if (step != null) step.Only ??= Array.Empty<string>();
             return plan;
         }
 

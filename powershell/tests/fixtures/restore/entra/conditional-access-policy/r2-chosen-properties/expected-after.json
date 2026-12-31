@@ -1,0 +1,39 @@
+[
+  {
+    "type": "entra/conditional-access-policy",
+    "key": "fa4efa4e-0000-4000-8000-00000000c001",
+    "object": {
+      "state": "disabled",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [],
+          "includeGroups": [],
+          "excludeGroups": [
+            "fa4efa4e-0000-4000-8000-00000000d001"
+          ]
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": []
+        },
+        "locations": {
+          "includeLocations": [
+            "All"
+          ],
+          "excludeLocations": [
+            "fa4efa4e-0000-4000-8000-00000000b001"
+          ]
+        },
+        "clientAppTypes": [
+          "exchangeActiveSync",
+          "other"
+        ]
+      }
+    }
+  }
+]

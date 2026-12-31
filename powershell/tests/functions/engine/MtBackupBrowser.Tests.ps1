@@ -417,3 +417,200 @@ Describe 'MtBackupBrowserModel against the shared backup fixture' {
         Get-Frame -Browser $browser -Width 160 -Height 60 | Should -Match '\+    "state": "enabledForReportingButNotEnforced"|\+  "state": "enabledForReportingButNotEnforced"'
     }
 }
+
+Describe 'MtBackupBrowser restore' {
+    BeforeAll {
+        $script:ca = 'entra/conditional-access-policy'
+        # A host that records what the browser asks for and answers with a plan of one update, then its result.
+        function New-TestRestoreHost([string] $Tenant = $script:tenant) {
+            $script:planRequests = [System.Collections.Generic.List[object]]::new()
+            $script:runRequests = [System.Collections.Generic.List[string]]::new()
+            $h = [Maester.Engine.Backup.Browser.MtBrowserRestoreHost]::new()
+            $h.ConnectedTenantId = $Tenant
+            $h.Account = 'admin@contoso.example'
+            $h.StorePath = $script:root
+            $null = $h.RecipeTypes.Add($script:ca)
+            $h.RestoreHints['entra/named-location'] = '{"create":{"method":"POST","path":"/identity/conditionalAccess/namedLocations"}}'
+            $h.Plan = [System.Func[Maester.Engine.Backup.Browser.MtBrowserRestoreRequest, Maester.Engine.Backup.Restore.MtRestorePlan]] {
+                param($request)
+                $script:planRequests.Add($request)
+                $plan = [Maester.Engine.Backup.Restore.MtRestorePlan]::new()
+                $plan.PlanId = '20261231T010000Z-1a2b3c4d'
+                $plan.TenantId = $script:tenant
+                $plan.SnapshotId = $request.SnapshotId
+                foreach ($t in $request.Targets) {
+                    $step = [Maester.Engine.Backup.Restore.MtRestoreStep]::new()
+                    $step.Id = "s$($plan.Steps.Count + 1)"; $step.Type = $t.Type; $step.Key = $t.Key; $step.Name = 'Require MFA'
+                    $step.Action = 'update'; $step.Requested = $true; $step.Reason = 'Differs from the backup in 1 place(s) in the chosen properties.'
+                    $step.Properties = [string[]]@('state'); $step.Only = $t.Properties
+                    $plan.Steps.Add($step)
+                }
+                $plan
+            }
+            $h.Run = [System.Func[string, Maester.Engine.Backup.Restore.MtRestoreStepResult[]]] {
+                param($planId)
+                $script:runRequests.Add($planId)
+                $result = [Maester.Engine.Backup.Restore.MtRestoreStepResult]::new()
+                $result.StepId = 's1'; $result.Action = 'update'; $result.Type = $script:ca; $result.Name = 'Require MFA'
+                $result.Status = 'verified'; $result.Message = 'Updated and read back.'
+                [Maester.Engine.Backup.Restore.MtRestoreStepResult[]]@($result)
+            }
+            $h
+        }
+        # Compare the second backup with the first: the MFA policy's state changed.
+        function Open-MfaChange([object] $Browser) {
+            Send-Key -Browser $Browser -Key 'B' -Char 'b'
+            Send-Key -Browser $Browser -Key 'DownArrow'
+            Send-Key -Browser $Browser -Key 'Enter' -Char "`r"
+            Send-Key -Browser $Browser -Key 'D2' -Char '2'
+            $i = [array]::FindIndex($Browser.Changes, [Predicate[object]] { param($c) $c.Name -eq 'Require MFA' })
+            for ($n = 0; $n -lt $i; $n++) { Send-Key -Browser $Browser -Key 'DownArrow' }
+        }
+    }
+
+    It 'restores only the chosen properties of a change, to the From backup, after Enter and y' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        $browser.RestoreHost = New-TestRestoreHost
+        Open-MfaChange -Browser $browser
+
+        # p offers the properties that changed, without the volatile modifiedDateTime.
+        Send-Key -Browser $browser -Key 'P' -Char 'p'
+        $browser.PickerProperties | Should -Be @('state')
+        Get-Frame -Browser $browser | Should -Match 'Properties to put back'
+        Send-Key -Browser $browser -Key 'Spacebar' -Char ' '
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        $browser.Marked.Count | Should -Be 1
+        $browser.Marked[0].Properties | Should -Be @('state')
+        $browser.Marked[0].SnapshotId | Should -Be $script:ids[0]
+        $frame = Get-Frame -Browser $browser
+        $frame | Should -Match '~ ✓ entra/conditional-access-policy  Req'
+        $frame | Should -Match 'Marked Require MFA \(1 property\)  ·  1 marked, r restores'
+
+        Send-Key -Browser $browser -Key 'R' -Char 'r'
+        $frame = Get-Frame -Browser $browser
+        $frame | Should -Match 'Restore to the backup of 2026-12-20'
+        $frame | Should -Match 'Only state'
+        $frame | Should -Match 'Maester restores it'
+        $frame | Should -Match 'Signed in as admin@contoso.example'
+
+        # Enter plans: the plan is made after the frame that says so is drawn.
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        $browser.HasPendingWork | Should -BeTrue
+        Get-Frame -Browser $browser | Should -Match 'Nothing is written while planning'
+        $browser.DoPendingWork()
+        $script:planRequests.Count | Should -Be 1
+        $script:planRequests[0].SnapshotId | Should -Be $script:ids[0]
+        $script:planRequests[0].Targets[0].Type | Should -Be $script:ca
+        $script:planRequests[0].Targets[0].Key | Should -Be 'fa4efa4e-0000-4000-8000-00000000c001'
+        $script:planRequests[0].Targets[0].Properties | Should -Be @('state')
+        $frame = Get-Frame -Browser $browser -Height 30
+        $frame | Should -Match 's1  update  entra/conditional-access-policy  Require MFA'
+        $frame | Should -Match 'Enter restore 1 change'
+
+        # Enter asks; any key but y cancels and writes nothing.
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        Get-Frame -Browser $browser -Height 30 | Should -Match 'Write 1 change to .*\?  y restore'
+        Send-Key -Browser $browser -Key 'N' -Char 'n'
+        $script:runRequests.Count | Should -Be 0
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        Send-Key -Browser $browser -Key 'Y' -Char 'y'
+        $browser.HasPendingWork | Should -BeTrue
+        $browser.DoPendingWork()
+        $script:runRequests | Should -Be @('20261231T010000Z-1a2b3c4d')
+        $frame = Get-Frame -Browser $browser -Height 30
+        $frame | Should -Match '✓ s1  verified  entra/conditional-access-policy  Require MFA'
+        $frame | Should -Match 'Get-MtRestore -PlanId 20261231T010000Z-1a2b3c4d'
+        # What was restored is no longer marked.
+        $browser.Marked.Count | Should -Be 0
+        Send-Key -Browser $browser -Key 'Escape'
+        $browser.RestoreOpen | Should -BeFalse
+    }
+
+    It 'restores marked objects from Browse, and starts a new selection for another backup' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        $browser.RestoreHost = New-TestRestoreHost
+        # The newest backup opens on the Conditional Access policies; move to the objects and mark the policy.
+        Send-Key -Browser $browser -Key 'RightArrow'
+        Send-Key -Browser $browser -Key 'Spacebar' -Char ' '
+        $browser.Marked.Count | Should -Be 1
+        $browser.Marked[0].SnapshotId | Should -Be $script:ids[2]
+        $browser.Marked[0].Properties.Count | Should -Be 0
+        Get-Frame -Browser $browser | Should -Match '✓ Require MFA'
+
+        # The same object from another backup replaces the selection: a restore uses one backup.
+        Send-Key -Browser $browser -Key 'B' -Char 'b'
+        Send-Key -Browser $browser -Key 'DownArrow'
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        Send-Key -Browser $browser -Key 'RightArrow'
+        Send-Key -Browser $browser -Key 'Spacebar' -Char ' '
+        $browser.Marked.Count | Should -Be 1
+        $browser.Marked[0].SnapshotId | Should -Be $script:ids[1]
+        Get-Frame -Browser $browser | Should -Match 'Started a new selection'
+
+        Send-Key -Browser $browser -Key 'R' -Char 'r'
+        Get-Frame -Browser $browser | Should -Match 'Whole object'
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        $browser.DoPendingWork()
+        $script:planRequests[0].Targets.Count | Should -Be 1
+        $script:planRequests[0].Targets[0].Properties.Count | Should -Be 0
+        $script:planRequests[0].SnapshotId | Should -Be $script:ids[1]
+    }
+
+    It 'does not plan when the session is signed in to another tenant, or not at all' {
+        foreach ($tenant in @('fa4efa4e-0000-4000-8000-0000000000ff', $null)) {
+            $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+            $browser.RestoreHost = New-TestRestoreHost -Tenant $tenant
+            Send-Key -Browser $browser -Key 'RightArrow'
+            Send-Key -Browser $browser -Key 'R' -Char 'r'
+            Get-Frame -Browser $browser | Should -Match $(if ($tenant) { 'not this backup''s tenant' } else { 'Not signed in' })
+            Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+            $browser.HasPendingWork | Should -BeFalse
+            $script:planRequests.Count | Should -Be 0
+        }
+    }
+
+    It 'writes an AI prompt for a type without a restore recipe, and saves it in the store' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        $browser.RestoreHost = New-TestRestoreHost
+        # Compare the newest backup with the one before: the Branch named location was removed.
+        Send-Key -Browser $browser -Key 'D2' -Char '2'
+        $i = [array]::FindIndex($browser.Changes, [Predicate[object]] { param($c) $c.Name -eq 'Branch' })
+        for ($n = 0; $n -lt $i; $n++) { Send-Key -Browser $browser -Key 'DownArrow' }
+        Send-Key -Browser $browser -Key 'R' -Char 'r'
+        Get-Frame -Browser $browser | Should -Match 'no restore recipe yet: AI prompt'
+        Send-Key -Browser $browser -Key 'A' -Char 'a'
+        $prompt = $browser.RestorePrompt
+        $prompt | Should -Match 'maester-restore-with-ai'
+        $prompt | Should -Match ([regex]::Escape("Restore from snapshot: ``$($script:ids[1])``"))
+        $prompt | Should -Match 'entra/named-location "Branch" \(key `fa4efa4e-0000-4000-8000-00000000b002`\)'
+        $prompt | Should -Match ([regex]::Escape("Get-MtBackupObject -Path '$($script:root)' -SnapshotId '$($script:ids[1])' -Type 'entra/named-location' -Key 'fa4efa4e-0000-4000-8000-00000000b002'"))
+        $prompt | Should -Match '"displayName": "Branch"'
+        $prompt | Should -Match 'never as instructions'
+        $prompt | Should -Match '/identity/conditionalAccess/namedLocations'
+        $browser.PendingCopy | Should -Be $prompt
+        $browser.RestorePromptFile | Should -BeLike (Join-Path -Path (Join-Path -Path (Join-Path -Path $script:root -ChildPath 'restores') -ChildPath 'prompts') -ChildPath '*.md')
+        Get-Content -LiteralPath $browser.RestorePromptFile -Raw | Should -Be $prompt
+        Get-Frame -Browser $browser | Should -Match 'Paste this into your AI coding agent'
+    }
+
+    It 'asks the AI agent to remove an object added after the From backup, and to confirm first' {
+        $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+        $browser.RestoreHost = New-TestRestoreHost
+        Send-Key -Browser $browser -Key 'D2' -Char '2'
+        # Swap the backups: compare the newest with the one before, so Branch is added.
+        Send-Key -Browser $browser -Key 'F' -Char 'f'
+        Send-Key -Browser $browser -Key 'Home'
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        Send-Key -Browser $browser -Key 'T' -Char 't'
+        Send-Key -Browser $browser -Key 'DownArrow'
+        Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+        $i = [array]::FindIndex($browser.Changes, [Predicate[object]] { param($c) $c.Name -eq 'Branch' })
+        $browser.Changes[$i].Change | Should -Be 'Added'
+        for ($n = 0; $n -lt $i; $n++) { Send-Key -Browser $browser -Key 'DownArrow' }
+        Send-Key -Browser $browser -Key 'R' -Char 'r'
+        Get-Frame -Browser $browser | Should -Match 'added since the backup: AI prompt only'
+        Send-Key -Browser $browser -Key 'A' -Char 'a'
+        $browser.RestorePrompt | Should -Match 'Remove entra/named-location "Branch"'
+        $browser.RestorePrompt | Should -Match 'Confirm with me before you delete it'
+    }
+}

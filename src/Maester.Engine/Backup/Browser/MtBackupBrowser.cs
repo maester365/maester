@@ -14,7 +14,7 @@ namespace Maester.Engine.Backup.Browser
     /// before, and line blame). <see cref="Handle"/> and <see cref="Render"/> know nothing of the console, so tests feed
     /// keys and read frames; <see cref="Run"/> wires them to the real terminal.
     /// </summary>
-    public sealed class MtBackupBrowser
+    public sealed partial class MtBackupBrowser
     {
         private readonly MtBackupBrowserModel _model;
         private readonly List<HitArea> _hits = new List<HitArea>();
@@ -130,11 +130,17 @@ namespace Maester.Engine.Backup.Browser
         public static void Run(MtBackupStore store, string tenantId) { Run(store, tenantId, null); }
 
         /// <summary>Opens the browser on the console, with the display name of each product, and returns when the user quits.</summary>
-        public static void Run(MtBackupStore store, string tenantId, IDictionary<string, string> productNames)
+        public static void Run(MtBackupStore store, string tenantId, IDictionary<string, string> productNames) { Run(store, tenantId, productNames, null); }
+
+        /// <summary>
+        /// Opens the browser on the console, with the display name of each product and the host it restores through, and
+        /// returns when the user quits.
+        /// </summary>
+        public static void Run(MtBackupStore store, string tenantId, IDictionary<string, string> productNames, MtBrowserRestoreHost restoreHost)
         {
             var model = new MtBackupBrowserModel(store, tenantId);
             if (model.Snapshots.Length == 0) throw new InvalidOperationException("The store holds no backups" + (string.IsNullOrEmpty(tenantId) ? "." : " of tenant " + tenantId + "."));
-            var browser = new MtBackupBrowser(model, productNames);
+            var browser = new MtBackupBrowser(model, productNames) { RestoreHost = restoreHost };
             MtConsoleScreen.TrueColor = MtConsoleScreen.DetectTrueColor();
             using (var screen = new MtConsoleScreen())
             {
@@ -148,6 +154,15 @@ namespace Maester.Engine.Backup.Browser
                         browser.Render(frame);
                         screen.Present(frame);
                         redraw = false;
+                    }
+                    if (browser.HasPendingWork)
+                    {
+                        // Planning and restoring call PowerShell, which may write to the console: draw the whole screen again after.
+                        browser.DoPendingWork();
+                        screen.Invalidate();
+                        while (screen.InputAvailable) screen.Decoder.Read();
+                        redraw = true;
+                        continue;
                     }
                     if (!screen.InputAvailable)
                     {
@@ -177,6 +192,7 @@ namespace Maester.Engine.Backup.Browser
             if (ctrl && (input.Key == ConsoleKey.C || input.Char == '\u0003')) return false;
 
             if (_help) { _help = false; return true; }
+            if (_stage != RestoreStage.None) { HandleRestore(input); return true; }
             if (_picker != PickerPurpose.None) { HandlePicker(input); return true; }
             if (_searchOpen) { HandleSearch(input); return true; }
             if (_filtering) { HandleFilter(input); return true; }
@@ -192,6 +208,8 @@ namespace Maester.Engine.Backup.Browser
                     if (_historyObject != null) { Tab = MtBrowserTab.History; }
                     return true;
                 case 'b': OpenPicker(PickerPurpose.Browse, _snapshot); return true;
+                case 'r': OpenRestore(); return true;
+                case 'p': OpenPropertyPicker(); return true;
                 case 'v':
                     _showVolatile = !_showVolatile;
                     RefreshContent();
@@ -255,6 +273,7 @@ namespace Maester.Engine.Backup.Browser
                 if (_focus > 0 && SelectedType == null) _focus = 0;
                 return;
             }
+            if (_focus >= 1 && input.Key == ConsoleKey.Spacebar) { ToggleMark(ItemFromObject(SelectedObject)); return; }
             if (_focus == 2)
             {
                 if (input.Key == ConsoleKey.LeftArrow || input.Key == ConsoleKey.Escape || input.Key == ConsoleKey.Backspace) { _focus = 1; return; }
@@ -386,6 +405,7 @@ namespace Maester.Engine.Backup.Browser
         }
         private void HandleCompare(MtInput input)
         {
+            if (input.Key == ConsoleKey.Spacebar || input.Char == ' ') { ToggleMark(ItemFromChange(SelectedChange)); return; }
             switch (input.Char)
             {
                 case 'f': OpenPicker(PickerPurpose.CompareFrom, _from); return;
@@ -462,6 +482,7 @@ namespace Maester.Engine.Backup.Browser
                 if (input.Mouse == MtMouseAction.Press) { _help = false; }
                 return;
             }
+            // Over a restore dialog, only its own areas answer (the wheel scrolls it).
             foreach (var hit in _hits)
             {
                 if (input.X < hit.X || input.X >= hit.X + hit.W || input.Y < hit.Y || input.Y >= hit.Y + hit.H) continue;
@@ -828,6 +849,7 @@ namespace Maester.Engine.Backup.Browser
             }
             RenderFooter(frame);
             if (_picker != PickerPurpose.None) RenderPicker(frame);
+            if (_stage != RestoreStage.None) RenderRestore(frame);
             if (_help) RenderHelp(frame);
         }
 
@@ -989,9 +1011,9 @@ namespace Maester.Engine.Backup.Browser
             if (_message != null) text = _message;
             else if (_searchOpen) text = "Type to search  \u2191\u2193 move  Enter show  Tab wider or narrower  Esc close";
             else if (_filtering) text = "Filter " + (_focus == 1 ? "objects" : "types") + ": " + (_focus == 1 ? _objectFilter : _filter) + "_   Enter keep  Esc clear";
-            else if (Tab == MtBrowserTab.Browse) text = "\u2191\u2193 move  \u2192 open  \u2190 back  / filter  s search  Tab pane  b backup  h history  i details  v volatile  y copy  ? help  q quit";
-            else if (Tab == MtBrowserTab.Compare) text = "f from  t to  \u2191\u2193 move  Tab pane  s side by side  h history  v volatile  Esc browse  q quit";
-            else text = "\u2191\u2193 version  Tab pane  l line blame  v volatile  Esc browse  q quit";
+            else if (Tab == MtBrowserTab.Browse) text = "\u2191\u2193 move  \u2192 open  \u2190 back  / filter  s search  Tab pane  b backup  h history  Space mark  r restore  p properties  i details  v volatile  y copy  ? help  q quit";
+            else if (Tab == MtBrowserTab.Compare) text = "f from  t to  \u2191\u2193 move  Tab pane  Space mark  r restore to From  p properties  s side by side  h history  v volatile  Esc browse  q quit";
+            else text = "\u2191\u2193 version  Tab pane  r restore this version  p properties  l line blame  v volatile  Esc browse  q quit";
             f.Put(1, y, text, MtStyle.Bar, f.Width - 2);
         }
 
@@ -1047,8 +1069,17 @@ namespace Maester.Engine.Backup.Browser
                 string listTitle = _objectFilter.Length > 0
                     ? Count(_objects.Count) + " of " + Count(_typeObjects.Count) + "  /" + _objectFilter
                     : "Objects  " + Count(_typeObjects.Count);
+                string snapshotId = CurrentSnapshot.SnapshotId;
+                bool anyMarked = _marks.Count > 0 && _marks[0].SnapshotId == snapshotId;
                 DrawList(f, listX, y, listW, h, listTitle, _focus == 1, _objectList, _objects.Count, (i, x, row, width, style) =>
                 {
+                    if (anyMarked)
+                    {
+                        bool marked = IsMarked(type.Type, _objects[i].Key, snapshotId);
+                        f.Put(x, row, marked ? "✓ " : "  ", style == MtStyle.Normal ? MtStyle.Accent : style);
+                        f.Put(x + 2, row, Trim(_objects[i].Label, width - 2), style);
+                        return;
+                    }
                     f.Put(x, row, Trim(_objects[i].Label, width), style);
                 }, row =>
                 {
@@ -1372,8 +1403,12 @@ namespace Maester.Engine.Backup.Browser
                 string mark = c.Change == MtBackupChangeKind.Added ? "+" : c.Change == MtBackupChangeKind.Removed ? "-" : c.Change == MtBackupChangeKind.Changed ? "~" : "!";
                 MtStyle markStyle = style != MtStyle.Normal ? style : c.Change == MtBackupChangeKind.Added ? MtStyle.Added : c.Change == MtBackupChangeKind.Removed ? MtStyle.Removed : c.Change == MtBackupChangeKind.Changed ? MtStyle.Changed : MtStyle.Gap;
                 f.Put(cx, row, mark + " ", markStyle);
+                var marked = MarkOf(ItemFromChange(c));
+                int lx = cx + 2;
+                if (marked != null) { lx += f.Put(lx, row, "✓ ", style == MtStyle.Normal ? MtStyle.Accent : style); }
                 string label = c.Change == MtBackupChangeKind.NotCompared ? c.Type + "  " + c.Detail : ShortType(c.Type) + "  " + (string.IsNullOrEmpty(c.Name) ? c.Key : c.Name);
-                f.Put(cx + 2, row, label, style, width - 2);
+                if (marked != null && marked.Properties.Length > 0) label += "  (" + marked.Properties.Length + (marked.Properties.Length == 1 ? " property)" : " properties)");
+                f.Put(lx, row, label, style, width - (lx - cx));
             }, row => { _compareFocus = 0; _changeList.Select(_changeList.Top + row, _changes.Length); LoadChangeDiff(); });
             if (_changes.Length == 0) f.Put(2, y + 2, "No changes between these backups.", MtStyle.Dim, listW - 3);
 
@@ -1470,6 +1505,10 @@ namespace Maester.Engine.Backup.Browser
                 "l            line blame (in History)",
                 "f t          backups to compare from and to",
                 "s            side-by-side diff (in Compare)",
+                "Space        mark an object or change to restore",
+                "p            choose the properties to put back",
+                "r            restore the marked objects, or this one",
+                "             (Compare restores to the From backup)",
                 "v            show or hide volatile properties",
                 "a            also list empty and skipped types",
                 "y            copy the object's JSON",

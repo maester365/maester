@@ -129,6 +129,113 @@ namespace Maester.Engine.Backup.Restore
         }
 
         /// <summary>
+        /// The property a difference belongs to, as a restore selects it: the path up to its first array index, so
+        /// <c>conditions.users.includeUsers[2]</c> gives <c>conditions.users.includeUsers</c> (a list is put back
+        /// whole). Names that need quoting keep their <c>["name"]</c> form. Returns null for the root (<c>$</c>).
+        /// </summary>
+        public static string PropertyOf(string path)
+        {
+            var parts = SplitPath(path);
+            return parts.Length == 0 ? null : JoinPath(parts);
+        }
+
+        /// <summary>
+        /// The property names of a dotted path, up to its first array index: <c>a.b["c-d"][0].e</c> gives a, b, c-d.
+        /// A path that cannot be read gives what was read before the problem.
+        /// </summary>
+        public static string[] SplitPath(string path)
+        {
+            var parts = new List<string>();
+            if (string.IsNullOrEmpty(path) || path == "$" || path.StartsWith("$[", StringComparison.Ordinal)) return parts.ToArray();
+            int i = 0;
+            while (i < path.Length)
+            {
+                char c = path[i];
+                if (c == '.') { i++; continue; }
+                if (c == '[')
+                {
+                    if (i + 1 < path.Length && path[i + 1] == '"')
+                    {
+                        // A quoted name: ["..."], with JSON escapes.
+                        int end = i + 2;
+                        while (end < path.Length && !(path[end] == '"' && path[end - 1] != '\\')) end++;
+                        if (end >= path.Length || end + 1 >= path.Length || path[end + 1] != ']') break;
+                        try { parts.Add(JsonSerializer.Deserialize<string>(path.Substring(i + 1, end - i))); }
+                        catch (JsonException) { break; }
+                        i = end + 2;
+                        continue;
+                    }
+                    break; // An array index: the property ends here.
+                }
+                int stop = path.IndexOfAny(new[] { '.', '[' }, i);
+                if (stop < 0) stop = path.Length;
+                parts.Add(path.Substring(i, stop - i));
+                i = stop;
+            }
+            return parts.ToArray();
+        }
+
+        /// <summary>Joins property names into a dotted path, quoting names that need it (the reverse of <see cref="SplitPath"/>).</summary>
+        public static string JoinPath(IEnumerable<string> parts)
+        {
+            string path = string.Empty;
+            foreach (string p in parts ?? Array.Empty<string>()) path = Join(path, p);
+            return path;
+        }
+
+        /// <summary>
+        /// True when the difference at <paramref name="path"/> is in one of the selected properties: its property is a
+        /// selected one or inside one, or it holds one (the whole parent differs, such as a block the live object lacks).
+        /// </summary>
+        public static bool IsSelected(string path, IEnumerable<string> selected)
+        {
+            var parts = SplitPath(path);
+            if (parts.Length == 0) return false;
+            foreach (string s in selected ?? Array.Empty<string>())
+            {
+                var want = SplitPath(s);
+                if (want.Length == 0) continue;
+                int n = Math.Min(want.Length, parts.Length);
+                bool same = true;
+                for (int i = 0; i < n; i++) if (!string.Equals(want[i], parts[i], StringComparison.Ordinal)) { same = false; break; }
+                if (same) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The live object with the selected properties set to their values in the backup (or removed where the backup
+        /// has none): what an update writes when only some properties are put back. Both objects are normalised
+        /// (<see cref="Normalize"/>); neither is changed.
+        /// </summary>
+        public static JsonObject WithSelected(JsonObject live, JsonObject backup, IEnumerable<string> selected)
+        {
+            var result = live == null ? new JsonObject() : (JsonObject)JsonNode.Parse(live.ToJsonString());
+            foreach (string s in selected ?? Array.Empty<string>())
+            {
+                var parts = SplitPath(s);
+                if (parts.Length == 0) continue;
+                var value = GetPath(backup, parts);
+                JsonObject parent = result;
+                for (int i = 0; i < parts.Length - 1; i++)
+                {
+                    if (!(parent.TryGetPropertyValue(parts[i], out JsonNode next) && next is JsonObject nextObject))
+                    {
+                        if (value == null) { parent = null; break; }
+                        nextObject = new JsonObject();
+                        parent[parts[i]] = nextObject;
+                    }
+                    parent = nextObject;
+                }
+                if (parent == null) continue;
+                string last = parts[parts.Length - 1];
+                if (value == null) parent.Remove(last);
+                else parent[last] = JsonNode.Parse(value.ToJsonString());
+            }
+            return result;
+        }
+
+        /// <summary>
         /// The list a collection holds in an object, normalized the way <see cref="Normalize"/> does it (read-only and
         /// volatile paths removed, keys mapped, unordered arrays sorted): an empty array when the object has none.
         /// </summary>

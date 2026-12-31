@@ -329,6 +329,12 @@ namespace Maester.Engine.Backup.Browser
             _shown.CopyFrom(frame);
         }
 
+        /// <summary>Forgets what is on the screen, so the next <see cref="Present"/> draws every row (after something else wrote to the console).</summary>
+        public void Invalidate()
+        {
+            _shown = null;
+        }
+
         /// <summary>Puts text on the system clipboard through the terminal (OSC 52), where the terminal allows it.</summary>
         public void Copy(string text)
         {
