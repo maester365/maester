@@ -53,6 +53,8 @@
 
     try {
         $plans = @(Get-MtConditionalAccessPolicyPlan -DisableCache:$DisableCache -ErrorAction Stop)
+        # A refusal earlier in this session no longer applies, for example after the caller activated a role.
+        $__MtSession.CaPlanReadWarning = $null
     } catch {
         # A missing role or a cloud without the preview: evaluate standalone policies and warn once.
         if (-not (Write-MtCaPlanReadWarning -ErrorRecord $_)) { throw }
