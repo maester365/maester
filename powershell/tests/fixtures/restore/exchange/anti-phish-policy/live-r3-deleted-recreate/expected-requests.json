@@ -1,0 +1,43 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/New-AntiPhishPolicy",
+    "status": 200,
+    "body": {
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "AuthenticationFailAction": "MoveToJmf",
+      "DmarcQuarantineAction": "Quarantine",
+      "DmarcRejectAction": "Reject",
+      "EnableFirstContactSafetyTips": false,
+      "EnableMailboxIntelligence": true,
+      "EnableMailboxIntelligenceProtection": false,
+      "EnableOrganizationDomainsProtection": false,
+      "EnableSimilarDomainsSafetyTips": false,
+      "EnableSimilarUsersSafetyTips": false,
+      "EnableSpoofIntelligence": true,
+      "EnableTargetedDomainsProtection": false,
+      "EnableTargetedUserProtection": false,
+      "EnableUnauthenticatedSender": true,
+      "EnableUnusualCharactersSafetyTips": false,
+      "EnableViaTag": true,
+      "ExcludedDomains": [],
+      "ExcludedSenders": [],
+      "HonorDmarcPolicy": true,
+      "ImpersonationProtectionState": "Manual",
+      "MailboxIntelligenceProtectionAction": "NoAction",
+      "MailboxIntelligenceProtectionActionRecipients": [],
+      "MailboxIntelligenceQuarantineTag": "DefaultFullAccessPolicy",
+      "PhishThresholdLevel": 1,
+      "SpoofQuarantineTag": "DefaultFullAccessPolicy",
+      "TargetedDomainActionRecipients": [],
+      "TargetedDomainProtectionAction": "NoAction",
+      "TargetedDomainQuarantineTag": "DefaultFullAccessPolicy",
+      "TargetedDomainsToProtect": [],
+      "TargetedUserActionRecipients": [],
+      "TargetedUserProtectionAction": "NoAction",
+      "TargetedUserQuarantineTag": "DefaultFullAccessPolicy",
+      "TargetedUsersToProtect": [],
+      "Name": "Contoso restore eval anti-phish-policy"
+    }
+  }
+]

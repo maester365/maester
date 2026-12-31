@@ -1,0 +1,10 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/sharepoint/Set-PnPTenant",
+    "status": 204,
+    "body": {
+      "SharingCapability": 1
+    }
+  }
+]

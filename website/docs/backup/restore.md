@@ -12,22 +12,23 @@ Maester Backup restores one object, or a few, at a time. You name what to put ba
 tenant, shows you a plan, and only after you confirm writes the difference and reads each object back to check it.
 It never pushes a whole snapshot over your tenant.
 
+Maester takes a different approach to restore. Maester Backup is built for security: its first job is to keep
+snapshots so you can review what changed. To put something back, a type either has a **restore recipe** that ships
+with Maester and restores it with no AI (this page), or an AI agent writes a just-in-time script for it from the
+backup. [Restore coverage](./restore-coverage.mdx) lists every object and sub-object with which of the two it has.
+
 :::caution[Preview]
 Restores are new in Maester 3.1. Try them on a test tenant first, and review every plan before you run it.
 :::
 
 ## What can be restored
 
-A type can be restored when it has a **restore recipe**. These ship with Maester:
+A type can be restored by `Invoke-MtRestore` when it has a **restore recipe**. The recipes that ship with Maester
+are listed, with every type that has none, on [Restore coverage](./restore-coverage.mdx), which is generated from the
+recipes on every build. They include Conditional Access policies, named locations, groups with their members and
+owners, and the authorization policy.
 
-| Type | Update | Bring back a deleted object with its id | Recreate with a new id |
-| --- | --- | --- | --- |
-| `entra/conditional-access-policy` | Yes | Yes, for a signed-in admin, within 30 days | Yes |
-| `entra/named-location-policy` | Yes | Yes, for a signed-in admin, within 30 days | Yes |
-| `entra/group` | Yes, with members and owners | Microsoft 365 groups, within 30 days | Yes, members and owners are added back |
-| `entra/authorization-policy` | Yes | (one per tenant) | (one per tenant) |
-
-Any other type shows a blocked step that says it has no recipe yet. See [Adding a restore recipe](#adding-a-restore-recipe).
+Any other type shows a blocked step that says it has no recipe yet. Restore it [with an AI agent](./restore-coverage.mdx#restore-with-an-ai-agent), or see [Adding a restore recipe](#adding-a-restore-recipe).
 
 ## Sign in
 
@@ -57,7 +58,8 @@ Get-MtBackupObject -Type 'entra/conditional-access-policy' -Name 'Block legacy a
 | `update` | Sends only the properties that differ (`Properties` lists them). |
 | `undelete` | Brings a deleted object back from the recycle bin with its original id. |
 | `create` | Recreates a deleted object from the backup. It gets a new id. |
-| `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept. |
+| `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept, unless you plan with `-RemoveAdded`, which removes them (an object always keeps one owner). |
+| `remove` | Removes an object the tenant has and the backup does not. Only planned with `-RemoveAdded` and no `-Key` (see below). |
 | `blocked` | Cannot run; `Reason` says why and what to do. |
 
 The plan follows what each object depends on. A Conditional Access policy that names a deleted named location or
@@ -66,6 +68,34 @@ group needs it first, so the plan puts it first:
 - If it is in the recycle bin, the plan brings it back with its id.
 - If not, the plan recreates it only when you add `-IncludeDependencies`, and points the policy at the new id.
 - To point the policy at an object that exists instead, map it: `-Map @{ '<id in the backup>' = '<id in the tenant>' }`.
+
+### Undo what was added since the backup
+
+Leave out `-Key` to restore every object of a type in the snapshot. Add `-RemoveAdded` and the plan also removes the
+objects of that type that were made after the backup, when the type's recipe says how. For directory role assignments
+this takes away roles someone was given since the backup:
+
+```powershell
+New-MtRestorePlan -Type 'entra/role-assignment-schedule' -RemoveAdded
+```
+
+The plan puts back permanent, direct role assignments that were removed and removes the ones that were added.
+Assignments that come from a group, PIM activations and time-bound assignments are left alone. Read the `remove`
+steps before you run the plan: an assignment made on purpose after the backup is removed too.
+
+Two assignments are never removed, so a restore cannot lock anyone out:
+
+- **Your own.** An assignment to the user you are signed in as, or to the app for an app-only connection, is kept.
+  Sign in as someone else to remove it. If Maester cannot read who is signed in, it removes no assignments.
+- **The last Global Administrator.** When every permanent, direct Global Administrator assignment was added since the
+  backup, one is kept. Assignments from a group or a PIM activation do not count, because they can end on their own.
+
+Both are checked again when the plan runs, on the tenant as it is then.
+
+Nothing is removed when the snapshot did not read the whole type (the backup skipped it, failed or read part of it),
+because then everything in the tenant would look added. The plan shows a blocked step instead: back up the type again
+and plan from that snapshot. When you run a plan, Maester checks again that each removal is of an object the backup
+does not hold, so a plan edited after it was made cannot remove something the backup has.
 
 Each plan is saved in the backup store, in `restores/<planId>/plan.json`.
 
@@ -114,7 +144,10 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | --- | --- |
 | `type`, `apiVersion` | The catalogue type, and the Graph version the writes use. |
 | `listPath`, `itemPath` | Where a create is posted, and the path of one object (`{id}` is its key). |
+| `createPath` | Where a create is posted when it is not `listPath`: a role assignment schedule is read from `roleAssignmentSchedules` and made at `roleAssignments`. |
+| `remove` | `path`, with `{id}`, that removes an object the tenant has and the backup does not, when a whole type is planned with `-RemoveAdded`. Leave it out for types that are never removed. `keepCaller` names the property that holds who the object grants (a role assignment's `principalId`): an object for the identity running the restore is kept. `keepLast` lists kinds of object the tenant always keeps one of, each a `label` and a `where` of property values, such as `{ "label": "Global Administrator", "where": { "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10", "directoryScopeId": "/" } }`. |
 | `singleton` | One object per tenant, updated at `itemPath`. |
+| `updateMethod` | `PATCH` (the default) sends only what differs; `PUT` sends the whole object, for APIs that replace it on update (settings catalog policies, the admin consent request policy). |
 | `operations` | Which of `update`, `undelete` and `create` the type supports, in the order they are tried. |
 | `permissions` | The Graph permissions the writes need. `Connect-Maester -Restore` asks for them. |
 | `readOnly` | Properties Graph sets itself and refuses in a write (dotted paths). |
@@ -125,12 +158,36 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `naturalKey` | The properties that name the object for a person, used to warn about a look-alike before a create. |
 | `dependsOn` | Each reference to another object: a JSON path, the type it names, and values to `ignore` such as `All`. |
 | `children` | Relationships written one by one, such as group members: the add path and body, and `skipWhenSet`. |
-| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. |
+| `collections` | Relationships written as one whole list in one request, such as an Intune policy's assignments (`POST {id}/assign`): the `property`, the `path` with `{id}`, the `method`, the `bodyProperty` that holds the list, and `createInBody` when Graph needs the list inside the create body (a compliance policy's actions). |
+| `blockWhen` | A property value that means the object cannot be restored, with the reason shown. The property can be a dotted path, such as `scheduleInfo.expiration.type`. A string value is written JSON-encoded, such as `"\"builtIn\""`. |
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
-| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make. |
+| `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make, `nameLength` when the service limits the test object's name, and `parent` when the test object needs one of another type first (an Exchange rule's policy). |
 
-The engine checks every recipe when it loads. To add one:
+The engine checks every recipe when it loads.
+
+### Exchange Online, Microsoft Purview, Teams and SharePoint types
+
+Exchange Online, Security & Compliance, Teams and SharePoint settings are written with their admin cmdlets (`Set-`, `New-`), sent over
+the same REST API Maester reads them with, so no PowerShell module is needed. A recipe for one of these types sets
+`kind` to `cmdlet` and uses these fields in place of the Graph paths:
+
+| Field | What it says |
+| --- | --- |
+| `kind`, `endpoint` | `cmdlet`, and `exchange` (Exchange Online), `compliance` (Security & Compliance) or `teams` (Microsoft Teams policies, written through the Teams configuration API the MicrosoftTeams module uses: `New-` posts, `Set-` patches, `Remove-` deletes) or `sharepoint` (SharePoint tenant settings: `Set-PnPTenant` patches `_api/SPO.Tenant` on the SharePoint admin host). A type with one object per tenant sets `singleton` and only updates. |
+| `commands` | The cmdlets that `get`, `update`, `create` and `remove` the object, such as `Set-HostedContentFilterPolicy`. |
+| `identityParameter`, `nameParameter` | The parameter that names the object in an update (default `Identity`) and in a create (default `Name`). A new object is known by its name. |
+| `writable` | The update cmdlet's parameters. Only these properties are compared and written; everything else the read returns is ignored. |
+| `createParameters` | The parameters the create cmdlet takes, when it takes fewer than the update cmdlet (`New-RemoteDomain` takes only `Name` and `DomainName`). A recreate sends these to `New-`, then the rest to `Set-` on the new object. |
+| `state` | An on/off state the update cmdlet cannot set, such as an Exchange rule's `State`: the `property`, its `enabled` and `disabled` values, the `enable` and `disable` cmdlets that set it, and the create cmdlet's `createParameter` switch (default `Enabled`). |
+| `omitWhen` | A property value the create or update cmdlet refuses, with the reason, such as an anti-spam policy's `IntraOrgFilterState` of `Default`. The value is left out of the write and is not reported as a difference. Values are JSON-encoded, like `blockWhen`. |
+
+A rule belongs to a policy, which it names in a property: declare it in `dependsOn`, and the plan checks the policy
+before it writes the rule. Its eval sets `parent` to the policy's type, so the eval first creates a test policy with
+that type's own eval, puts its name wherever the rule's create body says `{parent}`, and removes it afterwards.
+
+`permissions` names the role the app needs, such as `Exchange.ManageAsApp`. Children, collections and undelete are
+not supported for these types: a rule that belongs to a policy is a type of its own. To add one:
 
 1. Start a draft from the catalogue entry: `New-MtRestoreRecipe -Type <type>` writes
    `./restore-recipes/<service>/<type>/recipe.json` with the Graph paths, a guess at the write permissions, the
@@ -148,6 +205,8 @@ The engine checks every recipe when it loads. To add one:
    they pass.
 4. Open a pull request to maester365/maester with the recipe in `powershell/assets/backup/restore/<service>/<type>/`,
    the scenarios the run wrote in `powershell/tests/fixtures/restore/<service>/<type>/` and its `eval-report.md`.
+   [Restore coverage](./restore-coverage.mdx) shows the new recipe as soon as the site is built from `main`: the page
+   is generated from the recipes, with no edit of its own.
 
 ### With an AI agent
 
@@ -182,8 +241,9 @@ shows in the next read, a create gets a new id, and an undelete moves the object
 | R7 Errors | A 429 or 5xx is retried; a 400 or 403 stops the run at that step and reports Graph's error. |
 | R8 Dry run | Planning sends no write. Every scenario checks it. |
 | R11 to R13 Dependencies | A deleted named location is recreated (with `-IncludeDependencies`) or undeleted before the policy that names it, and the policy points at its id; without the switch both are blocked. |
+| R14 Added since the backup | A whole type planned with `-RemoveAdded` removes the objects made after the backup, except those its `blockWhen` rules out; without the switch they are kept. |
 
-A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children and R5
+A recipe needs scenarios for R1, R2 and R7, plus R3 when it can create or undelete, R4 when it has children or collections and R5
 when it has `dependsOn`. A unit test fails a recipe that lacks one. R10 (bodies that match ones Graph accepted) comes from the
 `live-*` scenarios a [live eval](#live-restore-evals) run writes; only a write with a 2xx status there shows Graph
 accepted its body. R9 (refusing a property or `@odata.type` the recipe
@@ -194,7 +254,7 @@ A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<sce
 
 | File | What it holds |
 | --- | --- |
-| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `map`) and `apply` (run the plan, or only plan it). |
+| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `removeAdded`, `map`) and `apply` (run the plan, or only plan it). |
 | `backup.json` | The objects as backed up: `type`, `key` and `object`, as Graph returns them. |
 | `live.json` | The tenant before the restore: `objects`, `deleted` (in the recycle bin) and `faults`, each a `method`, a regular expression over the `path`, a `status`, an optional error `body` and how many `times` (0 for every request). |
 | `expected-plan.json` | The plan's steps in order (`type`, `key`, `action`) and each step's `status` after the run. |

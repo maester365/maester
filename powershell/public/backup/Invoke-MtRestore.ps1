@@ -81,7 +81,7 @@
             if ($plan.TenantId -ne [string]$context.TenantId) {
                 throw "Plan $id is for tenant $($plan.TenantId), but you are connected to $($context.TenantId)."
             }
-            $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' } |
+            $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' } |
                     Where-Object { -not $StepId -or $StepId -contains $_.Id })
             if ($writes.Count -eq 0) {
                 Write-Information "Plan $id has nothing to write." -InformationAction Continue
@@ -103,6 +103,12 @@
 
             $runner = [Maester.Engine.Backup.Restore.MtRestoreRunner]::new($store, $plan, $recipes, $send, $live.GetLive)
             $runner.VerifySeconds = $VerifySeconds
+            if ($plan.RemoveAdded) {
+                # Removals check again, on the tenant as it is now, that they keep the runner's own access and the last
+                # of what a recipe says the tenant must keep.
+                $runner.ListLive = $live.ListLive
+                $runner.CallerId = Get-MtRestoreCallerId -Context $context
+            }
             if ($StepId) { $runner.StepIds = [string[]]$StepId }
             $stepsById = @{}
             foreach ($s in $plan.Steps) { $stepsById[$s.Id] = $s }

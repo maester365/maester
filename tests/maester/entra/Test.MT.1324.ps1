@@ -1,0 +1,88 @@
+﻿function Test-MtContinuousAccessEvaluation {
+    <#
+    .SYNOPSIS
+    Conditional Access policies should not turn off continuous access evaluation.
+
+    .DESCRIPTION
+    Checks enabled Conditional Access policies and policy plan rules for a session control that
+    disables continuous access evaluation. Identifies targeted exceptions for review.
+
+    .EXAMPLE
+    Invoke-MtTest -Id MT.1324
+
+    .LINK
+    https://maester.dev/docs/tests/MT.1324
+    #>
+    [MaesterTest(
+        Id                 = 'MT.1324',
+        Title              = 'Conditional Access policies should not turn off continuous access evaluation.',
+        Product            = 'entra',
+        Feature            = 'conditional-access',
+        Area               = 'authentication',
+        ResourceType       = 'ConditionalAccessPolicy',
+        Severity           = 'Medium',
+        UserImpact         = 'Low',
+        ImplementationCost = 'Medium',
+        Mitre              = 'T1550.001',
+        Service            = 'Graph',
+        License            = 'AAD_PREMIUM',
+        Author             = 'julien-ly'
+    )]
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+
+    try {
+        $policies = @(Get-MtConditionalAccessPolicy -ErrorAction Stop)
+    } catch {
+        if ($_.Exception.Response.StatusCode -notin 401, 403) { throw }
+        Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        return $null
+    }
+
+    $details = [System.Collections.Generic.List[string]]::new()
+    $failed = $false
+    $review = $false
+    foreach ($policy in $policies) {
+        if ($policy.state -ne 'enabled') { continue }
+        $cae = $policy.sessionControls.continuousAccessEvaluation
+        if ($null -eq $cae -or $cae.mode -eq 'strictEnforcement') { continue }
+
+        $name = Get-GraphObjectMarkdown -GraphObjects $policy -GraphObjectType ConditionalAccess -AsPlainTextLink
+        if ($cae.mode -eq 'strictLocation') {
+            $details.Add("$name uses strict location enforcement (strictLocation). CAE stays on.")
+            continue
+        }
+        if ($cae.mode -ne 'disabled') {
+            $details.Add("Check the CAE setting in $name. Graph did not return a recognized mode.")
+            $review = $true
+            continue
+        }
+
+        # Graph accepts this mode only for all resources and without conditions, so the users are all that's left to read.
+        if ($policy.conditions.users.includeUsers -contains 'All') {
+            # Migration from the preview could exclude the users who already had CAE.
+            $details.Add("$name covers all users. Anyone it excludes isn't affected.")
+            $failed = $true
+        } else {
+            $details.Add("$name turns off CAE for selected users. Confirm that this exception is intentional.")
+            $review = $true
+        }
+    }
+
+    if ((Get-MtSession).CaPlanReadWarning) {
+        $details.Add('Maester could not read Conditional Access policy plans. Review their rules separately.')
+        $review = $true
+    }
+    $list = if ($details.Count) { "`n`n- " + ($details -join "`n- ") }
+    if ($failed) {
+        Add-MtTestResultDetail -Result ("Continuous access evaluation (CAE) is turned off. When an account is disabled or its password is reset, open sessions can keep working until the access token expires, usually after about an hour." + $list)
+        return $false
+    }
+    if ($review) {
+        Add-MtTestResultDetail -Result ("Review the continuous access evaluation (CAE) settings." + $list) -Investigate
+        return $null
+    }
+    Add-MtTestResultDetail -Result ("Well done. No enabled Conditional Access policy turns off continuous access evaluation (CAE)." + $list)
+    return $true
+}

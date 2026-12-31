@@ -1,0 +1,20 @@
+[
+  {
+    "method": "POST",
+    "path": "/groups/fa4efa4e-0000-4000-8000-00000000d001/members/$ref",
+    "status": 204,
+    "body": {
+      "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/fa4efa4e-0000-4000-8000-00000000a002"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/groups/fa4efa4e-0000-4000-8000-00000000d001/members/fa4efa4e-0000-4000-8000-00000000a004/$ref",
+    "status": 204
+  },
+  {
+    "method": "DELETE",
+    "path": "/groups/fa4efa4e-0000-4000-8000-00000000d001/owners/fa4efa4e-0000-4000-8000-00000000a005/$ref",
+    "status": 204
+  }
+]

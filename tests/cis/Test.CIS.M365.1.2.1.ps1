@@ -6,7 +6,7 @@
     .DESCRIPTION
     Ensure that only organizationally managed and approved public groups exist.
     Only Microsoft 365 (unified) groups are evaluated, matching the CIS audit procedure.
-    A public group whose object ID is listed in ApprovedGroups is shown as approved and does not fail the check.
+    A public group whose object ID is listed in AllowedGroups is shown as approved and does not fail the check.
     CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.2.1, L2)
 
     .EXAMPLE
@@ -15,7 +15,7 @@
     Returns true if no public Microsoft 365 groups are found
 
     .EXAMPLE
-    Test-MtCis365PublicGroup -ApprovedGroups '00000000-0000-0000-0000-000000000001'
+    Test-MtCis365PublicGroup -AllowedGroups '00000000-0000-0000-0000-000000000001'
 
     Returns true if the only public Microsoft 365 group is the approved group with that object ID
 
@@ -44,7 +44,8 @@
     param(
         # Object IDs of the public Microsoft 365 groups the organization has approved. They stay in the result, marked as approved, and do not fail the check.
         [MaesterParameter(Kind = 'Entra.Group')]
-        [string[]] $ApprovedGroups = @()
+        [Alias('ApprovedGroups')]
+        [string[]] $AllowedGroups = @()
     )
 
     Write-Verbose 'Getting all Microsoft 365 Groups'
@@ -56,7 +57,7 @@
     # Object IDs are compared without case. Blank and repeated entries are ignored.
     $approvedIds = [System.Collections.Generic.List[string]]::new()
     $approvedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($approvedGroup in @($ApprovedGroups)) {
+    foreach ($approvedGroup in @($AllowedGroups)) {
         if ([string]::IsNullOrWhiteSpace($approvedGroup)) { continue }
         $approvedGroup = $approvedGroup.Trim()
         if ($approvedSet.Add($approvedGroup)) { $approvedIds.Add($approvedGroup) }
@@ -74,17 +75,17 @@
         $testResultMarkdown = "Well done. Your tenant has no public 365 groups:`n`n%TestResult%"
     } elseif ($testResult) {
         if ($result.Count -eq 1) {
-            $testResultMarkdown = "Well done. Your tenant has 1 public 365 group, listed in ApprovedGroups:`n`n%TestResult%"
+            $testResultMarkdown = "Well done. Your tenant has 1 public 365 group, listed in AllowedGroups:`n`n%TestResult%"
         } else {
-            $testResultMarkdown = "Well done. Your tenant has $($result.Count) public 365 groups, all listed in ApprovedGroups:`n`n%TestResult%"
+            $testResultMarkdown = "Well done. Your tenant has $($result.Count) public 365 groups, all listed in AllowedGroups:`n`n%TestResult%"
         }
     } elseif ($approvedPublic.Count -gt 0) {
-        $testResultMarkdown = "Your tenant has $($result.Count) public 365 groups, $($unapprovedPublic.Count) of them not in ApprovedGroups:`n`n%TestResult%"
+        $testResultMarkdown = "Your tenant has $($result.Count) public 365 groups, $($unapprovedPublic.Count) of them not in AllowedGroups:`n`n%TestResult%"
     } else {
         $testResultMarkdown = "Your tenant has $($result.Count) public 365 groups:`n`n%TestResult%"
     }
 
-    # Without ApprovedGroups the table is the same as before. With it, each group shows whether it is approved,
+    # Without AllowedGroups the table is the same as before. With it, each group shows whether it is approved,
     # and the groups that fail come first, so the 50-row limit never hides one.
     $showApproval = $approvedIds.Count -gt 0
     # $itemCount is used to limit the number of returned results shown in the table
@@ -120,9 +121,9 @@
     if ($unknownIds.Count -gt 0) {
         $unknownList = ($unknownIds | ForEach-Object { Get-MtSafeMarkdown $_ }) -join ', '
         if ($unknownIds.Count -eq 1) {
-            $testResultMarkdown += "`n**Note:** ApprovedGroups lists 1 ID that matches no public Microsoft 365 group: $unknownList. Remove it, or check whether this group was deleted or made private.`n"
+            $testResultMarkdown += "`n**Note:** AllowedGroups lists 1 ID that matches no public Microsoft 365 group: $unknownList. Remove it, or check whether this group was deleted or made private.`n"
         } else {
-            $testResultMarkdown += "`n**Note:** ApprovedGroups lists $($unknownIds.Count) IDs that match no public Microsoft 365 group: $unknownList. Remove them, or check whether these groups were deleted or made private.`n"
+            $testResultMarkdown += "`n**Note:** AllowedGroups lists $($unknownIds.Count) IDs that match no public Microsoft 365 group: $unknownList. Remove them, or check whether these groups were deleted or made private.`n"
         }
     }
 

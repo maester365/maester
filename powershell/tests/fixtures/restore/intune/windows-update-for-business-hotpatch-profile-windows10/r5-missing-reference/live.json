@@ -1,0 +1,21 @@
+{
+  "objects": [
+    {
+      "type": "intune/windows-update-for-business-hotpatch-profile-windows10",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "displayName": "Contoso restore eval windows-update-for-business-hotpatch-profile-windows10",
+        "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "createdDateTime": "2026-12-30T04:08:59.8386926Z",
+        "lastModifiedDateTime": "2026-12-30T04:09:17.8289315Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "hotpatchEnabled": false,
+        "assignments": []
+      }
+    }
+  ],
+  "deleted": []
+}

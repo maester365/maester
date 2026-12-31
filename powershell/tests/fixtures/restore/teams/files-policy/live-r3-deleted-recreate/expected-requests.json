@@ -1,0 +1,13 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsFilesPolicy",
+    "status": 200,
+    "body": {
+      "FileSharingInChatswithExternalUsers": "Disabled",
+      "NativeFileEntryPoints": "Enabled",
+      "SPChannelFilesTab": "Enabled",
+      "Identity": "Tag:Contoso restore eval files-policy"
+    }
+  }
+]

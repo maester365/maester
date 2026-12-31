@@ -25,9 +25,13 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
+        [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
+        [object[]] $EmergencyAccessAccounts = @()
+    )
 
-    $check = Test-MtPimAlertsExists -AlertId 'TooManyGlobalAdminsAssignedToTenantAlert'
+    $check = Test-MtPimAlertsExists -AlertId 'TooManyGlobalAdminsAssignedToTenantAlert' -EmergencyAccessAccounts $EmergencyAccessAccounts
     if ($null -eq $check) { return $null }
     # Passed when the PIM alert is not active or has no affected items after filtering.
     return ($check.isActive -eq $false -or $check.numberOfAffectedItems -eq '0')

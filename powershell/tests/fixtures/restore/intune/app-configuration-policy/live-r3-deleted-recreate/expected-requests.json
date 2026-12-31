@@ -1,0 +1,38 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/targetedManagedAppConfigurations",
+    "status": 201,
+    "body": {
+      "appGroupType": "selectedPublicApps",
+      "customSettings": [
+        {
+          "name": "com.contoso.maester.restoreeval",
+          "value": "1"
+        }
+      ],
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval app-configuration-policy",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "targetedAppManagementLevels": "unspecified"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/targetedManagedAppConfigurations/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

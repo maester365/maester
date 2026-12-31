@@ -1,0 +1,42 @@
+{
+  "objects": [
+    {
+      "type": "entra/app-management-policy",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "deletedDateTime": null,
+        "displayName": "Contoso restore eval app-management-policy",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "isEnabled": false,
+        "restrictions": {
+          "servicePrincipalRestrictions": null,
+          "passwordCredentials": [],
+          "keyCredentials": [],
+          "applicationRestrictions": {
+            "audiences": null,
+            "federatedIdentityCredentials": null,
+            "identifierUris": null,
+            "trustedSubjectNameAndIssuers": null,
+            "redirectUris": null
+          }
+        }
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/policies/appManagementPolicies/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

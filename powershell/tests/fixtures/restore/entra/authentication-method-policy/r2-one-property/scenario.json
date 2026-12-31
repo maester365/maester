@@ -1,0 +1,18 @@
+{
+  "name": "r2-one-property",
+  "eval": "R2",
+  "description": "The registration campaign was switched off: only registrationEnforcement is put back, and the method configurations are not sent.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/authentication-method-policy",
+      "key": ""
+    }
+  ],
+  "apply": true
+}

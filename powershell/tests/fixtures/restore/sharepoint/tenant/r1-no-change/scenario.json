@@ -1,0 +1,18 @@
+{
+  "name": "r1-no-change",
+  "eval": "R1",
+  "description": "The tenant settings equal the backup, apart from read-only facts, settings a restore never writes (the IP address allow list) and the order of a list: nothing to write.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "sharepoint/tenant",
+      "key": ""
+    }
+  ],
+  "apply": true
+}

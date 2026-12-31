@@ -4,7 +4,7 @@
     Checks if any Global Admins have User Access Control permissions at the Root Scope
 
     .DESCRIPTION
-    Ensure that no one has permanent access to all subscriptions through the Root Scope.
+    Ensure that no User Access Administrator is assigned at the Root Scope.
 
     .EXAMPLE
     Test-MtUserAccessAdmin
@@ -16,7 +16,7 @@
     #>
     [MaesterTest(
         Id = 'MT.1056',
-        Title = 'Ensure that no person has permanent access to all Azure subscriptions at the root scope',
+        Title = 'Ensure that no User Access Administrator is assigned at the root scope',
         Product = 'azure',
         RelatedProduct = 'entra',
         Feature = 'access-management',
@@ -45,7 +45,25 @@
         return $null
     }
 
-    $userAccessAdmins = Get-ObjectProperty $userAccessResult 'value'
+    if ($userAccessResult.PSObject.Properties['nextLink'] -and -not [string]::IsNullOrWhiteSpace([string]$userAccessResult.nextLink)) {
+        Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        return $null
+    }
+
+    # An empty list means no assignments. No list at all means we don't know.
+    if ($userAccessResult.value -isnot [System.Collections.IList]) {
+        throw 'Azure returned no list of role assignments at the root scope.'
+    }
+
+    $userAccessAdmins = @(
+        $userAccessResult.value | Where-Object {
+            $roleDefinitionId = [string]$_.properties.roleDefinitionId
+            if ([string]::IsNullOrWhiteSpace($roleDefinitionId)) {
+                throw 'An Azure root role assignment has no role definition ID.'
+            }
+            $roleDefinitionId -match '(^|/)18d7d88d-d35e-4fb5-a5c3-7773c20a72d9$'
+        }
+    )
 
     # Get the count of role assignments
     $roleAssignmentCount = $userAccessAdmins | Measure-Object | Select-Object -ExpandProperty Count
@@ -54,8 +72,7 @@
 
     if ($testResult) {
         $testResultMarkdown = "Well done. Your tenant has no User Access Administrators."
-    }
-    else {
+    } else {
         $testResultMarkdown = "Your tenant has $roleAssignmentCount resource(s) with access to manage access to all Azure subscriptions and management groups in this tenant.`n`n"
 
         $testResultMarkdown += Get-MtDirectoryObjects $userAccessAdmins.properties.principalId -AsMarkdown

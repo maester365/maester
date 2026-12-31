@@ -1,0 +1,21 @@
+{
+  "name": "r14-caller-kept",
+  "eval": "R14",
+  "description": "The whole type with -RemoveAdded, run as the principal of the assignment added since the backup: that assignment is kept, so the restore cannot take away its own access.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global",
+    "objectId": "fa4efa4e-0000-4000-8000-00000000a004"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule"
+    }
+  ],
+  "options": {
+    "removeAdded": true
+  },
+  "apply": true
+}

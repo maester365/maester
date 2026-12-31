@@ -1,0 +1,14 @@
+[
+  {
+    "type": "intune/windows-update-for-business-hotpatch-profile-windows10",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "action": "noChange",
+    "status": "noChange"
+  },
+  {
+    "type": "intune/windows-update-for-business-hotpatch-profile-windows10",
+    "key": "fa4efa4e-0000-4000-8000-000000000101",
+    "action": "children",
+    "status": "verified"
+  }
+]

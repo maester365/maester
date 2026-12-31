@@ -1,0 +1,19 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsUpdateManagementPolicy",
+    "status": 200,
+    "body": {
+      "AllowManagedUpdates": false,
+      "AllowPreview": false,
+      "AllowPublicPreview": "Enabled",
+      "BlockLegacyAuthorization": false,
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "DisabledInProductMessages": [],
+      "UpdateDayOfWeek": 1,
+      "UpdateTime": "18:00",
+      "UseNewTeamsClient": "MicrosoftChoice",
+      "Identity": "Tag:Contoso restore eval update-management-policy"
+    }
+  }
+]

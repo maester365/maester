@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Set-RetentionPolicyTag",
+    "status": 204,
+    "body": {
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "Identity": "Contoso restore eval retention-policy-tag"
+    }
+  }
+]

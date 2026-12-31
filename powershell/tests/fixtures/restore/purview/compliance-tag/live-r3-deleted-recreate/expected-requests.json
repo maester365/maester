@@ -1,0 +1,19 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/compliance/New-ComplianceTag",
+    "status": 200,
+    "body": {
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "ComplianceTagForNextStage": "",
+      "IsRecordLabel": false,
+      "IsRecordUnlockedAsDefault": false,
+      "Notes": "",
+      "Regulatory": false,
+      "RetentionAction": "Keep",
+      "RetentionDuration": "1",
+      "RetentionType": "CreationAgeInDays",
+      "Name": "Contoso restore eval compliance-tag"
+    }
+  }
+]

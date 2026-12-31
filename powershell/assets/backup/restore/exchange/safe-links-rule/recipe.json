@@ -1,0 +1,51 @@
+{
+  "type": "exchange/safe-links-rule",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-SafeLinksRule",
+    "update": "Set-SafeLinksRule",
+    "create": "New-SafeLinksRule",
+    "remove": "Remove-SafeLinksRule"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "SafeLinksPolicy", "Priority", "Comments",
+    "RecipientDomainIs", "SentTo", "SentToMemberOf",
+    "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"
+  ],
+  "state": {
+    "property": "State",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable-SafeLinksRule",
+    "disable": "Disable-SafeLinksRule",
+    "createParameter": "Enabled"
+  },
+  "unorderedArrays": ["RecipientDomainIs", "SentTo", "SentToMemberOf", "ExceptIfRecipientDomainIs", "ExceptIfSentTo", "ExceptIfSentToMemberOf"],
+  "dependsOn": [
+    { "path": "$.SafeLinksPolicy", "type": "exchange/safe-links-policy" }
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Restores the Safe Links rule's policy, priority, recipient conditions and exceptions, and whether it is on (Enable-/Disable-SafeLinksRule; a recreated rule is created on or off with -Enabled). The policy it applies must exist, or be restored first. Recipients and groups are written as the backup names them.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "parent": "exchange/safe-links-policy",
+    "create": {
+      "Name": "{name}",
+      "SafeLinksPolicy": "{parent}",
+      "RecipientDomainIs": ["{nickname}.example"],
+      "Enabled": false,
+      "Comments": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comments": "Changed by Invoke-MtRestoreEval."
+    },
+    "never": [
+      { "property": "Enabled", "value": "true", "reason": "A test rule is never turned on." }
+    ]
+  }
+}

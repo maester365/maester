@@ -1,0 +1,139 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/iosManagedAppProtections",
+    "status": 201,
+    "body": {
+      "allowWidgetContentSync": false,
+      "allowedDataIngestionLocations": [],
+      "allowedDataStorageLocations": [],
+      "allowedInboundDataTransferSources": "allApps",
+      "allowedOutboundClipboardSharingExceptionLength": 0,
+      "allowedOutboundClipboardSharingLevel": "allApps",
+      "allowedOutboundDataTransferDestinations": "allApps",
+      "appActionIfDeviceComplianceRequired": "block",
+      "appActionIfIosDeviceModelNotAllowed": "block",
+      "appActionIfMaximumPinRetriesExceeded": "block",
+      "appDataEncryptionType": "useDeviceSettings",
+      "appGroupType": "selectedPublicApps",
+      "blockDataIngestionIntoOrganizationDocuments": false,
+      "contactSyncBlocked": false,
+      "dataBackupBlocked": false,
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "deviceComplianceRequired": false,
+      "dialerRestrictionLevel": "allApps",
+      "disableAppPinIfDevicePinIsSet": false,
+      "disableProtectionOfManagedOutboundOpenInData": false,
+      "displayName": "Contoso restore eval app-protection-policy-ios",
+      "exemptedAppProtocols": [
+        {
+          "name": "Default",
+          "value": "skype;app-settings;calshow;itms;itmss;itms-apps;itms-appss;itms-services;"
+        }
+      ],
+      "exemptedUniversalLinks": [
+        "http://maps.apple.com",
+        "https://maps.apple.com",
+        "http://facetime.apple.com",
+        "https://facetime.apple.com"
+      ],
+      "faceIdBlocked": false,
+      "filterOpenInToOnlyManagedApps": false,
+      "fingerprintBlocked": false,
+      "managedBrowser": "notConfigured",
+      "managedBrowserToOpenLinksRequired": false,
+      "managedUniversalLinks": [
+        "http://*.sharepoint.com/*",
+        "http://*.sharepoint-df.com/*",
+        "http://*.yammer.com/*",
+        "http://*.onedrive.com/*",
+        "http://tasks.office.com/*",
+        "http://to-do.microsoft.com/sharing*",
+        "http://web.microsoftstream.com/video/*",
+        "http://msit.microsoftstream.com/video/*",
+        "http://*.powerbi.com/*",
+        "http://app.powerbi.cn/*",
+        "http://app.powerbigov.us/*",
+        "http://app.powerbi.de/*",
+        "http://*.service-now.com/*",
+        "http://*.appsplatform.us/*",
+        "http://*.powerapps.cn/*",
+        "http://*.powerapps.com/*",
+        "http://*.powerapps.us/*",
+        "http://*teams.microsoft.com/l/*",
+        "http://*devspaces.skype.com/l/*",
+        "http://*teams.live.com/l/*",
+        "http://*collab.apps.mil/l/*",
+        "http://*teams.microsoft.us/l/*",
+        "http://*teams-fl.microsoft.com/l/*",
+        "http://*.zoom.us/*",
+        "http://zoom.us/*",
+        "https://*.sharepoint.com/*",
+        "https://*.sharepoint-df.com/*",
+        "https://*.yammer.com/*",
+        "https://*.onedrive.com/*",
+        "https://tasks.office.com/*",
+        "https://to-do.microsoft.com/sharing*",
+        "https://web.microsoftstream.com/video/*",
+        "https://msit.microsoftstream.com/video/*",
+        "https://*.powerbi.com/*",
+        "https://app.powerbi.cn/*",
+        "https://app.powerbigov.us/*",
+        "https://app.powerbi.de/*",
+        "https://*.service-now.com/*",
+        "https://*.appsplatform.us/*",
+        "https://*.powerapps.cn/*",
+        "https://*.powerapps.com/*",
+        "https://*.powerapps.us/*",
+        "https://*teams.microsoft.com/l/*",
+        "https://*devspaces.skype.com/l/*",
+        "https://*teams.live.com/l/*",
+        "https://*collab.apps.mil/l/*",
+        "https://*teams.microsoft.us/l/*",
+        "https://*teams-fl.microsoft.com/l/*",
+        "https://*.zoom.us/*",
+        "https://zoom.us/*"
+      ],
+      "maximumAllowedDeviceThreatLevel": "notConfigured",
+      "maximumPinRetries": 5,
+      "minimumPinLength": 4,
+      "mobileThreatDefenseRemediationAction": "block",
+      "notificationRestriction": "allow",
+      "organizationalCredentialsRequired": false,
+      "periodBeforePinReset": "PT0S",
+      "periodOfflineBeforeAccessCheck": "PT1M",
+      "periodOfflineBeforeWipeIsEnforced": "P1D",
+      "periodOnlineBeforeAccessCheck": "PT1M",
+      "pinCharacterSet": "numeric",
+      "pinRequired": false,
+      "previousPinBlockCount": 0,
+      "printBlocked": false,
+      "protectInboundDataFromUnknownSources": false,
+      "protectedMessagingRedirectAppType": "anyApp",
+      "purviewContentEvaluationRequired": "notRequired",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "saveAsBlocked": false,
+      "simplePinBlocked": false,
+      "targetedAppManagementLevels": "unspecified",
+      "thirdPartyKeyboardsBlocked": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceAppManagement/iosManagedAppProtections/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

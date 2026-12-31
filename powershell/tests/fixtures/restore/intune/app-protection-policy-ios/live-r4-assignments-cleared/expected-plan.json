@@ -1,0 +1,14 @@
+[
+  {
+    "type": "intune/app-protection-policy-ios",
+    "key": "T_fa4efa4e-0000-4000-8000-000000000101",
+    "action": "noChange",
+    "status": "noChange"
+  },
+  {
+    "type": "intune/app-protection-policy-ios",
+    "key": "T_fa4efa4e-0000-4000-8000-000000000101",
+    "action": "children",
+    "status": "verified"
+  }
+]

@@ -14,7 +14,7 @@
     [OutputType([bool])]
     param(
         [Parameter(Mandatory)] [ValidateSet('Repository', 'Issue')] [string] $Kind,
-        [string[]] $ApprovedOwners = @(),
+        [string[]] $AllowedOwners = @(),
         [int] $MaximumOwners = 0
     )
 
@@ -33,7 +33,7 @@
         return $null
     }
 
-    $approved = @($ApprovedOwners | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
+    $approved = @($AllowedOwners | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
     $maximum = [Math]::Max(0, $MaximumOwners)
     $configured = $approved.Count -gt 0 -or $maximum -gt 0
 
@@ -60,7 +60,7 @@ Manual review required - ``$field`` is true, so repository administrators can de
     if (-not $configured) {
         $resultMarkdown += @"
 
-Manual review required - ``$field`` is false. CIS GH $($id.Substring(7)) audit still requires verifying organization owners are trusted and qualified; document the review. To check the owners automatically, set the ``ApprovedOwners`` or ``MaximumOwners`` parameter, or both, in a ``TestSettings`` row for $id.
+Manual review required - ``$field`` is false. CIS GH $($id.Substring(7)) audit still requires verifying organization owners are trusted and qualified; document the review. To check the owners automatically, set the ``AllowedOwners`` or ``MaximumOwners`` parameter, or both, in a ``TestSettings`` row for $id.
 "@
         Add-MtTestResultDetail -Result $resultMarkdown -Investigate
         return $null
@@ -86,7 +86,7 @@ Manual review required - ``$field`` is false. CIS GH $($id.Substring(7)) audit s
     $passed = $unapproved.Count -eq 0 -and -not $overMaximum
 
     $checks = @()
-    if ($approved.Count -gt 0) { $checks += "every owner is in ``ApprovedOwners`` ($($unapproved.Count) not approved)" }
+    if ($approved.Count -gt 0) { $checks += "every owner is in ``AllowedOwners`` ($($unapproved.Count) not approved)" }
     if ($maximum -gt 0) { $checks += "there are at most $maximum owners ($($owners.Count) found)" }
     $summary = if ($passed) {
         "Well done. Only organization owners can delete $noun, and $($checks -join ', and ')."

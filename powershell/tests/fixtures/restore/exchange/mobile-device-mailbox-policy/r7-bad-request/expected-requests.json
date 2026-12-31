@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Set-MobileDeviceMailboxPolicy",
+    "status": 400,
+    "body": {
+      "AllowCamera": true,
+      "Identity": "Contoso restore eval mobile-device-mailbox-policy"
+    }
+  }
+]

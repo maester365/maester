@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/users?$filter=userType eq 'Member'&$select=id,userPrincipalName,userType&$top=5",
+    "key": "GET beta/users?$filter=userType eq 'Member'&$select=id,userPrincipalName,userType&$top=5"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "First",
+          "id": "fa4efa4e-0000-4000-8000-000000000001",
+          "userPrincipalName": "first@contoso.com",
+          "userType": "Member"
+        },
+        {
+          "displayName": "Second",
+          "id": "fa4efa4e-0000-4000-8000-000000000002",
+          "userPrincipalName": "second@contoso.com",
+          "userType": "Member"
+        }
+      ]
+    }
+  }
+}

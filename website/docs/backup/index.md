@@ -17,9 +17,19 @@ methods, Intune profiles, Global Secure Access rules and much more) and writes i
 is a **snapshot**. Snapshots are cheap: an object that has not changed since the last run is not stored again. When
 something breaks, or someone changes a policy they should not have, you can see exactly what changed and when.
 
+:::tip[A different approach to restore]
+Maester's focus is security, so the primary purpose of Maester Backup is to take snapshots of your tenant's
+configuration, so it is easy to go back and review what changed. Restore has always been the hard part of
+configuration backup. We believe that with AI and Maester's skills, an AI agent can write a just-in-time script that
+restores exactly the objects you need back, from the backup, the API each type was read from and, where Maester knows it, the API that writes it back. For the
+types people restore most, Maester also ships tested restore recipes that need no AI. See
+[what can be restored](./restore-coverage.mdx) for every object, by product, and
+[help us restore more](./restore-coverage.mdx#help-us-restore-more): every recipe you share works for everyone.
+:::
+
 :::note[Preview]
-Maester Backup is new and only in the [preview](../preview.md). The commands and the store format may still change
-before it reaches a stable release.
+Maester Backup is new in Maester 3.1 and is a preview. The commands and the store format may still change. Please try
+it, especially on large tenants, and [tell us what breaks](https://github.com/maester365/maester/issues).
 :::
 
 ## What it is, and what it isn't
@@ -33,7 +43,8 @@ before it reaches a stable release.
 - **No wholesale restore.** Maester will never push a whole snapshot back over your tenant. A tenant changes
   between a backup and the day you need it, and replaying everything would undo good changes along with the bad.
   Restores are small and targeted instead: you pick what to put back, review a plan of exactly what will change,
-  and Maester writes only that and reads it back. See [Restoring from a backup](./restore.md).
+  and Maester writes only that and reads it back, with a restore recipe or with a script an AI agent writes for you.
+  See [Restoring from a backup](./restore.md) and [what can be restored](./restore-coverage.mdx).
 
 ## What it covers today
 
@@ -84,7 +95,8 @@ Platform, through Azure Resource Manager, the Fabric admin API and the Power Pla
 - **Diagnostic settings** of Entra ID, Intune and custom security attributes, which say where their logs are sent.
 
 These need a role beyond Global Reader: see [Azure, Fabric and Power Platform](#azure-fabric-power-platform).
-The SharePoint types read with PnP.PowerShell, a few Exchange and Purview cmdlets that need a parameter to list
+The SharePoint tenant settings, tenant themes and site designs are read over the SharePoint admin REST API. The other
+SharePoint types (hub sites, CDN, search and the rest), a few Exchange and Purview cmdlets that need a parameter to list
 anything or a role beyond a reader's, and the Teams settings the configuration API does not serve (auto attendants,
 call queues) are in the catalogue but not read yet.
 
@@ -132,7 +144,7 @@ without reading or writing anything:
 
 ```powershell
 Backup-MtTenant -Service entra
-Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location' -WhatIf
+Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location-policy' -WhatIf
 ```
 
 `Get-MtBackup` lists one row per snapshot. Name a snapshot with `-SnapshotId` (or filter with `-Type`) to list its
@@ -151,7 +163,7 @@ text (`Json`) instead of objects:
 
 ```powershell
 Get-MtBackupObject -Type 'entra/conditional-access-policy' | Select-Object Name, @{ n = 'State'; e = { $_.Object.state } }
-(Get-MtBackupObject -Type 'entra/named-location' -Name 'Contoso offices' -Raw).Json
+(Get-MtBackupObject -Type 'entra/named-location-policy' -Name 'Contoso offices' -Raw).Json
 ```
 
 Rows of `Compare-MtBackup` can be piped in: each changed or added object is read from the newer snapshot, and a

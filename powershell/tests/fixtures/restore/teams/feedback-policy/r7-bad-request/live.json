@@ -1,0 +1,69 @@
+{
+  "objects": [
+    {
+      "type": "teams/feedback-policy",
+      "key": "Tag:Contoso restore eval feedback-policy",
+      "object": {
+        "UserInitiatedMode": "Enabled",
+        "ReceiveSurveysMode": "EnabledUserOverride",
+        "AllowScreenshotCollection": true,
+        "AllowEmailCollection": false,
+        "AllowLogCollection": false,
+        "EnableFeatureSuggestions": null,
+        "Key": {
+          "ScopeClass": "Tag",
+          "SchemaId": {
+            "XName": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsFeedbackPolicy"
+            }
+          },
+          "AuthorityId": {
+            "Class": "Tenant",
+            "InstanceId": "fa4efa4e-0000-4000-8000-000000000000",
+            "XmlRoot": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AuthorityId"
+            }
+          },
+          "DefaultXml": {
+            "SchemaId": {
+              "XName": {
+                "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsFeedbackPolicy"
+              }
+            },
+            "Data": {
+              "TeamsFeedbackPolicy": {
+                "@xmlns": "urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017"
+              }
+            },
+            "ConfigObject": null,
+            "Signature": "00000000-0000-0000-0000-000000000000",
+            "IsModified": true
+          },
+          "XmlRoot": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AnchoredXmlKey"
+          }
+        },
+        "Identity": "Tag:Contoso restore eval feedback-policy",
+        "ConfigMetadata": {
+          "Authority": "Tenant"
+        },
+        "ConfigId": "fa4efa4eConfigId"
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "CMDLET",
+      "path": "^/teams/Set-CsTeamsFeedbackPolicy$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

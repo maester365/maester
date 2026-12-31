@@ -1,0 +1,17 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/teams/New-CsTeamsAppPermissionPolicy",
+    "status": 200,
+    "body": {
+      "DefaultCatalogApps": [],
+      "DefaultCatalogAppsType": "BlockedAppList",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "GlobalCatalogApps": [],
+      "GlobalCatalogAppsType": "BlockedAppList",
+      "PrivateCatalogApps": [],
+      "PrivateCatalogAppsType": "BlockedAppList",
+      "Identity": "Tag:Contoso restore eval app-permission-policy"
+    }
+  }
+]

@@ -88,6 +88,8 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | Field | How to decide |
 | --- | --- |
 | `apiVersion`, `listPath`, `itemPath` | Where Graph takes a create (POST) and one object (`{id}`). Prefer v1.0 when the write exists there. |
+| `createPath` | Only when the create goes somewhere else than `listPath` (role assignment schedules are made at `/roleManagement/directory/roleAssignments`). |
+| `remove` | `{ "path": ".../{id}" }` when objects added after the backup should be removed by a whole-type plan with `-RemoveAdded`. Only for types where an added object is a risk, such as role assignments; add an R14 scenario. Add `keepCaller` (the property naming who the object grants access to) and `keepLast` (kinds the tenant must keep one of: `label` and `where`) for anything that grants admin access, so a restore cannot lock out its runner or the tenant. |
 | `operations` | `update` always; `create` when the type can be created; `undelete` when Graph keeps deleted objects (recycle bin). Order = what is tried first. A `singleton` (one object per tenant) is only updated. |
 | `permissions` | The least-privileged write permissions on the create and update pages. |
 | `readOnly` | Every property Graph sets itself or refuses in a PATCH. A 400 naming a property during the eval means it belongs here. |
@@ -97,8 +99,14 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | `unorderedArrays` | Arrays Graph may return in another order. |
 | `naturalKey` | What a person calls the object (usually `displayName`); used to warn about look-alikes. |
 | `dependsOn` | Each property that holds the id of another object (`$.path`, the type it names, values to `ignore`). |
+| `updateMethod` | `PATCH` (default) when Graph merges an update; `PUT` when the update page says the object is replaced (settings catalog policies). A PUT sends every property except `createOnly` ones not in `alwaysSend`. |
 | `children` | Relationships written one by one (`members`, `owners`): add path and body, remove path. |
-| `blockWhen` | Values that mean "do not restore here", such as `onPremisesSyncEnabled = true`, with a reason. |
+| `collections` | Relationships Graph writes as one whole list (Intune `POST {id}/assign` with `assignments`; scripts use `deviceManagementScriptAssignments`): `property`, `path` with `{id}`, `method`, `bodyProperty`, and `createInBody` when the create POST must hold the list. Put the list items' `id`, `source`, `sourceId` and `intent` in `readOnly` and the list in `unorderedArrays`. |
+| `blockWhen` | Values that mean "do not restore here", such as `onPremisesSyncEnabled = true`, with a reason. String values are JSON-encoded: `"\"builtIn\""`. The property can be a dotted path (`scheduleInfo.expiration.type`). |
+| `kind`, `endpoint`, `commands` | Exchange Online and Purview types only: `kind: "cmdlet"`, `endpoint` `exchange` or `compliance`, and the `get`/`update`/`create`/`remove` cmdlets. No Graph paths, children, collections or undelete. |
+| `writable` | Cmdlet types: the update cmdlet's parameters (from its Learn page). Only these are compared and written. |
+| `state` | Cmdlet types with an on/off state Set- cannot change (Exchange rules): `property` (State), `enabled`/`disabled` values, `enable`/`disable` cmdlets, `createParameter` (Enabled). Leave the state out of `writable`. A rule's eval sets `parent` to its policy type and uses `"{parent}"` in `create`. |
+| `omitWhen` | Cmdlet types: a value the cmdlet refuses (`{"property","value","reason"}`, value JSON-encoded); it is left out of writes and comparisons. |
 | `undelete` | `getPath` and `restorePath` of the recycle bin entry, and `delegatedOnly` when only a signed-in admin may restore it. |
 | `risk` | `high` for anything that controls sign-in or access, `medium` for most configuration, `low` for cosmetic settings. |
 | `notes` | What a reviewer should know: what is and isn't restored, and why. |
@@ -110,6 +118,8 @@ The `eval` section tells the live eval how to test the type (not for singletons)
 | `create` | The smallest harmless body: `displayName` must start with `{name}`, and a `displayName` in `change` too (`{nickname}` gives letters and digits only). Disabled, assigned to nobody, trusting nothing. |
 | `change` | A PATCH of a harmless property, made after the backup, that the restore must put back. |
 | `child` | A child property (such as `members`) the eval adds a user to and removes, when the recipe has children. |
+| `collection` | `property` and one `item` holding `{group}`: the eval creates an empty security group, writes the item, then clears the list and restores it. Use it for a recipe with collections (an assignment to a group target). |
+| `nameProperty` | The property that holds the test object's name when it is not `displayName` (`name` for settings catalog policies, `description` when the display name is too short for the run name). |
 | `purgePath` | The recycle bin entry to delete for good, with `{id}`, so the eval can test a recreate and clean up. |
 | `never` | `property`, `value`, `reason` for every dangerous value; the eval refuses any plan that would send it. |
 

@@ -1,0 +1,22 @@
+{
+  "type": "entra/external-identity-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/externalIdentitiesPolicy",
+  "itemPath": "/policies/externalIdentitiesPolicy",
+  "singleton": true,
+  "operations": [
+    "update"
+  ],
+  "permissions": [
+    "Policy.ReadWrite.ExternalIdentities"
+  ],
+  "readOnly": [
+    "id",
+    "displayName",
+    "description",
+    "deletedDateTime",
+    "allowDeletedIdentitiesDataRemoval"
+  ],
+  "risk": "medium",
+  "notes": "Restores whether external users can leave the tenant by themselves. allowDeletedIdentitiesDataRemoval is reserved by Microsoft and not restored. Not tested live: the offline scenarios are hand-written."
+}

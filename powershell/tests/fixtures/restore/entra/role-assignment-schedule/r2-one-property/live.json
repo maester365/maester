@@ -1,0 +1,30 @@
+{
+  "objects": [
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee1a001-1",
+      "object": {
+        "id": "fa4efa4ee1a001-1",
+        "principalId": "fa4efa4e-0000-4000-8000-00000000a001",
+        "roleDefinitionId": "fa4efa4e-0000-4000-8000-0000000000e1",
+        "directoryScopeId": "/administrativeUnits/fa4efa4e-0000-4000-8000-0000000000f1",
+        "appScopeId": null,
+        "createdUsing": "fa4efa4ee1a001-1",
+        "createdDateTime": "2026-01-01T00:00:00Z",
+        "modifiedDateTime": null,
+        "status": "Provisioned",
+        "assignmentType": "Assigned",
+        "memberType": "Direct",
+        "scheduleInfo": {
+          "startDateTime": "2026-01-01T00:00:00Z",
+          "recurrence": null,
+          "expiration": {
+            "type": "noExpiration",
+            "endDateTime": null,
+            "duration": null
+          }
+        }
+      }
+    }
+  ]
+}

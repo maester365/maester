@@ -1,0 +1,32 @@
+{
+  "type": "sharepoint/theme",
+  "kind": "cmdlet",
+  "endpoint": "sharepoint",
+  "commands": {
+    "get": "Get-PnPTenantTheme",
+    "update": "Set-PnPTenantTheme",
+    "create": "New-PnPTenantTheme",
+    "remove": "Remove-PnPTenantTheme"
+  },
+  "identityParameter": "Name",
+  "nameParameter": "Name",
+  "operations": ["update", "create"],
+  "permissions": ["Sites.FullControl.All (application, with a certificate) or SharePoint Administrator (delegated)"],
+  "writable": ["Palette", "IsInverted"],
+  "alwaysSend": ["Palette", "IsInverted"],
+  "naturalKey": ["Name"],
+  "risk": "low",
+  "notes": "A custom theme site owners can pick, written with the SharePoint theme manager (AddTenantTheme, UpdateTenantTheme). An update sends the whole palette, as the theme manager replaces it. A theme is named by its Name, which a restore never changes.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 100,
+    "create": {
+      "Name": "{name}",
+      "Palette": { "themePrimary": "#0078d4", "neutralPrimary": "#323130", "white": "#ffffff" },
+      "IsInverted": false
+    },
+    "change": {
+      "Palette": { "themePrimary": "#107c10", "neutralPrimary": "#323130", "white": "#ffffff" }
+    }
+  }
+}

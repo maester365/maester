@@ -1,0 +1,31 @@
+{
+  "objects": [
+    {
+      "type": "intune/app-configuration-policy",
+      "key": "A_fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "displayName": "Contoso restore eval app-configuration-policy",
+        "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "createdDateTime": "2026-12-30T04:31:40.8459171Z",
+        "lastModifiedDateTime": "2026-12-30T04:32:00Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "id": "A_fa4efa4e-0000-4000-8000-000000000101",
+        "version": "\"fa4efa4e-0000-4000-8000-000000000104\"",
+        "deployedAppCount": 0,
+        "isAssigned": false,
+        "targetedAppManagementLevels": "unspecified",
+        "appGroupType": "selectedPublicApps",
+        "customSettings": [
+          {
+            "name": "com.contoso.maester.restoreeval",
+            "value": "1"
+          }
+        ],
+        "assignments": []
+      }
+    }
+  ],
+  "deleted": []
+}

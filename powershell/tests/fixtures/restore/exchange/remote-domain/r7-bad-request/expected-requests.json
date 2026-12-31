@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Set-RemoteDomain",
+    "status": 400,
+    "body": {
+      "AllowedOOFType": "External",
+      "Identity": "Contoso restore eval remote-domain"
+    }
+  }
+]

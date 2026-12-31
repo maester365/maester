@@ -1,0 +1,18 @@
+{
+  "name": "r2-one-property",
+  "eval": "R2",
+  "description": "Someone opened sharing to anyone: one Set-PnPTenant puts SharingCapability back, and nothing else is sent.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "sharepoint/tenant",
+      "key": ""
+    }
+  ],
+  "apply": true
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/anti-phish-rule",
+    "key": "Contoso restore eval anti-phish-rule",
+    "action": "create",
+    "status": "verified"
+  }
+]

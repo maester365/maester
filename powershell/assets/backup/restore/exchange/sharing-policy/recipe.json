@@ -1,0 +1,46 @@
+{
+  "type": "exchange/sharing-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-SharingPolicy",
+    "update": "Set-SharingPolicy",
+    "create": "New-SharingPolicy",
+    "remove": "Remove-SharingPolicy"
+  },
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "writable": [
+    "Domains",
+    "Enabled"
+  ],
+  "unorderedArrays": [
+    "Domains"
+  ],
+  "naturalKey": [
+    "Name"
+  ],
+  "risk": "medium",
+  "notes": "Sharing policies: the domains with their sharing actions, and whether the policy is enabled. Whether a policy is the default, and the mailboxes it was assigned to, are not restored (no recycle bin).",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "Domains": [
+        "{name}.example: CalendarSharingFreeBusySimple"
+      ],
+      "Enabled": false
+    },
+    "change": {
+      "Domains": [
+        "{name}.example: CalendarSharingFreeBusyDetail"
+      ]
+    }
+  }
+}

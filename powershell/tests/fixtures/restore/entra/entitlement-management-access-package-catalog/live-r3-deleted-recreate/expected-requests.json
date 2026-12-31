@@ -1,0 +1,18 @@
+[
+  {
+    "method": "POST",
+    "path": "/identityGovernance/entitlementManagement/accessPackageCatalogs",
+    "status": 201,
+    "body": {
+      "catalogStatus": "Unpublished",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval entitlement-management-access-package-catalog",
+      "dynamicPermissionSettings": {
+        "isDetectionAndRemediationEnabled": false,
+        "isRequestAndAssignmentEnabled": false
+      },
+      "isExternallyVisible": false,
+      "privilegeLevel": "standard"
+    }
+  }
+]

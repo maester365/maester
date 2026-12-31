@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/applications/fa4efa4e-0000-4000-8000-000000000101",
+    "status": 204,
+    "body": {
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    }
+  }
+]

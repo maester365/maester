@@ -1,0 +1,18 @@
+{
+  "name": "r3-deleted-recreate",
+  "eval": "R3",
+  "description": "The assignment was removed: it is assigned again with only the principal, role and scopes.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee1a001-1"
+    }
+  ],
+  "apply": true
+}

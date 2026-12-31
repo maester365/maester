@@ -1,0 +1,25 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-enrollment-configuration",
+      "key": "fa4efa4e-0000-4000-8000-000000000103",
+      "object": {
+        "@odata.type": "#microsoft.graph.deviceEnrollmentLimitConfiguration",
+        "displayName": "Contoso restore eval device-enrollment-configuration",
+        "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "createdDateTime": "2026-12-30T04:10:49.7378994Z",
+        "lastModifiedDateTime": "2026-12-30T04:11:09Z",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "id": "fa4efa4e-0000-4000-8000-000000000103",
+        "assignments": [],
+        "limit": 15,
+        "priority": 1,
+        "version": 1,
+        "deviceEnrollmentConfigurationType": "limit"
+      }
+    }
+  ],
+  "deleted": []
+}

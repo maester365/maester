@@ -48,7 +48,7 @@
         foreach ($id in [Maester.Engine.Backup.Restore.MtRestoreJournal]::ListPlans($store)) {
             $plan = [Maester.Engine.Backup.Restore.MtRestoreJournal]::LoadPlan($store, $id)
             $states = [Maester.Engine.Backup.Restore.MtRestoreJournal]::StepStates($store, $id)
-            $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' })
+            $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' })
             $done = @($writes | Where-Object { $states.ContainsKey($_.Id) -and $states[$_.Id].Status -in 'verified', 'done' }).Count
             $failed = @($writes | Where-Object { $states.ContainsKey($_.Id) -and $states[$_.Id].Status -in 'failed', 'verifyFailed' }).Count
             [pscustomobject]@{

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,10 +27,29 @@ namespace Maester.Engine.Backup.Restore
             var node = JsonNode.Parse(objectJson);
             if (keyMap != null && keyMap.Count > 0) node = JsonNode.Parse(MtRestorePlan.ReplaceKeys(node.ToJsonString(), keyMap));
             foreach (string path in recipe.ReadOnly) RemovePath(node, path.Split('.'), 0);
+            if (recipe.IsCmdlet && recipe.Endpoint == "teams" && node is JsonObject teamsRow)
+            {
+                // The Teams configuration API returns an unset text as "" or null, and flips between them after writes.
+                foreach (var p in teamsRow.ToList())
+                {
+                    if (p.Value is JsonValue tv && tv.TryGetValue(out string ts) && ts.Length == 0) teamsRow[p.Key] = null;
+                }
+            }
+            if (recipe.Writable.Length > 0 && node is JsonObject whole)
+            {
+                // Only the properties the recipe writes are compared: the rest are read-only or not taken by its cmdlets.
+                var drop = new List<string>();
+                foreach (var p in whole)
+                {
+                    if (Array.IndexOf(recipe.Writable, p.Key) < 0 && !(recipe.State != null && string.Equals(p.Key, recipe.State.Property, StringComparison.Ordinal))) drop.Add(p.Key);
+                }
+                foreach (string d in drop) whole.Remove(d);
+            }
             foreach (string path in volatileProperties ?? Array.Empty<string>()) RemovePath(node, path.Split('.'), 0);
             if (withoutChildren)
             {
                 foreach (var child in recipe.Children) RemovePath(node, new[] { child.Property }, 0);
+                foreach (var collection in recipe.Collections) RemovePath(node, new[] { collection.Property }, 0);
             }
             node = Clean(node);
             foreach (string path in recipe.UnorderedArrays) SortArray(node, path.Split('.'), 0);
@@ -48,6 +68,17 @@ namespace Maester.Engine.Backup.Restore
             foreach (string path in recipe.ServerDefaults)
             {
                 if (!HasPath(b, path.Split('.'), 0)) RemovePath(l, path.Split('.'), 0);
+            }
+            // A backed-up value a write never sends (omitWhen) cannot be put back, so it is not a difference either.
+            if (b is JsonObject bo)
+            {
+                foreach (var o in recipe.OmitWhen)
+                {
+                    if (!bo.TryGetPropertyValue(o.Property, out JsonNode ov) || ov == null) continue;
+                    if (!string.Equals(MtBackupJson.Canonicalize(ov.ToJsonString()), MtBackupJson.Canonicalize(o.Value), StringComparison.Ordinal)) continue;
+                    bo.Remove(o.Property);
+                    if (l is JsonObject lo2) lo2.Remove(o.Property);
+                }
             }
             // A top-level property the backup does not hold at all was not read (it is not in the catalogue's $select,
             // or the API added it later), so the backup says nothing about it; an explicit null is still compared.
@@ -95,6 +126,48 @@ namespace Maester.Engine.Backup.Restore
             var result = new string[names.Count];
             names.CopyTo(result);
             return result;
+        }
+
+        /// <summary>
+        /// The list a collection holds in an object, normalized the way <see cref="Normalize"/> does it (read-only and
+        /// volatile paths removed, keys mapped, unordered arrays sorted): an empty array when the object has none.
+        /// </summary>
+        public static JsonArray CollectionValue(string objectJson, MtRestoreRecipe recipe, MtRestoreCollection collection, string[] volatileProperties,
+            IDictionary<string, string> keyMap = null)
+        {
+            if (collection == null) throw new ArgumentNullException(nameof(collection));
+            var node = Normalize(objectJson, recipe, volatileProperties, keyMap, withoutChildren: false) as JsonObject;
+            if (node != null && node.TryGetPropertyValue(collection.Property, out JsonNode value) && value is JsonArray array)
+            {
+                return (JsonArray)JsonNode.Parse(array.ToJsonString());
+            }
+            return new JsonArray();
+        }
+
+        /// <summary>
+        /// True when the object holds the collection's property at all (an empty list counts). A backup taken before the
+        /// catalogue read the list has none, and then nothing is known about the list: a restore must not empty it.
+        /// </summary>
+        public static bool HasCollection(string objectJson, MtRestoreCollection collection)
+        {
+            if (collection == null) throw new ArgumentNullException(nameof(collection));
+            if (string.IsNullOrEmpty(objectJson)) return false;
+            return JsonNode.Parse(objectJson) is JsonObject obj && obj.TryGetPropertyValue(collection.Property, out JsonNode value) && value is JsonArray;
+        }
+
+        /// <summary>The collections of the recipe whose lists differ between the backup and the live object.</summary>
+        public static string[] CollectionDifferences(string backupJson, string liveJson, MtRestoreRecipe recipe, string[] volatileProperties,
+            IDictionary<string, string> keyMap = null)
+        {
+            var names = new List<string>();
+            foreach (var c in recipe.Collections)
+            {
+                if (!HasCollection(backupJson, c)) continue;
+                string want = MtBackupJson.Canonicalize(CollectionValue(backupJson, recipe, c, volatileProperties, keyMap).ToJsonString());
+                string have = liveJson == null ? "[]" : MtBackupJson.Canonicalize(CollectionValue(liveJson, recipe, c, volatileProperties).ToJsonString());
+                if (!string.Equals(want, have, StringComparison.Ordinal)) names.Add(c.Property);
+            }
+            return names.ToArray();
         }
 
         internal static void RemovePath(JsonNode node, string[] parts, int index)

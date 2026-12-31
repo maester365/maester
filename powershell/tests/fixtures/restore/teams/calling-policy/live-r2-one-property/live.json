@@ -1,0 +1,92 @@
+{
+  "objects": [
+    {
+      "type": "teams/calling-policy",
+      "key": "Tag:Contoso restore eval calling-policy",
+      "object": {
+        "Description": "Changed by Invoke-MtRestoreEval.",
+        "AllowCalling": true,
+        "AllowPrivateCalling": true,
+        "AllowWebPSTNCalling": true,
+        "AllowSIPDevicesCalling": false,
+        "AllowVoicemail": "UserOverride",
+        "AllowCallGroups": true,
+        "AllowDelegation": true,
+        "AllowUserControl": true,
+        "AllowCallForwardingToUser": true,
+        "AllowCallForwardingToPhone": true,
+        "PreventTollBypass": false,
+        "BusyOnBusyEnabledType": "Disabled",
+        "MusicOnHoldEnabledType": "Enabled",
+        "AllowCloudRecordingForCalls": true,
+        "ExplicitRecordingConsent": "Disabled",
+        "PreventComplianceRecording": "None",
+        "EnableRecordingAndTranscriptionCustomMessage": false,
+        "RecordingAndTranscriptionCustomMessageIdentifier": null,
+        "AllowMeetingKnowledgeGeneration": true,
+        "AllowTranscriptionForCalling": true,
+        "RecordingAndTranscriptionAudioNotification": "Disabled",
+        "PopoutForIncomingPstnCalls": "Disabled",
+        "PopoutAppPathForIncomingPstnCalls": null,
+        "LiveCaptionsEnabledTypeForCalling": "DisabledUserOverride",
+        "AutoAnswerEnabledType": "Disabled",
+        "SpamFilteringEnabledType": "Enabled",
+        "CallRecordingExpirationDays": 60,
+        "AllowCallRedirect": "Disabled",
+        "InboundPstnCallRoutingTreatment": "RegularIncoming",
+        "InboundFederatedCallRoutingTreatment": "RegularIncoming",
+        "EnableWebPstnMediaBypass": false,
+        "EnablePayAsYouGoSpendingLimits": false,
+        "PayAsYouGoSpendingUserLimit": null,
+        "EnableSpendLimits": false,
+        "CallingSpendUserLimit": null,
+        "Copilot": "Enabled",
+        "ShowTeamsCallsInCallLog": true,
+        "RealTimeText": "Enabled",
+        "AIInterpreter": "Enabled",
+        "VoiceSimulationInInterpreter": "Enabled",
+        "ReportCall": "Enabled",
+        "VoicePhishingDetection": "None",
+        "Key": {
+          "ScopeClass": "Tag",
+          "SchemaId": {
+            "XName": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsCallingPolicy"
+            }
+          },
+          "AuthorityId": {
+            "Class": "Tenant",
+            "InstanceId": "fa4efa4e-0000-4000-8000-000000000000",
+            "XmlRoot": {
+              "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AuthorityId"
+            }
+          },
+          "DefaultXml": {
+            "SchemaId": {
+              "XName": {
+                "name": "{urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017}TeamsCallingPolicy"
+              }
+            },
+            "Data": {
+              "TeamsCallingPolicy": {
+                "@xmlns": "urn:schema:Microsoft.Rtc.Management.Policy.Teams.2017"
+              }
+            },
+            "ConfigObject": null,
+            "Signature": "00000000-0000-0000-0000-000000000000",
+            "IsModified": true
+          },
+          "XmlRoot": {
+            "name": "{urn:schema:Microsoft.Rtc.Management.ScopeFramework.2008}AnchoredXmlKey"
+          }
+        },
+        "Identity": "Tag:Contoso restore eval calling-policy",
+        "ConfigMetadata": {
+          "Authority": "Tenant"
+        },
+        "ConfigId": "fa4efa4eConfigId"
+      }
+    }
+  ],
+  "deleted": []
+}

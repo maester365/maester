@@ -1,0 +1,8 @@
+[
+  {
+    "type": "teams/feedback-policy",
+    "key": "Tag:Contoso restore eval feedback-policy",
+    "action": "update",
+    "status": "verified"
+  }
+]

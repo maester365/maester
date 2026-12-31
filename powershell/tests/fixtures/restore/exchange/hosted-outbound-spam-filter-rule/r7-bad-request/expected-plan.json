@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/hosted-outbound-spam-filter-rule",
+    "key": "Contoso restore eval hosted-outbound-spam-filter-rule",
+    "action": "update",
+    "status": "failed"
+  }
+]

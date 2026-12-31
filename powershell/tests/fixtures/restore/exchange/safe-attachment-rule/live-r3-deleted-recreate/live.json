@@ -1,0 +1,45 @@
+{
+  "objects": [
+    {
+      "type": "exchange/safe-attachment-policy",
+      "key": "Contoso restore eval safe-attachment-policy",
+      "object": {
+        "Action": "Block",
+        "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+        "Enable": false,
+        "EnableBlockingEncryptedAttachments": false,
+        "EnableOrganizationBranding": false,
+        "ExcludedTypesFromBlockingEncryptedAttachments": [],
+        "IsBuiltInProtection": false,
+        "IsDefault": false,
+        "QuarantineTag": "AdminOnlyAccessPolicy",
+        "QuarantineTagForBlockingEncryptedAttachments": "DefaultFullAccessWithNotificationPolicy",
+        "RecommendedPolicyType": "Custom",
+        "Redirect": false,
+        "RedirectAddress": "",
+        "Identity": "Contoso restore eval safe-attachment-policy",
+        "Id": "Contoso restore eval safe-attachment-policy",
+        "IsValid": true,
+        "ExchangeVersion": "0.20 (15.0.0.0)",
+        "DirectoryObjectVersion": 0,
+        "Name": "Contoso restore eval safe-attachment-policy",
+        "DistinguishedName": "CN=Contoso restore eval safe-attachment-policy,CN=Safe Attachment,CN=Transport Settings,CN=Configuration,CN=contoso.onmicrosoft.example,CN=ConfigurationUnits,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE",
+        "ObjectCategory": "SERVER01.PROD.OUTLOOK.EXAMPLE/Configuration/Schema/ms-Exch-Safe-Attachment-Protection-Config",
+        "ObjectClass": [
+          "top",
+          "msExchSafeAttachmentProtectionConfig"
+        ],
+        "WhenChanged": "2026-12-30T11:44:45+00:00",
+        "WhenCreated": "2026-12-30T11:44:45+00:00",
+        "WhenChangedUTC": "2026-12-30T11:44:45Z",
+        "WhenCreatedUTC": "2026-12-30T11:44:45Z",
+        "ExchangeObjectId": "fa4efa4e-0000-4000-8000-000000000101",
+        "OrganizationalUnitRoot": "contoso.onmicrosoft.example",
+        "OrganizationId": "SERVER01.PROD.OUTLOOK.EXAMPLE/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.example - SERVER01.PROD.OUTLOOK.EXAMPLE/ConfigurationUnits/contoso.onmicrosoft.example/Configuration",
+        "Guid": "fa4efa4e-0000-4000-8000-000000000101",
+        "OriginatingServer": "SERVER01.PROD.OUTLOOK.EXAMPLE"
+      }
+    }
+  ],
+  "deleted": []
+}

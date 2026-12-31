@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/sharing-policy",
+    "key": "Contoso restore eval sharing-policy",
+    "action": "noChange",
+    "status": "noChange"
+  }
+]

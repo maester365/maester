@@ -1,0 +1,18 @@
+{
+  "name": "r1-no-change",
+  "eval": "R1",
+  "description": "The policy equals the backup: nothing to write.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/admin-consent-request-policy",
+      "key": ""
+    }
+  ],
+  "apply": true
+}

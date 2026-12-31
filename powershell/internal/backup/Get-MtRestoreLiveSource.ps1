@@ -6,9 +6,9 @@
 
     .DESCRIPTION
     The engine never calls Graph itself. It is given functions: read a live object (Read-MtRestoreLiveObject), read a
-    soft-deleted one (Read-MtRestoreDeletedObject) and find live objects by name. Each read is uncached. Returns an
-    object with LiveSource (MtRestoreLiveSource, for MtRestorePlanner) and GetLive (the function MtRestoreRunner reads
-    back with).
+    soft-deleted one (Read-MtRestoreDeletedObject), find live objects by name and list every live object of a type. Each read is uncached. Returns an
+    object with LiveSource (MtRestoreLiveSource, for MtRestorePlanner), GetLive (the function MtRestoreRunner reads
+    back with) and ListLive (the list MtRestoreRunner checks removals against).
 
     .EXAMPLE
     $live = Get-MtRestoreLiveSource -Recipes (Get-MtRestoreRecipe)
@@ -53,7 +53,8 @@
     $findByName = [System.Func[string, string, string[]]] {
         param([string] $type, [string] $name)
         $recipe = $recipeTable[$type]
-        if (-not $recipe -or $recipe.Singleton) { return [string[]]@() }
+        # Cmdlet types: a New- with a name that is taken fails, which the run reports.
+        if (-not $recipe -or $recipe.Singleton -or $recipe.IsCmdlet) { return [string[]]@() }
         $filter = [uri]::EscapeDataString("displayName eq '$($name.Replace("'", "''"))'")
         try {
             $page = & $transport -Method GET -Uri "$($recipe.ApiVersion)/$($recipe.ListPath.TrimStart('/'))?`$filter=$filter&`$select=id,displayName" -OutputType Json | ConvertFrom-Json
@@ -63,9 +64,26 @@
         }
     }.GetNewClosure()
 
+    # Every live object of a type, for -RemoveAdded on a whole type: the planner removes those the backup does not hold.
+    $listLive = [System.Func[string, string[]]] {
+        param([string] $type)
+        $recipe = $recipeTable[$type]
+        if (-not $recipe -or $recipe.Singleton -or $recipe.IsCmdlet) { throw "Maester cannot list every $type in the tenant." }
+        $items = [System.Collections.Generic.List[string]]::new()
+        $next = "$($recipe.ApiVersion)/$($recipe.ListPath.TrimStart('/'))"
+        while ($next) {
+            $page = [System.Text.Json.Nodes.JsonNode]::Parse([string](& $transport -Method GET -Uri $next -OutputType Json))
+            foreach ($item in @($page['value'])) { if ($null -ne $item) { $items.Add($item.ToJsonString()) } }
+            $link = $page['@odata.nextLink']
+            $next = if ($link) { [string]$link } else { $null }
+        }
+        return [string[]]$items.ToArray()
+    }.GetNewClosure()
+
     $source = [Maester.Engine.Backup.Restore.MtRestoreLiveSource]::new()
     $source.GetLive = $getLive
     $source.GetDeleted = $getDeleted
     $source.FindByName = $findByName
-    [pscustomobject]@{ LiveSource = $source; GetLive = $getLive }
+    $source.ListLive = $listLive
+    [pscustomobject]@{ LiveSource = $source; GetLive = $getLive; ListLive = $listLive }
 }

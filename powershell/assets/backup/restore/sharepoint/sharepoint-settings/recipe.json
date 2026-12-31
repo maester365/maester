@@ -1,0 +1,13 @@
+{
+  "type": "sharepoint/sharepoint-settings",
+  "apiVersion": "beta",
+  "listPath": "/admin/sharepoint/settings",
+  "itemPath": "/admin/sharepoint/settings",
+  "singleton": true,
+  "operations": ["update"],
+  "permissions": ["SharePointTenantSettings.ReadWrite.All"],
+  "readOnly": ["@odata.context", "@odata.type", "id", "availableManagedPathsForSiteCreation", "createdDateTime", "lastModifiedDateTime", "modifiedDateTime"],
+  "unorderedArrays": ["sharingAllowedDomainList", "sharingBlockedDomainList", "allowedDomainGuidsForSyncApp", "excludedFileExtensionsForSyncApp"],
+  "risk": "high",
+  "notes": "One object per tenant; only the properties that differ are sent. Sharing and legacy authentication settings change access for the whole tenant, so review the plan before running. Delegated access needs the SharePoint Administrator role. This recipe has not been tested live."
+}

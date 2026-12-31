@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/safe-links-rule",
+    "key": "Contoso restore eval safe-links-rule",
+    "action": "update",
+    "status": "failed"
+  }
+]

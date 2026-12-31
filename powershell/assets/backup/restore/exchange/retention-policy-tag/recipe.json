@@ -1,0 +1,56 @@
+{
+  "type": "exchange/retention-policy-tag",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-RetentionPolicyTag",
+    "update": "Set-RetentionPolicyTag",
+    "create": "New-RetentionPolicyTag",
+    "remove": "Remove-RetentionPolicyTag"
+  },
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Exchange.ManageAsApp"
+  ],
+  "writable": [
+    "AgeLimitForRetention",
+    "Comment",
+    "LocalizedComment",
+    "LocalizedRetentionPolicyTagName",
+    "MessageClass",
+    "MustDisplayCommentEnabled",
+    "RetentionAction",
+    "RetentionEnabled",
+    "RetentionId",
+    "SystemTag",
+    "Type"
+  ],
+  "createOnly": [
+    "Type"
+  ],
+  "unorderedArrays": [
+    "LocalizedComment",
+    "LocalizedRetentionPolicyTagName"
+  ],
+  "naturalKey": [
+    "Name"
+  ],
+  "risk": "medium",
+  "notes": "Retention tags (MRM). The tag type can be set only on create. A recreated tag is in no retention policy until the policy (exchange/retention-policy) is restored too, and items users had tagged by hand may not be re-tagged; journaling parameters are not restored.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "Type": "Personal",
+      "RetentionEnabled": false,
+      "Comment": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Comment": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

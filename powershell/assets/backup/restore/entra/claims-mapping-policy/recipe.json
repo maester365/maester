@@ -1,0 +1,18 @@
+{
+  "type": "entra/claims-mapping-policy",
+  "apiVersion": "beta",
+  "listPath": "/policies/claimsMappingPolicies",
+  "itemPath": "/policies/claimsMappingPolicies/{id}",
+  "operations": ["update", "create"],
+  "permissions": ["Policy.ReadWrite.ApplicationConfiguration", "Policy.Read.All"],
+  "readOnly": ["id", "createdDateTime", "modifiedDateTime", "deletedDateTime"],
+  "serverDefaults": ["isOrganizationDefault", "description"],
+  "naturalKey": ["displayName"],
+  "risk": "medium",
+  "notes": "The policy and its definition are restored; which applications it is assigned to is not. There is no recycle bin: a deleted policy is recreated with a new id and has to be assigned again.",
+  "eval": {
+    "create": { "displayName": "{name}", "definition": ["{\"ClaimsMappingPolicy\":{\"Version\":1,\"IncludeBasicClaimSet\":\"true\"}}"], "isOrganizationDefault": false },
+    "change": { "displayName": "{name}-changed" },
+    "never": [ { "property": "isOrganizationDefault", "value": "true", "reason": "An organization default applies to real applications and users." } ]
+  }
+}

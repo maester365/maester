@@ -1,0 +1,38 @@
+[
+  {
+    "method": "PUT",
+    "path": "/policies/deviceRegistrationPolicy",
+    "status": 204,
+    "body": {
+      "userDeviceQuota": 10,
+      "multiFactorAuthConfiguration": "required",
+      "localAdminPassword": {
+        "isEnabled": true
+      },
+      "azureADRegistration": {
+        "isAdminConfigurable": false,
+        "allowedToRegister": {
+          "@odata.type": "#microsoft.graph.allDeviceRegistrationMembership"
+        }
+      },
+      "azureADJoin": {
+        "isAdminConfigurable": true,
+        "allowedToJoin": {
+          "@odata.type": "#microsoft.graph.enumeratedDeviceRegistrationMembership",
+          "users": [
+            "fa4efa4e-0000-4000-8000-00000000a001"
+          ],
+          "groups": [
+            "fa4efa4e-0000-4000-8000-00000000b001"
+          ]
+        },
+        "localAdmins": {
+          "enableGlobalAdmins": false,
+          "registeringUsers": {
+            "@odata.type": "#microsoft.graph.noDeviceRegistrationMembership"
+          }
+        }
+      }
+    }
+  }
+]

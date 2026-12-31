@@ -1,0 +1,14 @@
+{
+  "name": "mt1320-shared-mfa-phone-number-fail",
+  "description": "MT.1320 fails: four user accounts share the same MFA phone number.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1320": "Failed"
+  }
+}

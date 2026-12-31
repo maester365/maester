@@ -1,0 +1,115 @@
+{
+  "objects": [
+    {
+      "type": "intune/device-compliance-policy",
+      "key": "fa4efa4e-0000-4000-8000-000000000101",
+      "object": {
+        "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+        "roleScopeTagIds": [
+          "0"
+        ],
+        "id": "fa4efa4e-0000-4000-8000-000000000101",
+        "createdDateTime": "2026-12-30T04:25:47.0403259Z",
+        "description": "Changed by Invoke-MtRestoreEval.",
+        "lastModifiedDateTime": "2026-12-30T04:25:56.3567825Z",
+        "displayName": "Contoso restore eval device-compliance-policy",
+        "version": 2,
+        "passwordRequired": true,
+        "passwordBlockSimple": false,
+        "passwordRequiredToUnlockFromIdle": false,
+        "passwordMinutesOfInactivityBeforeLock": null,
+        "passwordExpirationDays": null,
+        "passwordMinimumLength": null,
+        "passwordMinimumCharacterSetCount": null,
+        "passwordRequiredType": "deviceDefault",
+        "passwordPreviousPasswordBlockCount": null,
+        "requireHealthyDeviceReport": false,
+        "osMinimumVersion": null,
+        "osMaximumVersion": null,
+        "mobileOsMinimumVersion": null,
+        "mobileOsMaximumVersion": null,
+        "earlyLaunchAntiMalwareDriverEnabled": false,
+        "bitLockerEnabled": false,
+        "secureBootEnabled": false,
+        "codeIntegrityEnabled": false,
+        "memoryIntegrityEnabled": false,
+        "kernelDmaProtectionEnabled": false,
+        "virtualizationBasedSecurityEnabled": false,
+        "firmwareProtectionEnabled": false,
+        "storageRequireEncryption": false,
+        "activeFirewallRequired": false,
+        "defenderEnabled": false,
+        "defenderVersion": null,
+        "signatureOutOfDate": false,
+        "rtpEnabled": false,
+        "antivirusRequired": false,
+        "antiSpywareRequired": false,
+        "deviceThreatProtectionEnabled": false,
+        "deviceThreatProtectionRequiredSecurityLevel": "unavailable",
+        "configurationManagerComplianceRequired": false,
+        "tpmRequired": false,
+        "deviceCompliancePolicyScript": null,
+        "validOperatingSystemBuildRanges": [],
+        "wslDistributions": [],
+        "scheduledActionsForRule": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000101",
+            "ruleName": null,
+            "scheduledActionConfigurations@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceCompliancePolicies('fa4efa4e-0000-4000-8000-000000000101')/microsoft.graph.windows10CompliancePolicy/scheduledActionsForRule('fa4efa4e-0000-4000-8000-000000000101')/scheduledActionConfigurations",
+            "scheduledActionConfigurations": [
+              {
+                "id": "fa4efa4e-0000-4000-8000-000000000103",
+                "gracePeriodHours": 0,
+                "actionType": "block",
+                "notificationTemplateId": "00000000-0000-0000-0000-000000000000",
+                "notificationMessageCCList": []
+              }
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "id": "fa4efa4e-0000-4000-8000-000000000101_fa4efa4e-0000-4000-8000-000000000102",
+            "source": "direct",
+            "sourceId": "fa4efa4e-0000-4000-8000-000000000101",
+            "target": {
+              "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+              "deviceAndAppManagementAssignmentFilterId": null,
+              "deviceAndAppManagementAssignmentFilterType": "none",
+              "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-000000000102",
+      "object": {
+        "id": "fa4efa4e-0000-4000-8000-000000000102",
+        "displayName": "Contoso test group",
+        "mailNickname": "contosotestgroup",
+        "mailEnabled": false,
+        "securityEnabled": true,
+        "groupTypes": [],
+        "members": [],
+        "owners": []
+      }
+    }
+  ],
+  "deleted": [],
+  "faults": [
+    {
+      "method": "PATCH",
+      "path": "^/deviceManagement/deviceCompliancePolicies/fa4efa4e-0000-4000-8000-000000000101$",
+      "status": 400,
+      "times": 1,
+      "body": {
+        "error": {
+          "code": "BadRequest",
+          "message": "The emulated tenant refuses this write."
+        }
+      }
+    }
+  ]
+}

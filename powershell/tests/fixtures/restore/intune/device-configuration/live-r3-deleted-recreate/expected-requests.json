@@ -1,0 +1,32 @@
+[
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceConfigurations",
+    "status": 201,
+    "body": {
+      "@odata.type": "#microsoft.graph.windows10CustomConfiguration",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "displayName": "Contoso restore eval device-configuration",
+      "omaSettings": [],
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/deviceManagement/deviceConfigurations/fa4efa4e-eeee-4000-8000-000000000001/assign",
+    "status": 204,
+    "body": {
+      "assignments": [
+        {
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

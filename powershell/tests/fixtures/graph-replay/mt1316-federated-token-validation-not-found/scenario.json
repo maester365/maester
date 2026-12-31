@@ -1,0 +1,14 @@
+{
+  "name": "mt1316-federated-token-validation-not-found",
+  "description": "MT.1316 returns Investigate: tenant has verified federated domains and Graph returns HTTP 404 for federatedTokenValidationPolicy.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1316": "Investigate"
+  }
+}

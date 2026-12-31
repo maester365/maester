@@ -143,6 +143,8 @@
         'purview/file-plan-property-reference-id', 'purview/file-plan-property-sub-category', 'purview/label-policy'
         'purview/protection-alert', 'purview/retention-compliance-policy', 'purview/retention-compliance-rule'
         'purview/retention-event-type', 'purview/role-group', 'purview/sensitivity-label'
+        # SharePoint (the SharePoint admin REST API)
+        'sharepoint/site-design', 'sharepoint/tenant', 'sharepoint/theme'
         # Teams
         'teams/acs-federation-configuration', 'teams/ai-policy', 'teams/app-permission-policy', 'teams/app-setup-policy'
         'teams/application-access-policy', 'teams/application-meeting-configuration', 'teams/audio-conferencing-policy'
@@ -474,7 +476,7 @@
         'cmdlet:exchange:get-organizationconfig' = @{ Name = 'organization-config'; Singleton = $true }
 
         # SharePoint and OneDrive
-        'cmdlet:sharepoint:get-pnptenant' = @{ Name = 'tenant'; DisplayName = 'SharePoint and OneDrive tenant settings'; Singleton = $true }
+        'cmdlet:sharepoint:get-pnptenant' = @{ Name = 'tenant'; DisplayName = 'SharePoint and OneDrive tenant settings'; Singleton = $true; Volatile = @('StorageQuota', 'StorageQuotaAllocated', 'ResourceQuota', 'ResourceQuotaAllocated', 'ArchivedFileStorageUsageMB', 'BonusStorageQuotaMB', 'UnlicensedOneDriveForBusinessTenantMetricsData', 'StreamLaunchConfigLastUpdated', 'StreamLaunchConfigUpdateCount') }
         'cmdlet:sharepoint:get-pnphubsite' = @{ Key = 'ID'; NameProperty = 'Title' }
         'cmdlet:sharepoint:get-pnpsitedesign' = @{ Key = 'Id'; NameProperty = 'Title' }
         'cmdlet:sharepoint:get-pnpsitedesignrights' = @{ Key = 'PrincipalName'; NameProperty = 'DisplayName'; Notes = 'Get-PnPSiteDesignRights reads the rights of one site design (-Identity <site design id>); read it for each sharepoint/site-design.' }

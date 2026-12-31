@@ -1,0 +1,49 @@
+{
+  "type": "teams/meeting-broadcast-policy",
+  "kind": "cmdlet",
+  "endpoint": "teams",
+  "commands": {
+    "get": "Get-CsTeamsMeetingBroadcastPolicy",
+    "update": "Set-CsTeamsMeetingBroadcastPolicy",
+    "create": "New-CsTeamsMeetingBroadcastPolicy",
+    "remove": "Remove-CsTeamsMeetingBroadcastPolicy"
+  },
+  "nameParameter": "Identity",
+  "operations": [
+    "update",
+    "create"
+  ],
+  "permissions": [
+    "Teams Administrator (delegated)"
+  ],
+  "writable": [
+    "Description",
+    "AllowBroadcastScheduling",
+    "AllowBroadcastTranscription",
+    "BroadcastAttendeeVisibilityMode",
+    "BroadcastRecordingMode"
+  ],
+  "createParameters": [
+    "Description",
+    "AllowBroadcastScheduling",
+    "AllowBroadcastTranscription",
+    "BroadcastAttendeeVisibilityMode",
+    "BroadcastRecordingMode"
+  ],
+  "naturalKey": [
+    "Identity"
+  ],
+  "risk": "medium",
+  "notes": "Restores a Teams meeting broadcast (live events) policy's settings through the Teams configuration API the MicrosoftTeams module uses (PATCH one policy, POST to recreate it). Assignments of the policy to users and groups are not part of the policy and are not restored.",
+  "eval": {
+    "nameProperty": "Identity",
+    "nameLength": 64,
+    "create": {
+      "Identity": "{name}",
+      "Description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "Description": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

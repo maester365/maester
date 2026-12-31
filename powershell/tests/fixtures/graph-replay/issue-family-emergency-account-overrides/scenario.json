@@ -1,0 +1,14 @@
+{
+  "name": "issue-family-emergency-account-overrides",
+  "description": "Family-level overrides select the emergency access accounts used to enumerate MT.1033 and MT.1034 instances.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1034": "Skipped"
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/safe-attachment-policy",
+    "key": "Contoso restore eval safe-attachment-policy",
+    "action": "create",
+    "status": "verified"
+  }
+]

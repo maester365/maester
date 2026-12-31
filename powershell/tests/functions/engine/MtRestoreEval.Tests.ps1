@@ -24,6 +24,15 @@ Describe 'MtRestoreEval' {
         $body.tags | Should -Be @($name)
     }
 
+    It 'shortens two names that start alike to different names' {
+        $policy = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor('exchange/hosted-content-filter-policy', '20261230T101500Z-a1b2c3', 64)
+        $rule = [Maester.Engine.Backup.Restore.MtRestoreEval]::NameFor('exchange/hosted-content-filter-rule', '20261230T101500Z-a1b2c3', 64)
+        $policy.Length | Should -BeLessOrEqual 64
+        $rule.Length | Should -BeLessOrEqual 64
+        $policy | Should -Not -Be $rule
+        $policy | Should -BeLike 'MaesterRestoreEval-*-20261230T101500Z-a1b2c3'
+    }
+
     It 'finds the values a test object must never hold' {
         $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","apiVersion":"v1.0","listPath":"/x","itemPath":"/x/{id}","operations":["update","create"],"eval":{"create":{"displayName":"{name}","state":"disabled"},"change":{"state":"enabledForReportingButNotEnforced"},"never":[{"property":"state","value":"enabled","reason":"could lock people out"},{"property":"a.trusted","value":"true","reason":"trust"}]}}')
         @($recipe.Eval.Violations('{"state":"enabled"}')) | Should -Be @('state = enabled: could lock people out')
@@ -51,7 +60,7 @@ Describe 'MtRestoreEval' {
         $withEval = @($recipes.Values | Where-Object { $_.Eval })
         $withEval.Count | Should -BeGreaterThan 0
         foreach ($recipe in $withEval) {
-            ($recipe.Eval.RenderCreate('MaesterRestoreEval-x-1') | ConvertFrom-Json).displayName | Should -Be 'MaesterRestoreEval-x-1'
+            ($recipe.Eval.RenderCreate('MaesterRestoreEval-x-1') | ConvertFrom-Json).($recipe.Eval.NameProperty) | Should -Be 'MaesterRestoreEval-x-1'
         }
         $recipes['entra/conditional-access-policy'].Eval.Violations('{"state":"enabled"}').Count | Should -Be 1
         ($recipes['entra/conditional-access-policy'].Eval.RenderCreate('n') | ConvertFrom-Json).state | Should -Be 'disabled'
@@ -115,5 +124,38 @@ Describe 'MtRestoreEvalSanitizer' {
         $copy.Sanitize('cccccccc-2222-4333-8444-555555555555') | Should -Be 'fa4efa4e-eeee-4000-8000-000000000001'
         $s.Sanitize('cccccccc-2222-4333-8444-555555555555') | Should -Be 'fa4efa4e-0000-4000-8000-000000000101'
         { $s.MapId('cccccccc-2222-4333-8444-555555555555', 'not-fake') } | Should -Throw '*fa4efa4e*'
+    }
+
+    It 'leaves OData annotations on a property and the all-zero id alone' {
+        $clean = $s.Sanitize('{"rules@odata.context":"x","f":"00000000-0000-0000-0000-000000000000"}')
+        $clean | Should -Be '{"rules@odata.context":"x","f":"00000000-0000-0000-0000-000000000000"}'
+        $s.Sanitize('mail ops@data.partner-real.com') | Should -BeLike 'mail *@contoso.example'
+    }
+
+    It 'replaces the Exchange Online servers and forest that hold the tenant' {
+        $clean = $s.Sanitize('CN=x,DC=NAMP123A004,DC=PROD,DC=OUTLOOK,DC=COM on MWHP123A04DC001.NAMP123A004.PROD.OUTLOOK.COM')
+        $clean | Should -Be 'CN=x,DC=SERVER01,DC=PROD,DC=OUTLOOK,DC=EXAMPLE on SERVER01.PROD.OUTLOOK.EXAMPLE'
+        @($s.Leftovers('MWHP123A04DC001.NAMP123A004.PROD.OUTLOOK.COM')).Count | Should -Be 1
+    }
+
+    It 'replaces a Teams policy''s ConfigId' {
+        $s.Sanitize('{"ConfigId":"rFtt62tv72PrEiFz85","Identity":"Tag:x"}') | Should -Be '{"ConfigId":"fa4efa4eConfigId","Identity":"Tag:x"}'
+    }
+
+    It 'keeps the shape of an id that is not a GUID' {
+        $copy = $s.Copy()
+        $copy.IdFor('3') | Should -Be '3'
+        $copy.IdFor('jane@northwind-real.com') | Should -BeLike '*@contoso.example'
+        $prefixed = $copy.IdFor('T_dddddddd-2222-4333-8444-555555555555')
+        $prefixed | Should -BeLike 'T_fa4efa4e-*'
+        $copy.Sanitize('/policies/T_dddddddd-2222-4333-8444-555555555555/assign') | Should -Be "/policies/$prefixed/assign"
+    }
+
+    It 'replaces a created object''s id that is not a GUID where it is a whole path segment or string' {
+        $copy = $s.Copy()
+        $copy.MapId('7', 'fa4efa4e-eeee-4000-8000-000000000001')
+        $copy.MapId('T_eeeeeeee-2222-4333-8444-555555555555', 'fa4efa4e-eeee-4000-8000-000000000002')
+        $copy.Sanitize('{"id":"7","n":"17","p":"/tags/7/assign"}') | Should -Be '{"id":"fa4efa4e-eeee-4000-8000-000000000001","n":"17","p":"/tags/fa4efa4e-eeee-4000-8000-000000000001/assign"}'
+        $copy.Sanitize('/p/T_eeeeeeee-2222-4333-8444-555555555555') | Should -Be '/p/fa4efa4e-eeee-4000-8000-000000000002'
     }
 }

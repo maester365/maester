@@ -1,0 +1,18 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/admin/sharepoint/settings",
+    "status": 503,
+    "body": {
+      "isLegacyAuthProtocolsEnabled": false
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/admin/sharepoint/settings",
+    "status": 204,
+    "body": {
+      "isLegacyAuthProtocolsEnabled": false
+    }
+  }
+]

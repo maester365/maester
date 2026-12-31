@@ -1,0 +1,19 @@
+{
+  "name": "r2-one-property",
+  "eval": "R2",
+  "description": "Changed after the backup by the eval: the restore sends one PATCH with that property.",
+  "source": "Hand-written, modelled on the feature update profile's live run: the test tenant has no Windows licence for this type.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "intune/windows-update-for-business-driver-update-profile-windows10",
+      "key": "fa4efa4e-0000-4000-8000-000000000101"
+    }
+  ],
+  "apply": true
+}

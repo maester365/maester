@@ -4,7 +4,7 @@ description: Fill the gaps between daily backups with who changed what, from the
 since: '3.1'
 sidebar:
   label: Audit history
-  order: 5
+  order: 6
 ---
 
 # Audit history

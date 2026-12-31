@@ -1,0 +1,12 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/crossTenantAccessPolicy",
+    "status": 204,
+    "body": {
+      "allowedCloudEndpoints": [
+        "microsoftonline.us"
+      ]
+    }
+  }
+]

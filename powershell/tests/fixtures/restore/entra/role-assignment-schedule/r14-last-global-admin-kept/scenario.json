@@ -1,0 +1,20 @@
+{
+  "name": "r14-last-global-admin-kept",
+  "eval": "R14",
+  "description": "The whole type with -RemoveAdded, when the only permanent, direct Global Administrator assignment was added since the backup: it is kept, so the tenant is not left without one. One from a group does not count.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/role-assignment-schedule"
+    }
+  ],
+  "options": {
+    "removeAdded": true
+  },
+  "apply": true
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/identity/conditionalAccess/authenticationContextClassReferences/c99",
+    "status": 400,
+    "body": {
+      "displayName": "Maester restore eval"
+    }
+  }
+]

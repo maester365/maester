@@ -1,0 +1,41 @@
+{
+  "type": "exchange/anti-phish-policy",
+  "kind": "cmdlet",
+  "endpoint": "exchange",
+  "commands": {
+    "get": "Get-AntiPhishPolicy",
+    "update": "Set-AntiPhishPolicy",
+    "create": "New-AntiPhishPolicy",
+    "remove": "Remove-AntiPhishPolicy"
+  },
+  "operations": ["update", "create"],
+  "permissions": ["Exchange.ManageAsApp"],
+  "writable": [
+    "AdminDisplayName", "AuthenticationFailAction", "DmarcQuarantineAction", "DmarcRejectAction", "EnableFirstContactSafetyTips",
+    "EnableMailboxIntelligence", "EnableMailboxIntelligenceProtection", "EnableOrganizationDomainsProtection",
+    "EnableSimilarDomainsSafetyTips", "EnableSimilarUsersSafetyTips", "EnableSpoofIntelligence", "EnableTargetedDomainsProtection",
+    "EnableTargetedUserProtection", "EnableUnauthenticatedSender", "EnableUnusualCharactersSafetyTips", "EnableViaTag",
+    "ExcludedDomains", "ExcludedSenders", "HonorDmarcPolicy", "ImpersonationProtectionState", "MailboxIntelligenceProtectionAction",
+    "MailboxIntelligenceProtectionActionRecipients", "MailboxIntelligenceQuarantineTag", "PhishThresholdLevel", "SpoofQuarantineTag",
+    "TargetedDomainActionRecipients", "TargetedDomainProtectionAction", "TargetedDomainQuarantineTag", "TargetedDomainsToProtect",
+    "TargetedUserActionRecipients", "TargetedUserProtectionAction", "TargetedUserQuarantineTag", "TargetedUsersToProtect"
+  ],
+  "unorderedArrays": [
+    "ExcludedDomains", "ExcludedSenders", "MailboxIntelligenceProtectionActionRecipients", "TargetedDomainActionRecipients",
+    "TargetedDomainsToProtect", "TargetedUserActionRecipients", "TargetedUsersToProtect"
+  ],
+  "naturalKey": ["Name"],
+  "risk": "medium",
+  "notes": "Anti-phishing policies (spoof settings and, with Defender for Office 365, impersonation protection). A recreated policy applies to nobody until its rule (exchange/anti-phish-rule) is restored too; the default policy can be updated but never created or deleted.",
+  "eval": {
+    "nameProperty": "Name",
+    "nameLength": 64,
+    "create": {
+      "Name": "{name}",
+      "AdminDisplayName": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    },
+    "change": {
+      "AdminDisplayName": "Changed by Invoke-MtRestoreEval."
+    }
+  }
+}

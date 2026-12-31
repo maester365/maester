@@ -1,0 +1,14 @@
+[
+  {
+    "type": "intune/app-protection-policy-windows10",
+    "key": "I_fa4efa4e-0000-4000-8000-000000000101",
+    "action": "create",
+    "status": "verified"
+  },
+  {
+    "type": "intune/app-protection-policy-windows10",
+    "key": "I_fa4efa4e-0000-4000-8000-000000000101",
+    "action": "children",
+    "status": "verified"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/policies/externalIdentitiesPolicy",
+    "status": 503,
+    "body": {
+      "allowExternalIdentitiesToLeave": true
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/policies/externalIdentitiesPolicy",
+    "status": 204,
+    "body": {
+      "allowExternalIdentitiesToLeave": true
+    }
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "method": "CMDLET",
+    "path": "/exchange/Set-OwaMailboxPolicy",
+    "status": 400,
+    "body": {
+      "WeatherEnabled": true,
+      "Identity": "Contoso restore eval owa-mailbox-policy"
+    }
+  }
+]

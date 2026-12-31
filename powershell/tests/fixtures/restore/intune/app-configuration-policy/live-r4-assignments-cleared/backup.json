@@ -1,0 +1,40 @@
+[
+  {
+    "type": "intune/app-configuration-policy",
+    "key": "A_fa4efa4e-0000-4000-8000-000000000101",
+    "object": {
+      "displayName": "Contoso restore eval app-configuration-policy",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete.",
+      "createdDateTime": "2026-12-30T04:31:40.8459171Z",
+      "lastModifiedDateTime": "2026-12-30T04:31:40Z",
+      "roleScopeTagIds": [
+        "0"
+      ],
+      "id": "A_fa4efa4e-0000-4000-8000-000000000101",
+      "version": "\"fa4efa4e-0000-4000-8000-000000000103\"",
+      "deployedAppCount": 0,
+      "isAssigned": true,
+      "targetedAppManagementLevels": "unspecified",
+      "appGroupType": "selectedPublicApps",
+      "customSettings": [
+        {
+          "name": "com.contoso.maester.restoreeval",
+          "value": "1"
+        }
+      ],
+      "assignments": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000102_incl",
+          "source": "direct",
+          "sourceId": "00000000-0000-0000-0000-000000000000",
+          "target": {
+            "@odata.type": "#microsoft.graph.groupAssignmentTarget",
+            "deviceAndAppManagementAssignmentFilterId": null,
+            "deviceAndAppManagementAssignmentFilterType": "none",
+            "groupId": "fa4efa4e-0000-4000-8000-000000000102"
+          }
+        }
+      ]
+    }
+  }
+]

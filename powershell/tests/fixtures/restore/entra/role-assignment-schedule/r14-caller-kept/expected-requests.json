@@ -1,0 +1,12 @@
+[
+  {
+    "method": "POST",
+    "path": "/roleManagement/directory/roleAssignments",
+    "status": 201,
+    "body": {
+      "directoryScopeId": "/",
+      "principalId": "fa4efa4e-0000-4000-8000-00000000a001",
+      "roleDefinitionId": "fa4efa4e-0000-4000-8000-0000000000e1"
+    }
+  }
+]

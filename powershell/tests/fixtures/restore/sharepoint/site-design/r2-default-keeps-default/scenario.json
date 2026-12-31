@@ -1,0 +1,19 @@
+{
+  "name": "r2-default-keeps-default",
+  "eval": "R2",
+  "description": "A default design whose description changed: the update sends IsDefault true again, because SharePoint resets it to false when an update leaves it out.",
+  "source": "Hand-written from live-r2-one-property.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "AppOnly",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "sharepoint/site-design",
+      "key": "fa4efa4e-0000-4000-8000-000000000101"
+    }
+  ],
+  "apply": true
+}

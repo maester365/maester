@@ -1,0 +1,8 @@
+[
+  {
+    "type": "exchange/message-classification",
+    "key": "Default\\Contoso restore eval message-classification",
+    "action": "update",
+    "status": "failed"
+  }
+]

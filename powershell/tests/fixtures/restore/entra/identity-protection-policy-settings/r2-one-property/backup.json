@@ -1,0 +1,10 @@
+[
+  {
+    "type": "entra/identity-protection-policy-settings",
+    "key": "",
+    "object": {
+      "isUserRiskClearedOnPasswordReset": true,
+      "unifiedRiskSignals": {}
+    }
+  }
+]

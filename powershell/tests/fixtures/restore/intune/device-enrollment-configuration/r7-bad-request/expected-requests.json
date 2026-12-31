@@ -1,0 +1,11 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/deviceManagement/deviceEnrollmentConfigurations/fa4efa4e-0000-4000-8000-000000000103",
+    "status": 400,
+    "body": {
+      "@odata.type": "#microsoft.graph.deviceEnrollmentLimitConfiguration",
+      "description": "Created by Invoke-MtRestoreEval to test restores. Safe to delete."
+    }
+  }
+]

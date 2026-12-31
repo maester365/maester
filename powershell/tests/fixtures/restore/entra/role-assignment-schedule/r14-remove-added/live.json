@@ -1,0 +1,108 @@
+{
+  "objects": [
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee1a002-1",
+      "object": {
+        "id": "fa4efa4ee1a002-1",
+        "principalId": "fa4efa4e-0000-4000-8000-00000000a002",
+        "roleDefinitionId": "fa4efa4e-0000-4000-8000-0000000000e1",
+        "directoryScopeId": "/",
+        "appScopeId": null,
+        "createdUsing": "fa4efa4ee1a002-1",
+        "createdDateTime": "2026-01-01T00:00:00Z",
+        "modifiedDateTime": null,
+        "status": "Provisioned",
+        "assignmentType": "Assigned",
+        "memberType": "Direct",
+        "scheduleInfo": {
+          "startDateTime": "2026-01-01T00:00:00Z",
+          "recurrence": null,
+          "expiration": {
+            "type": "noExpiration",
+            "endDateTime": null,
+            "duration": null
+          }
+        }
+      }
+    },
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee2a004-1",
+      "object": {
+        "id": "fa4efa4ee2a004-1",
+        "principalId": "fa4efa4e-0000-4000-8000-00000000a004",
+        "roleDefinitionId": "fa4efa4e-0000-4000-8000-0000000000e2",
+        "directoryScopeId": "/",
+        "appScopeId": null,
+        "createdUsing": "fa4efa4ee2a004-1",
+        "createdDateTime": "2026-01-01T00:00:00Z",
+        "modifiedDateTime": null,
+        "status": "Provisioned",
+        "assignmentType": "Assigned",
+        "memberType": "Direct",
+        "scheduleInfo": {
+          "startDateTime": "2026-01-01T00:00:00Z",
+          "recurrence": null,
+          "expiration": {
+            "type": "noExpiration",
+            "endDateTime": null,
+            "duration": null
+          }
+        }
+      }
+    },
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee2a005-1",
+      "object": {
+        "id": "fa4efa4ee2a005-1",
+        "principalId": "fa4efa4e-0000-4000-8000-00000000a005",
+        "roleDefinitionId": "fa4efa4e-0000-4000-8000-0000000000e2",
+        "directoryScopeId": "/",
+        "appScopeId": null,
+        "createdUsing": "fa4efa4ee2a005-1",
+        "createdDateTime": "2026-01-01T00:00:00Z",
+        "modifiedDateTime": null,
+        "status": "Provisioned",
+        "assignmentType": "Assigned",
+        "memberType": "Inherited",
+        "scheduleInfo": {
+          "startDateTime": "2026-01-01T00:00:00Z",
+          "recurrence": null,
+          "expiration": {
+            "type": "noExpiration",
+            "endDateTime": null,
+            "duration": null
+          }
+        }
+      }
+    },
+    {
+      "type": "entra/role-assignment-schedule",
+      "key": "fa4efa4ee2a006-1",
+      "object": {
+        "id": "fa4efa4ee2a006-1",
+        "principalId": "fa4efa4e-0000-4000-8000-00000000a006",
+        "roleDefinitionId": "fa4efa4e-0000-4000-8000-0000000000e2",
+        "directoryScopeId": "/",
+        "appScopeId": null,
+        "createdUsing": "fa4efa4ee2a006-1",
+        "createdDateTime": "2026-01-01T00:00:00Z",
+        "modifiedDateTime": null,
+        "status": "Provisioned",
+        "assignmentType": "Activated",
+        "memberType": "Direct",
+        "scheduleInfo": {
+          "startDateTime": "2026-01-01T00:00:00Z",
+          "recurrence": null,
+          "expiration": {
+            "type": "afterDuration",
+            "endDateTime": null,
+            "duration": "PT8H"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "objects": [],
+  "faults": [
+    {
+      "method": "POST",
+      "path": "^/roleManagement/directory/roleAssignments$",
+      "status": 400,
+      "times": 0,
+      "body": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "The principal with the given id does not exist."
+        }
+      }
+    }
+  ]
+}
