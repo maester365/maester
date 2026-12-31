@@ -1,5 +1,6 @@
 {
   "type": "entra/identity-protection-policy-settings",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/identityProtection/policy",
   "itemPath": "/identityProtection/policy",

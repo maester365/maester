@@ -88,7 +88,16 @@ with a restore that is tested on every change.
   hand.
 - **Open a pull request** to [maester365/maester](https://github.com/maester365/maester) with the recipe, its scenarios
   and the eval report. Once it merges, its row on this page gets its tick the next time the site is built.
+- **Test a recipe that needs a tester**: tick **Needs a tester** above to see the recipes no one has run against a
+  real tenant yet. Run their live evals in your test tenant with
+  `Invoke-MtRestoreEval -Type <type> -TenantId <id> -TestTenant -GitHubLogin <your login>`, then open a
+  [restore test report](https://github.com/maester365/maester/issues/new?template=4-restore-test-report.yml) with the
+  report. No pull request needed.
 - **No test tenant?** [Open an issue](https://github.com/maester365/maester/issues) with the type you need restored,
   or tell us how you restored it with AI, so someone with a test tenant can turn it into a recipe.
+
+Everyone who writes, tests or fixes a recipe is credited by name, with the products they helped: on the
+[contributors page](/contributors) (pick **Backup and restore**), in this table, and in Maester itself, which names them
+when you back up a tenant or plan a restore. See [Credits](./restore.md#credits).
 
 Questions are welcome on [Discord](https://discord.maester.dev/).

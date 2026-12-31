@@ -9,7 +9,8 @@ namespace Maester.Engine
 {
     /// <summary>
     /// A contributor for the Featured contributor panel of the dashboard: the name, the GitHub handle, how many
-    /// tests the person wrote and how many they improved, and the year of their first contribution.
+    /// tests the person wrote and how many they improved, and the year of their first contribution. In Maester
+    /// Backup's dashboard, the restore recipes they wrote, tested live and fixed, and the products those are for.
     /// </summary>
     public sealed class MtContributor
     {
@@ -18,6 +19,10 @@ namespace Maester.Engine
         public int Tests { get; set; }
         public int Improvements { get; set; }
         public int Since { get; set; }
+        public int Recipes { get; set; }
+        public int Tested { get; set; }
+        public int Fixes { get; set; }
+        public string[] Products { get; set; }
     }
 
     /// <summary>
@@ -37,6 +42,9 @@ namespace Maester.Engine
         private MtContributor[] _contributors = new MtContributor[0];
         private int _contributorStart;
 
+        /// <summary>The title of the Contributor panel: Featured contributor, or Backup contributor in Maester Backup.</summary>
+        public string ContributorTitle { get; set; } = "Featured contributor";
+
         /// <summary>
         /// The people of the Featured contributor panel. One is shown at a time, for a minute each,
         /// beginning with the one at <paramref name="start"/> (any number: it wraps around).
@@ -50,7 +58,17 @@ namespace Maester.Engine
                 string handle = MtConsoleFeeds.Clean(c.GitHub);
                 if (!IsHandle(handle)) continue;
                 string name = MtConsoleFeeds.Clean(c.Name);
-                kept.Add(new MtContributor { Name = name.Length > 0 ? name : handle, GitHub = handle, Tests = c.Tests, Improvements = c.Improvements, Since = c.Since });
+                var products = new List<string>();
+                foreach (string product in c.Products ?? new string[0])
+                {
+                    string clean = MtConsoleFeeds.Clean(product);
+                    if (clean.Length > 0) products.Add(clean);
+                }
+                kept.Add(new MtContributor
+                {
+                    Name = name.Length > 0 ? name : handle, GitHub = handle, Tests = c.Tests, Improvements = c.Improvements, Since = c.Since,
+                    Recipes = c.Recipes, Tested = c.Tested, Fixes = c.Fixes, Products = products.ToArray(),
+                });
             }
             lock (_gate)
             {
@@ -100,7 +118,8 @@ namespace Maester.Engine
             var c = _contributors[(_contributorStart + (int)(_clock.Elapsed.TotalSeconds / ContributorSeconds)) % _contributors.Length];
             string url = ContributorSite + c.GitHub.ToLowerInvariant();
             // The one panel with an accent of its own: the people are what the project is.
-            var panel = new PanelContent { Title = "Featured contributor", Colour = "36" };
+            string title = MtConsoleFeeds.Clean(ContributorTitle);
+            var panel = new PanelContent { Title = title.Length > 0 ? title : "Featured contributor", Colour = "36" };
 
             // The name on the left and the handle on the right, in the same colour, both a hyperlink to the
             // person's page.
@@ -114,11 +133,19 @@ namespace Maester.Engine
             var parts = new List<string>();
             if (c.Tests > 0) parts.Add(Count(c.Tests, "test"));
             if (c.Improvements > 0) parts.Add(Count(c.Improvements, "improvement"));
+            if (c.Recipes > 0) parts.Add(Count(c.Recipes, "restore recipe"));
+            if (c.Tested > 0) parts.Add(N(c.Tested) + " tested live");
+            if (c.Fixes > 0) parts.Add(N(c.Fixes) + (c.Fixes == 1 ? " restore fix" : " restore fixes"));
             string since = c.Since > 0 ? "since " + N(c.Since) : string.Empty;
             string did;
             if (parts.Count == 0) did = since.Length > 0 ? "Contributor " + since : string.Empty;
             else did = string.Join(Unicode ? " · " : ", ", parts) + (since.Length > 0 ? (Unicode ? " · " : ", ") + since : string.Empty);
             if (did.Length > 0) panel.Lines.Add(Truncate(new LineBuilder(ansi).Add(did, "2").Build(), width, ansi));
+            // The products their restore work is for: Entra ID · Intune · Teams.
+            if (c.Products != null && c.Products.Length > 0)
+            {
+                panel.Lines.Add(Truncate(new LineBuilder(ansi).Add(string.Join(Unicode ? " · " : ", ", c.Products), "2").Build(), width, ansi));
+            }
             return panel;
         }
 

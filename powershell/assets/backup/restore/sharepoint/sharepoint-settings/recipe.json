@@ -1,5 +1,6 @@
 {
   "type": "sharepoint/sharepoint-settings",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/admin/sharepoint/settings",
   "itemPath": "/admin/sharepoint/settings",

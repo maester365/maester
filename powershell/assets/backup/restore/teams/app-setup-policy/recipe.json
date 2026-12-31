@@ -1,5 +1,6 @@
 {
   "type": "teams/app-setup-policy",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-31", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "kind": "cmdlet",
   "endpoint": "teams",
   "commands": {

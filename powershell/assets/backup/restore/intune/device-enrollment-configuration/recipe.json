@@ -1,5 +1,6 @@
 {
   "type": "intune/device-enrollment-configuration",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/deviceManagement/deviceEnrollmentConfigurations",
   "itemPath": "/deviceManagement/deviceEnrollmentConfigurations/{id}",

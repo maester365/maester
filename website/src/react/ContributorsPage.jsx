@@ -84,11 +84,62 @@ function Avatar({ profile }) {
   return <div className={`${styles.avatar} ${styles.avatarFallback}`}>{profile.initials}</div>;
 }
 
+const roleLabels = {
+  author: "Recipe author",
+  tester: "Restore tester",
+  fixer: "Restore fixer",
+  contributor: "Recipe contributor",
+  reporter: "Bug hunter",
+};
+const roleVerbs = new Map([
+  ["author", "wrote"],
+  ["tester", "tested"],
+  ["fixer", "fixed"],
+  ["contributor", "improved"],
+  ["reporter", "reported"],
+]);
+
+export function restoreRoleLabel(role) {
+  return new Map(Object.entries(roleLabels)).get(role) ?? role;
+}
+
+/** "Intune: 4 recipes (wrote 4, tested 3)", for a product icon's tooltip. */
+function productTitle(product) {
+  const roles = Object.entries(product.roles)
+    .map(([role, count]) => `${roleVerbs.get(role) ?? role} ${count}`)
+    .join(", ");
+  return `${product.name}: ${product.recipes} restore ${product.recipes === 1 ? "recipe" : "recipes"} (${roles})`;
+}
+
+export function ProductIcons({ products, className }) {
+  if (!products?.length) return null;
+  return (
+    <span className={className ?? styles.productIcons}>
+      {products.map((product) => (
+        <span key={product.key} className={styles.productIcon} title={productTitle(product)} aria-label={productTitle(product)} role="img">
+          {product.icon ? <img src={product.icon} alt="" loading="lazy" /> : <span className={styles.productInitials}>{product.initials}</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function restoreRecipeCount(profile) {
+  return new Set(profile.restoreWork.map((work) => work.type)).size;
+}
+
 function ContributorCard({ profile }) {
   const authored = profile.testsAuthored.length;
   const contributed = profile.testsContributed.length;
+  const recipes = restoreRecipeCount(profile);
+  const hasTests = authored + contributed > 0;
   return (
-    <div className={styles.card}>
+    <div
+      className={styles.card}
+      data-tests={hasTests ? "1" : "0"}
+      data-backup={recipes > 0 ? "1" : "0"}
+      style={{ "--rank-all": profile.rank?.all ?? 0, "--rank-tests": profile.rank?.tests ?? 0, "--rank-backup": profile.rank?.backup ?? 0 }}
+    >
       {profile.mvp && (
         <MvpBadge profile={profile} className={styles.mvpBadge} />
       )}
@@ -135,6 +186,18 @@ function ContributorCard({ profile }) {
           )
         )}
       </div>
+      {recipes > 0 && (
+        <div className={styles.cardRestore}>
+          <Link
+            className={`${styles.statChip} ${styles.statChipRestore}`}
+            to={`/contributors/${profile.id.toLowerCase()}#backup-and-restore`}
+            title={profile.restoreRoles.map(restoreRoleLabel).join(", ")}
+          >
+            🛟 {recipes} restore {recipes === 1 ? "recipe" : "recipes"}
+          </Link>
+          <ProductIcons products={profile.restoreProducts} />
+        </div>
+      )}
       <SocialLinks profile={profile} className={styles.cardSocials} />
     </div>
   );
@@ -145,10 +208,10 @@ function formatMonth(isoDate) {
   return new Date(isoDate).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
-function PaneList({ title, subtitle, profiles, trailing }) {
+function PaneList({ title, subtitle, profiles, trailing, className }) {
   if (profiles.length === 0) return null;
   return (
-    <section className={styles.paneSection}>
+    <section className={`${styles.paneSection} ${className ?? ""}`}>
       <h2>{title}</h2>
       <p className={styles.paneSub}>{subtitle}</p>
       <ul>
@@ -170,10 +233,29 @@ function PaneList({ title, subtitle, profiles, trailing }) {
   );
 }
 
+function HeroStat({ value, label }) {
+  return (
+    <div className={styles.heroStat}>
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </div>
+  );
+}
+
 export default function Contributors() {
   const profiles = contributorData.profiles;
   const testCount = Object.keys(contributorData.attributions).length;
   const improvementCount = profiles.reduce((sum, profile) => sum + profile.testsContributed.length, 0);
+  const testPeople = profiles.filter((profile) => profile.testsAuthored.length + profile.testsContributed.length > 0).length;
+  const restorePeople = profiles.filter((profile) => profile.restoreWork.length > 0);
+  const restoreWork = restorePeople.flatMap((profile) => profile.restoreWork);
+  const recipeCount = new Set(restoreWork.filter((work) => work.role === "author").map((work) => work.type)).size;
+  const testedCount = new Set(restoreWork.filter((work) => work.role === "tester").map((work) => work.type)).size;
+  const fixCount = restoreWork.filter((work) => work.role === "fixer").length;
+  const recentTesters = restorePeople
+    .filter((profile) => profile.lastRestoreTest)
+    .toSorted((a, b) => b.lastRestoreTest.localeCompare(a.lastRestoreTest))
+    .slice(0, 8);
   const newest = profiles
     .filter((profile) => profile.firstContribution && !profile.pinLast)
     .toSorted((a, b) => b.firstContribution.localeCompare(a.firstContribution))
@@ -186,33 +268,57 @@ export default function Contributors() {
   return (
     <Layout title="Contributors" description="Meet the security experts from the Maester community who research, write, and maintain every Maester test.">
       <div className={styles.page}>
+        {/* The pivots are radio buttons that CSS reads (:checked ~ ...), so the page works without a script. */}
+        <input className={`${styles.pivotInput} ${styles.pivotAll}`} type="radio" name="contributor-pivot" id="pivot-all" defaultChecked />
+        <input className={`${styles.pivotInput} ${styles.pivotTests}`} type="radio" name="contributor-pivot" id="pivot-tests" />
+        <input className={`${styles.pivotInput} ${styles.pivotBackup}`} type="radio" name="contributor-pivot" id="pivot-backup" />
         <header className={styles.hero}>
           <h1>Built by the community</h1>
           <p>
-            Every Maester test is researched, written, and kept up to date by security experts from around the
-            world. This page celebrates the people behind the tests.
+            Every Maester test, and every way Maester Backup puts a setting back, is researched, written, tested and
+            kept up to date by security experts from around the world. This page celebrates the people behind them.
           </p>
-          <div className={styles.heroStats}>
-            <div className={styles.heroStat}>
-              <strong>{profiles.length}</strong>
-              <span>contributors</span>
-            </div>
-            <div className={styles.heroStat}>
-              <strong>{testCount}</strong>
-              <span>tests</span>
-            </div>
-            <div className={styles.heroStat}>
-              <strong>{improvementCount}</strong>
-              <span>improvements</span>
-            </div>
+          <div className={`${styles.heroStats} ${styles.heroStatsAll}`}>
+            <HeroStat value={profiles.length} label="contributors" />
+            <HeroStat value={testCount} label="tests" />
+            <HeroStat value={recipeCount} label="restore recipes" />
+          </div>
+          <div className={`${styles.heroStats} ${styles.heroStatsTests}`}>
+            <HeroStat value={testPeople} label="contributors" />
+            <HeroStat value={testCount} label="tests" />
+            <HeroStat value={improvementCount} label="improvements" />
+          </div>
+          <div className={`${styles.heroStats} ${styles.heroStatsBackup}`}>
+            <HeroStat value={restorePeople.length} label="contributors" />
+            <HeroStat value={recipeCount} label="restore recipes" />
+            <HeroStat value={testedCount} label="tested live" />
+            <HeroStat value={fixCount} label="fixes" />
           </div>
         </header>
+
+        <nav className={styles.pivots} aria-label="Show contributors by">
+          <label htmlFor="pivot-all" className={styles.pivotAllLabel}>Everyone</label>
+          <label htmlFor="pivot-tests" className={styles.pivotTestsLabel}>✍️ Tests</label>
+          <label htmlFor="pivot-backup" className={styles.pivotBackupLabel}>🛟 Backup and restore</label>
+        </nav>
+        <p className={styles.pivotNote}>
+          Backup and restore credits the people who write restore recipes, test them live in their own tenant, and fix
+          the ones that break. <Link to="/docs/backup/restore-coverage">See which types still need a recipe or a tester</Link>.
+        </p>
 
         <div className={styles.body}>
           <section className={styles.grid}>
             {profiles.map((profile) => (
               <ContributorCard key={profile.id} profile={profile} />
             ))}
+            <Link className={`${styles.card} ${styles.inviteCard}`} to="/docs/backup/restore-coverage#help-us-restore-more">
+              <span className={styles.inviteIcon} aria-hidden="true">🛟</span>
+              <span className={styles.cardName}>You could be next</span>
+              <span className={styles.inviteText}>
+                Test a restore recipe live in your test tenant, or write one for a type that has none, and your card
+                shows up here with the products you helped.
+              </span>
+            </Link>
           </section>
           <aside className={styles.sidePane}>
             <PaneList
@@ -227,6 +333,13 @@ export default function Contributors() {
               profiles={mostActive}
               trailing={(profile) => `${profile.recentCommits} ${profile.recentCommits === 1 ? "commit" : "commits"}`}
             />
+            <PaneList
+              title="🧪 Recent restore testers"
+              subtitle="Tested a restore recipe live in their own tenant"
+              profiles={recentTesters}
+              trailing={(profile) => formatMonth(profile.lastRestoreTest)}
+              className={styles.testersPane}
+            />
           </aside>
         </div>
 
@@ -234,7 +347,9 @@ export default function Contributors() {
           <h2>Join them 🔥</h2>
           <p>
             Write a new test, improve an existing one, or polish the docs — every contribution is credited here
-            automatically.{" "}
+            automatically. Test a restore recipe live in your own test tenant, or write one for a type that has none,
+            and you're credited with the product you helped:{" "}
+            <Link to="/docs/backup/restore-coverage#help-us-restore-more">help us restore more</Link>.{" "}
             <Link to="/docs/contributing">Get started with contributing</Link> or{" "}
             <a href="https://github.com/maester365/maester/blob/main/website/contributors/contributors.yml" target="_blank" rel="noopener noreferrer">
               enrich your contributor profile

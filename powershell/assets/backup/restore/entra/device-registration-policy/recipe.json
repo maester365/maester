@@ -1,5 +1,6 @@
 {
   "type": "entra/device-registration-policy",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/deviceRegistrationPolicy",
   "itemPath": "/policies/deviceRegistrationPolicy",

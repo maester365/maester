@@ -1,5 +1,6 @@
 {
   "type": "exchange/message-classification",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-30", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "kind": "cmdlet",
   "endpoint": "exchange",
   "commands": {

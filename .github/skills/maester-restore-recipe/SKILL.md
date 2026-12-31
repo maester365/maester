@@ -71,8 +71,11 @@ environment variable is needed:
 
 ```powershell
 Import-Module ./powershell/Maester.psd1 -Force
-New-MtRestoreRecipe -Type entra/administrative-unit -Path ./powershell/assets/backup/restore
+New-MtRestoreRecipe -Type entra/administrative-unit -Path ./powershell/assets/backup/restore -Author <their GitHub login>
 ```
+
+Ask the person for their GitHub login and pass it as `-Author`: it becomes the recipe's `credits.author`, which
+every shipped recipe needs, and maester.dev credits them on its contributors page.
 
 The draft takes the Graph paths and version from the catalogue, guesses the write permissions from
 the read ones and marks `id`, volatile and date properties read-only. Everything else is yours to
@@ -133,7 +136,7 @@ Invoke-MtRestoreEval -Type entra/administrative-unit -TenantId $t -TestTenant -W
 After the person confirms the tenant and the run (rules 1 and 2):
 
 ```powershell
-Invoke-MtRestoreEval -Type entra/administrative-unit -TenantId $t -TestTenant -GenerateMockData
+Invoke-MtRestoreEval -Type entra/administrative-unit -TenantId $t -TestTenant -GenerateMockData -GitHubLogin <their GitHub login>
 ```
 
 It creates the test object, backs it up, then changes, deletes and restores it with the same
@@ -177,8 +180,15 @@ request):
    The offline coverage test needs scenarios for R1, R2, R7 and, when the recipe can create,
    undelete, has children or dependencies, R3, R4 and R5; copy and adapt the shipped scenarios for
    the ones a live run doesn't write (R7, a refused write, is always hand-written).
-3. With the person's OK, open the pull request. Paste `eval-report.md` into its description and say
+3. Add the person to the recipe's `credits`: `author` when they wrote it, and the `credits.testedBy` entry that
+   ends `eval-report.md` (only a live run that passed has one). When the recipe already ships and they improved
+   or fixed it, add them to `contributors` or `fixedBy` (with the issue number) instead of changing `author`.
+4. With the person's OK, open the pull request. Paste `eval-report.md` into its description and say
    what was skipped and why.
+
+If they only tested a shipped recipe and don't want to open a pull request, they can open a restore test report
+issue (https://github.com/maester365/maester/issues/new?template=4-restore-test-report.yml) with `eval-report.md`,
+and a maintainer adds their `testedBy` entry.
 
 If the person only wants to restore their own object, not contribute: once the evals pass, plan the
 restore with `New-MtRestorePlan`, show them the plan, and run `Invoke-MtRestore` only when they say

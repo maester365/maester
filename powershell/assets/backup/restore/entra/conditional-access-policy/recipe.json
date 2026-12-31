@@ -1,5 +1,6 @@
 {
   "type": "entra/conditional-access-policy",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-28", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "apiVersion": "beta",
   "listPath": "/identity/conditionalAccess/policies",
   "itemPath": "/identity/conditionalAccess/policies/{id}",

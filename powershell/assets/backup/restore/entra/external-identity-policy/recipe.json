@@ -1,5 +1,6 @@
 {
   "type": "entra/external-identity-policy",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/externalIdentitiesPolicy",
   "itemPath": "/policies/externalIdentitiesPolicy",

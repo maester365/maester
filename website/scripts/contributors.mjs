@@ -14,6 +14,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as loadYamlDocument } from "js-yaml";
+import { backupProduct } from "../src/lib/backup-products.mjs";
+import { readRestoreCredits, RESTORE_WEIGHTS } from "./restore-credits.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const websiteRoot = join(scriptDir, "..");
@@ -319,6 +321,7 @@ export function computeContributorData(tests, { log = console.log, updateAliases
         firstContribution: "",
         testsAuthored: [],
         testsContributed: [],
+        restoreWork: [],
       });
     }
     const profile = contributors.get(identity.id);
@@ -377,6 +380,14 @@ export function computeContributorData(tests, { log = console.log, updateAliases
     for (const id of rest) contributors.get(id)?.testsContributed.push(test.id);
   }
 
+  // Maester Backup restore recipes declare their credit in recipe.json (credits: author, contributors, testedBy,
+  // fixedBy, reportedBy). Each piece of work names its product, so cards and profiles can show what a person helped.
+  for (const item of readRestoreCredits()) {
+    const id = declaredContributor(item.github);
+    const { github, ...work } = item;
+    contributors.get(id)?.restoreWork.push(work);
+  }
+
   // A profile page, once published, is kept even when no test credits that person any more (the 3.0
   // Contributor rule is stricter than "touched the file"), so links to /contributors/<id> stay valid.
   // Only people with a registry entry are kept, and no new zero-credit pages are created. The published
@@ -406,6 +417,20 @@ export function computeContributorData(tests, { log = console.log, updateAliases
     const localAvatar = localAvatarFor(profile.id);
     profile.avatar = localAvatar || (profile.github ? `https://github.com/${profile.github}.png` : "");
     delete profile.gitNames;
+    // Restore work by product, in the order the site lists products: what the card's product icons show.
+    const byProduct = new Map();
+    for (const work of profile.restoreWork) {
+      if (!byProduct.has(work.product)) byProduct.set(work.product, { ...backupProduct(work.product), recipes: new Set(), roles: {} });
+      const entry = byProduct.get(work.product);
+      entry.recipes.add(work.type);
+      entry.roles[work.role] = (entry.roles[work.role] ?? 0) + 1;
+    }
+    profile.restoreProducts = [...byProduct.values()]
+      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+      .map(({ order, recipes, ...entry }) => ({ ...entry, recipes: recipes.size }));
+    profile.restoreRoles = [...new Set(profile.restoreWork.map((work) => work.role))];
+    profile.lastRestoreTest = profile.restoreWork.filter((work) => work.role === "tester").map((work) => work.date).sort().at(-1) ?? "";
+    profile.restoreWork.sort((a, b) => backupProduct(a.product).order - backupProduct(b.product).order || a.name.localeCompare(b.name) || a.role.localeCompare(b.role));
   }
 
   // Rank by a weighted score: authoring a test counts AUTHORED_WEIGHT points.
@@ -415,11 +440,15 @@ export function computeContributorData(tests, { log = console.log, updateAliases
   // headline signal - it's what we want more of.
   const AUTHORED_WEIGHT = 5;
   const IMPROVEMENT_SCALE = 3;
-  const score = (profile) =>
+  // Restore work earns RESTORE_WEIGHTS points per recipe and role (writing 5, testing live 3), so people who only
+  // test restores rank beside the people who write tests.
+  const testScore = (profile) =>
     profile.testsAuthored.length * AUTHORED_WEIGHT +
     Math.sqrt(profile.testsContributed.length) * IMPROVEMENT_SCALE;
+  const restoreScore = (profile) => profile.restoreWork.reduce((sum, work) => sum + (RESTORE_WEIGHTS[work.role] ?? 0), 0);
+  const score = (profile) => testScore(profile) + restoreScore(profile);
   const profiles = [...contributors.values()]
-    .filter((profile) => profile.testsAuthored.length + profile.testsContributed.length > 0 || keptIds.has(profile.id))
+    .filter((profile) => profile.testsAuthored.length + profile.testsContributed.length + profile.restoreWork.length > 0 || keptIds.has(profile.id))
     .sort(
       (a, b) =>
         (a.pinLast ? 1 : 0) - (b.pinLast ? 1 : 0) ||
@@ -427,6 +456,16 @@ export function computeContributorData(tests, { log = console.log, updateAliases
         b.testsAuthored.length - a.testsAuthored.length ||
         a.name.localeCompare(b.name)
     );
+
+  // The contributors page shows one grid and pivots it to tests or to Backup and restore: each profile carries its
+  // place in each ranking (CSS orders the cards by it, so the page needs no script).
+  const rankBy = (list, scoreOf) =>
+    new Map(list.toSorted((a, b) => (a.pinLast ? 1 : 0) - (b.pinLast ? 1 : 0) || scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name)).map((profile, index) => [profile.id, index]));
+  const testRank = rankBy(profiles, testScore);
+  const restoreRank = rankBy(profiles, restoreScore);
+  profiles.forEach((profile, index) => {
+    profile.rank = { all: index, tests: testRank.get(profile.id), backup: restoreRank.get(profile.id) };
+  });
 
   return { profiles, attributions };
 }

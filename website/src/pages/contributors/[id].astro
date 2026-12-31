@@ -10,6 +10,6 @@ export function getStaticPaths() {
 const { profile } = Astro.props;
 ---
 
-<SiteLayout title={`${profile.name}, Maester contributor`} description={`Maester tests authored and improved by ${profile.name}.`} wide>
+<SiteLayout title={`${profile.name}, Maester contributor`} description={`Maester tests and restore recipes ${profile.name} wrote, tested and improved.`} wide>
 	<ContributorPage contributorId={profile.id} />
 </SiteLayout>
