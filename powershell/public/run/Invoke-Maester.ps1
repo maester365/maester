@@ -187,6 +187,11 @@
     Runs the tests, then takes a Maester Backup snapshot of the configuration and of the large data sets of the directory tier: users, groups and their members and owners, service principals, app registrations, devices and delegated permission grants. To back up only some of them, run Backup-MtTenant -Type after Invoke-Maester.
 
     .EXAMPLE
+    Invoke-Maester -Backup -BackupAll -ShareCode 'MSHARE1-eyJyZXF1ZXN0...'
+
+    Runs the tests, backs up the tenant's configuration, and locks the report and the backup into one .maester file that only the consultant who made the share code can open, in Maester Pro. Users and devices are left out of it, and -BackupAll lets Maester recognise their names in the other objects and replace them.
+
+    .EXAMPLE
     Invoke-Maester -Config ./maester-config.json, @{ Selection = @{ DefaultAction = 'Skip' }; TestSettings = @(@{ Id = 'MT.1005'; Enabled = $true }) }
 
     Runs with an explicit configuration instead of the config files found next to the tests. Several sources are merged left to right; here only tests enabled in TestSettings are run.
@@ -426,6 +431,26 @@
         # groups synced from on-premises AD, run Backup-MtTenant with -Type and -CloudUsersAndGroupsOnly instead.
         [switch] $BackupAll,
 
+        # Lock the HTML report to this share code, which a consultant makes in Maester Pro, as Protect-MtReport does. With
+        # -Backup, the backup of this run goes into the same .maester file. The file is written next to the HTML
+        # report, and only the consultant's Maester Pro opens it. The code is checked before the tests start, and its
+        # safety number is shown: read it to the consultant to check that nobody swapped the code. Nothing is sent.
+        [ValidateNotNullOrEmpty()]
+        [string] $ShareCode,
+
+        # With -ShareCode, how many days the consultant can open the file, from 1 to 90.
+        [ValidateRange(1, 90)]
+        [int] $ShareExpiresInDays = 7,
+
+        # With -ShareCode and -Backup, what to do with the users and devices of the backup in the locked file.
+        # Exclude (default): leave them out.
+        # Redact: include them, with their names and contact details replaced.
+        # Include: include the backup as it is, with everyone's names and contact details.
+        # The backup has users and devices only with -BackupAll. Without them, the name of a person or device in the name or description of
+        # a policy is not recognised, and stays readable in the locked file.
+        [ValidateSet('Exclude', 'Redact', 'Include')]
+        [string] $ShareUsersAndDevices = 'Exclude',
+
         # Save the result of each test in this file as it finishes, and continue from the file when it exists: the tests
         # that have a saved result are not run again. Use the same path to continue a run that was stopped. The file is
         # deleted when the run is complete. It is used only by a run with the same Maester version, config, tenant and
@@ -509,6 +534,12 @@
             return $result
         }
 
+
+        # A share code that can't be used stops the run here, not after the tests.
+        $shareTo = if ($ShareCode) { ConvertFrom-MtShareCode -ShareCode $ShareCode }
+        if ($shareTo -and -not $OutputHtmlFile -and -not $OutputFolder -and ($OutputMarkdownFile -or $OutputMarkdownSummaryFile -or $OutputJsonFile)) {
+            throw '-ShareCode locks the HTML report, which this run does not write. Add -OutputHtmlFile, or use -OutputFolder.'
+        }
 
         $version = Get-MtModuleVersion
 
@@ -619,6 +650,9 @@
             Write-Verbose "Running Maester v$Version"
         } else {
             Show-MtLogo -Console $console
+        }
+        if ($shareTo -and -not $DryRun -and -not $NonInteractive.IsPresent) {
+            Write-MtConsoleLine (Format-MtConsoleText "The report will be locked for $($shareTo.Name)$(if ($shareTo.Email) { " ($($shareTo.Email))" }). Safety number: $($shareTo.SafetyNumber). Check with them that theirs is the same." -Style Accent -Console $console)
         }
 
         if (-not $SkipBuiltIn -and $runConfig.Selection.BuiltIn -eq 'None') {
@@ -1197,8 +1231,8 @@
             foreach ($param in $PSBoundParameters.GetEnumerator()) {
                 $paramName = $param.Key
                 $paramValue = $param.Value
-                # The script block says nothing about what ran.
-                if ($paramName -in 'OnEvent', 'CheckpointPath') { continue }
+                # The script block says nothing about what ran, and a share code holds the consultant's name and email.
+                if ($paramName -in 'OnEvent', 'CheckpointPath', 'ShareCode') { continue }
                 if ($paramValue -is [switch]) {
                     if ($paramValue.IsPresent) {
                         $invokeMaesterCommand += " -$paramName"
@@ -1388,6 +1422,30 @@
                 }
             }
 
+            # Lock the report, and the backup when there is one, to a consultant's share code. The report is already
+            # written, so a file that can't be made only warns.
+            $lockedReport = $null
+            if ($PSBoundParameters.ContainsKey('ShareUsersAndDevices') -and -not ($shareTo -and $Backup)) {
+                Write-Warning '-ShareUsersAndDevices applies only with -ShareCode and -Backup.'
+            }
+            if ($shareTo -and -not $DryRun) {
+                Write-MtProgress -Activity 'Locking the report' -Force
+                try {
+                    $shareParameters = @{ Path = $out.OutputHtmlFile; ShareCode = $ShareCode; ExpiresInDays = $ShareExpiresInDays; Confirm = $false; ErrorAction = 'Stop' }
+                    if ($backupSnapshot -and $backupSnapshot.Status -in 'complete', 'partial') {
+                        $shareParameters.BackupPath = $BackupPath
+                        $shareParameters.SnapshotId = $backupSnapshot.SnapshotId
+                        $shareParameters.UsersAndDevices = $ShareUsersAndDevices
+                    } elseif ($Backup) {
+                        Write-Warning 'The locked file has the report only, because the backup could not be taken.'
+                    }
+                    $lockedReport = Protect-MtReport @shareParameters
+                    $maesterResults | Add-Member -MemberType NoteProperty -Name 'LockedReport' -Value $lockedReport -Force
+                } catch {
+                    Write-Warning "The report could not be locked: $($_.Exception.Message)"
+                }
+            }
+
             # Graph record and replay: update the index of a recording, or list the requests replay had no fixture for.
             Write-MtGraphFixtureSummary
 
@@ -1402,6 +1460,10 @@
                 if (-not $NonInteractive.IsPresent) {
                     Write-MtRunSummary -MaesterResults $maesterResults -ReportPath $out.OutputHtmlFile -Console $console -Renderer $renderer
                     if ($backupSnapshot) { Write-MtBackupSummary -Snapshot $backupSnapshot -Console $console -Compact }
+                    if ($lockedReport) {
+                        Write-MtConsoleLine (Format-MtConsoleText "Locked for $($lockedReport.Recipient) until $($lockedReport.ExpiresAt.ToString('d MMMM yyyy')): $($lockedReport.Path)" -Style Accent -Console $console)
+                        Write-MtConsoleLine (Format-MtConsoleText "Before you send it, check with them that their safety number is $($lockedReport.SafetyNumber). They see the check number $($lockedReport.CheckNumber) beside the report." -Style Accent -Console $console)
+                    }
                     # Maester runs on sponsorships: say so, with a link to maester.dev/sponsor (Output.SponsorMessage).
                     if (-not ($outputSection -and $outputSection.PSObject.Properties['SponsorMessage'] -and $outputSection.SponsorMessage -eq $false)) {
                         Write-MtSponsorMessage -Console $console
