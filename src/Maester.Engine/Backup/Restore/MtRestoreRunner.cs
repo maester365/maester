@@ -276,7 +276,7 @@ namespace Maester.Engine.Backup.Restore
 
             foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
             {
-                string refused = Refused(recipe, step, request);
+                string refused = Refused(recipe, step, request, _plan.RemoveAdded);
                 if (refused != null)
                 {
                     Fail(step, r, refused, request.Method + " " + request.Path, 0, null);
@@ -331,7 +331,7 @@ namespace Maester.Engine.Backup.Restore
             r.Warnings = warnings.ToArray();
             r.LiveKey = LiveKeyFor(step, keyMap);
 
-            string verifyProblem = Verify(step, recipe, r.LiveKey, keyMap, out string[] differing);
+            string verifyProblem = Verify(step, recipe, r.LiveKey, keyMap, warnings, out string[] differing);
             if (verifyProblem == null)
             {
                 r.Status = "verified";
@@ -352,7 +352,7 @@ namespace Maester.Engine.Backup.Restore
             }
         }
 
-        private string Verify(MtRestoreStep step, MtRestoreRecipe recipe, string liveKey, Dictionary<string, string> keyMap, out string[] differing)
+        private string Verify(MtRestoreStep step, MtRestoreRecipe recipe, string liveKey, Dictionary<string, string> keyMap, List<string> warnings, out string[] differing)
         {
             differing = Array.Empty<string>();
             string backupJson = ReadBackup(step.Type, step.Key);
@@ -376,6 +376,7 @@ namespace Maester.Engine.Backup.Restore
                 else if (step.Action == MtRestoreAction.Children)
                 {
                     var missingChildren = MissingChildren(recipe, backupJson, live, keyMap);
+                    var stillThere = StillPresent(recipe, step, live, warnings);
                     var lists = new List<string>();
                     foreach (string c in MtRestoreCompare.CollectionDifferences(backupJson, live, recipe, step.Volatile, keyMap))
                     {
@@ -383,11 +384,14 @@ namespace Maester.Engine.Backup.Restore
                     }
                     var all = new List<string>(missingChildren);
                     all.AddRange(lists);
+                    all.AddRange(stillThere);
                     differing = all.ToArray();
                     if (differing.Length == 0) return null;
-                    problem = "Read back after the write, " + (missingChildren.Length > 0 ? missingChildren.Length + " related object(s) are still missing: " + string.Join(", ", missingChildren) : string.Empty) +
-                        (missingChildren.Length > 0 && lists.Count > 0 ? "; " : string.Empty) +
-                        (lists.Count > 0 ? "the " + string.Join(", ", lists) + " list(s) still differ from the backup" : string.Empty) + ".";
+                    var parts = new List<string>();
+                    if (missingChildren.Length > 0) parts.Add(missingChildren.Length + " related object(s) are still missing: " + string.Join(", ", missingChildren));
+                    if (lists.Count > 0) parts.Add("the " + string.Join(", ", lists) + " list(s) still differ from the backup");
+                    if (stillThere.Count > 0) parts.Add(stillThere.Count + " removed related object(s) are still there: " + string.Join(", ", stillThere));
+                    problem = "Read back after the write, " + string.Join("; ", parts) + ".";
                 }
                 else
                 {
@@ -410,8 +414,9 @@ namespace Maester.Engine.Backup.Restore
         }
 
         // A plan is data that may come from another machine, so each request must be one its recipe can make: a PATCH of
-        // the object, a POST to the list, the recycle bin's restore or a child's add path, and nothing else.
-        private static string Refused(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request)
+        // the object, a POST to the list, the recycle bin's restore or a child's add path (and its remove path when the
+        // plan was made with -RemoveAdded), and nothing else.
+        private static string Refused(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request, bool removeAdded)
         {
             string method = (request.Method ?? string.Empty).ToUpperInvariant();
             string path = request.Path ?? string.Empty;
@@ -445,6 +450,8 @@ namespace Maester.Engine.Backup.Restore
                     foreach (var c in recipe.Children)
                     {
                         allowed.Add(("POST", c.AddPath));
+                        // A removal is sent only when the plan was made with -RemoveAdded.
+                        if (removeAdded && !string.IsNullOrEmpty(c.RemovePath)) allowed.Add(("DELETE", c.RemovePath));
                     }
                     foreach (var c in recipe.Collections)
                     {
@@ -539,7 +546,7 @@ namespace Maester.Engine.Backup.Restore
             if (t.Length != p.Length) return false;
             for (int i = 0; i < t.Length; i++)
             {
-                if (t[i] == "{id}")
+                if (t[i] == "{id}" || t[i] == "{ref}")
                 {
                     // An id segment must decode to an id, so an encoded "." or ".." cannot move the path.
                     string decoded;
@@ -575,6 +582,37 @@ namespace Maester.Engine.Backup.Restore
                 error = ex.InnerException?.Message ?? ex.Message;
                 return null;
             }
+        }
+
+        // The related objects this step removed (-RemoveAdded) that the tenant still lists. A removal Graph refused is
+        // already a warning, so it is not counted again here.
+        private static List<string> StillPresent(MtRestoreRecipe recipe, MtRestoreStep step, string liveJson, List<string> warnings)
+        {
+            var still = new List<string>();
+            var l = JsonNode.Parse(liveJson) as JsonObject;
+            foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
+            {
+                if (!string.Equals(request.Method, "DELETE", StringComparison.Ordinal)) continue;
+                if (warnings != null && warnings.Exists(w => w.IndexOf(request.Path, StringComparison.Ordinal) >= 0)) continue;
+                foreach (var child in recipe.Children)
+                {
+                    if (string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
+                    string refKey = RefSegment(child.RemovePath, request.Path);
+                    if (refKey != null && Keys(l, child.Property).Contains(refKey)) still.Add(child.Property + "/" + refKey);
+                }
+            }
+            return still;
+        }
+
+        private static string RefSegment(string template, string path)
+        {
+            var t = template.Split('/');
+            var p = path.Split('/');
+            for (int i = 0; i < t.Length && i < p.Length; i++)
+            {
+                if (t[i] == "{ref}") return Uri.UnescapeDataString(p[i]);
+            }
+            return null;
         }
 
         private static string[] MissingChildren(MtRestoreRecipe recipe, string backupJson, string liveJson, Dictionary<string, string> keyMap)

@@ -16,6 +16,10 @@
     A dependency that was deleted is restored only when you add -IncludeDependencies; otherwise its step, and the steps
     that need it, are blocked. To point references at an object that already exists instead, use -Map.
 
+    Members, owners and other related objects the tenant has but the backup does not are kept, and the plan says how
+    many. Add -RemoveAdded to remove them as well, for example to undo someone adding themselves to a privileged group.
+    An object always keeps one owner.
+
     Only types with a restore recipe can be restored: entra/conditional-access-policy, entra/named-location-policy,
     entra/authorization-policy and entra/group to start with. A type without one shows a blocked step that says so.
 
@@ -35,6 +39,11 @@
     New-MtRestorePlan -Type 'entra/conditional-access-policy' -Key 'fa4efa4e-0000-4000-8000-00000000c001' -Map @{ 'fa4efa4e-0000-4000-8000-00000000b001' = 'fa4efa4e-0000-4000-8000-00000000b002' } | Invoke-MtRestore
 
     Restores a policy, pointing it at another named location than the deleted one it named, and runs the plan.
+
+    .EXAMPLE
+    New-MtRestorePlan -Type 'entra/group' -Key 'fa4efa4e-0000-4000-8000-00000000a001' -RemoveAdded
+
+    Plans putting a group's members and owners back to the backup: missing ones are added and ones added since are removed.
 
     .LINK
     https://maester.dev/docs/commands/New-MtRestorePlan
@@ -63,6 +72,11 @@
         # Recreate deleted objects that the objects being restored depend on (they get new ids).
         [Parameter()]
         [switch] $IncludeDependencies,
+
+        # Remove group members, owners and other related objects that the tenant has and the backup does not. Without
+        # it they are kept and the plan reports them. Use it to undo access someone added after the backup.
+        [Parameter()]
+        [switch] $RemoveAdded,
 
         # Point references to a key in the backup at an object that exists in the tenant: @{ '<key in the backup>' = '<id in the tenant>' }.
         [Parameter()]
@@ -101,6 +115,7 @@
         $live = Get-MtRestoreLiveSource -Recipes $recipes
         $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snapshot, $recipes, $live.LiveSource)
         $planner.IncludeDependencies = $IncludeDependencies.IsPresent
+        $planner.RemoveAdded = $RemoveAdded.IsPresent
         $planner.AppOnly = (Test-MtGraphAppOnlyContext -Context $context)
         $planner.MaesterVersion = [string]$ExecutionContext.SessionState.Module.Version
         if ($Map) { foreach ($k in $Map.Keys) { $planner.Map[[string]$k] = [string]$Map[$k] } }

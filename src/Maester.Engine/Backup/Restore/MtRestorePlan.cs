@@ -142,6 +142,9 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Whether missing dependencies may be created.</summary>
         public bool IncludeDependencies { get; set; }
 
+        /// <summary>The plan removes members, owners and other related objects the tenant has but the backup does not (-RemoveAdded).</summary>
+        public bool RemoveAdded { get; set; }
+
         /// <summary>Keys the person mapped: backup key to live key.</summary>
         public Dictionary<string, string> Map { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

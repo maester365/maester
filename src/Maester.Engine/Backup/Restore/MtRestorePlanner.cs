@@ -81,6 +81,12 @@ namespace Maester.Engine.Backup.Restore
         /// <summary>Allow creating missing dependencies from the backup (they get new keys).</summary>
         public bool IncludeDependencies { get; set; }
 
+        /// <summary>
+        /// Remove related objects (group members and owners, app owners) that the tenant has and the backup does not,
+        /// instead of only reporting them. A recipe child without a removePath is never removed.
+        /// </summary>
+        public bool RemoveAdded { get; set; }
+
         /// <summary>The run signs in app-only: undeletes Graph allows only with a signed-in user are not planned.</summary>
         public bool AppOnly { get; set; }
 
@@ -106,6 +112,7 @@ namespace Maester.Engine.Backup.Restore
                 CreatedAt = now.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
                 MaesterVersion = MaesterVersion,
                 IncludeDependencies = IncludeDependencies,
+                RemoveAdded = RemoveAdded,
             };
             foreach (var pair in Map) _plan.Map[pair.Key] = pair.Value;
             _visited.Clear();
@@ -596,6 +603,14 @@ namespace Maester.Engine.Backup.Restore
             return step;
         }
 
+        // A related object's key goes into a DELETE path: only a plain id (letters, digits, '-', '_', '.', '@').
+        private static bool IsSafeRef(string key)
+        {
+            if (string.IsNullOrEmpty(key) || key.Length > 256 || key == "." || key == "..") return false;
+            foreach (char c in key) if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_' || c == '.' || c == '@')) return false;
+            return true;
+        }
+
         private void AddChildren(MtRestoreRecipe recipe, string type, string key, string name, string backupJson, string liveJson,
             Dictionary<string, string> keyMap, bool created, string liveKey = null, string[] vol = null)
         {
@@ -628,9 +643,32 @@ namespace Maester.Engine.Backup.Restore
                     });
                     paths.Add(child.Property);
                 }
-                int extra = 0;
-                foreach (string h in have) if (!want.Contains(h)) extra++;
-                if (extra > 0) warnings.Add(extra + " " + child.Property + " in the tenant are not in the backup; they are kept.");
+                var extras = new List<string>();
+                var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string w in want) wanted.Add(keyMap.TryGetValue(w, out string m3) ? m3 : (Map.TryGetValue(w, out string m4) ? m4 : w));
+                foreach (string h in have) if (!wanted.Contains(h)) extras.Add(h);
+                if (extras.Count == 0) continue;
+                if (!RemoveAdded || string.IsNullOrEmpty(child.RemovePath))
+                {
+                    warnings.Add(extras.Count + " " + child.Property + " in the tenant are not in the backup; they are kept." +
+                        (!RemoveAdded && !string.IsNullOrEmpty(child.RemovePath) ? " Add -RemoveAdded to remove them." : string.Empty));
+                    continue;
+                }
+                // Removing every owner can leave an object nobody manages: keep one when the backup names none that is live.
+                int keep = child.KeepOne && wanted.Count == 0 ? 1 : 0;
+                if (keep > 0) warnings.Add("The backup names no " + child.Property + "; one in the tenant (" + extras[0] + ") is kept so the object still has one.");
+                for (int i = keep; i < extras.Count; i++)
+                {
+                    if (!IsSafeRef(extras[i])) { warnings.Add("Not removed, its key is not one the restore sends: " + extras[i]); continue; }
+                    requests.Add(new MtRestoreRequest
+                    {
+                        Method = "DELETE",
+                        Path = child.RemovePath.Replace("{id}", Uri.EscapeDataString(parentKey), StringComparison.Ordinal)
+                            .Replace("{ref}", Uri.EscapeDataString(extras[i]), StringComparison.Ordinal),
+                        ContinueOnError = true,
+                    });
+                    paths.Add(child.Property);
+                }
             }
             foreach (var collection in recipe.Collections)
             {
@@ -663,10 +701,15 @@ namespace Maester.Engine.Backup.Restore
                 _pendingChildWarnings.AddRange(warnings);
                 return;
             }
-            int adds = 0;
-            foreach (var r in requests) if (r.ContinueOnError) adds++;
+            int adds = 0, removes = 0;
+            foreach (var r in requests)
+            {
+                if (string.Equals(r.Method, "DELETE", StringComparison.Ordinal)) removes++;
+                else if (r.ContinueOnError) adds++;
+            }
             var said = new List<string>();
             if (adds > 0) said.Add("Adds " + adds + " missing related object(s)" + (created ? " to the recreated object" : ""));
+            if (removes > 0) said.Add("Removes " + removes + " related object(s) the backup does not have (-RemoveAdded)");
             foreach (var collection in recipe.Collections)
             {
                 if (paths.Contains(collection.Property)) said.Add("Writes the backed-up " + collection.Property + " list" + (created ? " to the recreated object" : ""));

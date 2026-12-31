@@ -67,6 +67,7 @@ BeforeAll {
     function New-ScenarioPlan([string] $Root, $Scenario) {
         $parameters = @{ Path = $Root; Confirm = $false; InformationAction = 'SilentlyContinue' }
         if ($Scenario.options.includeDependencies) { $parameters.IncludeDependencies = $true }
+        if ($Scenario.options.removeAdded) { $parameters.RemoveAdded = $true }
         if ($Scenario.options.map) {
             $map = @{}
             foreach ($p in $Scenario.options.map.PSObject.Properties) { $map[$p.Name] = [string]$p.Value }

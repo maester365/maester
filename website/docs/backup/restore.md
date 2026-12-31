@@ -58,7 +58,7 @@ Get-MtBackupObject -Type 'entra/conditional-access-policy' -Name 'Block legacy a
 | `update` | Sends only the properties that differ (`Properties` lists them). |
 | `undelete` | Brings a deleted object back from the recycle bin with its original id. |
 | `create` | Recreates a deleted object from the backup. It gets a new id. |
-| `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept. |
+| `children` | Adds back members or owners that are missing. Those in the tenant but not in the backup are kept, unless you plan with `-RemoveAdded`, which removes them (an object always keeps one owner). |
 | `blocked` | Cannot run; `Reason` says why and what to do. |
 
 The plan follows what each object depends on. A Conditional Access policy that names a deleted named location or
@@ -222,7 +222,7 @@ A scenario is a folder, `powershell/tests/fixtures/restore/<service>/<type>/<sce
 
 | File | What it holds |
 | --- | --- |
-| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `map`) and `apply` (run the plan, or only plan it). |
+| `scenario.json` | `eval`, `description`, the connection (`context.tenantId`), the `targets` to restore, `options` (`includeDependencies`, `removeAdded`, `map`) and `apply` (run the plan, or only plan it). |
 | `backup.json` | The objects as backed up: `type`, `key` and `object`, as Graph returns them. |
 | `live.json` | The tenant before the restore: `objects`, `deleted` (in the recycle bin) and `faults`, each a `method`, a regular expression over the `path`, a `status`, an optional error `body` and how many `times` (0 for every request). |
 | `expected-plan.json` | The plan's steps in order (`type`, `key`, `action`) and each step's `status` after the run. |
