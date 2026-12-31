@@ -1,0 +1,19 @@
+{
+  "note": "The account is still enabled and last signed in successfully in 2024.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000009877?$select=id,userPrincipalName,accountEnabled,signInActivity",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000009877?$select=id,userPrincipalName,accountEnabled,signInActivity"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "fa4efa4e-0000-4000-8000-000000009877",
+      "userPrincipalName": "Sync_SRV01_123456789012@contoso.onmicrosoft.com",
+      "accountEnabled": true,
+      "signInActivity": {
+        "lastSuccessfulSignInDateTime": "2024-09-14T01:00:00Z"
+      }
+    }
+  }
+}

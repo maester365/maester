@@ -1,0 +1,14 @@
+{
+  "name": "connect-sync-application",
+  "description": "Directory synchronization is enabled and only a service principal holds a synchronization role.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1325": "Passed"
+  }
+}

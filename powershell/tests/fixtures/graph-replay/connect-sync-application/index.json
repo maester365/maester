@@ -1,0 +1,25 @@
+{
+  "scenario": "connect-sync-application",
+  "fixtures": [
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roleassignments?$filter=roleDefinitionId eq 'a92aed5d-d78a-4d16-b381-09adb37eb3b0'&expand=principal",
+      "file": "graph/get_v1.0_rolemanagement_directory_roleassignments_1c38a5383f.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roleassignments?$filter=roleDefinitionId eq 'd29b2b05-8046-44ba-8758-1e26182fcf32'&expand=principal",
+      "file": "graph/get_v1.0_rolemanagement_directory_roleassignments_4303bd0fb1.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}
