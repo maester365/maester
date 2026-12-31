@@ -58,7 +58,7 @@ This idea isn't new for me. When I was at Microsoft, I started Entra Exporter to
 configuration as JSON. Since I left Microsoft it has been archived, and Maester Backup is where that work carries
 on, now far beyond Entra.
 
-Maester Backup reads **441 kinds of settings** across Entra, Intune, Exchange, Purview, Teams, SharePoint, Defender,
+Maester Backup backs up **371 kinds of settings** across Entra, Intune, Exchange, Purview, Teams, SharePoint, Defender,
 Azure, Power Platform and more. We believe it's the most comprehensive set of Microsoft 365 configuration you can
 back up with any tool today. And because Maester has Packs, we plan to open it up, so the community can add open
 source backup and restore for other products and services too.
@@ -73,8 +73,9 @@ Here's where we are:
 - ✅ **Tested restore recipes for 83 kinds of settings**, across Entra, Intune, Exchange, Purview, Teams and
   SharePoint. You name what to put back, Maester shows you a plan, and only after you've reviewed it does it change
   exactly what's different, and nothing else.
-- 🤖 **Everything else, with your AI agent.** Maester comes with skills for your favourite AI agent. It reads the
-  backup, works out what changed, and writes a script that puts back only that, for you to check before it runs.
+- 🤖 **Much of the rest, with your AI agent.** For other settings in your backup that Microsoft lets you write
+  back, Maester comes with skills for your favourite AI agent. It reads the backup, works out what changed, and
+  writes a script that puts back only that, for you to check before it runs.
 
 See [what can be restored](/docs/backup/restore-coverage) today.
 
@@ -151,8 +152,8 @@ Both affect every version before 3.1.0, so please update. We'll publish the advi
 
 ## ✨ And so much more
 
-- ⏯️ **Pick up where you left off.** Stopped a long run halfway? Add `-CheckpointPath` and run it again, and
-  Maester carries on from where it stopped.
+- ⏯️ **Pick up where you left off.** Start a long run with `-CheckpointPath`, and if it stops halfway, run the same
+  command again and Maester [carries on from where it stopped](/docs/configuration/continue-a-run).
 - 📡 **Follow a run live** with `-OnEvent`, and send every step to your own dashboard or app.
 - 📦 **Install a pack by its code**, with `Install-MtPack <CODE>`.
 - 🔁 **Smarter comparisons.** `Compare-MtTestResult` now tells you when a test's settings changed, even if its
