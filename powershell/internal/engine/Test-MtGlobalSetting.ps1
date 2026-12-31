@@ -77,10 +77,12 @@
             if (-not (& $isObject $value)) { $errors.Add("GlobalSettings.$name`: expected an object.") }
             continue
         }
+        # A blank string is how the config leaves a string setting unset, so it has no kind to match.
+        $isUnset = $entry.Type -eq 'string' -and $value -is [string] -and [string]::IsNullOrWhiteSpace($value)
         $converted = ConvertTo-MtParameterValue -Kinds $kinds -Value $value -Parameter ([pscustomobject]@{
                 Name = $name; Type = $entry.Type; Range = $null
                 AllowedValues = if ($entry.ContainsKey('AllowedValues')) { $entry.AllowedValues } else { $null }
-                Kind = if ($entry.ContainsKey('Kind')) { $entry.Kind } else { $null }
+                Kind = if ($entry.ContainsKey('Kind') -and -not $isUnset) { $entry.Kind } else { $null }
             })
         if ($converted.Error) { $errors.Add("GlobalSettings.$name`: $($converted.Error)"); continue }
 

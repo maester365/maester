@@ -165,6 +165,7 @@ Maester knows these:
 | `GitHubAccountModel` | string | `Unknown` | GitHub CIS organization MFA checks. |
 | `GitHubEnterprise` | string | | GitHub CIS organization verification and enterprise notification checks. |
 | `GitHubCisRepositoryScope` | object | empty | GitHub CIS repository inventory and branch declarations. See [GitHub CIS configuration](./github-cis.md). |
+| `SentinelWorkspaceId` | string | | Checks that use advanced hunting, and `Invoke-MtGraphSecurityQuery`: the Log Analytics workspace to query. See the [overview](./overview.md#sentinel-workspace). |
 | `XspmExternalDataUris` | object | built-in sources | XSPM checks. See the [overview](./overview.md#xspm-external-data-sources). |
 
 Any other key is passed through. Custom tests and test packs should use a `Namespace.Key` name, for example

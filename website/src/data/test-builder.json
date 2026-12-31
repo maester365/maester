@@ -21096,7 +21096,7 @@
     {
       "name": "SentinelWorkspaceId",
       "type": "string",
-      "kind": null,
+      "kind": "Azure.LogAnalyticsWorkspace",
       "default": "",
       "allowedValues": [],
       "description": "Log Analytics workspace ID (GUID) that Invoke-MtGraphSecurityQuery queries when multiple Sentinel workspaces exist in the subscription.",
@@ -21113,6 +21113,7 @@
     }
   ],
   "parameterKinds": [
+    "Azure.LogAnalyticsWorkspace",
     "Azure.Resource",
     "Azure.ResourceGroup",
     "Azure.Subscription",

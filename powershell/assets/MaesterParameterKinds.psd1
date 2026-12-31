@@ -25,5 +25,6 @@
         'Azure.Subscription'            = @{ Shape = 'string'; Pattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; Service = 'Azure'; Resolve = 'subscriptions/{Id}?api-version=2022-12-01'; DisplayName = 'displayName'; UiHint = 'arm-resource'; ResourceType = 'Microsoft.Resources/subscriptions' }
         'Azure.ResourceGroup'           = @{ Shape = 'arm-resource-id'; Pattern = '^/subscriptions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/resourceGroups/[^/]+$'; Service = 'Azure'; Resolve = '{Id}?api-version=2021-04-01'; DisplayName = 'name'; UiHint = 'arm-resource'; ResourceType = 'Microsoft.Resources/resourceGroups' }
         'Azure.Resource'                = @{ Shape = 'arm-resource-id'; Pattern = '^/subscriptions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/resourceGroups/[^/]+/providers/.+$'; Service = 'Azure'; Resolve = $null; DisplayName = 'name'; UiHint = 'arm-resource'; ResourceType = $null }
+        'Azure.LogAnalyticsWorkspace'   = @{ Shape = 'string'; Pattern = '^(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; Service = 'Azure'; Resolve = $null; DisplayName = $null; UiHint = 'text' }
     }
 }

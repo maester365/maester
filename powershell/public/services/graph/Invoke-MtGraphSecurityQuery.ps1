@@ -35,7 +35,10 @@
             catch { throw "Timespan must be ISO 8601 duration (e.g., P14D, PT6H, P2DT3H)." }
         })]
         [string] $Timespan = "P14D",
-        # Optional Log Analytics workspace ID (GUID) to query. When omitted, falls back to GlobalSettings.SentinelWorkspaceId in maester-config.json if set.
+        # The Log Analytics workspace to query, by its workspace ID (a GUID), when you have several Microsoft Sentinel
+        # workspaces. Defaults to GlobalSettings.SentinelWorkspaceId in maester-config.json. Microsoft Graph queries your
+        # primary workspace when no ID is set, and also when it cannot find the workspace or you have no access to it.
+        # Leave it out in national clouds, which do not support it.
         [Parameter(Mandatory = $false)]
         [guid] $WorkspaceId
     )
