@@ -67,6 +67,20 @@ Describe 'Conditional Access plan inventory' {
         InModuleScope Maester { $__MtSession.CaPlanReadWarning } | Should -BeLike "*$Status*"
     }
 
+    It 'Clears the warning once plans can be read' {
+        InModuleScope Maester { $__MtSession.CaPlanReadWarning = $null }
+        Mock Invoke-MtGraphRequest -ModuleName Maester { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
+        Mock Write-Warning -ModuleName Maester {}
+        $null = Get-MtConditionalAccessPolicy
+        Mock Invoke-MtGraphRequest -ModuleName Maester { @() } -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
+
+        # Standalone policies say nothing about access to plans.
+        $null = Get-MtConditionalAccessPolicy -StandaloneOnly
+        InModuleScope Maester { $__MtSession.CaPlanReadWarning } | Should -BeLike '*403 Forbidden*'
+        $null = Get-MtConditionalAccessPolicy
+        InModuleScope Maester { $__MtSession.CaPlanReadWarning } | Should -BeNullOrEmpty
+    }
+
     It 'Still propagates a throttled or failed plans read' {
         Mock Invoke-MtGraphRequest -ModuleName Maester { throw '429 Too Many Requests' } -ParameterFilter { $RelativeUri -eq 'identity/conditionalAccess/plans' }
         { Get-MtConditionalAccessPolicy } | Should -Throw '*429*'
