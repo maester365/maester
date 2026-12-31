@@ -224,7 +224,8 @@ Describe 'PiiTitle' -Tag 'PiiTitle' {
                     # Only the tests above: the built-in tests would all be skipped, and take most of the time.
                     SkipBuiltIn          = $true
                 }
-                $null = Invoke-Maester @params @Extra
+                foreach ($name in $Extra.Keys) { $params[$name] = $Extra[$name] }
+                $null = Invoke-Maester @params
                 $outputFolder
             }
         }
@@ -252,6 +253,29 @@ Describe 'PiiTitle' -Tag 'PiiTitle' {
                 $content | Should -Not -BeLike '*jane.doe@contoso.com*' -Because "$file must be redacted"
             }
             { Get-Content (Join-Path $folder 'Pii.json') -Raw | ConvertFrom-Json } | Should -Not -Throw
+        }
+
+        It 'Redacts the results that go to the log, the mail and Teams with -RedactUserIdentity AllOutputs' {
+            $script:sent = @{}
+            Mock -ModuleName Maester Send-MtMail { $script:sent.Mail = $MaesterResults | ConvertTo-Json -Depth 6 -WarningAction SilentlyContinue }
+            Mock -ModuleName Maester Send-MtTeamsMessage { $script:sent.Teams = $MaesterResults | ConvertTo-Json -Depth 6 -WarningAction SilentlyContinue }
+            Mock -ModuleName Maester Write-MtRunSummary { $script:sent.Summary = $MaesterResults | ConvertTo-Json -Depth 6 -WarningAction SilentlyContinue }
+            Mock -ModuleName Maester Write-MtCIAnnotation { $script:sent.Annotation = $Tests | ConvertTo-Json -Depth 6 -WarningAction SilentlyContinue }
+            Mock -ModuleName Maester Get-MtConsoleMode { [pscustomobject]@{ Mode = 'Stream'; Unicode = $false; Ansi = $false; Hyperlink = $false; CI = 'GitHubActions'; Width = 120 } }
+            Mock -ModuleName Maester Invoke-Item { }
+
+            $extra = @{ MailRecipient = 'ops@contoso.com'; MailUserId = 'ops@contoso.com'; TeamChannelWebhookUri = 'https://contoso.example/hook'; NonInteractive = $false }
+            $null = & $script:invokePii ($extra + @{ RedactUserIdentity = 'AllOutputs' }) 6>&1
+
+            foreach ($output in 'Mail', 'Teams', 'Summary', 'Annotation') {
+                $script:sent[$output] | Should -Not -BeNullOrEmpty -Because "the run writes its $output"
+                foreach ($identity in 'Jane Doe', 'jane.doe@contoso.com', 'sam.member@contoso.com') {
+                    $script:sent[$output] | Should -Not -BeLike "*$identity*" -Because "the $output must be redacted"
+                }
+            }
+
+            $null = & $script:invokePii ($extra + @{ RedactUserIdentity = 'HtmlOnly' }) 6>&1
+            $script:sent.Mail | Should -BeLike '*Jane Doe*' -Because 'HtmlOnly redacts the html report only'
         }
 
         It 'Redacts a UPN that only appears in a test title from a cached list read' {

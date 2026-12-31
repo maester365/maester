@@ -20,9 +20,14 @@
     name or description of a test that did not report that user.
 
     With -IncludeSessionCache the users in the cached Graph responses of the current session are
-    added too (top-level objects and list 'value' items that carry both id and userPrincipalName).
-    This covers users that a check only read as part of a list, such as the member users that
-    MT.1033 puts in its test titles. Only their UPN and id are mapped, not their display name.
+    added too: every object that carries both an id and a userPrincipalName, at any depth. This
+    covers users that a check only read as part of a list, such as the member users that MT.1033
+    puts in its test titles, and users inside another object, such as the principal of a role
+    assignment. Only their UPN and id are mapped, not their display name.
+
+    -IncludeSessionCache also adds the Active Directory users that the checks read and the results
+    name: their SID, SAM account name and name. The built-in accounts, such as Administrator,
+    are the same in every domain and are left as they are.
 
     The signed-in account (Account and MgContext.Account) is always mapped, because every report
     carries it whether or not the run read that user from Graph. When the account was also read
@@ -94,8 +99,29 @@
     if ($IncludeSessionCache -and $__MtSession.GraphCache) {
         foreach ($response in @($__MtSession.GraphCache.Values)) {
             if ($null -eq $response -or $response -is [string]) { continue }
-            foreach ($item in @($response) + @($response.value)) {
-                if ($null -eq $item -or $item -is [string]) { continue }
+            # A user can be inside another object (the principal of a role assignment, the members of an
+            # expanded group), so every object in the response is looked at. No recursion: a list can hold
+            # every user of a large tenant.
+            $pending = [System.Collections.Generic.Stack[object]]::new()
+            $pending.Push($response)
+            while ($pending.Count -gt 0) {
+                $item = $pending.Pop()
+                if ($item -is [System.Collections.IDictionary]) {
+                    $values = $item.Values
+                } elseif ($item -is [System.Collections.IEnumerable]) {
+                    foreach ($element in $item) {
+                        if ($null -ne $element -and $element -isnot [string] -and $element -isnot [ValueType]) { $pending.Push($element) }
+                    }
+                    continue
+                } elseif ($item -is [System.Management.Automation.PSCustomObject]) {
+                    $values = $item.PSObject.Properties.Value
+                } else {
+                    continue
+                }
+                foreach ($value in $values) {
+                    if ($null -ne $value -and $value -isnot [string] -and $value -isnot [ValueType]) { $pending.Push($value) }
+                }
+
                 $userPrincipalName = [string]$item.userPrincipalName
                 $id = [string]$item.id
                 if (-not $userPrincipalName -or -not $id) { continue }
@@ -111,6 +137,38 @@
 
     foreach ($affectedObject in $upnKeyedUsers) {
         & $addUserObject $affectedObject -KeepExisting
+    }
+
+    if ($IncludeSessionCache -and $__MtSession.ADCache) {
+        $adUsers = @(foreach ($key in @($__MtSession.ADCache.Keys)) {
+                if ($key -like 'DomainState:Users*') { $__MtSession.ADCache[$key]['Users'] }
+            }) | Where-Object { $_ }
+        if ($adUsers) {
+            # Names are searched for one by one in every output, which is slow for every user of a large
+            # domain, so only the users that the results name are added.
+            $resultText = [string](ConvertTo-Json -InputObject @($tenants.Tests) -Depth 5 -WarningAction SilentlyContinue)
+            # A result can hold a name with markdown escapes (jane\_doe), and json adds its own (\n, \\). Both start with a
+            # backslash, so the escapes are taken out and an underscore splits words here and below.
+            $resultText = [regex]::Replace($resultText, '\\(?:u[0-9a-fA-F]{4}|.)', ' ')
+            $resultWords = [System.Collections.Generic.HashSet[string]]::new([string[]][regex]::Split($resultText, '[\W_]+'), [System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($user in $adUsers) {
+                $sid = [string]$user.SID
+                # Relative ids under 1000 are the built-in accounts.
+                if ($sid -match '-(\d+)$' -and [long]$Matches[1] -lt 1000) { continue }
+                $id = if ($sid) { $sid } else { [string]$user.DistinguishedName }
+                if (-not $id) { continue }
+                $uniqueId = $null
+                foreach ($property in 'SID', 'SamAccountName', 'Name') {
+                    $value = [string]$user.$property
+                    # Short names match unrelated text, as for the display names above.
+                    if ($value.Length -lt 4 -or $replacements.ContainsKey($value)) { continue }
+                    if (@([regex]::Split($value, '[\W_]+') | Where-Object { $_ -and -not $resultWords.Contains($_) }).Count -gt 0) { continue }
+                    if (-not $uniqueId) { $uniqueId = Get-MtAffectedObjectUniqueId -System 'ActiveDirectory' -Type 'User' -Id $id }
+                    $replacements[$value] = $uniqueId
+                    if ($property -in 'SamAccountName', 'Name') { $displayNames[$value] += @() }
+                }
+            }
+        }
     }
 
     # A display name that is also an ordinary word of the report cannot be told apart from it once the

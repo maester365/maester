@@ -1127,6 +1127,59 @@ Describe 'Affected objects' {
             }
         }
 
+        Context 'Users inside other cached objects and Active Directory users' {
+            It 'Should map a user inside another object, whatever type the response is cached as' {
+                $map = InModuleScope Maester {
+                    $previous = $__MtSession.GraphCache
+                    $__MtSession.GraphCache = @{
+                        'https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignmentScheduleInstances?$expand=principal' = [PSCustomObject]@{
+                            value = @([PSCustomObject]@{ id = 'instance-1'; principal = [PSCustomObject]@{ id = 'fa4efa4e-0000-4000-8000-000000000001'; displayName = 'Role Holder'; userPrincipalName = 'role.holder@contoso.com' } })
+                        }
+                        'https://graph.microsoft.com/v1.0/groups?$expand=members'                                                   = @{
+                            value = @(@{ id = 'fa4efa4e-0000-4000-8000-000000000002'; members = @(@{ id = 'fa4efa4e-0000-4000-8000-000000000003'; userPrincipalName = 'group.member@contoso.com' }) })
+                        }
+                    }
+                    try {
+                        Get-MtUserIdentityReplacementMap -MaesterResults ([PSCustomObject]@{ Tests = @() }) -IncludeSessionCache
+                    } finally {
+                        $__MtSession.GraphCache = $previous
+                    }
+                }
+
+                $map['role.holder@contoso.com'] | Should -BeLike 'object-*'
+                $map['fa4efa4e-0000-4000-8000-000000000001'] | Should -Be $map['role.holder@contoso.com']
+                $map['group.member@contoso.com'] | Should -BeLike 'object-*'
+                $map.Count | Should -Be 4 -Because 'the group, the assignment and the display names are not mapped'
+            }
+
+            It 'Should map the Active Directory users that the results name, and no built-in account' {
+                $map = InModuleScope Maester {
+                    $previous = $__MtSession.ADCache
+                    $user = { param($Rid, $Sam, $Name) [PSCustomObject]@{ Sid = "S-1-5-21-1-2-3-$Rid"; SamAccountName = $Sam; Name = $Name; DistinguishedName = "CN=$Name,DC=contoso,DC=example" } }
+                    $__MtSession.ADCache = @{ 'DomainState:Users:dc01' = [ordered]@{ Users = @(
+                                (& $user 1104 'jdoe01' 'Jane Doe'), (& $user 1105 'other01' 'Other Person'), (& $user 500 'Administrator' 'Administrator'), (& $user 1106 'delegation' 'Kim Lee'), (& $user 1107 'ann_poe' 'Ann Poe')) } }
+                    $test = [PSCustomObject]@{
+                        Id           = 'AD-USER-29'; Title = 'No users should be configured for unconstrained delegation'; Name = 'AD-USER-29'
+                        ResultDetail = [PSCustomObject]@{ TestDescription = ''; TestResult = "| jdoe01 | Jane Doe |`n| Administrator | Administrator |`n| delegation | Kim Lee |`n$(Get-MtSafeMarkdown -Text 'CONTOSO\ann_poe')`nAnn Poe" }
+                    }
+                    try {
+                        Get-MtUserIdentityReplacementMap -MaesterResults ([PSCustomObject]@{ Tests = @($test) }) -IncludeSessionCache
+                    } finally {
+                        $__MtSession.ADCache = $previous
+                    }
+                }
+
+                $map['jdoe01'] | Should -BeLike 'object-*'
+                $map['Jane Doe'] | Should -Be $map['jdoe01']
+                $map['Kim Lee'] | Should -BeLike 'object-*'
+                $map['ann_poe'] | Should -BeLike 'object-*' -Because 'the result holds it with markdown escapes'
+                $map['Ann Poe'] | Should -Be $map['ann_poe'] -Because 'a name can start a line'
+                $map.ContainsKey('delegation') | Should -BeFalse -Because 'it is a word of the title'
+                $map.ContainsKey('Administrator') | Should -BeFalse
+                $map.ContainsKey('Other Person') | Should -BeFalse
+            }
+        }
+
         Context 'Signed-in account' {
             It 'Should map the signed-in account even when the run never read it from Graph' {
                 $map = InModuleScope Maester {
