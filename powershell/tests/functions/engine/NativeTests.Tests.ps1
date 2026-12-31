@@ -345,7 +345,7 @@ Describe 'GlobalSettings checked against the settings registry' {
         InModuleScope Maester {
             $test = [pscustomobject]@{ Parameters = @([pscustomobject]@{ Name = 'Domain'; Type = 'string'; Default = 'contoso.com'; Range = $null; AllowedValues = $null; Kind = 'Entra.Domain'; Setting = 'Contoso.Domain'; EngineOwned = $false }) }
             $result = ConvertTo-MtTestParameter -Test $test -GlobalSetting @{ 'Contoso.Domain' = '' }
-            $result.Errors | Should -BeNullOrEmpty
+            $result.Error | Should -BeNullOrEmpty
             $result.Bound.ContainsKey('Domain') | Should -BeFalse
         }
     }
