@@ -14,30 +14,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BACKUP_PRODUCTS as PRODUCTS, spellOut } from '../src/lib/backup-products.mjs';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
-
-// The products, in the order the page's tabs show them, with the name and icon the rest of the site uses for the
-// same product (src/lib/report-icons.mjs; public/report-icons/v1). A catalogue service not listed here is shown after
-// these, with its key spelled out and its initials.
-const PRODUCTS = [
-	{ key: 'entra', name: 'Entra ID', icon: '/report-icons/v1/products/entra.svg' },
-	{ key: 'intune', name: 'Intune', icon: '/report-icons/v1/products/intune.svg' },
-	{ key: 'exchange', name: 'Exchange Online', icon: '/report-icons/v1/products/exchange.png' },
-	{ key: 'purview', name: 'Purview', icon: '/report-icons/v1/products/purview.svg' },
-	{ key: 'teams', name: 'Teams', icon: '/report-icons/v1/products/teams.svg' },
-	{ key: 'sharepoint', name: 'SharePoint', icon: '/report-icons/v1/products/sharepoint.svg' },
-	{ key: 'defender', name: 'Defender', icon: '/report-icons/v1/products/defender.svg' },
-	{ key: 'global-secure-access', name: 'Global Secure Access', icon: '/report-icons/v1/features/entra-global-secure-access.svg' },
-	{ key: 'copilot', name: 'Copilot', icon: '/report-icons/v1/products/copilot-studio.svg' },
-	{ key: 'graph', name: 'Microsoft 365', icon: '/report-icons/v1/products/microsoft-365.svg' },
-	{ key: 'azure', name: 'Azure', icon: '/report-icons/v1/products/azure.svg' },
-	{ key: 'fabric', name: 'Fabric', icon: '/report-icons/v1/products/fabric.svg' },
-	{ key: 'power-platform', name: 'Power Platform', initials: 'PP' },
-	{ key: 'azure-devops', name: 'Azure DevOps', icon: '/report-icons/v1/products/azure-devops.svg' },
-];
-
-const spellOut = (key) => key.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 
 // roleAssignments -> Role assignments, members -> Members
 const humanise = (property) => {
@@ -73,6 +52,22 @@ const readJson = (path) => {
 		throw new Error(`${relative(repoRoot, path)}: ${error.message}`);
 	}
 };
+
+// A GitHub login: letters, digits and single hyphens, at most 39 characters (the engine checks the same).
+const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+
+/** The credits a coverage row shows: the author and the last live test, or null when the recipe has none. */
+export function recipeCredits(recipe) {
+	const credits = recipe?.credits;
+	if (!credits || !loginPattern.test(String(credits.author ?? ''))) return null;
+	const tests = (credits.testedBy ?? []).filter((t) => loginPattern.test(String(t?.github ?? '')) && /^\d{4}-\d{2}-\d{2}$/.test(String(t?.date ?? '')));
+	const last = tests.toSorted((a, b) => a.date.localeCompare(b.date)).at(-1);
+	return {
+		author: credits.author,
+		lastTested: last ? { github: last.github, date: last.date } : null,
+		testers: [...new Set(tests.map((t) => t.github))],
+	};
+}
 
 /**
  * Builds the coverage data from a repository checkout. Throws when a recipe names a type or a sub-object the
@@ -153,6 +148,9 @@ export function buildRestoreCoverage(root = repoRoot) {
 				recipePath: found?.path ?? null,
 				// An AI agent restores from the backed-up object, so only a type Backup-MtTenant reads can be.
 				ai: entry.enabled === true,
+				// Who wrote the recipe and who last tested it live (its credits): the page shows them, and a recipe no one
+				// has tested live is marked as needing a tester.
+				credits: found ? recipeCredits(found.recipe) : null,
 			});
 			for (const child of [...(entry.children ?? [])].sort((a, b) => a.property.localeCompare(b.property))) {
 				rows.push({
@@ -180,6 +178,7 @@ export function buildRestoreCoverage(root = repoRoot) {
 		recipes: list.filter((r) => r.recipe).length,
 		backedUp: list.filter((r) => r.backedUp).length,
 		ai: list.filter((r) => r.ai).length,
+		tested: list.filter((r) => !r.property && r.credits?.lastTested).length,
 	});
 	for (const product of products) product.counts = count(rows.filter((r) => r.product === product.key));
 

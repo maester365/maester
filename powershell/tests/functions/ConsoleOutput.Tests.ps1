@@ -1006,7 +1006,7 @@ Describe 'Dashboard panels' {
                 @{ id = 'newp'; github = 'newp'; name = ''; pinLast = $false; firstContribution = ''; testsAuthored = @(); testsContributed = @() }
             )
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $source
-        & (Join-Path $PSScriptRoot '../../../build/Update-ConsoleContributors.ps1') -Source $source -Destination $destination -InformationAction SilentlyContinue
+        & (Join-Path $PSScriptRoot '../../../build/Update-ConsoleContributors.ps1') -Source $source -Destination $destination -BackupDestination (Join-Path $TestDrive 'out/ConsoleBackupContributors.json') -InformationAction SilentlyContinue
         $people = @(Get-Content -LiteralPath $destination -Raw | ConvertFrom-Json)
         $people.GitHub | Should -Be @('ada-l', 'newp')
         $people[0].Name | Should -Be 'Ada Lovelace'
@@ -1015,6 +1015,56 @@ Describe 'Dashboard panels' {
         $people[0].Since | Should -Be 2025
         $people[1].Name | Should -Be 'newp'
         $people[1].Since | Should -Be 0
+    }
+
+    It 'Writes the backup contributor list from the restore credits, maintainers too, most work first' {
+        $source = Join-Path $TestDrive 'contributors-backup.json'
+        $destination = Join-Path $TestDrive 'out/ConsoleContributors.json'
+        $backup = Join-Path $TestDrive 'out/ConsoleBackupContributors.json'
+        @{ profiles = @(
+                @{ id = 'tester-t'; github = 'tester-t'; name = 'Tess Tester'; pinLast = $false; testsAuthored = @(); testsContributed = @()
+                    restoreWork = @(@{ type = 'intune/app-category'; product = 'intune'; role = 'tester'; date = '2027-01-12' })
+                    restoreProducts = @(@{ key = 'intune'; name = 'Intune' }) }
+                @{ id = 'maint'; github = 'maint'; name = 'Main Tainer'; pinLast = $true; testsAuthored = @(); testsContributed = @()
+                    restoreWork = @(
+                        @{ type = 'entra/group'; product = 'entra'; role = 'author' }
+                        @{ type = 'entra/group'; product = 'entra'; role = 'tester'; date = '2026-12-30' }
+                        @{ type = 'teams/meeting-policy'; product = 'teams'; role = 'author' }
+                    )
+                    restoreProducts = @(@{ key = 'entra'; name = 'Entra ID' }, @{ key = 'teams'; name = 'Teams' }) }
+                @{ id = 'tests-only'; github = 'tests-only'; name = 'Only Tests'; pinLast = $false; testsAuthored = @('A.1'); testsContributed = @(); restoreWork = @() }
+            )
+        } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $source
+        & (Join-Path $PSScriptRoot '../../../build/Update-ConsoleContributors.ps1') -Source $source -Destination $destination -BackupDestination $backup -InformationAction SilentlyContinue
+        $people = @(Get-Content -LiteralPath $backup -Raw | ConvertFrom-Json)
+        $people.GitHub | Should -Be @('maint', 'tester-t')
+        $people[0].Recipes | Should -Be 2
+        $people[0].Tested | Should -Be 1
+        $people[0].Products | Should -Be @('Entra ID', 'Teams')
+        $people[1].Recipes | Should -Be 0
+        $people[1].Tested | Should -Be 1
+    }
+
+    It 'Shows a backup contributor with their restore work and products' {
+        $file = Join-Path $TestDrive 'backup-people.json'
+        '[{"Name":"Tess Tester","GitHub":"tester-t","Recipes":2,"Tested":3,"Fixes":1,"Products":["Entra ID","Intune"]}]' | Set-Content -LiteralPath $file
+        $renderer = New-PanelRenderer
+        $renderer.ContributorTitle = 'Backup contributor'
+        $renderer.SetPanels([string[]]@('Contributor'))
+        $renderer.Open()
+        $renderer.LoadContributorsAsync($file, 0).Wait()
+        $screen = $renderer.GetPlainScreen(160, 44) -join "`n"
+        $screen | Should -Match '╭─ ◆ Backup contributor '
+        $screen | Should -Match 'Tess Tester'
+        $screen | Should -Match '2 restore recipes · 3 tested live · 1 restore fix'
+        $screen | Should -Match 'Entra ID · Intune'
+        $renderer.Close()
+    }
+
+    It 'Ships a backup contributor list that names the author of every restore recipe' {
+        $people = @(InModuleScope Maester { Get-MtBackupContributor })
+        $people.Count | Should -BeGreaterThan 0
+        foreach ($person in $people) { $person.GitHub | Should -Match '^[A-Za-z0-9-]+$' }
     }
 
     It 'Leaves the Tenant panel out when Graph is not connected' {

@@ -164,7 +164,14 @@
             }
             $renderer.SetPhases([string[]]@('Prepare', 'Back up', 'Snapshot'))
             $renderer.SetPanels([string[]]@('Tenant', 'Snapshot', 'Changes', 'Contributor'))
-            $contributorFile = Join-Path $PSScriptRoot '../../assets/ConsoleContributors.json'
+            # The people who wrote, tested and fixed the restore recipes (build/Update-ConsoleContributors.ps1), or the
+            # people who built Maester when that list is missing.
+            $contributorFile = Join-Path $PSScriptRoot '../../assets/ConsoleBackupContributors.json'
+            if (@(Get-MtBackupContributor).Count) {
+                $renderer.ContributorTitle = 'Backup contributor'
+            } else {
+                $contributorFile = Join-Path $PSScriptRoot '../../assets/ConsoleContributors.json'
+            }
             if (Test-Path -LiteralPath $contributorFile) { $null = $renderer.LoadContributorsAsync($contributorFile, (Get-Random -Maximum 100000)) }
         }
         $renderer.Open()
@@ -200,6 +207,13 @@
         Write-MtConsoleLine (Format-MtConsoleText "   Store      $Path" -Style Dim -Console $c)
         Write-MtConsoleLine (Format-MtConsoleText "   Selection  $Selection ($($state.TypesTotal) type$(if ($state.TypesTotal -ne 1) { 's' }))" -Style Dim -Console $c)
         Write-MtConsoleLine (Format-MtConsoleText "   Read       $($state.ReadText)" -Style Dim -Console $c)
+        # The people who made restoring possible, as the dashboard's Backup contributor panel shows them one at a time.
+        $people = @(Get-MtBackupContributor | Select-Object -First 5 | ForEach-Object { ConvertTo-MtConsoleSafeText "@$($_.GitHub)" -Console $c })
+        if ($people.Count) {
+            $all = @(Get-MtBackupContributor).Count
+            $more = if ($all -gt $people.Count) { " and $($all - $people.Count) more" } else { '' }
+            Write-MtConsoleLine (Format-MtConsoleText "   Thanks to  $($people -join ', ')$more for the restore recipes (maester.dev/contributors)" -Style Dim -Console $c)
+        }
         if ($c.CI) { Write-MtCIGroup -Name "Maester Backup: $($state.TypesTotal) types" -Console $c }
     }
     Update-MtBackupView -Force
