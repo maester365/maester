@@ -128,7 +128,7 @@ Describe 'Protect-MtReport' {
         $opened.Content.recipientName | Should -BeExactly 'Sam Lee'
         $opened.Content.runStartedAt | Should -BeLike '2027-01-05T09:15:00*'
         foreach ($field in 'requestId', 'fileId', 'createdAt', 'expiresAt') { $opened.Content.$field | Should -BeExactly $opened.Header.$field }
-        ([datetimeoffset]$opened.Header.expiresAt - [datetimeoffset]$opened.Header.createdAt).TotalDays | Should -Be 7
+        ([datetimeoffset]$opened.Header.expiresAt - [datetimeoffset]$opened.Header.createdAt).TotalDays | Should -Be 30
         $result.CheckNumber | Should -Match '^\d{4} \d{4} \d{4}$'
         $result.SafetyNumber | Should -Match '^\d{4} \d{4} \d{4}$'
     }
@@ -151,11 +151,11 @@ Describe 'Protect-MtReport' {
     It 'Keeps an earlier file and uses the days and folder it is given' {
         $target = Join-Path $folder 'send'
         $null = New-Item -ItemType Directory -Path $target
-        $first = Protect-MtReport -Path $report -ShareCode $code.Code -ExpiresInDays 30 -OutputFolder $target -Confirm:$false
+        $first = Protect-MtReport -Path $report -ShareCode $code.Code -ExpiresInDays 14 -OutputFolder $target -Confirm:$false
         $second = Protect-MtReport -Path $report -ShareCode $code.Code -OutputFolder $target -Confirm:$false
         $first.Path | Should -Be (Join-Path $target 'Contoso report for Sam Lee.maester')
         $second.Path | Should -Be (Join-Path $target 'Contoso report for Sam Lee (2).maester')
-        [math]::Round(($first.ExpiresAt - (Get-Date)).TotalDays) | Should -Be 30
+        [math]::Round(($first.ExpiresAt - (Get-Date)).TotalDays) | Should -Be 14
         $second.CheckNumber | Should -Not -Be $first.CheckNumber
     }
 

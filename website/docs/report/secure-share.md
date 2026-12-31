@@ -41,7 +41,7 @@ the tests start. Leave out `-Backup` to lock the report alone.
 | Parameter | What it does |
 | --- | --- |
 | `-ShareCode` | Locks the HTML report, and the backup of this run with `-Backup`, to this code. |
-| `-ShareExpiresInDays` | How long the file can be opened, from 1 to 90 days. Default: 7. |
+| `-ShareExpiresInDays` | How long the file can be opened, from 1 to 90 days. Default: 30. |
 | `-ShareUsersAndDevices` | What happens to the backup's users and devices: `Exclude` (default), `Redact` or `Include`. |
 
 With `-PassThru`, the results have a `LockedReport` property with the file's `Path` and `CheckNumber`.
