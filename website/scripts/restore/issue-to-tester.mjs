@@ -15,24 +15,30 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
-const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+// A GitHub login: 1 to 39 letters, digits and single hyphens, not starting or ending with one.
+const loginPattern = { test: (s) => /^[A-Za-z0-9-]{1,39}$/.test(s) && !s.startsWith('-') && !s.endsWith('-') && !s.includes('--') };
 const typePattern = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 const versionPattern = /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?$/;
 
-const fields = { 'Recipes tested': 'types', 'Maester version': 'version', 'eval-report.md': 'report', 'Before you send it': 'confirm' };
+const fields = new Map([
+	['Recipes tested', 'types'],
+	['Maester version', 'version'],
+	['eval-report.md', 'report'],
+	['Before you send it', 'confirm'],
+]);
 
 /** The form's answers by field, without GitHub's "_No response_". Only the form's own headings start an answer. */
 export function readForm(body) {
-	const values = {};
+	const values = new Map();
 	let key;
 	let lines = [];
 	const finish = () => {
 		const value = lines.join('\n').trim();
-		if (key && value && value !== '_No response_' && !(key in values)) values[key] = value;
+		if (key && value && value !== '_No response_' && !values.has(key)) values.set(key, value);
 	};
 	for (const line of String(body ?? '').replace(/\r\n/g, '\n').split('\n')) {
 		const label = line.startsWith('### ') ? line.slice(4).trim() : '';
-		const next = label && Object.hasOwn(fields, label) ? fields[label] : undefined;
+		const next = label ? fields.get(label) : undefined;
 		if (!next) {
 			lines.push(line);
 			continue;
@@ -42,7 +48,7 @@ export function readForm(body) {
 		lines = [];
 	}
 	finish();
-	return values;
+	return Object.fromEntries(values);
 }
 
 /** The report's results for a type: each eval's id and result, from its table rows (| type | L1 Title | Passed | ... |). */
@@ -100,25 +106,25 @@ export function toTester(values, { author, created, root = repoRoot } = {}) {
 function valueSpan(text, key) {
 	let depth = 0;
 	for (let i = 0; i < text.length; i++) {
-		const ch = text[i];
+		const ch = text.charAt(i);
 		if (ch === '"') {
 			let j = i + 1;
-			while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+			while (j < text.length && text.charAt(j) !== '"') j += text.charAt(j) === '\\' ? 2 : 1;
 			const name = text.slice(i + 1, j);
 			i = j;
 			if (depth === 1 && name === key) {
 				let k = j + 1;
-				while (/\s/.test(text[k])) k++;
-				if (text[k] !== ':') continue;
+				while (/\s/.test(text.charAt(k))) k++;
+				if (text.charAt(k) !== ':') continue;
 				k++;
-				while (/\s/.test(text[k])) k++;
+				while (/\s/.test(text.charAt(k))) k++;
 				const start = k;
 				let d = 0;
 				for (; k < text.length; k++) {
-					const c = text[k];
+					const c = text.charAt(k);
 					if (c === '"') {
 						k++;
-						while (k < text.length && text[k] !== '"') k += text[k] === '\\' ? 2 : 1;
+						while (k < text.length && text.charAt(k) !== '"') k += text.charAt(k) === '\\' ? 2 : 1;
 					} else if (c === '{' || c === '[') d++;
 					else if (c === '}' || c === ']') {
 						d--;

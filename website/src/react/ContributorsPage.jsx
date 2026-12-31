@@ -91,16 +91,22 @@ const roleLabels = {
   contributor: "Recipe contributor",
   reporter: "Bug hunter",
 };
-const roleVerbs = { author: "wrote", tester: "tested", fixer: "fixed", contributor: "improved", reporter: "reported" };
+const roleVerbs = new Map([
+  ["author", "wrote"],
+  ["tester", "tested"],
+  ["fixer", "fixed"],
+  ["contributor", "improved"],
+  ["reporter", "reported"],
+]);
 
 export function restoreRoleLabel(role) {
-  return roleLabels[role] ?? role;
+  return new Map(Object.entries(roleLabels)).get(role) ?? role;
 }
 
 /** "Intune: 4 recipes (wrote 4, tested 3)", for a product icon's tooltip. */
 function productTitle(product) {
   const roles = Object.entries(product.roles)
-    .map(([role, count]) => `${roleVerbs[role] ?? role} ${count}`)
+    .map(([role, count]) => `${roleVerbs.get(role) ?? role} ${count}`)
     .join(", ");
   return `${product.name}: ${product.recipes} restore ${product.recipes === 1 ? "recipe" : "recipes"} (${roles})`;
 }

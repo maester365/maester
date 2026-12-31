@@ -54,7 +54,8 @@ const readJson = (path) => {
 };
 
 // A GitHub login: letters, digits and single hyphens, at most 39 characters (the engine checks the same).
-const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+// A GitHub login: 1 to 39 letters, digits and single hyphens, not starting or ending with one.
+const loginPattern = { test: (s) => /^[A-Za-z0-9-]{1,39}$/.test(s) && !s.startsWith('-') && !s.endsWith('-') && !s.includes('--') };
 
 /** The credits a coverage row shows: the author and the last live test, or null when the recipe has none. */
 export function recipeCredits(recipe) {

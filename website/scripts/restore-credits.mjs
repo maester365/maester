@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { backupProduct } from '../src/lib/backup-products.mjs';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
-const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+// A GitHub login: 1 to 39 letters, digits and single hyphens, not starting or ending with one.
+const loginPattern = { test: (s) => /^[A-Za-z0-9-]{1,39}$/.test(s) && !s.startsWith('-') && !s.endsWith('-') && !s.includes('--') };
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The points one piece of restore work adds to a contributor's rank. Testing scores high on purpose. */
