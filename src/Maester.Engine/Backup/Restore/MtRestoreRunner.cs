@@ -682,8 +682,11 @@ namespace Maester.Engine.Backup.Restore
                     others.Remove(target ?? string.Empty);
                     others.RemoveWhere(k => removed.Contains(child.Property + "/" + k));
                     if (others.Count > 0) return false;
+                    warning = KeptPrefix + request.Path + " would leave no " + child.Property + ", so this one is kept.";
+                    return true;
                 }
-                warning = KeptPrefix + request.Path + " would leave no " + child.Property + ", so this one is kept.";
+                // Not read: kept to be safe, but the removal is not done, so verification still counts it.
+                warning = "Not sent: " + request.Path + " was kept because the " + child.Property + " could not be read first (" + (readError ?? "no answer") + ").";
                 return true;
             }
             return false;

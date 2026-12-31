@@ -211,7 +211,10 @@ namespace Maester.Engine.Backup.Restore
             {
                 throw new FormatException("Restore plan format " + plan.FormatVersion + " is not supported by this version of Maester.");
             }
-            plan.Map ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // Keys are compared without case, as when the plan was made; the JSON reader builds a case-sensitive map.
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (plan.Map != null) foreach (var pair in plan.Map) map[pair.Key] = pair.Value;
+            plan.Map = map;
             plan.Edges ??= new List<MtRestoreEdge>();
             plan.Permissions ??= Array.Empty<string>();
             return plan;

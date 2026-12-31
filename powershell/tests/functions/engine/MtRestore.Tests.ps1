@@ -92,6 +92,13 @@
                 $Tenant.Live["$type|$key"] = $Tenant.Deleted["$type|$key"]; $Tenant.Deleted.Remove("$type|$key")
                 $r.Status = 200; $r.Body = $Tenant.Live["$type|$key"]; return $r
             }
+            if ($method -eq 'DELETE' -and $path.EndsWith('/$ref') -and $segments.Count -ge 5) {
+                $key = [uri]::UnescapeDataString($segments[1]); $prop = $segments[2]; $ref = [uri]::UnescapeDataString($segments[3])
+                $o = $Tenant.Live["$type|$key"] | ConvertFrom-Json -AsHashtable
+                $o[$prop] = @(@($o[$prop]) | Where-Object { $_ -and $_ -ne $ref })
+                $Tenant.Live["$type|$key"] = $o | ConvertTo-Json -Depth 10 -Compress
+                $r.Status = 204; return $r
+            }
             if ($method -eq 'POST' -and $path.EndsWith('/$ref')) {
                 $key = [uri]::UnescapeDataString($segments[1]); $prop = $segments[2]
                 $ref = ($body | ConvertFrom-Json).'@odata.id'.Split('/')[-1]
@@ -679,6 +686,42 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         $planner.RemoveAdded = $true
         $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
         @($plan.Steps.Requests | Where-Object Method).Count | Should -Be 0
+    }
+
+    It 'keeps an owner it could not read first and leaves the removal to run again' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $backup = Get-TestGroup; $backup.owners = @('fa4efa4e-0000-4000-8000-00000000e061')
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        $live = Get-TestGroup; $live.owners = @('fa4efa4e-0000-4000-8000-00000000e061', 'fa4efa4e-0000-4000-8000-00000000e062')
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object $live
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        $reads = @{ n = 0 }
+        $getLive = [Func[string, string, string]] { param($type, $key) $reads.n++; if ($reads.n -eq 1) { throw 'Emulated read failure.' }; $t.Live["$type|$key"] }.GetNewClosure()
+        $runner = [Maester.Engine.Backup.Restore.MtRestoreRunner]::new($store, $plan, $script:recipes, (New-Sender -Tenant $t), $getLive)
+        $runner.Sleep = [Action[int]] { param($ms) }
+        $runner.VerifySeconds = 0
+        $result = $runner.Run()
+        @($t.Sent | Where-Object { $_ -like 'DELETE *' }).Count | Should -Be 0
+        $result.Status | Should -Be 'failed'
+    }
+
+    It 'compares -Map keys without case after the plan is saved and loaded' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $a = 'fa4efa4e-0000-4000-8000-00000000e07a'; $b = 'fa4efa4e-0000-4000-8000-00000000e07b'; $c = 'fa4efa4e-0000-4000-8000-00000000e07c'
+        $backup = Get-TestGroup; $backup.owners = @($a)
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        $live = Get-TestGroup; $live.owners = @($b, $c)
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object $live
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.Map[$a.ToUpperInvariant()] = $b
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        $loaded = [Maester.Engine.Backup.Restore.MtRestorePlan]::FromJson($plan.ToJson())
+        $result = Invoke-TestRun -Store $store -Plan $loaded -Tenant $t
+        @($t.Sent | Where-Object { $_ -like "DELETE */owners/$c/*" }).Count | Should -Be 1
+        $result.Status | Should -Be 'succeeded'
     }
 
     It 'keeps a member that an earlier restore recreated with a new id' {
