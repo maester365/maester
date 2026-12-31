@@ -129,6 +129,7 @@
         $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snapshot, $recipes, $live.LiveSource)
         $planner.IncludeDependencies = $IncludeDependencies.IsPresent
         $planner.RemoveAdded = $RemoveAdded.IsPresent
+        if ($RemoveAdded) { $planner.CallerId = Get-MtRestoreCallerId -Context $context }
         $planner.AppOnly = (Test-MtGraphAppOnlyContext -Context $context)
         $planner.MaesterVersion = [string]$ExecutionContext.SessionState.Module.Version
         if ($Map) { foreach ($k in $Map.Keys) { $planner.Map[[string]$k] = [string]$Map[$k] } }

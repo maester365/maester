@@ -540,6 +540,7 @@ Describe 'MtRestoreRunner with a plan that was changed' {
             $source.ListLive = [Func[string, string[]]] { param($type) $liveJson }.GetNewClosure()
             $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snap, $script:recipes, $source)
             $planner.RemoveAdded = $true
+            $planner.CallerId = 'fa4efa4e-0000-4000-8000-0000000000ff'
             $plan = $planner.Plan(@(New-Target -Type $ras -Key ''))
             @($plan.Steps | Where-Object Action -EQ 'remove').Count | Should -Be $case.Removes -Because "the type's read was $($case.Status)"
             if ($case.Status -eq 'partial') {
@@ -569,6 +570,60 @@ Describe 'MtRestoreRunner with a plan that was changed' {
                 $t.Sent | Should -BeNullOrEmpty
             }
         }
+    }
+
+    It 'keeps the access of the identity running the restore and the last Global Administrator' {
+        $ras = 'entra/role-assignment-schedule'; $ga = '62e90394-69f5-4237-9190-012177145e10'
+        $kept = @{ id = 'fa4efa4ee1a001-1'; principalId = 'fa4efa4e-0000-4000-8000-00000000a001'; roleDefinitionId = 'fa4efa4e-0000-4000-8000-0000000000e1'; directoryScopeId = '/'; memberType = 'Direct'; assignmentType = 'Assigned' }
+        $mine = @{ id = 'fa4efa4ee1a002-1'; principalId = 'fa4efa4e-0000-4000-8000-00000000a002'; roleDefinitionId = 'fa4efa4e-0000-4000-8000-0000000000e1'; directoryScopeId = '/'; memberType = 'Direct'; assignmentType = 'Assigned' }
+        $ga1 = @{ id = 'fa4efa4ee9a003-1'; principalId = 'fa4efa4e-0000-4000-8000-00000000a003'; roleDefinitionId = $ga; directoryScopeId = '/'; memberType = 'Direct'; assignmentType = 'Assigned' }
+        $ga2 = @{ id = 'fa4efa4ee9a004-1'; principalId = 'fa4efa4e-0000-4000-8000-00000000a004'; roleDefinitionId = $ga; directoryScopeId = '/'; memberType = 'Direct'; assignmentType = 'Assigned' }
+        $store = New-TestStore; $t = New-FakeTenant
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $ras; Key = $kept.id; Name = $kept.id; Object = $kept })
+        foreach ($o in $kept, $mine, $ga1, $ga2) { Set-Live -Tenant $t -Type $ras -Key $o.id -Object $o }
+        $list = [Func[string, string[]]] { param($type) [string[]]@($t.Live.Keys | Where-Object { $_ -like "$type|*" } | ForEach-Object { $t.Live[$_] }) }.GetNewClosure()
+        $source = New-LiveSource -Tenant $t
+        $source.ListLive = $list
+        $planner = [Maester.Engine.Backup.Restore.MtRestorePlanner]::new($store, $snap, $script:recipes, $source)
+        $planner.RemoveAdded = $true
+
+        # Who is signed in is not known: nothing is removed.
+        $plan = $planner.Plan(@(New-Target -Type $ras -Key ''))
+        @($plan.Steps | Where-Object Action -EQ 'remove').Count | Should -Be 0
+        (@($plan.Steps | Where-Object Action -EQ 'blocked').Reason -join ' ') | Should -Match 'could not tell which identity'
+
+        # Signed in as the principal of one added assignment: that one is kept, and of two added Global Administrators
+        # one is kept.
+        $planner.CallerId = $mine.principalId
+        $plan = $planner.Plan(@(New-Target -Type $ras -Key ''))
+        @($plan.Steps | Where-Object Action -EQ 'remove').Key | Should -Be @($ga1.id)
+        ($plan.Steps | Where-Object Key -EQ $mine.id).Reason | Should -Match 'signed in as'
+        ($plan.Steps | Where-Object Key -EQ $ga2.id).Reason | Should -Match 'no permanent Global Administrator'
+
+        # The run checks again: someone removed the other Global Administrator after the plan was made.
+        $t.Live.Remove("$ras|$($ga2.id)")
+        $getLive = [Func[string, string, string]] { param($type, $key) $t.Live["$type|$key"] }.GetNewClosure()
+        $runner = [Maester.Engine.Backup.Restore.MtRestoreRunner]::new($store, $plan, $script:recipes, (New-Sender -Tenant $t), $getLive)
+        $runner.Sleep = [Action[int]] { param($ms) }
+        $runner.VerifySeconds = 0
+        $runner.ListLive = $list
+        $runner.CallerId = $mine.principalId
+        $result = $runner.Run()
+        ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'no permanent Global Administrator'
+        @($t.Sent | Where-Object { $_ -like 'DELETE *' }).Count | Should -Be 0
+
+        # A plan edited to remove the runner's own assignment is refused when it runs.
+        Set-Live -Tenant $t -Type $ras -Key $ga2.id -Object $ga2
+        $fresh = $planner.Plan(@(New-Target -Type $ras -Key ''))
+        $tampered = [Maester.Engine.Backup.Restore.MtRestorePlan]::FromJson($fresh.ToJson().Replace($ga1.id, $mine.id))
+        $runner = [Maester.Engine.Backup.Restore.MtRestoreRunner]::new($store, $tampered, $script:recipes, (New-Sender -Tenant $t), $getLive)
+        $runner.Sleep = [Action[int]] { param($ms) }
+        $runner.VerifySeconds = 0
+        $runner.ListLive = $list
+        $runner.CallerId = $mine.principalId
+        $result = $runner.Run()
+        ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'signed in as'
+        @($t.Sent | Where-Object { $_ -like 'DELETE *' }).Count | Should -Be 0
     }
 
     It 'refuses to remove a member the backup lists, even from a plan made with -RemoveAdded' {

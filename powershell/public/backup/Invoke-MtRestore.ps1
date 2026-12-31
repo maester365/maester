@@ -103,6 +103,12 @@
 
             $runner = [Maester.Engine.Backup.Restore.MtRestoreRunner]::new($store, $plan, $recipes, $send, $live.GetLive)
             $runner.VerifySeconds = $VerifySeconds
+            if ($plan.RemoveAdded) {
+                # Removals check again, on the tenant as it is now, that they keep the runner's own access and the last
+                # of what a recipe says the tenant must keep.
+                $runner.ListLive = $live.ListLive
+                $runner.CallerId = Get-MtRestoreCallerId -Context $context
+            }
             if ($StepId) { $runner.StepIds = [string[]]$StepId }
             $stepsById = @{}
             foreach ($s in $plan.Steps) { $stepsById[$s.Id] = $s }

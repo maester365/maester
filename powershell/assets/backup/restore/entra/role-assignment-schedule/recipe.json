@@ -15,8 +15,12 @@
     { "property": "scheduleInfo.expiration.type", "value": "\"afterDuration\"", "reason": "The assignment ends after a set time, and the restore only makes permanent assignments. Assign it again in Privileged Identity Management with its duration." }
   ],
   "remove": {
-    "path": "/roleManagement/directory/roleAssignments/{id}"
+    "path": "/roleManagement/directory/roleAssignments/{id}",
+    "keepCaller": "principalId",
+    "keepLast": [
+      { "label": "Global Administrator", "where": { "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10", "directoryScopeId": "/" } }
+    ]
   },
   "risk": "high",
-  "notes": "Permanent, direct directory role assignments. A missing one is assigned again (POST roleAssignments), which gives it back the same id, so nothing that names it changes. A role assignment cannot be changed, only removed and made again, so an assignment that is in the tenant with other values is blocked. Assignments that come from a group, PIM activations and time-bound assignments are left alone. Restoring the whole type (no -Key) with -RemoveAdded also removes permanent, direct assignments made after the backup, such as someone giving themselves a role; review those steps before running the plan. The principal must exist: restore a deleted user, group or service principal first. Eligible assignments (entra/role-eligibility-schedule) are not restored yet."
+  "notes": "Permanent, direct directory role assignments. A missing one is assigned again (POST roleAssignments), which gives it back the same id, so nothing that names it changes. A role assignment cannot be changed, only removed and made again, so an assignment that is in the tenant with other values is blocked. Assignments that come from a group, PIM activations and time-bound assignments are left alone. Restoring the whole type (no -Key) with -RemoveAdded also removes permanent, direct assignments made after the backup, such as someone giving themselves a role; review those steps before running the plan. The identity running the restore never loses its own assignments, and the last permanent, direct Global Administrator assignment is kept. The principal must exist: restore a deleted user, group or service principal first. Eligible assignments (entra/role-eligibility-schedule) are not restored yet."
 }

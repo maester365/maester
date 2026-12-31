@@ -7,8 +7,8 @@
     .DESCRIPTION
     The engine never calls Graph itself. It is given functions: read a live object (Read-MtRestoreLiveObject), read a
     soft-deleted one (Read-MtRestoreDeletedObject), find live objects by name and list every live object of a type. Each read is uncached. Returns an
-    object with LiveSource (MtRestoreLiveSource, for MtRestorePlanner) and GetLive (the function MtRestoreRunner reads
-    back with).
+    object with LiveSource (MtRestoreLiveSource, for MtRestorePlanner), GetLive (the function MtRestoreRunner reads
+    back with) and ListLive (the list MtRestoreRunner checks removals against).
 
     .EXAMPLE
     $live = Get-MtRestoreLiveSource -Recipes (Get-MtRestoreRecipe)
@@ -85,5 +85,5 @@
     $source.GetDeleted = $getDeleted
     $source.FindByName = $findByName
     $source.ListLive = $listLive
-    [pscustomobject]@{ LiveSource = $source; GetLive = $getLive }
+    [pscustomobject]@{ LiveSource = $source; GetLive = $getLive; ListLive = $listLive }
 }

@@ -175,6 +175,10 @@ namespace Maester.Engine.Backup.Restore
             return MtRestoreLineage.Follow(Lineage, key);
         }
 
+        /// <summary>The object id of the user or service principal the restore runs as: removals that a recipe marks
+        /// <c>remove.keepCaller</c> never take its own access away.</summary>
+        public string CallerId { get; set; }
+
         private static string IndexKey(string type, string key) => (type ?? string.Empty) + "|" + (key ?? string.Empty);
 
         private string LiveKeyOf(string type, string key)
@@ -429,21 +433,34 @@ namespace Maester.Engine.Backup.Restore
                 Add(guard);
                 return;
             }
+            var all = new List<(string Key, JsonObject Live)>();
             foreach (string json in _live.ListLive(type) ?? Array.Empty<string>())
             {
                 if (!(JsonNode.Parse(json) is JsonObject live) || !(live["id"] is JsonValue idv) || !idv.TryGetValue(out string key) || string.IsNullOrEmpty(key)) continue;
+                all.Add((key, live));
+            }
+            var removing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, live) in all.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            {
                 if (known.Contains(key) || _visited.ContainsKey(IndexKey(type, key))) continue;
                 // An object the recipe does not restore (a role assignment that comes from a group) is not removed either.
                 if (BlockedBy(recipe, live) != null) continue;
                 string name = live["displayName"] is JsonValue nv && nv.TryGetValue(out string n) ? n : key;
                 var step = NewStep(type, key, name, MtRestoreAction.Remove, "In the tenant but not in the backup, so it was added after the backup: removed (-RemoveAdded).");
-                if (!IsSafeRef(key))
+                string kept = KeptFromRemoval(recipe, key, live, all, removing, CallerId);
+                if (kept != null)
+                {
+                    step.Action = MtRestoreAction.Blocked;
+                    step.Reason = kept;
+                }
+                else if (!IsSafeRef(key))
                 {
                     step.Action = MtRestoreAction.Blocked;
                     step.Reason = "In the tenant but not in the backup, but its key is not one the restore sends; remove it yourself if it should go.";
                 }
                 else
                 {
+                    removing.Add(key);
                     step.Requests = new[] { new MtRestoreRequest { Method = "DELETE", Path = recipe.Remove.Path.Replace("{id}", Uri.EscapeDataString(key), StringComparison.Ordinal) } };
                     step.Warnings = new[] { "Removes access or configuration that exists in the tenant now. Check it is not something added on purpose since the backup." };
                 }
@@ -453,7 +470,37 @@ namespace Maester.Engine.Backup.Restore
             }
         }
 
-        private static string BlockedBy(MtRestoreRecipe recipe, JsonNode node)
+        /// <summary>Why an object added since the backup is kept, or null: it grants the identity the restore runs as
+        /// (recipe <c>remove.keepCaller</c>), or removing it would leave none of a kind the tenant must keep
+        /// (<c>remove.keepLast</c>). <paramref name="removing"/> holds what is already being removed; objects the recipe
+        /// blocks (temporary or inherited) do not count as ones that stay.</summary>
+        internal static string KeptFromRemoval(MtRestoreRecipe recipe, string key, JsonObject live, IEnumerable<(string Key, JsonObject Live)> all,
+            ICollection<string> removing, string callerId)
+        {
+            var remove = recipe.Remove;
+            if (remove == null) return null;
+            if (!string.IsNullOrEmpty(remove.KeepCaller))
+            {
+                if (string.IsNullOrEmpty(callerId))
+                {
+                    return "Kept: Maester could not tell which identity it is signed in as, so it does not remove " + remove.KeepCaller + " access that may be its own. Remove it yourself if it should go.";
+                }
+                if (live[remove.KeepCaller] is JsonValue pv && pv.TryGetValue(out string principal) && string.Equals(principal, callerId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Kept: it grants the identity Maester is signed in as, and removing it could lock the restore out. Remove it yourself, signed in as someone else, if it should go.";
+                }
+            }
+            foreach (var k in remove.KeepLast ?? new List<MtRestoreKeepLast>())
+            {
+                if (!k.Matches(live)) continue;
+                bool another = all.Any(o => !string.Equals(o.Key, key, StringComparison.OrdinalIgnoreCase) && !removing.Contains(o.Key) &&
+                    k.Matches(o.Live) && BlockedBy(recipe, o.Live) == null);
+                if (!another) return "Kept: removing it would leave no permanent " + k.Label + " in the tenant. Remove it yourself once another is assigned, if it should go.";
+            }
+            return null;
+        }
+
+        internal static string BlockedBy(MtRestoreRecipe recipe, JsonNode node)
         {
             if (!(node is JsonObject o)) return null;
             foreach (var b in recipe.BlockWhen)

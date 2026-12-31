@@ -83,6 +83,15 @@ The plan puts back permanent, direct role assignments that were removed and remo
 Assignments that come from a group, PIM activations and time-bound assignments are left alone. Read the `remove`
 steps before you run the plan: an assignment made on purpose after the backup is removed too.
 
+Two assignments are never removed, so a restore cannot lock anyone out:
+
+- **Your own.** An assignment to the user you are signed in as, or to the app for an app-only connection, is kept.
+  Sign in as someone else to remove it. If Maester cannot read who is signed in, it removes no assignments.
+- **The last Global Administrator.** When every permanent, direct Global Administrator assignment was added since the
+  backup, one is kept. Assignments from a group or a PIM activation do not count, because they can end on their own.
+
+Both are checked again when the plan runs, on the tenant as it is then.
+
 Nothing is removed when the snapshot did not read the whole type (the backup skipped it, failed or read part of it),
 because then everything in the tenant would look added. The plan shows a blocked step instead: back up the type again
 and plan from that snapshot. When you run a plan, Maester checks again that each removal is of an object the backup
@@ -136,7 +145,7 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `type`, `apiVersion` | The catalogue type, and the Graph version the writes use. |
 | `listPath`, `itemPath` | Where a create is posted, and the path of one object (`{id}` is its key). |
 | `createPath` | Where a create is posted when it is not `listPath`: a role assignment schedule is read from `roleAssignmentSchedules` and made at `roleAssignments`. |
-| `remove` | `path`, with `{id}`, that removes an object the tenant has and the backup does not, when a whole type is planned with `-RemoveAdded`. Leave it out for types that are never removed. |
+| `remove` | `path`, with `{id}`, that removes an object the tenant has and the backup does not, when a whole type is planned with `-RemoveAdded`. Leave it out for types that are never removed. `keepCaller` names the property that holds who the object grants (a role assignment's `principalId`): an object for the identity running the restore is kept. `keepLast` lists kinds of object the tenant always keeps one of, each a `label` and a `where` of property values, such as `{ "label": "Global Administrator", "where": { "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10", "directoryScopeId": "/" } }`. |
 | `singleton` | One object per tenant, updated at `itemPath`. |
 | `updateMethod` | `PATCH` (the default) sends only what differs; `PUT` sends the whole object, for APIs that replace it on update (settings catalog policies, the admin consent request policy). |
 | `operations` | Which of `update`, `undelete` and `create` the type supports, in the order they are tried. |

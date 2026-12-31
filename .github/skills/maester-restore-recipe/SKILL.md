@@ -89,7 +89,7 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | --- | --- |
 | `apiVersion`, `listPath`, `itemPath` | Where Graph takes a create (POST) and one object (`{id}`). Prefer v1.0 when the write exists there. |
 | `createPath` | Only when the create goes somewhere else than `listPath` (role assignment schedules are made at `/roleManagement/directory/roleAssignments`). |
-| `remove` | `{ "path": ".../{id}" }` when objects added after the backup should be removed by a whole-type plan with `-RemoveAdded`. Only for types where an added object is a risk, such as role assignments; add an R14 scenario. |
+| `remove` | `{ "path": ".../{id}" }` when objects added after the backup should be removed by a whole-type plan with `-RemoveAdded`. Only for types where an added object is a risk, such as role assignments; add an R14 scenario. Add `keepCaller` (the property naming who the object grants access to) and `keepLast` (kinds the tenant must keep one of: `label` and `where`) for anything that grants admin access, so a restore cannot lock out its runner or the tenant. |
 | `operations` | `update` always; `create` when the type can be created; `undelete` when Graph keeps deleted objects (recycle bin). Order = what is tried first. A `singleton` (one object per tenant) is only updated. |
 | `permissions` | The least-privileged write permissions on the create and update pages. |
 | `readOnly` | Every property Graph sets itself or refuses in a PATCH. A 400 naming a property during the eval means it belongs here. |
