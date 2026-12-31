@@ -28,8 +28,8 @@ types people restore most, Maester also ships tested restore recipes that need n
 :::
 
 :::note[Preview]
-Maester Backup is new and only in the [preview](../preview.md). The commands and the store format may still change
-before it reaches a stable release.
+Maester Backup is new in Maester 3.1 and is a preview. The commands and the store format may still change. Please try
+it, especially on large tenants, and [tell us what breaks](https://github.com/maester365/maester/issues).
 :::
 
 ## What it is, and what it isn't

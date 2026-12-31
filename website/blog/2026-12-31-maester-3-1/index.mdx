@@ -1,0 +1,251 @@
+---
+title: "Maester 3.1: an insurance policy for your tenant"
+description: Maester 3.1 introduces Maester Backup, an offline copy of your Microsoft 365 tenant that helps you spot suspicious changes and recover when the worst happens, and one of the most comprehensive sets of Active Directory security checks you can get, free or paid.
+slug: maester-3-1
+authors: [merill]
+tags: [maester, release, backup, active-directory]
+card_headline: "Maester *3.1*"
+card_label: Release
+date: 2026-12-31
+---
+
+import backupConsole from "./img/backup-console.mp4";
+import backupConsolePoster from "./img/backup-console-poster.jpg";
+
+Maester 3.1 is here, and it brings two things I've wanted in Maester for a very long time: a backup of your
+tenant, and Active Directory checks that go deeper than ever.
+
+{/* excerpt */}
+
+```powershell
+Update-Module Maester
+```
+
+## 💾 Maester Backup: your tenant's insurance policy
+
+This year, attacks on Microsoft 365 changed. Threat actors now point agentic AI frameworks like ARTEX at Entra
+tenants. Microsoft has seen them try to sign in to more than 2,250 tenants, add credentials to applications, and
+in one case have an application assign itself Global Administrator, in less than three hours from first contact
+([Microsoft Threat Intelligence](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/)).
+
+Agents like these don't get tired, and they make changes faster than any of us can review them. So we built
+**Maester Backup**, to help you do two things:
+
+- 🚨 **Recover when the inevitable happens.** See exactly what was changed, and put your tenant back.
+- 🔍 **Watch for suspicious changes.** Every backup is a record of how your tenant was configured, so a change
+  nobody asked for stands out.
+
+```powershell
+Backup-MtTenant
+```
+
+Each run of `Backup-MtTenant` takes a snapshot of your tenant's configuration and saves it as plain JSON, in a
+folder you own. Nothing is stored twice, so you can run it every day.
+
+That means you now have **an offline copy of your tenant**. And with the new interactive console, you can browse
+it right from your terminal: every product, every policy, every version, what changed between any two backups, and
+a search across all of it.
+
+<video src={backupConsole} poster={backupConsolePoster} autoPlay loop muted playsInline controls width="100%" style={{ borderRadius: 12, marginBottom: "1.5rem" }} />
+
+```powershell
+Show-MtBackup
+```
+
+### From Entra Exporter to Maester Backup
+
+This idea isn't new for me. When I was at Microsoft, I started Entra Exporter to export an Entra tenant's
+configuration as JSON. Since I left Microsoft it has been archived, and Maester Backup is where that work carries
+on, now far beyond Entra.
+
+Maester Backup backs up **371 kinds of settings** across Entra, Intune, Exchange, Purview, Teams, SharePoint, Defender,
+Azure, Power Platform and more. We believe it's the most comprehensive set of Microsoft 365 configuration you can
+back up with any tool today. And because Maester has Packs, we plan to open it up, so the community can add open
+source backup and restore for other products and services too.
+
+We think backup should be available to everyone, and it shouldn't cost an arm and a leg, especially now.
+
+### Putting it back
+
+Restore has always been the hard part of configuration backup, and we don't have restore code for everything yet.
+Here's where we are:
+
+- ✅ **Tested restore recipes for 83 kinds of settings**, across Entra, Intune, Exchange, Purview, Teams and
+  SharePoint. You name what to put back, Maester shows you a plan, and only after you've reviewed it does it change
+  exactly what's different, and nothing else.
+- 🤖 **Much of the rest, with your AI agent.** For other settings in your backup that Microsoft lets you write
+  back, Maester comes with skills for your favourite AI agent. It reads the backup, works out what changed, and
+  writes a script that puts back only that, for you to check before it runs.
+
+See [what can be restored](/docs/backup/restore-coverage) today.
+
+### More than a backup
+
+A daily history of your tenant opens doors that a single snapshot never could. With it, we can write new kinds of
+tests that look for patterns and at how your tenant behaves over time, not just how it looks today.
+
+### It's a preview, and we need your help
+
+Maester Backup is a preview in 3.1. We need people to run it, especially on big tenants, and tell us what breaks,
+so we can make it reliable for everyone. And we need help to close the gap on restore: every recipe you share works
+for everyone. [Help us restore more](/docs/backup/restore-coverage#help-us-restore-more).
+
+Get started with [Maester Backup](/docs/backup).
+
+## 🏰 Active Directory, like never before
+
+With 3.1, Maester has one of the most comprehensive sets of Active Directory security checks you can get, free or
+paid: **442 checks** for your on-premises directory.
+
+- 🆕 **189 checks in the new Active Directory Security pack** by [**Mark Renoden**](https://github.com/MrR1974):
+  accounts and passwords, Kerberos and delegation, privileged access, permissions, certificate services (ESC1 to
+  ESC16), Group Policy, domain controller hardening, trusts, change detection and hybrid identity. Each result tells
+  you what was found, why it matters and how to fix it.
+- 🏗️ **253 built-in Active Directory tests** from [**Mike Soule**](https://github.com/soulemike), who has built and
+  led Maester's Active Directory suite from the very start.
+
+A huge thank you to Mark and Mike. The pack ships with Maester and runs as soon as you connect to Active Directory.
+Nothing to install.
+
+```powershell
+Connect-Maester -Service ActiveDirectory
+Invoke-Maester
+```
+
+The Active Directory Security pack is a preview too. We'd love more of you to run it, share your feedback and help
+us make these the best checks there are, and free, to help humans and AI agents keep their directories secure.
+Read the [Active Directory Security pack guide](/docs/packs/ad-security).
+
+## 🧪 More than a thousand tests
+
+Maester 3.1 ships with **1,015 built-in tests**. That's 101 new tests in a single month.
+
+- 📘 **CIS Microsoft 365 Foundations Benchmark v8.0.0.** CIS released v8 on 18 December, and Maester already
+  follows it, with 13 new tests and every check and guide updated to the new wording.
+- 🐙 **CIS GitHub Benchmark v1.2.0**, with 14 more checks for your branches and your organisation.
+- 🇺🇸 **CISA's new Security Suite baseline**, plus new CISA checks for Entra, Exchange, Teams, Power Platform and
+  Power BI.
+- 🛡️ **58 new Maester checks**, including ones that catch what ARTEX-style attacks go after: Tier 0 escalation
+  through groups, Entra ID Protection risk for users, apps and AI agents, Hard Deletion Protection, hidden
+  Conditional Access time conditions and policies that turn off continuous access evaluation. Plus Microsoft
+  Sentinel, Defender XDR and Entra External ID.
+- 🎯 **Microsoft Secure Score.** When a Maester test checks exactly what a Secure Score improvement action checks,
+  it now says so, so one fix shows up in both places.
+
+Browse every one of them in the [test catalog](/docs/tests).
+
+## 🔌 Fewer modules to install (preview)
+
+With `Connect-Maester -UseRest`, Maester signs in to Exchange Online, Security & Compliance, Teams and SharePoint
+itself, and runs every one of their checks without their PowerShell modules. Please try it and tell us how it goes.
+
+## 🔒 Security fixes
+
+Maester 3.1 fixes two security issues that [**Julien Ly**](https://github.com/julien-ly) reported to us privately.
+Thank you, Julien, for reporting them responsibly.
+
+- **Moderate:** a report made with `-RedactUserIdentity` could still show some user names and sign-in addresses.
+- **Low:** the security scan of a Maester Pack could rate some commands that change your tenant as low risk.
+
+Both affect every version before 3.1.0, so please update. We'll publish the advisories with the details once
+3.1.0 is on the PowerShell Gallery.
+
+## ✨ And so much more
+
+- ⏯️ **Pick up where you left off.** Start a long run with `-CheckpointPath`, and if it stops halfway, run the same
+  command again and Maester [carries on from where it stopped](/docs/configuration/continue-a-run).
+- 📡 **Follow a run live** with `-OnEvent`, and send every step to your own dashboard or app.
+- 📦 **Install a pack by its code**, with `Install-MtPack <CODE>`.
+- 🔁 **Smarter comparisons.** `Compare-MtTestResult` now tells you when a test's settings changed, even if its
+  result didn't.
+- 🐛 **More than a hundred fixes**, many of them from you, that make the results you already rely on more accurate.
+
+Updating from 3.0? A few test IDs and parameter names changed. The
+[release notes](https://github.com/maester365/maester/releases/tag/3.1.0) have the details, and the old names keep
+working wherever they can.
+
+## 🙏 Thank you
+
+Maester 3.1 is the community's release, and I want to call out a few of the people behind it:
+
+- [**Julien Ly**](https://github.com/julien-ly) sent more than 50 pull requests this month, fixes and new checks from
+  Conditional Access to CISA, and made Maester more accurate with every one.
+- [**Jeremy Finney**](https://github.com/JeremyFinney-lgtm) moved our CISA checks to the new Security Suite
+  baseline and found new ways attackers can climb to Tier 0.
+- [**Darius Frank**](https://github.com/Dfrank77) mapped our tests to Microsoft Secure Score and made MT.1036 catch
+  the exclusions nobody checks.
+- [**Ismael Casagrande**](https://github.com/igcasagra), [**Erik Oppedijk**](https://github.com/Oppedijk) and
+  [**Nathan McNulty**](https://github.com/nathanmcnulty) added new checks and made Maester faster and friendlier.
+- [**Mike Soule**](https://github.com/soulemike) keeps the Active Directory suite sharp, and
+  [**Mark Renoden**](https://github.com/MrR1974) gave it a whole new pack.
+- [**Travis McDade**](https://github.com/thetechgy) wrote the new CIS GitHub checks, and
+  [**Roy Klooster**](https://github.com/royklo) brought us CIS v8.
+
+And a warm welcome to everyone who contributed for the first time. ❤️
+
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
+    {[
+        { username: 'julien-ly', name: 'Julien Ly' },
+        { username: 'JeremyFinney-lgtm', name: 'Jeremy Finney' },
+        { username: 'Dfrank77', name: 'Darius Frank' },
+        { username: 'igcasagra', name: 'Ismael Casagrande' },
+        { username: 'soulemike', name: 'Mike Soule' },
+        { username: 'nathanmcnulty', name: 'Nathan McNulty' },
+        { username: 'FiraSenax', name: 'Sven Frank' },
+        { username: 'earbona23', name: 'Eduard Arbona' },
+        { username: 'Oppedijk', name: 'Erik Oppedijk' },
+        { username: 'thetechgy', name: 'Travis McDade' },
+        { username: 'MrR1974', name: 'Mark Renoden' },
+        { username: 'royklo', name: 'Roy Klooster' },
+        { username: 'arsalankhan786777', name: 'Arsalan Khan' },
+        { username: 'Motaghi', name: 'Behzad Motaghi' },
+        { username: 'perkolatte', name: 'Ian Isaacson' },
+        { username: 'rolling-code', name: 'Mario Contestabile' },
+        { username: 'agnivesh', name: 'Agnivesh' },
+        { username: 'ramnandankumaryadav7765-dotcom', name: 'Ramnandan Kumar' },
+        { username: 'SamErde', name: 'Sam Erde' },
+        { username: 'jusso-dev', name: 'Justin Middler' },
+        { username: 'Cloud-Architekt', name: 'Thomas Naunheim' },
+        { username: 'Mynster9361', name: 'Morten' },
+        { username: 'bastienperez', name: 'Bastien Perez' },
+        { username: 'ryandunton', name: 'ryandunton' },
+        { username: 'rbrayb', name: 'rbrayb' },
+        { username: 'philogical', name: 'Phillip Liesenfeld' },
+        { username: 'nohwnd', name: 'Jakub Jareš' },
+        { username: 'mohdabdulhameed542', name: 'mohdabdulhameed542' },
+        { username: 'eminorm', name: 'Emil Norman' },
+        { username: 'diecknet', name: 'Andreas Dieckmann' },
+        { username: 'ashc136', name: 'ashc136' },
+        { username: 'SeerStaffing', name: 'Joshua Army' },
+        { username: 'Salehin-Sammo', name: 'Nazmus Salehin Sammo' },
+        { username: 'NginxL', name: 'NginxL' },
+        { username: 'Goldloli', name: '小卡塔克' },
+        { username: 'GTosetti', name: 'Guillermo Tosetti' },
+        { username: 'PTMohr', name: 'Pascal-Tobias Mohr' },
+    ].map(contributor => (
+        <div key={contributor.username} style={{ margin: '10px', textAlign: 'center' }}>
+            <a href={`https://github.com/${contributor.username}`} target="_blank" rel="noopener noreferrer">
+                <img src={`https://github.com/${contributor.username}.png`} width="60px" style={{ borderRadius: '50%' }} alt={contributor.name} />
+                <br />
+                <sub>{contributor.name}</sub>
+            </a>
+        </div>
+    ))}
+</div>
+
+Meet everyone who has built Maester on the [contributors page](/contributors).
+
+## 💖 Thank you to our sponsors
+
+Maester is free, and it always will be. [**Increment**](https://www.increment.inc) and
+[**CyberDrain**](https://cyberdrain.com), the makers of [CIPP](https://cipp.app/), sponsor the time that goes into
+it, and the [Maester Cloud supporters](https://maester.cloud/supporters) and our
+[GitHub sponsors](/sponsor) keep it going. Thank you. ☕
+
+## What's next?
+
+Two releases in, and the pace keeps picking up. Try Maester Backup, take a snapshot of your tenant today, and tell
+us what you'd like it to restore next.
+
+Join us on [Discord](https://discord.maester.dev), write a test, share a restore recipe, or
+[sponsor the people who build Maester](/sponsor). 🙌
