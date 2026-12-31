@@ -256,10 +256,17 @@ namespace Maester.Engine.Backup.Browser
             return s.Length > 300 ? s.Substring(0, 299) + "\u2026" : s;
         }
 
-        // A value inside a single-quoted PowerShell string.
-        private static string Quote(string text)
+        // A value inside a single-quoted PowerShell string. PowerShell also ends such a string at the typographic single
+        // quotes, so each of them is doubled too, and a name from the tenant cannot break out of the command.
+        internal static string Quote(string text)
         {
-            return Clean(text).Replace("'", "''", StringComparison.Ordinal);
+            var sb = new StringBuilder();
+            foreach (char c in Clean(text))
+            {
+                if (c == '\'' || c == '\u2018' || c == '\u2019' || c == '\u201a' || c == '\u201b') sb.Append(c);
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
     }
 }

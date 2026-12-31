@@ -614,3 +614,22 @@ Describe 'MtBackupBrowser restore' {
         $browser.RestorePrompt | Should -Match 'Confirm with me before you delete it'
     }
 }
+
+Describe 'MtRestorePrompt' {
+    It 'keeps a key from the tenant inside its PowerShell string, whatever quotes it holds' {
+        $root = Join-Path -Path $TestDrive -ChildPath 'prompt-store'
+        $store = [Maester.Engine.Backup.MtBackupStore]::Open((New-Item -ItemType Directory -Force -Path $root).FullName)
+        $model = [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::new($store, $script:tenant)
+        $key = "x$([char]0x2019); Remove-Item -Recurse ~; $([char]0x2018)'"
+        $item = [Maester.Engine.Backup.Browser.MtBrowserRestoreItem]@{ Type = 'exchange/transport-rule'; Key = $key; Name = 'Rule'; SnapshotId = $script:ids[0] }
+        $prompt = [Maester.Engine.Backup.Browser.MtRestorePrompt]::Build($model, $root, $null, [Maester.Engine.Backup.Browser.MtBrowserRestoreItem[]]@($item), $null)
+        $line = @($prompt -split "`n" | Where-Object { $_ -like 'Get-MtBackupObject*' })[0]
+        $tokens = $null; $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseInput($line, [ref]$tokens, [ref]$errors)
+        $errors.Count | Should -Be 0
+        $command = $ast.EndBlock.Statements[0].PipelineElements[0]
+        $ast.EndBlock.Statements.Count | Should -Be 1
+        $elements = @($command.CommandElements)
+        $elements[$elements.Count - 1].Value | Should -Be $key
+    }
+}
