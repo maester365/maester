@@ -61,6 +61,15 @@ function Find-Missing {
         if (Test-Empty $Listed[$name]) { "$Prefix$name"; continue }
         if ($Single[$name] -is [System.Collections.IDictionary] -and $Listed[$name] -is [System.Collections.IDictionary]) {
             Find-Missing -Listed $Listed[$name] -Single $Single[$name] -Prefix "$Prefix$name."
+        } elseif ($Single[$name] -is [System.Collections.IList] -and $Listed[$name] -is [System.Collections.IList]) {
+            # The entries of a list, by id, or by position for entries without one.
+            for ($i = 0; $i -lt $Single[$name].Count; $i++) {
+                $entry = $Single[$name][$i]
+                if ($entry -isnot [System.Collections.IDictionary]) { continue }
+                $other = if ($entry['id']) { $Listed[$name] | Where-Object { $_ -is [System.Collections.IDictionary] -and $_['id'] -eq $entry['id'] } | Select-Object -First 1 }
+                elseif ($i -lt $Listed[$name].Count) { $Listed[$name][$i] }
+                if ($other -is [System.Collections.IDictionary]) { Find-Missing -Listed $other -Single $entry -Prefix "$Prefix$name[]." }
+            }
         }
     }
 }
@@ -77,14 +86,18 @@ foreach ($entry in $entries) {
     if ($source.select) { $request.Select = [string[]]@($source.select) }
     $query = @{}
     if ($source.expand) { $query['$expand'] = @($source.expand) -join ',' }
-    $listRequest = @{}
+    if ($query.Count) { $request.QueryParameters = $query }
+    $listRequest = $request.Clone()
     if ($source.filter) { $listRequest.Filter = [string]$source.filter }
     if ($source.headers.ConsistencyLevel) { $listRequest.ConsistencyLevel = [string]$source.headers.ConsistencyLevel }
-    if ($query.Count) { $request.QueryParameters = $query }
+    # Graph answers an advanced query on directory objects only with $count=true as well, as in Read-MtBackupType.
+    if ($listRequest.ConsistencyLevel -eq 'eventual') {
+        $listRequest.QueryParameters = $query + @{ '$count' = 'true' }
+    }
 
     $path = ([string]$source.path).Trim('/')
     try {
-        $listed = @(Invoke-MtGraphRequest -RelativeUri $path @request @listRequest -DisablePaging -ErrorAction Stop | Where-Object { $_ } |
+        $listed = @(Invoke-MtGraphRequest -RelativeUri $path @listRequest -DisablePaging -ErrorAction Stop | Where-Object { $_ } |
                 ForEach-Object { ConvertFrom-Json -InputObject $_ -AsHashtable })
     } catch {
         Write-Verbose "$($entry.type): the list could not be read: $($_.Exception.Message)"
