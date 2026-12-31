@@ -531,6 +531,57 @@ Describe 'Access tokens stay out of errors and reports' {
     }
 }
 
+Describe 'An answer that arrives broken' {
+    BeforeEach {
+        Set-MtServiceToken -Service ExchangeOnline -AccessToken (New-TestToken) -Organization 'contoso.onmicrosoft.com'
+        Mock -ModuleName Maester Start-Sleep { }
+        $script:sent = 0
+    }
+
+    AfterEach {
+        InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
+    }
+
+    It 'reads again when the answer <Name>' -ForEach @(
+        @{ Name = 'cannot be decompressed'; Failure = [System.IO.InvalidDataException]::new('The archive entry was compressed using an unsupported compression method.') }
+        @{ Name = 'is cut off'; Failure = [System.Net.Http.HttpIOException]::new('ResponseEnded', 'The response ended prematurely.') }
+        @{ Name = 'never starts'; Failure = [System.Net.Http.HttpRequestException]::new('An error occurred while sending the request.', [System.Net.Http.HttpIOException]::new('ResponseEnded', 'The response ended prematurely.')) }
+    ) {
+        $script:failure = $Failure
+        Mock -ModuleName Maester Invoke-WebRequest {
+            $script:sent++
+            if ($script:sent -eq 1) { throw $script:failure }
+            [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = '{"value":[{"Name":"contoso.example"}]}' }
+        }
+        (Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-AcceptedDomain).Name | Should -Be 'contoso.example'
+        $script:sent | Should -Be 2
+    }
+
+    It 'gives up after four attempts, with the reason' {
+        Mock -ModuleName Maester Invoke-WebRequest { $script:sent++; throw [System.IO.InvalidDataException]::new('unsupported compression method') }
+        { Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-AcceptedDomain } | Should -Throw '*Get-AcceptedDomain*unsupported compression method*'
+        $script:sent | Should -Be 4
+    }
+
+    It 'does not read again when <Name>' -ForEach @(
+        @{ Name = 'the host cannot be reached'; Failure = [System.Net.Http.HttpRequestException]::new('Connection refused', [System.Net.Sockets.SocketException]::new(111)) }
+        @{ Name = 'the request timed out'; Failure = [System.Threading.Tasks.TaskCanceledException]::new('Timeout', [System.IO.IOException]::new('Operation canceled')) }
+    ) {
+        $script:failure = $Failure
+        Mock -ModuleName Maester Invoke-WebRequest { $script:sent++; throw $script:failure }
+        { Invoke-MtServiceCommand -Service ExchangeOnline -Command Get-AcceptedDomain } | Should -Throw
+        $script:sent | Should -Be 1
+    }
+
+    It 'never sends a change twice' {
+        Mock -ModuleName Maester Invoke-WebRequest { $script:sent++; throw [System.IO.InvalidDataException]::new('unsupported compression method') }
+        {
+            InModuleScope Maester { Invoke-MtServiceTransport -Connection $__MtSession.ServiceTokens['ExchangeOnline'] -Command New-TransportRule }
+        } | Should -Throw '*New-TransportRule*'
+        $script:sent | Should -Be 1
+    }
+}
+
 Describe 'Test-MtOrcaMdoAvailable over REST' {
     AfterEach {
         InModuleScope Maester { $__MtSession.ServiceTokens = @{}; $__MtSession.ServiceCache = @{}; $__MtSession.ExoCache = @{} }
