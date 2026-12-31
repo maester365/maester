@@ -88,6 +88,8 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | Field | How to decide |
 | --- | --- |
 | `apiVersion`, `listPath`, `itemPath` | Where Graph takes a create (POST) and one object (`{id}`). Prefer v1.0 when the write exists there. |
+| `createPath` | Only when the create goes somewhere else than `listPath` (role assignment schedules are made at `/roleManagement/directory/roleAssignments`). |
+| `remove` | `{ "path": ".../{id}" }` when objects added after the backup should be removed by a whole-type plan with `-RemoveAdded`. Only for types where an added object is a risk, such as role assignments; add an R14 scenario. |
 | `operations` | `update` always; `create` when the type can be created; `undelete` when Graph keeps deleted objects (recycle bin). Order = what is tried first. A `singleton` (one object per tenant) is only updated. |
 | `permissions` | The least-privileged write permissions on the create and update pages. |
 | `readOnly` | Every property Graph sets itself or refuses in a PATCH. A 400 naming a property during the eval means it belongs here. |
@@ -100,7 +102,7 @@ search when you can). Open the closest recipe that ships with Maester as an exam
 | `updateMethod` | `PATCH` (default) when Graph merges an update; `PUT` when the update page says the object is replaced (settings catalog policies). A PUT sends every property except `createOnly` ones not in `alwaysSend`. |
 | `children` | Relationships written one by one (`members`, `owners`): add path and body, remove path. |
 | `collections` | Relationships Graph writes as one whole list (Intune `POST {id}/assign` with `assignments`; scripts use `deviceManagementScriptAssignments`): `property`, `path` with `{id}`, `method`, `bodyProperty`, and `createInBody` when the create POST must hold the list. Put the list items' `id`, `source`, `sourceId` and `intent` in `readOnly` and the list in `unorderedArrays`. |
-| `blockWhen` | Values that mean "do not restore here", such as `onPremisesSyncEnabled = true`, with a reason. String values are JSON-encoded: `"\"builtIn\""`. |
+| `blockWhen` | Values that mean "do not restore here", such as `onPremisesSyncEnabled = true`, with a reason. String values are JSON-encoded: `"\"builtIn\""`. The property can be a dotted path (`scheduleInfo.expiration.type`). |
 | `kind`, `endpoint`, `commands` | Exchange Online and Purview types only: `kind: "cmdlet"`, `endpoint` `exchange` or `compliance`, and the `get`/`update`/`create`/`remove` cmdlets. No Graph paths, children, collections or undelete. |
 | `writable` | Cmdlet types: the update cmdlet's parameters (from its Learn page). Only these are compared and written. |
 | `state` | Cmdlet types with an on/off state Set- cannot change (Exchange rules): `property` (State), `enabled`/`disabled` values, `enable`/`disable` cmdlets, `createParameter` (Enabled). Leave the state out of `writable`. A rule's eval sets `parent` to its policy type and uses `"{parent}"` in `create`. |

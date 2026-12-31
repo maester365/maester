@@ -37,6 +37,13 @@ namespace Maester.Engine.Backup.Restore
         public string Reason { get; set; }
     }
 
+    /// <summary>How an object the tenant has and the backup does not is removed (with -RemoveAdded).</summary>
+    public sealed class MtRestoreRemove
+    {
+        /// <summary>The DELETE path, with <c>{id}</c> for the object's key.</summary>
+        public string Path { get; set; }
+    }
+
     /// <summary>How a deleted object of a type is brought back with its original key.</summary>
     public sealed class MtRestoreUndelete
     {
@@ -226,6 +233,21 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>How a deleted object is brought back with its key, or null.</summary>
         public MtRestoreUndelete Undelete { get; set; }
+
+        /// <summary>
+        /// The path a create posts to, when it is not the list path (a role assignment schedule is read from
+        /// /roleManagement/directory/roleAssignmentSchedules and created at /roleManagement/directory/roleAssignments).
+        /// </summary>
+        public string CreatePath { get; set; }
+
+        /// <summary>The path a create is sent to: <see cref="CreatePath"/>, or the list path.</summary>
+        public string CreateTarget => string.IsNullOrEmpty(CreatePath) ? ListPath : CreatePath;
+
+        /// <summary>
+        /// How objects of the type that the tenant has and the backup does not are removed when a whole type is
+        /// restored with -RemoveAdded, or null when they never are.
+        /// </summary>
+        public MtRestoreRemove Remove { get; set; }
 
         /// <summary>Most write requests a second for the type (Conditional Access: 1), or 0 for no limit.</summary>
         public double RateLimitPerSecond { get; set; }
@@ -424,6 +446,15 @@ namespace Maester.Engine.Backup.Restore
             if (Supports("undelete") && (Undelete == null || string.IsNullOrWhiteSpace(Undelete.GetPath) || string.IsNullOrWhiteSpace(Undelete.RestorePath)))
             {
                 throw new FormatException(Type + ": operation undelete needs undelete.getPath and undelete.restorePath.");
+            }
+            if (CreatePath != null && (IsCmdlet || !CreatePath.StartsWith("/", StringComparison.Ordinal) || CreatePath.IndexOf("{", StringComparison.Ordinal) >= 0))
+            {
+                throw new FormatException(Type + ": createPath is for Graph recipes, starts with / and holds no {id}.");
+            }
+            if (Remove != null && (IsCmdlet || Singleton || string.IsNullOrWhiteSpace(Remove.Path) || !Remove.Path.StartsWith("/", StringComparison.Ordinal) ||
+                Remove.Path.IndexOf("{id}", StringComparison.Ordinal) < 0))
+            {
+                throw new FormatException(Type + ": remove is for Graph recipes of a type with many objects, and remove.path starts with / and holds {id}.");
             }
             if (Risk != "low" && Risk != "medium" && Risk != "high") throw new FormatException(Type + ": risk must be low, medium or high.");
             foreach (var d in DependsOn)

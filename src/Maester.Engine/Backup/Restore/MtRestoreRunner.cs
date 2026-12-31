@@ -298,6 +298,8 @@ namespace Maester.Engine.Backup.Restore
                 var response = SendWithRetry(request.Method, path, body);
                 if (!response.Ok)
                 {
+                    // Removing what is already gone leaves the tenant as the plan wants it.
+                    if (step.Action == MtRestoreAction.Remove && response.Status == 404) continue;
                     if (request.ContinueOnError)
                     {
                         if (response.Status == 400 && (response.Body ?? string.Empty).IndexOf("already exist", StringComparison.OrdinalIgnoreCase) >= 0) continue;
@@ -339,6 +341,7 @@ namespace Maester.Engine.Backup.Restore
                 {
                     MtRestoreAction.Create => "Recreated as " + r.LiveKey + " and read back.",
                     MtRestoreAction.Undelete => "Restored from the recycle bin and read back.",
+                    MtRestoreAction.Remove => "Removed and read back: it is no longer in the tenant.",
                     MtRestoreAction.Children => "Related objects written and read back.",
                     _ => "Updated and read back.",
                 };
@@ -364,6 +367,11 @@ namespace Maester.Engine.Backup.Restore
                 if (readError != null)
                 {
                     problem = "Could not read the object back after the write: " + readError;
+                }
+                else if (step.Action == MtRestoreAction.Remove)
+                {
+                    if (live == null) return null;
+                    problem = "Read back after the removal, the object is still in the tenant.";
                 }
                 else if (live == null)
                 {
@@ -436,9 +444,13 @@ namespace Maester.Engine.Backup.Restore
                     }
                     break;
                 case MtRestoreAction.Create:
-                    allowed.Add((recipe.CreateMethod, recipe.ListPath));
+                    allowed.Add((recipe.CreateMethod, recipe.CreateTarget));
                     // A cmdlet create with createParameters sets the rest on the object it just made.
                     if (recipe.IsCmdlet && recipe.CreateParameters.Length > 0 && !recipe.Singleton) allowed.Add((recipe.UpdateMethod, recipe.ItemPath));
+                    break;
+                case MtRestoreAction.Remove:
+                    // A removal is sent only when the plan was made with -RemoveAdded.
+                    if (removeAdded && recipe.Remove != null) allowed.Add(("DELETE", recipe.Remove.Path));
                     break;
                 case MtRestoreAction.Undelete:
                     if (recipe.Undelete != null)

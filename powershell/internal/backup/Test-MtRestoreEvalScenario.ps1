@@ -59,7 +59,7 @@
         $quiet = @{ Confirm = $false; InformationAction = 'SilentlyContinue'; WarningAction = 'SilentlyContinue' }
         $rows = @($scenario.targets | ForEach-Object { New-MtRestorePlan -Path $store -Type $_.type -Key $_.key @quiet 6>$null })
         $results = @()
-        if ($scenario.apply -and @($rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' }).Count) {
+        if ($scenario.apply -and @($rows | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' }).Count) {
             $results = @(Invoke-MtRestore -Path $store -PlanId $rows[0].PlanId -VerifySeconds 1 @quiet 6>$null)
         }
         $writes = @((Get-MtGraphFixtureStatus).Requests | Where-Object IsWrite)

@@ -20,6 +20,8 @@ namespace Maester.Engine.Backup.Restore
         public const string Undelete = "undelete";
         /// <summary>Add or remove related objects (a group's members or owners).</summary>
         public const string Children = "children";
+        /// <summary>Remove an object the tenant has and the backup does not (planned only with -RemoveAdded).</summary>
+        public const string Remove = "remove";
         /// <summary>Cannot be done; <see cref="MtRestoreStep.Reason"/> says why and what would unblock it.</summary>
         public const string Blocked = "blocked";
     }
@@ -90,7 +92,7 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>True when the step sends requests.</summary>
         [JsonIgnore]
-        public bool Writes => Action == MtRestoreAction.Update || Action == MtRestoreAction.Create || Action == MtRestoreAction.Undelete || Action == MtRestoreAction.Children;
+        public bool Writes => Action == MtRestoreAction.Update || Action == MtRestoreAction.Create || Action == MtRestoreAction.Undelete || Action == MtRestoreAction.Children || Action == MtRestoreAction.Remove;
     }
 
     /// <summary>An edge of the plan's dependency graph: <see cref="From"/> names an object of <see cref="To"/>.</summary>

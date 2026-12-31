@@ -1,0 +1,8 @@
+[
+  {
+    "type": "entra/role-assignment-schedule",
+    "key": "fa4efa4ee1a001-1",
+    "action": "create",
+    "status": "failed"
+  }
+]

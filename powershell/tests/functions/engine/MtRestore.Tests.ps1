@@ -487,6 +487,38 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         $check.Invoke($null, @($recipe, $request)) | Should -BeFalse
     }
 
+    It 'refuses to remove a member when the plan was not made with -RemoveAdded' {
+        $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object (Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e001', 'fa4efa4e-0000-4000-8000-00000000e002', 'fa4efa4e-0000-4000-8000-00000000e003'))
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        @($plan.Steps.Requests | Where-Object Method -EQ 'DELETE').Count | Should -Be 1
+        $plan.ToJson() | Should -Match '"removeAdded": true'
+        $tampered = [Maester.Engine.Backup.Restore.MtRestorePlan]::FromJson($plan.ToJson().Replace('"removeAdded": true', '"removeAdded": false'))
+        $tampered.RemoveAdded | Should -BeFalse
+        $result = Invoke-TestRun -Store $store -Plan $tampered -Tenant $t
+        $result.Status | Should -Be 'failed'
+        ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'does not make'
+        $t.Sent | Should -BeNullOrEmpty
+    }
+
+    It 'refuses a remove step whose recipe says nothing about removing' {
+        $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
+        Set-Live -Tenant $t -Type $script:nl -Key $script:nlKey -Object (Get-NamedLocation)
+        $plan = (New-Planner -Store $store -SnapshotId $snap -Tenant $t).Plan(@(New-Target -Type $script:nl -Key $script:nlKey))
+        $plan.RemoveAdded = $true
+        $plan.Steps[0].Action = 'remove'
+        $request = [Maester.Engine.Backup.Restore.MtRestoreRequest]::new()
+        $request.Method = 'DELETE'
+        $request.Path = "/identity/conditionalAccess/namedLocations/$($script:nlKey)"
+        $plan.Steps[0].Requests = [Maester.Engine.Backup.Restore.MtRestoreRequest[]]@($request)
+        $result = Invoke-TestRun -Store $store -Plan $plan -Tenant $t
+        $result.Status | Should -Be 'failed'
+        $result.Steps[0].Message | Should -Match 'does not make'
+        $t.Sent | Should -BeNullOrEmpty
+    }
+
     It 'refuses an id segment that decodes to a dot segment' {
         $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
         Set-Live -Tenant $t -Type $script:ca -Key $script:caKey -Object (Get-CaPolicy -State 'enabled')

@@ -81,7 +81,7 @@
             if ($plan.TenantId -ne [string]$context.TenantId) {
                 throw "Plan $id is for tenant $($plan.TenantId), but you are connected to $($context.TenantId)."
             }
-            $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children' } |
+            $writes = @($plan.Steps | Where-Object { $_.Action -in 'update', 'create', 'undelete', 'children', 'remove' } |
                     Where-Object { -not $StepId -or $StepId -contains $_.Id })
             if ($writes.Count -eq 0) {
                 Write-Information "Plan $id has nothing to write." -InformationAction Continue
