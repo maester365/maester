@@ -542,7 +542,7 @@ namespace Maester.Engine.Backup.Browser
 
         #region Restore dialog rendering
 
-        private struct DialogLine
+        private sealed class DialogLine
         {
             public DialogLine(string text, MtStyle style, int indent = 0) { Text = text; Style = style; Indent = indent; }
             public string Text;
