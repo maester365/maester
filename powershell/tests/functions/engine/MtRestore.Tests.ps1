@@ -189,6 +189,31 @@ Describe 'MtRestoreRecipe' {
         { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","operations":["update"]}') } | Should -Throw
         { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","apiVersion":"beta","listPath":"/x","itemPath":"/x/{id}","operations":["teleport"],"permissions":["X"]}') } | Should -Throw
     }
+
+    It 'credits the author of every shipped recipe, and only by GitHub login' {
+        # maester.dev's contributors page and restore coverage page, and New-MtRestorePlan, name these people.
+        foreach ($recipe in $script:recipes.Values) {
+            $recipe.Credits | Should -Not -BeNullOrEmpty -Because "$($recipe.Type) ships with Maester, so its recipe.json names its author in credits.author"
+            $recipe.Credits.Author | Should -Not -BeNullOrEmpty -Because "$($recipe.Type) needs credits.author"
+        }
+    }
+
+    It 'reads the credits of a recipe, and rejects credits that are not GitHub logins or have no test date' {
+        $base = '{"type":"entra/x","apiVersion":"beta","listPath":"/x","itemPath":"/x/{id}","operations":["update"],"permissions":["X"],"credits":'
+        $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{"author":"octocat","contributors":["hubot"],"testedBy":[{"github":"mona-lisa","date":"2027-01-12","maester":"3.1.0","auth":"AppOnly","evals":["L1","L3"]}],"fixedBy":[{"github":"hubot","issue":12}],"reportedBy":[{"github":"octocat","issue":12}]}}')
+        $recipe.Credits.Author | Should -Be 'octocat'
+        $recipe.Credits.TestedBy[0].Github | Should -Be 'mona-lisa'
+        $recipe.Credits.TestedBy[0].Evals | Should -Be @('L1', 'L3')
+        $recipe.Credits.FixedBy[0].Issue | Should -Be 12
+        # A recipe of your own needs no credits.
+        [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse('{"type":"entra/x","apiVersion":"beta","listPath":"/x","itemPath":"/x/{id}","operations":["update"],"permissions":["X"]}').Credits | Should -BeNullOrEmpty
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{}}') } | Should -Throw '*credits.author*'
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{"author":"<script>"}}') } | Should -Throw '*credits.author*'
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{"author":"octocat","contributors":["-bad"]}}') } | Should -Throw '*not a GitHub login*'
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{"author":"octocat","testedBy":[{"github":"hubot"}]}}') } | Should -Throw '*needs date*'
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{"author":"octocat","testedBy":[{"github":"hubot","date":"12/01/2027"}]}}') } | Should -Throw '*needs date*'
+        { [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse($base + '{"author":"octocat","fixedBy":[{"issue":3}]}}') } | Should -Throw '*fixedBy*'
+    }
 }
 
 Describe 'MtRestorePlanner and MtRestoreRunner' {

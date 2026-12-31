@@ -1,5 +1,6 @@
 {
   "type": "entra/directory-setting",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/settings",
   "itemPath": "/settings/{id}",

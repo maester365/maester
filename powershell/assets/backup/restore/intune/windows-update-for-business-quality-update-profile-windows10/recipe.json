@@ -1,5 +1,6 @@
 {
   "type": "intune/windows-update-for-business-quality-update-profile-windows10",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/deviceManagement/windowsQualityUpdateProfiles",
   "itemPath": "/deviceManagement/windowsQualityUpdateProfiles/{id}",

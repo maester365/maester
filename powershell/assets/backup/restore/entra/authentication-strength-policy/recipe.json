@@ -1,5 +1,6 @@
 {
   "type": "entra/authentication-strength-policy",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-30", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "apiVersion": "beta",
   "listPath": "/policies/authenticationStrengthPolicies",
   "itemPath": "/policies/authenticationStrengthPolicies/{id}",

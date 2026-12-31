@@ -1,5 +1,6 @@
 {
   "type": "entra/named-location-policy",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-28", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "apiVersion": "beta",
   "listPath": "/identity/conditionalAccess/namedLocations",
   "itemPath": "/identity/conditionalAccess/namedLocations/{id}",

@@ -1,5 +1,6 @@
 {
   "type": "entra/cross-tenant-access-policy",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/crossTenantAccessPolicy",
   "itemPath": "/policies/crossTenantAccessPolicy",

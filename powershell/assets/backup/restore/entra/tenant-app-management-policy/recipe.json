@@ -1,5 +1,6 @@
 {
   "type": "entra/tenant-app-management-policy",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/defaultAppManagementPolicy",
   "itemPath": "/policies/defaultAppManagementPolicy",

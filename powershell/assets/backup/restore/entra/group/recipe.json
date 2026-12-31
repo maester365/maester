@@ -1,5 +1,6 @@
 {
   "type": "entra/group",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-28", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "apiVersion": "v1.0",
   "listPath": "/groups",
   "itemPath": "/groups/{id}",

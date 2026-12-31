@@ -1,5 +1,6 @@
 {
   "type": "intune/app-protection-policy-ios",
+  "credits": { "author": "merill", "testedBy": [ {"github": "merill", "date": "2026-12-30", "maester": "3.0.0", "auth": "AppOnly"} ] },
   "apiVersion": "beta",
   "listPath": "/deviceAppManagement/iosManagedAppProtections",
   "itemPath": "/deviceAppManagement/iosManagedAppProtections/{id}",

@@ -1,5 +1,6 @@
 {
   "type": "entra/authorization-policy",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/authorizationPolicy/authorizationPolicy",
   "itemPath": "/policies/authorizationPolicy/authorizationPolicy",
