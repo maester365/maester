@@ -322,6 +322,7 @@ namespace Maester.Engine.Backup.Restore
                 {
                     // Removing what is already gone leaves the tenant as the plan wants it.
                     if (step.Action == MtRestoreAction.Remove && response.Status == 404) continue;
+                    if (response.Status == 404 && RecordRemoved(recipe, step, request, removedRefs)) continue;
                     if (request.ContinueOnError)
                     {
                         if (response.Status == 400 && (response.Body ?? string.Empty).IndexOf("already exist", StringComparison.OrdinalIgnoreCase) >= 0) continue;
@@ -333,13 +334,7 @@ namespace Maester.Engine.Backup.Restore
                     Fail(step, r, (recipe.IsCmdlet ? "The service refused the request: " : "Graph refused the request: ") + ErrorMessage(response.Body), request.Method + " " + path, response.Status, response.Body);
                     return;
                 }
-                if (step.Action == MtRestoreAction.Children && string.Equals(request.Method, "DELETE", StringComparison.Ordinal))
-                {
-                    foreach (var child in recipe.Children)
-                    {
-                        if (!string.IsNullOrEmpty(child.RemovePath) && Matches(child.RemovePath, request.Path)) removedRefs.Add(RefSegment(child.RemovePath, request.Path) ?? string.Empty);
-                    }
-                }
+                RecordRemoved(recipe, step, request, removedRefs);
                 if (step.Action == MtRestoreAction.Create && newKey == null)
                 {
                     // A cmdlet's New- answers with nothing over REST: the new object's key is the name it was given.
@@ -626,8 +621,10 @@ namespace Maester.Engine.Backup.Restore
             }
         }
 
-        // The related objects this step removed (-RemoveAdded) that the tenant still lists. A removal Graph refused is
-        // already a warning, so it is not counted again here.
+        // The related objects this step removed (-RemoveAdded) that the tenant still lists. Only a removal skipped on
+        // purpose (the last owner) is excused: one Graph refused stays failed, so the step can be run again.
+        private const string KeptPrefix = "Not removed: ";
+
         private static List<string> StillPresent(MtRestoreRecipe recipe, MtRestoreStep step, string liveJson, List<string> warnings)
         {
             var still = new List<string>();
@@ -635,7 +632,7 @@ namespace Maester.Engine.Backup.Restore
             foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
             {
                 if (!string.Equals(request.Method, "DELETE", StringComparison.Ordinal)) continue;
-                if (warnings != null && warnings.Exists(w => w.IndexOf(request.Path, StringComparison.Ordinal) >= 0)) continue;
+                if (warnings != null && warnings.Exists(w => w.StartsWith(KeptPrefix, StringComparison.Ordinal) && w.IndexOf(request.Path, StringComparison.Ordinal) >= 0)) continue;
                 foreach (var child in recipe.Children)
                 {
                     if (string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
@@ -644,6 +641,23 @@ namespace Maester.Engine.Backup.Restore
                 }
             }
             return still;
+        }
+
+        // A related object this step removed, or found already gone, as property/key: removing a member is not
+        // removing the same object as an owner.
+        private static bool RecordRemoved(MtRestoreRecipe recipe, MtRestoreStep step, MtRestoreRequest request, HashSet<string> removed)
+        {
+            if (step.Action != MtRestoreAction.Children || !string.Equals(request.Method, "DELETE", StringComparison.Ordinal)) return false;
+            bool any = false;
+            foreach (var child in recipe.Children)
+            {
+                if (string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
+                string refKey = RefSegment(child.RemovePath, request.Path);
+                if (refKey == null) continue;
+                removed.Add(child.Property + "/" + refKey);
+                any = true;
+            }
+            return any;
         }
 
         // A child the recipe always keeps one of (a group's owners): the tenant is read just before each removal, and the
@@ -666,10 +680,10 @@ namespace Maester.Engine.Backup.Restore
                     string target = RefSegment(child.RemovePath, request.Path);
                     var others = Keys(node, child.Property);
                     others.Remove(target ?? string.Empty);
-                    others.ExceptWith(removed);
+                    others.RemoveWhere(k => removed.Contains(child.Property + "/" + k));
                     if (others.Count > 0) return false;
                 }
-                warning = "Not removed: " + request.Path + " would leave no " + child.Property + ", so this one is kept.";
+                warning = KeptPrefix + request.Path + " would leave no " + child.Property + ", so this one is kept.";
                 return true;
             }
             return false;

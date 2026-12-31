@@ -623,6 +623,64 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         @($t.Sent | Where-Object { $_ -like 'DELETE *' }).Count | Should -Be 1
     }
 
+    It 'counts an owner whose removal found it already gone as removed' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $backup = Get-TestGroup; $backup.owners = @('fa4efa4e-0000-4000-8000-00000000e011')
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        $live = Get-TestGroup; $live.owners = @('fa4efa4e-0000-4000-8000-00000000e012', 'fa4efa4e-0000-4000-8000-00000000e013')
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object $live
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        $t.Fail['POST */owners/$ref'] = 400
+        # The read still lists the owner, but its removal answers 404: it is gone.
+        $t.Fail['DELETE */owners/*'] = 404
+        $null = Invoke-TestRun -Store $store -Plan $plan -Tenant $t
+        @($t.Sent | Where-Object { $_ -like 'DELETE *' }).Count | Should -Be 1
+    }
+
+    It 'removes an added owner after removing the same object as an added member' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $a = 'fa4efa4e-0000-4000-8000-00000000e031'; $b = 'fa4efa4e-0000-4000-8000-00000000e032'
+        $backup = Get-TestGroup -Members @(); $backup.owners = @($a)
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        $live = Get-TestGroup -Members @($a); $live.owners = @($a, $b)
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object $live
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        $null = Invoke-TestRun -Store $store -Plan $plan -Tenant $t
+        @($t.Sent | Where-Object { $_ -like "DELETE */members/$a/*" }).Count | Should -Be 1
+        @($t.Sent | Where-Object { $_ -like "DELETE */owners/$b/*" }).Count | Should -Be 1
+    }
+
+    It 'fails a step whose removal Graph refused' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $backup = Get-TestGroup; $backup.owners = @('fa4efa4e-0000-4000-8000-00000000e041')
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        $live = Get-TestGroup; $live.owners = @('fa4efa4e-0000-4000-8000-00000000e041', 'fa4efa4e-0000-4000-8000-00000000e042')
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object $live
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        $t.Fail['DELETE */owners/*'] = 403
+        $result = Invoke-TestRun -Store $store -Plan $plan -Tenant $t
+        $result.Status | Should -Be 'failed'
+    }
+
+    It 'follows only directory lineage for a member' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $backup = Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e051')
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object (Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e052'))
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.Lineage['sharepoint/theme|fa4efa4e-0000-4000-8000-00000000e051'] = 'fa4efa4e-0000-4000-8000-00000000e051'
+        $planner.Lineage['entra/group|fa4efa4e-0000-4000-8000-00000000e051'] = 'fa4efa4e-0000-4000-8000-00000000e052'
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        @($plan.Steps.Requests | Where-Object Method).Count | Should -Be 0
+    }
+
     It 'keeps a member that an earlier restore recreated with a new id' {
         $store = New-TestStore; $t = New-FakeTenant
         $backup = Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e021')

@@ -26,10 +26,14 @@ namespace Maester.Engine.Backup.Restore
         public const string Blocked = "blocked";
     }
 
-    /// <summary>Follows lineage records (<c>type|old key</c> to new key) for a key whose type is not known.</summary>
+    /// <summary>Follows lineage records (<c>type|old key</c> to new key) for a related directory object (a member or
+    /// owner) whose type the backup does not record.</summary>
     public static class MtRestoreLineage
     {
-        /// <summary>The key the latest restore gave <paramref name="key"/>, or the key itself.</summary>
+        /// <summary>The key the latest restore gave the directory object <paramref name="key"/>, or the key itself.
+        /// Only Entra types count, so another service's object that happens to share the key (a SharePoint theme
+        /// named with a GUID) cannot hide the directory object's record; when Entra records disagree, the key is left
+        /// as it is.</summary>
         public static string Follow(IDictionary<string, string> lineage, string key)
         {
             if (lineage == null || lineage.Count == 0 || string.IsNullOrEmpty(key)) return key;
@@ -37,12 +41,16 @@ namespace Maester.Engine.Backup.Restore
             for (int i = 0; i < 16; i++)
             {
                 string next = null;
+                bool ambiguous = false;
                 foreach (var pair in lineage)
                 {
                     int bar = pair.Key.LastIndexOf('|');
-                    if (bar >= 0 && string.Equals(pair.Key.Substring(bar + 1), current, StringComparison.OrdinalIgnoreCase)) { next = pair.Value; break; }
+                    if (bar < 0 || !pair.Key.StartsWith("entra/", StringComparison.Ordinal)) continue;
+                    if (!string.Equals(pair.Key.Substring(bar + 1), current, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (next != null && !string.Equals(next, pair.Value, StringComparison.OrdinalIgnoreCase)) { ambiguous = true; break; }
+                    next = pair.Value;
                 }
-                if (next == null || string.Equals(next, current, StringComparison.OrdinalIgnoreCase)) break;
+                if (ambiguous || next == null || string.Equals(next, current, StringComparison.OrdinalIgnoreCase)) break;
                 current = next;
             }
             return current;
