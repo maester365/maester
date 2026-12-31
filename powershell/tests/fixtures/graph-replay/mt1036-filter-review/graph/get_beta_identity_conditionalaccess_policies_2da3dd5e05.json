@@ -1,0 +1,58 @@
+{
+  "note": "An MFA policy for all users with a filter for devices in exclude mode. No other policy has a filter.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/identity/conditionalaccess/policies",
+    "key": "GET beta/identity/conditionalaccess/policies"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "conditions": {
+            "applications": {
+              "applicationFilter": null,
+              "excludeApplications": [],
+              "includeApplications": [
+                "All"
+              ]
+            },
+            "clientAppTypes": [
+              "all"
+            ],
+            "devices": {
+              "deviceFilter": {
+                "mode": "exclude",
+                "rule": "device.extensionAttribute1 -eq \"SAW\""
+              }
+            },
+            "locations": null,
+            "platforms": null,
+            "users": {
+              "excludeGroups": [],
+              "excludeGuestsOrExternalUsers": null,
+              "excludeRoles": [],
+              "excludeUsers": [],
+              "includeGroups": [],
+              "includeGuestsOrExternalUsers": null,
+              "includeRoles": [],
+              "includeUsers": [
+                "All"
+              ]
+            }
+          },
+          "displayName": "Require MFA for all users",
+          "grantControls": {
+            "builtInControls": [
+              "mfa"
+            ],
+            "operator": "OR"
+          },
+          "id": "fa4efa4e-0000-4000-8000-0000000c0106",
+          "state": "enabled"
+        }
+      ]
+    }
+  }
+}
