@@ -1,0 +1,22 @@
+{
+  "note": "MT.1320: shared phone method for fa4efa4e-0000-4000-8000-000000000002.",
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000002/authentication/phonemethods",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000002/authentication/phonemethods"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('fa4efa4e-0000-4000-8000-000000000002')/authentication/phoneMethods",
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000101",
+          "phoneNumber": "+15550101234",
+          "phoneType": "mobile",
+          "smsSignInState": "notAllowedByPolicy"
+        }
+      ]
+    }
+  }
+}
