@@ -12,7 +12,11 @@
     The share code only locks reports. It cannot open one, so the consultant can send it in a normal message.
     Before it locks the report, the command shows who the code is for and its safety number. Read that number
     to the consultant to check that nobody swapped the code on its way to you. The command returns a check
-    number, which the consultant sees beside the report and can use to check that the file came from you.
+    number, which the consultant sees beside the report. Tell it to them the same way, on a call for example: anyone
+    who has the share code can lock a file for them, so a matching check number is what shows that the file came from you.
+
+    Maester Pro stops opening the file when it expires. The expiry is kept by Maester Pro, not by the encryption, so it
+    limits how long the consultant can view the report, not what a consultant who wants to keep it could do.
 
     With -BackupPath, the tenant's configuration goes into the same file, from a Maester Backup store (Backup-MtTenant).
     The consultant browses it in Maester Pro beside the report, and can't restore from it. Users and devices are
@@ -153,10 +157,17 @@
         $name = ("$($source.TenantName) report for $($code.Name)" -replace $invalid, ' ' -replace '\s+', ' ').Trim().TrimEnd('.')
         if ($name.Length -gt 100) { $name = $name.Substring(0, 100).TrimEnd() }
         $target = Join-Path $folder "$name.maester"
-        for ($number = 2; Test-Path -LiteralPath $target; $number++) {
-            $target = Join-Path $folder "$name ($number).maester"
+        # CreateNew never replaces a file, even one that appears between the check and the write.
+        for ($number = 2; ; $number++) {
+            try {
+                $stream = [System.IO.FileStream]::new($target, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+                break
+            } catch [System.IO.IOException] {
+                if (-not (Test-Path -LiteralPath $target) -or $number -gt 1000) { throw }
+                $target = Join-Path $folder "$name ($number).maester"
+            }
         }
-        [System.IO.File]::WriteAllBytes($target, $locked.Content)
+        try { $stream.Write($locked.Content, 0, $locked.Content.Length) } finally { $stream.Dispose() }
 
         [pscustomobject]@{
             Path            = $target

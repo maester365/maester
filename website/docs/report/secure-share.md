@@ -21,8 +21,12 @@ by email, Teams or any other way.
 2. **You check the safety number.** Maester shows who the code is for and a twelve-digit number. Read it to the
    consultant, on a call for example. The same number on both sides means nobody swapped the code on the way.
 3. **You lock the report** with one of the commands below and send the file.
-4. **The consultant opens it** in Maester Pro. They see a check number beside the report; compare it with the `CheckNumber` you got to
-   know that the file came from you.
+4. **The consultant opens it** in Maester Pro. They see a check number beside the report; tell them the `CheckNumber` you got, on a
+   call for example. Anyone who has the share code can lock a file for the consultant, so a matching number is what shows that the file
+   came from you.
+
+Maester Pro stops opening the file when it expires. The expiry is kept by Maester Pro, not by the encryption: it limits how long the
+consultant can view the report, and doesn't protect it from a consultant you don't trust.
 
 ## Run, back up and lock in one go
 
