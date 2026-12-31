@@ -29,7 +29,7 @@
     Returns the Entra objects of that snapshot whose name starts with Block.
 
     .EXAMPLE
-    (Get-MtBackupObject -Type 'entra/named-location' -Key 'fa4efa4e-0000-4000-8000-00000000b001' -Raw).Json | Set-Content ./named-location.json
+    (Get-MtBackupObject -Type 'entra/named-location-policy' -Key 'fa4efa4e-0000-4000-8000-00000000b001' -Raw).Json | Set-Content ./named-location.json
 
     Writes one stored object, as it is in the store, to a file.
 

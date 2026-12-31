@@ -9,7 +9,7 @@
     the SHA-256 of its bytes. Returns an object with Key, Name, Sha256 and ContentHash.
 
     .EXAMPLE
-    Write-MtBackupObject -Store $store -Type 'entra/named-location' -ApiVersion 'v1.0' -Source '/identity/conditionalAccess/namedLocations' -Key $id -Name $name -ObjectJson $json
+    Write-MtBackupObject -Store $store -Type 'entra/named-location-policy' -ApiVersion 'v1.0' -Source '/identity/conditionalAccess/namedLocations' -Key $id -Name $name -ObjectJson $json
 
     Writes the named location and returns its Sha256 and ContentHash.
     #>

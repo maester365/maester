@@ -36,7 +36,7 @@
     with cloudOnly.property they are read and then left out, the objects where that boolean property is true.
 
     .EXAMPLE
-    Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'entra/named-location')
+    Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'entra/named-location-policy')
 
     Returns the named locations of the connected tenant.
 
