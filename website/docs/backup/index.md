@@ -57,8 +57,8 @@ Today `Backup-MtTenant` reads the types that come from Microsoft Graph:
 - **Entra ID**: Conditional Access, named locations, authentication methods and strengths, cross-tenant access,
   PIM role settings and schedules, entitlement management and lifecycle workflows, app consent policies, domains and
   more
-- **Intune**: device configurations and their assignments, compliance policies, settings catalog, app protection,
-  enrolment, scripts, roles and more
+- **Intune**: device configurations and their assignments, compliance policies, settings catalog, app protection
+  policies with the apps they cover, enrolment, scripts and remediations with their content, roles and more
 - **Global Secure Access**: forwarding profiles, filtering policies and rules, remote networks and Private Access
 - **Copilot** settings and policies
 - **Defender**: custom detection rules and attack simulation automations

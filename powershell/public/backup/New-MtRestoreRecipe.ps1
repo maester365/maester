@@ -15,6 +15,9 @@
     MAESTER_RESTORE_RECIPE_PATH environment variable; New-MtRestorePlan, Invoke-MtRestore and Invoke-MtRestoreEval
     then load it. To share it, add it to powershell/assets/backup/restore/ in a pull request to maester365/maester.
 
+    With -Author, the draft names you in its credits, which every recipe that ships with Maester needs: maester.dev
+    credits you on its contributors page and restore coverage page, and New-MtRestorePlan names you.
+
     The maester-restore-recipe skill (Install-MtAgentSkill) walks an AI agent through the same steps.
 
     .EXAMPLE
@@ -24,9 +27,9 @@
     Writes ./restore-recipes/entra/administrative-unit/recipe.json and makes the restore commands load it.
 
     .EXAMPLE
-    New-MtRestoreRecipe -Type entra/administrative-unit -Path ./powershell/assets/backup/restore
+    New-MtRestoreRecipe -Type entra/administrative-unit -Path ./powershell/assets/backup/restore -Author octocat
 
-    In a clone of the Maester repository, writes the draft where the shipped recipes live.
+    In a clone of the Maester repository, writes the draft where the shipped recipes live, credited to octocat.
 
     .LINK
     https://maester.dev/docs/commands/New-MtRestoreRecipe
@@ -41,6 +44,11 @@
         # The folder of recipes to write into, as <service>/<type>/recipe.json. Defaults to ./restore-recipes.
         [Parameter()]
         [string] $Path = './restore-recipes',
+
+        # Your GitHub login, written as the recipe's credits.author.
+        [Parameter()]
+        [ValidatePattern('^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$', ErrorMessage = '{0} is not a GitHub login.')]
+        [string] $Author,
 
         # Replace a recipe that is already there.
         [Parameter()]
@@ -78,12 +86,11 @@
     }
 
     $docs = [string]$entry.restore.docs
-    $recipe = [ordered]@{
-        type        = $Type
-        apiVersion  = [string]$source.apiVersion
-        listPath    = $listPath
-        itemPath    = $itemPath
-    }
+    $recipe = [ordered]@{ type = $Type }
+    if ($Author) { $recipe.credits = [ordered]@{ author = $Author } }
+    $recipe.apiVersion = [string]$source.apiVersion
+    $recipe.listPath = $listPath
+    $recipe.itemPath = $itemPath
     if ($singleton) { $recipe.singleton = $true }
     $recipe.operations = $operations
     $recipe.permissions = @($permissions)
@@ -110,6 +117,7 @@
         $null = New-Item -Path $folder -ItemType Directory -Force
         [System.IO.File]::WriteAllText($file, $json + "`n", [System.Text.UTF8Encoding]::new($false))
         Write-Information "Draft restore recipe: $file. Check it, then test it with Invoke-MtRestoreEval -Type $Type (with MAESTER_RESTORE_RECIPE_PATH set to $root)." -InformationAction Continue
+        if (-not $Author) { Write-Information 'To share the recipe, add "credits": { "author": "<your GitHub login>" } (or run again with -Author), so maester.dev credits you.' -InformationAction Continue }
         Get-Item -LiteralPath $file
     }
 }

@@ -1,0 +1,58 @@
+name: Restore test report
+description: Tested a Maester Backup restore recipe live in your test tenant? Report it and you're credited on maester.dev.
+title: "🧪 Restore test: "
+labels:
+  - restore-test
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing! A restore recipe is trusted once someone has run it against a real tenant, and testers are credited on [maester.dev/contributors](https://maester.dev/contributors) with the products they helped.
+
+        Run the live evals in a **test tenant** first, for example:
+
+        ```powershell
+        Connect-Maester -Restore
+        Invoke-MtRestoreEval -Type entra/group -TenantId <test tenant id> -TestTenant -GitHubLogin <your GitHub login>
+        ```
+
+        Once a maintainer checks the report, a pull request adds you to each recipe's `credits.testedBy`, under the GitHub account that opens this issue. Everything you enter here is public: `eval-report.md` never holds your tenant's name or id, but read it before you paste it.
+
+        A recipe that failed? Open a [bug report](https://github.com/maester365/maester/issues/new?template=2-bug-report.yml) with the report instead: if it leads to a fix, you're credited for that too.
+
+  - type: textarea
+    id: types
+    attributes:
+      label: Recipes tested
+      description: The recipe types whose live evals all passed, one per line, as in the report.
+      placeholder: |
+        entra/group
+        intune/app-category
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Maester version
+      description: The version in the first line of eval-report.md.
+      placeholder: 3.1.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: report
+    attributes:
+      label: eval-report.md
+      description: Paste the whole report, from maester-restore-eval/<run>/eval-report.md.
+      render: markdown
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send it
+      options:
+        - label: I ran the evals in a test tenant, and the report holds nothing from it that I don't want public.
+          required: true

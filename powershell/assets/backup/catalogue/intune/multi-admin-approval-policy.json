@@ -12,7 +12,8 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "readEach": true
   },
   "key": "id",
   "name": "displayName",
@@ -23,7 +24,9 @@
     "modifiedDateTime"
   ],
   "redact": [],
-  "references": [],
+  "references": [
+    "$.approverGroupIds[*]"
+  ],
   "permissions": [
     "DeviceManagementRBAC.Read.All"
   ],

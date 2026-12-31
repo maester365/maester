@@ -1,0 +1,12 @@
+{
+  "name": "backup-full-content",
+  "description": "Types whose list leaves content out, with no error: the four Intune script types, BIOS configurations and Multi Admin Approval policies need a read by id; the apps of an app protection policy and the messages of a notification template are read as children. Not a test scenario: it has no expectations; Backup-MtTenant.Replay.Tests.ps1 runs it.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {}
+}

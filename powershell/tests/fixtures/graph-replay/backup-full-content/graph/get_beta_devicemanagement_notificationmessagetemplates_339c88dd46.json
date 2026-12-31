@@ -1,0 +1,22 @@
+{
+  "note": "Backup full content: the list, which leaves the content out.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/notificationmessagetemplates",
+    "key": "GET beta/devicemanagement/notificationmessagetemplates"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "createdDateTime": "2026-06-01T12:00:00Z",
+          "defaultLocale": "en-us",
+          "displayName": "Contoso notification",
+          "id": "fa4efa4e-0000-4000-8000-000000000008",
+          "lastModifiedDateTime": "2026-06-02T12:00:00Z"
+        }
+      ]
+    }
+  }
+}

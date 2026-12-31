@@ -168,6 +168,12 @@
             $message += ' Some types have no restore recipe yet. Install the Maester skills (Install-MtAgentSkill) and ask your AI agent to restore them with a script it writes for you (maester-restore-with-ai), or to write and test a recipe (maester-restore-recipe); see https://maester.dev/docs/backup/restore-coverage#restore-with-an-ai-agent.'
         }
         Write-Information $message -InformationAction Continue
+        # Name the people behind each recipe the plan uses: who wrote it and who last tested it live.
+        foreach ($type in @($plan.Steps | Where-Object { $_.Action -ne 'blocked' } | ForEach-Object Type | Sort-Object -Unique)) {
+            if (-not $recipes.ContainsKey([string]$type)) { continue }
+            $credit = Format-MtRestoreRecipeCredit -Recipe $recipes[[string]$type]
+            if ($credit) { Write-Information $credit -InformationAction Continue }
+        }
 
         ConvertTo-MtRestorePlanRow -Plan $plan
     }

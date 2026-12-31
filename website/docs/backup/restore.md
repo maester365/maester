@@ -238,8 +238,39 @@ A recipe is a JSON file, `powershell/assets/backup/restore/<service>/<type>/reci
 | `undelete` | The recycle bin paths, and `delegatedOnly` when Graph allows it only for a signed-in admin. |
 | `rateLimitPerSecond`, `risk`, `notes` | How fast writes may go, how careful to be, and what a reviewer should know. |
 | `eval` | How the [live evals](#live-restore-evals) test the type: the test object to create and the change to make, `nameLength` when the service limits the test object's name, and `parent` when the test object needs one of another type first (an Exchange rule's policy). |
+| `credits` | Who wrote, tested and fixed the recipe, by GitHub login. See [Credits](#credits). |
 
 The engine checks every recipe when it loads.
+
+### Credits
+
+Every recipe that ships with Maester names the people who made it work, and maester.dev thanks them: on the
+[contributors page](/contributors) (with the product they helped, such as Intune), on their profile page and on the
+[restore coverage page](./restore-coverage.mdx). `New-MtRestorePlan` names them too, each time someone restores with
+their recipe.
+
+```json
+"credits": {
+  "author": "octocat",
+  "contributors": ["hubot"],
+  "testedBy": [ { "github": "mona-lisa", "date": "2027-01-12", "maester": "3.1.0", "auth": "AppOnly", "evals": ["L1", "L2", "L3", "L5"] } ],
+  "fixedBy": [ { "github": "hubot", "issue": 3301 } ],
+  "reportedBy": [ { "github": "octocat", "issue": 3301 } ]
+}
+```
+
+| Field | Who |
+| --- | --- |
+| `author` | Wrote the recipe. Required for a recipe that ships with Maester. `New-MtRestoreRecipe -Author` fills it in. |
+| `contributors` | Improved it. |
+| `testedBy` | Ran its [live evals](#live-restore-evals) in their own test tenant and saw them pass. `Invoke-MtRestoreEval -GitHubLogin` ends `eval-report.md` with the entry to add. |
+| `fixedBy` | Fixed a restore of the type that did not work, with the issue or pull request. |
+| `reportedBy` | Reported a restore of the type that did not work, where the report led to a fix. |
+
+Testing counts as much as writing: a recipe is trusted once someone has run it against a real tenant. You don't need
+to open a pull request to be credited as a tester: run the live evals, then open a
+[restore test report](https://github.com/maester365/maester/issues/new?template=4-restore-test-report.yml) with the
+report, and a maintainer adds you.
 
 ### Exchange Online, Microsoft Purview, Teams and SharePoint types
 

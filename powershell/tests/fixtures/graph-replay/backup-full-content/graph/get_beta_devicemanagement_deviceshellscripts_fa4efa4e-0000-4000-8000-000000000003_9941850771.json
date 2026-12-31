@@ -1,0 +1,19 @@
+{
+  "note": "Backup full content: the object read by id.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/deviceshellscripts/fa4efa4e-0000-4000-8000-000000000003",
+    "key": "GET beta/devicemanagement/deviceshellscripts/fa4efa4e-0000-4000-8000-000000000003"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "displayName": "Contoso macOS script",
+      "fileName": "contoso.sh",
+      "id": "fa4efa4e-0000-4000-8000-000000000003",
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+      "scriptContent": "ZWNobyAx"
+    }
+  }
+}

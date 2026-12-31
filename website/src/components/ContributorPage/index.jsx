@@ -3,7 +3,8 @@ import Layout from "@site/src/react/shims/Layout.jsx";
 import Link from "@site/src/react/shims/Link.jsx";
 import { useDocsData } from "@site/src/react/shims/docsClient.js";
 import contributorData from "@site/src/data/contributors.json";
-import { MvpBadge, SocialLinks } from "@site/src/react/ContributorsPage.jsx";
+import { MvpBadge, ProductIcons, SocialLinks, restoreRoleLabel } from "@site/src/react/ContributorsPage.jsx";
+import { backupProduct } from "@site/src/lib/backup-products.mjs";
 import styles from "./styles.module.css";
 
 function TestList({ title, testIds }) {
@@ -34,6 +35,63 @@ function TestList({ title, testIds }) {
   );
 }
 
+const restoreRowLink = (type) => `/docs/backup/restore-coverage#restore-${type.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+
+function formatDay(day) {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+// One row per recipe, with every role the person had on it: "Recipe author · Restore tester (30 Dec 2026)".
+function RestoreWork({ profile }) {
+  if (!profile.restoreWork?.length) return null;
+  const byProduct = new Map();
+  for (const work of profile.restoreWork) {
+    if (!byProduct.has(work.product)) byProduct.set(work.product, new Map());
+    const recipes = byProduct.get(work.product);
+    if (!recipes.has(work.type)) recipes.set(work.type, { type: work.type, name: work.name, roles: [] });
+    recipes.get(work.type).roles.push(work);
+  }
+  return (
+    <section className={styles.section} id="backup-and-restore">
+      <h2>Backup and restore</h2>
+      <p className={styles.sectionNote}>
+        Restore recipes let Maester put a setting back with no AI. These are the ones {profile.name} wrote, tested live
+        in their own tenant, or fixed. <Link to="/docs/backup/restore-coverage">See every type</Link>.
+      </p>
+      {[...byProduct.entries()].map(([productKey, recipes]) => {
+        const product = backupProduct(productKey);
+        return (
+          <div key={productKey} className={styles.restoreProduct}>
+            <h3>
+              {product.icon ? <img src={product.icon} alt="" width="18" height="18" loading="lazy" /> : <span className={styles.productInitials}>{product.initials}</span>}
+              {product.name}
+              <span className={styles.restoreCount}>{recipes.size} {recipes.size === 1 ? "recipe" : "recipes"}</span>
+            </h3>
+            <ul className={styles.testList}>
+              {[...recipes.values()].map((recipe) => (
+                <li key={recipe.type}>
+                  <Link to={restoreRowLink(recipe.type)}>
+                    <span className={styles.testTitle}>{recipe.name}</span>
+                    <span className={styles.restoreRoles}>
+                      {recipe.roles.map((work, index) => (
+                        <span key={`${work.role}-${index}`} className={`${styles.roleBadge} ${styles[`role_${work.role}`] ?? ""}`}>
+                          {restoreRoleLabel(work.role)}
+                          {work.date ? ` · ${formatDay(work.date)}` : ""}
+                          {work.issue ? ` · #${work.issue}` : ""}
+                        </span>
+                      ))}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 export default function ContributorPage({ contributorId }) {
   const profile = contributorData.profiles.find((candidate) => candidate.id === contributorId);
   if (!profile) {
@@ -52,7 +110,7 @@ export default function ContributorPage({ contributorId }) {
   return (
     <Layout
       title={`${profile.name} - Maester Contributor`}
-      description={`Maester tests authored and improved by ${profile.name}.`}
+      description={`Maester tests and restore recipes ${profile.name} wrote, tested and improved.`}
     >
       <div className={styles.page}>
         <header className={styles.header}>
@@ -77,6 +135,13 @@ export default function ContributorPage({ contributorId }) {
               {profile.testsAuthored.length > 0 && (
                 <span>✍️ {profile.testsAuthored.length} {profile.testsAuthored.length === 1 ? "test" : "tests"} authored</span>
               )}
+              {profile.restoreWork?.length > 0 && (
+                <a href="#backup-and-restore">
+                  🛟 {new Set(profile.restoreWork.map((work) => work.type)).size} restore{" "}
+                  {new Set(profile.restoreWork.map((work) => work.type)).size === 1 ? "recipe" : "recipes"}{" "}
+                  <ProductIcons products={profile.restoreProducts} className={styles.metaProducts} />
+                </a>
+              )}
               {profile.github && (
                 <a href={`https://github.com/maester365/maester/commits?author=${profile.github}`} target="_blank" rel="noopener noreferrer">
                   🤝 {profile.testsContributed.length > 0 ? `${profile.testsContributed.length} ` : ""}improvements
@@ -89,6 +154,7 @@ export default function ContributorPage({ contributorId }) {
         </header>
         <TestList title="Tests authored" testIds={profile.testsAuthored} />
         <TestList title="Also contributed to" testIds={profile.testsContributed} />
+        <RestoreWork profile={profile} />
       </div>
     </Layout>
   );

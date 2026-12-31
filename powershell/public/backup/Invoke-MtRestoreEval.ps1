@@ -32,6 +32,9 @@
     Writes, under -OutputPath, a folder for the run with eval-report.md (Maester version, the tenant's licences by SKU,
     each eval's result; never the tenant's name or id), eval-result.json, the eval's backup store and the scenarios.
 
+    For each type whose live evals all passed, eval-report.md ends with a credits.testedBy entry to add to the recipe,
+    so maester.dev credits you as its tester (https://maester.dev/contributors). Pass -GitHubLogin to fill in your login.
+
     .EXAMPLE
     Connect-Maester -Restore
     Invoke-MtRestoreEval -Type entra/group -TenantId 00000000-0000-0000-0000-000000000000 -TestTenant
@@ -42,6 +45,11 @@
     Invoke-MtRestoreEval -TenantId 00000000-0000-0000-0000-000000000000 -TestTenant -GenerateMockData
 
     Runs the live evals for every recipe that has them, and writes mock data from the run.
+
+    .EXAMPLE
+    Invoke-MtRestoreEval -Type entra/group -TenantId 00000000-0000-0000-0000-000000000000 -TestTenant -GitHubLogin octocat
+
+    Runs the live evals for groups, and ends the report with the credits.testedBy entry that credits octocat as a tester.
 
     .LINK
     https://maester.dev/docs/commands/Invoke-MtRestoreEval
@@ -72,7 +80,12 @@
         # How long a restore reads an object back until it matches. Defaults to 60 seconds.
         [Parameter()]
         [ValidateRange(5, 600)]
-        [int] $VerifySeconds = 60
+        [int] $VerifySeconds = 60,
+
+        # Your GitHub login, written into the credits.testedBy entry the report suggests for each type that passed.
+        [Parameter()]
+        [ValidatePattern('^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$', ErrorMessage = '{0} is not a GitHub login.')]
+        [string] $GitHubLogin
     )
 
     Assert-MtBackupEngine
@@ -190,6 +203,23 @@
         }
     }
 
+    # A live run in which every eval of a type passed earns its tester a credit on the recipe (and on maester.dev).
+    $testedBy = [ordered]@{}
+    if (-not $emulated) {
+        $login = if ($GitHubLogin) { $GitHubLogin } else { '<your-github-login>' }
+        $day = [datetime]::UtcNow.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+        foreach ($r in @($results | Where-Object { $_.Status -eq 'Passed' -and @($_.Evals).Count })) {
+            $testedBy[$r.Type] = [ordered]@{ github = $login; date = $day; maester = $version; auth = $authType; evals = @($r.Evals | ForEach-Object Id | Sort-Object -Unique) }
+        }
+    }
+    if ($testedBy.Count) {
+        $null = $report.AppendLine().AppendLine('### Credit').AppendLine()
+        $null = $report.AppendLine('Add this entry to `credits.testedBy` in each recipe, so maester.dev credits you as its tester:').AppendLine()
+        foreach ($t in $testedBy.Keys) {
+            $null = $report.AppendLine("- $t").AppendLine().AppendLine('  ```json').AppendLine("  $(ConvertTo-Json -InputObject $testedBy[$t] -Compress -Depth 5)").AppendLine('  ```').AppendLine()
+        }
+    }
+
     if ($PSCmdlet.ShouldProcess($runFolder, 'Write the restore eval report')) {
         $null = New-Item -Path $runFolder -ItemType Directory -Force
         $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -199,6 +229,7 @@
             types = @($results | ForEach-Object { [ordered]@{ type = $_.Type; status = $_.Status; error = $sanitizer.Sanitize([string]$_.Error); seconds = $_.Seconds
                         evals = @($_.Evals | ForEach-Object { [ordered]@{ id = $_.Id; title = $_.Title; result = $_.Result; detail = $sanitizer.Sanitize([string]$_.Detail); differences = @($_.Differences | ForEach-Object { $sanitizer.Sanitize([string]$_) }) } }) } })
             transcript = @($transcript | ForEach-Object { [ordered]@{ method = $_.Method; path = $sanitizer.Sanitize([string]$_.Path); status = $_.Status; body = $sanitizer.Sanitize([string]$_.Body); response = $sanitizer.Sanitize([string]$_.Response) } })
+            testedBy = $testedBy
             scenarios = @($scenarios | ForEach-Object { [ordered]@{ type = $_.Type; name = $_.Name; written = [bool]$_.Folder; leftovers = $_.Leftovers.Count; offline = @($_.Offline | ForEach-Object { $sanitizer.Sanitize([string]$_) }) } })
         }
         # The transcript is meant to be shared: keep it out when the domains could not be made fake, or when anything

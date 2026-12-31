@@ -1,5 +1,6 @@
 {
   "type": "entra/role-assignment-schedule",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/roleManagement/directory/roleAssignmentSchedules",
   "itemPath": "/roleManagement/directory/roleAssignmentSchedules/{id}",

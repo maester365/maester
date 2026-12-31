@@ -1,0 +1,20 @@
+{
+  "note": "Backup full content: the object read by id.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/hardwareconfigurations/fa4efa4e-0000-4000-8000-000000000005",
+    "key": "GET beta/devicemanagement/hardwareconfigurations/fa4efa4e-0000-4000-8000-000000000005"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "configurationFileContent": "W2NjdGtd",
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "displayName": "Contoso BIOS",
+      "fileName": "contoso.cctk",
+      "id": "fa4efa4e-0000-4000-8000-000000000005",
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+      "version": 1
+    }
+  }
+}

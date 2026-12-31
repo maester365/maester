@@ -16,7 +16,24 @@
   },
   "key": "id",
   "name": "displayName",
-  "children": [],
+  "children": [
+    {
+      "property": "localizedNotificationMessages",
+      "path": "/deviceManagement/notificationMessageTemplates/{id}/localizedNotificationMessages",
+      "apiVersion": "beta",
+      "select": [
+        "id",
+        "locale",
+        "subject",
+        "messageTemplate",
+        "isDefault"
+      ],
+      "expand": null,
+      "single": false,
+      "ids": false,
+      "ignoreErrors": []
+    }
+  ],
   "volatile": [
     "createdDateTime",
     "lastModifiedDateTime",

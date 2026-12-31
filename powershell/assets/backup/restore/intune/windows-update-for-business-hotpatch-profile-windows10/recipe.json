@@ -1,5 +1,6 @@
 {
   "type": "intune/windows-update-for-business-hotpatch-profile-windows10",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/deviceManagement/windowsQualityUpdatePolicies",
   "itemPath": "/deviceManagement/windowsQualityUpdatePolicies/{id}",

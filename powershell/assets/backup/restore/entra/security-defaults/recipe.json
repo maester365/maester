@@ -1,5 +1,6 @@
 {
   "type": "entra/security-defaults",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/identitySecurityDefaultsEnforcementPolicy",
   "itemPath": "/policies/identitySecurityDefaultsEnforcementPolicy",

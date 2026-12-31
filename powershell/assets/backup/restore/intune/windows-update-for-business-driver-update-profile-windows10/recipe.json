@@ -1,5 +1,6 @@
 {
   "type": "intune/windows-update-for-business-driver-update-profile-windows10",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/deviceManagement/windowsDriverUpdateProfiles",
   "itemPath": "/deviceManagement/windowsDriverUpdateProfiles/{id}",

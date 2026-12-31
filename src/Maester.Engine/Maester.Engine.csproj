@@ -53,6 +53,8 @@
     <Compile Include="Backup/Restore/MtRestorePlanner.cs" />
     <Compile Include="Backup/Restore/MtRestoreRecipe.cs" />
     <Compile Include="Backup/Restore/MtRestoreRunner.cs" />
+    <Compile Include="Backup/Share/MtBackupShare.cs" />
+    <Compile Include="Backup/Share/MtPeopleRedactor.cs" />
     <Compile Include="InvokeMtEngineRunCommand.cs" />
     <Compile Include="MaesterTestAttribute.cs" />
     <Compile Include="MtConsoleFeeds.cs" />

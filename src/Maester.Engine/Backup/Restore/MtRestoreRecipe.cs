@@ -194,6 +194,94 @@ namespace Maester.Engine.Backup.Restore
     /// <c>powershell/assets/backup/restore/&lt;service&gt;/&lt;type&gt;/</c>. A recipe is data; the restore engine
     /// (<see cref="MtRestorePlanner"/>) does the work for every type the same way.
     /// </summary>
+    /// <summary>
+    /// Who wrote, tested and fixed a recipe. maester.dev credits these people on its contributors page and on the
+    /// restore coverage page, and New-MtRestorePlan names them. Every recipe that ships with Maester has an author; a
+    /// recipe of your own does not need credits.
+    /// </summary>
+    public sealed class MtRestoreCredits
+    {
+        /// <summary>GitHub login of the person who wrote the recipe.</summary>
+        public string Author { get; set; }
+
+        /// <summary>GitHub logins of other people who improved it.</summary>
+        public string[] Contributors { get; set; } = Array.Empty<string>();
+
+        /// <summary>People who ran the recipe's live evals (Invoke-MtRestoreEval) in their own test tenant and saw them pass.</summary>
+        public MtRestoreTestCredit[] TestedBy { get; set; } = Array.Empty<MtRestoreTestCredit>();
+
+        /// <summary>People who fixed a restore of this type that did not work.</summary>
+        public MtRestoreIssueCredit[] FixedBy { get; set; } = Array.Empty<MtRestoreIssueCredit>();
+
+        /// <summary>People who reported a restore of this type that did not work, where the report led to a fix.</summary>
+        public MtRestoreIssueCredit[] ReportedBy { get; set; } = Array.Empty<MtRestoreIssueCredit>();
+
+        private static readonly System.Text.RegularExpressions.Regex Login = new System.Text.RegularExpressions.Regex("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly System.Text.RegularExpressions.Regex Day = new System.Text.RegularExpressions.Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        /// <summary>True when the text is a GitHub login (letters, digits and single hyphens, at most 39 characters).</summary>
+        public static bool IsLogin(string value) => !string.IsNullOrEmpty(value) && Login.IsMatch(value);
+
+        internal void Validate(string type)
+        {
+            Contributors ??= Array.Empty<string>();
+            TestedBy ??= Array.Empty<MtRestoreTestCredit>();
+            FixedBy ??= Array.Empty<MtRestoreIssueCredit>();
+            ReportedBy ??= Array.Empty<MtRestoreIssueCredit>();
+            if (!IsLogin(Author)) throw new FormatException(type + ": credits.author must be a GitHub login.");
+            foreach (string c in Contributors)
+            {
+                if (!IsLogin(c)) throw new FormatException(type + ": credits.contributors holds '" + c + "', which is not a GitHub login.");
+            }
+            foreach (var t in TestedBy)
+            {
+                if (t == null || !IsLogin(t.Github)) throw new FormatException(type + ": every credits.testedBy needs github, a GitHub login.");
+                if (string.IsNullOrEmpty(t.Date) || !Day.IsMatch(t.Date) || !DateTime.TryParseExact(t.Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
+                {
+                    throw new FormatException(type + ": credits.testedBy for " + t.Github + " needs date, as yyyy-MM-dd.");
+                }
+                t.Evals ??= Array.Empty<string>();
+            }
+            foreach (var list in new[] { FixedBy, ReportedBy })
+            {
+                foreach (var i in list)
+                {
+                    if (i == null || !IsLogin(i.Github)) throw new FormatException(type + ": every credits.fixedBy and credits.reportedBy needs github, a GitHub login.");
+                    if (i.Issue < 0) throw new FormatException(type + ": credits issue numbers are positive.");
+                }
+            }
+        }
+    }
+
+    /// <summary>A live test of a recipe: who ran it, when, and what passed.</summary>
+    public sealed class MtRestoreTestCredit
+    {
+        /// <summary>GitHub login of the tester.</summary>
+        public string Github { get; set; }
+
+        /// <summary>The day the evals passed, yyyy-MM-dd.</summary>
+        public string Date { get; set; }
+
+        /// <summary>The Maester version the evals ran with.</summary>
+        public string Maester { get; set; }
+
+        /// <summary>How the eval signed in: AppOnly or Delegated.</summary>
+        public string Auth { get; set; }
+
+        /// <summary>The live evals that passed (L1 to L5).</summary>
+        public string[] Evals { get; set; } = Array.Empty<string>();
+    }
+
+    /// <summary>A fix or a bug report, with the GitHub issue or pull request it came from.</summary>
+    public sealed class MtRestoreIssueCredit
+    {
+        /// <summary>GitHub login of the person.</summary>
+        public string Github { get; set; }
+
+        /// <summary>The issue or pull request number in maester365/maester, or 0.</summary>
+        public int Issue { get; set; }
+    }
+
     public sealed class MtRestoreRecipe
     {
         private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
@@ -291,6 +379,9 @@ namespace Maester.Engine.Backup.Restore
 
         /// <summary>How Invoke-MtRestoreEval tests the recipe live in a test tenant, or null when it has no live eval.</summary>
         public MtRestoreEval Eval { get; set; }
+
+        /// <summary>Who wrote, tested and fixed the recipe, or null for a recipe of your own.</summary>
+        public MtRestoreCredits Credits { get; set; }
 
         /// <summary>graph (the default): writes go to Microsoft Graph. cmdlet: writes run Exchange Online or Security &amp;
         /// Compliance cmdlets over REST, named in commands.</summary>
@@ -529,6 +620,7 @@ namespace Maester.Engine.Backup.Restore
                 if (!listed.Add(c.Property)) throw new FormatException(Type + ": " + c.Property + " is listed twice in children and collections.");
             }
             Eval?.Validate(this);
+            Credits?.Validate(Type);
         }
     }
 }

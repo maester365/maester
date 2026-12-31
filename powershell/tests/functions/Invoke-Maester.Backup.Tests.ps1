@@ -85,3 +85,73 @@ Describe 'Invoke-Maester -Backup' {
         ($warnings | Out-String) | Should -BeLike '*Maester Backup snapshot could not be taken*locked by another run*'
     }
 }
+
+Describe 'Invoke-Maester -ShareCode' {
+    BeforeAll {
+        $key = [System.Security.Cryptography.ECDiffieHellman]::Create([System.Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+        $point = $key.ExportParameters($false).Q
+        $json = [ordered]@{ requestId = [guid]::NewGuid().ToString('n'); key = [Convert]::ToBase64String([byte[]](@([byte]4) + $point.X + $point.Y)); name = 'Sam Lee' } | ConvertTo-Json -Compress
+        $script:ShareCode = 'MSHARE1-' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    }
+
+    BeforeEach {
+        Mock -ModuleName Maester Backup-MtTenant {
+            [pscustomobject]@{ SnapshotId = '20261226T010000Z_fa4efa4e-0000-4000-8000-000000000000'; Status = 'complete'; Objects = 3; Gaps = @(); Path = $Path }
+        }
+        Mock -ModuleName Maester Protect-MtReport { [pscustomobject]@{ Path = 'x.maester' } }
+    }
+
+    It 'locks nothing without a share code' {
+        $null = Invoke-BackupRun -Extra @{ Backup = $true }
+        Should -Invoke -ModuleName Maester Protect-MtReport -Times 0 -Exactly
+    }
+
+    It 'locks the report of the run with the backup of the run, without users and devices' {
+        $store = Join-Path $TestDrive 'store'
+        $result = Invoke-BackupRun -Extra @{ Backup = $true; BackupPath = $store; ShareCode = $script:ShareCode; ShareExpiresInDays = 14 }
+        Should -Invoke -ModuleName Maester Protect-MtReport -Times 1 -Exactly -ParameterFilter {
+            (Test-Path $Path) -and $Path -like '*.html' -and $BackupPath -eq $store -and $SnapshotId -eq '20261226T010000Z_fa4efa4e-0000-4000-8000-000000000000' -and
+            $UsersAndDevices -eq 'Exclude' -and $ExpiresInDays -eq 14
+        }
+        $result.LockedReport.Path | Should -Be 'x.maester'
+        # The code holds the consultant's name and email, which the ordinary report must not show.
+        $result.InvokeCommand | Should -BeLike '*-ShareExpiresInDays*'
+        $result.InvokeCommand | Should -Not -BeLike '*MSHARE1*'
+    }
+
+    It 'passes on what to do with users and devices' {
+        $null = Invoke-BackupRun -Extra @{ Backup = $true; ShareCode = $script:ShareCode; ShareUsersAndDevices = 'Redact' }
+        Should -Invoke -ModuleName Maester Protect-MtReport -Times 1 -Exactly -ParameterFilter { $UsersAndDevices -eq 'Redact' }
+    }
+
+    It 'locks the report alone without -Backup' {
+        $null = Invoke-BackupRun -Extra @{ ShareCode = $script:ShareCode }
+        Should -Invoke -ModuleName Maester Protect-MtReport -Times 1 -Exactly -ParameterFilter { -not $BackupPath }
+    }
+
+    It 'locks the report alone, and says so, when the backup fails' {
+        Mock -ModuleName Maester Backup-MtTenant { throw 'The backup store is locked by another run.' }
+        $null = Invoke-BackupRun -Extra @{ Backup = $true; ShareCode = $script:ShareCode } -WarningVariable warnings -WarningAction SilentlyContinue
+        Should -Invoke -ModuleName Maester Protect-MtReport -Times 1 -Exactly -ParameterFilter { -not $BackupPath }
+        ($warnings | Out-String) | Should -BeLike '*has the report only*'
+    }
+
+    It 'finishes the run when the report cannot be locked' {
+        Mock -ModuleName Maester Protect-MtReport { throw 'No space left.' }
+        $result = Invoke-BackupRun -Extra @{ ShareCode = $script:ShareCode } -WarningVariable warnings -WarningAction SilentlyContinue
+        $result.TotalCount | Should -Be 1
+        ($warnings | Out-String) | Should -BeLike '*could not be locked: No space left*'
+    }
+
+    It 'locks nothing in a dry run' {
+        $null = Invoke-BackupRun -Extra @{ ShareCode = $script:ShareCode; DryRun = $true }
+        Should -Invoke -ModuleName Maester Protect-MtReport -Times 0 -Exactly
+    }
+
+    It 'stops before the tests when the code is wrong or there is no HTML report to lock' {
+        { Invoke-BackupRun -Extra @{ Backup = $true; ShareCode = 'MSHARE1-abc' } } | Should -Throw "That isn't a share code*"
+        { Invoke-BackupRun -Extra @{ ShareCode = '' } } | Should -Throw '*ShareCode*'
+        { Invoke-Maester -Path $script:Folder -SkipBuiltIn -OutputJsonFile (Join-Path $TestDrive 'x.json') -ShareCode $script:ShareCode } | Should -Throw '*locks the HTML report*'
+        Should -Invoke -ModuleName Maester Backup-MtTenant -Times 0 -Exactly
+    }
+}

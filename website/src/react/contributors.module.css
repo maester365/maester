@@ -233,6 +233,7 @@ a.mvpBadge:hover {
 }
 
 .card .cardStats > *,
+.card .cardRestore > *,
 .card .cardSocials > a {
   position: relative;
   z-index: 2;
@@ -395,4 +396,188 @@ a.statChipAuthor:hover {
   .heroStats {
     gap: 1.5rem;
   }
+}
+
+/* Pivots: one grid of everyone, pivoted to tests or to Backup and restore. Radio buttons drive it, so it works
+   without a script; each card carries its place in each ranking as --rank-* and CSS orders the grid by it. */
+.pivotInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pivots {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: -1rem auto 1.75rem;
+  flex-wrap: wrap;
+}
+
+.pivots label {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  color: var(--ifm-color-emphasis-700);
+  background: var(--ifm-background-surface-color);
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+  user-select: none;
+}
+
+.pivots label:hover {
+  border-color: var(--ifm-color-emphasis-500);
+  color: var(--ifm-color-emphasis-900);
+}
+
+.pivotAll:checked ~ .pivots .pivotAllLabel,
+.pivotTests:checked ~ .pivots .pivotTestsLabel,
+.pivotBackup:checked ~ .pivots .pivotBackupLabel {
+  background: var(--ifm-color-primary);
+  border-color: var(--ifm-color-primary);
+  color: #fff;
+}
+
+.pivotAll:focus-visible ~ .pivots .pivotAllLabel,
+.pivotTests:focus-visible ~ .pivots .pivotTestsLabel,
+.pivotBackup:focus-visible ~ .pivots .pivotBackupLabel {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.heroStatsTests,
+.heroStatsBackup,
+.pivotNote {
+  display: none;
+}
+
+.pivotTests:checked ~ .hero .heroStatsAll,
+.pivotBackup:checked ~ .hero .heroStatsAll {
+  display: none;
+}
+
+.pivotTests:checked ~ .hero .heroStatsTests,
+.pivotBackup:checked ~ .hero .heroStatsBackup {
+  display: flex;
+}
+
+.pivotNote {
+  text-align: center;
+  max-width: 680px;
+  margin: -0.75rem auto 1.75rem;
+  font-size: 0.9rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.pivotBackup:checked ~ .pivotNote {
+  display: block;
+}
+
+.grid > .card {
+  order: var(--rank-all);
+}
+
+.pivotTests:checked ~ .body .grid > .card {
+  order: var(--rank-tests);
+}
+
+.pivotBackup:checked ~ .body .grid > .card {
+  order: var(--rank-backup);
+}
+
+.pivotTests:checked ~ .body .grid > .card[data-tests="0"],
+.pivotBackup:checked ~ .body .grid > .card[data-backup="0"] {
+  display: none;
+}
+
+.cardRestore {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.statChipRestore {
+  background: rgba(14, 116, 144, 0.08);
+  border-color: rgba(14, 116, 144, 0.25);
+  color: #0e7490;
+}
+
+a.statChipRestore:hover {
+  color: #0e7490;
+  border-color: #0e7490;
+  background: rgba(14, 116, 144, 0.15);
+}
+
+[data-theme="dark"] .statChipRestore,
+[data-theme="dark"] a.statChipRestore:hover {
+  color: #67e8f9;
+  border-color: rgba(103, 232, 249, 0.35);
+  background: rgba(103, 232, 249, 0.1);
+}
+
+.productIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.productIcon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+
+.productIcon img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.productInitials {
+  font-size: 0.55rem;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0.1rem 0.15rem;
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* In the Backup and restore pivot: an invitation after the cards, and the testers pane first in the side column. */
+.inviteCard {
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  text-decoration: none;
+  color: inherit;
+  border-style: dashed;
+  order: 100000;
+}
+
+.inviteCard:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
+.inviteIcon {
+  font-size: 1.6rem;
+}
+
+.inviteText {
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.pivotBackup:checked ~ .body .grid > .inviteCard {
+  display: flex;
+}
+
+.pivotBackup:checked ~ .body .sidePane .testersPane {
+  order: -1;
 }

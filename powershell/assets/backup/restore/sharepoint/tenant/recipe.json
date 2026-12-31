@@ -1,5 +1,6 @@
 {
   "type": "sharepoint/tenant",
+  "credits": { "author": "merill" },
   "kind": "cmdlet",
   "endpoint": "sharepoint",
   "commands": {

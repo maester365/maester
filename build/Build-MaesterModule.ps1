@@ -787,7 +787,7 @@ Write-Host '   Copied: assets/'
 # copy from the source tree stays.
 $ContributorData = Join-Path $RepoRoot 'website/src/data/contributors.json'
 if (Test-Path -LiteralPath $ContributorData) {
-    & (Join-Path $PSScriptRoot 'Update-ConsoleContributors.ps1') -Source $ContributorData -Destination (Join-Path $AssetsOutput 'ConsoleContributors.json')
+    & (Join-Path $PSScriptRoot 'Update-ConsoleContributors.ps1') -Source $ContributorData -Destination (Join-Path $AssetsOutput 'ConsoleContributors.json') -BackupDestination (Join-Path $AssetsOutput 'ConsoleBackupContributors.json')
 }
 
 # Engine DLL (committed prebuilt; see build/Build-MaesterEngine.ps1)

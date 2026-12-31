@@ -1,0 +1,147 @@
+# Restore test reports: turns a report from the "Restore test report" form (.github/ISSUE_TEMPLATE/4-restore-test-report.yml)
+# into a credits.testedBy entry in each restore recipe it names, so the tester is credited on maester.dev/contributors.
+#
+# - When someone opens or edits a report, it checks the answers and comments with anything to fix.
+# - When a maintainer adds the "restore-test: verified" label, it adds the entries and opens (or updates) the pull
+#   request automation/restore-test-<issue>. Merging it credits the tester; the pull request closes the issue.
+#
+# The tester is the account that opened the issue (github.event.issue.user.login), never a name from the body. Only
+# people with triage access can add labels, so approving stays with maintainers. The issue body is untrusted: it
+# reaches the script only as an environment variable, never in a shell command, and the script checks every value. The
+# workflow runs the script from main, never from a pull request.
+# Setup: the maester-bot app secrets (MAESTER_BOT_APP_ID, MAESTER_BOT_PRIVATE_KEY), as for event-submissions.yaml.
+name: Restore test reports
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions: {}
+
+concurrency:
+  group: restore-test-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the restore test report
+    if: >-
+      (github.event.action == 'opened' || github.event.action == 'edited') &&
+      contains(github.event.issue.labels.*.name, 'restore-test') &&
+      !contains(github.event.issue.labels.*.name, 'restore-test: verified')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            website/scripts/restore
+            powershell/assets/backup/restore
+
+      - name: Check the answers
+        id: check
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_CREATED: ${{ github.event.issue.created_at }}
+          RESTORE_ERRORS_FILE: ${{ runner.temp }}/restore-errors.md
+        run: node website/scripts/restore/issue-to-tester.mjs --check
+
+      - name: Ask for changes
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ERRORS: ${{ runner.temp }}/restore-errors.md
+        run: |
+          {
+            echo "Thanks for testing! A few answers need a change before you can be credited:"
+            echo
+            cat "$ERRORS"
+            echo
+            echo "Edit the issue to fix them and this check runs again."
+          } > comment.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+
+  publish:
+    name: Open a pull request that credits the tester
+    if: >-
+      github.event.action == 'labeled' && github.event.label.name == 'restore-test: verified'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # The maester-bot app, not GITHUB_TOKEN, so that the pull request it opens runs the checks of the repository.
+      - name: Generate maester-bot app token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.MAESTER_BOT_APP_ID }}
+          private-key: ${{ secrets.MAESTER_BOT_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+
+      - name: Add the tester to the recipes
+        id: credit
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_CREATED: ${{ github.event.issue.created_at }}
+          RESTORE_ERRORS_FILE: ${{ runner.temp }}/restore-errors.md
+        run: node website/scripts/restore/issue-to-tester.mjs
+
+      - name: Create pull request
+        id: pr
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: automation/restore-test-${{ github.event.issue.number }}
+          delete-branch: true
+          commit-message: "Credit @${{ steps.credit.outputs.tester }} for testing restore recipes"
+          title: "Credit @${{ steps.credit.outputs.tester }} for testing ${{ steps.credit.outputs.types }}"
+          labels: restore-test
+          body: |
+            Adds @${{ steps.credit.outputs.tester }} to `credits.testedBy` of the restore recipes they tested live, from their restore test report.
+
+            Closes #${{ github.event.issue.number }}
+          add-paths: |
+            powershell/assets/backup/restore/**/recipe.json
+
+      - name: Tell the tester
+        if: steps.pr.outputs.pull-request-number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+        run: 'gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Verified, thank you for testing! #$PR credits you on the recipes. You show up on maester.dev/contributors once it is merged."'
+
+      - name: Report a problem
+        if: failure() && steps.credit.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ERRORS: ${{ runner.temp }}/restore-errors.md
+        run: |
+          {
+            echo "This report couldn't be turned into credits yet:"
+            echo
+            cat "$ERRORS"
+            echo
+            echo "Edit the issue to fix them, then a maintainer can remove and add the \`restore-test: verified\` label again."
+          } > comment.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file comment.md

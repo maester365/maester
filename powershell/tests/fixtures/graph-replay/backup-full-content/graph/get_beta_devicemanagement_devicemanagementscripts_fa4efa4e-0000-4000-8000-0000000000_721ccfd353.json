@@ -1,0 +1,14 @@
+{
+  "note": "Backup full content: a child read for one object.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/devicemanagementscripts/fa4efa4e-0000-4000-8000-000000000002/assignments",
+    "key": "GET beta/devicemanagement/devicemanagementscripts/fa4efa4e-0000-4000-8000-000000000002/assignments"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

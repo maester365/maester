@@ -147,6 +147,7 @@
         'New-MtRestorePlan',
         'New-MtRestoreRecipe',
         'New-MtTest',
+        'Protect-MtReport',
         'Resolve-SPFRecord',
         'Restore-MtPack',
         'Send-MtMail',

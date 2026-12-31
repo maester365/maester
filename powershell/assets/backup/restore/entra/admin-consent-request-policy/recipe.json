@@ -1,5 +1,6 @@
 {
   "type": "entra/admin-consent-request-policy",
+  "credits": { "author": "merill" },
   "apiVersion": "beta",
   "listPath": "/policies/adminConsentRequestPolicy",
   "itemPath": "/policies/adminConsentRequestPolicy",

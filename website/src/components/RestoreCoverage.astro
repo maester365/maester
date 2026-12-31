@@ -22,8 +22,9 @@ type Row = {
 	operations: string[];
 	recipePath: string | null;
 	ai: boolean;
+	credits?: { author: string; lastTested: { github: string; date: string } | null; testers: string[] } | null;
 };
-type Counts = { types: number; subObjects: number; recipes: number; backedUp: number; ai: number };
+type Counts = { types: number; subObjects: number; recipes: number; backedUp: number; ai: number; tested: number };
 type Product = { key: string; name: string; icon?: string; initials?: string; counts: Counts };
 
 const { totals, products, rows } = coverage as unknown as { totals: Counts; products: Product[]; rows: Row[] };
@@ -33,11 +34,17 @@ const sourceLabel: Record<string, string> = { graph: 'Microsoft Graph', cmdlet: 
 const format = (n: number) => n.toLocaleString('en-US');
 const productOf = new Map(products.map((p) => [p.key, p]));
 const first = products[0]?.key ?? '';
+// The row of a type, linked from each contributor's profile page: #restore-entra-group.
+const rowId = (type: string) => `restore-${type.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
+const avatar = (login: string) => `https://github.com/${login}.png?size=48`;
+const profile = (login: string) => `/contributors/${login.toLowerCase()}`;
+const needsTester = (r: Row) => !r.property && r.recipe && !r.credits?.lastTested;
+const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 
 <div class="mt-rc not-content" data-mt-rc data-first={first}>
 	<p class="mt-rc__summary">
-		<strong>{format(totals.types)}</strong>{' object types and '}<strong>{format(totals.subObjects)}</strong>{' sub-objects in '}<strong>{products.length}</strong>{' products. '}<strong>{format(totals.recipes)}</strong>{' have a restore recipe; '}{'every object Maester backs up ('}<strong>{format(totals.ai)}</strong>{') can be restored with an AI agent, where Microsoft offers an API that writes it.'}
+		<strong>{format(totals.types)}</strong>{' object types and '}<strong>{format(totals.subObjects)}</strong>{' sub-objects in '}<strong>{products.length}</strong>{' products. '}<strong>{format(totals.recipes)}</strong>{' have a restore recipe, and '}<strong>{format(totals.tested)}</strong>{' recipes have been tested live by the community; '}{'every object Maester backs up ('}<strong>{format(totals.ai)}</strong>{') can be restored with an AI agent, where Microsoft offers an API that writes it.'}
 	</p>
 
 	<div class="mt-rc__bar">
@@ -66,6 +73,10 @@ const first = products[0]?.key ?? '';
 				<input type="checkbox" data-mt-rc-recipes />
 				Only with a recipe
 			</label>
+			<label class="mt-rc__toggle">
+				<input type="checkbox" data-mt-rc-tester />
+				Needs a tester
+			</label>
 			<button type="button" class="mt-rc__copy" data-mt-rc-copy title="Copy the rows shown, to paste into Excel or a document">
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19 21H8V7h11m0-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2m-3-4H4a2 2 0 0 0-2 2v14h2V3h12V1Z" /></svg>
 				<span data-mt-rc-copy-label>Copy table</span>
@@ -83,6 +94,7 @@ const first = products[0]?.key ?? '';
 					<th scope="col" class="mt-rc__col-mark" title="Read by Backup-MtTenant in this version of Maester">In backups</th>
 					<th scope="col" class="mt-rc__col-mark" title="Maester ships a restore recipe: it plans and restores the object with no AI">Restore recipe</th>
 					<th scope="col" class="mt-rc__col-mark" title="An AI agent can write a just-in-time restore script from the backup, for every object Maester backs up">AI restore</th>
+					<th scope="col" class="mt-rc__col-credits" title="Who wrote the recipe, and who last tested it live in their own tenant">Credits</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -98,6 +110,8 @@ const first = products[0]?.key ?? '';
 								data-search={search}
 								data-type={r.type}
 								data-sub={r.property ? '1' : undefined}
+								data-tester={needsTester(r) ? '1' : '0'}
+								id={r.property ? undefined : rowId(r.type)}
 							>
 								<td class="mt-rc__col-product" data-copy={p.name} title={p.name}>
 									<span class="mt-rc__product">
@@ -162,6 +176,31 @@ const first = products[0]?.key ?? '';
 										</span>
 									)}
 								</td>
+								<td
+									class="mt-rc__col-credits"
+									data-copy={r.credits ? `@${r.credits.author}${r.credits.lastTested ? `; tested live by @${r.credits.lastTested.github} on ${r.credits.lastTested.date}` : '; needs a tester'}` : ''}
+								>
+									{r.credits && (
+										<span class="mt-rc__credits">
+											<a class="mt-rc__person" href={profile(r.credits.author)} title={`Recipe by @${r.credits.author}`}>
+												<img src={avatar(r.credits.author)} alt={`@${r.credits.author}`} width="20" height="20" loading="lazy" />
+											</a>
+											{r.credits.lastTested ? (
+												<a
+													class="mt-rc__person mt-rc__person--tester"
+													href={profile(r.credits.lastTested.github)}
+													title={`Tested live by @${r.credits.lastTested.github} on ${formatDay(r.credits.lastTested.date)}${r.credits.testers.length > 1 ? ` (${r.credits.testers.length} testers)` : ''}`}
+												>
+													<img src={avatar(r.credits.lastTested.github)} alt={`@${r.credits.lastTested.github}`} width="20" height="20" loading="lazy" />
+												</a>
+											) : (
+												<a class="mt-rc__needs" href="#help-us-restore-more" title="Needs a tester: no one has tested this recipe live yet. Run its live evals in your test tenant and you're credited">
+													?<span class="sr-only">Needs a tester</span>
+												</a>
+											)}
+										</span>
+									)}
+								</td>
 							</tr>
 						);
 					})
@@ -175,7 +214,9 @@ const first = products[0]?.key ?? '';
 		<span class="mt-rc__mark mt-rc__mark--ai"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg></span> AI restore
 		<span class="mt-rc__mark mt-rc__mark--ai mt-rc__mark--later"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.5 2 11 6.5 15.5 8 11 9.5 9.5 14 8 9.5 3.5 8 8 6.5 9.5 2m8 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3m-3.5 7.5.75 2.25L17 20.5l-2.25.75L14 23.5l-.75-2.25L11 20.5l2.25-.75L14 17.5Z" /></svg></span> AI restore once backed up
 		<span class="mt-rc__mark mt-rc__mark--no"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 11h10v2H7v-2Z" /></svg></span> Not yet
-		· A recipe tick links to the recipe; hover it for the operations it supports.
+		<span class="mt-rc__needs mt-rc__needs--legend" aria-hidden="true">?</span> Needs a tester
+		· A recipe tick links to the recipe; hover it for the operations it supports. Credits show who wrote each recipe
+		and, ringed in green, who last tested it live; <a href="/contributors">see everyone who has helped</a>.
 	</p>
 </div>
 
@@ -186,6 +227,7 @@ const first = products[0]?.key ?? '';
 		const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 		const filter = root.querySelector<HTMLInputElement>('[data-mt-rc-filter]')!;
 		const onlyRecipes = root.querySelector<HTMLInputElement>('[data-mt-rc-recipes]')!;
+		const onlyTester = root.querySelector<HTMLInputElement>('[data-mt-rc-tester]')!;
 		const empty = root.querySelector<HTMLElement>('[data-mt-rc-empty]')!;
 		const copy = root.querySelector<HTMLButtonElement>('[data-mt-rc-copy]')!;
 		const copyLabel = root.querySelector<HTMLElement>('[data-mt-rc-copy-label]')!;
@@ -204,6 +246,7 @@ const first = products[0]?.key ?? '';
 				row.hidden =
 					(product !== 'all' && row.dataset.product !== product) ||
 					(onlyRecipes.checked && row.dataset.recipe !== '1') ||
+					(onlyTester.checked && row.dataset.tester !== '1') ||
 					(text !== '' && !row.dataset.search!.includes(text));
 				delete row.dataset.context;
 			}
@@ -232,6 +275,10 @@ const first = products[0]?.key ?? '';
 		}
 		filter.addEventListener('input', apply);
 		onlyRecipes.addEventListener('change', apply);
+		onlyTester.addEventListener('change', apply);
+		// A link to one type's row (from a contributor's profile) shows it in its product's tab.
+		const target = location.hash.startsWith('#restore-') ? root.querySelector<HTMLElement>(location.hash) : null;
+		if (target?.dataset.product && known.has(target.dataset.product) && !fromUrl) product = target.dataset.product;
 
 		// Tab-separated, so it pastes into Excel or a table in a document as columns.
 		copy.addEventListener('click', async () => {
@@ -252,6 +299,8 @@ const first = products[0]?.key ?? '';
 		});
 
 		apply();
+		target?.scrollIntoView({ block: 'center' });
+		target?.classList.add('mt-rc__row--target');
 	}
 
 	for (const root of document.querySelectorAll<HTMLElement>('[data-mt-rc]')) setUp(root);
@@ -441,6 +490,7 @@ const first = products[0]?.key ?? '';
 		text-align: center;
 		width: 1%;
 		white-space: nowrap;
+		padding-inline: 0.45rem;
 	}
 	.mt-rc__mark {
 		display: inline-flex;
@@ -472,5 +522,51 @@ const first = products[0]?.key ?? '';
 	}
 	.mt-rc__empty {
 		color: var(--sl-color-gray-3);
+	}
+	.mt-rc__table .mt-rc__col-credits {
+		white-space: nowrap;
+		padding-inline: 0.3rem;
+	}
+	.mt-rc__credits {
+		display: inline-flex;
+		align-items: center;
+	}
+	/* The tester's avatar overlaps the author's, as a pair. */
+	.mt-rc__credits > * + * {
+		margin-left: -0.3rem;
+	}
+	.mt-rc__person {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		text-decoration: none;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
+	.mt-rc__person img {
+		border-radius: 50%;
+		display: block;
+	}
+	.mt-rc__person--tester img {
+		box-shadow: 0 0 0 2px var(--rc-yes);
+	}
+	.mt-rc__needs {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 20px;
+		height: 20px;
+		font-size: var(--sl-text-xs);
+		font-weight: 700;
+		border-radius: 999px;
+		border: 1px dashed var(--sl-color-orange, #c2410c);
+		color: var(--sl-color-orange, #c2410c);
+		text-decoration: none;
+	}
+	.mt-rc__needs:hover {
+		background: color-mix(in srgb, var(--sl-color-orange, #c2410c) 12%, transparent);
+	}
+	.mt-rc__row--target > td {
+		background: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
 	}
 </style>

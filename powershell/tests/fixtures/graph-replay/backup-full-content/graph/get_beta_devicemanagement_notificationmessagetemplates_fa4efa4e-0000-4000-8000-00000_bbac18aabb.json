@@ -1,0 +1,22 @@
+{
+  "note": "Backup full content: a child read for one object.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/notificationmessagetemplates/fa4efa4e-0000-4000-8000-000000000008/localizednotificationmessages?$select=id,locale,subject,messageTemplate,isDefault",
+    "key": "GET beta/devicemanagement/notificationmessagetemplates/fa4efa4e-0000-4000-8000-000000000008/localizednotificationmessages?$select=id,locale,subject,messageTemplate,isDefault"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000008_en-us",
+          "isDefault": true,
+          "locale": "en-us",
+          "messageTemplate": "Update your device",
+          "subject": "Contoso"
+        }
+      ]
+    }
+  }
+}
