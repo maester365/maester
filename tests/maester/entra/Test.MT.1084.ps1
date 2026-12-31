@@ -48,13 +48,17 @@
     }
     # Validate if MDI and MDE data is available
     try {
+        # Look for the tables in the workspace that the query will read.
+        $workspace = @{}
+        $workspaceId = Get-MtSentinelWorkspaceId
+        if ($workspaceId) { $workspace['workspaceId'] = $workspaceId }
         # Check for availability of IdentityLogonEvents table
         $params = @{
             ApiVersion  = "beta"
             RelativeUri = "security/runHuntingQuery"
             Method      = "POST"
             ErrorAction = "SilentlyContinue"
-            Body        = (@{"Query" = "IdentityLogonEvents | getschema" } | ConvertTo-Json)
+            Body        = (@{"Query" = "IdentityLogonEvents | getschema" } + $workspace | ConvertTo-Json)
             OutputType  = "PSObject"
         }
         $IdentityLogonEventsAvailable = ((Invoke-MtGraphRequest @params).results.ColumnName -contains "LogonType")
@@ -64,7 +68,7 @@
             RelativeUri = "security/runHuntingQuery"
             Method      = "POST"
             ErrorAction = "SilentlyContinue"
-            Body        = (@{"Query" = "DeviceInfo | getschema" } | ConvertTo-Json)
+            Body        = (@{"Query" = "DeviceInfo | getschema" } + $workspace | ConvertTo-Json)
             OutputType  = "PSObject"
         }
         $DeviceInfoAvailable = ((Invoke-MtGraphRequest @params).results.ColumnName -contains "DeviceId")

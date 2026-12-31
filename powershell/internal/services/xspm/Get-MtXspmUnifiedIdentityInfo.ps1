@@ -422,13 +422,17 @@
     } else {
         Write-Verbose "Checking prerequisites for Exposure Management"
         try {
+            # Look for the tables in the workspace that the queries will read.
+            $workspace = @{}
+            $workspaceId = Get-MtSentinelWorkspaceId
+            if ($workspaceId) { $workspace['workspaceId'] = $workspaceId }
             $AdvancedIdentityAvailable = ((Invoke-MtGraphRequest -ApiVersion "beta" -RelativeUri "security/runHuntingQuery" -Method POST `
                         -ErrorAction Stop `
-                        -Body (@{"Query" = "IdentityInfo | getschema | where ColumnName == 'PrivilegedEntraPimRoles'" } | ConvertTo-Json) `
+                        -Body (@{"Query" = "IdentityInfo | getschema | where ColumnName == 'PrivilegedEntraPimRoles'" } + $workspace | ConvertTo-Json) `
                         -OutputType PSObject).results.ColumnName -eq "PrivilegedEntraPimRoles")
             $OAuthAppInfoAvailable = ((Invoke-MtGraphRequest -ApiVersion "beta" -RelativeUri "security/runHuntingQuery" -Method POST `
                         -ErrorAction Stop `
-                        -Body (@{"Query" = "OAuthAppInfo | getschema" } | ConvertTo-Json) `
+                        -Body (@{"Query" = "OAuthAppInfo | getschema" } + $workspace | ConvertTo-Json) `
                         -OutputType PSObject).results.ColumnName -contains "OAuthAppId")
             $UnifiedIdentityInfoExecutable = $AdvancedIdentityAvailable -and $OAuthAppInfoAvailable
             Write-Verbose "UnifiedIdentityInfoExecutable is $UnifiedIdentityInfoExecutable (IdentityInfo is $AdvancedIdentityAvailable, $OAuthAppInfoAvailable)"

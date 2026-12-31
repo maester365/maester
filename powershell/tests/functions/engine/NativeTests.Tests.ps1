@@ -341,6 +341,15 @@ Describe 'GlobalSettings checked against the settings registry' {
         (Test-Setting @{ SentinelWorkspaceId = $Value }).Errors | Should -BeNullOrEmpty
     }
 
+    It 'Keeps the default of a parameter with a kind when its setting is blank' {
+        InModuleScope Maester {
+            $test = [pscustomobject]@{ Parameters = @([pscustomobject]@{ Name = 'Domain'; Type = 'string'; Default = 'contoso.com'; Range = $null; AllowedValues = $null; Kind = 'Entra.Domain'; Setting = 'Contoso.Domain'; EngineOwned = $false }) }
+            $result = ConvertTo-MtTestParameter -Test $test -GlobalSetting @{ 'Contoso.Domain' = '' }
+            $result.Errors | Should -BeNullOrEmpty
+            $result.Bound.ContainsKey('Domain') | Should -BeFalse
+        }
+    }
+
     It 'Reports <Case>' -ForEach @(
         @{ Case = 'a value of the wrong type'; Global = @{ ParkedDomains = 5 }; Message = 'GlobalSettings.ParkedDomains: expected a string*' }
         @{ Case = 'a value that is not allowed'; Global = @{ DefenderEndpointComplianceLogic = 'Some' }; Message = "*'Some' is not one of EffectivePolicy*" }

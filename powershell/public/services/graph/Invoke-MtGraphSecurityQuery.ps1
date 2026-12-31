@@ -54,14 +54,7 @@
                 $EffectiveWorkspaceId = $WorkspaceId.ToString()
             }
         } else {
-            $configuredWorkspaceId = Get-MtSetting -Name 'SentinelWorkspaceId'
-            if (-not [string]::IsNullOrWhiteSpace([string]$configuredWorkspaceId)) {
-                $parsedWorkspaceId = [guid]::Empty
-                if (-not [guid]::TryParse([string]$configuredWorkspaceId, [ref]$parsedWorkspaceId) -or $parsedWorkspaceId -eq [guid]::Empty) {
-                    throw "GlobalSettings.SentinelWorkspaceId ('$configuredWorkspaceId') is not a valid non-empty GUID."
-                }
-                $EffectiveWorkspaceId = $parsedWorkspaceId.ToString()
-            }
+            $EffectiveWorkspaceId = Get-MtSentinelWorkspaceId
         }
 
         $BodyHash = @{

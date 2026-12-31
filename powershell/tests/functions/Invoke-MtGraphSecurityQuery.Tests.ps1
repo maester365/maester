@@ -107,6 +107,42 @@ Describe 'Invoke-MtGraphSecurityQuery' {
         Should -Not -Invoke Invoke-MtGraphRequest -ModuleName Maester
     }
 
+    It 'Uses the Id of a SentinelWorkspaceId given as an object' {
+        Mock Get-MtSetting -ModuleName Maester {
+            [pscustomobject]@{ Id = '22222222-3333-4444-5555-666666666666'; DisplayName = 'Workspace' }
+        } -ParameterFilter { $Name -eq 'SentinelWorkspaceId' }
+
+        $null = Invoke-MtGraphSecurityQuery -Query 'DeviceInfo | take 1'
+
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            ($Body | ConvertFrom-Json).workspaceId -eq '22222222-3333-4444-5555-666666666666'
+        }
+    }
+
+    It 'Looks for tables in the configured workspace: <Case>' -ForEach @(
+        @{ Case = 'XSPM checks'; Expected = 2; Run = { InModuleScope Maester { Get-MtXspmUnifiedIdentityInfo -ValidateRequiredTablesOnly } } }
+        @{ Case = 'MT.1084'; Expected = 2; Run = {
+                InModuleScope Maester -Parameters @{ Path = "$PSScriptRoot/../../../tests/maester/entra/Test.MT.1084.ps1" } {
+                    Mock Add-MtTestResultDetail {}
+                    . $Path
+                    Test-MtEntraIDConnectSsso
+                }
+            }
+        }
+    ) {
+        Mock Get-MtSetting -ModuleName Maester { '22222222-3333-4444-5555-666666666666' } -ParameterFilter { $Name -eq 'SentinelWorkspaceId' }
+        Mock Invoke-MtGraphRequest -ModuleName Maester { [pscustomobject]@{ onPremisesSyncEnabled = $true } } -ParameterFilter { $RelativeUri -eq 'organization' }
+
+        $null = & $Run
+
+        Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times $Expected -Exactly -ParameterFilter {
+            $RelativeUri -eq 'security/runHuntingQuery' -and ($Body | ConvertFrom-Json).workspaceId -eq '22222222-3333-4444-5555-666666666666'
+        }
+        Should -Not -Invoke Invoke-MtGraphRequest -ModuleName Maester -ParameterFilter {
+            $RelativeUri -eq 'security/runHuntingQuery' -and -not ($Body | ConvertFrom-Json).workspaceId
+        }
+    }
+
     It 'Returns no rows for a successful empty query' {
         @(Invoke-MtGraphSecurityQuery -Query 'EmptyQuery').Count | Should -Be 0
         Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly
