@@ -8,7 +8,8 @@
     The single place Maester sends these requests, so record and replay, request events and throttling
     live here. Posts the cmdlet to {host}/adminapi/beta/{tenantId}/InvokeCommand, the endpoint the
     ExchangeOnlineManagement module uses, and follows @odata.nextLink until the last page. A 429, 503 or 504
-    is retried up to three times, waiting for Retry-After when the service sends it.
+    is retried up to three times, waiting for Retry-After when the service sends it. So is a read (Get- or Test-)
+    whose answer arrives broken: cut off, or with a body that cannot be decompressed.
 
     Returns one string per page, exactly as the service sent it.
     #>
@@ -158,6 +159,19 @@
                 try {
                     $response = Invoke-WebRequest -Uri $uri @request
                 } catch {
+                    # A broken answer to a read is asked for again. Not a change, which the service may have made, and not
+                    # a host that cannot be reached or a timeout, where another try only makes the run wait longer.
+                    $broken = $false
+                    for ($cause = $_.Exception; $cause; $cause = $cause.InnerException) {
+                        if ($cause -is [System.OperationCanceledException] -or $cause -is [System.TimeoutException]) { $broken = $false; break }
+                        if ($cause -is [System.IO.InvalidDataException] -or $cause -is [System.IO.IOException]) { $broken = $true }
+                    }
+                    if ($broken -and $attempt -lt 4 -and $Command -match '^(Get|Test)-') {
+                        $wait = [math]::Pow(2, $attempt)
+                        Write-Verbose "$Command`: the answer arrived broken ($($_.Exception.GetBaseException().Message)), retrying in $wait s."
+                        Start-Sleep -Seconds $wait
+                        continue
+                    }
                     # A new error with the message only: Invoke-WebRequest's error keeps the request, with the
                     # Authorization header, as its target, and the results file would keep the token.
                     $reason = $_.Exception.GetBaseException().Message
