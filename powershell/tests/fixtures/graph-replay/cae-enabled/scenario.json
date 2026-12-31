@@ -1,0 +1,14 @@
+{
+  "name": "cae-enabled",
+  "description": "An enabled policy requires MFA without configuring any session controls.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1324": "Passed"
+  }
+}
