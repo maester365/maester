@@ -26,6 +26,29 @@ namespace Maester.Engine.Backup.Restore
         public const string Blocked = "blocked";
     }
 
+    /// <summary>Follows lineage records (<c>type|old key</c> to new key) for a key whose type is not known.</summary>
+    public static class MtRestoreLineage
+    {
+        /// <summary>The key the latest restore gave <paramref name="key"/>, or the key itself.</summary>
+        public static string Follow(IDictionary<string, string> lineage, string key)
+        {
+            if (lineage == null || lineage.Count == 0 || string.IsNullOrEmpty(key)) return key;
+            string current = key;
+            for (int i = 0; i < 16; i++)
+            {
+                string next = null;
+                foreach (var pair in lineage)
+                {
+                    int bar = pair.Key.LastIndexOf('|');
+                    if (bar >= 0 && string.Equals(pair.Key.Substring(bar + 1), current, StringComparison.OrdinalIgnoreCase)) { next = pair.Value; break; }
+                }
+                if (next == null || string.Equals(next, current, StringComparison.OrdinalIgnoreCase)) break;
+                current = next;
+            }
+            return current;
+        }
+    }
+
     /// <summary>One HTTP request of a step.</summary>
     public sealed class MtRestoreRequest
     {

@@ -166,6 +166,15 @@ namespace Maester.Engine.Backup.Restore
             return _plan;
         }
 
+        // The key a related object (a member or owner) the backup names has in the tenant: one this plan creates, then
+        // -Map, then the key an earlier restore gave it (lineage, whatever its type).
+        private string ChildRef(string key, Dictionary<string, string> keyMap)
+        {
+            if (keyMap != null && keyMap.TryGetValue(key, out string made)) return made;
+            if (Map.TryGetValue(key, out string mapped)) return mapped;
+            return MtRestoreLineage.Follow(Lineage, key);
+        }
+
         private static string IndexKey(string type, string key) => (type ?? string.Empty) + "|" + (key ?? string.Empty);
 
         private string LiveKeyOf(string type, string key)
@@ -719,7 +728,7 @@ namespace Maester.Engine.Backup.Restore
                 var have = liveNode == null ? new SortedSet<string>(StringComparer.OrdinalIgnoreCase) : Keys(liveNode, child.Property);
                 foreach (string w in want)
                 {
-                    string refKey = keyMap.TryGetValue(w, out string m) ? m : (Map.TryGetValue(w, out string m2) ? m2 : w);
+                    string refKey = ChildRef(w, keyMap);
                     if (have.Contains(refKey)) continue;
                     requests.Add(new MtRestoreRequest
                     {
@@ -732,7 +741,7 @@ namespace Maester.Engine.Backup.Restore
                 }
                 var extras = new List<string>();
                 var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (string w in want) wanted.Add(keyMap.TryGetValue(w, out string m3) ? m3 : (Map.TryGetValue(w, out string m4) ? m4 : w));
+                foreach (string w in want) wanted.Add(ChildRef(w, keyMap));
                 foreach (string h in have) if (!wanted.Contains(h)) extras.Add(h);
                 if (extras.Count == 0) continue;
                 if (RemoveAdded && !string.IsNullOrEmpty(child.RemovePath) && !(backupNode != null && backupNode.TryGetPropertyValue(child.Property, out JsonNode listed) && listed is JsonArray))

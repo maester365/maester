@@ -606,6 +606,36 @@ Describe 'MtRestoreRunner with a plan that was changed' {
         ($result.Steps.Warnings -join ' ') | Should -Match 'would leave no owners'
     }
 
+    It 'keeps the last owner when a read still lists an owner this step removed' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $backup = Get-TestGroup; $backup.owners = @('fa4efa4e-0000-4000-8000-00000000e011')
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        $live = Get-TestGroup; $live.owners = @('fa4efa4e-0000-4000-8000-00000000e012', 'fa4efa4e-0000-4000-8000-00000000e013')
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object $live
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        @($plan.Steps.Requests | Where-Object Method -EQ 'DELETE').Count | Should -Be 2
+        $t.Fail['POST */owners/$ref'] = 400
+        # The removal succeeds, but reads keep listing the owner (a replica that has not caught up).
+        $t.Fail['DELETE */owners/*'] = 204
+        $null = Invoke-TestRun -Store $store -Plan $plan -Tenant $t
+        @($t.Sent | Where-Object { $_ -like 'DELETE *' }).Count | Should -Be 1
+    }
+
+    It 'keeps a member that an earlier restore recreated with a new id' {
+        $store = New-TestStore; $t = New-FakeTenant
+        $backup = Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e021')
+        $snap = Write-TestSnapshot -Store $store -Objects @(@{ Type = $script:group; Key = $script:groupKey; Name = 'MaesterRestoreEval Break glass'; Object = $backup })
+        Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object (Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e022'))
+        $planner = New-Planner -Store $store -SnapshotId $snap -Tenant $t
+        $planner.Lineage['entra/group|fa4efa4e-0000-4000-8000-00000000e021'] = 'fa4efa4e-0000-4000-8000-00000000e022'
+        $planner.RemoveAdded = $true
+        $plan = $planner.Plan(@(New-Target -Type $script:group -Key $script:groupKey))
+        @($plan.Steps.Requests | Where-Object Method -EQ 'DELETE').Count | Should -Be 0
+        @($plan.Steps.Requests | Where-Object Method -EQ 'POST').Count | Should -Be 0
+    }
+
     It 'refuses a method written in lower case' {
         $store = New-TestStore; $snap = New-StandardSnapshot -Store $store; $t = New-FakeTenant
         Set-Live -Tenant $t -Type $script:group -Key $script:groupKey -Object (Get-TestGroup -Members @('fa4efa4e-0000-4000-8000-00000000e001', 'fa4efa4e-0000-4000-8000-00000000e002', 'fa4efa4e-0000-4000-8000-00000000e003'))
