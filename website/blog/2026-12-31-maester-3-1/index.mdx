@@ -144,11 +144,10 @@ itself, and runs every one of their checks without their PowerShell modules. Ple
 Maester 3.1 fixes two security issues that [**Julien Ly**](https://github.com/julien-ly) reported to us privately.
 Thank you, Julien, for reporting them responsibly.
 
-- **Moderate:** a report made with `-RedactUserIdentity` could still show some user names and sign-in addresses.
-- **Low:** the security scan of a Maester Pack could rate some commands that change your tenant as low risk.
+- **Moderate:** a report made with `-RedactUserIdentity` could still show some user names and sign-in addresses. ([GHSA-7xc9-wjhg-96c9](https://github.com/maester365/maester/security/advisories/GHSA-7xc9-wjhg-96c9))
+- **Low:** the security scan of a Maester Pack could rate some commands that change your tenant as low risk. ([GHSA-22f2-xrcg-g3jg](https://github.com/maester365/maester/security/advisories/GHSA-22f2-xrcg-g3jg))
 
-Both affect every version before 3.1.0, so please update. We'll publish the advisories with the details once
-3.1.0 is on the PowerShell Gallery.
+Both affect every version before 3.1.0, so please update.
 
 ## ✨ And so much more
 
