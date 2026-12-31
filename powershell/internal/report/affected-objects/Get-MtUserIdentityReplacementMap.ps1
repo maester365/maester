@@ -151,6 +151,16 @@
             # backslash, so the escapes are taken out and an underscore splits words here and below.
             $resultText = [regex]::Replace($resultText, '\\(?:u[0-9a-fA-F]{4}|.)', ' ')
             $resultWords = [System.Collections.Generic.HashSet[string]]::new([string[]][regex]::Split($resultText, '[\W_]+'), [System.StringComparer]::OrdinalIgnoreCase)
+            # Values such as the result, the severity and the product must stay as they are: replacing them would change
+            # what the report counts. An account with such a name ('failed') is left out.
+            $fieldValues = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($test in @($tenants.Tests)) {
+                if ($null -eq $test) { continue }
+                foreach ($field in $test.PSObject.Properties) {
+                    if ($field.Name -in 'Title', 'Name', 'ReasonDetail') { continue }
+                    foreach ($fieldValue in @($field.Value)) { if ($fieldValue -is [string]) { $null = $fieldValues.Add($fieldValue) } }
+                }
+            }
             foreach ($user in $adUsers) {
                 $sid = [string]$user.SID
                 # Relative ids under 1000 are the built-in accounts.
@@ -161,7 +171,7 @@
                 foreach ($property in 'SID', 'SamAccountName', 'Name') {
                     $value = [string]$user.$property
                     # Short names match unrelated text, as for the display names above.
-                    if ($value.Length -lt 4 -or $replacements.ContainsKey($value)) { continue }
+                    if ($value.Length -lt 4 -or $replacements.ContainsKey($value) -or $fieldValues.Contains($value)) { continue }
                     if (@([regex]::Split($value, '[\W_]+') | Where-Object { $_ -and -not $resultWords.Contains($_) }).Count -gt 0) { continue }
                     if (-not $uniqueId) { $uniqueId = Get-MtAffectedObjectUniqueId -System 'ActiveDirectory' -Type 'User' -Id $id }
                     $replacements[$value] = $uniqueId

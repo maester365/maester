@@ -1157,9 +1157,9 @@ Describe 'Affected objects' {
                     $previous = $__MtSession.ADCache
                     $user = { param($Rid, $Sam, $Name) [PSCustomObject]@{ Sid = "S-1-5-21-1-2-3-$Rid"; SamAccountName = $Sam; Name = $Name; DistinguishedName = "CN=$Name,DC=contoso,DC=example" } }
                     $__MtSession.ADCache = @{ 'DomainState:Users:dc01' = [ordered]@{ Users = @(
-                                (& $user 1104 'jdoe01' 'Jane Doe'), (& $user 1105 'other01' 'Other Person'), (& $user 500 'Administrator' 'Administrator'), (& $user 1106 'delegation' 'Kim Lee'), (& $user 1107 'ann_poe' 'Ann Poe')) } }
+                                (& $user 1104 'jdoe01' 'Jane Doe'), (& $user 1105 'other01' 'Other Person'), (& $user 500 'Administrator' 'Administrator'), (& $user 1106 'delegation' 'Kim Lee'), (& $user 1107 'ann_poe' 'Ann Poe'), (& $user 1108 'failed' 'Fay Led')) } }
                     $test = [PSCustomObject]@{
-                        Id           = 'AD-USER-29'; Title = 'No users should be configured for unconstrained delegation'; Name = 'AD-USER-29'
+                        Id           = 'AD-USER-29'; Title = 'No users should be configured for unconstrained delegation'; Name = 'AD-USER-29'; Result = 'Failed'
                         ResultDetail = [PSCustomObject]@{ TestDescription = ''; TestResult = "| jdoe01 | Jane Doe |`n| Administrator | Administrator |`n| delegation | Kim Lee |`n$(Get-MtSafeMarkdown -Text 'CONTOSO\ann_poe')`nAnn Poe" }
                     }
                     try {
@@ -1177,6 +1177,18 @@ Describe 'Affected objects' {
                 $map.ContainsKey('delegation') | Should -BeFalse -Because 'it is a word of the title'
                 $map.ContainsKey('Administrator') | Should -BeFalse
                 $map.ContainsKey('Other Person') | Should -BeFalse
+                $map.ContainsKey('failed') | Should -BeFalse -Because 'replacing it would change the result of a test'
+            }
+
+            It 'Should redact a name, an id and a UPN that start a line in json' {
+                $id = 'fa4efa4e-0000-4000-8000-000000000001'
+                $text = "Intro`nAnn Poe`r`n$id`n`tann.poe@contoso.com`nCONTOSO\nAnn Poe"
+                $redacted = InModuleScope Maester -Parameters @{ Json = (@{ Text = $text } | ConvertTo-Json -Compress); Id = $id } {
+                    param($Json, $Id)
+                    ConvertTo-MtRedactedReportContent -Content $Json -JsonEncoded -ReplacementMap @{ 'Ann Poe' = 'object-1'; $Id = 'object-2'; 'ann.poe@contoso.com' = 'object-3' }
+                }
+                # A backslash in the text itself is not a line break: nAnn is another word.
+                ($redacted | ConvertFrom-Json).Text | Should -Be "Intro`nobject-1`r`nobject-2`n`tobject-3`nCONTOSO\nAnn Poe"
             }
         }
 
