@@ -325,6 +325,31 @@ Describe 'GlobalSettings checked against the settings registry' {
         (Test-Setting $null).Errors | Should -BeNullOrEmpty
     }
 
+    It 'Rejects a SentinelWorkspaceId that is not a workspace GUID: <Value>' -ForEach @(
+        @{ Value = 'not-a-guid' }
+        @{ Value = '00000000-0000-0000-0000-000000000000' }
+    ) {
+        (Test-Setting @{ SentinelWorkspaceId = $Value }).Errors | Should -BeLike "GlobalSettings.SentinelWorkspaceId: '$Value' is not a valid Azure.LogAnalyticsWorkspace.*"
+    }
+
+    It 'Accepts a SentinelWorkspaceId that is a GUID or left blank: "<Value>"' -ForEach @(
+        @{ Value = 'fa4efa4e-0000-4000-8000-0000000000a1' }
+        @{ Value = '' }
+        @{ Value = ' ' }
+        @{ Value = $null }
+    ) {
+        (Test-Setting @{ SentinelWorkspaceId = $Value }).Errors | Should -BeNullOrEmpty
+    }
+
+    It 'Keeps the default of a parameter with a kind when its setting is blank' {
+        InModuleScope Maester {
+            $test = [pscustomobject]@{ Parameters = @([pscustomobject]@{ Name = 'Domain'; Type = 'string'; Default = 'contoso.com'; Range = $null; AllowedValues = $null; Kind = 'Entra.Domain'; Setting = 'Contoso.Domain'; EngineOwned = $false }) }
+            $result = ConvertTo-MtTestParameter -Test $test -GlobalSetting @{ 'Contoso.Domain' = '' }
+            $result.Error | Should -BeNullOrEmpty
+            $result.Bound.ContainsKey('Domain') | Should -BeFalse
+        }
+    }
+
     It 'Reports <Case>' -ForEach @(
         @{ Case = 'a value of the wrong type'; Global = @{ ParkedDomains = 5 }; Message = 'GlobalSettings.ParkedDomains: expected a string*' }
         @{ Case = 'a value that is not allowed'; Global = @{ DefenderEndpointComplianceLogic = 'Some' }; Message = "*'Some' is not one of EffectivePolicy*" }

@@ -14,6 +14,11 @@
 
     # Get identities with eligible Entra roles of the last 14 days
 
+    .EXAMPLE
+    Invoke-MtGraphSecurityQuery -Query "DeviceInfo | take 10" -WorkspaceId "00000000-0000-0000-0000-000000000001"
+
+    # Query a specific Log Analytics workspace when multiple Sentinel workspaces exist
+
     .LINK
     https://maester.dev/docs/commands/Invoke-MtGraphSecurityQuery
     #>
@@ -29,17 +34,37 @@
             try { [System.Xml.XmlConvert]::ToTimeSpan($_) | Out-Null; $true }
             catch { throw "Timespan must be ISO 8601 duration (e.g., P14D, PT6H, P2DT3H)." }
         })]
-        [string] $Timespan = "P14D"
+        [string] $Timespan = "P14D",
+        # The Log Analytics workspace to query, by its workspace ID (a GUID), when you have several Microsoft Sentinel
+        # workspaces. Defaults to GlobalSettings.SentinelWorkspaceId in maester-config.json. Microsoft Graph queries your
+        # primary workspace when no ID is set, and also when it cannot find the workspace or you have no access to it.
+        # Leave it out in national clouds, which do not support it.
+        [Parameter(Mandatory = $false)]
+        [guid] $WorkspaceId
     )
 
     process {
         # Each pipeline query has its own response, including when an attempt fails.
         $QueryResponse = $null
         $QueryResults = $null
-        $Body = @{
-            "Query" = $Query;
-            "Timespan" = $Timespan;
-        } | ConvertTo-Json
+
+        $EffectiveWorkspaceId = $null
+        if ($PSBoundParameters.ContainsKey('WorkspaceId')) {
+            if ($WorkspaceId -ne [guid]::Empty) {
+                $EffectiveWorkspaceId = $WorkspaceId.ToString()
+            }
+        } else {
+            $EffectiveWorkspaceId = Get-MtSentinelWorkspaceId
+        }
+
+        $BodyHash = @{
+            "Query" = $Query
+            "Timespan" = $Timespan
+        }
+        if ($EffectiveWorkspaceId) {
+            $BodyHash["workspaceId"] = $EffectiveWorkspaceId
+        }
+        $Body = $BodyHash | ConvertTo-Json
 
         $sleepDuration = 1
         $retry = $false

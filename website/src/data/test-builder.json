@@ -21094,6 +21094,15 @@
       "connection": false
     },
     {
+      "name": "SentinelWorkspaceId",
+      "type": "string",
+      "kind": "Azure.LogAnalyticsWorkspace",
+      "default": "",
+      "allowedValues": [],
+      "description": "Log Analytics workspace ID (GUID) that Invoke-MtGraphSecurityQuery queries when multiple Sentinel workspaces exist in the subscription.",
+      "connection": true
+    },
+    {
       "name": "XspmExternalDataUris",
       "type": "object",
       "kind": null,
@@ -21104,6 +21113,7 @@
     }
   ],
   "parameterKinds": [
+    "Azure.LogAnalyticsWorkspace",
     "Azure.Resource",
     "Azure.ResourceGroup",
     "Azure.Subscription",

@@ -83,6 +83,22 @@ All values must be absolute HTTPS URIs. Because `externaldata` is evaluated by D
 
 Omitted keys retain their built-in defaults. A mirror must preserve the original JSON or CSV schema. Use an immutable commit URL or a versioned mirror object when reproducible classification is required; the default URLs still track upstream branches. User information and fragments in URIs are rejected. Signed query strings are supported, but treat the configuration file as a secret and grant only read access to the mirrored data. Maester suppresses verbose configuration/query logging on this path and redacts configured query strings in its diagnostic message. This does not control logging by the service or by external instrumentation.
 
+### Sentinel workspace
+
+If you have several Microsoft Sentinel workspaces, set `SentinelWorkspaceId` to the workspace ID (a GUID) of the Log Analytics workspace you want advanced hunting to query. You can find it on the workspace's **Overview** page in the Azure portal. Every check that uses advanced hunting reads this setting, and so does `Invoke-MtGraphSecurityQuery` when you don't pass `-WorkspaceId`:
+
+```json
+{
+  "GlobalSettings": {
+    "SentinelWorkspaceId": "11111111-2222-3333-4444-555555555555"
+  }
+}
+```
+
+- A value that is not a workspace ID stops the run with an error. Leave it empty to use your primary workspace.
+- Check the ID carefully. When Microsoft Graph cannot find the workspace, or you have no access to it, it [queries your primary workspace instead](https://learn.microsoft.com/en-us/graph/api/security-security-runhuntingquery) and does not report it.
+- Leave it out in national clouds, such as US Government. They do not support choosing a workspace.
+
 ### TestSettings
 
 The `TestSettings` section changes individual tests by ID: severity, turning a test off, parameter values and timeouts.
@@ -141,6 +157,7 @@ The following global settings are available for customization:
 | `DefenderEndpointPolicyFiltering` | Which Defender for Endpoint policies the Defender checks read: `All`, `IncludeUnassigned` or `OnlyAssigned` (default) | This page |
 | `DefenderEndpointComplianceLogic` | How the Defender for Endpoint checks combine policies: `EffectivePolicy` (default), `AllPolicies` or `AnyPolicy` | This page |
 | `DelegatedAdminTenants` | Allowlist the tenants that may administer your tenant through GDAP or Tenant Governance | [Delegated Admin Tenants](./delegated-admin-tenants.md) |
+| `SentinelWorkspaceId` | Choose the Log Analytics workspace that advanced hunting queries when you have several Microsoft Sentinel workspaces | This page |
 | `XspmExternalDataUris` | Override the HTTPS sources used by XSPM Advanced Hunting queries | This page |
 | `HardDeletionProtectedObjects` | Define the critical users, groups, applications and service principals that must have Hard Deletion Protection enabled | [Hard Deletion Protection](./hard-deletion-protection.md) |
 

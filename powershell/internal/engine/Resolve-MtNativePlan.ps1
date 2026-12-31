@@ -575,6 +575,8 @@ function ConvertTo-MtTestParameter {
         if (-not $hasSetting) { continue }
         $value = if ($GlobalSetting -is [System.Collections.IDictionary]) { $GlobalSetting[$parameter.Setting] } else { $GlobalSetting.($parameter.Setting) }
         if ($null -eq $value) { continue }
+        # A blank string leaves the setting unset (Test-MtGlobalSetting), so a parameter with a kind keeps its default.
+        if ($parameter.Kind -and $parameter.Type -eq 'string' -and $value -is [string] -and [string]::IsNullOrWhiteSpace($value)) { continue }
         $converted = ConvertTo-MtParameterValue -Parameter $parameter -Value $value -Kinds $kinds
         if ($converted.Error) { $errors.Add("Setting '$($parameter.Setting)' (parameter '$($parameter.Name)'): $($converted.Error)"); continue }
         $bound[$parameter.Name] = $converted.Value

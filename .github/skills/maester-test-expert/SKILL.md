@@ -281,7 +281,8 @@ param(
 - Thresholds get `ValidateRange`; choices get `ValidateSet`.
 - `[MaesterParameter(Kind = ...)]` for IDs: `Entra.User`, `Entra.Group`, `Entra.ServicePrincipal`,
   `Entra.Application`, `Entra.ConditionalAccessPolicy`, `Entra.NamedLocation`, `Entra.Domain`,
-  `Entra.DirectoryRole`, `Azure.Subscription`, `Azure.ResourceGroup`, `Azure.Resource`
+  `Entra.DirectoryRole`, `Azure.Subscription`, `Azure.ResourceGroup`, `Azure.Resource`,
+  `Azure.LogAnalyticsWorkspace`
   (`powershell/assets/MaesterParameterKinds.psd1`).
 - `Instance` and names starting with `Mt` are engine-owned.
 - Users set values in `maester-config.json` under `TestSettings[].Parameters`, or with
