@@ -81,7 +81,7 @@
     Backs up the Entra types only.
 
     .EXAMPLE
-    Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location' -WhatIf
+    Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location-policy' -WhatIf
 
     Lists the Graph reads that would back up Conditional Access policies and named locations.
 

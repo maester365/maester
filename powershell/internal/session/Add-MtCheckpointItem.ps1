@@ -8,7 +8,7 @@
     cannot be saved (a full disk) never stops the run: it warns once, and later steps are not saved either.
 
     .EXAMPLE
-    Add-MtCheckpointItem -Checkpoint $checkpoint -Id 'entra/named-location' -Value @{ Record = $typeRecord }
+    Add-MtCheckpointItem -Checkpoint $checkpoint -Id 'entra/named-location-policy' -Value @{ Record = $typeRecord }
 
     Saves how a type was backed up.
     #>

@@ -144,7 +144,7 @@ without reading or writing anything:
 
 ```powershell
 Backup-MtTenant -Service entra
-Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location' -WhatIf
+Backup-MtTenant -Type 'entra/conditional-access-policy', 'entra/named-location-policy' -WhatIf
 ```
 
 `Get-MtBackup` lists one row per snapshot. Name a snapshot with `-SnapshotId` (or filter with `-Type`) to list its
@@ -163,7 +163,7 @@ text (`Json`) instead of objects:
 
 ```powershell
 Get-MtBackupObject -Type 'entra/conditional-access-policy' | Select-Object Name, @{ n = 'State'; e = { $_.Object.state } }
-(Get-MtBackupObject -Type 'entra/named-location' -Name 'Contoso offices' -Raw).Json
+(Get-MtBackupObject -Type 'entra/named-location-policy' -Name 'Contoso offices' -Raw).Json
 ```
 
 Rows of `Compare-MtBackup` can be piped in: each changed or added object is read from the newer snapshot, and a
