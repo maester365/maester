@@ -102,6 +102,14 @@ namespace Maester.Engine.Backup.Restore
             using (var doc = JsonDocument.Parse(_store.ReadManifest(plan.SnapshotId)))
             {
                 foreach (var o in MtBackupStore.EnumerateManifestObjects(doc.RootElement)) _index[o.Type + "|" + o.Key] = o;
+                if (doc.RootElement.TryGetProperty("types", out JsonElement types) && types.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var t in types.EnumerateArray())
+                    {
+                        if (t.ValueKind != JsonValueKind.Object || !t.TryGetProperty("type", out JsonElement tn) || tn.ValueKind != JsonValueKind.String) continue;
+                        _typeStatus[tn.GetString()] = t.TryGetProperty("status", out JsonElement ts) && ts.ValueKind == JsonValueKind.String ? ts.GetString() : null;
+                    }
+                }
             }
         }
 
@@ -639,7 +647,10 @@ namespace Maester.Engine.Backup.Restore
             foreach (var child in recipe.Children)
             {
                 if (!child.KeepOne || string.IsNullOrEmpty(child.RemovePath) || !Matches(child.RemovePath, request.Path)) continue;
-                string live = TryGetLive(step.Type, LiveKeyFor(step, keyMap), out string readError);
+                // The object the DELETE goes to, after keys this run made are filled in, not the plan's LiveKey.
+                string parent = IdSegment(child.RemovePath, MtRestorePlan.ReplacePathKeys(request.Path, keyMap));
+                string readError = "The removal names no object.";
+                string live = parent == null ? null : TryGetLive(step.Type, parent, out readError);
                 var node = live == null ? null : JsonNode.Parse(live) as JsonObject;
                 if (readError == null && node != null && Keys(node, child.Property).Count > 1) return false;
                 warning = "Not removed: " + request.Path + " would leave no " + child.Property + ", so this one is kept.";
@@ -661,6 +672,15 @@ namespace Maester.Engine.Backup.Restore
         }
 
         private Dictionary<string, string> _lineage;
+        private readonly Dictionary<string, string> _typeStatus = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        // The key a backup reference has in the tenant: a create this restore made first, then -Map, as the planner does.
+        private string ResolveRef(string key, Dictionary<string, string> keyMap)
+        {
+            if (keyMap != null && keyMap.TryGetValue(key, out string made)) return made;
+            if (_plan.Map != null && _plan.Map.TryGetValue(key, out string mapped)) return mapped;
+            return key;
+        }
 
         // A plan on disk can be edited, so each removal is checked against the backup before anything is sent: a remove
         // step deletes only its own object, and only one the snapshot does not hold; a children step removes only
@@ -673,6 +693,13 @@ namespace Maester.Engine.Backup.Restore
                 if (string.IsNullOrEmpty(step.Key) || _index.ContainsKey(step.Type + "|" + step.Key))
                 {
                     return "The step removes an object that is in the backup." + Tail;
+                }
+                // As the planner: only a complete, non-empty read of the type tells what was added.
+                _typeStatus.TryGetValue(step.Type, out string status);
+                string prefix = step.Type + "|";
+                if (!string.Equals(status, "complete", StringComparison.Ordinal) || !_index.Keys.Any(k => k.StartsWith(prefix, StringComparison.Ordinal)))
+                {
+                    return "The step removes an object, but the snapshot did not read every " + step.Type + ", so it cannot tell what was added." + Tail;
                 }
                 foreach (var request in step.Requests ?? Array.Empty<MtRestoreRequest>())
                 {
@@ -705,7 +732,7 @@ namespace Maester.Engine.Backup.Restore
                     string refKey = RefSegment(child.RemovePath, request.Path);
                     foreach (string listed in Keys(backup, child.Property))
                     {
-                        string mapped = keyMap != null && keyMap.TryGetValue(listed, out string m) ? m : listed;
+                        string mapped = ResolveRef(listed, keyMap);
                         if (string.Equals(refKey, listed, StringComparison.OrdinalIgnoreCase) || string.Equals(refKey, mapped, StringComparison.OrdinalIgnoreCase))
                         {
                             return "The step removes " + child.Property + " " + refKey + ", which the backup lists." + Tail;
@@ -740,7 +767,7 @@ namespace Maester.Engine.Backup.Restore
             return null;
         }
 
-        private static string[] MissingChildren(MtRestoreRecipe recipe, string backupJson, string liveJson, Dictionary<string, string> keyMap)
+        private string[] MissingChildren(MtRestoreRecipe recipe, string backupJson, string liveJson, Dictionary<string, string> keyMap)
         {
             var b = JsonNode.Parse(backupJson) as JsonObject;
             var l = JsonNode.Parse(liveJson) as JsonObject;
@@ -755,7 +782,7 @@ namespace Maester.Engine.Backup.Restore
                 var have = Keys(l, child.Property);
                 foreach (string want in Keys(b, child.Property))
                 {
-                    string k = keyMap.TryGetValue(want, out string m) ? m : want;
+                    string k = ResolveRef(want, keyMap);
                     if (!have.Contains(k)) missing.Add(child.Property + "/" + k);
                 }
             }

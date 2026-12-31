@@ -535,7 +535,18 @@ Describe 'MtRestoreRunner with a plan that was changed' {
             $planner.RemoveAdded = $true
             $plan = $planner.Plan(@(New-Target -Type $ras -Key ''))
             @($plan.Steps | Where-Object Action -EQ 'remove').Count | Should -Be $case.Removes -Because "the type's read was $($case.Status)"
-            if ($case.Status -eq 'partial') { ($plan.Steps | Where-Object Action -EQ 'blocked').Reason | Should -Match 'did not read every' }
+            if ($case.Status -eq 'partial') {
+                $guard = $plan.Steps | Where-Object Action -EQ 'blocked'
+                $guard.Reason | Should -Match 'did not read every'
+                # A plan edited to turn the blocked step into a removal is refused when it runs.
+                $guard.Action = 'remove'; $guard.Key = $added.id
+                $request = [Maester.Engine.Backup.Restore.MtRestoreRequest]::new()
+                $request.Method = 'DELETE'; $request.Path = "/roleManagement/directory/roleAssignments/$($added.id)"
+                $guard.Requests = [Maester.Engine.Backup.Restore.MtRestoreRequest[]]@($request)
+                $result = Invoke-TestRun -Store $store -Plan $plan -Tenant $t -StepIds @($guard.Id)
+                ($result.Steps | Where-Object Status -EQ 'failed').Message | Should -Match 'did not read every'
+                $t.Sent | Should -BeNullOrEmpty
+            }
             else {
                 # A changed plan cannot point a remove step at an object the backup holds.
                 $step = $plan.Steps | Where-Object Action -EQ 'remove'
