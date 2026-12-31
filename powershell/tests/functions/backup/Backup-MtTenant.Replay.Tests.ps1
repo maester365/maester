@@ -180,3 +180,65 @@ Describe 'Read-MtBackupType with readEach in Graph replay (backup-read-each)' {
         $script:Read.Gaps[0].reason | Should -Be 'forbidden'
     }
 }
+
+Describe 'Read-MtBackupType stores content the list leaves out, in Graph replay (backup-full-content)' {
+    BeforeAll {
+        Clear-MtGraphCache
+        $null = Enable-MtGraphFixture -Mode Replay -Path $script:FixtureRoot -Scenario 'backup-full-content'
+    }
+
+    AfterAll {
+        $null = Disable-MtGraphFixture
+    }
+
+    # The shipped catalogue entries, so the test follows what Backup-MtTenant reads.
+    It 'stores <Property> of <Type>' -ForEach @(
+        @{ Type = 'intune/device-health-script'; Property = 'detectionScriptContent'; Text = 'exit 1' }
+        @{ Type = 'intune/device-health-script'; Property = 'remediationScriptContent'; Text = 'exit 0' }
+        @{ Type = 'intune/device-configuration-platform-script-windows'; Property = 'scriptContent'; Text = 'Write-Output 1' }
+        @{ Type = 'intune/device-configuration-platform-script-macos'; Property = 'scriptContent'; Text = 'echo 1' }
+        @{ Type = 'intune/device-compliance-script'; Property = 'detectionScriptContent'; Text = 'exit 2' }
+        @{ Type = 'intune/hardware-configuration'; Property = 'configurationFileContent'; Text = '[cctk]' }
+    ) {
+        $read = InModuleScope Maester -Parameters @{ Type = $Type } { param($Type) Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type $Type) }
+        @($read.Gaps).Count | Should -Be 0
+        @($read.Objects).Count | Should -Be 1
+        $value = $read.Objects[0].Value.ToJsonString() | ConvertFrom-Json -AsHashtable
+        [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String([string]$value[$Property])) | Should -Be $Text
+    }
+
+    It 'stores the approver groups of a Multi Admin Approval policy' {
+        $read = InModuleScope Maester { Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'intune/multi-admin-approval-policy') }
+        $value = $read.Objects[0].Value.ToJsonString() | ConvertFrom-Json -AsHashtable
+        $value.approverGroupIds | Should -Be @('fa4efa4e-0000-4000-8000-0000000000c1')
+    }
+
+    It 'stores the apps of an app protection policy' {
+        $read = InModuleScope Maester { Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'intune/app-protection-policy-ios') }
+        @($read.Gaps).Count | Should -Be 0
+        $value = $read.Objects[0].Value.ToJsonString() | ConvertFrom-Json -AsHashtable
+        $value.apps[0].mobileAppIdentifier.bundleId | Should -Be 'com.contoso.app'
+    }
+
+    It 'stores the messages of a notification template' {
+        $read = InModuleScope Maester { Read-MtBackupType -Entry (Get-MtBackupCatalogue -Type 'intune/device-compliance-notification-message-template') }
+        @($read.Gaps).Count | Should -Be 0
+        $value = $read.Objects[0].Value.ToJsonString() | ConvertFrom-Json -AsHashtable
+        $value.localizedNotificationMessages[0].messageTemplate | Should -Be 'Update your device'
+    }
+
+    It 'has Find-MtBackupMissingContent.ps1 report every property that only a read by id returns' {
+        $script = (Resolve-Path "$PSScriptRoot/../../../../build/backup/Find-MtBackupMissingContent.ps1").Path
+        $types = 'intune/device-health-script', 'intune/device-configuration-platform-script-*', 'intune/device-compliance-script', 'intune/hardware-configuration', 'intune/multi-admin-approval-policy'
+        @(& $script -Type $types -IncludeReadEach | ForEach-Object { "$($_.Type) $($_.Property)" } | Sort-Object) | Should -Be @(
+            'intune/device-compliance-script detectionScriptContent'
+            'intune/device-configuration-platform-script-macos scriptContent'
+            'intune/device-configuration-platform-script-windows scriptContent'
+            'intune/device-health-script detectionScriptContent'
+            'intune/device-health-script remediationScriptContent'
+            'intune/hardware-configuration configurationFileContent'
+            'intune/multi-admin-approval-policy approverGroupIds'
+        )
+        @(& $script -Type $types).Count | Should -Be 0 -Because 'the catalogue reads each of these types by id'
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "note": "Backup full content: the object read by id.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/operationapprovalpolicies/fa4efa4e-0000-4000-8000-000000000006",
+    "key": "GET beta/devicemanagement/operationapprovalpolicies/fa4efa4e-0000-4000-8000-000000000006"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "approverGroupIds": [
+        "fa4efa4e-0000-4000-8000-0000000000c1"
+      ],
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "displayName": "Contoso approval",
+      "id": "fa4efa4e-0000-4000-8000-000000000006",
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+      "policyType": "app"
+    }
+  }
+}

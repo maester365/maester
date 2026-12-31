@@ -58,6 +58,16 @@ the Intune resources that are subtypes of `/deviceManagement/deviceConfiguration
    the pull request.
 5. Commit the overrides and the regenerated JSON together.
 
+Some Graph lists leave out part of each object, or return it empty, with no error. To find the types that need
+`ReadEach = $true`, connect to a test tenant that has objects of the type and run:
+
+```powershell
+./build/backup/Find-MtBackupMissingContent.ps1 -Verbose
+```
+
+It lists each property that Graph fills in only when the object is read by id. It can't find a relationship that Graph
+never returns with the object, such as the apps of an app protection policy: that needs a child.
+
 The backup commands are tested offline against the `backup-basic` Graph replay scenario. When a change affects how a
 type is read (a new child, a filter, a redacted property), add the Graph responses that show it to that scenario under `powershell/tests/fixtures/graph-replay` (see
 [Mock data and offline testing](../writing-tests/graph-fixtures.md)), with fake ids that start `fa4efa4e`.

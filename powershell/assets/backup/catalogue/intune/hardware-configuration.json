@@ -12,7 +12,8 @@
     "select": null,
     "expand": null,
     "filter": null,
-    "headers": null
+    "headers": null,
+    "readEach": true
   },
   "key": "id",
   "name": "displayName",
@@ -50,7 +51,7 @@
       "method": "PATCH",
       "path": "/deviceManagement/hardwareConfigurations/{id}"
     },
-    "notes": ""
+    "notes": "configurationFileContent is Base64. Graph returns it only when one configuration is read by id."
   },
   "enabled": true,
   "m365dsc": [],

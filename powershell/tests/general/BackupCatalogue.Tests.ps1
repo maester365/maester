@@ -276,6 +276,23 @@ Describe 'Maester Backup catalogue' {
         @{ Type = 'intune/user-settings-policy-windows365'; Check = { param($e) @($e.source.notLicensedErrors) -contains '403 accessDenied' } }
         # The list leaves out each workflow's tasks and executionConditions: each workflow is read again by id.
         @{ Type = 'entra/identity-governance-lifecycle-workflow'; Check = { param($e) $e.source.readEach -eq $true -and -not $e.source.keys } }
+        # These lists leave out the content, or return it empty, with no error: each object is read again by id.
+        @{ Type = 'intune/device-health-script'; Check = { param($e) $e.source.readEach -eq $true } }
+        @{ Type = 'intune/device-configuration-platform-script-windows'; Check = { param($e) $e.source.readEach -eq $true } }
+        @{ Type = 'intune/device-configuration-platform-script-macos'; Check = { param($e) $e.source.readEach -eq $true } }
+        @{ Type = 'intune/device-compliance-script'; Check = { param($e) $e.source.readEach -eq $true } }
+        @{ Type = 'intune/hardware-configuration'; Check = { param($e) $e.source.readEach -eq $true } }
+        @{ Type = 'intune/multi-admin-approval-policy'; Check = { param($e) $e.source.readEach -eq $true } }
+        # Relationships that are configuration and that Graph never returns with the object.
+        @{ Type = 'intune/app-protection-policy-ios'; Check = { param($e) @($e.children.property) -contains 'apps' } }
+        @{ Type = 'intune/app-protection-policy-android'; Check = { param($e) @($e.children.property) -contains 'apps' } }
+        @{ Type = 'intune/app-protection-policy-windows10'; Check = { param($e) @($e.children.property) -contains 'apps' } }
+        @{ Type = 'intune/app-configuration-policy'; Check = { param($e) @($e.children.property) -contains 'apps' } }
+        @{ Type = 'entra/feature-rollout-policy'; Check = { param($e) @($e.children.property) -contains 'appliesTo' } }
+        @{ Type = 'global-secure-access/cloud-firewall-policy'; Check = { param($e) @($e.children.property) -contains 'policyRules' } }
+        @{ Type = 'global-secure-access/threat-intelligence-policy'; Check = { param($e) @($e.children.property) -contains 'policyRules' } }
+        # Graph sets lastModifiedDateTime of a message to the time of the read, so it is left out.
+        @{ Type = 'intune/device-compliance-notification-message-template'; Check = { param($e) $c = @($e.children | Where-Object property -EQ 'localizedNotificationMessages'); $c.Count -eq 1 -and $c[0].select -contains 'messageTemplate' -and $c[0].select -notcontains 'lastModifiedDateTime' } }
         # No list operation: each supported setting is read by its id; delegated permission only.
         @{ Type = 'copilot/policy-setting'; Check = { param($e) @($e.source.keys).Count -ge 5 -and @($e.source.keys) -contains 'microsoft.copilot.allowwebsearch' -and $null -eq $e.restore.create } }
     ) {

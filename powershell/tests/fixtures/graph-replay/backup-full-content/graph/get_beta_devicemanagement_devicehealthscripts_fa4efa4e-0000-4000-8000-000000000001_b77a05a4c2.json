@@ -1,0 +1,19 @@
+{
+  "note": "Backup full content: the object read by id.",
+  "request": {
+    "method": "GET",
+    "uri": "beta/devicemanagement/devicehealthscripts/fa4efa4e-0000-4000-8000-000000000001",
+    "key": "GET beta/devicemanagement/devicehealthscripts/fa4efa4e-0000-4000-8000-000000000001"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "createdDateTime": "2026-06-01T12:00:00Z",
+      "detectionScriptContent": "ZXhpdCAx",
+      "displayName": "Contoso remediation",
+      "id": "fa4efa4e-0000-4000-8000-000000000001",
+      "lastModifiedDateTime": "2026-06-02T12:00:00Z",
+      "remediationScriptContent": "ZXhpdCAw"
+    }
+  }
+}

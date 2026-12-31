@@ -1,0 +1,115 @@
+{
+  "scenario": "backup-full-content",
+  "fixtures": [
+    {
+      "key": "GET beta/deviceappmanagement/iosmanagedappprotections",
+      "file": "graph/get_beta_deviceappmanagement_iosmanagedappprotections_d7e02c749f.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/deviceappmanagement/iosmanagedappprotections/fa4efa4e-0000-4000-8000-000000000007/apps",
+      "file": "graph/get_beta_deviceappmanagement_iosmanagedappprotections_fa4efa4e-0000-4000-8000-000000_5bf005255f.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/deviceappmanagement/iosmanagedappprotections/fa4efa4e-0000-4000-8000-000000000007/assignments",
+      "file": "graph/get_beta_deviceappmanagement_iosmanagedappprotections_fa4efa4e-0000-4000-8000-000000_d8bf62b009.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicecompliancescripts",
+      "file": "graph/get_beta_devicemanagement_devicecompliancescripts_ef61811cc6.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicecompliancescripts/fa4efa4e-0000-4000-8000-000000000004",
+      "file": "graph/get_beta_devicemanagement_devicecompliancescripts_fa4efa4e-0000-4000-8000-0000000000_3dbc737b65.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicecompliancescripts/fa4efa4e-0000-4000-8000-000000000004/assignments",
+      "file": "graph/get_beta_devicemanagement_devicecompliancescripts_fa4efa4e-0000-4000-8000-0000000000_e22b5f92db.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicehealthscripts",
+      "file": "graph/get_beta_devicemanagement_devicehealthscripts_fe3d1405e8.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicehealthscripts/fa4efa4e-0000-4000-8000-000000000001",
+      "file": "graph/get_beta_devicemanagement_devicehealthscripts_fa4efa4e-0000-4000-8000-000000000001_b77a05a4c2.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicehealthscripts/fa4efa4e-0000-4000-8000-000000000001/assignments",
+      "file": "graph/get_beta_devicemanagement_devicehealthscripts_fa4efa4e-0000-4000-8000-000000000001_a_f8784a9186.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicemanagementscripts",
+      "file": "graph/get_beta_devicemanagement_devicemanagementscripts_d68828b509.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicemanagementscripts/fa4efa4e-0000-4000-8000-000000000002",
+      "file": "graph/get_beta_devicemanagement_devicemanagementscripts_fa4efa4e-0000-4000-8000-0000000000_e11e026ceb.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/devicemanagementscripts/fa4efa4e-0000-4000-8000-000000000002/assignments",
+      "file": "graph/get_beta_devicemanagement_devicemanagementscripts_fa4efa4e-0000-4000-8000-0000000000_721ccfd353.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/deviceshellscripts",
+      "file": "graph/get_beta_devicemanagement_deviceshellscripts_2c3b67df44.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/deviceshellscripts/fa4efa4e-0000-4000-8000-000000000003",
+      "file": "graph/get_beta_devicemanagement_deviceshellscripts_fa4efa4e-0000-4000-8000-000000000003_9941850771.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/deviceshellscripts/fa4efa4e-0000-4000-8000-000000000003/assignments",
+      "file": "graph/get_beta_devicemanagement_deviceshellscripts_fa4efa4e-0000-4000-8000-000000000003_as_ad70911f6f.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/hardwareconfigurations",
+      "file": "graph/get_beta_devicemanagement_hardwareconfigurations_f8e78022e3.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/hardwareconfigurations/fa4efa4e-0000-4000-8000-000000000005",
+      "file": "graph/get_beta_devicemanagement_hardwareconfigurations_fa4efa4e-0000-4000-8000-00000000000_7a7031a982.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/hardwareconfigurations/fa4efa4e-0000-4000-8000-000000000005/assignments",
+      "file": "graph/get_beta_devicemanagement_hardwareconfigurations_fa4efa4e-0000-4000-8000-00000000000_276c3a4dd9.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/notificationmessagetemplates",
+      "file": "graph/get_beta_devicemanagement_notificationmessagetemplates_339c88dd46.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/notificationmessagetemplates/fa4efa4e-0000-4000-8000-000000000008/localizednotificationmessages?$select=id,locale,subject,messageTemplate,isDefault",
+      "file": "graph/get_beta_devicemanagement_notificationmessagetemplates_fa4efa4e-0000-4000-8000-00000_bbac18aabb.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/operationapprovalpolicies",
+      "file": "graph/get_beta_devicemanagement_operationapprovalpolicies_6d8d59b5bd.json",
+      "status": 200
+    },
+    {
+      "key": "GET beta/devicemanagement/operationapprovalpolicies/fa4efa4e-0000-4000-8000-000000000006",
+      "file": "graph/get_beta_devicemanagement_operationapprovalpolicies_fa4efa4e-0000-4000-8000-00000000_ad2daaf3d5.json",
+      "status": 200
+    }
+  ]
+}
