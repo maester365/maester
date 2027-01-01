@@ -143,7 +143,7 @@ function ContributorCard({ profile }) {
       {profile.mvp && (
         <MvpBadge profile={profile} className={styles.mvpBadge} />
       )}
-      <Link className={styles.cardHeader} to={`/contributors/${profile.id.toLowerCase()}`}>
+      <Link className={styles.cardHeader} title={profile.name} to={`/contributors/${profile.id.toLowerCase()}`}>
         <Avatar profile={profile} />
         <div className={styles.cardIdentity}>
           <span className={styles.cardName}>{profile.name}</span>
@@ -223,7 +223,7 @@ function PaneList({ title, subtitle, profiles, trailing, className }) {
               ) : (
                 <span className={styles.paneInitials}>{profile.initials}</span>
               )}
-              <span className={styles.paneName}>{profile.name}</span>
+              <span className={styles.paneName} title={profile.name}>{profile.name}</span>
               <span className={styles.paneTrailing}>{trailing(profile)}</span>
             </Link>
           </li>

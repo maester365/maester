@@ -12,6 +12,8 @@
 
 .sidePane {
   flex: 0 0 260px;
+  /* A flex item is never narrower than its content by default, so one long name would widen the pane. */
+  min-width: 0;
   position: sticky;
   top: calc(var(--ifm-navbar-height) + 1rem);
   display: flex;
@@ -85,9 +87,13 @@
   font-weight: 600;
   flex: 1;
   min-width: 0;
+  line-height: 1.3;
+  /* Up to two lines, then cut, so a long name neither widens the pane nor hides a short surname. */
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .paneTrailing {
@@ -155,19 +161,20 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* minmax(0, 1fr), not 1fr: a long name in one card must not widen its column. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
 @media (max-width: 860px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 560px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -243,6 +250,11 @@ a.mvpBadge:hover {
   z-index: 2;
 }
 
+/* Keep the name and title clear of the MVP badge in the corner. */
+.card:has(.mvpBadge) .cardHeader {
+  padding-right: 1.6rem;
+}
+
 .avatar {
   width: 56px;
   height: 56px;
@@ -271,10 +283,16 @@ a.mvpBadge:hover {
 .cardName {
   font-weight: 700;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .cardTitle {
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
   color: var(--ifm-color-emphasis-600);
   line-height: 1.35;
   display: -webkit-box;
@@ -293,13 +311,20 @@ a.mvpBadge:hover {
   margin-top: 0.15rem;
 }
 
+.cardPlace {
+  max-width: 100%;
+}
+
 .cardPlace span {
+  max-width: 100%;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cardStats {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.35rem;
 }
 
