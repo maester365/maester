@@ -113,6 +113,11 @@
    Connects to US Department of Defense (DoD) environments for Microsoft Graph, Azure, and Exchange Online.
 
 .EXAMPLE
+   Connect-Maester -Service Graph,ExchangeOnline,SecurityCompliance -Environment BleuCloud -ExchangeEnvironmentName O365Bleu -TenantId '00000000-0000-0000-0000-000000000000' -GraphClientId '00000000-0000-0000-0000-000000000000'
+
+   Connects to the Bleu sovereign cloud (France) for Microsoft Graph, Exchange Online, and Security & Compliance. Bleu needs an app registration of your own for Microsoft Graph.
+
+.EXAMPLE
    Connect-Maester -Environment China -AzureEnvironment AzureChinaCloud -ExchangeEnvironmentName O365China
 
    Connects to China environments for Microsoft Graph, Azure, and Exchange Online.
@@ -208,16 +213,16 @@
       # With -UseRest: the Security & Compliance host, when the tenant does not answer on the default one.
       [uri] $RestComplianceEndpointUri,
 
-      # The environment to connect to. Default is Global. Supported values include China, Germany, Global, USGov, USGovDoD.
-      [ValidateSet('China', 'Germany', 'Global', 'USGov', 'USGovDoD')]
+      # The environment to connect to. Default is Global. Supported values include BleuCloud, China, Germany, Global, USGov, USGovDoD.
+      [ValidateSet('BleuCloud', 'China', 'Germany', 'Global', 'USGov', 'USGovDoD')]
       [string]$Environment = 'Global',
 
       # The Azure environment to connect to. Default is AzureCloud. Supported values include AzureChinaCloud, AzureCloud, AzureUSGovernment.
       [ValidateSet('AzureChinaCloud', 'AzureCloud', 'AzureUSGovernment')]
       [string]$AzureEnvironment = 'AzureCloud',
 
-      # The Exchange environment to connect to. Default is O365Default. Supported values include O365China, O365Default, O365GermanyCloud, O365USGovDoD, O365USGovGCCHigh.
-      [ValidateSet('O365China', 'O365Default', 'O365GermanyCloud', 'O365USGovDoD', 'O365USGovGCCHigh')]
+      # The Exchange environment to connect to. Default is O365Default. Supported values include O365Bleu, O365China, O365Default, O365GermanyCloud, O365USGovDoD, O365USGovGCCHigh.
+      [ValidateSet('O365Bleu', 'O365China', 'O365Default', 'O365GermanyCloud', 'O365USGovDoD', 'O365USGovGCCHigh')]
       [string]$ExchangeEnvironmentName = 'O365Default',
 
       # The Teams environment to connect to. When omitted, it follows -ExchangeEnvironmentName: O365USGovGCCHigh uses
@@ -581,6 +586,7 @@
                Add-ConnectionResult -Name 'Exchange Online' -Status 'Skipped' -Details 'Device code sign-in needs PowerShell 7 for Exchange Online'
             } else {
                try {
+                  if ($ExchangeEnvironmentName -eq 'O365Bleu') { Assert-MtModuleVersion -Command Connect-ExchangeOnline -Module ExchangeOnlineManagement -MinimumVersion 3.11.1 -Cloud Bleu }
                   if ( $UseDeviceCode ) {
                      Connect-ExchangeOnline -ShowBanner:$false -Device:$UseDeviceCode -ExchangeEnvironmentName $ExchangeEnvironmentName -ErrorAction Stop
                   } else {
@@ -604,6 +610,10 @@
 
          if ($Service -contains 'SecurityCompliance' -or $Service -contains 'All') {
             $Environments = @{
+               'O365Bleu'         = @{
+                  ConnectionUri    = 'https://ps.compliance.protection.svc.sovcloud.fr/powershell-liveid/'
+                  AuthZEndpointUri = 'https://login.sovcloud-identity.fr/organizations'
+               }
                'O365China'        = @{
                   ConnectionUri    = 'https://ps.compliance.protection.partner.outlook.cn/powershell-liveid'
                   AuthZEndpointUri = 'https://login.chinacloudapi.cn/common'
@@ -682,6 +692,7 @@
                $securityComplianceError = $null
                foreach ($signIn in $signInAttempts) {
                   try {
+                     if ($ExchangeEnvironmentName -eq 'O365Bleu') { Assert-MtModuleVersion -Command Connect-IPPSSession -Module ExchangeOnlineManagement -MinimumVersion 3.11.1 -Cloud Bleu }
                      Write-Verbose "Signing in to Security & Compliance $(if ($signIn.Count) { 'with the Exchange Online UPN' } else { 'without a UPN' })"
                      Connect-IPPSSession @securityComplianceParams @signIn
                      $securityComplianceConnected = $true
@@ -735,6 +746,7 @@
          if ($Service -contains 'Graph' -or $Service -contains 'All') {
             Write-Verbose 'Connecting to Microsoft Graph'
             try {
+               if ($Environment -eq 'BleuCloud') { Assert-MtModuleVersion -Command Connect-MgGraph -Module Microsoft.Graph.Authentication -MinimumVersion 2.36.1 -Cloud Bleu }
 
                $scopes = Get-MtGraphScope -SendMail:$SendMail -SendTeamsMessage:$SendTeamsMessage `
                   -Privileged:$Privileged -IncludePreview:$IncludePreview -Backup:$Backup -Restore:$Restore

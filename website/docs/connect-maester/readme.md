@@ -288,7 +288,7 @@ See the [installation guide](../installation.md#azure-devops) for the permission
 
 ### Connect to US Government, US DoD, China and Germany and other clouds
 
-`Connect-Maester` also provides options to connect to the US Government, China and Germany clouds for Microsoft Graph, Azure and Exchange Online.
+`Connect-Maester` also provides options to connect to the US Government, China and Germany clouds for Microsoft Graph, Azure and Exchange Online, and to the Bleu cloud for Microsoft Graph, Exchange Online and Security & Compliance.
 
 #### US Government
 
@@ -313,6 +313,21 @@ Connect-Maester -Environment China -AzureEnvironment AzureChinaCloud -ExchangeEn
 ```powershell
 Connect-Maester -Environment Germany
 ```
+
+#### Bleu (France)
+
+Bleu needs your own app registration for Microsoft Graph and these module versions:
+
+- `Microsoft.Graph.Authentication` 2.36.1 or later
+- `ExchangeOnlineManagement` 3.11.1 or later, for Exchange Online and Security & Compliance
+
+`Connect-Maester` tells you when one of them is too old. Update it with `Install-Module <name> -Scope CurrentUser -Force`, then restart PowerShell. See [Connect to a sovereign cloud with a custom application](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#connect-to-a-sovereign-cloud-with-a-custom-application).
+
+```powershell
+Connect-Maester -Service Graph,ExchangeOnline,SecurityCompliance -Environment BleuCloud -ExchangeEnvironmentName O365Bleu -TenantId <tenant-id> -GraphClientId <client-id>
+```
+
+Maester connects to these three services in Bleu. The `-UseRest` preview doesn't support Bleu yet.
 
 ### Connect using a custom application
 
