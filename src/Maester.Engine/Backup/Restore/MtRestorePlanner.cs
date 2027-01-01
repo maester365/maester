@@ -81,6 +81,7 @@ namespace Maester.Engine.Backup.Restore
         private readonly Dictionary<string, string> _liveCache = new Dictionary<string, string>(StringComparer.Ordinal);
         // The properties the person chose for an object (type|key), when they chose some.
         private readonly Dictionary<string, string[]> _selection = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        private readonly HashSet<string> _wholeSelected = new HashSet<string>(StringComparer.Ordinal);
         private MtRestorePlan _plan;
 
         /// <summary>Creates a planner for a snapshot of a store.</summary>
@@ -154,19 +155,23 @@ namespace Maester.Engine.Backup.Restore
             _visited.Clear();
             _visiting.Clear();
             _selection.Clear();
+            _wholeSelected.Clear();
             WholeTypes.Clear();
             foreach (var target in targets)
             {
-                if (target == null || target.Properties == null || target.Properties.Length == 0) continue;
+                if (target == null) continue;
+                bool whole = target.Properties == null || target.Properties.Length == 0;
                 if (string.IsNullOrEmpty(target.Key) && _recipes.TryGetValue(target.Type ?? string.Empty, out var all) && !all.Singleton)
                 {
-                    foreach (var o in _index.Values) if (string.Equals(o.Type, target.Type, StringComparison.Ordinal)) Select(o.Type, o.Key, target.Properties);
+                    foreach (var o in _index.Values) if (string.Equals(o.Type, target.Type, StringComparison.Ordinal)) Select(o.Type, o.Key, whole ? null : target.Properties);
                 }
                 else
                 {
-                    Select(target.Type, target.Key, target.Properties);
+                    Select(target.Type, target.Key, whole ? null : target.Properties);
                 }
             }
+            // An object asked for whole, as well as by some properties, is restored whole.
+            foreach (string id in _wholeSelected) _selection.Remove(id);
             foreach (var target in targets)
             {
                 if (target == null) continue;
@@ -214,6 +219,7 @@ namespace Maester.Engine.Backup.Restore
         private void Select(string type, string key, string[] properties)
         {
             string id = IndexKey(type, key);
+            if (properties == null) { _wholeSelected.Add(id); return; }
             if (_selection.TryGetValue(id, out var had))
             {
                 if (had == null) return;
@@ -359,8 +365,13 @@ namespace Maester.Engine.Backup.Restore
                 var edges = new List<(string ToStep, string Path)>();
                 string blockedReason = null;
 
+                // With chosen properties of an object in the tenant, only the references in those properties are written,
+                // so only they need to exist. A deleted object is restored whole and needs them all.
+                string[] chosenOnly = requested && _selection.TryGetValue(IndexKey(type, key), out var chosenProps) && GetLive(type, LiveKeyOf(type, key)) != null
+                    ? chosenProps : null;
                 foreach (var dep in recipe.DependsOn)
                 {
+                    if (chosenOnly != null && !MtRestoreCompare.IsSelected(dep.Path, chosenOnly)) continue;
                     foreach (string value in SelectValues(backupNode, dep.Path))
                     {
                         if (Array.Exists(dep.Ignore, x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase))) continue;
@@ -716,8 +727,8 @@ namespace Maester.Engine.Backup.Restore
             {
                 // Only the properties the person chose: the other differences stay as the tenant has them.
                 var all = paths;
-                paths = Array.FindAll(all, p => MtRestoreCompare.IsSelected(p, only));
-                left = all.Length - paths.Length;
+                paths = MtRestoreCompare.SelectedDifferences(backupJson, liveJson, recipe, vol, keyMap, only);
+                left = Array.FindAll(all, p => !MtRestoreCompare.IsSelected(p, only)).Length;
                 selected = Array.FindAll(only, u => Array.Exists(paths, p => MtRestoreCompare.IsSelected(p, new[] { u })));
             }
             MtRestoreStep step;
@@ -941,6 +952,7 @@ namespace Maester.Engine.Backup.Restore
             step.Properties = new List<string>(new SortedSet<string>(paths, StringComparer.Ordinal)).ToArray();
             step.Warnings = warnings.ToArray();
             step.LiveKey = parentKey;
+            if (chosenTops != null) step.Only = chosenTops;
             _followUps.Add(step);
         }
 

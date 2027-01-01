@@ -230,7 +230,9 @@ namespace Maester.Engine.Backup.Restore
             string diag = "Export-MtRestoreDiagnostic -PlanId " + _plan.PlanId;
             result.Message = result.Status switch
             {
-                "succeeded" => "Restore " + _plan.PlanId + " finished: every object matches the backup.",
+                "succeeded" => "Restore " + _plan.PlanId + " finished: " + (_plan.Steps.Exists(s => s.Only != null && s.Only.Length > 0)
+                    ? "the chosen properties match the backup; the others were left as the tenant has them."
+                    : "every object matches the backup."),
                 "failed" => "Restore " + _plan.PlanId + " stopped at " + failedStep + ". Fix the cause and run Invoke-MtRestore -PlanId " + _plan.PlanId + " again to continue. To get help, run: " + diag,
                 _ => "Restore " + _plan.PlanId + " ran, but some steps are blocked or were not run; see Get-MtRestore -PlanId " + _plan.PlanId + ". To get help, run: " + diag,
             };
@@ -408,7 +410,7 @@ namespace Maester.Engine.Backup.Restore
                 }
                 else if (step.Action == MtRestoreAction.Children)
                 {
-                    var missingChildren = MissingChildren(recipe, backupJson, live, keyMap);
+                    var missingChildren = MissingChildren(recipe, backupJson, live, keyMap, step.Only);
                     var stillThere = StillPresent(recipe, step, live, warnings);
                     var lists = new List<string>();
                     foreach (string c in MtRestoreCompare.CollectionDifferences(backupJson, live, recipe, step.Volatile, keyMap))
@@ -428,14 +430,16 @@ namespace Maester.Engine.Backup.Restore
                 }
                 else
                 {
-                    differing = MtRestoreCompare.Differences(backupJson, live, recipe, step.Volatile, keyMap, withoutChildren: true);
+                    // A step that puts back chosen properties checks only those: the rest were left as they are.
+                    bool chosen = step.Only != null && step.Only.Length > 0;
+                    differing = chosen
+                        ? MtRestoreCompare.SelectedDifferences(backupJson, live, recipe, step.Volatile, keyMap, step.Only)
+                        : MtRestoreCompare.Differences(backupJson, live, recipe, step.Volatile, keyMap, withoutChildren: true);
                     var relevant = new List<string>();
                     foreach (string p in differing)
                     {
                         string top = MtRestoreCompare.TopLevel(new[] { p })[0];
                         if (step.Action == MtRestoreAction.Update && Array.IndexOf(recipe.CreateOnly, top) >= 0) continue;
-                        // A step that puts back chosen properties checks only those: the rest were left as they are.
-                        if (step.Only != null && step.Only.Length > 0 && !MtRestoreCompare.IsSelected(p, step.Only)) continue;
                         relevant.Add(p);
                     }
                     differing = relevant.ToArray();
@@ -852,13 +856,15 @@ namespace Maester.Engine.Backup.Restore
             return null;
         }
 
-        private string[] MissingChildren(MtRestoreRecipe recipe, string backupJson, string liveJson, Dictionary<string, string> keyMap)
+        private string[] MissingChildren(MtRestoreRecipe recipe, string backupJson, string liveJson, Dictionary<string, string> keyMap, string[] only = null)
         {
             var b = JsonNode.Parse(backupJson) as JsonObject;
             var l = JsonNode.Parse(liveJson) as JsonObject;
             var missing = new List<string>();
             foreach (var child in recipe.Children)
             {
+                // A step for chosen related objects (members, not owners) checks only those.
+                if (only != null && only.Length > 0 && Array.IndexOf(only, child.Property) < 0) continue;
                 if (!string.IsNullOrEmpty(child.SkipWhenSet) && b != null && b.TryGetPropertyValue(child.SkipWhenSet, out JsonNode set) && set != null &&
                     !(set is JsonValue sv && sv.TryGetValue(out string ss) && string.IsNullOrEmpty(ss)))
                 {

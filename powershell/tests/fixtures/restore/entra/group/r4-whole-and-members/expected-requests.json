@@ -1,0 +1,18 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/groups/fa4efa4e-0000-4000-8000-00000000d001",
+    "status": 204,
+    "body": {
+      "description": "Accounts excluded from Conditional Access"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/groups/fa4efa4e-0000-4000-8000-00000000d001/members/$ref",
+    "status": 204,
+    "body": {
+      "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/fa4efa4e-0000-4000-8000-00000000a002"
+    }
+  }
+]

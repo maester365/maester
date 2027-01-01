@@ -1,0 +1,21 @@
+{
+  "name": "r2-chosen-state-missing-group",
+  "eval": "R2",
+  "description": "Only state is chosen, and the backup's included groups name a group that is in neither the tenant nor the backup: that reference is not written, so it does not block turning the policy back on.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/conditional-access-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000c001",
+      "properties": [
+        "state"
+      ]
+    }
+  ],
+  "apply": true
+}

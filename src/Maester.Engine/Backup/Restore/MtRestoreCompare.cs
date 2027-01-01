@@ -147,7 +147,7 @@ namespace Maester.Engine.Backup.Restore
         {
             var parts = new List<string>();
             if (string.IsNullOrEmpty(path) || path == "$" || path.StartsWith("$[", StringComparison.Ordinal)) return parts.ToArray();
-            int i = 0;
+            int i = path.StartsWith("$.", StringComparison.Ordinal) ? 2 : 0; // A recipe path such as $.conditions.users.
             while (i < path.Length)
             {
                 char c = path[i];
@@ -158,7 +158,12 @@ namespace Maester.Engine.Backup.Restore
                     {
                         // A quoted name: ["..."], with JSON escapes.
                         int end = i + 2;
-                        while (end < path.Length && !(path[end] == '"' && path[end - 1] != '\\')) end++;
+                        while (end < path.Length)
+                        {
+                            if (path[end] == '\\') { end += 2; continue; } // An escape: skip the escaped character.
+                            if (path[end] == '"') break;
+                            end++;
+                        }
                         if (end >= path.Length || end + 1 >= path.Length || path[end + 1] != ']') break;
                         try { parts.Add(JsonSerializer.Deserialize<string>(path.Substring(i + 1, end - i))); }
                         catch (JsonException) { break; }
@@ -201,6 +206,21 @@ namespace Maester.Engine.Backup.Restore
                 if (same) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// The differences that matter when only some properties are put back: between the live object and the live object
+        /// with the selected properties taken from the backup (<see cref="WithSelected"/>). Unlike filtering
+        /// <see cref="Differences"/> by <see cref="IsSelected"/>, a parent block that differs only outside the selection
+        /// (such as unselected values next to a selected one) does not count.
+        /// </summary>
+        public static string[] SelectedDifferences(string backupJson, string liveJson, MtRestoreRecipe recipe, string[] volatileProperties,
+            IDictionary<string, string> keyMap, IEnumerable<string> selected)
+        {
+            var backup = Normalize(backupJson, recipe, volatileProperties, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
+            var live = Normalize(liveJson, recipe, volatileProperties, null, withoutChildren: true) as JsonObject;
+            var expected = WithSelected(live, backup, selected);
+            return Differences(expected.ToJsonString(), liveJson, recipe, volatileProperties, null, withoutChildren: true);
         }
 
         /// <summary>

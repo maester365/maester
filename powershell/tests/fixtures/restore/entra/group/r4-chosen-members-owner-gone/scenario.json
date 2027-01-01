@@ -1,0 +1,21 @@
+{
+  "name": "r4-chosen-members-owner-gone",
+  "eval": "R4",
+  "description": "Only members are chosen while an owner is also missing: the member is added back and verified, and the missing owner, not chosen, is left out of both the write and the check.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001",
+      "properties": [
+        "members"
+      ]
+    }
+  ],
+  "apply": true
+}

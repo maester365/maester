@@ -238,7 +238,8 @@ namespace Maester.Engine.Backup.Browser
             _pickUnits = units;
             _pickChecked.Clear();
             var mark = MarkOf(item);
-            if (mark != null) foreach (string p in mark.Properties) _pickChecked.Add(p);
+            // Tick what the mark already holds, where the picker offers it (Compare offers only what changed).
+            if (mark != null) foreach (string p in mark.Properties) if (units.Contains(p)) _pickChecked.Add(p);
             _pickList.Reset();
             _stage = RestoreStage.Properties;
         }
@@ -392,12 +393,14 @@ namespace Maester.Engine.Backup.Browser
                 var item = _pickItem;
                 _pickItem = null;
                 _stage = RestoreStage.None;
-                if (_pickChecked.Count == 0)
+                var chosen = _pickUnits.Where(u => _pickChecked.Contains(u)).ToArray();
+                if (chosen.Length == 0)
                 {
-                    _message = "No property ticked; nothing marked.";
+                    // No properties would mean the whole object: never turn an empty choice into that.
+                    _message = "No property ticked; the marks are as they were.";
                     return;
                 }
-                item.Properties = _pickUnits.Where(u => _pickChecked.Contains(u)).ToArray();
+                item.Properties = chosen;
                 Mark(item);
                 if (input.Char == 'r') OpenRestore();
                 return;
@@ -468,9 +471,9 @@ namespace Maester.Engine.Backup.Browser
                     _restoreResults = Array.Empty<MtRestoreStepResult>();
                     _restoreError = "The restore stopped: " + ErrorText(ex);
                 }
-                bool ok = _restoreError == null && _restoreResults.All(r => r.Status == "verified" || r.Status == "done" || r.Status == "skipped");
-                // What was put back is no longer marked; a failure keeps the marks for another try.
-                if (ok) foreach (var i in _restoreItems) { var m = MarkOf(i); if (m != null && CanRestore(m)) _marks.Remove(m); }
+                // What was put back is no longer marked; an object with a step that failed, was blocked or did not run
+                // keeps its mark for another try.
+                if (_restoreError == null) foreach (var i in _restoreItems) { var m = MarkOf(i); if (m != null && CanRestore(m) && Restored(i)) _marks.Remove(m); }
                 _restoreView.Reset();
                 _stage = RestoreStage.Done;
             };
@@ -485,6 +488,30 @@ namespace Maester.Engine.Backup.Browser
             const string marker = "Exception calling \"Invoke\"";
             if (text.StartsWith(marker, StringComparison.Ordinal) && e.InnerException != null) text = e.InnerException.Message;
             return text.Replace('\n', ' ').Replace('\r', ' ');
+        }
+
+        private static bool Succeeded(string status)
+        {
+            return status == "verified" || status == "done" || status == "noChange";
+        }
+
+        // The plan's steps for an object: its own step and the steps for its related objects (members, owners).
+        private List<MtRestoreStep> StepsFor(MtBrowserRestoreItem item)
+        {
+            if (_restorePlan == null) return new List<MtRestoreStep>();
+            return _restorePlan.Steps.FindAll(s => s.Type == item.Type && string.Equals(s.Key, item.Key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private MtRestoreStepResult ResultOf(MtRestoreStep step)
+        {
+            return _restoreResults == null ? null : Array.Find(_restoreResults, r => r.StepId == step.Id);
+        }
+
+        // True when every step for the object ran and the object now matches the backup (or already did).
+        private bool Restored(MtBrowserRestoreItem item)
+        {
+            var steps = StepsFor(item);
+            return steps.Count > 0 && steps.TrueForAll(s => { var r = ResultOf(s); return r != null && Succeeded(r.Status); });
         }
 
         private static int WriteCount(MtRestorePlan plan)
@@ -503,10 +530,12 @@ namespace Maester.Engine.Backup.Browser
                     Type = i.Type, Key = i.Key, Name = i.Name, SnapshotId = i.SnapshotId, Sha256 = i.Sha256, Properties = i.Properties,
                     Remove = i.Remove, LaterSnapshotId = i.LaterSnapshotId, LaterSha256 = i.LaterSha256,
                 };
-                var step = _restorePlan == null ? null : _restorePlan.Steps.Find(s => s.Requested && s.Type == i.Type && string.Equals(s.Key, i.Key, StringComparison.OrdinalIgnoreCase));
-                var result = step == null || _restoreResults == null ? null : Array.Find(_restoreResults, r => r.StepId == step.Id);
-                if (step != null && step.Action == MtRestoreAction.Blocked) copy.Reason = step.Reason;
-                else if (result != null && result.Status != "verified" && result.Status != "done" && result.Status != "skipped") copy.Reason = "The restore " + result.Status + ": " + result.Message;
+                // Every step for the object counts: a description put back is not enough when its members step failed.
+                var steps = StepsFor(i);
+                var blocked = steps.Find(s => s.Action == MtRestoreAction.Blocked);
+                var bad = steps.Select(ResultOf).FirstOrDefault(r => r != null && !Succeeded(r.Status));
+                if (blocked != null) copy.Reason = blocked.Reason;
+                else if (bad != null) copy.Reason = "The restore " + bad.Status + " (" + bad.StepId + "): " + bad.Message;
                 else if (!i.Remove && !CanRestore(i)) copy.Reason = "There is no restore recipe for " + i.Type + " in this version of Maester.";
                 if (copy.Remove || copy.Reason != null) items.Add(copy);
             }
@@ -662,12 +691,13 @@ namespace Maester.Engine.Backup.Browser
         {
             if (_restoreError != null) lines.Add(new DialogLine(_restoreError, MtStyle.Removed));
             var results = _restoreResults ?? Array.Empty<MtRestoreStepResult>();
-            bool failed = _restoreError != null;
+            bool failed = _restoreError != null, incomplete = false;
             foreach (var r in results)
             {
-                bool ok = r.Status == "verified" || r.Status == "done";
+                bool ok = Succeeded(r.Status);
                 bool bad = !ok && r.Status != "skipped";
                 failed |= bad;
+                incomplete |= r.Status == "skipped";
                 lines.Add(new DialogLine((ok ? "\u2713 " : bad ? "\u2717 " : "\u00b7 ") + r.StepId + "  " + r.Status + "  " + ShortType(r.Type) + "  " + r.Name, ok ? MtStyle.Added : bad ? MtStyle.Removed : MtStyle.Dim, 1));
                 if (!string.IsNullOrEmpty(r.Message)) lines.Add(new DialogLine(r.Message, MtStyle.Normal, 3));
                 foreach (string w in r.Warnings ?? Array.Empty<string>()) lines.Add(new DialogLine("\u26a0 " + w, MtStyle.Gap, 3));
@@ -677,7 +707,9 @@ namespace Maester.Engine.Backup.Browser
             {
                 lines.Add(failed
                     ? new DialogLine("Fix the cause, then run Invoke-MtRestore -PlanId " + _restorePlan.PlanId + " to continue where it stopped; Export-MtRestoreDiagnostic -PlanId " + _restorePlan.PlanId + " collects what is needed to fix it.", MtStyle.Gap)
-                    : new DialogLine("Done. Get-MtRestore -PlanId " + _restorePlan.PlanId + " shows the journal. The next backup records the restored objects.", MtStyle.Dim));
+                    : incomplete
+                        ? new DialogLine("Not finished: some steps were blocked or did not run, and their objects stay marked. a writes an AI prompt for them; Get-MtRestore -PlanId " + _restorePlan.PlanId + " shows the journal.", MtStyle.Gap)
+                        : new DialogLine("Done. Get-MtRestore -PlanId " + _restorePlan.PlanId + " shows the journal. The next backup records the restored objects.", MtStyle.Dim));
             }
         }
 

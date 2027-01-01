@@ -439,6 +439,16 @@ Describe 'MtBackupBrowser restore' {
                 $plan.TenantId = $script:tenant
                 $plan.SnapshotId = $request.SnapshotId
                 foreach ($t in $request.Targets) {
+                    if ($script:outcome) {
+                        # One step per outcome: the object's own step, then its related objects'.
+                        foreach ($o in $script:outcome) {
+                            $step = [Maester.Engine.Backup.Restore.MtRestoreStep]::new()
+                            $step.Id = "s$($plan.Steps.Count + 1)"; $step.Type = $t.Type; $step.Key = $t.Key; $step.Name = 'Require MFA'
+                            $step.Action = $o.Action; $step.Requested = $true; $step.Reason = $o.Reason
+                            $plan.Steps.Add($step)
+                        }
+                        continue
+                    }
                     $step = [Maester.Engine.Backup.Restore.MtRestoreStep]::new()
                     $step.Id = "s$($plan.Steps.Count + 1)"; $step.Type = $t.Type; $step.Key = $t.Key; $step.Name = 'Require MFA'
                     $step.Action = 'update'; $step.Requested = $true; $step.Reason = 'Differs from the backup in 1 place(s) in the chosen properties.'
@@ -450,6 +460,15 @@ Describe 'MtBackupBrowser restore' {
             $h.Run = [System.Func[string, Maester.Engine.Backup.Restore.MtRestoreStepResult[]]] {
                 param($planId)
                 $script:runRequests.Add($planId)
+                if ($script:outcome) {
+                    $n = 0
+                    return [Maester.Engine.Backup.Restore.MtRestoreStepResult[]]@($script:outcome | ForEach-Object {
+                            $n++
+                            $r = [Maester.Engine.Backup.Restore.MtRestoreStepResult]::new()
+                            $r.StepId = "s$n"; $r.Action = $_.Action; $r.Type = $script:ca; $r.Name = 'Require MFA'; $r.Status = $_.Status; $r.Message = $_.Reason
+                            $r
+                        })
+                }
                 $result = [Maester.Engine.Backup.Restore.MtRestoreStepResult]::new()
                 $result.StepId = 's1'; $result.Action = 'update'; $result.Type = $script:ca; $result.Name = 'Require MFA'
                 $result.Status = 'verified'; $result.Message = 'Updated and read back.'
@@ -524,6 +543,52 @@ Describe 'MtBackupBrowser restore' {
         $browser.Marked.Count | Should -Be 0
         Send-Key -Browser $browser -Key 'Escape'
         $browser.RestoreOpen | Should -BeFalse
+    }
+
+    It 'counts an object as restored when its own step already matched and its related objects were written' {
+        $script:outcome = @(
+            @{ Action = 'noChange'; Status = 'noChange'; Reason = 'The chosen properties already match the backup.' },
+            @{ Action = 'children'; Status = 'verified'; Reason = 'Related objects written and read back.' }
+        )
+        try {
+            $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+            $browser.RestoreHost = New-TestRestoreHost
+            Send-Key -Browser $browser -Key 'RightArrow'
+            Send-Key -Browser $browser -Key 'Spacebar' -Char ' '
+            Send-Key -Browser $browser -Key 'R' -Char 'r'
+            Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+            $browser.DoPendingWork()
+            Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+            Send-Key -Browser $browser -Key 'Y' -Char 'y'
+            $browser.DoPendingWork()
+            $frame = Get-Frame -Browser $browser -Height 30
+            $frame | Should -Match 'Done\. Get-MtRestore'
+            $frame | Should -Not -Match 'Fix the cause'
+            $browser.Marked.Count | Should -Be 0
+        } finally { $script:outcome = $null }
+    }
+
+    It 'keeps an object marked and says the restore is not finished when one of its steps was blocked' {
+        $script:outcome = @(
+            @{ Action = 'update'; Status = 'verified'; Reason = 'Updated and read back.' },
+            @{ Action = 'blocked'; Status = 'skipped'; Reason = 'Blocked: references a group that is gone.' }
+        )
+        try {
+            $browser = [Maester.Engine.Backup.Browser.MtBackupBrowser]::new($script:model)
+            $browser.RestoreHost = New-TestRestoreHost
+            Send-Key -Browser $browser -Key 'RightArrow'
+            Send-Key -Browser $browser -Key 'Spacebar' -Char ' '
+            Send-Key -Browser $browser -Key 'R' -Char 'r'
+            Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+            $browser.DoPendingWork()
+            Send-Key -Browser $browser -Key 'Enter' -Char "`r"
+            Send-Key -Browser $browser -Key 'Y' -Char 'y'
+            $browser.DoPendingWork()
+            $frame = Get-Frame -Browser $browser -Height 30
+            $frame | Should -Match 'Not finished'
+            $frame | Should -Not -Match 'Done\. Get-MtRestore'
+            $browser.Marked.Count | Should -Be 1
+        } finally { $script:outcome = $null }
     }
 
     It 'restores marked objects from Browse, and starts a new selection for another backup' {
@@ -631,5 +696,41 @@ Describe 'MtRestorePrompt' {
         $ast.EndBlock.Statements.Count | Should -Be 1
         $elements = @($command.CommandElements)
         $elements[$elements.Count - 1].Value | Should -Be $key
+    }
+
+    It 'gives the store path and key exactly, with backticks, line breaks and long values' {
+        $root = Join-Path -Path $TestDrive -ChildPath 'prompt-store-exact'
+        $store = [Maester.Engine.Backup.MtBackupStore]::Open((New-Item -ItemType Directory -Force -Path $root).FullName)
+        $model = [Maester.Engine.Backup.Browser.MtBackupBrowserModel]::new($store, $script:tenant)
+        $path = '/tmp/store`one'
+        $key = "a``b$([char]10)c'" + ('k' * 320)
+        $item = [Maester.Engine.Backup.Browser.MtBrowserRestoreItem]@{ Type = 'exchange/transport-rule'; Key = $key; Name = 'Rule'; SnapshotId = $script:ids[0] }
+        $prompt = [Maester.Engine.Backup.Browser.MtRestorePrompt]::Build($model, $path, $null, [Maester.Engine.Backup.Browser.MtBrowserRestoreItem[]]@($item), $null)
+        $line = @($prompt -split "`n" | Where-Object { $_ -like 'Get-MtBackupObject*' })[0]
+        $tokens = $null; $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseInput($line, [ref]$tokens, [ref]$errors)
+        $errors.Count | Should -Be 0
+        $ast.EndBlock.Statements.Count | Should -Be 1
+        $elements = @($ast.EndBlock.Statements[0].PipelineElements[0].CommandElements)
+        $elements[2].Value | Should -Be $path
+        [scriptblock]::Create($elements[$elements.Count - 1].Extent.Text).InvokeReturnAsIs() | Should -BeExactly $key
+    }
+}
+
+Describe 'MtRestoreCompare' {
+    It 'reads back a quoted name that ends with a backslash' {
+        $path = [Maester.Engine.Backup.Restore.MtRestoreCompare]::JoinPath([string[]]@('a\', 'b'))
+        [Maester.Engine.Backup.Restore.MtRestoreCompare]::SplitPath($path) | Should -Be @('a\', 'b')
+    }
+
+    It 'counts only the chosen value when its parent block also differs outside the choice' {
+        $recipeFile = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath '../../../assets/backup/restore/entra/conditional-access-policy') -ChildPath 'recipe.json'
+        $recipe = [Maester.Engine.Backup.Restore.MtRestoreRecipe]::Parse((Get-Content -LiteralPath $recipeFile -Raw))
+        $backup = '{ "id": "p1", "conditions": { "platforms": null } }'
+        $before = '{ "id": "p1", "conditions": { "platforms": { "includePlatforms": ["all"], "excludePlatforms": ["iOS"] } } }'
+        $after = '{ "id": "p1", "conditions": { "platforms": { "includePlatforms": ["all"] } } }'
+        $chosen = [string[]]@('conditions.platforms.excludePlatforms')
+        @([Maester.Engine.Backup.Restore.MtRestoreCompare]::SelectedDifferences($backup, $before, $recipe, [string[]]@(), $null, $chosen)) | Should -Be @('conditions.platforms.excludePlatforms')
+        @([Maester.Engine.Backup.Restore.MtRestoreCompare]::SelectedDifferences($backup, $after, $recipe, [string[]]@(), $null, $chosen)).Count | Should -Be 0
     }
 }

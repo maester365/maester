@@ -99,7 +99,7 @@ namespace Maester.Engine.Backup.Browser
                         ", so it was created after the backup. Going back to the backup means removing it. Confirm with me before you delete it, and prefer a delete that the service can undo (a recycle bin).");
                     sb.AppendLine();
                     sb.AppendLine("```powershell");
-                    sb.AppendLine("Get-MtBackupObject -Path '" + Quote(storePath) + "' -SnapshotId '" + Quote(item.LaterSnapshotId ?? snapshotId) + "' -Type '" + Quote(item.Type) + "' -Key '" + Quote(item.Key) + "'");
+                    sb.AppendLine("Get-MtBackupObject -Path " + Arg(storePath) + " -SnapshotId " + Arg(item.LaterSnapshotId ?? snapshotId) + " -Type " + Arg(item.Type) + " -Key " + Arg(item.Key));
                     sb.AppendLine("```");
                     continue;
                 }
@@ -121,7 +121,7 @@ namespace Maester.Engine.Backup.Browser
                 }
                 sb.AppendLine();
                 sb.AppendLine("```powershell");
-                sb.AppendLine("Get-MtBackupObject -Path '" + Quote(storePath) + "' -SnapshotId '" + Quote(snapshotId) + "' -Type '" + Quote(item.Type) + "' -Key '" + Quote(item.Key) + "'");
+                sb.AppendLine("Get-MtBackupObject -Path " + Arg(storePath) + " -SnapshotId " + Arg(snapshotId) + " -Type " + Arg(item.Type) + " -Key " + Arg(item.Key));
                 sb.AppendLine("```");
                 string values = Values(model, item.Sha256, item.Properties);
                 if (values != null)
@@ -256,17 +256,39 @@ namespace Maester.Engine.Backup.Browser
             return s.Length > 300 ? s.Substring(0, 299) + "\u2026" : s;
         }
 
-        // A value inside a single-quoted PowerShell string. PowerShell also ends such a string at the typographic single
-        // quotes, so each of them is doubled too, and a name from the tenant cannot break out of the command.
+        // A value inside a single-quoted PowerShell string, unchanged. PowerShell also ends such a string at the
+        // typographic single quotes, so each of them is doubled too, and a name from the tenant cannot break out of the
+        // command.
         internal static string Quote(string text)
         {
             var sb = new StringBuilder();
-            foreach (char c in Clean(text))
+            foreach (char c in text ?? string.Empty)
             {
                 if (c == '\'' || c == '\u2018' || c == '\u2019' || c == '\u201a' || c == '\u201b') sb.Append(c);
                 sb.Append(c);
             }
             return sb.ToString();
+        }
+
+        // A command argument that gives the value exactly, on one line: a single-quoted string, or, when the value holds
+        // control characters such as a line break, single-quoted pieces joined with [char] codes in parentheses.
+        internal static string Arg(string text)
+        {
+            text ??= string.Empty;
+            bool control = false;
+            foreach (char c in text) if (char.IsControl(c)) { control = true; break; }
+            if (!control) return "'" + Quote(text) + "'";
+            var parts = new System.Collections.Generic.List<string>();
+            var piece = new StringBuilder();
+            foreach (char c in text)
+            {
+                if (!char.IsControl(c)) { piece.Append(c); continue; }
+                if (piece.Length > 0) { parts.Add("'" + Quote(piece.ToString()) + "'"); piece.Clear(); }
+                parts.Add("[char]" + ((int)c).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            if (piece.Length > 0) parts.Add("'" + Quote(piece.ToString()) + "'");
+            if (parts[0].StartsWith("[char]", StringComparison.Ordinal)) parts.Insert(0, "''"); // Starts as a string, so + joins text.
+            return "(" + string.Join(" + ", parts) + ")";
         }
     }
 }
