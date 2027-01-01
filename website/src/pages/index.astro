@@ -31,6 +31,35 @@ const backupTypes = jsonFiles(join(backupAssets, 'catalogue')).filter((f) => {
 	}
 }).length;
 const restoreRecipes = jsonFiles(join(backupAssets, 'restore')).filter((f) => f.endsWith('recipe.json')).length;
+
+// What Backup keeps, product by product: the types each catalogue folder reads, with a few highlights in words.
+const backupProducts = [
+	{ key: 'entra', name: 'Entra ID', icon: '/report-icons/v1/products/entra.svg', what: 'Conditional Access, authentication methods, PIM, cross-tenant access; users, groups and apps when you ask' },
+	{ key: 'exchange', name: 'Exchange Online', icon: '/report-icons/v1/products/exchange.png', what: 'Anti-phishing, anti-spam, Safe Links and Attachments, transport rules, connectors, DKIM' },
+	{ key: 'teams', name: 'Teams', icon: '/report-icons/v1/products/teams.svg', what: 'Meeting, messaging, calling and voice policies, external and guest access' },
+	{ key: 'intune', name: 'Intune', icon: '/report-icons/v1/products/intune.svg', what: 'Compliance, settings catalog, app protection, enrollment, Autopilot, Windows 365' },
+	{ key: 'purview', name: 'Purview', icon: '/report-icons/v1/products/purview.svg', what: 'DLP, sensitivity labels, retention, file plan, role groups' },
+	{ key: 'global-secure-access', name: 'Global Secure Access', icon: '/report-icons/v1/features/entra-global-secure-access.svg', what: 'Filtering and forwarding profiles, TLS inspection, remote networks' },
+	{ key: 'azure', name: 'Azure', icon: '/report-icons/v1/products/azure.svg', what: 'Management groups, policy, role assignments and PIM, Defender for Cloud plans' },
+	{ key: 'graph', name: 'Microsoft 365', icon: '/report-icons/v1/products/microsoft-365.svg', what: 'Apps and services, Forms, Microsoft 365 Apps installs, people settings' },
+	{ key: 'fabric', name: 'Fabric', icon: '/report-icons/v1/products/fabric.svg', what: 'Tenant settings and overrides, domains, external data shares' },
+	{ key: 'copilot', name: 'Copilot', icon: '/report-icons/v1/products/copilot-studio.svg', what: 'Copilot policy settings, agent catalogue, external connections' },
+	{ key: 'sharepoint', name: 'SharePoint and OneDrive', icon: '/report-icons/v1/products/sharepoint.svg', what: 'Tenant sharing and access settings, site designs, themes' },
+	{ key: 'power-platform', name: 'Power Platform', icon: '', what: 'DLP policies, environments, tenant settings, tenant isolation' },
+	{ key: 'defender', name: 'Defender', icon: '/report-icons/v1/products/defender.svg', what: 'Custom detection rules, attack simulation automations' },
+]
+	.map((p) => ({
+		...p,
+		count: jsonFiles(join(backupAssets, 'catalogue', p.key)).filter((f) => {
+			try {
+				return JSON.parse(readFileSync(f, 'utf8')).enabled !== false;
+			} catch {
+				return false;
+			}
+		}).length,
+	}))
+	.filter((p) => p.count > 0)
+	.sort((a, b) => b.count - a.count);
 const stats = await getStats();
 
 const suites = [
@@ -290,6 +319,33 @@ const jsonLd = {
 			</div>
 			<div class="stage backup-stage">
 				<ConsoleDemo />
+			</div>
+			<div class="backup-scope">
+				<h3>Back up the configuration you can't afford to lose, in minutes.</h3>
+				<p class="muted">Know exactly how your tenant was set up at any point in time: {format(backupTypes)} kinds of settings across {backupProducts.length} products, saved as plain JSON in a folder you own.</p>
+				<ul class="backup-products">
+					{
+						backupProducts.map((p) => (
+							<li>
+								<span class="backup-products__icon">{p.icon ? <img src={p.icon} alt="" width="28" height="28" loading="lazy" /> : <span>{p.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>}</span>
+								<span class="backup-products__text">
+									<span class="backup-products__name">{p.name}<span class="mono">{p.count}</span></span>
+									<span class="muted">{p.what}</span>
+								</span>
+							</li>
+						))
+					}
+					{restoreRecipes > 0 && (
+						<li class="backup-products__restore">
+							<span class="backup-products__icon"><span>↺</span></span>
+							<span class="backup-products__text">
+								<span class="backup-products__name">Putting it back<span class="mono">{restoreRecipes}</span></span>
+								<span class="muted">Tested restore recipes for {format(restoreRecipes)} kinds of settings, and AI agent skills for much of the rest</span>
+							</span>
+						</li>
+					)}
+				</ul>
+				<a class="more" href="/docs/backup/restore-coverage">See every type in the backup catalog</a>
 			</div>
 		</section>
 
@@ -1512,6 +1568,88 @@ const jsonLd = {
 		.marquee {
 			grid-template-columns: minmax(0, 1fr);
 		}
+	}
+	.backup-scope {
+		width: min(76rem, 100%);
+		margin-top: 3.5rem;
+		padding: 0 clamp(0rem, 2vw, 1rem);
+	}
+	.backup-scope h3 {
+		font-size: clamp(1.5rem, 3vw, 2.1rem);
+		line-height: 1.15;
+		letter-spacing: -0.02em;
+		margin: 0 auto 0.6rem;
+		max-width: 28ch;
+	}
+	.backup-scope > p {
+		max-width: 44rem;
+		margin: 0 auto 1.8rem;
+		font-size: 1.05rem;
+	}
+	.backup-products {
+		list-style: none;
+		padding: 0;
+		margin: 0 0 1.5rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+		gap: 0.75rem;
+		text-align: start;
+	}
+	.backup-products li {
+		display: flex;
+		gap: 0.8rem;
+		align-items: flex-start;
+		padding: 0.9rem 1rem;
+		border: 1px solid var(--mt-line);
+		border-radius: 14px;
+		margin: 0;
+	}
+	.backup-products__icon {
+		flex: none;
+		width: 2.4rem;
+		height: 2.4rem;
+		border-radius: 10px;
+		display: grid;
+		place-items: center;
+		background: var(--sl-color-gray-7, #f4f4f5);
+	}
+	.backup-products__icon img {
+		width: 1.6rem;
+		height: 1.6rem;
+		object-fit: contain;
+	}
+	.backup-products__icon > span {
+		font-weight: 700;
+		font-size: 0.85rem;
+		color: var(--sl-color-gray-2);
+	}
+	.backup-products__text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		min-width: 0;
+	}
+	.backup-products__name {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+		font-weight: 600;
+	}
+	.backup-products__name .mono {
+		color: rgb(255, 106, 61);
+		font-weight: 600;
+	}
+	.backup-products .muted {
+		font-size: 0.85rem;
+		line-height: 1.4;
+	}
+	.backup-products__restore {
+		border-color: rgb(255, 106, 61) !important;
+		background: color-mix(in srgb, rgb(255, 106, 61) 6%, transparent);
+	}
+	.backup-products__restore .backup-products__icon > span {
+		color: rgb(255, 106, 61);
+		font-size: 1.2rem;
 	}
 	.backup-stage {
 		width: min(76rem, 100%);
