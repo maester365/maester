@@ -714,15 +714,17 @@ const jsonLd = {
 		};
 		carousel.querySelectorAll<HTMLButtonElement>('.pack-carousel__btn').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.dir))));
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || cards.length <= 1) continue;
-		let held = false;
+		// Paused while the pointer is over the carousel or a card has focus, tracked apart so one doesn't end the other.
+		let hovered = false;
+		let focused = false;
 		let visible = false;
-		carousel.addEventListener('pointerenter', () => (held = true));
-		carousel.addEventListener('pointerleave', () => (held = false));
-		carousel.addEventListener('focusin', () => (held = true));
-		carousel.addEventListener('focusout', () => (held = false));
+		carousel.addEventListener('pointerenter', () => (hovered = true));
+		carousel.addEventListener('pointerleave', () => (hovered = false));
+		carousel.addEventListener('focusin', () => (focused = true));
+		carousel.addEventListener('focusout', (e) => (focused = carousel.contains(e.relatedTarget as Node | null)));
 		new IntersectionObserver((entries) => (visible = entries.some((e) => e.isIntersecting))).observe(carousel);
 		setInterval(() => {
-			if (visible && !held && !document.hidden) step(1);
+			if (visible && !hovered && !focused && !document.hidden) step(1);
 		}, 4000);
 	}
 

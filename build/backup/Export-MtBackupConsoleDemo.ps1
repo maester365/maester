@@ -188,6 +188,7 @@ $out = [ordered]@{
     styles = $styles
     scenes = @($scenes)
 }
+$OutputPath = [System.IO.Path]::GetFullPath($OutputPath, (Get-Location).ProviderPath)
 $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $OutputPath -Parent)
 $out | ConvertTo-Json -Depth 20 -Compress | Set-Content -LiteralPath $OutputPath -Encoding utf8NoBOM
 Remove-Item -LiteralPath $work -Recurse -Force

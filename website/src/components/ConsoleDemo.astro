@@ -129,6 +129,8 @@ const { src = '/demos/backup-console.json', title = 'Show-MtBackup' } = Astro.pr
 		};
 
 		const show = (i: number) => {
+			// Nothing to show until the recording has loaded.
+			if (flat.length === 0) return;
 			at = (i + flat.length) % flat.length;
 			const { scene, frame } = flat[at];
 			screen.innerHTML = html(at);
