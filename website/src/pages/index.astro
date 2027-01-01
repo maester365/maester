@@ -84,7 +84,21 @@ const packs = [
 	...featuredPacks.map((code) => communityPacks.find((p) => p.code === code)).filter((p) => p !== undefined),
 	...communityPacks.filter((p) => !featuredPacks.includes(p.code)),
 ]
-	.map((p) => ({ name: p.name, desc: p.description, tests: p.count, by: p.publisher, href: p.url, banner: (p as { banner?: string }).banner ?? '' }));
+	.map((p) => {
+		const extra = p as { banner?: string; publisherName?: string; publisherAvatar?: string };
+		// The publisher's name: from GitHub (community-packs.mjs), else a Maester contributor with that login, else the login.
+		const profile = contributors.profiles.find((c: any) => c.github?.toLowerCase() === p.publisher?.toLowerCase());
+		return {
+			name: p.name,
+			desc: p.description,
+			tests: p.count,
+			by: extra.publisherName || profile?.name || p.publisher,
+			login: p.publisher,
+			avatar: extra.publisherAvatar || profile?.avatar || '',
+			href: p.url,
+			banner: extra.banner ?? '',
+		};
+	});
 
 // The views of the real report (public/demo/report.html, sample data for Contoso), captured by
 // scripts/capture-demo-report.mjs.
@@ -148,32 +162,50 @@ const jsonLd = {
 		<!-- What it is: the hero, and the report it writes, as views to flip through. -->
 		<section class="tile tile--white hero" id="what">
 			<a href="https://github.com/maester365/maester" class="chip"><span class="dot dot--pass"></span>Open source · MIT · Free forever</a>
-			<h1>Test and back up your Microsoft 365 <span class="ember">security</span>, every day.</h1>
-			<p class="sub">
-				Maester<span class="say"><PronunciationButton /></span> checks Entra, Azure, Exchange, Teams and Active Directory against CIS, CISA, Microsoft's Zero Trust Assessment and more, and keeps a backup of your configuration so you can see what changed and put it back.
+			<h1 class="hero__title"><span>Test every setting.</span> <span><span class="ember">Undo</span> any change.</span></h1>
+			<p class="sub hero__sub">
+				Maester<span class="say"><PronunciationButton /></span> checks your Microsoft 365 security every day and backs up its configuration, so you can put back what changed.
 			</p>
-			<div class="marquee" aria-label="Maester's two halves">
+			<div class="marquee" aria-label="Maester Tests and Maester Backup">
 				<a class="marquee__card" href="#checks">
+					<svg class="marquee__art" viewBox="0 0 240 120" aria-hidden="true">
+						<rect x="38" y="10" width="164" height="100" rx="12" class="art-panel" />
+						<g class="art-row"><circle cx="60" cy="34" r="7" class="art-pass" /><rect x="76" y="30" width="96" height="8" rx="4" /></g>
+						<g class="art-row"><circle cx="60" cy="56" r="7" class="art-pass" /><rect x="76" y="52" width="76" height="8" rx="4" /></g>
+						<g class="art-row"><circle cx="60" cy="78" r="7" class="art-fail" /><rect x="76" y="74" width="104" height="8" rx="4" /></g>
+						<g class="art-row"><circle cx="60" cy="98" r="5" class="art-pass" opacity="0.5" /><rect x="76" y="95" width="60" height="6" rx="3" opacity="0.5" /></g>
+						<path d="M186 18 l14 6 v12 c0 10 -6 16 -14 19 c-8 -3 -14 -9 -14 -19 v-12 z" class="art-shield" />
+						<path d="M180 36 l5 5 l9 -10" class="art-tick" />
+					</svg>
+					<span class="marquee__text">
 					<span class="marquee__eyebrow">Maester Tests</span>
 					<strong>{format(builtIn + zta + community)} security checks</strong>
-					<span class="muted">Every framework your auditors ask about, in one report you can act on.</span>
-					<span class="marquee__links"><span>See the checks ↓</span></span>
+					<span class="muted">CIS, CISA, Zero Trust and more, in one report.</span>
+					</span>
 				</a>
 				<a class="marquee__card" href="#backup">
+					<svg class="marquee__art" viewBox="0 0 240 120" aria-hidden="true">
+						<line x1="30" y1="78" x2="210" y2="78" class="art-line" />
+						<g class="art-snap"><rect x="40" y="58" width="40" height="40" rx="9" /><rect x="100" y="58" width="40" height="40" rx="9" /></g>
+						<rect x="160" y="58" width="40" height="40" rx="9" class="art-changed" />
+						<rect x="48" y="70" width="24" height="5" rx="2.5" class="art-bar" /><rect x="48" y="80" width="16" height="5" rx="2.5" class="art-bar" />
+						<rect x="108" y="70" width="24" height="5" rx="2.5" class="art-bar" /><rect x="108" y="80" width="16" height="5" rx="2.5" class="art-bar" />
+						<rect x="168" y="70" width="24" height="5" rx="2.5" class="art-bar" /><rect x="168" y="80" width="10" height="5" rx="2.5" class="art-bar-changed" />
+						<path d="M180 50 C 170 14, 80 14, 66 48" class="art-arrow" />
+						<path d="M58 40 l8 10 l10 -7" class="art-arrow" />
+					</svg>
+					<span class="marquee__text">
 					<span class="marquee__eyebrow">Maester Backup</span>
-					<strong>{format(backupTypes)} configuration types backed up</strong>
-					<span class="muted">Daily snapshots, what changed and who changed it, and restores you can check first{restoreRecipes > 0 && <>, with {format(restoreRecipes)} tested restore recipes</>}.</span>
-					<span class="marquee__links"><span>Watch it restore ↓</span></span>
+					<strong>{format(backupTypes)} configuration types</strong>
+					<span class="muted">See what changed, who changed it, and restore just that.</span>
+					</span>
 				</a>
 			</div>
-			<div class="cta-row">
+			<div class="cta-row hero__actions">
 				<InstallCommand variant="hero" />
-			</div>
-			<div class="ctas">
 				<a class="pill-btn" href="/docs/getting-started">Get started</a>
 				<a class="more" href={demoUrl} target="_blank" rel="noopener">Try the live demo</a>
 			</div>
-			<p class="fine">Runs on Windows, macOS and Linux · Nothing leaves your tenant</p>
 
 			{reportViews.length > 0 && (
 				<div class="stage showcase" aria-label="The Maester report" data-demo={demoUrl} data-captions={JSON.stringify(Object.fromEntries(reportViews.map((v) => [v.name, v.caption])))}>
@@ -298,8 +330,11 @@ const jsonLd = {
 								{p.banner && <img class="pack__banner" src={p.banner} alt="" width="1200" height="630" loading="lazy" decoding="async" />}
 								<span class="mono muted">Community pack · {format(p.tests)} checks</span>
 								<strong>{p.name}</strong>
-								<span class="muted">{p.desc}</span>
-								<span class="mono muted pack__by">by {p.by}</span>
+								<span class="muted pack__desc">{p.desc}</span>
+								<span class="pack__by">
+									{p.avatar && <img class="pack__avatar" src={p.avatar} alt="" width="28" height="28" loading="lazy" decoding="async" />}
+									<span class="pack__who"><span class="pack__name">{p.by}</span>{p.by !== p.login && <span class="mono muted">@{p.login}</span>}</span>
+								</span>
 							</a>
 						))
 					}
@@ -1322,15 +1357,16 @@ const jsonLd = {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.9rem;
-		width: min(46rem, 100%);
-		margin: 1.6rem auto 0.4rem;
+		width: min(52rem, 100%);
+		margin: 1.4rem auto 0;
 		text-align: start;
 	}
 	.marquee__card {
 		display: flex;
-		flex-direction: column;
-		gap: 0.3rem;
-		padding: 1.1rem 1.25rem;
+		flex-direction: row;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.85rem 1rem;
 		border-radius: 18px;
 		border: 1px solid var(--mt-line);
 		background: var(--mt-surface, transparent);
@@ -1342,6 +1378,113 @@ const jsonLd = {
 		border-color: rgb(255, 106, 61);
 		transform: translateY(-2px);
 	}
+	.hero {
+		padding-top: clamp(2rem, 4vw, 3rem) !important;
+	}
+	.hero__title {
+		max-width: none !important;
+		font-size: clamp(2.2rem, 5.2vw, 4rem) !important;
+		margin-top: 1rem !important;
+	}
+	.hero__title > span {
+		display: block;
+		white-space: nowrap;
+	}
+	@media (max-width: 30rem) {
+		.hero__title > span {
+			white-space: normal;
+		}
+	}
+	.hero__sub {
+		max-width: 36rem !important;
+		margin-bottom: 0;
+	}
+	.hero__actions {
+		max-width: 100%;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.9rem 1.25rem;
+		margin-top: 1.4rem !important;
+	}
+	.marquee__art {
+		flex: none;
+		width: 7.5rem;
+		height: auto;
+		border-radius: 12px;
+		background: color-mix(in srgb, rgb(255, 106, 61) 7%, transparent);
+	}
+	@media (max-width: 40rem) {
+		.hero__actions {
+			width: 100%;
+		}
+		.hero__actions :global(.mt-install__box) {
+			min-width: 0;
+		}
+		.hero__actions > :global(:first-child) {
+			flex: 1 1 100%;
+			max-width: 100%;
+			min-width: 0;
+		}
+		.marquee__art {
+			width: 5rem;
+		}
+	}
+	.marquee__text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+	.art-panel {
+		fill: var(--sl-color-bg, #fff);
+		stroke: var(--mt-line, #ddd);
+	}
+	.art-row rect {
+		fill: var(--sl-color-gray-5, #ddd);
+	}
+	.art-pass {
+		fill: #1f9d55;
+	}
+	.art-fail {
+		fill: rgb(170, 38, 48);
+	}
+	.art-shield {
+		fill: rgb(255, 106, 61);
+	}
+	.art-tick,
+	.art-arrow {
+		fill: none;
+		stroke-width: 4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.art-tick {
+		stroke: #fff;
+	}
+	.art-arrow {
+		stroke: rgb(255, 106, 61);
+		stroke-dasharray: 6 0;
+	}
+	.art-line {
+		stroke: var(--mt-line, #ddd);
+		stroke-width: 3;
+	}
+	.art-snap rect {
+		fill: var(--sl-color-bg, #fff);
+		stroke: var(--mt-line, #ccc);
+		stroke-width: 2;
+	}
+	.art-changed {
+		fill: var(--sl-color-bg, #fff);
+		stroke: rgb(170, 38, 48);
+		stroke-width: 2.5;
+	}
+	.art-bar {
+		fill: var(--sl-color-gray-5, #ddd);
+	}
+	.art-bar-changed {
+		fill: rgb(170, 38, 48);
+	}
 	.marquee__eyebrow {
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -1349,8 +1492,12 @@ const jsonLd = {
 		text-transform: uppercase;
 		color: rgb(255, 106, 61);
 	}
+	.marquee__card .muted {
+		font-size: 0.9rem;
+		line-height: 1.35;
+	}
 	.marquee__card strong {
-		font-size: 1.15rem;
+		font-size: 1.1rem;
 		line-height: 1.25;
 	}
 	.marquee__links {
@@ -1435,7 +1582,36 @@ const jsonLd = {
 	}
 	.pack__by {
 		margin-top: auto;
-		padding-top: 0.25rem;
+		padding-top: 0.5rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.pack__desc {
+		display: -webkit-box;
+		-webkit-line-clamp: 4;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.pack__avatar {
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		flex: none;
+		background: var(--line, #eee);
+	}
+	.pack__who {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.2;
+		min-width: 0;
+	}
+	.pack__name {
+		font-weight: 600;
+		font-size: 0.9rem;
+	}
+	.pack__who .mono {
+		font-size: 0.75rem;
 	}
 	@media (max-width: 64rem) {
 		.packs {
