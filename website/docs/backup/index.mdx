@@ -7,6 +7,8 @@ sidebar:
   order: 1
 ---
 
+import ConsoleDemo from '@components/ConsoleDemo.astro';
+
 # Maester Backup
 
 Maester tells you whether your tenant is configured well today. Maester Backup remembers how it was configured
@@ -94,7 +96,7 @@ Platform, through Azure Resource Manager, the Fabric admin API and the Power Pla
   their connector configurations and URL patterns, and tenant isolation.
 - **Diagnostic settings** of Entra ID, Intune and custom security attributes, which say where their logs are sent.
 
-These need a role beyond Global Reader: see [Azure, Fabric and Power Platform](#azure-fabric-power-platform).
+These need a role beyond Global Reader: see [Azure, Fabric and Power Platform](#azure-fabric-and-power-platform).
 The SharePoint tenant settings, tenant themes and site designs are read over the SharePoint admin REST API. The other
 SharePoint types (hub sites, CDN, search and the rest), a few Exchange and Purview cmdlets that need a parameter to list
 anything or a role beyond a reader's, and the Teams settings the configuration API does not serve (auto attendants,
@@ -185,6 +187,11 @@ With `-To` alone it compares that snapshot with the one before it. With `-From` 
 the latest one.
 
 ### Browse backups in the console
+
+<ConsoleDemo />
+
+A recording of `Show-MtBackup` on a demo tenant: browsing a backup, comparing two, choosing properties and restoring
+them, and writing an AI prompt for a type without a restore recipe. Pick a scene, or click the screen to pause.
 
 `Show-MtBackup` opens the store full screen in the console, so you can look around with the keyboard or the mouse
 instead of piping commands:
@@ -521,7 +528,7 @@ $snapshot.Gaps | Format-Table type, key, reason, detail
 Add the permissions for the gaps you care about to your Maester app, run again, and they fill in. A licence gap does
 not make a snapshot `partial`; a missing permission or a failed read does.
 
-### Exchange Online, Purview and Teams {#exchange-purview-teams}
+### Exchange Online, Purview and Teams
 
 These services are read with their admin roles, not Graph permissions. A user who signs in with
 `Connect-Maester -UseRest` needs a role that can read each service's configuration: **Global Reader** covers all three.
@@ -533,7 +540,7 @@ The reads run in the background while the Graph types are read, four at a time p
 whole backup. On their own, Exchange Online and Teams take about 20 seconds in a small tenant; Security & Compliance
 answers slowly and takes about two minutes.
 
-### Azure, Fabric and Power Platform {#azure-fabric-power-platform}
+### Azure, Fabric and Power Platform
 
 These are read with the Azure connection `Connect-Maester -Service Azure` makes, and the Fabric and Power Platform
 tokens it gets with it. Global Reader cannot read the Fabric or Power Platform admin APIs, so a user or app needs:

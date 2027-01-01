@@ -59,7 +59,7 @@ read in pages of up to 999 (`top`), keep to configuration with `select`, and sto
 side that owns it: a group's `members` and `owners` as sorted ids (`ids` children), never a user's `memberOf`. The
 reverse views (memberOf, owned objects, transitive membership) are not read; they follow from the snapshot. A user's
 manager and a device's registered owners come in the same read as the object, with `expand`. See
-[Large data sets](./index.md#large-data-sets) for what each type holds and how long a run takes.
+[Large data sets](./index.mdx#large-data-sets) for what each type holds and how long a run takes.
 
 An entry with `source.delta` is read through a Graph delta query as well (`<path>/delta`), with the relationships in
 `delta.select` added to its `$select`. Graph returns their ids inline (`members@delta`, `owners@delta`), so a child
@@ -69,7 +69,7 @@ the list has and the delta query did not return (created in between) gets its ch
 themselves are always stored as the list reads them, never from the delta query, which leaves out the properties that
 were never set: a snapshot taken with delta queries compares with one taken without them and shows no change, but for
 one exception: a group with a service principal member shows a `members` change, because the delta query returns that
-member and v1.0 `GET /groups/{id}/members` does not (see [Large data sets](./index.md#large-data-sets)). With
+member and v1.0 `GET /groups/{id}/members` does not (see [Large data sets](./index.mdx#large-data-sets)). With
 `-CloudUsersAndGroupsOnly`, a full read of groups takes no members or owners from the delta query, which Graph cannot filter to
 cloud-only groups: they are read for each group the filtered list returns, as without delta queries. An incremental
 read applies the delta query's member and owner changes to the groups the previous snapshot holds.
@@ -83,7 +83,7 @@ changes applied (a group new to the snapshot has them read on its own). Every ob
 keeps its entry from the previous manifest once its file is found in the store; a missing file (a store copied in
 part) makes the run read that type in full. A delta link stands for a point in time, so the link is always read before
 the objects it covers, and a run keeps none when Maester's session cache already holds backup reads of the type, whose
-responses could be older than the link. See [Incremental runs](./index.md#incremental-runs) for when a run reads a type in full instead.
+responses could be older than the link. See [Incremental runs](./index.mdx#incremental-runs) for when a run reads a type in full instead.
 
 For how the catalogue is built and how to add a type, see [The backup catalogue](./catalogue.md).
 

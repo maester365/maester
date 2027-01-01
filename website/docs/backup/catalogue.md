@@ -9,7 +9,7 @@ sidebar:
 # The backup catalogue
 
 This page is for contributors. It explains how the catalogue that `Backup-MtTenant` reads is made, and how to add a
-type or fix one. To use Maester Backup, start with the [overview](./index.md).
+type or fix one. To use Maester Backup, start with the [overview](./index.mdx).
 
 The catalogue is a folder of JSON files, one per type, at
 `powershell/assets/backup/catalogue/<service>/<name>.json`, checked against

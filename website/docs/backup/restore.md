@@ -32,7 +32,7 @@ Any other type shows a blocked step that says it has no recipe yet. Restore it [
 
 ## Restore from the console
 
-`Show-MtBackup`, the [console browser](./index.md#browse-backups-in-the-console), restores what you pick on screen. It makes
+`Show-MtBackup`, the [console browser](./index.mdx#browse-backups-in-the-console), restores what you pick on screen. It makes
 the same plan as `New-MtRestorePlan` and runs it with `Invoke-MtRestore`, so everything below applies to it too.
 Sign in first, then open it:
 

@@ -92,7 +92,7 @@ A request that a test sends without Maester's helpers, for example with a Teams 
 
 ### Backup
 
-`Invoke-Maester -Backup` takes a [Maester Backup](../backup/index.md) snapshot after the reports are written. Its
+`Invoke-Maester -Backup` takes a [Maester Backup](../backup/index.mdx) snapshot after the reports are written. Its
 progress comes as these events, in this order, with a `request` event for each Graph read in between.
 `Backup-MtTenant -OnEvent` gives a backup on its own the same events, from `backup.started` to `backup.finished`,
 with no `run.*` events around them:
