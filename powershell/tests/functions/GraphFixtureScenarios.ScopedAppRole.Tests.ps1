@@ -49,7 +49,7 @@
         @{ Name = 'no enterprise app'; Expected = 'Passed'; Reads = 6 }
         @{ Name = 'unreadable enterprise app collection'; Expected = 'Investigate'; Detail = 'Payroll'; Reads = 6 }
         @{ Name = 'ordinary foreign app'; Enterprise = $true; Expected = 'Passed' }
-        @{ Name = 'missing registration'; Enterprise = $true; Expected = 'Investigate'; Detail = 'Payroll service' }
+        @{ Name = 'missing registration'; Enterprise = $true; Expected = 'Investigate'; Detail = '/overview/userId/fa4efa4e-0000-4000-8000-000000000315) has Cloud Application Administrator (Active) on this application, which has RoleManagement.ReadWrite.Directory.' }
         @{ Name = 'deleted application then confirmed'; Expected = 'Failed'; Detail = 'Alex Example' }
         @{ Name = 'denied inventory'; Expected = 'Skipped' }
         @{ Name = 'denied grants'; Expected = 'Skipped' }

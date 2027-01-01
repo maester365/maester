@@ -12,7 +12,7 @@ Maester checks built-in and custom roles that allow changes to credentials or ow
 
 A role assignment can remain after its application is deleted. The check ignores it, because nobody can change a deleted application.
 
-The check excludes managed identities. An [app instance property lock](https://learn.microsoft.com/entra/identity-platform/howto-configure-app-instance-property-locks) that protects credentials used for verification excludes the enterprise application. The lock leaves the app registration editable.
+The check excludes managed identities. An [app instance property lock](https://learn.microsoft.com/entra/identity-platform/howto-configure-app-instance-property-locks) that protects credentials used for verification excludes the enterprise application. The lock leaves the app registration editable. For an application that is registered in another tenant, Maester cannot read the lock and returns **Investigate** with the assignment to review.
 
 See [MT.1050](https://maester.dev/docs/tests/MT.1050) and [MT.1051](https://maester.dev/docs/tests/MT.1051) for the application permissions and [MT.1077](https://maester.dev/docs/tests/MT.1077) for a review of owners.
 

@@ -155,7 +155,6 @@
                 }
             }
             if (!$rights.Count) { continue }
-            if ($enterprise -and !$app.id) { $unknown.Add("App registration for $name"); continue }
 
             # Graph returns only the type and ID of a principal that the connection cannot read.
             # -RedactUserIdentity finds the user to hide through this link.
@@ -166,8 +165,14 @@
             }
             $holderLink = Get-GraphObjectMarkdown -GraphObjects $holder -AsPlainTextLink
             if ($holder.'@odata.type' -eq '#microsoft.graph.group') { $holderLink += ' (group)' }
+            $roleName = Get-MtSafeMarkdown $role.displayName
             $access = Get-MtSafeMarkdown (($rights | Sort-Object -Unique) -join ', ')
-            $rows.Add("| $holderLink | $(Get-MtSafeMarkdown $role.displayName) | $($assignment.AssignmentType) | $name | $access |")
+            if ($enterprise -and !$app.id) {
+                # An application from another tenant has its registration, and so its lock, in that tenant.
+                $unknown.Add("App registration for $name, so its property lock is unknown. $holderLink has $roleName ($($assignment.AssignmentType)) on this application, which has $access.")
+                continue
+            }
+            $rows.Add("| $holderLink | $roleName | $($assignment.AssignmentType) | $name | $access |")
         } catch {
             if (Test-MtGraphNotFoundError -ErrorRecord $_) {
                 # A role assignment can outlive its application, and nobody can change a deleted application.
