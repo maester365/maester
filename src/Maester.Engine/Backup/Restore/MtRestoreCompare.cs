@@ -219,29 +219,33 @@ namespace Maester.Engine.Backup.Restore
         {
             var backup = Normalize(backupJson, recipe, volatileProperties, keyMap, withoutChildren: true) as JsonObject ?? new JsonObject();
             var live = Normalize(liveJson, recipe, volatileProperties, null, withoutChildren: true) as JsonObject;
-            var expected = WithSelected(live, backup, selected);
+            var expected = WithSelected(live, backup, selected, JsonNode.Parse(backupJson) as JsonObject);
             return Differences(expected.ToJsonString(), liveJson, recipe, volatileProperties, null, withoutChildren: true);
         }
 
         /// <summary>
         /// The live object with the selected properties set to their values in the backup (or removed where the backup
         /// has none): what an update writes when only some properties are put back. Both objects are normalised
-        /// (<see cref="Normalize"/>); neither is changed.
+        /// (<see cref="Normalize"/>); neither is changed. <paramref name="rawBackup"/>, the backup as saved, keeps an explicit
+        /// null that normalising drops, so a chosen property the backup held as null is cleared rather than left alone.
         /// </summary>
-        public static JsonObject WithSelected(JsonObject live, JsonObject backup, IEnumerable<string> selected)
+        public static JsonObject WithSelected(JsonObject live, JsonObject backup, IEnumerable<string> selected, JsonObject rawBackup = null)
         {
             var result = live == null ? new JsonObject() : (JsonObject)JsonNode.Parse(live.ToJsonString());
             foreach (string s in selected ?? Array.Empty<string>())
             {
                 var parts = SplitPath(s);
                 if (parts.Length == 0) continue;
-                var value = GetPath(backup, parts);
+                // An explicit null in the backup is a value to put back; a property the backup lacks is removed.
+                bool held = TryGetPath(backup, parts, out JsonNode value);
+                // Normalising drops nulls, so the backup as saved (rawBackup) tells an explicit null from a missing value.
+                if (!held && rawBackup != null && TryGetPath(rawBackup, parts, out JsonNode rawValue) && rawValue == null) held = true;
                 JsonObject parent = result;
                 for (int i = 0; i < parts.Length - 1; i++)
                 {
                     if (!(parent.TryGetPropertyValue(parts[i], out JsonNode next) && next is JsonObject nextObject))
                     {
-                        if (value == null) { parent = null; break; }
+                        if (!held) { parent = null; break; }
                         nextObject = new JsonObject();
                         parent[parts[i]] = nextObject;
                     }
@@ -249,8 +253,8 @@ namespace Maester.Engine.Backup.Restore
                 }
                 if (parent == null) continue;
                 string last = parts[parts.Length - 1];
-                if (value == null) parent.Remove(last);
-                else parent[last] = JsonNode.Parse(value.ToJsonString());
+                if (!held) parent.Remove(last);
+                else parent[last] = value == null ? null : JsonNode.Parse(value.ToJsonString());
             }
             return result;
         }
@@ -324,6 +328,17 @@ namespace Maester.Engine.Backup.Restore
                 return false;
             }
             return node is JsonObject obj && obj.TryGetPropertyValue(parts[index], out JsonNode child) && child != null && HasPath(child, parts, index + 1);
+        }
+
+        /// <summary>True when the object holds the path, even as an explicit null; <paramref name="value"/> is its value.</summary>
+        internal static bool TryGetPath(JsonNode node, string[] parts, out JsonNode value)
+        {
+            value = node;
+            foreach (string part in parts)
+            {
+                if (!(value is JsonObject obj) || !obj.TryGetPropertyValue(part, out value)) { value = null; return false; }
+            }
+            return true;
         }
 
         internal static JsonNode GetPath(JsonNode node, string[] parts)

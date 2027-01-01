@@ -1,0 +1,21 @@
+{
+  "name": "r2-chosen-null-description",
+  "eval": "R2",
+  "description": "Only the description is chosen and the backup holds null for it: the PATCH clears it, and the removed member stays removed.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001",
+      "properties": [
+        "description"
+      ]
+    }
+  ],
+  "apply": true
+}

@@ -752,7 +752,7 @@ namespace Maester.Engine.Backup.Restore
                 {
                     // What the object should become: the live object with only the chosen properties from the backup.
                     var liveNormalized = MtRestoreCompare.Normalize(liveJson, recipe, vol, null, withoutChildren: true) as JsonObject;
-                    normalized = MtRestoreCompare.WithSelected(liveNormalized, normalized, selected);
+                    normalized = MtRestoreCompare.WithSelected(liveNormalized, normalized, selected, JsonNode.Parse(backupJson) as JsonObject);
                     step.Only = selected;
                 }
                 var body = new JsonObject();
