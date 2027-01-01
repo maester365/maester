@@ -27,6 +27,122 @@ Describe 'Get-MtADDomainState: Target-Scoped Cache Keys' {
         }
     }
 
+    It 'clears group member cache when Clear-MtADCache clears the <Category> category' -ForEach @(
+        @{ Category = 'Users' }
+        @{ Category = 'Groups' }
+    ) {
+        InModuleScope Maester -Parameters @{ Category = $Category } {
+            param($Category)
+            $script:__MtLdapGroupMemberCache = @{'dc:group1' = @('member1')}
+            Clear-MtADCache -Categories $Category
+            $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+        }
+    }
+
+    It 'clears group member cache when Get-MtADDomainState is called with -Refresh' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
+        InModuleScope Maester {
+            $savedConnection = $__MtSession.ADConnection
+            try {
+                Clear-MtADCache
+                $__MtSession.ADConnection = [pscustomobject]@{ ProtocolValidated = $true }
+                $script:__MtLdapGroupMemberCache = @{'dc:group1' = @('member1')}
+                Get-MtADDomainState -Categories Users -Refresh -ErrorAction SilentlyContinue | Out-Null
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+            }
+            finally {
+                $__MtSession.ADConnection = $savedConnection
+            }
+        }
+    }
+
+    It 'clears the whole group member cache when Clear-MtADCache is called with -ComputerName alone' {
+        InModuleScope Maester {
+            $script:__MtLdapGroupMemberCache = @{
+                'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
+                'dc02.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member2')
+            }
+            $computerName = 'dc01.contoso.com'
+            Clear-MtADCache -ComputerName $computerName
+            $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+        }
+    }
+
+    It 'clears the whole group member cache when Clear-MtADCache clears Users with -ComputerName' {
+        InModuleScope Maester {
+            $script:__MtLdapGroupMemberCache = @{
+                'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
+                'dc02.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member2')
+            }
+            $computerName = 'dc01.contoso.com'
+            Clear-MtADCache -Categories Users -ComputerName $computerName
+            $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+        }
+    }
+
+    It 'clears the whole group member cache when Get-MtADDomainState is called with -Refresh and -ComputerName' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
+        InModuleScope Maester {
+            $savedConnection = $__MtSession.ADConnection
+            try {
+                Clear-MtADCache
+                $__MtSession.ADConnection = [pscustomobject]@{ ProtocolValidated = $true }
+                $script:__MtLdapGroupMemberCache = @{
+                    'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
+                    'dc02.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member2')
+                }
+                $computerName = 'dc01.contoso.com'
+                Get-MtADDomainState -Categories Users -ComputerName $computerName -Refresh -ErrorAction SilentlyContinue | Out-Null
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+            }
+            finally {
+                $__MtSession.ADConnection = $savedConnection
+            }
+        }
+    }
+
+    It 'clears group member reads keyed by the resolved server name when -ComputerName is an alias' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
+        InModuleScope Maester {
+            $savedConnection = $__MtSession.ADConnection
+            try {
+                Clear-MtADCache
+                $__MtSession.ADConnection = [pscustomobject]@{ ProtocolValidated = $true }
+                # Get-MtLdapGroupMember keys its reads by the name the DC reports, not the name the caller passed.
+                $script:__MtLdapGroupMemberCache = @{
+                    'dc01.contoso.com:CN=Domain Admins,CN=Users,DC=contoso,DC=com' = @('member1')
+                }
+                $computerName = 'ad-test.contoso.com'
+                Get-MtADDomainState -Categories Users -ComputerName $computerName -Refresh -ErrorAction SilentlyContinue | Out-Null
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 0
+            }
+            finally {
+                $__MtSession.ADConnection = $savedConnection
+            }
+        }
+    }
+
+    It 'keeps group member cache when Get-MtADDomainState refreshes neither Users nor Groups' {
+        Mock Test-MtConnection -ModuleName Maester { $true }
+        Mock Connect-MtAdTarget -ModuleName Maester { throw 'Simulated connection failure' }
+        InModuleScope Maester {
+            $savedConnection = $__MtSession.ADConnection
+            try {
+                Clear-MtADCache
+                $__MtSession.ADConnection = [pscustomobject]@{ ProtocolValidated = $true }
+                $script:__MtLdapGroupMemberCache = @{'dc:group1' = @('member1')}
+                Get-MtADDomainState -Categories Computers -Refresh -ErrorAction SilentlyContinue | Out-Null
+                $script:__MtLdapGroupMemberCache.Count | Should -Be 1
+            }
+            finally {
+                $__MtSession.ADConnection = $savedConnection
+            }
+        }
+    }
+
     It 'includes target identity in metadata cache key when ResolvedDomain and ResolvedServer are set' -Skip {
         # Skipped: requires full mock environment for Get-MtADDomainState internals
     }

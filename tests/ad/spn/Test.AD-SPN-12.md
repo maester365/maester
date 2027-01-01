@@ -22,7 +22,7 @@ If domain admin accounts have SPNs:
 
 #### How the Test Works
 
-This test identifies domain administrator accounts (using the well-known RID 500) and checks if they have any SPNs configured. Any SPNs found on these accounts are flagged as critical security risks.
+This test identifies the Domain Admins group by its domain SID and RID 512, resolves its direct and nested user members plus the users whose primary group ID is 512 (not represented by the group's `member` attribute), and checks all of their SPNs. RID 500 alone identifies the built-in Administrator account, not the Domain Admins group. Computers, managed service accounts and foreign security principals in Domain Admins are listed as not evaluated and don't change the result. If no user member has an SPN but a member can't be resolved, or Domain Admins holds no user account, the result is marked for investigation. If the domain, group or user inventory could not be collected, the test is skipped.
 
 #### Related Tests
 
