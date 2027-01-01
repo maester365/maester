@@ -12,8 +12,13 @@
   margin-bottom: 2rem;
 }
 
+.header > * {
+  min-width: 0;
+}
+
 .header h1 {
   margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 0.6rem;

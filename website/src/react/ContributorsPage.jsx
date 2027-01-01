@@ -146,7 +146,7 @@ function ContributorCard({ profile }) {
       <Link className={styles.cardHeader} to={`/contributors/${profile.id.toLowerCase()}`}>
         <Avatar profile={profile} />
         <div className={styles.cardIdentity}>
-          <span className={styles.cardName}>{profile.name}</span>
+          <span className={styles.cardName} title={profile.name}>{profile.name}</span>
           {profile.title && <span className={styles.cardTitle} title={profile.title}>{profile.title}</span>}
           {!profile.title && profile.github && <span className={styles.cardTitle}>@{profile.github}</span>}
           {(profile.company || profile.location) && (
@@ -223,7 +223,7 @@ function PaneList({ title, subtitle, profiles, trailing, className }) {
               ) : (
                 <span className={styles.paneInitials}>{profile.initials}</span>
               )}
-              <span className={styles.paneName}>{profile.name}</span>
+              <span className={styles.paneName} title={profile.name}>{profile.name}</span>
               <span className={styles.paneTrailing}>{trailing(profile)}</span>
             </Link>
           </li>
