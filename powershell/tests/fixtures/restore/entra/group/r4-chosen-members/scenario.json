@@ -1,0 +1,21 @@
+{
+  "name": "r4-chosen-members",
+  "eval": "R4",
+  "description": "Only members are chosen: the removed member is added back, and the description someone changed stays as the tenant has it.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001",
+      "properties": [
+        "members"
+      ]
+    }
+  ],
+  "apply": true
+}

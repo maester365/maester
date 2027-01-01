@@ -1,0 +1,341 @@
+---
+// Plays a recording of a Maester console, frame by frame: the real screen buffer of Show-MtBackup, written by
+// build/backup/Export-MtBackupConsoleDemo.ps1 to public/demos/. Text, not video, so it is sharp at any size and
+// light to load. Scenes can be picked, and it plays when it scrolls into view (unless the reader prefers less motion).
+interface Props {
+	src?: string;
+	title?: string;
+}
+const { src = '/demos/backup-console.json', title = 'Show-MtBackup' } = Astro.props;
+---
+
+<figure class="console-demo" tabindex="0" data-src={src} aria-label={`Recording of ${title}`}>
+	<div class="console-demo__scenes" role="tablist" aria-label="Scenes"></div>
+	<div class="console-demo__window">
+		<div class="console-demo__chrome" aria-hidden="true">
+			<span></span><span></span><span></span>
+			<em>{title}</em>
+		</div>
+		<pre class="console-demo__screen" aria-live="off"></pre>
+	</div>
+	<figcaption class="console-demo__bar">
+		<button type="button" class="console-demo__play" aria-label="Pause">
+			<svg viewBox="0 0 16 16" aria-hidden="true" class="icon-pause"><rect x="3" y="2" width="3.5" height="12" rx="1"></rect><rect x="9.5" y="2" width="3.5" height="12" rx="1"></rect></svg>
+			<svg viewBox="0 0 16 16" aria-hidden="true" class="icon-play"><path d="M4 2.5v11a.6.6 0 0 0 .9.5l9-5.5a.6.6 0 0 0 0-1l-9-5.5a.6.6 0 0 0-.9.5z"></path></svg>
+		</button>
+		<kbd class="console-demo__key" hidden></kbd>
+		<span class="console-demo__caption"></span>
+		<span class="console-demo__progress" aria-hidden="true"><i></i></span>
+	</figcaption>
+</figure>
+
+<script>
+	// The console's colours, by style name (MtStyle in src/Maester.Engine/Backup/Browser/MtConsoleScreen.cs).
+	const accent = 'rgb(255,106,61)';
+	const palette: Record<string, [string | null, string | null, boolean?]> = {
+		Normal: [null, null],
+		Dim: ['#8a8a8a', null],
+		Bar: ['#111', '#c8c8c8'],
+		BarKey: ['#111', '#c8c8c8', true],
+		Title: ['#f2f2f2', null, true],
+		TitleActive: [accent, null, true],
+		Selected: ['rgb(255,236,230)', 'rgb(84,28,34)'],
+		SelectedInactive: ['rgb(214,206,204)', 'rgb(46,36,38)'],
+		Added: ['rgb(137,209,133)', null],
+		Removed: ['rgb(244,135,113)', null],
+		Gap: ['#ffaf5f', null],
+		Accent: [accent, null],
+		Tab: ['#9e9e9e', null],
+		TabActive: ['#ffffff', null, true],
+		Changed: ['#ffaf5f', null],
+		Border: ['rgb(170,38,48)', null],
+		BorderFocus: [accent, null],
+		Diamond: [accent, null, true],
+		Flame0: ['rgb(247,148,29)', null],
+		Flame1: ['rgb(239,121,33)', null],
+		Flame2: ['rgb(231,94,38)', null],
+		Flame3: ['rgb(222,67,42)', null],
+		Flame4: ['rgb(214,40,47)', null],
+		Word0: ['rgb(229,36,59)', null, true],
+		Word1: ['rgb(236,56,59)', null, true],
+		Word2: ['rgb(244,76,60)', null, true],
+		Word3: ['rgb(251,96,61)', null, true],
+		Word4: ['rgb(255,117,63)', null, true],
+		Word5: ['rgb(255,138,66)', null, true],
+		Word6: ['rgb(255,160,68)', null, true],
+		Word7: ['rgb(255,181,71)', null, true],
+		TabLine: ['#444', null],
+		TabLineActive: [accent, null, true],
+		JsonKey: ['rgb(156,220,254)', null],
+		JsonString: ['rgb(206,145,120)', null],
+		JsonNumber: ['rgb(181,206,168)', null],
+		JsonLiteral: ['rgb(86,156,214)', null],
+		JsonPunctuation: ['rgb(212,212,212)', null],
+	};
+
+	type Frame = { caption: string; ms: number; key?: string; rows: [number, string][][] };
+	type Demo = { width: number; height: number; styles: string[]; scenes: { title: string; frames: Frame[] }[] };
+
+	const escape = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+	function css(styles: string[]) {
+		return styles.map((name) => {
+			const [fg, bg, bold] = palette[name] ?? [null, null];
+			const parts = [];
+			if (fg) parts.push(`color:${fg}`);
+			if (bg) parts.push(`background:${bg}`);
+			if (bold) parts.push('font-weight:700');
+			return parts.join(';');
+		});
+	}
+
+	function setup(figure: HTMLElement) {
+		const screen = figure.querySelector<HTMLElement>('.console-demo__screen')!;
+		const scenesEl = figure.querySelector<HTMLElement>('.console-demo__scenes')!;
+		const captionEl = figure.querySelector<HTMLElement>('.console-demo__caption')!;
+		const keyEl = figure.querySelector<HTMLElement>('.console-demo__key')!;
+		const playBtn = figure.querySelector<HTMLButtonElement>('.console-demo__play')!;
+		const bar = figure.querySelector<HTMLElement>('.console-demo__progress i')!;
+		let demo: Demo | null = null;
+		let styleCss: string[] = [];
+		let flat: { scene: number; frame: Frame }[] = [];
+		let at = 0;
+		let timer = 0;
+		let playing = false;
+		let started = false;
+		const cache = new Map<number, string>();
+
+		const html = (i: number) => {
+			if (!cache.has(i)) {
+				const rows = flat[i].frame.rows.map((row) =>
+					row.map(([s, t]) => (styleCss[s] ? `<span style="${styleCss[s]}">${escape(t)}</span>` : escape(t))).join(''),
+				);
+				cache.set(i, rows.join('\n'));
+			}
+			return cache.get(i)!;
+		};
+
+		// Fit the columns to the width: the font size follows the container.
+		const fit = () => {
+			if (!demo) return;
+			const probe = document.createElement('span');
+			probe.textContent = 'M'.repeat(100);
+			probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:100px';
+			screen.appendChild(probe);
+			const charPerPx = probe.getBoundingClientRect().width / 100 / 100;
+			probe.remove();
+			const width = screen.clientWidth - parseFloat(getComputedStyle(screen).paddingLeft) * 2;
+			screen.style.fontSize = `${Math.max(4, width / (demo.width * charPerPx))}px`;
+		};
+
+		const show = (i: number) => {
+			// Nothing to show until the recording has loaded.
+			if (flat.length === 0) return;
+			at = (i + flat.length) % flat.length;
+			const { scene, frame } = flat[at];
+			screen.innerHTML = html(at);
+			captionEl.textContent = frame.caption;
+			keyEl.hidden = !frame.key;
+			keyEl.textContent = frame.key ?? '';
+			scenesEl.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-selected', String(n === scene)));
+			bar.style.transition = 'none';
+			bar.style.width = `${(at / flat.length) * 100}%`;
+			requestAnimationFrame(() => {
+				bar.style.transition = playing ? `width ${frame.ms}ms linear` : 'none';
+				bar.style.width = `${((at + (playing ? 1 : 0)) / flat.length) * 100}%`;
+			});
+			clearTimeout(timer);
+			if (playing) timer = window.setTimeout(() => show(at + 1), frame.ms);
+		};
+
+		const setPlaying = (on: boolean) => {
+			playing = on;
+			figure.classList.toggle('is-paused', !on);
+			playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play');
+			show(at);
+		};
+
+		playBtn.addEventListener('click', () => setPlaying(!playing));
+		screen.addEventListener('click', () => setPlaying(!playing));
+		figure.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowRight') { setPlaying(false); show(at + 1); }
+			if (e.key === 'ArrowLeft') { setPlaying(false); show(at - 1); }
+		});
+
+		const load = async () => {
+			if (started) return;
+			started = true;
+			demo = (await (await fetch(figure.dataset.src!)).json()) as Demo;
+			styleCss = css(demo.styles);
+			flat = demo.scenes.flatMap((s, scene) => s.frames.map((frame) => ({ scene, frame })));
+			demo.scenes.forEach((s, n) => {
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.role = 'tab';
+				b.textContent = s.title;
+				b.addEventListener('click', () => show(flat.findIndex((f) => f.scene === n)));
+				scenesEl.appendChild(b);
+			});
+			screen.style.setProperty('--rows', String(demo.height));
+			fit();
+			new ResizeObserver(fit).observe(screen);
+			const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			setPlaying(!still);
+		};
+
+		new IntersectionObserver(
+			(entries, observer) => {
+				if (entries.some((e) => e.isIntersecting)) {
+					observer.disconnect();
+					load();
+				}
+			},
+			{ rootMargin: '200px' },
+		).observe(figure);
+	}
+
+	document.querySelectorAll<HTMLElement>('.console-demo').forEach(setup);
+</script>
+
+<style>
+	.console-demo {
+		--demo-bg: #0c0c0e;
+		width: 100%;
+		max-width: 76rem;
+		margin: 0 auto;
+		text-align: left;
+	}
+	.console-demo__scenes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		justify-content: center;
+		margin-bottom: 0.9rem;
+		min-height: 2rem;
+	}
+	.console-demo__scenes :global(button) {
+		font: inherit;
+		font-size: 0.82rem;
+		padding: 0.3rem 0.8rem;
+		border-radius: 999px;
+		border: 1px solid var(--mt-line, #3a3a3f);
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+		opacity: 0.75;
+	}
+	.console-demo__scenes :global(button[aria-selected='true']) {
+		opacity: 1;
+		border-color: rgb(255, 106, 61);
+		color: rgb(255, 106, 61);
+	}
+	.console-demo__window {
+		border-radius: 12px;
+		overflow: hidden;
+		background: var(--demo-bg);
+		border: 1px solid #2a2a2e;
+		box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.55);
+	}
+	.console-demo__chrome {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.6rem 0.8rem;
+		background: #1b1b1f;
+		border-bottom: 1px solid #2a2a2e;
+	}
+	.console-demo__chrome span {
+		width: 0.7rem;
+		height: 0.7rem;
+		border-radius: 50%;
+		background: #3a3a40;
+	}
+	.console-demo__chrome em {
+		flex: 1;
+		text-align: center;
+		font-style: normal;
+		font-size: 0.78rem;
+		color: #8a8a90;
+		margin-right: 2.6rem;
+		font-family: var(--sl-font-mono, ui-monospace, monospace);
+	}
+	.console-demo__screen {
+		margin: 0;
+		padding: 0.9rem;
+		background: var(--demo-bg);
+		color: #d4d4d4;
+		font-family: 'Cascadia Mono', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+		font-size: 8px;
+		line-height: 1.18;
+		white-space: pre;
+		overflow: hidden;
+		min-height: calc(var(--rows, 36) * 1.18em + 1.8rem);
+		cursor: pointer;
+		font-variant-ligatures: none;
+		border: 0;
+		border-radius: 0;
+	}
+	.console-demo__bar {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		margin-top: 0.9rem;
+		min-height: 2.6rem;
+		font-size: 0.95rem;
+		position: relative;
+	}
+	.console-demo__play {
+		flex: none;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		border: 1px solid var(--mt-line, #3a3a3f);
+		background: transparent;
+		color: inherit;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+	}
+	.console-demo__play svg {
+		width: 0.8rem;
+		height: 0.8rem;
+		fill: currentColor;
+	}
+	.console-demo .icon-play,
+	.console-demo.is-paused .icon-pause {
+		display: none;
+	}
+	.console-demo.is-paused .icon-play {
+		display: block;
+	}
+	.console-demo__key {
+		flex: none;
+		font-family: var(--sl-font-mono, ui-monospace, monospace);
+		font-size: 0.78rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 6px;
+		border: 1px solid rgb(255, 106, 61);
+		color: rgb(255, 106, 61);
+		white-space: nowrap;
+	}
+	.console-demo__caption {
+		flex: 1;
+		line-height: 1.35;
+	}
+	.console-demo__progress {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -0.5rem;
+		height: 2px;
+		background: var(--mt-line, #2e2e33);
+		border-radius: 2px;
+		overflow: hidden;
+	}
+	.console-demo__progress i {
+		display: block;
+		height: 100%;
+		width: 0;
+		background: rgb(255, 106, 61);
+	}
+</style>

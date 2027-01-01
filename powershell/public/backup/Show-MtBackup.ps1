@@ -4,10 +4,10 @@
     Opens a full-screen console browser for the Maester Backup store: browse objects, compare two backups and see an object's history.
 
     .DESCRIPTION
-    Show-MtBackup opens the backups of one tenant in the console, full screen, and returns when you press q. It reads
-    the store only; nothing reaches a tenant.
+    Show-MtBackup opens the backups of one tenant in the console, full screen, and returns when you press q. Browsing
+    reads the store only; nothing reaches a tenant until you restore something and confirm it.
 
-    It has three screens:
+    It has these screens:
 
     - Browse: the types of a backup (with their object counts, and the gaps: types that were forbidden, not licensed or
       failed), the objects of the selected type, and the selected object's JSON. Press b to choose another backup.
@@ -17,6 +17,14 @@
       and line blame (l): each line of the object with the backup in which it last changed.
 
     Volatile properties, such as timestamps the service changes on its own, are hidden; press v to show them.
+
+    Restore from any screen: press Space to mark objects (or changes in Compare), p to choose only some of an object's
+    properties, and r to restore the marked objects, or the one selected. In Compare, objects go back to how they were
+    in the From backup; in History, to the selected version. Maester shows the restore plan (New-MtRestorePlan), and
+    writes to the tenant only after you press Enter and then y (Invoke-MtRestore). Sign in with Connect-Maester -Restore
+    before you open the browser. For types without a restore recipe, and for objects added after the backup, press a
+    for a prompt to paste into your AI coding agent; it is copied to the clipboard where the terminal allows it and
+    saved in the store's restores/prompts folder.
 
     Use the keyboard (arrows or j and k, Tab between panes, / to filter, ? for help) or the mouse (click to select,
     wheel to scroll). It needs an interactive console: in a script or CI job, use Get-MtBackupObject and
@@ -77,6 +85,7 @@
     foreach ($product in @((Get-MtTaxonomy).Products)) {
         if ($product.Key -and $product.Name) { $productNames[$product.Key] = $product.Name }
     }
+    $restoreHost = Get-MtBackupBrowserRestoreHost -Root $root
     Write-Verbose "Browsing the backups of tenant $TenantId."
-    [Maester.Engine.Backup.Browser.MtBackupBrowser]::Run($store, $TenantId, $productNames)
+    [Maester.Engine.Backup.Browser.MtBackupBrowser]::Run($store, $TenantId, $productNames, $restoreHost)
 }

@@ -1,0 +1,25 @@
+{
+  "name": "r4-whole-and-members",
+  "eval": "R4",
+  "description": "The group is asked for twice, once whole and once by members only: it is restored whole, so the changed description goes back too.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001"
+    },
+    {
+      "type": "entra/group",
+      "key": "fa4efa4e-0000-4000-8000-00000000d001",
+      "properties": [
+        "members"
+      ]
+    }
+  ],
+  "apply": true
+}

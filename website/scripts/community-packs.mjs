@@ -42,6 +42,8 @@ function pack(p, tests) {
     name: p.Name,
     description: p.Description ?? "",
     publisher: p.Owner ?? "",
+    publisherName: "",
+    publisherAvatar: p.Owner ? `https://github.com/${encodeURIComponent(p.Owner)}.png?size=64` : "",
     version: p.Version ?? "",
     badges: list(p.Badges),
     products: list(p.Products),
@@ -81,6 +83,34 @@ async function read() {
   return { source: "index", generatedAt: index.GeneratedAt ?? null, packs: list(index.Packs).map((p) => [p, null]) };
 }
 
+// The display name of each publisher's GitHub account, for the home page's pack cards. A login GitHub can't tell us
+// about (no token and over the anonymous limit, or no name set) keeps its login.
+async function publisherNames(logins) {
+  let token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const names = new Map();
+  for (const login of logins) {
+    try {
+      const get = () => fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
+        signal: AbortSignal.timeout(10000),
+        headers: { Accept: "application/vnd.github+json", "User-Agent": "maester.dev build", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      let response = await get();
+      // A token GitHub turns down is dropped, and the public profile is read without it.
+      if (response.status === 401 && token) {
+        token = undefined;
+        response = await get();
+      }
+      if (!response.ok) throw new Error(String(response.status));
+      const user = await response.json();
+      if (typeof user.name === "string" && user.name.trim()) names.set(login, user.name.trim());
+    } catch (error) {
+      console.log(`community-packs: no GitHub name for ${login} (${error.message}), showing the login`);
+      if (!token) break;
+    }
+  }
+  return names;
+}
+
 export async function writeCommunityPacks() {
   let data = { source: "none", generatedAt: null, packs: [] };
   try {
@@ -90,6 +120,8 @@ export async function writeCommunityPacks() {
       .filter(([p]) => p?.Code && p?.Name && !list(p.Badges).includes("BuiltIn"))
       .map(([p, tests]) => pack(p, tests));
     packs.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const names = await publisherNames([...new Set(packs.map((p) => p.publisher).filter(Boolean))]);
+    for (const p of packs) p.publisherName = names.get(p.publisher) ?? "";
     data = { source: result.source, generatedAt: result.generatedAt, packs };
   } catch (error) {
     console.warn(`community-packs: could not read ${site}: ${error.message}. The site lists no community packs.`);

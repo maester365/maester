@@ -1,7 +1,8 @@
 ﻿# The offline restore evals: every scenario under powershell/tests/fixtures/restore/<service>/<type>/<scenario>/ runs
 # New-MtRestorePlan and Invoke-MtRestore against an emulated tenant (Enable-MtGraphFixture -Mode Emulate) that remembers
 # writes. A scenario holds:
-#   scenario.json           the eval (R1...), what it checks, the connection, the objects to restore and the options
+#   scenario.json           the eval (R1...), what it checks, the connection, the objects to restore (each with the
+#                           properties to put back, when only some are chosen) and the options
 #   backup.json             the objects as backed up (type, key, object)
 #   live.json               the tenant before the restore: objects, objects in the recycle bin, faults
 #   expected-plan.json      the plan's steps in order (type, key, action) and each step's status after the run
@@ -73,7 +74,7 @@ BeforeAll {
             foreach ($p in $Scenario.options.map.PSObject.Properties) { $map[$p.Name] = [string]$p.Value }
             $parameters.Map = $map
         }
-        @($Scenario.targets | ForEach-Object { [pscustomobject]@{ Type = [string]$_.type; Key = [string[]]@([string]$_.key) } } | New-MtRestorePlan @parameters)
+        @($Scenario.targets | ForEach-Object { [pscustomobject]@{ Type = [string]$_.type; Key = [string[]]@([string]$_.key); Property = [string[]]@($_.properties | Where-Object { $_ }) } } | New-MtRestorePlan @parameters)
     }
 
     function Get-EmulatorWrite {

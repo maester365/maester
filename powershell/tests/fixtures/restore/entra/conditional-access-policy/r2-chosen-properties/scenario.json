@@ -1,0 +1,21 @@
+{
+  "name": "r2-chosen-properties",
+  "eval": "R2",
+  "description": "Only some properties are chosen (Show-MtBackup, New-MtRestorePlan -Property): the policy was switched off and lost its excluded group, and only the excluded groups go back. The PATCH holds conditions as the tenant has them with excludeGroups from the backup; state stays off.",
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.example",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "targets": [
+    {
+      "type": "entra/conditional-access-policy",
+      "key": "fa4efa4e-0000-4000-8000-00000000c001",
+      "properties": [
+        "conditions.users.excludeGroups"
+      ]
+    }
+  ],
+  "apply": true
+}

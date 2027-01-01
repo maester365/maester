@@ -77,6 +77,7 @@ const isCurrent = (href: string) => isCurrentNav(path, href);
 	.site-nav a {
 		color: var(--sl-color-gray-2);
 		text-decoration: none;
+		white-space: nowrap;
 	}
 	.site-nav a:hover,
 	.site-nav a[aria-current='page'] {
@@ -167,7 +168,8 @@ const isCurrent = (href: string) => isCurrentNav(path, href);
 	.site-menu__panel a[aria-current='page'] {
 		background: var(--sl-color-gray-6);
 	}
-	@media (max-width: 64rem) {
+	/* Nine items fit on one line from about 72rem; below that the menu button takes over. */
+	@media (max-width: 72rem) {
 		.site-nav {
 			display: none;
 		}

@@ -152,6 +152,18 @@ export default defineConfig({
 							],
 						},
 						{
+							// Maester Backup's catalogue: every type it backs up and what can be restored, beside the test catalog.
+							id: 'backup',
+							label: 'Backup catalog',
+							link: '/docs/backup/restore-coverage',
+							icon: 'document',
+							items: [
+								{ label: 'What can be restored', link: '/docs/backup/restore-coverage' },
+								{ label: 'The backup catalogue', link: '/docs/backup/catalogue' },
+								{ label: 'Maester Backup', items: [{ autogenerate: { directory: 'docs/backup' } }] },
+							],
+						},
+						{
 							id: 'builder',
 							label: 'Test builder',
 							link: '/test-builder',
@@ -182,6 +194,7 @@ export default defineConfig({
 					{
 						topics: {
 							tests: ['/docs/tests/**/*'],
+							backup: ['/docs/backup/restore-coverage', '/docs/backup/catalogue'],
 							builder: ['/test-builder'],
 							commands: ['/docs/commands/**/*'],
 						},

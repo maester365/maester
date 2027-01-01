@@ -25,6 +25,11 @@
     assignments (entra/role-assignment-schedule) this removes the role assignments made after the backup, such as
     someone giving themselves Global Administrator. Review those steps before you run the plan.
 
+    Add -Property to put back only some properties of an object, such as one exclusion of a Conditional Access policy,
+    and leave its other differences as the tenant has them. A property is a dotted path, such as
+    conditions.users.excludeUsers; a list is put back whole, and a block (conditions) with everything in it. Show-MtBackup
+    makes these plans when you choose properties in its Compare or History screen.
+
     Only types with a restore recipe can be restored: entra/conditional-access-policy, entra/named-location-policy,
     entra/authorization-policy and entra/group to start with. A type without one shows a blocked step that says so.
 
@@ -44,6 +49,11 @@
     New-MtRestorePlan -Type 'entra/conditional-access-policy' -Key 'fa4efa4e-0000-4000-8000-00000000c001' -Map @{ 'fa4efa4e-0000-4000-8000-00000000b001' = 'fa4efa4e-0000-4000-8000-00000000b002' } | Invoke-MtRestore
 
     Restores a policy, pointing it at another named location than the deleted one it named, and runs the plan.
+
+    .EXAMPLE
+    New-MtRestorePlan -Type 'entra/conditional-access-policy' -Key 'fa4efa4e-0000-4000-8000-00000000c001' -Property 'conditions.users.excludeUsers', 'state'
+
+    Plans putting back only the policy's excluded users and its state; any other change to the policy is kept.
 
     .EXAMPLE
     New-MtRestorePlan -Type 'entra/group' -Key 'fa4efa4e-0000-4000-8000-00000000a001' -RemoveAdded
@@ -76,6 +86,12 @@
         [AllowEmptyString()]
         [AllowEmptyCollection()]
         [string[]] $Key = @(''),
+
+        # Put back only these properties of each object (dotted paths, such as conditions.users.excludeUsers, or a related
+        # list such as members); the object's other differences are left as they are. Leave out to restore whole objects.
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [AllowEmptyCollection()]
+        [string[]] $Property,
 
         # The snapshot to restore from. Defaults to the latest snapshot of the connected tenant.
         [Parameter(ValueFromPipelineByPropertyName)]
@@ -116,7 +132,7 @@
         }
         if ($snapshot -and $snapshot -ne $id) { throw 'All the objects of one plan must come from the same snapshot.' }
         $snapshot = $id
-        foreach ($k in @($Key)) { $targets.Add([Maester.Engine.Backup.Restore.MtRestoreTarget]::new($Type, [string]$k)) }
+        foreach ($k in @($Key)) { $targets.Add([Maester.Engine.Backup.Restore.MtRestoreTarget]::new($Type, [string]$k, [string[]]@($Property | Where-Object { $_ }))) }
     }
 
     end {

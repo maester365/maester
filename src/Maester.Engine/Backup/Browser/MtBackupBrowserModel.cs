@@ -148,6 +148,9 @@ namespace Maester.Engine.Backup.Browser
 
         public string TenantId { get; private set; }
 
+        /// <summary>The store the backups are read from.</summary>
+        public MtBackupStore Store { get { return _store; } }
+
         /// <summary>The tenant's backups, newest first.</summary>
         public MtBackupSnapshotInfo[] Snapshots { get; private set; }
 

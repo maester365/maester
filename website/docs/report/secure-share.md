@@ -10,7 +10,7 @@ sidebar:
 # Send a report securely
 
 A Maester report lists the weak points of your tenant, so it should not travel as a plain attachment. Maester can lock
-the report, and a [backup](../backup/index.md) of the tenant's configuration, into one encrypted `.maester` file. Only the person you
+the report, and a [backup](../backup/index.mdx) of the tenant's configuration, into one encrypted `.maester` file. Only the person you
 made it for can open it, in Maester Pro, until it expires. Everything happens on your computer: you choose how to send the file,
 by email, Teams or any other way.
 
@@ -35,7 +35,7 @@ Connect-Maester
 Invoke-Maester -Backup -BackupAll -ShareCode 'MSHARE1-...'
 ```
 
-This runs the tests, [backs up the tenant](../backup/index.md) and writes the locked file next to the HTML report. The code is checked before
+This runs the tests, [backs up the tenant](../backup/index.mdx) and writes the locked file next to the HTML report. The code is checked before
 the tests start. Leave out `-Backup` to lock the report alone.
 
 | Parameter | What it does |

@@ -38,6 +38,7 @@
             Needs      = $step.Needs
             Reason     = $step.Reason
             Properties = $step.Properties
+            Only       = $step.Only
             Warnings   = $step.Warnings
             Risk       = $step.Risk
             Requests   = @($step.Requests | ForEach-Object { [pscustomobject]@{ Method = $_.Method; Path = $_.Path; Body = $_.Body } })
