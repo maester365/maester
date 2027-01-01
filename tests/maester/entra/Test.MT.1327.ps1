@@ -115,7 +115,8 @@
             }
             if (!$sp.id -or !$sp.servicePrincipalType) { $unknown.Add("Enterprise application for $name"); continue }
 
-            # A lock protects credentials on the enterprise application only, never its registration.
+            # Signing in as the application takes a credential used for verification. While these are locked, a new
+            # owner cannot add one either. The lock protects the enterprise application only, never its registration.
             if ($enterprise) {
                 $app = Invoke-MtGraphRequest -RelativeUri 'applications' -Filter $filter -Select id, servicePrincipalLockConfiguration -ErrorAction Stop
                 $lock = $app.servicePrincipalLockConfiguration
@@ -126,7 +127,7 @@
             try {
                 $grants = Invoke-MtGraphRequest -RelativeUri "servicePrincipals/$($sp.id)/appRoleAssignments" -ErrorAction Stop
                 foreach ($grant in $grants) {
-                    if ($grant.principalId -ne $sp.id -or !$permissions[$grant.appRoleId]) { continue }
+                    if (!$permissions[$grant.appRoleId]) { continue }
                     # The permission ID alone does not identify the resource that granted it.
                     $graph = Invoke-MtGraphRequest -RelativeUri 'servicePrincipals' -Filter "appId eq '00000003-0000-0000-c000-000000000000'" -Select id -ErrorAction Stop
                     if (!$graph.id -or !$grant.resourceId) { $unknown.Add("Permission on $name"); continue }
