@@ -143,10 +143,10 @@ function ContributorCard({ profile }) {
       {profile.mvp && (
         <MvpBadge profile={profile} className={styles.mvpBadge} />
       )}
-      <Link className={styles.cardHeader} to={`/contributors/${profile.id.toLowerCase()}`}>
+      <Link className={styles.cardHeader} title={profile.name} to={`/contributors/${profile.id.toLowerCase()}`}>
         <Avatar profile={profile} />
         <div className={styles.cardIdentity}>
-          <span className={styles.cardName} title={profile.name}>{profile.name}</span>
+          <span className={styles.cardName}>{profile.name}</span>
           {profile.title && <span className={styles.cardTitle} title={profile.title}>{profile.title}</span>}
           {!profile.title && profile.github && <span className={styles.cardTitle}>@{profile.github}</span>}
           {(profile.company || profile.location) && (

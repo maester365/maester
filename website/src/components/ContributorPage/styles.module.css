@@ -164,6 +164,7 @@
 }
 
 .sectionNote {
+  overflow-wrap: anywhere;
   color: var(--ifm-color-emphasis-700);
   font-size: 0.92rem;
   margin: -0.25rem 0 1rem;
