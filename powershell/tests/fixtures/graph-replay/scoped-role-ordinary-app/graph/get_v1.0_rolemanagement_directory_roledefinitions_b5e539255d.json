@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roledefinitions",
+    "key": "GET v1.0/rolemanagement/directory/roledefinitions"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "Cloud Application Administrator",
+          "id": "158c047a-c907-4556-b7ef-446551a6b5f7",
+          "isBuiltIn": true,
+          "isPrivileged": true,
+          "rolePermissions": [
+            {
+              "allowedResourceActions": [
+                "microsoft.directory/applications/credentials/update",
+                "microsoft.directory/servicePrincipals/credentials/update"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
