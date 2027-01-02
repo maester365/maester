@@ -22,7 +22,7 @@ The same assignment can pass in Microsoft's [Zero Trust Assessment](https://maes
 
 For each assignment in the report, in order of preference:
 
-1. **Reduce the application's permissions** if it doesn't need something as strong as the one listed. This removes the risk for everyone who manages the application.
+1. **Reduce the application's permissions and roles** if it doesn't need something as strong as the one listed. This removes the risk for everyone who manages the application. When the test finds a Microsoft Graph permission, it doesn't list the application's tenant-wide roles, so check those too, then run the test again.
 2. **Remove the role assignment** if the person doesn't need it. In the [Microsoft Entra admin center](https://entra.microsoft.com), open the application under **App registrations** or **Enterprise apps**, then **Roles and administrators**. The **Owners** page does not show these assignments.
 3. **If they do need it, treat them as a privileged administrator.** Make the role eligible in Privileged Identity Management with approval, use a separate cloud-only admin account with phishing-resistant MFA, and include the role in access reviews. This reduces the risk but doesn't remove it, so the test still fails.
 
