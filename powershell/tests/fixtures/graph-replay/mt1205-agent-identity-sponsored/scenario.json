@@ -1,0 +1,14 @@
+{
+  "name": "mt1205-agent-identity-sponsored",
+  "description": "MT.1205 passes: a blueprint, its principal and two agent identities each have an active sponsor. One agent identity is sponsored by a Microsoft 365 group, which has no accountEnabled.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1205": "Passed"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/applications/fa4efa4e-0000-4000-8000-000000001201/microsoft.graph.agentidentityblueprint/sponsors?$select=id,displayName,userPrincipalName,accountEnabled",
+    "key": "GET v1.0/applications/fa4efa4e-0000-4000-8000-000000001201/microsoft.graph.agentidentityblueprint/sponsors?$select=id,displayName,userPrincipalName,accountEnabled"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "accountEnabled": true,
+          "displayName": "Adele Vance",
+          "id": "fa4efa4e-0000-4000-8000-000000001221",
+          "userPrincipalName": "adele@contoso.onmicrosoft.com"
+        }
+      ]
+    }
+  }
+}
