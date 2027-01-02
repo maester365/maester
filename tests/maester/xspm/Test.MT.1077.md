@@ -10,5 +10,7 @@ _Side Note: Currently, due to limitations of XSPM data, only assignments on appl
 
 Remove ownership and replace it (if necessary) by using [object-level role assignments](https://learn.microsoft.com/entra/identity/role-based-access-control/manage-roles-portal?tabs=admin-center#assign-roles-with-app-registration-scope), and avoid any lateral movement paths by delegating to administrators with lower privilege classification (tier breach).
 
+Whoever gets this role can still act as the application, so they are effectively privileged too. [MT.1327](https://maester.dev/docs/tests/MT.1327) reports these assignments on privileged applications and explains how to reduce the risk.
+
 <!--- Results --->
 %TestResult%

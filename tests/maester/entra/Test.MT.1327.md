@@ -1,20 +1,36 @@
-Limiting an administrative role to one application reduces the number of applications its holder can manage. If that application has privileged access, the holder may be able to add a credential or make someone an owner. A person who signs in as the application can then use its permissions.
+A role limited to one application looks like least privilege. If that application is privileged, the person who holds the role is too.
+
+For example, the automation app **HR Sync** has the Microsoft Graph permission `RoleManagement.ReadWrite.Directory`. Sam on the helpdesk is Cloud Application Administrator on HR Sync only. Sam can add a secret to HR Sync and sign in as the app, where Sam's own MFA and Conditional Access do not apply, and then make themselves Global Administrator.
+
+Sam has no tenant-wide admin role, but is effectively a privileged user. Treat Sam that way, or remove the access.
+
+This check reports the roles that are limited to one privileged application and allow changes to its credentials or owners. It reads active assignments of built-in and custom roles, and eligible ones when the licensing and role APIs support them. A group appears once per assignment without listing its members.
+
+An application is privileged when it has a Microsoft Graph application permission that [MT.1050](https://maester.dev/docs/tests/MT.1050) or [MT.1051](https://maester.dev/docs/tests/MT.1051) reports, or a privileged Microsoft Entra role for the whole tenant.
+
+The check leaves out:
+
+- Deleted applications. The role assignment can remain, but nobody can change the application anymore.
+- Managed identities.
+- Enterprise applications with an [app instance property lock](https://learn.microsoft.com/entra/identity-platform/howto-configure-app-instance-property-locks) that protects credentials used for verification. The lock does not protect the app registration, so a role on the registration is still reported.
+
+For an application that is registered in another tenant, Maester cannot read the lock and returns **Investigate** with the assignment to review.
+
+The same assignment can pass in Microsoft's [Zero Trust Assessment](https://maester.dev/docs/packs/zero-trust-assessment) and fail here. Its test 25384 accepts an active Application Administrator assignment that is limited to one application, without looking at what that application can do.
 
 #### Remediation action
 
-1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open **Entra ID** and select **App registrations** or **Enterprise apps**.
-2. Select the application in the report and open **Roles and administrators**. Review the active and eligible assignments for the listed role. The **Owners** page does not show these assignments.
-3. Remove unnecessary assignments. If the role is still needed, review the application's Microsoft Graph application permissions and tenant-wide Microsoft Entra roles and remove any privileges it no longer needs.
+For each assignment in the report, in order of preference:
 
-An application counts as privileged when it has a Microsoft Graph application permission that MT.1050 or MT.1051 reports, or a privileged Microsoft Entra role for the whole tenant.
+1. **Reduce the application's permissions** if it doesn't need something as strong as the one listed. This removes the risk for everyone who manages the application.
+2. **Remove the role assignment** if the person doesn't need it. In the [Microsoft Entra admin center](https://entra.microsoft.com), open the application under **App registrations** or **Enterprise apps**, then **Roles and administrators**. The **Owners** page does not show these assignments.
+3. **If they do need it, treat them as a privileged administrator.** Make the role eligible in Privileged Identity Management with approval, use a separate cloud-only admin account with phishing-resistant MFA, and include the role in access reviews. This reduces the risk but doesn't remove it, so the test still fails.
 
-Maester checks built-in and custom roles that allow changes to credentials or owners. It checks eligible assignments when the licensing and role APIs support them. A group appears once per assignment without listing its members.
+#### Related links
 
-A role assignment can remain after its application is deleted. The check ignores it, because nobody can change a deleted application.
-
-The check excludes managed identities. An [app instance property lock](https://learn.microsoft.com/entra/identity-platform/howto-configure-app-instance-property-locks) that protects credentials used for verification excludes the enterprise application. The lock leaves the app registration editable. For an application that is registered in another tenant, Maester cannot read the lock and returns **Investigate** with the assignment to review.
-
-See [MT.1050](https://maester.dev/docs/tests/MT.1050) and [MT.1051](https://maester.dev/docs/tests/MT.1051) for the application permissions and [MT.1077](https://maester.dev/docs/tests/MT.1077) for a review of owners.
+* [Assign a Microsoft Entra role with restricted scope in PIM](https://learn.microsoft.com/entra/id-governance/privileged-identity-management/pim-how-to-add-role-to-user#assign-a-role-with-restricted-scope)
+* [Create an access review of Microsoft Entra roles in PIM](https://learn.microsoft.com/entra/id-governance/privileged-identity-management/pim-create-roles-and-resource-roles-review)
+* [MT.1077](https://maester.dev/docs/tests/MT.1077) and [MT.1078](https://maester.dev/docs/tests/MT.1078), for the owners of privileged applications
 
 <!--- Results --->
 %TestResult%
