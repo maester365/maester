@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/applications?$filter=appId eq 'fa4efa4e-0000-4000-8000-000000000313'&$select=id,displayName,servicePrincipalLockConfiguration",
+    "key": "GET v1.0/applications?$filter=appId eq 'fa4efa4e-0000-4000-8000-000000000313'&$select=id,displayName,servicePrincipalLockConfiguration"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "HR Sync",
+          "id": "fa4efa4e-0000-4000-8000-000000000312",
+          "servicePrincipalLockConfiguration": null
+        }
+      ]
+    }
+  }
+}

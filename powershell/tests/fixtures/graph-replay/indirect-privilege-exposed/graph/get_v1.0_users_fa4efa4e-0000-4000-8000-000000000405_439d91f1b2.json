@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,displayName,userPrincipalName",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,displayName,userPrincipalName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Bob Member",
+      "id": "fa4efa4e-0000-4000-8000-000000000405",
+      "userPrincipalName": "bob@contoso.onmicrosoft.com"
+    }
+  }
+}

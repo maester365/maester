@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,userPrincipalName,displayName,accountEnabled,createdDateTime,signInActivity",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,userPrincipalName,displayName,accountEnabled,createdDateTime,signInActivity"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "accountEnabled": true,
+      "createdDateTime": "2026-01-01T00:00:00Z",
+      "displayName": "Bob Member",
+      "id": "fa4efa4e-0000-4000-8000-000000000405",
+      "signInActivity": {
+        "lastSuccessfulSignInDateTime": "2026-12-30T09:00:00Z"
+      },
+      "userPrincipalName": "bob@contoso.onmicrosoft.com"
+    }
+  }
+}

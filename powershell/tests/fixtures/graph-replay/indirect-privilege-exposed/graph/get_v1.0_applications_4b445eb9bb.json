@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/applications?$filter=appId eq '00000003-0000-0000-c000-000000000000'&$select=id,displayName,servicePrincipalLockConfiguration",
+    "key": "GET v1.0/applications?$filter=appId eq '00000003-0000-0000-c000-000000000000'&$select=id,displayName,servicePrincipalLockConfiguration"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

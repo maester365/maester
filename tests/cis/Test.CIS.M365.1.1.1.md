@@ -12,6 +12,8 @@ Administrative users will need to utilize login/logout functionality to switch a
 
 When Conditional Access requires a compliant or Microsoft Entra hybrid joined device, the admin account has to sign in from a browser that passes the device identity, for example a separate Microsoft Edge work profile on Windows. Private browsing windows fail the device check and are blocked.
 
+This check also lists **indirectly privileged users** who would fail it: users with no administrative role who can obtain one, such as owners of an application with a privileged Microsoft Graph permission, or owners of a role-assignable group that holds a privileged role. They are shown under **Also effectively privileged** and do not change the result, which follows the benchmark's scope. Set `IncludeIndirectlyPrivilegedUsers` to `false` in the Maester configuration to leave them out. [MT.1328](https://maester.dev/docs/tests/MT.1328) lists every indirectly privileged user.
+
 #### Remediation action
 
 Remediation will require first identifying the privileged accounts that are synced from onpremises and then creating a new cloud-only account for that user. Once a replacement account is established, the hybrid account should have its role reduced to that of a nonprivileged user or removed depending on the need.

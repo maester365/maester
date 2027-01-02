@@ -58,10 +58,20 @@
 
         # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
         [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
-        [object[]] $EmergencyAccessAccounts = @()
+        [object[]] $EmergencyAccessAccounts = @(),
+
+        # Also check indirectly privileged users, from the IncludeIndirectlyPrivilegedUsers setting.
+        [MaesterParameter(Setting = 'IncludeIndirectlyPrivilegedUsers')]
+        [bool] $IncludeIndirectlyPrivilegedUsers = $true
     )
 
     $rolesOf = Get-MtPrivilegedRoleUser -EmergencyAccessAccounts $EmergencyAccessAccounts
+    $indirect = $null
+    if ($IncludeIndirectlyPrivilegedUsers) {
+        # Users with no privileged role who can obtain one count as privileged users.
+        $indirect = Get-MtIndirectPrivilegedUser -EmergencyAccessAccounts $EmergencyAccessAccounts
+        foreach ($user in $indirect.Users.Values) { $rolesOf[$user.Id] = @("Indirect: $($user.Summary)") }
+    }
     if ($rolesOf.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
         return $false
@@ -76,13 +86,16 @@
     $testResult = $withMailbox.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "None of the $($rolesOf.Count) users with a privileged directory role has an enabled mailbox-providing Exchange Online service plan."
+        $testResultMarkdown = "None of the $($rolesOf.Count) privileged users has an enabled mailbox-providing Exchange Online service plan."
     } else {
-        $table = "| User | Privileged roles |`n| --- | --- |`n"
-        foreach ($user in ($withMailbox | Sort-Object userPrincipalName)) { $table += "| $($user.userPrincipalName) | $($user.Roles) |`n" }
-        $testResultMarkdown = "$($withMailbox.Count) of $($rolesOf.Count) users with a privileged directory role have an enabled mailbox-providing Exchange Online service plan. Give each administrator a separate, unlicensed account for privileged duties and move the role to it.`n`n$table"
+        $table = "| User | Privileged through |`n| --- | --- |`n"
+        foreach ($user in ($withMailbox | Sort-Object userPrincipalName)) { $table += "| $(Get-MtSafeMarkdown $user.userPrincipalName) | $(Get-MtSafeMarkdown $user.Roles) |`n" }
+        $testResultMarkdown = "$($withMailbox.Count) of $($rolesOf.Count) privileged users have an enabled mailbox-providing Exchange Online service plan. Give each administrator a separate, unlicensed account for privileged duties and move the role to it.`n`n$table"
     }
     $testResultMarkdown += "`n`nThis check does not verify mailbox existence, access to other email or web services, or whether the account is used only for privileged duties."
+    if ($indirect -and -not $indirect.Complete) {
+        $testResultMarkdown += "`n`nSome indirectly privileged users may be missing, because Microsoft Graph did not return every owner, group member or role needed to find them."
+    }
     Add-MtTestResultDetail -Result $testResultMarkdown
     return $testResult
 }

@@ -52,10 +52,20 @@
 
         # Emergency access (break glass) accounts and groups, from the EmergencyAccessAccounts setting.
         [MaesterParameter(Setting = 'EmergencyAccessAccounts')]
-        [object[]] $EmergencyAccessAccounts = @()
+        [object[]] $EmergencyAccessAccounts = @(),
+
+        # Also check indirectly privileged users, from the IncludeIndirectlyPrivilegedUsers setting.
+        [MaesterParameter(Setting = 'IncludeIndirectlyPrivilegedUsers')]
+        [bool] $IncludeIndirectlyPrivilegedUsers = $true
     )
 
     $rolesOf = Get-MtPrivilegedRoleUser -EmergencyAccessAccounts $EmergencyAccessAccounts
+    $indirect = $null
+    if ($IncludeIndirectlyPrivilegedUsers) {
+        # Users with no privileged role who can obtain one count as privileged users.
+        $indirect = Get-MtIndirectPrivilegedUser -EmergencyAccessAccounts $EmergencyAccessAccounts
+        foreach ($user in $indirect.Users.Values) { $rolesOf[$user.Id] = @("Indirect: $($user.Summary)") }
+    }
     if ($rolesOf.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
         return $null
@@ -86,15 +96,18 @@
     $testResult = $inactive.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "No enabled user with a privileged directory role is known to have been inactive for $MaximumInactiveDays days or more ($($rolesOf.Count) users checked)."
+        $testResultMarkdown = "No enabled privileged user is known to have been inactive for $MaximumInactiveDays days or more ($($rolesOf.Count) users checked)."
     } else {
-        $table = "| User | Last successful sign-in | Privileged roles |`n| --- | --- | --- |`n"
-        foreach ($user in ($inactive | Sort-Object userPrincipalName)) { $table += "| $($user.userPrincipalName) | $($user.LastSignIn) | $($user.Roles) |`n" }
-        $testResultMarkdown = "$($inactive.Count) enabled user(s) with a privileged directory role have no successful sign-in recorded within $MaximumInactiveDays days. Disable the account or remove the role, and let an access review or a PIM alert catch the next one.`n`n$table"
+        $table = "| User | Last successful sign-in | Privileged through |`n| --- | --- | --- |`n"
+        foreach ($user in ($inactive | Sort-Object userPrincipalName)) { $table += "| $(Get-MtSafeMarkdown $user.userPrincipalName) | $($user.LastSignIn) | $(Get-MtSafeMarkdown $user.Roles) |`n" }
+        $testResultMarkdown = "$($inactive.Count) enabled privileged user(s) have no successful sign-in recorded within $MaximumInactiveDays days. Disable the account or remove the role, and let an access review or a PIM alert catch the next one.`n`n$table"
     }
     if ($unknown.Count -gt 0) {
-        $testResultMarkdown += "`n`nThe inactivity of $($unknown.Count) user(s) cannot be determined because neither a successful sign-in nor an account creation date was returned:`n`n| User | Privileged roles |`n| --- | --- |`n"
-        foreach ($user in ($unknown | Sort-Object User)) { $testResultMarkdown += "| $($user.User) | $($user.Roles) |`n" }
+        $testResultMarkdown += "`n`nThe inactivity of $($unknown.Count) user(s) cannot be determined because neither a successful sign-in nor an account creation date was returned:`n`n| User | Privileged through |`n| --- | --- |`n"
+        foreach ($user in ($unknown | Sort-Object User)) { $testResultMarkdown += "| $(Get-MtSafeMarkdown $user.User) | $(Get-MtSafeMarkdown $user.Roles) |`n" }
+    }
+    if ($indirect -and -not $indirect.Complete) {
+        $testResultMarkdown += "`n`nSome indirectly privileged users may be missing, because Microsoft Graph did not return every owner, group member or role needed to find them."
     }
     Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($testResult -and $unknown.Count -gt 0)
     return $testResult

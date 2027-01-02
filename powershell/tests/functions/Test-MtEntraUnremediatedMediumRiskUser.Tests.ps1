@@ -6,6 +6,7 @@
     }
 
     BeforeEach {
+        Mock -ModuleName Maester Get-MtIndirectPrivilegedUser { [pscustomobject]@{ Users = @{}; Complete = $true; EligibleGroupsChecked = $true } }
         $script:TestResult = $null
         $script:SkippedBecause = $null
         $script:SkippedError = $null
@@ -276,7 +277,7 @@
             Test-MtEntraUnremediatedMediumRiskUser | Should -BeFalse
             $script:Severity | Should -BeNullOrEmpty
             $script:TestResult | Should -Match 'Global Administrator'
-            $script:TestResult | Should -Match '1 of them hold a privileged directory role'
+            $script:TestResult | Should -Match '1 of them are privileged users'
             # Matched as a regex rather than IndexOf, so the position is found whether or not the
             # escaping helper put a backslash before the @.
             # Both users must be present first; a missing match returns Index 0 and would pass the order check.
@@ -334,7 +335,7 @@
             Mock -ModuleName Maester Invoke-MtGraphRequest { throw '403 Forbidden' } -ParameterFilter { $RelativeUri -eq 'groups' }
 
             Test-MtEntraUnremediatedMediumRiskUser | Should -BeFalse
-            $script:TestResult | Should -Match '1 of them hold a privileged directory role'
+            $script:TestResult | Should -Match '1 of them are privileged users'
             $script:TestResult | Should -Match 'roles held through a group may be missing'
         }
 

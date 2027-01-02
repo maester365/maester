@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000401?$select=id,userPrincipalName,displayName,assignedPlans",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000401?$select=id,userPrincipalName,displayName,assignedPlans"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "assignedPlans": null,
+      "displayName": "Alice Admin",
+      "id": "fa4efa4e-0000-4000-8000-000000000401",
+      "userPrincipalName": "alice@contoso.onmicrosoft.com"
+    }
+  }
+}

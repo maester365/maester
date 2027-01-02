@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/identitygovernance/privilegedaccess/group/eligibilityscheduleinstances?$filter=groupId eq 'fa4efa4e-0000-4000-8000-000000000501'",
+    "key": "GET v1.0/identitygovernance/privilegedaccess/group/eligibilityscheduleinstances?$filter=groupId eq 'fa4efa4e-0000-4000-8000-000000000501'"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

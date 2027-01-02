@@ -67,6 +67,7 @@ Describe 'ASD checks and the tests they run' {
     It 'ISM-1648 ignores failed sign-ins and distinguishes inactive, new and disabled users' {
         InModuleScope Maester {
             Mock Add-MtTestResultDetail {}
+            Mock Get-MtIndirectPrivilegedUser { [pscustomobject]@{ Users = @{}; Complete = $true; EligibleGroupsChecked = $true } }
             Mock Get-MtPrivilegedRoleUser { @{ old = @('Admin'); never = @('Admin'); recent = @('Admin'); new = @('Admin'); disabled = @('Admin') } }
             Mock Invoke-MtGraphRequest {
                 $now = [datetime]::UtcNow
@@ -80,7 +81,7 @@ Describe 'ASD checks and the tests they run' {
             }
             Test-MtAsdInactivePrivilegedAccess | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -Exactly 1 -ParameterFilter {
-                $Result -match 'old@example.test' -and $Result -match 'never@example.test' -and
+                $Result -match 'old\\?@example.test' -and $Result -match 'never\\?@example.test' -and
                 $Result -notmatch 'recent@example.test|new@example.test|disabled@example.test' -and -not $Investigate
             }
         }
@@ -88,6 +89,7 @@ Describe 'ASD checks and the tests they run' {
     It 'ISM-1648 passes recently active users and new users with no recorded sign-in' {
         InModuleScope Maester {
             Mock Add-MtTestResultDetail {}
+            Mock Get-MtIndirectPrivilegedUser { [pscustomobject]@{ Users = @{}; Complete = $true; EligibleGroupsChecked = $true } }
             Mock Get-MtPrivilegedRoleUser { @{ recent = @('Admin'); new = @('Admin') } }
             Mock Invoke-MtGraphRequest {
                 $now = [datetime]::UtcNow
@@ -103,10 +105,11 @@ Describe 'ASD checks and the tests they run' {
     It 'ISM-1648 asks for investigation when sign-in and creation dates are missing' {
         InModuleScope Maester {
             Mock Add-MtTestResultDetail {}
+            Mock Get-MtIndirectPrivilegedUser { [pscustomobject]@{ Users = @{}; Complete = $true; EligibleGroupsChecked = $true } }
             Mock Get-MtPrivilegedRoleUser { @{ unknown = @('Admin') } }
             Mock Invoke-MtGraphRequest { [pscustomobject]@{ id = 'unknown'; userPrincipalName = 'unknown@example.test'; accountEnabled = $true; createdDateTime = $null; signInActivity = $null } }
             Test-MtAsdInactivePrivilegedAccess | Should -BeTrue
-            Should -Invoke Add-MtTestResultDetail -Exactly 1 -ParameterFilter { $Investigate -and $Result -match 'unknown@example.test' }
+            Should -Invoke Add-MtTestResultDetail -Exactly 1 -ParameterFilter { $Investigate -and $Result -match 'unknown\\?@example.test' }
         }
     }
     It 'Intune settings count inclusion assignments, but not exclusions or unknown targets' {

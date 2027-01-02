@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000403?$select=id,userPrincipalName,displayName,assignedPlans",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000403?$select=id,userPrincipalName,displayName,assignedPlans"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "assignedPlans": {
+        "capabilityStatus": "Enabled",
+        "service": "exchange",
+        "servicePlanId": "efb87545-963c-4e0d-99df-69c6916d9eb0"
+      },
+      "displayName": "Olivia Owner",
+      "id": "fa4efa4e-0000-4000-8000-000000000403",
+      "userPrincipalName": "olivia@contoso.onmicrosoft.com"
+    }
+  }
+}

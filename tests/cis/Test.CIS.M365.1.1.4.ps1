@@ -36,7 +36,11 @@
     [OutputType([bool])]
     param(
         # License SKU part numbers without user-facing applications that administrators may keep.
-        [string[]] $AllowedLicenseSkuPartNumbers = @('AAD_PREMIUM', 'AAD_PREMIUM_P2')
+        [string[]] $AllowedLicenseSkuPartNumbers = @('AAD_PREMIUM', 'AAD_PREMIUM_P2'),
+
+        # List indirectly privileged users who would fail, without changing the result, from the IncludeIndirectlyPrivilegedUsers setting.
+        [MaesterParameter(Setting = 'IncludeIndirectlyPrivilegedUsers')]
+        [bool] $IncludeIndirectlyPrivilegedUsers = $true
     )
 
     Write-Verbose 'Getting administrative roles'
@@ -114,8 +118,36 @@
         }
     }
 
+    # The benchmark's scope sets the result. Indirectly privileged users who would fail are listed without changing it.
+    $indirectSection = ''
+    if ($IncludeIndirectlyPrivilegedUsers) {
+        $indirect = Get-MtIndirectPrivilegedUser
+        $indirectIds = @($indirect.Users.Keys | Where-Object { $_ -notin $userIds } | Sort-Object)
+        if ($indirectIds.Count -gt 0) {
+            $indirectUsers = @(Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId $indirectIds -Select id, displayName, userPrincipalName, assignedLicenses)
+            $indirectRows = [System.Collections.Generic.List[string]]::new()
+            foreach ($user in $indirectUsers | Sort-Object userPrincipalName) {
+                foreach ($license in @($user.assignedLicenses | Where-Object { $null -ne $_ })) {
+                    $skuId = [string]$license.skuId
+                    if (-not $skuPartNumbersById.ContainsKey($skuId)) {
+                        foreach ($subscribedSku in @(Invoke-MtGraphRequest -RelativeUri 'subscribedSkus' -Select skuId, skuPartNumber)) {
+                            $skuPartNumbersById[[string]$subscribedSku.skuId] = [string]$subscribedSku.skuPartNumber
+                        }
+                    }
+                    $skuPartNumber = [string]$skuPartNumbersById[$skuId]
+                    if ([string]::IsNullOrWhiteSpace($skuPartNumber)) { $skuPartNumber = "Unknown SKU ($skuId)" }
+                    if ($skuPartNumber -in $AllowedLicenseSkuPartNumbers) { continue }
+                    $indirectRows.Add("| $(Get-MtSafeMarkdown $user.userPrincipalName) | $(Get-MtSafeMarkdown $skuPartNumber) | $(Get-MtSafeMarkdown $indirect.Users[[string]$user.id].Summary) |")
+                }
+            }
+            if ($indirectRows.Count -gt 0) {
+                $indirectSection = "`n`n#### Also effectively privileged`n`nThese users hold no administrative role but can obtain one, so they are privileged users in practice. They have licenses outside the approved list, but do not change the result of this benchmark check.`n`n| User Principal Name | License SKU | Privileged through |`n| --- | --- | --- |`n" + ($indirectRows -join "`n")
+            }
+        }
+    }
+
     if ($licenseFindings.Count -eq 0) {
-        Add-MtTestResultDetail -Result 'Well done. Active administrative accounts are unlicensed or use only approved identity licenses.'
+        Add-MtTestResultDetail -Result ('Well done. Active administrative accounts are unlicensed or use only approved identity licenses.' + $indirectSection)
         return $true
     }
 
@@ -126,6 +158,6 @@
         $result += "| $(Get-MtSafeMarkdown $finding.DisplayName) | $(Get-MtSafeMarkdown $finding.UserPrincipalName) | $(Get-MtSafeMarkdown $finding.LicenseSkuPartNumber) |`n"
     }
 
-    Add-MtTestResultDetail -Result $result
+    Add-MtTestResultDetail -Result ($result + $indirectSection)
     return $false
 }
