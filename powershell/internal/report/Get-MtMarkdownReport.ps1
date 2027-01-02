@@ -12,6 +12,7 @@
        Get-MtMarkdownReport $maesterResults
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         # The Maester test results returned from `Invoke-Pester -PassThru | ConvertTo-MtMaesterResult`
         [Parameter(Mandatory = $true, Position = 0)]
@@ -88,9 +89,7 @@
                 [void]$details.Append("#### Test Results`n`n$($test.ResultDetail.TestResult)`n`n")
             } elseif (![string]::IsNullOrEmpty($test.ScriptBlock)) {
                 # Test author has not provided details, use default code in script
-                # make sure we do not execute the code in the script block!
-                $cleanedScriptBlock = $test.ScriptBlock.ToString() -replace '%\w+%', '' -replace '\$_', '€_' # or show me how I can make it not execute the $_ thing
-                [void]$details.Append("#### Overview`n`n``````ps1`n$cleanedScriptBlock`n```````n`n")
+                [void]$details.Append("#### Overview`n`n``````ps1`n$($test.ScriptBlock)`n```````n`n")
                 if (![string]::IsNullOrEmpty($test.ErrorRecord)) {
                     [void]$details.Append("#### Reason for failure`n`n$($test.ErrorRecord)`n`n")
                 }
@@ -118,24 +117,23 @@
     $markdownFilePath = Join-Path -Path $PSScriptRoot -ChildPath '../../assets/ReportTemplate.md'
     $templateMarkdown = Get-Content -Path $markdownFilePath -Raw
 
-    # Execute functions first so they don't mess with the markdown template
-    $textSummary = GetTestSummary
-    $textDetails = GetTestDetails
+    $templateValues = @{
+        TenantName       = $MaesterResults.TenantName
+        ModuleVersion    = $MaesterResults.CurrentVersion
+        TestDate         = $MaesterResults.ExecutedAt
+        TotalCount       = $MaesterResults.TotalCount
+        PassedCount      = $MaesterResults.PassedCount
+        FailedCount      = $MaesterResults.FailedCount
+        InvestigateCount = $MaesterResults.InvestigateCount
+        SkippedCount     = $MaesterResults.SkippedCount
+        NotRunCount      = $MaesterResults.NotRunCount
+        TestSummary      = GetTestSummary
+        TestDetails      = GetTestDetails
+    }
 
-    $templateMarkdown = $templateMarkdown -replace '%TenandId%', $MaesterResults.TenantId
-    $templateMarkdown = $templateMarkdown -replace '%TenantName%', $MaesterResults.TenantName
-    $templateMarkdown = $templateMarkdown -replace '%TenantName%', $MaesterResults.TenantVersion
-    $templateMarkdown = $templateMarkdown -replace '%ModuleVersion%', $MaesterResults.CurrentVersion
-    $templateMarkdown = $templateMarkdown -replace '%TestDate%', $MaesterResults.ExecutedAt
-    $templateMarkdown = $templateMarkdown -replace '%TotalCount%', $MaesterResults.TotalCount
-    $templateMarkdown = $templateMarkdown -replace '%PassedCount%', $MaesterResults.PassedCount
-    $templateMarkdown = $templateMarkdown -replace '%FailedCount%', $MaesterResults.FailedCount
-    $templateMarkdown = $templateMarkdown -replace '%InvestigateCount%', $MaesterResults.InvestigateCount
-    $templateMarkdown = $templateMarkdown -replace '%SkippedCount%', $MaesterResults.SkippedCount
-    $templateMarkdown = $templateMarkdown -replace '%NotRunCount%', $MaesterResults.NotRunCount
-
-    $templateMarkdown = $templateMarkdown -replace '%TestSummary%', $textSummary
-    $templateMarkdown = $templateMarkdown -replace '%TestDetails%', $textDetails
-
-    return $templateMarkdown
+    # Replace placeholders once, as Send-MtMail does, so a $_ or a %TestDetails% in the text of a test stays as it is.
+    return [regex]::Replace($templateMarkdown, "%($($templateValues.Keys -join '|'))%", {
+            param($match)
+            [string]$templateValues[$match.Groups[1].Value]
+        })
 }
