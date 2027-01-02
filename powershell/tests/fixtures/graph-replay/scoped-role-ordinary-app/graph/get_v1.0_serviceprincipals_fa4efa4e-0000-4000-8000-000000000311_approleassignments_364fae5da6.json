@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000000311/approleassignments",
+    "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000000311/approleassignments"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": []
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleassignments?$select=id,principalId,roleDefinitionId,directoryScopeId&expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleassignments?$select=id,principalId,roleDefinitionId,directoryScopeId&expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "directoryScopeId": "/fa4efa4e-0000-4000-8000-000000000312",
+          "id": "fa4efa4e-0000-4000-8000-000000000316",
+          "principal": {
+            "@odata.type": "#microsoft.graph.user",
+            "displayName": "Alex Example",
+            "id": "fa4efa4e-0000-4000-8000-000000000315"
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000000315",
+          "roleDefinitionId": "158c047a-c907-4556-b7ef-446551a6b5f7"
+        }
+      ]
+    }
+  }
+}

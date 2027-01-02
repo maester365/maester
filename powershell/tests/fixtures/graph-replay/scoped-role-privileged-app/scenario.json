@@ -1,0 +1,14 @@
+{
+  "name": "scoped-role-privileged-app",
+  "description": "A Cloud Application Administrator manages one app with RoleManagement.ReadWrite.Directory on Microsoft Graph.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1327": "Failed"
+  }
+}

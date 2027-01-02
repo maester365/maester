@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/directoryobjects/fa4efa4e-0000-4000-8000-000000000312",
+    "key": "GET v1.0/directoryobjects/fa4efa4e-0000-4000-8000-000000000312"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "@odata.type": "#microsoft.graph.application",
+      "appId": "fa4efa4e-0000-4000-8000-000000000313",
+      "displayName": "Payroll",
+      "id": "fa4efa4e-0000-4000-8000-000000000312",
+      "signInAudience": "AzureADMyOrg"
+    }
+  }
+}
