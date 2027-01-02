@@ -21,9 +21,9 @@
         Passed      = '<img src="https://maester.dev/img/test-result/pill-pass.png" height="25" alt="Passed"/>'
         Failed      = '<img src="https://maester.dev/img/test-result/pill-fail.png" height="25" alt="Failed"/>'
         NotRun      = '<img src="https://maester.dev/img/test-result/pill-notrun.png" height="25" alt="Not Run"/>'
-        Skipped     = '<img src="https://maester.dev/img/test-result/pill-notrun.png" height="25" alt="Skipped"/>'
+        Skipped     = '<img src="https://maester.dev/img/test-result/pill-skipped.png" height="25" alt="Skipped"/>'
         Investigate = '<img src="https://maester.dev/img/test-result/pill-investigate.png" height="25" alt="Investigate"/>'
-        Error       = '<img src="https://maester.dev/img/test-result/pill-fail.png" height="25" alt="Error"/>'
+        Error       = '<img src="https://maester.dev/img/test-result/pill-error.png" height="25" alt="Error"/>'
     }
 
     $StatusIconSm = @{
