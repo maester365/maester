@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/serviceprincipals?$filter=appId eq '00000003-0000-0000-c000-000000000000'&$select=id",
+    "key": "GET v1.0/serviceprincipals?$filter=appId eq '00000003-0000-0000-c000-000000000000'&$select=id"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "id": "fa4efa4e-0000-4000-8000-000000000314"
+        }
+      ]
+    }
+  }
+}

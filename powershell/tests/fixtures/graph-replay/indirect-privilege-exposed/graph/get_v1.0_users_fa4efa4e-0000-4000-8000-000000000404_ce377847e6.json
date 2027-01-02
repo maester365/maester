@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/users/fa4efa4e-0000-4000-8000-000000000404?$select=id,displayName,userPrincipalName",
+    "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000404?$select=id,displayName,userPrincipalName"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "displayName": "Pat Groupowner",
+      "id": "fa4efa4e-0000-4000-8000-000000000404",
+      "userPrincipalName": "pat@contoso.onmicrosoft.com"
+    }
+  }
+}

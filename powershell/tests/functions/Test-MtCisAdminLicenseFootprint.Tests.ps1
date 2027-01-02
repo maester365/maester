@@ -4,6 +4,7 @@
 
 Describe 'Test-MtCisAdminLicenseFootprint' -Tag 'Unit' {
     BeforeEach {
+        Mock -ModuleName Maester Get-MtIndirectPrivilegedUser { [pscustomobject]@{ Users = @{}; Complete = $true; EligibleGroupsChecked = $true } }
         Mock -ModuleName Maester Get-MgContext {
             [pscustomobject]@{ AuthType = 'Application' }
         }
@@ -113,6 +114,7 @@ Describe 'Test-MtCisAdminLicenseFootprint role-assigned groups' -Tag 'Unit' {
     }
 
     BeforeEach {
+        Mock -ModuleName Maester Get-MtIndirectPrivilegedUser { [pscustomobject]@{ Users = @{}; Complete = $true; EligibleGroupsChecked = $true } }
         Mock -ModuleName Maester Get-MtRole {
             [pscustomobject]@{ id = '62e90394-69f5-4237-9190-012177145e10'; displayName = 'Global Administrator' }
         }

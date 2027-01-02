@@ -1,0 +1,120 @@
+{
+  "scenario": "indirect-privilege-clean",
+  "fixtures": [
+    {
+      "key": "GET beta/rolemanagement/directory/roledefinitions?$filter=isPrivileged eq true",
+      "file": "graph/get_beta_rolemanagement_directory_roledefinitions_e9616a96fb.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/applications/fa4efa4e-0000-4000-8000-000000000312/owners",
+      "file": "graph/get_v1.0_applications_fa4efa4e-0000-4000-8000-000000000312_owners_e501897dbd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/applications?$filter=appId eq '00000003-0000-0000-c000-000000000000'&$select=id,displayName,servicePrincipalLockConfiguration",
+      "file": "graph/get_v1.0_applications_4b445eb9bb.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/applications?$filter=appId eq 'fa4efa4e-0000-4000-8000-000000000313'&$select=id,displayName,servicePrincipalLockConfiguration",
+      "file": "graph/get_v1.0_applications_24691e61ca.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000000501/members",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000000501_members_132f3fe5c4.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000000501/owners",
+      "file": "graph/get_v1.0_groups_fa4efa4e-0000-4000-8000-000000000501_owners_e5293c4350.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/identitygovernance/privilegedaccess/group/eligibilityscheduleinstances?$filter=groupId eq 'fa4efa4e-0000-4000-8000-000000000501'",
+      "file": "graph/get_v1.0_identitygovernance_privilegedaccess_group_eligibilityscheduleinstances_4d1f2cd47a.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roleassignments?expand=principal",
+      "file": "graph/get_v1.0_rolemanagement_directory_roleassignments_d25fdc79ba.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/rolemanagement/directory/roledefinitions",
+      "file": "graph/get_v1.0_rolemanagement_directory_roledefinitions_b5e539255d.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals",
+      "file": "graph/get_v1.0_serviceprincipals_4abd3a7ba5.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000000311/approleassignments",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000000311_approleassignments_364fae5da6.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000000311/owners",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000000311_owners_be5e7128a2.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000000314/approleassignments",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000000314_approleassignments_bfb0c14ebc.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000000314/memberof?$select=id",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000000314_memberof_7b71d5e273.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals?$filter=appId eq '00000003-0000-0000-c000-000000000000'&$select=id",
+      "file": "graph/get_v1.0_serviceprincipals_0f5785001b.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000401?$select=id,displayName,userPrincipalName",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000401_6fbf590ff6.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000401?$select=id,userPrincipalName,displayName,accountEnabled,createdDateTime,signInActivity",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000401_f2d69e47b3.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000401?$select=id,userPrincipalName,displayName,assignedPlans",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000401_44870d1b9b.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,displayName,userPrincipalName",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000405_439d91f1b2.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,userPrincipalName,displayName,accountEnabled,createdDateTime,signInActivity",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000405_ca2d8a7899.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/users/fa4efa4e-0000-4000-8000-000000000405?$select=id,userPrincipalName,displayName,assignedPlans",
+      "file": "graph/get_v1.0_users_fa4efa4e-0000-4000-8000-000000000405_9b9dda59fe.json",
+      "status": 200
+    }
+  ]
+}

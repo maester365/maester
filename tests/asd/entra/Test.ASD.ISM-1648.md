@@ -4,6 +4,8 @@ An administrator account nobody uses is an account nobody watches. Its password 
 
 [MT.1029](https://maester.dev/docs/tests/MT.1029) reports the same accounts through the Privileged Identity Management alert for stale accounts, whose number of days each tenant sets. ASD names 45 days, so this check reads the sign-ins itself. ASD's own assessment script leaves out accounts that have never signed in; this check includes older accounts with no recorded successful sign-in.
 
+It also checks **indirectly privileged users**: users with no privileged role who can obtain one. They include owners of an application with a privileged Microsoft Graph permission or role, holders of a role limited to such an application, and owners or eligible members of a role-assignable group that holds a privileged role. Each can make themselves Global Administrator, so the rules for administrators apply to them too, and the report shows how each one is privileged. Set `IncludeIndirectlyPrivilegedUsers` to `false` in the Maester configuration to check role holders only. [MT.1328](https://maester.dev/docs/tests/MT.1328) lists every indirectly privileged user.
+
 #### Remediation action
 
 1. In **Microsoft Entra admin center**, open **[Users](https://entra.microsoft.com/#view/Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/~/AllUsers)** and check each account listed below with its owner.

@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "beta/rolemanagement/directory/roledefinitions?$filter=isPrivileged eq true",
+    "key": "GET beta/rolemanagement/directory/roledefinitions?$filter=isPrivileged eq true"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "displayName": "Global Administrator",
+          "id": "62e90394-69f5-4237-9190-012177145e10",
+          "isPrivileged": true
+        },
+        {
+          "displayName": "Privileged Role Administrator",
+          "id": "e8611ab8-c189-46e8-94e1-60213ab1f814",
+          "isPrivileged": true
+        },
+        {
+          "displayName": "Cloud Application Administrator",
+          "id": "158c047a-c907-4556-b7ef-446551a6b5f7",
+          "isPrivileged": true
+        }
+      ]
+    }
+  }
+}

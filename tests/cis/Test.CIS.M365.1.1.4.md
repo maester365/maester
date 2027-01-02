@@ -6,6 +6,8 @@ The check evaluates permanent assignments to roles whose names contain `Administ
 
 Reducing the application footprint on privileged identities limits their exposure to phishing and malicious content in collaboration services. If administrators need those applications for daily work, use separate non-privileged accounts.
 
+This check also lists **indirectly privileged users** who would fail it: users with no administrative role who can obtain one, such as owners of an application with a privileged Microsoft Graph permission, or owners of a role-assignable group that holds a privileged role. They are shown under **Also effectively privileged** and do not change the result, which follows the benchmark's scope. Set `IncludeIndirectlyPrivilegedUsers` to `false` in the Maester configuration to leave them out. [MT.1328](https://maester.dev/docs/tests/MT.1328) lists every indirectly privileged user.
+
 #### Remediation action
 
 1. In the [Microsoft 365 admin center](https://admin.microsoft.com), go to **Users** > **Active users**.

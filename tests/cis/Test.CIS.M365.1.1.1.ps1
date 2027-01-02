@@ -34,7 +34,11 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # List indirectly privileged users who would fail, without changing the result, from the IncludeIndirectlyPrivilegedUsers setting.
+        [MaesterParameter(Setting = 'IncludeIndirectlyPrivilegedUsers')]
+        [bool] $IncludeIndirectlyPrivilegedUsers = $true
+    )
 
     Write-Verbose 'Getting administrative roles'
     $roles = Get-MtRole | Where-Object {
@@ -83,6 +87,21 @@
         $resultMd += "| $(Get-MtSafeMarkdown $item.displayName) | $($itemResult) |`n"
     }
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
+
+    # The benchmark's scope sets the result. Indirectly privileged users who would fail are listed without changing it.
+    if ($IncludeIndirectlyPrivilegedUsers) {
+        $indirect = Get-MtIndirectPrivilegedUser
+        $indirectIds = @($indirect.Users.Keys | Where-Object { $_ -notin @($users.id) } | Sort-Object)
+        if ($indirectIds.Count -gt 0) {
+            $syncedIndirect = @(Invoke-MtGraphRequest -RelativeUri 'users' -UniqueId $indirectIds -Select id, displayName, onPremisesSyncEnabled | Where-Object { $_.onPremisesSyncEnabled -eq $true })
+            if ($syncedIndirect.Count -gt 0) {
+                $testResultMarkdown += "`n`n#### Also effectively privileged`n`nThese hybrid-synced users hold no administrative role but can obtain one, so they are privileged users in practice. They do not change the result of this benchmark check.`n`n| Display Name | Privileged through |`n| --- | --- |`n"
+                foreach ($item in $syncedIndirect | Sort-Object displayName) {
+                    $testResultMarkdown += "| $(Get-MtSafeMarkdown $item.displayName) | $(Get-MtSafeMarkdown $indirect.Users[[string]$item.id].Summary) |`n"
+                }
+            }
+        }
+    }
 
     Add-MtTestResultDetail -Result $testResultMarkdown
     return $testResult

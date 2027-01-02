@@ -41,7 +41,11 @@
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        # Also call out indirectly privileged users, from the IncludeIndirectlyPrivilegedUsers setting.
+        [MaesterParameter(Setting = 'IncludeIndirectlyPrivilegedUsers')]
+        [bool] $IncludeIndirectlyPrivilegedUsers = $true
+    )
 
     # Deleted users can stay in the risk report, but a deleted account cannot sign in and leaves nothing to act on, so it is not reported.
     # Active, unremediated risk states. A flag an admin has handled moves to 'remediated',
@@ -102,6 +106,25 @@
         $RoleNote = "`n`nNote: Directory role assignments could not be read, so privileged users were not identified."
     }
 
+    # Users with no privileged role who can obtain one are privileged users too.
+    if ($IncludeIndirectlyPrivilegedUsers) {
+        try {
+            $Indirect = Get-MtIndirectPrivilegedUser
+            foreach ($Item in $Unremediated) {
+                $UserId = [string]$Item.id
+                if (-not $PrivilegedRolesByUser.ContainsKey($UserId) -and $Indirect.Users.ContainsKey($UserId)) {
+                    $PrivilegedRolesByUser[$UserId] = @("Indirect: $($Indirect.Users[$UserId].Summary)")
+                }
+            }
+            if (-not $Indirect.Complete) {
+                $RoleNote += "`n`nNote: Some indirectly privileged users may be missing, because Microsoft Graph did not return every owner, group member or role needed to find them."
+            }
+        } catch {
+            Write-Verbose "Could not read indirectly privileged users: $($_.Exception.Message)"
+            $RoleNote += "`n`nNote: Indirectly privileged users could not be identified."
+        }
+    }
+
     # Privileged users first, then by user principal name.
     $Sorted = @(
         $Unremediated | Sort-Object -Property @{ Expression = { -not $PrivilegedRolesByUser.ContainsKey([string]$_.id) } }, userPrincipalName
@@ -110,9 +133,9 @@
 
     $Result = "Found $($Unremediated.Count) medium-risk user(s) with unremediated risk."
     if ($PrivilegedCount -gt 0) {
-        $Result += " $PrivilegedCount of them hold a privileged directory role and are listed first."
+        $Result += " $PrivilegedCount of them are privileged users and are listed first."
     }
-    $Result += "`n`n| User | User principal name | Risk state | Risk detail | Risk last updated | Privileged role |"
+    $Result += "`n`n| User | User principal name | Risk state | Risk detail | Risk last updated | Privileged through |"
     $Result += "`n| --- | --- | --- | --- | --- | --- |"
     foreach ($Item in $Sorted) {
         $DisplayName = [string]$Item.userDisplayName

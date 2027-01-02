@@ -1,0 +1,15 @@
+{
+  "name": "indirect-privilege-exposed",
+  "description": "Three users hold no privileged role but can obtain one: the owner of HR Sync (RoleManagement.ReadWrite.Directory), a Cloud Application Administrator scoped to HR Sync, and the owner of a role-assignable group that holds Privileged Role Administrator. The app owner has a mailbox.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1328": "Failed",
+    "ASD.ISM-1175": "Failed"
+  }
+}

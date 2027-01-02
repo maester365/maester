@@ -1,0 +1,38 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/rolemanagement/directory/roleassignments?expand=principal",
+    "key": "GET v1.0/rolemanagement/directory/roleassignments?expand=principal"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "directoryScopeId": "/",
+          "id": "fa4efa4e-0000-4000-8000-000000000601",
+          "principal": {
+            "@odata.type": "#microsoft.graph.user",
+            "displayName": "Alice Admin",
+            "id": "fa4efa4e-0000-4000-8000-000000000401",
+            "userPrincipalName": "alice@contoso.onmicrosoft.com"
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000000401",
+          "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10"
+        },
+        {
+          "directoryScopeId": "/",
+          "id": "fa4efa4e-0000-4000-8000-000000000602",
+          "principal": {
+            "@odata.type": "#microsoft.graph.group",
+            "displayName": "Tier 0 admins",
+            "id": "fa4efa4e-0000-4000-8000-000000000501",
+            "isAssignableToRole": true
+          },
+          "principalId": "fa4efa4e-0000-4000-8000-000000000501",
+          "roleDefinitionId": "e8611ab8-c189-46e8-94e1-60213ab1f814"
+        }
+      ]
+    }
+  }
+}

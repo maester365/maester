@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "uri": "v1.0/groups/fa4efa4e-0000-4000-8000-000000000501/members",
+    "key": "GET v1.0/groups/fa4efa4e-0000-4000-8000-000000000501/members"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "value": [
+        {
+          "@odata.type": "#microsoft.graph.user",
+          "displayName": "Bob Member",
+          "id": "fa4efa4e-0000-4000-8000-000000000405",
+          "userPrincipalName": "bob@contoso.onmicrosoft.com"
+        }
+      ]
+    }
+  }
+}

@@ -21085,6 +21085,15 @@
       "connection": false
     },
     {
+      "name": "IncludeIndirectlyPrivilegedUsers",
+      "type": "bool",
+      "kind": null,
+      "default": true,
+      "allowedValues": [],
+      "description": "Checks of privileged users also check indirectly privileged users: users with no privileged role who can obtain one, such as owners of privileged applications or of role-assignable groups that hold a privileged role. CIS and CISA checks list them separately without changing their result.",
+      "connection": false
+    },
+    {
       "name": "ParkedDomains",
       "type": "string[]",
       "kind": "Entra.Domain",
@@ -21195,7 +21204,7 @@
     {
       "name": "EmergencyAccessAccounts",
       "type": "object[]",
-      "tests": 26
+      "tests": 27
     },
     {
       "name": "EvaluationPeriodDays",
@@ -21231,6 +21240,11 @@
       "name": "HardDeletionProtectedObjects",
       "type": "object[]",
       "tests": 1
+    },
+    {
+      "name": "IncludeIndirectlyPrivilegedUsers",
+      "type": "bool",
+      "tests": 6
     },
     {
       "name": "IncludeMissingAccess",

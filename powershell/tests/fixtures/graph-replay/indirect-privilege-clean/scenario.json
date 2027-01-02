@@ -1,0 +1,15 @@
+{
+  "name": "indirect-privilege-clean",
+  "description": "HR Sync has RoleManagement.ReadWrite.Directory but no owners and no scoped roles, and the role-assignable group that holds Privileged Role Administrator has no owners. Nobody is indirectly privileged.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1328": "Passed",
+    "ASD.ISM-1175": "Passed"
+  }
+}
