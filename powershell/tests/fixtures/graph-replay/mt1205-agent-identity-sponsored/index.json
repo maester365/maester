@@ -1,0 +1,50 @@
+{
+  "scenario": "mt1205-agent-identity-sponsored",
+  "fixtures": [
+    {
+      "key": "GET v1.0/applications/fa4efa4e-0000-4000-8000-000000001201/microsoft.graph.agentidentityblueprint/sponsors?$select=id,displayName,userPrincipalName,accountEnabled",
+      "file": "graph/get_v1.0_applications_fa4efa4e-0000-4000-8000-000000001201_microsoft.graph.agentiden_6583026235.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/applications/microsoft.graph.agentidentityblueprint?$select=id,displayName",
+      "file": "graph/get_v1.0_applications_microsoft.graph.agentidentityblueprint_ed9dc98182.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/organization",
+      "file": "graph/get_v1.0_organization_3137e0e0cd.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001202/microsoft.graph.agentidentityblueprintprincipal/sponsors?$select=id,displayName,userPrincipalName,accountEnabled",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000001202_microsoft.graph.agen_353f32b4e8.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001211/microsoft.graph.agentidentity/sponsors?$select=id,displayName,userPrincipalName,accountEnabled",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000001211_microsoft.graph.agen_3410ef4f7a.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/fa4efa4e-0000-4000-8000-000000001212/microsoft.graph.agentidentity/sponsors?$select=id,displayName,userPrincipalName,accountEnabled",
+      "file": "graph/get_v1.0_serviceprincipals_fa4efa4e-0000-4000-8000-000000001212_microsoft.graph.agen_6cb488a613.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/microsoft.graph.agentidentity?$select=id,displayName",
+      "file": "graph/get_v1.0_serviceprincipals_microsoft.graph.agentidentity_26d7ad6f1d.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/serviceprincipals/microsoft.graph.agentidentityblueprintprincipal?$select=id,displayName",
+      "file": "graph/get_v1.0_serviceprincipals_microsoft.graph.agentidentityblueprintprincipal_47a6c91d72.json",
+      "status": 200
+    },
+    {
+      "key": "GET v1.0/subscribedskus",
+      "file": "graph/get_v1.0_subscribedskus_bbafe73091.json",
+      "status": 200
+    }
+  ]
+}

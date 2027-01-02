@@ -10,14 +10,16 @@
         $script:TestResult = $null
         $script:SkippedBecause = $null
         $script:SkippedError = $null
+        $script:Investigate = $null
 
         Mock -ModuleName Maester Test-MtConnection { return $true }
         Mock -ModuleName Maester Add-MtTestResultDetail {
-            param($Result, $SkippedBecause, $SkippedError)
+            param($Result, $SkippedBecause, $SkippedError, [switch] $Investigate)
 
             $script:TestResult = $Result
             $script:SkippedBecause = $SkippedBecause
             $script:SkippedError = $SkippedError
+            $script:Investigate = $Investigate.IsPresent
         }
     }
 
@@ -114,11 +116,14 @@
     }
 
     Context 'MT.1205: Test-MtEntraAgentSponsor' {
-        It 'passes when every blueprint has assigned sponsors' {
+        It 'passes when every object has assigned sponsors' {
             Mock -ModuleName Maester Invoke-MtGraphRequest {
                 switch -Wildcard ($RelativeUri) {
                     '*/sponsors' {
                         return @([pscustomobject]@{ id = 'sponsor-1'; accountEnabled = $true })
+                    }
+                    '*agentIdentity' {
+                        return @([pscustomobject]@{ id = 'identity-1'; displayName = 'Identity 1' })
                     }
                     '*agentIdentityBlueprintPrincipal' {
                         return @([pscustomobject]@{ id = 'principal-1'; displayName = 'Principal 1'; appId = 'app-1' })
@@ -151,7 +156,111 @@
             $script:TestResult | Should -Match 'No sponsors are assigned'
         }
 
-        It 'is skipped as not applicable when the tenant has no Blueprint or Blueprint Principal' {
+        It 'reports an agent identity without sponsors when its blueprint has one' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                switch -Wildcard ($RelativeUri) {
+                    '*agentIdentity/sponsors' { return @() }
+                    '*/sponsors' {
+                        return @([pscustomobject]@{ id = 'sponsor-1'; accountEnabled = $true })
+                    }
+                    '*agentIdentity' {
+                        return @([pscustomobject]@{ id = 'identity-1'; displayName = 'Identity 1' })
+                    }
+                    '*agentIdentityBlueprintPrincipal' {
+                        return @([pscustomobject]@{ id = 'principal-1'; displayName = 'Principal 1'; appId = 'app-1' })
+                    }
+                    'applications/*' {
+                        return @([pscustomobject]@{ id = 'blueprint-1'; displayName = 'Blueprint 1'; appId = 'app-1' })
+                    }
+                    default { return @() }
+                }
+            }
+
+            Test-MtEntraAgentSponsor | Should -BeFalse
+            $script:TestResult | Should -Match 'Found 1 Agent ID object'
+            $script:TestResult | Should -Match 'identity-1 \| Identity 1 \| Agent Identity \| No sponsors are assigned'
+        }
+
+        It 'reports an agent identity when all assigned sponsors are disabled' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                switch -Wildcard ($RelativeUri) {
+                    '*agentIdentity/sponsors' {
+                        return @([pscustomobject]@{ id = 'sponsor-disabled'; accountEnabled = $false })
+                    }
+                    '*agentIdentity' {
+                        return @([pscustomobject]@{ id = 'identity-1'; displayName = 'Identity 1' })
+                    }
+                    default { return @() }
+                }
+            }
+
+            Test-MtEntraAgentSponsor | Should -BeFalse
+            $script:TestResult | Should -Match 'identity-1 \| Identity 1 \| Agent Identity \| All assigned sponsors are disabled accounts'
+        }
+
+        It 'asks for a check when Graph does not return the status of a user sponsor' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                switch -Wildcard ($RelativeUri) {
+                    '*agentIdentity/sponsors' {
+                        return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'sponsor-unreadable' })
+                    }
+                    '*agentIdentity' {
+                        return @([pscustomobject]@{ id = 'identity-1'; displayName = 'Identity 1' })
+                    }
+                    default { return @() }
+                }
+            }
+
+            Test-MtEntraAgentSponsor | Should -BeNullOrEmpty
+            $script:Investigate | Should -BeTrue
+            $script:TestResult | Should -Match '^For 1 Agent ID object'
+            $script:TestResult | Should -Match 'identity-1 \| Identity 1 \| Agent Identity \| The account status of its sponsor cannot be read'
+        }
+
+        It 'still fails when another object has no sponsor' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                switch -Wildcard ($RelativeUri) {
+                    '*agentIdentity/sponsors' {
+                        return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'sponsor-unreadable' })
+                    }
+                    '*/sponsors' { return @() }
+                    '*agentIdentity' {
+                        return @([pscustomobject]@{ id = 'identity-1'; displayName = 'Identity 1' })
+                    }
+                    '*agentIdentityBlueprintPrincipal' {
+                        return @([pscustomobject]@{ id = 'principal-1'; displayName = 'Principal 1' })
+                    }
+                    default { return @() }
+                }
+            }
+
+            Test-MtEntraAgentSponsor | Should -BeFalse
+            $script:Investigate | Should -BeFalse
+            $script:TestResult | Should -Match '^Found 1 Agent ID object\(s\) without assigned, active sponsors\. For 1 Agent ID object'
+        }
+
+        It 'accepts <Name> next to a sponsor whose status it cannot read' -ForEach @(
+            @{ Name = 'a group'; Sponsor = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = 'group-1' } }
+            @{ Name = 'an enabled user'; Sponsor = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'user-1'; accountEnabled = $true } }
+        ) {
+            $script:ValidSponsor = $Sponsor
+            Mock -ModuleName Maester Invoke-MtGraphRequest {
+                switch -Wildcard ($RelativeUri) {
+                    '*agentIdentity/sponsors' {
+                        return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'sponsor-unreadable' }, $script:ValidSponsor)
+                    }
+                    '*agentIdentity' {
+                        return @([pscustomobject]@{ id = 'identity-1'; displayName = 'Identity 1' })
+                    }
+                    default { return @() }
+                }
+            }
+
+            Test-MtEntraAgentSponsor | Should -BeTrue
+            $script:TestResult | Should -Match 'Well done'
+        }
+
+        It 'is skipped as not applicable when the tenant has no Agent ID object' {
             Mock -ModuleName Maester Invoke-MtGraphRequest { return @() }
 
             Test-MtEntraAgentSponsor | Should -BeNullOrEmpty

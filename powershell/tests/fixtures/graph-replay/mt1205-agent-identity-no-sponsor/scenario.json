@@ -1,0 +1,14 @@
+{
+  "name": "mt1205-agent-identity-no-sponsor",
+  "description": "MT.1205 fails: the blueprint and its principal have a sponsor, but one of its two agent identities has none left, because the account of its only sponsor was deleted.",
+  "sanitized": false,
+  "context": {
+    "tenantId": "fa4efa4e-0000-4000-8000-000000000000",
+    "account": "admin@contoso.onmicrosoft.com",
+    "authType": "Delegated",
+    "environment": "Global"
+  },
+  "expectations": {
+    "MT.1205": "Failed"
+  }
+}
